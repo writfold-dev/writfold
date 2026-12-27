@@ -3,10 +3,11 @@
 use super::{
     Copying, Picked, Share,
     cells::{self, Columns, Form, Level},
-    row::cells as wide,
     share::tone,
 };
-use crate::{inert::Unseen, layout::Room, line::Tone};
+use crate::cells::Room;
+use crate::cells::cells as wide;
+use crate::{inert::Unseen, line::Tone};
 use writfold_harness::event::Mode;
 
 /// How requests are paid for.
@@ -132,10 +133,12 @@ fn hidden(Unseen { control, invisible }: Unseen) -> Vec<Form_> {
 fn low(share: &Share) -> Option<Vec<Form_>> {
     let level = cells::level(share.left);
     (level != Level::Fine).then(|| {
-        one(
-            tone(level),
-            format!("! {} {}% left", share.label, share.left),
-        )
+        let left = format!("! {} {}% left", share.label, share.left);
+        let alone = share.instead.as_ref().filter(|_| share.alone);
+        (alone.map(|words| format!("! {words}")).into_iter())
+            .chain([left])
+            .map(|words| vec![(tone(level), words)])
+            .collect()
     })
 }
 

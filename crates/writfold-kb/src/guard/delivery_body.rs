@@ -238,7 +238,7 @@ pub fn file_bytes(value: &Word, cwd: &Path, elsewhere: bool) -> Read {
             "the command acts in another directory (cd, pushd, -C or a Git directory setting), so a relative body file is not read from here".into(),
         );
     }
-    match std::fs::read(cwd.join(&value.text)) {
+    match crate::files::whole(cwd.join(&value.text)) {
         Ok(bytes) => Read::Bytes(bytes),
         Err(e) => Read::Unread(format!("the body file {} is unreadable ({e})", value.text)),
     }

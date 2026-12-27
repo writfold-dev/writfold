@@ -165,7 +165,7 @@ pub fn parse(b: &Batch, input: &str) -> Result<Vec<Line>> {
 pub fn input(from: &Rows, cwd: &std::path::Path, stdin: impl Read) -> Result<String> {
     let mut text = String::new();
     let read = match from {
-        Rows::File(path) => std::fs::File::open(cwd.join(path))?
+        Rows::File(path) => crate::files::open(cwd.join(path))?
             .take(INPUT_LIMIT + 1)
             .read_to_string(&mut text)?,
         Rows::Stdin => stdin.take(INPUT_LIMIT + 1).read_to_string(&mut text)?,

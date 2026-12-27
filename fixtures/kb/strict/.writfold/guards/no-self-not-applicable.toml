@@ -1,0 +1,8 @@
+schema = "writfold-guard-rule/1"
+id = "no-self-not-applicable"
+event = "pre-tool-use"
+commands = ["writfold kb gate cover"]
+command_has = ["not-applicable", "--from"]
+require = ["never"]
+action = "ask"
+description = "ask before anyone records that a checklist item does not apply, and before a batch of rows (`--from`), which may hold one"

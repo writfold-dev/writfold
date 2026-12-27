@@ -2,10 +2,9 @@
 //! terminal, a value that changes moves nothing, and `esc` is never lost.
 use super::states::{self, IDLE, State, at, counted, share};
 use writfold_harness::event::Mode;
+use writfold_harness_view::cells::{Draw, Room, cells as text_cells};
 use writfold_harness_view::{
-    layout::Room,
     line::{Line, Tone},
-    markdown::Draw,
     status::{self, Fields, Held, News, Pay},
     tape::cells,
 };
@@ -36,7 +35,7 @@ fn short(fields: &Fields, held: Held, asked: Option<&str>, width: usize) -> Line
 }
 
 fn wide(text: &str) -> usize {
-    text.chars().map(cells).sum()
+    text_cells(text, cells)
 }
 
 /// The cell where `part` starts in `row`.

@@ -128,7 +128,7 @@ fn id(text: &str) -> String {
 /// The state file of a call: `None` for a session or call that is not
 /// an ID, or a KB not under Git.
 pub fn path(ws: &Workspace, session: &str, call: &str) -> Option<PathBuf> {
-    let session = crate::seat::session_id(Some(session))?;
+    let session = crate::workspace::seat::session_id(Some(session))?;
     let call = id(call);
     if call.is_empty() {
         return None;
@@ -188,7 +188,7 @@ fn repo_of(v: &Value) -> Option<Repo> {
 /// A call's state as read; `None` when there is none or it does not
 /// parse (the report is then `unknown`).
 pub fn load(file: &Path) -> Option<State> {
-    let v: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+    let v: Value = serde_json::from_slice(&crate::files::bytes(file).ok()?).ok()?;
     if v["schema"] != SCHEMA {
         return None;
     }

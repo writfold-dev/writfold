@@ -7,6 +7,10 @@ use crate::{
 use writfold_core::native::turn::Input;
 
 impl Engine {
+    pub fn now_ms(&self) -> u64 {
+        self.now_ms
+    }
+
     /// The first time at which a tick would end something, or `None` while
     /// nothing has a deadline. Before it a tick changes only the clock, so
     /// the driver need not give it one (#876).

@@ -2,7 +2,7 @@ use super::*;
 
 fn room(width: usize) -> Room {
     Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width,
         measure: |_| 1,
     }
@@ -22,7 +22,7 @@ fn review(lines: usize, post: bool) -> Review {
 }
 
 fn text(review: &mut Review, height: usize) -> String {
-    let lines = review.paint(room(80), height).lines;
+    let lines = review.paint(room(80), height, true).lines;
     let rows: Vec<String> = lines.iter().map(|line| line.text.clone()).collect();
     rows.join("\n")
 }
@@ -94,4 +94,14 @@ fn a_press_focuses_and_a_second_one_answers() {
     text(&mut review, 60);
     assert_eq!(review.key(&Key::Click(2)), None);
     assert_eq!(review.key(&Key::Click(2)), Some(Choice::Drop));
+}
+
+#[test]
+fn enter_after_letters_that_are_no_keys_answers_nothing() {
+    let mut typed = review(3, true);
+    typed.key(&Key::Char('w'));
+    assert_eq!(typed.key(&Key::Enter), None);
+    assert!(text(&mut typed, 40).contains("typing does not answer"));
+    typed.key(&Key::Down);
+    assert!(typed.key(&Key::Enter).is_some());
 }

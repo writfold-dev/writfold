@@ -21,20 +21,25 @@ mod at;
 mod children;
 pub mod edit;
 mod kept;
+mod links;
 pub mod modes;
 mod offer;
 pub mod own;
+pub mod programs;
 mod reports;
 mod screen;
 pub mod signin;
+mod text;
 pub use at::At;
 use kept::state_dir;
 pub use kept::{accept, accepted};
 pub use offer::{
-    First, Machine, Met, Shared, is_browsers, is_registry, only_the_registry, point_browsers, shown,
+    First, Machine, Met, Shared, is_browsers, is_registry, named_library, only_the_registry,
+    point_browsers, shown, wanted,
 };
 pub use reports::Tracker;
 pub use screen::Screen;
+pub(crate) use text::file_text;
 
 /// Credential files that read as empty inside any root.
 pub const MASKED: [&str; 4] = ["credentials.toml", ".npmrc", ".netrc", "auth.json"];
@@ -80,6 +85,9 @@ pub struct Declared {
     /// `[model] children` (#975): the models a child may run on. A
     /// project's list can only remove.
     pub children: Option<Vec<writfold_harness::children::Listed>>,
+    /// `[turn] requests`: the model requests a turn may spend, and the line
+    /// (#1581). A project file can only lower it.
+    pub turn: Option<(u64, usize)>,
     /// `[model] strict`, and its line. Only the operator's own file.
     pub strict: Option<(bool, usize)>,
     /// `[compact] at`: when a cut is due, and the line (#854). Only the
@@ -123,7 +131,7 @@ impl Declared {
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 12] = [
+        const TABLES: [&str; 13] = [
             "mode",
             "run",
             "effects",
@@ -136,6 +144,7 @@ impl Declared {
             "screen",
             "usage",
             "reports",
+            "turn",
         ];
         // `[[mode.under]]`, its outer brackets already taken off.
         if name == "[mode.under]" {
@@ -148,6 +157,14 @@ impl Declared {
         self.reports_header(name, line);
         let known = TABLES.into_iter().find(|table| *table == name);
         known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
+    }
+
+    /// `[turn] requests` (#1581): below twenty a turn could not report.
+    fn requests(&mut self, value: &str, line: usize) -> Result<(), String> {
+        let count = value.parse::<u64>().ok().filter(|count| *count >= 20);
+        let count = count.ok_or("`requests` is a whole number of at least 20")?;
+        self.turn = Some((count, line));
+        Ok(())
     }
 
     /// A true-or-false key: `[usage] record` (#883) and `ask` (#1114), and
@@ -278,6 +295,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                     .effects
                     .push((name.to_owned(), word.to_owned(), n + 1));
             }
+            ("turn", "requests") => (declared.requests(value, n + 1)).map_err(|why| at(&why))?,
             ("ask", "wait_s") => {
                 let seconds = value
                     .parse::<u64>()
@@ -377,7 +395,10 @@ pub struct Roots {
     pub bind: Vec<PathBuf>,
     /// Credential files inside them, bound over by an empty file.
     pub masked: Vec<PathBuf>,
-    /// Roots that are or hold a `bin`, in the order declared.
+    /// Each library link among them, and the file it led to at its yes.
+    pub led: Vec<(PathBuf, PathBuf)>,
+    /// Roots that are or hold a `bin`, as they were added. The sandbox's
+    /// `PATH` has them in the operator's order.
     pub path: Vec<PathBuf>,
     /// Variables that pass through, with the values this process has.
     pub env: Vec<(String, String)>,
@@ -391,16 +412,6 @@ pub struct Roots {
 }
 
 impl Roots {
-    /// What the shared sandbox binds.
-    pub fn tools(&self) -> writfold_runtime::contain::Tools {
-        writfold_runtime::contain::Tools {
-            bind: self.bind.clone(),
-            masked: self.masked.clone(),
-            path: self.path.clone(),
-            env: self.env.clone(),
-        }
-    }
-
     /// Resolve `declared` for a session in `tree`: refuse a root that is
     /// the home folder, the file system's root or contains the tree; skip
     /// one that does not exist on this machine.
@@ -453,12 +464,9 @@ fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> 
     let mut bound = Roots::default();
     let mut lists = Vec::new();
     let read = |file: &Path| -> Result<Option<Declared>, String> {
-        match std::fs::read_to_string(file) {
-            Ok(text) => parse(&text)
-                .map(Some)
-                .map_err(|why| format!("{}: {why}", file.display())),
-            Err(_) => Ok(None),
-        }
+        file_text(file)?
+            .map(|text| parse(&text).map_err(|why| format!("{}: {why}", file.display())))
+            .transpose()
     };
     lists.extend(read(&mine)?.map(|declared| (declared, true)));
     let added = lists.iter().filter_map(|(mine, _)| mine.signin.as_ref());

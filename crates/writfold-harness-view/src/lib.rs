@@ -19,6 +19,7 @@
 #![forbid(unsafe_code)]
 
 pub mod cache;
+pub mod cells;
 pub mod clock;
 mod closing;
 pub mod colour;
@@ -29,7 +30,9 @@ pub mod drafts;
 pub mod drawn;
 pub mod effort;
 pub mod glyph;
+pub mod goal;
 pub mod inert;
+pub mod keyboard;
 pub mod layout;
 pub mod line;
 pub mod list;
@@ -43,6 +46,8 @@ pub mod open_box;
 pub mod openview;
 pub mod paths;
 pub mod picker;
+pub mod plan;
+pub mod presence;
 pub mod refusal;
 pub mod report;
 pub mod result;
@@ -56,4 +61,5 @@ pub mod tab;
 pub mod tape;
 pub mod transcript;
 pub mod usage;
+pub mod words;
 pub mod working;

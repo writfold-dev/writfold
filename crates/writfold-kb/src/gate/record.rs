@@ -73,7 +73,7 @@ pub fn read(session: &Session<'_>, named: &str) -> Result<(Rec, About)> {
 
 /// The record `rec` and the digest of its file's bytes now.
 pub fn about(session: &Session<'_>, rec: &Rec) -> Result<About> {
-    let bytes = std::fs::read(session.ws.root.join(&rec.path))
+    let bytes = crate::files::bytes(session.ws.root.join(&rec.path))
         .map_err(|e| KbError::Refused(format!("{} cannot be read ({e})", rec.path)))?;
     Ok(of_bytes(rec, &bytes))
 }

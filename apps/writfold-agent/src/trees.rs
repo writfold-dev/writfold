@@ -1,5 +1,5 @@
 //! A child's own tree (#526): a Git worktree under the repository's
-//! private directory (`<git-dir>/writfold/trees/`), never in the operator's
+//! private directory (`<git-dir>/writfold/child-trees/`), never in the operator's
 //! checkout, made when the engine says a child asked for `tree: own`,
 //! sealed as one commit when the child's turn ends, applied to the parent's
 //! tree by `adopt`, and removed after adoption or with the session.
@@ -9,7 +9,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
 use writfold_harness::port::Grown;
 use writfold_runtime::git::start::{self, Does, GitCommand};
@@ -21,6 +20,8 @@ struct Sealed {
     commit: Option<String>,
     /// The paths that commit changes.
     paths: Vec<String>,
+    /// The commit could not be made.
+    failed: bool,
 }
 
 #[derive(Debug)]
@@ -46,6 +47,11 @@ struct Inner {
     home: Option<(PathBuf, PathBuf, String)>,
     kids: BTreeMap<AgentId, Kid>,
     adopted: BTreeSet<AgentId>,
+    /// Held while this session has trees.
+    lock: Option<std::fs::File>,
+    /// What the operator is to be told, not yet taken, and the trees it
+    /// names.
+    notices: Vec<(String, Vec<PathBuf>)>,
 }
 
 /// The trees of a session's children, shared by the tools and the driver.
@@ -180,6 +186,12 @@ impl Trees {
             .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
             .collect();
         let trees = Self::default();
+        let under = git_dir.join(left::UNDER);
+        let (new, all) = left::behind(git_dir);
+        if let Some(line) = said::left_behind(&new, all, &under) {
+            let shown = new.into_iter().take(left::MOST).collect();
+            trees.lock().notices.push((line, shown));
+        }
         trees.lock().home = Some((main.to_path_buf(), git_dir.to_path_buf(), clean));
         trees
     }
@@ -200,10 +212,40 @@ impl Trees {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    /// What the operator is to be told, once. A tree counts as named only
+    /// from here, where its line is shown.
+    pub fn take_notices(&self) -> Vec<String> {
+        let notices = std::mem::take(&mut self.lock().notices);
+        let shown = notices.into_iter().map(|(line, trees)| {
+            left::named(&trees);
+            line
+        });
+        shown.collect()
+    }
+
+    /// Hold this session's lock, where it is not held yet.
+    fn hold(&self) {
+        let mut inner = self.lock();
+        let Some((_, git_dir, session)) = &inner.home else {
+            return;
+        };
+        let (under, session) = (git_dir.join(left::UNDER), session.clone());
+        // A command that looks at the trees holds a lock for a moment.
+        for _ in 0..left::TRIES {
+            if inner.lock.is_some() {
+                return;
+            }
+            inner.lock = left::lock(&under, &session);
+            if inner.lock.is_none() {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        }
+    }
+
     /// The folder the children's trees are made in.
     pub fn kept_under(&self) -> Option<PathBuf> {
         let home = self.lock().home.clone();
-        home.map(|(_, git_dir, _)| git_dir.join("writfold/trees"))
+        home.map(|(_, git_dir, _)| git_dir.join(left::UNDER))
     }
 
     /// Whether this session can make trees at all.
@@ -241,14 +283,20 @@ impl Trees {
             return Grown::default();
         };
         let path = git_dir
-            .join("writfold/trees")
+            .join(left::UNDER)
             .join(format!("{session}-{number}"));
+        self.hold();
+        // What is noted beside a tree that is there stays.
+        if std::fs::symlink_metadata(&path).is_err() {
+            left::unmarked(&path);
+        }
         let made = (|| {
             let (base, head, left_out) = snapshot(&main)?;
             std::fs::create_dir_all(path.parent().ok_or("no parent")?)
                 .map_err(|why| why.to_string())?;
             let at = path.display().to_string();
             write(&main, &["worktree", "add", "--detach", &at, &base])?;
+            left::record(&path, &base, &head);
             Ok::<_, String>((base, head, left_out))
         })();
         let kid = match made {
@@ -294,6 +342,7 @@ impl Trees {
             }
             _ => return String::new(),
         };
+        self.hold();
         let mut still = Vec::new();
         let sealed = (|| {
             // A branch of the child's holds what was approved for it and
@@ -317,107 +366,54 @@ impl Trees {
             Ok(Sealed {
                 commit: Some(at),
                 paths: paths.lines().map(str::to_owned).collect(),
+                failed: false,
             })
         })();
         let line = match &sealed {
             Ok(Sealed {
                 commit: Some(commit),
                 paths,
+                ..
             }) => format!(
                 "# tree=own base={} commit={} changed={}: {}",
                 short(&base),
                 short(commit),
                 paths.len(),
-                paths.join(", ")
+                left::capped(paths)
             ),
             Ok(_) => format!("# tree=own base={} commit=none changed=0", short(&base)),
-            Err(why) => format!("# tree=own base={} commit=failed: {why}", short(&base)),
+            Err(why) => format!(
+                "# tree=own base={} commit=failed: {}",
+                short(&base),
+                said::git_said(why)
+            ),
         };
-        let line = said::sealed(line, &snapshot_left, &still, &path);
+        let ignored = ignored(&path);
+        let moved = matches!(&sealed, Ok(Sealed { commit: None, .. }))
+            .then(|| ending::moved(&path, &base))
+            .flatten();
+        let keep = sealed.is_err() || !still.is_empty() || moved.is_some();
+        let committed = matches!(
+            &sealed,
+            Ok(Sealed {
+                commit: Some(_),
+                ..
+            })
+        );
+        let line = match moved {
+            Some(moved) => format!("{line}\n# {}", said::moved(&moved)),
+            None => line,
+        };
+        let tree = (keep, committed, path.as_path());
+        let line = said::sealed(line, &snapshot_left, (&still, &ignored), tree);
         if let Some(kid) = self.lock().kids.get_mut(&agent) {
-            kid.keep = !still.is_empty();
-            kid.sealed = Some(sealed.unwrap_or_default());
+            kid.keep = keep;
+            kid.sealed = Some(sealed.unwrap_or_else(|_| Sealed {
+                failed: true,
+                ..Sealed::default()
+            }));
         }
         line
-    }
-
-    /// Apply `agent`'s sealed commit to `main`, once, onto a base that is
-    /// still an ancestor with no touched path changed since. The paths it
-    /// changed, or why nothing was changed.
-    pub fn take(&self, agent: AgentId, main: &Path) -> Result<Vec<String>, String> {
-        let (base, head, sealed, path, done) = {
-            let inner = self.lock();
-            let kid = inner.kids.get(&agent).ok_or("it has no tree of its own")?;
-            let sealed = kid.sealed.clone().ok_or("its tree is not sealed")?;
-            (
-                kid.base.clone(),
-                kid.head.clone(),
-                sealed,
-                kid.path.clone(),
-                inner.adopted.contains(&agent),
-            )
-        };
-        let Some(commit) = sealed.commit else {
-            return Err("it changed no file: there is nothing to adopt".into());
-        };
-        let ancestor = read(main, &["merge-base", "--is-ancestor", &head, "HEAD"]).is_ok();
-        let clean = ancestor && self.unchanged_since(main, &base, &sealed.paths);
-        match fleet::adopt(done, ancestor, clean) {
-            Adopt::Apply => {}
-            Adopt::Again => return Err("it was adopted already".into()),
-            Adopt::BaseMoved => {
-                return Err(format!(
-                    "the commit your tree was on when it began ({}) is not an ancestor of your tree now; nothing was changed",
-                    short(&head)
-                ));
-            }
-            Adopt::Conflict => {
-                return Err(
-                    "a path it changed was changed in your tree since it began; nothing was changed; resolve it yourself, the harness never merges"
-                        .into(),
-                );
-            }
-        }
-        let patch = git_at(&path, &["diff", "--binary", &base, &commit], false)?
-            .output()
-            .map_err(|why| why.to_string())?;
-        let mut apply = git_at(main, &["apply", "--whitespace=nowarn"], true)?
-            .stdin(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .map_err(|why| why.to_string())?;
-        if let Some(mut stdin) = apply.stdin.take() {
-            use std::io::Write;
-            stdin
-                .write_all(&patch.stdout)
-                .map_err(|why| why.to_string())?;
-        }
-        let done = apply.wait_with_output().map_err(|why| why.to_string())?;
-        if !done.status.success() {
-            return Err(format!(
-                "the patch did not apply; nothing was changed: {}",
-                String::from_utf8_lossy(&done.stderr).trim()
-            ));
-        }
-        self.lock().adopted.insert(agent);
-        self.forget(agent);
-        Ok(sealed.paths)
-    }
-
-    /// Whether no path of `paths` differs from `base` in `main`'s work
-    /// tree as it is now, uncommitted changes and untracked files included
-    /// (a file the base lacked must not exist there either).
-    fn unchanged_since(&self, main: &Path, base: &str, paths: &[String]) -> bool {
-        paths.iter().all(|path| {
-            let there = main.join(path);
-            match read(main, &["rev-parse", &format!("{base}:{path}")]) {
-                Ok(blob) => {
-                    there.is_file()
-                        && read(main, &["hash-object", "--", path]).is_ok_and(|now| now == blob)
-                }
-                Err(_) => !there.exists(),
-            }
-        })
     }
 
     /// Remove `agent`'s worktree, if it has one.
@@ -429,38 +425,33 @@ impl Trees {
                 _ => return,
             }
         };
-        remove(&main, &path);
+        ending::remove(&main, &path);
     }
 }
 
-/// Remove the tree at `path`, a worktree this session added to `main`, with
-/// its entry and no other: the person's work trees are theirs, on a disk
-/// that is away too.
-fn remove(main: &Path, path: &Path) {
-    let at = path.display().to_string();
-    let args = ["worktree", "remove", "--force", &at];
-    if write(main, &args).is_err() {
-        std::fs::remove_dir_all(path).unwrap_or_default();
-        // With its folder gone Git takes the entry.
-        write(main, &args).unwrap_or_default();
-    }
+/// What a child wrote that the repository's rules ignore, a folder that is
+/// all ignored as one.
+fn ignored(tree: &Path) -> Vec<String> {
+    let args = [
+        "ls-files",
+        "--others",
+        "--ignored",
+        "--exclude-standard",
+        "--directory",
+        "--no-empty-directory",
+        "-z",
+    ];
+    let listed = read(tree, &args).unwrap_or_default();
+    (listed.split('\0'))
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
-impl Drop for Inner {
-    /// The session ends: every tree that is left goes.
-    fn drop(&mut self) {
-        let Some((main, ..)) = self.home.clone() else {
-            return;
-        };
-        for (agent, kid) in &self.kids {
-            // An adopted one went as it was taken.
-            if kid.problem.is_none() && !kid.keep && !self.adopted.contains(agent) {
-                remove(&main, &kid.path);
-            }
-        }
-    }
-}
-
+mod adopt;
+pub(crate) mod cli;
+mod ending;
+pub(crate) mod left;
 mod said;
 mod snapshot;
 pub use snapshot::{EARLIER, SUBJECT, Snapshot};

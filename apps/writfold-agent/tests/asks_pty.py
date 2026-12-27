@@ -192,8 +192,12 @@ time.sleep(1.0)
 if len(REQUESTS) != 3 or not has('2 requests') or has('answered'):
     fail('a key typed across the request answered it')
 print('ok   keys typed while a box opens answer nothing')
-wait_for('enter keeps No')
-time.sleep(1.2)
+# They went to the prompt, and with text there the box waits for ctrl+g,
+# however long nobody types.
+time.sleep(1.5)
+if len(REQUESTS) != 3 or not has(own_home.WAITS):
+    fail('the box took the keyboard over a draft')
+send('C-g')
 first = command()
 send('Right')
 second = command()
@@ -204,11 +208,11 @@ if len(REQUESTS) != 3 or not has('1 of 2 answered'):
     fail('the second tab answered first is kept, not sent')
 if command() != first:
     fail('the box did not move on to the request still open')
-send('Enter')
+send('C-g', 'Enter')
 if len(REQUESTS) != 3 or not has('2 answers are ready. Nothing has been sent.'):
     fail('nothing is sent before Submit')
 print('ok   the second is answered first, and nothing runs before Submit')
-send('Enter')
+send('C-g', 'Enter')
 wait_for('Both are in.', tries=120)
 
 

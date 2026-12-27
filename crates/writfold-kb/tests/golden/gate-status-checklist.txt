@@ -1,5 +1,5 @@
-gate unit [satisfied] mechanical pass exit=0 at demo-service@bcacd8cac84e scope=2d91b0dbe7a9 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/unit-20261111T010000Z-XXXXXX.json:1
-gate review [attested] checklist 2/2 required covered at demo-service@bcacd8cac84e scope=b16e7548f0cd @.writfold/gates/review.toml:1 !attested
+gate unit [satisfied] mechanical pass exit=0 at demo-service@bcacd8cac84e scope=5d495da75b88 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/unit-20261111T010000Z-XXXXXX.json:1
+gate review [attested] checklist 2/2 required covered at demo-service@bcacd8cac84e scope=d427ca580d55 @.writfold/gates/review.toml:1 !attested
   item: errors [supported] 1 reference by agent @runs/run-20261101T090000Z-a1b2c3/covers/review.errors-20261111T000000Z-XXXXXX.json:1
   item: record [supported] 1 reference by agent @runs/run-20261101T090000Z-a1b2c3/covers/review.record-20261111T000000Z-XXXXXX.json:1
   item: perf [not-applicable] (optional) no hot path is touched by agent @runs/run-20261101T090000Z-a1b2c3/covers/review.perf-20261111T000000Z-XXXXXX.json:1

@@ -24,7 +24,7 @@ pub const MANIFEST: &str = "delivery.json";
 const MAX_BYTES: usize = 1 << 20;
 
 pub fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Whether `bytes` are a payload: non-empty UTF-8 text of at most
@@ -257,20 +257,21 @@ pub fn list(root: &Path, run_dir: &str, run: &str) -> Vec<Candidate> {
         .into_iter()
         .map(|id| {
             let dir = format!("{base}/{id}");
-            let manifest = std::fs::read_to_string(root.join(&dir).join(MANIFEST))
+            let manifest = crate::files::whole_text(root.join(&dir).join(MANIFEST))
                 .map_err(|e| format!("{MANIFEST} unreadable ({e})"))
                 .and_then(|t| parse(&t, run, &id));
             let held: Vec<super::parts::Held> = match &manifest {
                 Ok(m) => (m.parts.iter())
                     .map(|p| super::parts::Held {
                         name: p.name.clone(),
-                        bytes: std::fs::read(root.join(super::parts::path(&dir, &p.name))).ok(),
+                        bytes: crate::files::whole(root.join(super::parts::path(&dir, &p.name)))
+                            .ok(),
                     })
                     .collect(),
                 Err(_) => Vec::new(),
             };
             let bytes = match held.is_empty() {
-                true => std::fs::read(root.join(&dir).join(PAYLOAD)).ok(),
+                true => crate::files::whole(root.join(&dir).join(PAYLOAD)).ok(),
                 false => super::parts::whole(&held),
             };
             Candidate {

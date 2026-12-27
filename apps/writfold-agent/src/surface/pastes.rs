@@ -1,7 +1,7 @@
 //! A folded paste as it is drawn (#1464): one word in the prompt's row, never
 //! broken over two, on a fill, and in brackets where the terminal has none.
 use crate::editor::{Folded, Pastes};
-use writfold_harness_view::layout::Measure;
+use writfold_harness_view::cells::{Measure, cells};
 
 /// The terminal's columns below which the word drops what it counts in.
 const NARROW: usize = 48;
@@ -44,7 +44,7 @@ fn word(folded: &Folded, room: Room) -> String {
         (false, true) => (">", "<"),
     };
     let fits = |form: &String| {
-        let cells: usize = form.chars().map(room.measure).sum();
+        let cells: usize = cells(form, room.measure);
         cells.saturating_add(2) <= room.inner
     };
     let wide = (room.width >= NARROW).then_some(whole);

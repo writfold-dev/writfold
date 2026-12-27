@@ -162,6 +162,45 @@ impl Snapshot {
     }
 }
 
+/// Why a reader does not take a record.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NotTaken {
+    /// Its `file` is not the name of the file it stands beside.
+    OtherFile,
+    /// A symbolic link is on the way to it or to its file.
+    Linked,
+    /// Its `taken` is after the reader's clock, so its age would never
+    /// pass a lifetime.
+    Ahead,
+}
+
+impl NotTaken {
+    /// The reason, as an answer says it.
+    pub fn why(self) -> &'static str {
+        match self {
+            NotTaken::OtherFile => "its `file` is not the name of the file it stands beside",
+            NotTaken::Linked => "a symbolic link is on the way to it",
+            NotTaken::Ahead => "the record's time is after this machine's clock",
+        }
+    }
+}
+
+impl Snapshot {
+    /// Whether a reader at `now` takes this record, found beside the file
+    /// named `beside`. `file` must be that bare name: it is joined to the
+    /// record's folder, so it names nothing else.
+    pub fn taken_beside(&self, beside: &str, now: i64) -> Result<(), NotTaken> {
+        let bare = !matches!(beside, "" | "." | "..") && !beside.contains(['/', '\\']);
+        if !bare || self.file != beside {
+            return Err(NotTaken::OtherFile);
+        }
+        match crate::instant::parse(&self.taken) {
+            Some(taken) if taken > now => Err(NotTaken::Ahead),
+            _ => Ok(()),
+        }
+    }
+}
+
 /// The `sha256` a provenance file names. It reads only `schema` and
 /// `sha256`, so an older reader accepts every record a newer writer makes.
 pub fn named(bytes: &[u8]) -> Option<String> {
@@ -187,7 +226,8 @@ pub struct SeedReport {
     /// The source citation of the page, at the time it was fetched.
     #[serde(default)]
     pub cite: Option<String>,
-    /// Why the seed did not end kept or reused, in a few words.
+    /// Why the seed did not end kept or reused, in a few words; for one
+    /// that did, what was left out of the store's records.
     #[serde(default)]
     pub reason: Option<String>,
 }

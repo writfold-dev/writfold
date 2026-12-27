@@ -19,18 +19,7 @@ pub const TICKET_STATES: [&str; 6] = [
     "done",
     "n/a",
 ];
-pub const LINK_TYPES: [&str; 10] = [
-    "alerts-on",
-    "consumes",
-    "defines-contract-for",
-    "depends-on",
-    "deploys",
-    "documents",
-    "implements",
-    "monitors",
-    "owned-by",
-    "produces",
-];
+pub use crate::vocab::LINK_TYPES;
 pub const LINK_STATES: [&str; 5] = ["confirmed", "disputed", "explicit", "inferred", "retired"];
 pub use super::link::{Link, link};
 pub const ORIGINS: [&str; 7] = [

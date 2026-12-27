@@ -6,14 +6,12 @@ mod tapes;
 
 use std::path::PathBuf;
 use tapes::all;
-use writfold_harness_view::{
-    layout::Room,
-    tape::{Session, Step, ascii_cells, cells, play, render},
-};
+use writfold_harness_view::cells::Room;
+use writfold_harness_view::tape::{Session, Step, ascii_cells, cells, play, render};
 
 fn room(width: usize) -> Room {
     Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width,
         measure: cells,
     }
@@ -22,7 +20,7 @@ fn room(width: usize) -> Room {
 /// A room for a terminal without UTF-8: laid out by what is painted.
 fn ascii_room(width: usize) -> Room {
     Room {
-        draw: writfold_harness_view::markdown::Draw::Marks,
+        draw: writfold_harness_view::cells::Draw::Marks,
         width,
         measure: ascii_cells,
     }

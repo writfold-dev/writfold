@@ -140,7 +140,7 @@ impl Tape {
                         if !lenient {
                             return Err(why.into());
                         }
-                        eprintln!("writfold: replay: {why}");
+                        crate::last_word::say(format_args!("writfold: replay: {why}"));
                         first
                     }
                 };

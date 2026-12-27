@@ -80,7 +80,8 @@ release their reservations to fit a limit. Stop on full or unreadable storage.
    inspection. Neither absence of a reply nor a matching file proves who
    wrote it. Never automatically reissue a command, edit, cell or model call.
 
-Model this protocol in `spec/NativeEffect.tla` before wiring, separate from
+Model this protocol in `spec/NativeEffect.tla` (planned, not written)
+before wiring, separate from
 [Invocation](../../spec/Invocation.tla), which does not model launching a
 worker. Include the gap between invocation record and package, rival owners,
 revocation, crash before/after commit, dispatch, acknowledgement and final

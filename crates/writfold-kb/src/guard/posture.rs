@@ -72,7 +72,7 @@ pub fn check(text: &str, shown: &str) -> Result<Site, Report> {
 /// fault when it does not read or parse.
 pub fn read(kb: &Path) -> Result<Option<Site>, String> {
     let path = kb.join(FILE);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match crate::files::text(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(format!("{FILE}: cannot read: {e}")),

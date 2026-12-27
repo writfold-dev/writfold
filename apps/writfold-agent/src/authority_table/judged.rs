@@ -8,7 +8,7 @@ use writfold_harness::engine::{Engine, Permit};
 use writfold_harness::event::Answer;
 use writfold_harness::event::{Attach, Command, Event, ModelChoice, Released, View, Wanted};
 use writfold_harness::id::{AgentId, RequestId};
-use writfold_harness::site::Verdict;
+use writfold_harness::site::{Origin, Ruling, Verdict};
 
 /// How the engine judged the call.
 enum Judged {
@@ -19,15 +19,21 @@ enum Judged {
     Refused(String),
 }
 
-/// What a rule says of the call under judgement, under the two rule words.
+/// What a rule says of the call under judgement: a deny, a question it was
+/// written with, or a deny for something owed that became a question.
 fn ruled(said: Said) -> Verdict {
     let mut verdict = match said {
-        Said::RuleDeny | Said::RuleAsk => Verdict::deny("a rule of this policy says so", "no way"),
+        Said::RuleDeny | Said::RuleAsk | Said::RuleOwed => {
+            Verdict::deny("a rule of this policy says so", "no way")
+        }
         _ => return Verdict::pass(),
     };
     if said == Said::RuleAsk {
-        verdict.decision = Decision::Ask;
+        verdict.decision = Decision::Ask.into();
         verdict.fix = None;
+    }
+    if said == Said::RuleOwed {
+        verdict.decision = Ruling::Ask(Origin::Owed);
     }
     verdict
 }
@@ -224,7 +230,7 @@ pub(super) fn again(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String
         Judged::Refused(_) => return Ok("refused".into()),
     };
     // The box of the network names no words; an ordinary one names two.
-    let network = at.0 == Said::Nothing && at.1 == Mode::Flow && row.name != "commit";
+    let network = at.0 == Said::Nothing && at.1 == Mode::Flow && row.name == "run with network";
     let first = engine.step(Event::OperatorAnswer {
         request: digest.0,
         answer: Answer::Session,

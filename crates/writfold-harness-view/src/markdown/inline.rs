@@ -1,11 +1,9 @@
 //! A line with its marks drawn another way: bold, emphasis, code and links.
 //! Code is taken first: nothing in it is a mark. Where no attribute can be
 //! drawn, all but a link stay as written.
-use super::{Draw, marks, marks::Index};
-use crate::{
-    layout::{self, Room},
-    line::{Join, Line, Tone},
-};
+use super::marks::{self, Index};
+use crate::cells::{Draw, Measure, Room, between, cells, spans};
+use crate::line::{Join, Line, Tone};
 use std::cell::Cell;
 
 /// A line without the marks that are drawn another way.
@@ -353,16 +351,15 @@ impl Laid {
 
     /// The line in rows, each with the byte of the source it starts at.
     pub(super) fn wrap(&self, room: Room) -> Vec<(usize, Line)> {
-        let spans = layout::spans(&self.line.text, room.width, room.measure);
+        let spans = spans(&self.line.text, room.width, room.measure);
         let mut above = None;
         (spans.into_iter())
             .map(|(start, row)| {
                 let source = self.source.get(start).copied().unwrap_or_default();
                 let end = start.saturating_add(row.len());
                 let mut part = self.part(start, end);
-                part.joins = above.map_or(Join::Break, |above| {
-                    layout::between(&self.line.text, above, start)
-                });
+                part.joins =
+                    above.map_or(Join::Break, |above| between(&self.line.text, above, start));
                 above = Some(end);
                 (source, part)
             })
@@ -387,8 +384,8 @@ impl Laid {
         out
     }
 
-    pub(super) fn width(&self, measure: layout::Measure) -> usize {
-        self.line.text.chars().map(measure).sum()
+    pub(super) fn width(&self, measure: Measure) -> usize {
+        cells(&self.line.text, measure)
     }
 
     /// Whether the line can be laid out again from the byte `at` of its

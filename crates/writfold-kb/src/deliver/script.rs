@@ -57,7 +57,7 @@ pub fn evaluate(root: &Path, c: &Candidate, d: &Definition, payload: &str) -> Ev
     let before = c.digest();
     let source = root.join(c.payload_path());
     let e = exec::run_on_candidate(d, root, (&root.join(payload), &source));
-    let after = std::fs::read(&source).map_or_else(|_| "missing".into(), |b| sha(&b));
+    let after = crate::files::whole(&source).map_or_else(|_| "missing".into(), |b| sha(&b));
     let unknown = |note: String| Evaluated {
         outcome: Outcome::Unknown,
         findings: Vec::new(),

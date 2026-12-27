@@ -96,3 +96,57 @@ fn every_table_is_aligned_and_within_the_width_at_80_and_at_120() -> TestResult 
     }
     Ok(())
 }
+
+#[test]
+fn a_command_that_printed_and_then_exited_1_ended_non_zero() -> TestResult {
+    let run = |call: u64, did: &str| {
+        let outcome = json!({"status": "ok", "text": format!("out\n{did}"), "record": null,
+               "source": null, "coverage": "whole", "lines": null, "did": [did]});
+        [
+            json!({"applied": {"call": {"agent": 0, "tool": "run", "kind": "shell",
+                   "subject": "x", "args": call.to_string()}}}),
+            json!({"intent": {"call": call, "agent": 0, "tool": "run", "kind": "shell",
+                   "subject": "x", "args": call.to_string(), "held": []}}),
+            json!({"applied": {"returned": {"call": call, "outcome": outcome}}}),
+            json!({"released": {"agent": 0, "call": call, "kind": "shell", "how": "ok"}}),
+        ]
+    };
+    let lines = [run(1, "exit 1"), run(2, "exit 0")].concat();
+    let tally = counted(&lines)?;
+    let tool = tally.tools.get("run").ok_or("no run")?;
+    assert_eq!((tool.calls, tool.non_zero, tool.failures()), (2, 1, 0));
+    Ok(())
+}
+
+/// A journal of a build from before #1693 already holds the summary's counts,
+/// on its `digested` line: nothing has to be recorded again.
+#[test]
+fn a_summary_recorded_by_an_older_build_is_counted() -> TestResult {
+    let counts = json!({"agent": 0, "input": 120, "output": 30, "tokens": 150,
+                        "after": null, "cached": null, "written": null});
+    let asked = json!({"applied": {"usage": counts}});
+    let mut older = vec![asked.clone(); 4];
+    older.push(
+        json!({"applied": {"digested": {"agent": 0, "text": "THE SUMMARY",
+                                               "none": null, "used": counts}}}),
+    );
+    // One that failed: it was sent, and no counts came.
+    let none = json!({"agent": 0, "input": null, "output": null, "tokens": null,
+                      "after": null, "cached": null, "written": null});
+    older.push(json!({"applied": {"digested": {"agent": 0, "text": null,
+                                               "none": "refused", "used": none}}}));
+    let tally = counted(&older)?;
+    let total = super::json::of(&tally)["total"].clone();
+    for (key, want) in [
+        ("requests", 5),
+        ("summaries", 1),
+        ("tokens_in", 600),
+        ("tokens_out", 150),
+    ] {
+        assert_eq!(total[key], want, "{key}: {total}");
+    }
+    let said = rows::of(&tally, 80, |_| 1).join("\n");
+    assert!(said.contains("5 requests answered"), "{said}");
+    assert!(said.contains("of them, 1 is a cut's summary"), "{said}");
+    Ok(())
+}

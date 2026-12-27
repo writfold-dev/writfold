@@ -8,8 +8,9 @@
 //! its own write plan. The selection is `runs --idle`'s (`idle::idle`).
 use super::close::Verdict;
 use super::status::{SetStatus, plan};
-use super::{atomic, close, one_line};
+use super::{close, one_line};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -30,7 +31,7 @@ pub fn run(ws: &Workspace, request: &Request, c: &CloseIdle, now: i64) -> Result
         return Err(KbError::Refused("writes need a KB under Git".into()));
     };
     let state = repo.git_dir.join("writfold");
-    let age = crate::verbs::runs::idle_age(&c.age)
+    let age = crate::time::age(&c.age)
         .ok_or_else(|| KbError::Usage("--idle takes an age such as 14d, 12h or 30m".into()))?;
     let note = one_line("--note", &c.note)?;
     match crate::runs::policy::read(&ws.root).map_err(KbError::Refused)? {
@@ -115,7 +116,7 @@ fn one(
                     0,
                     crate::plan::recheck::epoch_guard(&crate::runs::dir(rec), &rec.id, tip),
                 );
-                atomic::apply(&session.ws.root, state, &one.ops, request.probe)?;
+                session.ws.apply(state, &one.ops, request.probe)?;
             }
             let word = if dry_run { "would close" } else { "closed" };
             Ok((word, idle.clone()))

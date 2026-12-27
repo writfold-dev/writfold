@@ -1,5 +1,6 @@
 use super::*;
-use crate::{glyph, markdown::Draw, models::Efforts};
+use crate::cells::{Draw, cells};
+use crate::{glyph, models::Efforts};
 
 const SCALES: [&[&str]; 6] = [
     &["high"],
@@ -54,7 +55,7 @@ fn used(effort: Option<&str>) -> ModelChoice {
 }
 
 /// The cells of `text` where `glyph` stands.
-fn cells(line: &Line, glyph: char) -> Vec<usize> {
+fn columns_of(line: &Line, glyph: char) -> Vec<usize> {
     let at = line.text.chars().enumerate();
     at.filter_map(|(at, one)| (one == glyph).then_some(at))
         .collect()
@@ -73,14 +74,14 @@ fn every_stop_is_under_its_mark_and_every_name_is_centred() {
             for (at, name) in all.iter().enumerate() {
                 let lines = lines(
                     &model(words),
-                    Some(&used(None)),
+                    (Some(&used(None)), None),
                     Some(at),
                     "",
                     Form::Track,
                     room(width),
                 );
                 assert_eq!(lines.len(), 8);
-                let marker = cells(&lines[3], '▼');
+                let marker = columns_of(&lines[3], '▼');
                 assert_eq!(marker.len(), 1, "{words:?} {width} {name}");
                 let stop = marker[0];
                 stops.push(stop);
@@ -111,7 +112,7 @@ fn the_slider_matches_its_golden_frames() -> std::io::Result<()> {
             for form in [Form::Track, Form::Words] {
                 let at = Some(words.len().min(2));
                 let low = used(words.first().copied());
-                let lines = lines(&model(words), Some(&low), at, "", form, room(width));
+                let lines = lines(&model(words), (Some(&low), None), at, "", form, room(width));
                 got.push_str(&format!("## {} levels, {width}, {form:?}\n", words.len()));
                 for line in &lines {
                     let runs: Vec<String> = line
@@ -121,7 +122,7 @@ fn the_slider_matches_its_golden_frames() -> std::io::Result<()> {
                     got.push_str(&format!("{}\n", line.text));
                     got.push_str(&format!("  tones {}\n", runs.join("|")));
                     got.push_str(&format!("  ascii {}\n", glyph::plain_text(&line.text)));
-                    let wide: usize = line.text.chars().map(mapped).sum();
+                    let wide: usize = cells(&line.text, mapped);
                     assert!(wide < width, "{:?}", line.text);
                 }
             }
@@ -185,7 +186,7 @@ fn the_track_needs_sixty_columns_and_eight_rows_above() {
 #[test]
 fn the_last_row_says_what_is_in_use_and_what_would_be_sent() {
     let said = |model: &Known, used: Option<&ModelChoice>, at, typed| {
-        let lines = lines(model, used, at, typed, Form::Track, room(80));
+        let lines = lines(model, (used, None), at, typed, Form::Track, room(80));
         lines
             .last()
             .map(|line| line.text.clone())
@@ -248,7 +249,7 @@ fn a_model_without_a_slider_says_which_it_is() {
             efforts,
             ..model(&[])
         };
-        let lines = lines(&model, None, None, "", Form::Track, room(100));
+        let lines = lines(&model, (None, None), None, "", Form::Track, room(100));
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, want);
         let mut models = models("gpt-6.3-astra", &[], None);
@@ -266,4 +267,35 @@ fn a_model_not_in_use_starts_on_the_effort_it_starts_on() {
     let (_, rows) = rows(&other, "/model gpt-6.3-astra ").unwrap_or_default();
     let at = start(&rows, used_word(&rows), "");
     assert_eq!(at.map(|at| rows[at].label.as_str()), Some("high"));
+}
+
+/// The level `default` stands for is in parentheses on the track and in the
+/// words, and the last row names it (#1573). No cell moves.
+#[test]
+fn the_level_default_stands_for_is_marked_where_it_is_said() {
+    let model = model(SCALES[3]);
+    let high = used(Some("high"));
+    for form in [Form::Track, Form::Words] {
+        let text = |own, at| {
+            let lines = lines(&model, (Some(&high), own), at, "", form, room(80));
+            lines.into_iter().map(|line| line.text).collect::<Vec<_>>()
+        };
+        let marked = text(Some("medium"), Some(0));
+        assert!(marked.iter().any(|line| line.contains("(medium)")));
+        assert!(marked.iter().any(|line| line.ends_with("so medium")));
+        let plain = text(None, Some(0));
+        assert!(plain.iter().all(|line| !line.contains("(medium)")));
+        let unmarked: Vec<String> = (marked.iter().zip(&plain))
+            .filter(|(marked, _)| !marked.ends_with("so medium"))
+            .map(|(marked, _)| marked.replace(['(', ')'], " "))
+            .collect();
+        let trimmed: Vec<String> = (plain.iter())
+            .filter(|line| !line.ends_with("no effort is sent"))
+            .map(|line| line.replace(['(', ')'], " "))
+            .collect();
+        assert_eq!(
+            unmarked.iter().map(|l| l.trim_end()).collect::<Vec<_>>(),
+            trimmed.iter().map(|l| l.trim_end()).collect::<Vec<_>>()
+        );
+    }
 }

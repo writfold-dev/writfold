@@ -8,6 +8,7 @@ use super::statement::{self, Kind, Statement};
 use super::status::Filings;
 use super::{def, run, status, subject};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -77,6 +78,7 @@ pub(super) fn record(
         subject: subject.name.clone(),
         commit: Some(snapshot.commit.as_str().to_owned()),
         content: scoped.digest.clone(),
+        form: Some(subject::FORM),
         definition: definition.digest.clone(),
         text,
         by,

@@ -44,7 +44,7 @@ pub fn texts(kb: &Path, cwd: &Path, repo: Option<&Path>) -> Vec<File> {
     let mut out = Vec::new();
     for (origin, top) in tops {
         for name in FILES {
-            let Ok(text) = std::fs::read_to_string(top.join(name)) else {
+            let Ok(text) = writfold_runtime::fs::read_file_to_string(&top.join(name)) else {
                 continue;
             };
             if !text.contains(flow_text::BEGIN) {

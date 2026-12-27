@@ -14,14 +14,17 @@
 //! widths and the order of the news are in `docs/design/statusline.md`.
 pub mod cells;
 mod copy;
+mod goal;
 mod hints;
 mod keys;
 mod mode;
 mod news;
+pub use goal::{Stepped, goal_rows};
 mod place;
 mod row;
 mod screen;
 mod share;
+use crate::cells::Room;
 pub use cells::{Columns, Form, Level, columns, form, left, level};
 pub use copy::{Copying, Picked, copy_row};
 pub use hints::{help_only, hints, whole_request};
@@ -32,7 +35,6 @@ pub use share::Share;
 
 use crate::{
     decide::Deciding,
-    layout::Room,
     line::Line,
     list,
     picker::{Key, Mode},
@@ -60,11 +62,17 @@ pub struct Fields {
     pub model: Option<String>,
     /// The effort asked of the model, when it is not the model's own.
     pub effort: Option<String>,
+    /// The effort the model takes of itself, where the provider said it.
+    pub own: Option<String>,
     /// What is left of the session's provider (#1115).
     pub plan: Option<Share>,
     /// What is left before the context is cut.
     pub context: Option<Share>,
     pub news: News,
+    /// The words of the open goal, which has a row of its own (#1600).
+    pub goal: Option<String>,
+    /// Where the run's plan is: in the goal's row, or a row like it (#1654).
+    pub step: Option<Stepped>,
 }
 
 impl Default for Fields {
@@ -76,9 +84,12 @@ impl Default for Fields {
             open_kept: false,
             model: None,
             effort: None,
+            own: None,
             plan: None,
             context: None,
             news: News::default(),
+            goal: None,
+            step: None,
         }
     }
 }
@@ -102,7 +113,8 @@ fn above(fields: &Fields, columns: Columns, room: Room) -> [Row; 2] {
         mode::words(&mut first, said, columns);
     }
     if let Some(model) = &fields.model {
-        let said = (model.as_str(), fields.effort.as_deref());
+        let effort = mode::Effort::of(fields.effort.as_deref(), fields.own.as_deref());
+        let said = (model.as_str(), effort);
         mode::model(&mut second, said, columns, room);
     }
     if columns.shares() {
@@ -210,12 +222,16 @@ pub fn lines(
 ) -> Vec<Line> {
     let columns = columns(room.width, height);
     let inside = room.width.saturating_sub(1);
-    let rows = if columns.form == cells::Form::Row {
+    let mut rows = if columns.form == cells::Form::Row {
         vec![single(fields, held, asked, columns, room)]
     } else {
         let [first, second] = above(fields, columns, room);
         vec![first, second, last(fields, held, asked, columns, room)]
     };
+    // The goal's row stands over the three, which stay where they were.
+    if let Some(row) = goal::row(fields, columns, room, height) {
+        rows.insert(0, row);
+    }
     rows.into_iter().map(|row| row.done(inside)).collect()
 }
 
@@ -339,6 +355,8 @@ pub enum Held {
     Usage,
     /// The `/mode` screen.
     Modes,
+    /// The `/show-plan` screen (#1654).
+    Plan,
 }
 
 /// The picker mode a held state is.
@@ -356,7 +374,8 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Editing
         | Held::Pager
         | Held::Usage
-        | Held::Modes => Mode::Off,
+        | Held::Modes
+        | Held::Plan => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }

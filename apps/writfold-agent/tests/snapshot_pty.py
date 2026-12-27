@@ -157,7 +157,7 @@ def leave():
 
 
 def trees(kb):
-    return [path for path in glob.glob(f'{kb}/.git/writfold/trees/*') if os.path.isdir(path)]
+    return [path for path in glob.glob(f'{kb}/.git/writfold/child-trees/*') if os.path.isdir(path)]
 
 
 def named(tree):

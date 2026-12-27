@@ -177,7 +177,7 @@ pub fn filed(root: &Path, run_dir: &str) -> Vec<Filed> {
         .into_iter()
         .map(|name| {
             let path = format!("{run_dir}/{DIR}/{name}");
-            let parsed = std::fs::read_to_string(root.join(&path))
+            let parsed = crate::files::text(root.join(&path))
                 .map_err(|e| format!("unreadable ({e})"))
                 .and_then(|text| parse(&text));
             Filed { path, parsed }

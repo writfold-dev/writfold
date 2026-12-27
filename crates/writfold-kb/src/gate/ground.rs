@@ -244,8 +244,11 @@ fn receipt(cx: &Context<'_, '_>, reference: &str, path: &str) -> Resolved {
     // The word names the first fact that fails, in this order.
     let standing = if !facts.same_subject {
         "other-subject"
-    } else if !facts.same_definition || !facts.same_content {
+    } else if !facts.same_definition {
         "stale"
+    } else if !facts.same_content {
+        // A digest of another form is never the present one: say which.
+        super::subject::form_word(r.form).unwrap_or("stale")
     } else if !facts.passed {
         r.outcome.name()
     } else if !facts.gate_met {

@@ -54,7 +54,11 @@ impl Engine {
 
     /// The edge closes the session, with how the main turn ended.
     pub(crate) fn session_end(&mut self, how: Option<Ended>, out: &mut Vec<Command>) {
-        self.session_site(Site::SessionEnd, Some(reason(how).to_owned()), out);
+        let word = match self.ran_out {
+            true => "out of requests",
+            false => reason(how),
+        };
+        self.session_site(Site::SessionEnd, Some(word.to_owned()), out);
     }
 
     /// A session site answered: its injections go before the next request

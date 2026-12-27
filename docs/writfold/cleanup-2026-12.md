@@ -55,6 +55,6 @@
 
 | Item | Decision |
 |---|---|
-| `tuft-cursor/2` in `writfold-kb/src/cursor.rs` | renamed `writfold-cursor/1` (declared out in `proofs/laws.toml`: a hash domain, not a stored schema). A cursor from an older binary parses and reads as `Tampered` ("cursor check failed"), tested; cursors are short-lived and re-running the verb issues a new one |
+| `tuft-cursor/2` in `writfold-records/src/cursor.rs` | renamed `writfold-cursor/1` (declared out in `proofs/laws.toml`: a hash domain, not a stored schema). A cursor from an older binary parses and reads as `Tampered` ("cursor check failed"), tested; cursors are short-lived and re-running the verb issues a new one |
 | "M4" in `cli.rs`, `verbs/status.rs`, `verbs/timeline.rs` | reworded to "not built yet", "not read yet", "not listed yet" |
 | mentions of the Tuft adapter in `write/cite.rs` and `write/span.rs` comments | left: history comments, not read; reword when those files are next changed |

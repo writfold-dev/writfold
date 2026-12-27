@@ -62,7 +62,7 @@ fn two_children_edit_in_their_own_trees_and_the_parent_adopts_each_commit() -> T
     let guide = std::fs::read_to_string(kb.join("docs/rust.md"))?;
     assert!(guide.contains("Keep defaults tiny."), "{guide}");
     // Nothing of a child's tree is left in the operator's checkout or behind.
-    let left: Vec<_> = std::fs::read_dir(kb.join(".git/writfold/trees"))
+    let left: Vec<_> = std::fs::read_dir(kb.join(".git/writfold/child-trees"))
         .map(|dir| dir.flatten().collect())
         .unwrap_or_default();
     assert!(left.is_empty(), "{left:?}");
@@ -177,7 +177,7 @@ fn a_child_in_its_own_tree_is_judged_recorded_and_served_from_that_tree() -> Tes
         .filter(|line| line["kind"] == "file.read")
         .filter_map(|line| line["subject"].as_str().map(str::to_owned))
         .collect();
-    let at = |read: &String| read.contains("/writfold/trees/");
+    let at = |read: &String| read.contains("/writfold/child-trees/");
     assert_eq!(reads.len(), 2, "{reads:?}");
     assert!(
         !at(&reads[0]),

@@ -114,7 +114,7 @@ fn stopping_a_child_cancels_its_running_call_and_tells_the_parent_what_is_known(
     assert_eq!(told.status, Status::Error);
     assert!(
         told.text.starts_with(
-            "stopped by the operator\nRun(cargo test -p harbor timeout) was stopped. It could not write; only its output is unknown.\n# agent=tester "
+            "stopped by the operator\nRun(cargo test -p harbor timeout) was stopped. It could not write; only its output is unknown.\nran in the sandbox · requests 1 of 20\n# agent=tester "
         ),
         "{}",
         told.text
@@ -155,7 +155,9 @@ fn a_call_that_returned_before_the_stop_has_its_result_and_no_interrupted_row() 
     });
     let text = text.unwrap_or_default();
     assert!(
-        text.starts_with("stopped by the operator\n# agent=tester "),
+        text.starts_with(
+            "stopped by the operator\nran in the sandbox · requests 2 of 20\n# agent=tester "
+        ),
         "{text}"
     );
     assert!(
@@ -233,7 +235,9 @@ fn a_childs_report_is_its_text_after_its_last_released_result() {
     });
     let text = text.unwrap_or_default();
     assert!(
-        text.contains("\nAll green.\n# agent=tester calls=1 "),
+        text.contains(
+            "\nAll green.\nran in the sandbox · requests 2 of 20\n# agent=tester calls=1 "
+        ),
         "{text}"
     );
     assert!(text.contains("runs=1"), "{text}");

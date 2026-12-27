@@ -74,12 +74,16 @@ fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
 fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mut Page) {
     let on = draft.focus == at;
     let mark = (question.many).then(|| !draft.typed.trim().is_empty());
+    let (label, says) = match question.claim {
+        true => ("No, because", "type what is missing"),
+        false => ("Other", "type an answer"),
+    };
     if !on && draft.typed.is_empty() {
         let other = Choice {
             at,
             mark,
-            label: "Other",
-            says: "type an answer",
+            label,
+            says,
             tone: Tone::Strong,
         };
         choice(&other, column, on, page);
@@ -94,12 +98,12 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
     let other = Choice {
         at,
         mark,
-        label: "Other",
+        label,
         says: "",
         tone: Tone::Strong,
     };
     let number = format!("{}  ", other.at.saturating_add(1));
-    let pad = " ".repeat(column.saturating_sub(5).saturating_add(2));
+    let pad = " ".repeat(column.saturating_sub(label.len()).saturating_add(2));
     let box_mark = match other.mark {
         None => "",
         Some(true) => "[x] ",
@@ -112,7 +116,7 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
         &[
             (Tone::Dim, &number),
             (Tone::Dim, box_mark),
-            (Tone::Strong, "Other"),
+            (Tone::Strong, label),
             (Tone::Plain, &pad),
             (Tone::Plain, &first),
         ],
@@ -154,6 +158,29 @@ fn title(ask: &AskRow, question: &Question, name: &dyn Fn(AgentId) -> String, pa
     page.row(&[(Tone::Dim, pick)]);
 }
 
+/// What a claim's box says over its three rows: the goal as the operator
+/// stated it, and the agent's reason, marked as the agent's words.
+fn claimed(goal: Option<&str>, why: &str, page: &mut Page) {
+    const NAME: usize = 11;
+    page.row(&[(Tone::Strong, "Is the goal reached?")]);
+    page.gap();
+    let reason = format!("\"{why}\"");
+    let said = [("goal", goal), ("why", Some(reason.as_str()))];
+    for (name, said) in said
+        .into_iter()
+        .filter_map(|(name, said)| Some((name, said?)))
+    {
+        let width = page.width(NAME);
+        for (at, row) in words(said, width, page.room.measure).iter().enumerate() {
+            let head = if at == 0 { name } else { "" };
+            let head = format!("{head:<NAME$}");
+            page.row(&[(Tone::Dim, &head), (Tone::Plain, row)]);
+        }
+    }
+    let under = " ".repeat(NAME);
+    page.row(&[(Tone::Dim, &under), (Tone::Dim, "the agent’s words")]);
+}
+
 pub(super) fn lines(
     boxed: &Box,
     ask: &AskRow,
@@ -164,7 +191,9 @@ pub(super) fn lines(
     let Some(draft) = boxed.draft() else {
         return;
     };
-    if question.grant {
+    if question.claim {
+        claimed(boxed.goal.as_deref(), &question.text, page);
+    } else if question.grant {
         for row in words(&question.text, page.width(0), page.room.measure) {
             page.row(&[(Tone::Strong, &row)]);
         }

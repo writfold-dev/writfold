@@ -7,6 +7,7 @@ use crate::error::{KbError, Result};
 use crate::write::{Probe, Step};
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
+use writfold_runtime::fs::{Keep, Step as Written, replace_probed};
 
 pub const SCHEMA: &str = "writfold-kb-mark/1";
 const KEEP: i64 = 30 * 86_400;
@@ -50,11 +51,13 @@ pub fn write(state: &Path, mark: &Mark, now: i64, probe: Probe) -> Result<()> {
         .collect();
     let value = json!({"schema": SCHEMA, "name": mark.name, "head": mark.head,
         "taken": mark.taken, "dirty": dirty});
-    let temporary = dir(state).join(format!(".{}-{}.tmp", mark.name, std::process::id()));
-    std::fs::write(&temporary, format!("{value}\n"))?;
-    probe(Step::TempWritten);
-    std::fs::rename(&temporary, &target)?;
-    probe(Step::Published);
+    let text = format!("{value}\n");
+    let step = |step| match step {
+        Written::Written => probe(Step::TempWritten),
+        Written::Renamed => probe(Step::Published),
+        Written::Synced => {}
+    };
+    replace_probed(&target, text.as_bytes(), Keep::Durable, &step)?;
     prune(state, now);
     Ok(())
 }
@@ -87,7 +90,7 @@ fn prune(state: &Path, now: i64) {
 /// Read a mark; refused when it is missing or not a mark.
 pub fn read(state: &Path, name: &str) -> Result<Mark> {
     let path = file(state, name)?;
-    let text = std::fs::read_to_string(&path).map_err(|e| {
+    let text = crate::files::text(&path).map_err(|e| {
         KbError::Refused(format!(
             "no mark named {name} ({e}): take one with delta --mark {name}"
         ))

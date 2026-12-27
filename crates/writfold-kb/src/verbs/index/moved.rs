@@ -14,7 +14,8 @@ pub(super) fn moved(moved: bool, answer: &mut Answer) -> bool {
 
 /// A row that does not match a rebuild of a tree that moved says `moved`,
 /// not `differs`: nothing is known to be wrong. The checks of the index
-/// alone, `fts-integrity` and `substring-probes`, keep their word.
+/// alone, `fts-integrity`, `sqlite-integrity` and `substring-probes`,
+/// keep their word.
 pub(super) fn unsettled(answer: &mut Answer) {
     for row in &mut answer.rows {
         let compared = row.kind == "table" || row.id == "trigram-index";

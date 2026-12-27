@@ -4,7 +4,6 @@
 use std::io::Read;
 use std::path::Path;
 use std::process::Stdio;
-use writfold_kb::{Verb, delta::DeltaVerb, gate::GateVerb, plan::PlanVerb};
 use writfold_runtime::git::start::{self, Does};
 
 /// The most rows a look holds; the rest is counted.
@@ -259,45 +258,38 @@ pub fn kb(tool: &crate::tools::Kb, line: &str) -> Result<Sheet, String> {
     Ok(page(line, rows))
 }
 
-/// Whether a verb only reads. Judged on the verb Core parsed, not on the
-/// words typed, and by name: a verb that is not here is refused.
-pub fn reads(verb: &Verb) -> bool {
-    match verb {
-        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => reads(verb),
-        Verb::Gate(gate) => matches!(gate, GateVerb::Status { .. } | GateVerb::Lines { .. }),
-        Verb::Plan(plan) => matches!(plan, PlanVerb::Status { .. } | PlanVerb::Compare(_)),
-        Verb::Delta(delta) => match delta {
-            DeltaVerb::Narrowed(delta, _) => !matches!(**delta, DeltaVerb::Mark(_)),
-            delta => !matches!(delta, DeltaVerb::Mark(_)),
-        },
-        verb => matches!(
-            verb,
-            Verb::Brief { .. }
-                | Verb::Context { .. }
-                | Verb::Path { .. }
-                | Verb::Why { .. }
-                | Verb::Stale { .. }
-                | Verb::Find { .. }
-                | Verb::FindWhere { .. }
-                | Verb::FindEach { .. }
-                | Verb::FindEval { .. }
-                | Verb::RunsIdle { .. }
-                | Verb::Runs { .. }
-                | Verb::Status { .. }
-                | Verb::Impact { .. }
-                | Verb::Uses { .. }
-                | Verb::Timeline { .. }
-                | Verb::Resume { .. }
-                | Verb::Packet { .. }
-                | Verb::Lint { .. }
-                | Verb::Check { .. }
-        ),
-    }
+/// Whether the form an entry of `kb help` names writes to the KB or runs a
+/// gate's command, by the CLI's table of what each verb writes (#230). An
+/// entry is no line that parses, so its form is found by its words outside
+/// brackets; one with no row is left out.
+fn writes_or_runs(entry: &str) -> bool {
+    let mut depth = 0i32;
+    let outside: Vec<&str> = (entry.split_whitespace())
+        .filter(|word| {
+            let inside = depth > 0 || word.starts_with('[');
+            depth += i32::from(word.starts_with('[')) - i32::from(word.ends_with(']'));
+            !inside
+        })
+        .collect();
+    let rows = writfold_app::kb::effects::rows().unwrap_or_default();
+    let named = (rows.iter())
+        .filter(|row| {
+            let mut words = row.form.split(' ');
+            words.next() == outside.first().copied() && words.all(|w| outside.contains(&w))
+        })
+        .max_by_key(|row| row.form.split(' ').count());
+    named.is_none_or(|row| {
+        row.tracked != "never" || ["gate command", "script gates"].contains(&row.runs)
+    })
 }
 
 /// Core's own help for the verbs `/kb` runs.
 fn verbs(tool: &crate::tools::Kb) -> Vec<String> {
-    let help = writfold_app::kb::main(&["help".to_owned()], tool.cwd.clone()).stdout;
+    listed(&writfold_app::kb::main(&["help".to_owned()], tool.cwd.clone()).stdout)
+}
+
+/// The lines of `kb help` for the forms `/kb` alone lists.
+fn listed(help: &str) -> Vec<String> {
     let mut shown = false;
     let mut rows = Vec::new();
     for line in help.lines() {
@@ -308,7 +300,7 @@ fn verbs(tool: &crate::tools::Kb) -> Vec<String> {
             let verb = entry.split(' ').next().unwrap_or_default();
             shown = crate::tools::kb::KB_VERBS.contains(&verb)
                 && !entry.contains("--here")
-                && !crate::core_policy::kb_changes(entry);
+                && !writes_or_runs(entry);
         }
         if shown && line.starts_with("  ") {
             rows.push(line.to_owned());

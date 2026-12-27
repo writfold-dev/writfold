@@ -10,7 +10,9 @@
 use super::json::{Json, object};
 use super::{Op, Plan, artifact, atomic::digest, one_line};
 use crate::error::{KbError, Result};
+use crate::index::IndexState;
 use crate::index::query::{self, Rec};
+use crate::layout::Kind;
 use crate::runs::{self, SIDECAR};
 use crate::session::Session;
 use crate::time;
@@ -91,6 +93,13 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     if let Some(new) = &request.new_run {
         return keyed(session, request, new, (note, &stamp), cwd);
     }
+    // A run another project's session made current is not written into from
+    // a repository known to be another's (#1582).
+    if request.run.is_none()
+        && let Some(refusal) = crate::declared::applies::another_project(session.ws)
+    {
+        return Err(KbError::Refused(refusal));
+    }
     let rec = target(session, request.run.as_deref())?;
     if runs::state(session, &rec) == "closed" {
         return Err(KbError::Refused(format!(
@@ -100,9 +109,9 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     }
     // A checkpoint makes this run current. Check the local encoding before
     // publishing the tracked entry or its artifacts.
-    crate::seat::pointer_line(&rec.id)?;
+    crate::workspace::seat::pointer_line(&rec.id)?;
     let (path, entries) = runs::entries(session, &rec);
-    let old = session.text(&path);
+    let old = session.to_add_to(&path)?;
     if let Some(last) = entries.last() {
         let body = session.lines(&path, last.first + 1, last.last).join("\n");
         if body.trim() == note {
@@ -149,17 +158,66 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
 pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> {
     let id = match named {
         Some(id) => id.to_owned(),
-        None => runs::current_of(session).ok_or_else(|| {
-            KbError::Refused(
-                "no current run: pass --run ID, or start one with --new-run --project P --task T"
-                    .into(),
-            )
-        })?,
+        None => {
+            let found = crate::workspace::seat::current(session.ws, &session.ws.seat);
+            let (found, _) = found.ok_or_else(|| {
+                KbError::Refused(
+                    "no current run: pass --run ID, or start one with --new-run --project P --task T"
+                        .into(),
+                )
+            })?;
+            session.ws.trace().chose = Some((found.id.clone(), found.level));
+            found.id
+        }
     };
     match query::record(&session.conn, &id)? {
         Some(rec) if rec.kind == "run" => Ok(rec),
-        _ => Err(KbError::Refused(format!("no run {id} in the KB"))),
+        _ => on_disk(session, &id),
     }
+}
+
+/// The run `id` from its own files, for an index that does not hold it yet
+/// (#1772). "No run" is said only when its folder is not there.
+fn on_disk(session: &Session<'_>, id: &str) -> Result<Rec> {
+    let no_run = || KbError::Refused(format!("no run {id} in the KB"));
+    if id.contains(['/', '\\']) || matches!(id, "" | "." | "..") {
+        return Err(no_run());
+    }
+    let cannot = |why: String| {
+        KbError::Refused(format!(
+            "cannot tell whether run {id} can be written to: {why}; next: try again, or writfold kb lint --records"
+        ))
+    };
+    let dir = session.ws.root.join("runs").join(id);
+    match std::fs::symlink_metadata(&dir) {
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Err(no_run()),
+        Err(why) => return Err(cannot(why.to_string())),
+        Ok(_) => {}
+    }
+    if !matches!(session.index, IndexState::Behind(_)) {
+        return Err(cannot(
+            "the index does not take its folder for a run".into(),
+        ));
+    }
+    let path = format!("runs/{id}/manifest.json");
+    let bytes =
+        crate::files::bytes(session.ws.root.join(&path)).map_err(|why| cannot(why.to_string()))?;
+    let facts = crate::parse::parse(&path, Kind::Run, &bytes).map_err(&cannot)?;
+    let record = facts.record.filter(|record| record.id == id);
+    let record = record.ok_or_else(|| cannot(format!("{path} does not name it")))?;
+    Ok(Rec {
+        id: record.id,
+        kind: "run".into(),
+        path,
+        line: record.line,
+        title: record.title,
+        status: record.status,
+        project: record.project,
+        created: record.created,
+        updated: record.updated,
+        summary: record.summary,
+        extra: record.extra,
+    })
 }
 
 /// `--new-run`, with or without `--key`: create, continue or refuse, as
@@ -190,12 +248,7 @@ fn keyed(
         }
         writfold_core::runs::Keyed::New => {
             let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
-            plan.ops.insert(
-                0,
-                Op::KeyFree {
-                    key: key.to_owned(),
-                },
-            );
+            plan.ops.insert(0, crate::runs::key::free(key));
             for (id, state) in &found {
                 plan.notes.push(format!(
                     "run {id} carries this key and is {state}; it does not count"
@@ -282,10 +335,7 @@ fn new_run(
             .map_or(0, |d| d.as_nanos())
             .to_le_bytes(),
     );
-    let id = format!(
-        "run-{compact}-{}",
-        &crate::index::hex(&salt.finalize())[..6]
-    );
+    let id = format!("run-{compact}-{}", &crate::hex::hex(&salt.finalize())[..6]);
     let manifest = object(&[
         ("schema_version", Json::Int(1)),
         ("run_id", Json::Text(id.clone())),

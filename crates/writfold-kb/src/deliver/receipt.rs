@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-delivery-receipt/1";
 pub const DIR: &str = "checks";
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Everything one receipt records, before its digest.
@@ -237,7 +237,7 @@ pub fn filed(root: &std::path::Path, dir: &str, run: &str, candidate: &str) -> V
         .into_iter()
         .map(|name| {
             let path = format!("{dir}/{DIR}/{name}");
-            let parsed = std::fs::read_to_string(root.join(&path))
+            let parsed = crate::files::text(root.join(&path))
                 .map_err(|e| format!("unreadable ({e})"))
                 .and_then(|t| parse(&t, run, candidate, &name));
             Filed { path, name, parsed }

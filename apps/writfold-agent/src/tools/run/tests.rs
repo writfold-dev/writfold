@@ -413,6 +413,7 @@ mod observed;
 mod outside_git;
 mod reported;
 mod roots_and_stops;
+mod said_once;
 mod seccomp_canaries;
 mod session_env;
 mod stopped;

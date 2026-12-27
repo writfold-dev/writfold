@@ -3,6 +3,8 @@
 //! of one command, and cited from the observation; a snapshot that is lost
 //! stops the look grounding.
 mod checklist;
+#[path = "snapshot/record.rs"]
+mod record;
 mod support;
 
 use checklist::{REVIEW, RUN, UNIT, cover, item, put, status};
@@ -287,124 +289,6 @@ fn a_snapshot_listed_item_needs_a_look_that_kept_one() -> TestResult {
     assert!(
         !text.contains("cites no look that kept a snapshot"),
         "{text}"
-    );
-    Ok(())
-}
-
-/// A fetched copy and its record, committed in the store the way
-/// `writfold-crawl` leaves them.
-fn fetched(clone: &Path) -> TestResult<PathBuf> {
-    use writfold_sources::snapshot::{Fetch, Snapshot, sha256_hex};
-    let body = b"<h1>v2</h1>\n";
-    let dir = clone.join("snapshots/2026-12-19-page-example-org-spec-v2-ab12cd34");
-    std::fs::create_dir_all(&dir)?;
-    std::fs::write(dir.join("body.html"), body)?;
-    let mut record = Snapshot::new(
-        "body.html",
-        &sha256_hex(body),
-        body.len() as u64,
-        "page",
-        "https://example.org/spec/v2",
-        "2026-12-19T09:14:00Z",
-    );
-    record.by = Some("writfold-crawl 0.6.0".into());
-    record.fetch = Some(Fetch {
-        media_type: Some("text/html".into()),
-        ..Fetch::default()
-    });
-    std::fs::write(dir.join("body.html.snapshot.json"), record.to_bytes())?;
-    git(clone, &["add", "-A"])?;
-    git(clone, &["commit", "-q", "-m", "fetched"])?;
-    git(clone, &["push", "-q", "origin", "HEAD"])?;
-    Ok(dir.join("body.html"))
-}
-
-fn from_record(w: &World, file: &Path, locator: &str) -> writfold_kb::error::Result<String> {
-    let o = Observe {
-        locator: locator.into(),
-        item: Some("review.perf".into()),
-        run: Some(RUN.into()),
-        snapshot: Some(file.display().to_string()),
-        ..Observe::default()
-    };
-    Ok(writfold_kb::run(&w.request(Verb::Write(Write::Observe(o))))?.text)
-}
-
-#[test]
-fn a_crawlers_record_supplies_the_source_locator_and_time() -> TestResult {
-    let (w, clone) = stored("")?;
-    let file = fetched(&clone)?;
-    let why = refusal(from_record(&w, &file, "https://other.test/x"));
-    assert!(why.contains("is not the record's"), "{why}");
-    assert_eq!(observed(&w), 0);
-    let text = from_record(&w, &file, "")?;
-    assert!(text.contains("recorded runs/"), "{text}");
-    let path = text
-        .lines()
-        .find_map(|l| l.split("recorded ").nth(1))
-        .and_then(|r| r.split(' ').next())
-        .ok_or("no path")?;
-    let saved = std::fs::read_to_string(w.kb.join(path))?;
-    assert!(saved.contains("\"source\": \"page\""), "{saved}");
-    assert!(
-        saved.contains("\"locator\": \"https://example.org/spec/v2\""),
-        "{saved}"
-    );
-    assert!(
-        saved.contains("\"observed\": \"2026-12-19T09:14:00Z\""),
-        "{saved}"
-    );
-    assert!(
-        saved.contains("kind=page url=https://example.org/spec/v2 seen=2026-12-19T09:14Z"),
-        "the time it was fetched, not now: {saved}"
-    );
-    assert!(
-        saved.contains("\"snapshot\": \"⟦cite kind=code repo=scratch rev="),
-        "{saved}"
-    );
-    Ok(())
-}
-
-#[test]
-fn a_file_without_a_record_still_needs_its_flags() -> TestResult {
-    let (w, clone) = stored("")?;
-    let file = fetched(&clone)?;
-    std::fs::write(clone.join("plain.html"), "x\n")?;
-    let why = refusal(from_record(&w, &clone.join("plain.html"), ""));
-    assert!(why.contains("observe needs --source"), "{why}");
-    let _ = file;
-    Ok(())
-}
-
-#[test]
-fn cite_make_prints_the_pair_for_a_copy_with_a_record() -> TestResult {
-    use writfold_kb::write::cite::CiteMake;
-    let (w, clone) = stored("")?;
-    let file = fetched(&clone)?;
-    let rel = file.strip_prefix(&clone)?.display().to_string();
-    let make = |path: &str| {
-        w.run(&w.request(Verb::Write(Write::CiteMake(CiteMake {
-            repo: "scratch".into(),
-            path: path.to_owned(),
-            first: 1,
-            last: 1,
-            ..CiteMake::default()
-        }))))
-    };
-    let (text, code) = make(&rel)?;
-    assert_eq!(code, 0, "{text}");
-    assert!(text.contains("kind=code repo=scratch"), "{text}");
-    assert!(
-        text.contains(
-            "\u{27e6}cite kind=page url=https://example.org/spec/v2 seen=2026-12-19T09:14Z\u{27e7}"
-        ),
-        "{text}"
-    );
-    let (text, code) = make("README.md")?;
-    assert_eq!(code, 0, "{text}");
-    assert!(
-        !text.contains("kind=page"),
-        "no record, no source token: {text}"
     );
     Ok(())
 }

@@ -5,8 +5,9 @@
 //! bounded queue that never drops: a full queue makes the reader wait, it
 //! does not lose a key. The loop does at most [`PASS_EVENTS`] events or
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
-//! with no timer when nothing is due, so an idle session wakes for nothing.
-use crate::editor::{Draft, Refused};
+//! with no timer when nothing is due, and the input thread sleeps in a read
+//! while no box stands (`look`), so an idle session wakes for nothing.
+use crate::editor::{Draft, Pastes, Refused};
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};
 use crossterm::event::{
@@ -55,6 +56,10 @@ pub struct Reader {
     shared: Arc<Shared>,
     /// The file list (#1043).
     listing: at::Listing,
+    /// The skills the draft names (#1669).
+    naming: skills::Naming,
+    /// When nothing was there to read.
+    looked: board::Looked,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -121,17 +126,6 @@ impl Reader {
 
     /// A key the picker takes, if it has the keys or this key enters it.
     fn picking(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
-        if self.shared.take_closed() {
-            self.pick = Picker::default();
-            self.confirming = false;
-        }
-        if let Some(mode) = self.shared.take_moved() {
-            self.pick.mode = mode;
-            self.confirming = false;
-        }
-        if self.shared.take_mail_refused() || self.pick.mode == Mode::Off {
-            self.mailing = false;
-        }
         if self.mailing {
             return Some(self.mail_key(key));
         }
@@ -166,14 +160,14 @@ impl Reader {
         Input::Draft {
             text: self.draft.text().to_owned(),
             cursor: self.draft.before().len(),
-            pastes: self.draft.pastes(),
+            pastes: Pastes {
+                leads: self.prompts(),
+                ..self.draft.pastes()
+            },
         }
     }
 
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
-        if self.shared.take_paged() {
-            self.paging = true;
-        }
         // While the pager reads, the keys are its, whatever the box says.
         if self.paging {
             let moved = pick::page(&key);
@@ -186,26 +180,8 @@ impl Reader {
         if self.shared.login() != 0 {
             return self.login_key(&key);
         }
-        if self.shared.boxed() && ctrl(&key, 'o') {
-            // The whole request, in the pager; the box has no keys while it
-            // is read.
-            self.paging = true;
-            return vec![Input::Page(Page::Open)];
-        }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
-        }
-        if self.shared.boxed() {
-            if ctrl(&key, 'g') {
-                // The next key is the prompt's, before the loop has painted.
-                self.shared.set_box(false, false);
-                return vec![Input::Box(writfold_harness_view::decide::Key::Back)];
-            }
-            let typing = self.shared.typing();
-            return pick::decide(&key, typing)
-                .map(Input::Box)
-                .into_iter()
-                .collect();
         }
         if self.pick.mode == Mode::Off
             && !self.mailing
@@ -283,7 +259,7 @@ impl Reader {
         let text = match key.code {
             KeyCode::Up if plain && (self.draft.text().is_empty() || self.recall.browsing()) => {
                 // Down comes back to what was typed, as what it was.
-                if self.draft.leads_as_prompt() {
+                if self.prompts() {
                     self.recall.note_prompt(self.draft.text());
                 }
                 self.recall.older(self.draft.text())
@@ -310,18 +286,42 @@ impl Reader {
         self.menu_closed = false;
     }
 
+    /// The loop wrote the prompt: a skill picked in its list, or a text it
+    /// brought back.
+    fn put_in(&mut self, text: &str) {
+        let known = self.shared.skills.known();
+        match writfold_harness_view::words::row_of(text, &known) {
+            Some(id) => {
+                self.draft.clear();
+                self.draft.begin_skill(id);
+            }
+            None => self.brought_back(text),
+        }
+    }
+
     /// What one terminal event means: the inputs, and the file list's word
     /// when it changed.
+    #[cfg(test)]
     pub fn read(&mut self, event: Key) -> Vec<Input> {
         self.read_at(event, Instant::now())
     }
 
-    /// [`Reader::read`], for an event read at `at`.
+    /// [`Reader::read`] at `at`, of an event that was not there before.
+    #[cfg(test)]
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
+        self.looked.nothing(at);
+        self.take(event, at)
+    }
+
+    /// An event read at `at`. It was there no earlier than the reader last
+    /// found nothing to read.
+    fn take(&mut self, event: Key, at: Instant) -> Vec<Input> {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
         let removed = self.draft.take_removed();
         out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
+        self.tell_prompt();
+        self.shared.ask_menu(&out);
         out
     }
 
@@ -332,9 +332,9 @@ impl Reader {
         if self.hushed(&event) {
             return Vec::new();
         }
-        // Before a paste as before a key: both go after what the loop wrote.
-        if let Some(text) = self.shared.take_loaded() {
-            self.brought_back(&text);
+        self.follow();
+        if let Some(inputs) = self.for_the_box(&event, at) {
+            return inputs;
         }
         if self.shared.screen() {
             return self.under_screen(event, at);
@@ -367,6 +367,7 @@ impl Reader {
                     column: mouse.column,
                     row: mouse.row,
                     at,
+                    from: self.looked.from(at),
                 }]
             }
             Key::Mouse(mouse) => self.mouse(mouse),
@@ -378,13 +379,19 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
+    if let Ok(size) = crossterm::terminal::size() {
+        shared.begins_at(size);
+    }
     let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {
-            at::answer(&mut state)
+            let inputs = at::answer(&mut state);
+            shared.ask_menu(&inputs);
+            inputs
         } else {
-            match early.next().map_or_else(|| shared.next_event(), Ok) {
-                Ok(event) => state.read(event),
+            let event = early.next();
+            match event.map_or_else(|| shared.next_event(&mut state.looked), Ok) {
+                Ok(event) => board::stamped(state.take(event, Instant::now()), &shared),
                 Err(_) => return,
             }
         };
@@ -401,7 +408,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
 
 /// The loop's end of the input queue; dropping it closes the queue, which
 /// ends the reader's next send.
-pub struct Keys(Queue<Input>, Option<Pending>);
+pub struct Keys(Queue<Input>, Option<Pending>, Arc<Shared>);
 
 /// How long leaving waits for the history to be written.
 const KEPT: Duration = Duration::from_secs(2);
@@ -409,6 +416,7 @@ const KEPT: Duration = Duration::from_secs(2);
 impl Drop for Keys {
     fn drop(&mut self) {
         self.0.close();
+        self.2.wakes_nobody();
         if let Some(history) = &self.1 {
             history.wait(KEPT);
         }
@@ -426,8 +434,14 @@ pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
     let queue = Queue::new(QUEUE);
     let (to, history) = (queue.clone(), recall.pending());
     gone::watch(queue.clone());
-    std::thread::spawn(move || reader(&to, shared, recall));
-    Keys(queue, history)
+    let keys = Keys(queue, history, shared.clone());
+    let read = move || reader(&to, shared, recall);
+    let named = std::thread::Builder::new().name("keys".to_owned());
+    if named.spawn(read).is_err() {
+        // With no reader nothing can be typed: the closed queue ends the loop.
+        keys.0.close();
+    }
+    keys
 }
 
 /// Wait for input until `timeout`, or with no timer at all when `None`.
@@ -445,15 +459,18 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod at;
+pub(crate) mod board;
 mod early;
 mod gone;
 mod input;
 mod lists;
+mod look;
 mod mouse;
 pub mod pick;
 mod screen;
 pub use input::{Input, Page, Rewind};
 pub use screen::ScreenKey;
 mod sign_in;
+pub mod skills;
 #[cfg(test)]
 mod tests;

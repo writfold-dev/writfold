@@ -191,7 +191,7 @@ fn claims_shipped(session: &Session<'_>, cites: &[Cite]) -> Result<Evaluated> {
         let finding = Finding {
             line: cite.line,
             rule: checked.verdict.name().to_owned(),
-            detail: crate::verbs::stale::target(&cite.raw),
+            detail: crate::stale::cites::target(&cite.raw),
         };
         match &checked.verdict {
             Verdict::Fresh => {}

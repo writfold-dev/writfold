@@ -12,18 +12,20 @@ use std::sync::Arc;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Command, Event, View},
+    event::{Event, View},
     id::AgentId,
     port::Model,
     turn::Ended,
 };
-use writfold_harness_view::{layout::Room, live::Composer, markdown::Draw, scene::Scene};
+use writfold_harness_view::cells::{Draw, Room};
+use writfold_harness_view::{live::Composer, scene::Scene};
 
 pub(crate) mod moded;
 mod opened;
 mod tooling;
 pub mod usage;
 pub(crate) use opened::journaled;
+use opened::shown;
 pub(crate) use tooling::{resume_work, tool_set};
 
 /// Where a session runs.
@@ -68,16 +70,8 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let read = writfold_harness::wants::Want::tree(writfold_harness::wants::Act::Kb);
-    let done = writfold_harness::tool::perform(
-        kb,
-        &call,
-        (
-            &writfold_harness::tool::Allowed::host(vec![read]),
-            &writfold_harness::wants::Unread,
-        ),
-        &mut |_| {},
-    );
+    // `--here` writes the pointers, which is not a read (#1556).
+    let done = tools::hosted(kb, &call, writfold_harness::wants::Act::Plan);
     // Core answers an unknown or closed run as a read with an exit trailer
     // (`# exit=2`), which is not an attachment: the session must not go on
     // against whatever run happens to be current.
@@ -96,8 +90,11 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
 /// What a contained command could read that the operator should know of: a
 /// remote whose address in the Git configuration holds a secret (#845).
 pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
-    let remotes = writfold_runtime::contain::gitdir::remotes_with_a_secret(&at.cwd);
-    let remotes = remotes.into_iter().map(|name| {
+    let found = writfold_runtime::contain::gitdir::remotes_with_a_secret(&at.cwd);
+    let partly = found.partly.then(|| {
+        "the repository's Git configuration was not read whole, so a remote whose address holds a credential may not be named; next: look at the files it includes".to_owned()
+    });
+    let remotes = found.remotes.into_iter().map(|name| {
         format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
     });
     // A session starts in open only by its flag. Where no command can be
@@ -108,14 +105,20 @@ pub(crate) fn exposed(at: &Where, engine: &Engine) -> Vec<String> {
     let contained = standings(at).map_or(true, |said| said.may_contain(mode));
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let work = engine.work_folders().into_iter().chain(at.work.clone());
-    let written = std::iter::once(at.cwd.clone()).chain(work.map(PathBuf::from));
+    let work: Vec<PathBuf> = work.map(PathBuf::from).collect();
+    let written = std::iter::once(at.cwd.clone()).chain(work.iter().cloned());
     let written: Vec<PathBuf> = written.filter(|_| contained).collect();
     let linked = crate::roots::own::linked(&written, home.as_deref());
     let named = [&at.cwd, &at.kb]
-        .iter()
+        .into_iter()
+        .chain(&work)
         .flat_map(|dir| writfold_runtime::git::host::named_programs(dir))
         .collect::<std::collections::BTreeSet<_>>();
-    remotes.chain(linked).chain(programs_line(named)).collect()
+    remotes
+        .chain(partly)
+        .chain(linked)
+        .chain(programs_line(named))
+        .collect()
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -153,6 +156,16 @@ fn tool_roots(at: &Where) -> crate::roots::Roots {
     ];
     let tree = std::fs::canonicalize(&at.cwd).unwrap_or_else(|_| at.cwd.clone());
     crate::roots::for_session(&files, &tree, &home)
+}
+
+/// What a turn may spend as this session's files say it (#1581).
+pub(crate) fn turn(at: &Where) -> (Option<u64>, &'static str) {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    crate::standings::turn(home.as_deref(), &files)
 }
 
 /// The session's standings (#550). A harness file that does not parse or
@@ -197,15 +210,13 @@ pub(crate) fn configure(
     let standings = moded::standings(at, !no_operator, resumed)?;
     tooling::flagged(driver, at, set)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
+        requests: Some(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL)),
         standings,
         own_trees: set.trees.can(),
         no_operator,
     })));
     Ok(())
 }
-
-/// What the model of a resumed session is told (#849).
-const RESUMED: &str = "[This is a resumed session. The work tree may have changed since the earlier tool results in this conversation: read a file again before you rely on what it said.]";
 
 /// Give the session its instruction files (#846): the row to the model, the
 /// project's to the policy (the ledger's lines), and to the engine what was
@@ -217,19 +228,22 @@ pub(crate) fn instruct(
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    model.allowance(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL));
     policy.reports_off = reports_off(at);
     if policy.reports_off {
         model.withhold("report");
     }
-    // Said once, before the conversation: a resumed one holds results that
-    // may no longer be true. An edit needs a fresh read regardless.
-    let resumed = (engine.applied() > 0).then_some(RESUMED);
+    // A resumed conversation holds results that may no longer be true; the
+    // engine says so after it (#849, #990). An edit needs a fresh read
+    // regardless.
+    if engine.applied() > 0 {
+        driver.push(Event::Resumed);
+    }
     let declared = crate::declared::row(&policy.declared());
     let models = crate::child_models::tell(at, driver, model);
     let row = (found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
         .chain(models.as_deref())
-        .chain(resumed)
         .collect::<Vec<_>>()
         .join("\n\n");
     if !row.is_empty() {
@@ -289,8 +303,12 @@ fn one_prompt(
     let set = tool_set(at, &policy);
     let mut driver = Driver::default();
     // Before anything is written for the session: it may be refused.
-    let (mut engine, first, mut file) =
-        journaled(&policy, &at.session, &mut driver, (&mut *model, out, false))?;
+    let (mut engine, first, mut file) = journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (&mut *model, out, false),
+    )?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
@@ -299,14 +317,9 @@ fn one_prompt(
     for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
         crate::theme::write_line(out, &Theme::detect(), &line)?;
     }
-    let mut scene = Scene::default();
-    for command in first {
-        if let Command::Show(view) = command {
-            scene.apply(&view);
-        }
-    }
+    let mut scene = shown(first);
     instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
-    crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
+    (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
@@ -321,7 +334,9 @@ fn one_prompt(
         draw: Draw::Written,
     };
     let mut ended = None;
+    let mut signalled = crate::signals::Sitting::over(&set.run.stops);
     let rest = loop {
+        signalled.heed(&mut driver);
         let frame = composer.compose(&scene, room, 12);
         for line in frame.commit {
             crate::theme::write_line(out, &theme, line.text.trim_end())?;
@@ -414,6 +429,7 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
         stops: Arc::default(),
+        resolve: tools::web::address::system(),
     }
 }
 

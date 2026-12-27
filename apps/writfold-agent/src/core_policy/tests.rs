@@ -3,6 +3,7 @@
 //! friction of each site measured in this fixture.
 use super::*;
 use std::process::Command as Process;
+use writfold_harness::site::{Origin, Ruling};
 use writfold_harness::{id::AgentId, id::CallId, tool::Coverage, tool::Kind};
 use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::HookEnv;
@@ -12,10 +13,13 @@ mod child_stop;
 mod cuts;
 mod deliver;
 mod ends;
+mod goal;
+mod held_open;
 mod lookup;
 mod members;
 mod operator_load;
 mod request;
+mod settle;
 mod shell_written;
 mod sites_whole;
 mod skill_bytes;
@@ -23,6 +27,7 @@ mod skills;
 mod starts;
 mod stop_scope;
 mod stops;
+mod turns_goal;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -154,12 +159,15 @@ fn something_owed_becomes_a_question_after_the_limit_and_a_rule_never_does() -> 
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let read = call(1, "read", Kind::Read, "src/a.rs");
     let gate = call(2, "kb", Kind::Kb, "gate run unit");
-    let shown: Vec<Decision> = (0..=LIMIT)
+    let shown: Vec<Ruling> = (0..=LIMIT)
         .map(|_| ask(&mut policy, Site::PreTool, &read).decision)
         .collect();
-    assert_eq!(shown, [Decision::Deny, Decision::Deny, Decision::Ask]);
+    assert_eq!(
+        shown,
+        [Ruling::Deny, Ruling::Deny, Ruling::Ask(Origin::Owed)]
+    );
     let ruled: Vec<Decision> = (0..=LIMIT + 2)
-        .map(|_| ask(&mut policy, Site::PreTool, &gate).decision)
+        .map(|_| ask(&mut policy, Site::PreTool, &gate).decision.word())
         .collect();
     assert!(ruled.iter().all(|d| *d == Decision::Deny), "{ruled:?}");
     Ok(())

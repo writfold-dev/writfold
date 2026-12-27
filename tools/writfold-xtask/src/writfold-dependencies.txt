@@ -50,6 +50,7 @@ serde
 serde_core
 serde_derive
 serde_json
+sha1
 sha2
 shlex
 smallvec

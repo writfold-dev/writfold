@@ -141,3 +141,42 @@ pub fn damage(file: &Path, table: &str) -> TestResult {
     raw.write_all(&vec![0xA5; usize::try_from(size)?])?;
     Ok(())
 }
+
+/// Leave `records_path` disagreeing with `records`, in a file that is well
+/// formed and whose table is right: the index holds one path the table
+/// does not. `quick_check` passes it.
+pub fn disagreeing(file: &Path) -> TestResult {
+    const LAST: &str = "(SELECT id FROM records ORDER BY path DESC LIMIT 1)";
+    let held = Connection::open(file)?;
+    let changed = held.execute(
+        &format!("UPDATE records SET path = path || 'x' WHERE id = {LAST}"),
+        [],
+    )?;
+    assert!(changed > 0);
+    let (sql, root): (String, i64) = held.query_row(
+        "SELECT sql, rootpage FROM sqlite_master WHERE name = 'records_path'",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    // Change the table back while SQLite does not know of the index.
+    held.execute_batch(
+        "PRAGMA writable_schema = ON; DELETE FROM sqlite_master WHERE name = 'records_path'",
+    )?;
+    drop(held);
+    let held = Connection::open(file)?;
+    held.execute(
+        &format!("UPDATE records SET path = substr(path, 1, length(path) - 1) WHERE id = {LAST}"),
+        [],
+    )?;
+    held.execute_batch("PRAGMA writable_schema = ON")?;
+    held.execute(
+        "INSERT INTO sqlite_master VALUES ('index', 'records_path', 'records', ?1, ?2)",
+        (root, sql),
+    )?;
+    drop(held);
+    let held = Connection::open(file)?;
+    let check = |pragma: &str| held.query_row::<String, _, _>(pragma, [], |r| r.get(0));
+    assert_eq!(check("PRAGMA quick_check(1)")?, "ok");
+    assert_ne!(check("PRAGMA integrity_check(1)")?, "ok");
+    Ok(())
+}

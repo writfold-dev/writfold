@@ -121,6 +121,40 @@ fn two_project_files_are_met_together() -> Result<(), Box<dyn std::error::Error>
 }
 
 #[test]
+fn a_file_that_does_not_read_adds_no_model_for_children() -> Result<(), Box<dyn std::error::Error>>
+{
+    let tmp = Tmp::new("child-models-unread")?;
+    write(&tmp.0, ".config/writfold/harness.toml", MINE)?;
+    let folder = tmp.0.join("project.toml");
+    std::fs::create_dir(&folder)?;
+    let (told, notes) = told(Some(&tmp.0), std::slice::from_ref(&folder), session());
+    assert_eq!(told.project.as_deref().map(<[Listed]>::len), Some(0));
+    assert!(
+        notes.iter().any(|note| note.contains("project.toml")),
+        "{notes:?}"
+    );
+
+    let home = tmp.0.join("broken");
+    std::fs::create_dir_all(home.join(".config/writfold/harness.toml"))?;
+    let (told, notes) = super::told(Some(&home), &[], session());
+    assert!(told.strict && told.operator.is_empty(), "{told:?}");
+    let files = Files {
+        home: Some(tmp.0.clone()),
+        projects: vec![folder],
+    };
+    let unread = files.marks().unread;
+    assert!(
+        unread.len() == 1 && unread[0].contains("project.toml"),
+        "{unread:?}"
+    );
+    assert!(
+        notes.iter().any(|note| note.contains("harness.toml")),
+        "{notes:?}"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String> {
     let dir = Tmp::new("child-models-allow")?;
     let io = |e: std::io::Error| e.to_string();
@@ -157,4 +191,30 @@ fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String>
     assert!(refused.is_err_and(|why| why.contains("harness.toml")));
     assert_eq!(std::fs::read_to_string(&kept).map_err(io)?, "[model\n");
     Ok(())
+}
+
+/// Two sessions that keep an answer at once both find it (#1679).
+#[test]
+fn answers_kept_at_once_are_all_in_the_file() -> Result<(), String> {
+    let dir = std::env::temp_dir().join(format!("writfold-answers-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let file = dir.join("harness.toml");
+    let ids: Vec<String> = (0..12).map(|n| format!("model-{n:02}")).collect();
+    std::thread::scope(|scope| {
+        let kept: Vec<_> = (ids.iter())
+            .map(|id| {
+                let file = &file;
+                scope.spawn(move || {
+                    super::rewrite(file, |text| crate::roots::edit::allow(text, id, true))
+                })
+            })
+            .collect();
+        (kept.into_iter())
+            .try_for_each(|one| one.join().map_err(|_panic| "a writer died".to_owned())?)
+    })?;
+    let text = std::fs::read_to_string(&file).map_err(|why| why.to_string())?;
+    for id in &ids {
+        assert!(text.contains(id.as_str()), "{id} is lost: {text}");
+    }
+    std::fs::remove_dir_all(dir).map_err(|why| why.to_string())
 }

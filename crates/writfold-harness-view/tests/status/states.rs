@@ -30,6 +30,7 @@ pub fn share(label: &str, left: u8) -> Share {
             (_, 0) => Some("until Sat 14:00".to_owned()),
             _ => None,
         },
+        alone: false,
     }
 }
 
@@ -126,12 +127,33 @@ fn shares() -> Vec<State> {
         low("plan_last", 4, 74),
         low("context_low", 38, 14),
         low("used_up", 0, 0),
+        // A turn at work with the context at its limit (#1589).
+        state(
+            "cut_waits",
+            with(|f| {
+                f.context = Some(Share {
+                    instead: Some("cut at the turn's end".into()),
+                    alone: true,
+                    ..share("context", 0)
+                });
+            }),
+            WORKING,
+        ),
         state(
             "five_hours",
             with(|f| f.plan = Some(share("5 hours", 9))),
             IDLE,
         ),
         state("unanswered", with(|f| f.context = None), IDLE),
+        state(
+            "own_known",
+            with(|f| {
+                f.effort = None;
+                f.own = Some("medium".into());
+            }),
+            IDLE,
+        ),
+        state("own_unknown", with(|f| f.effort = None), IDLE),
         state(
             "api_key",
             with(|f| {

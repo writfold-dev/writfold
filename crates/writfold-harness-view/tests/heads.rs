@@ -7,10 +7,10 @@ use writfold_harness::{
     site::Site,
     tool::Status,
 };
+use writfold_harness_view::cells::{Draw, Room, cells as text_cells};
 use writfold_harness_view::{
-    layout::{self, Room},
+    layout::{self},
     line::{Join, Line},
-    markdown::Draw,
     scene::Scene,
     tape::{ascii_cells, cells},
     transcript::transcript,
@@ -88,7 +88,7 @@ fn live(scene: &Scene, room: Room) -> Vec<Line> {
 }
 
 fn width(line: &Line, room: Room) -> usize {
-    line.text.chars().map(room.measure).sum()
+    text_cells(&line.text, room.measure)
 }
 
 /// The rows above the count row or the first row of what the call printed:

@@ -73,7 +73,7 @@ pub fn check(kb: &Path) -> Report {
         };
         for name in files.iter().filter(|n| n.ends_with(".json")) {
             let shown = format!("{shown_dir}/{name}");
-            let text = std::fs::read_to_string(covers.join(name)).unwrap_or_default();
+            let text = crate::files::text(covers.join(name)).unwrap_or_default();
             for path in absent(kb, &text) {
                 let mut sink = Sink::new(&shown, &text);
                 let d = sink.push(

@@ -1,5 +1,5 @@
 //! The report draft's box on the loop's side (#890): it takes the prompt's
-//! place while no request waits, and its keys are the box's.
+//! place while no request waits and it has the keyboard.
 use super::{Present, Size, Step};
 use crate::{
     cursor::{HIDE_CURSOR, SHOW_CURSOR},
@@ -8,19 +8,20 @@ use crate::{
     terminal::{ENTER_OVERLAY, LEAVE_OVERLAY, MOUSE_OFF, PASTE_OFF, PASTE_ON},
 };
 use std::io::{self, Write};
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
-    clock::Cause, decide::Key, layout::Room, review_box::Review, scene::Scene,
+    clock::Cause, decide::Key, line::Line, review_box::Review, scene::Scene,
 };
 
 impl Present {
     pub fn show_review(&mut self, review: Review) {
         self.review = Some(review);
+        self.ask.review = self.ask.opened();
     }
 
     /// The box, taken away: it was answered.
     pub fn close_review(&mut self) -> Option<Review> {
-        self.surface.set_box(None);
-        self.shared.set_box(false, false);
+        self.no_box();
         self.shared.set_editable(false);
         self.review.take()
     }
@@ -47,12 +48,16 @@ impl Present {
         if full {
             screen.raw(LEAVE_OVERLAY)?;
         }
+        let lent = crate::signals::lend();
         let done = as_the_shell_left_it(screen, work);
+        drop(lent);
         if full {
             screen.raw(ENTER_OVERLAY)?;
         }
         self.shared.return_terminal();
         screen.resized()?;
+        // The program that had the terminal may have titled it.
+        self.presence.retitle();
         self.clock.mark(Cause::Input);
         done
     }
@@ -67,19 +72,17 @@ impl Present {
         choice.map_or(Step::Continue, Step::Report)
     }
 
-    /// Put the box in the prompt's place, when one is open and no request
-    /// waits. The rows it takes in the live region.
-    pub(super) fn paint_review(&mut self, room: Room, size: Size) -> usize {
-        let Some(review) = self.review.as_mut() else {
-            return 0;
-        };
-        let painted = review.paint(room, size.height);
-        let rows = painted.lines.len();
-        self.surface.set_box(Some(painted.lines));
-        self.shared.set_box(true, false);
+    /// The box's rows. `holds`: it has the keyboard.
+    pub(super) fn paint_review(
+        &mut self,
+        (room, size): (Room, Size),
+        holds: bool,
+    ) -> Option<Vec<Line>> {
+        let review = self.review.as_mut()?;
+        let painted = review.paint(room, size.height, holds);
         self.shared.set_long(review.long());
         self.shared.set_editable(true);
-        rows
+        Some(painted.lines)
     }
 
     /// The bytes of the draft in the box, for the pager.

@@ -84,6 +84,29 @@ fn leaked(text: String) -> &'static str {
     Box::leak(text.into_boxed_str())
 }
 
+/// The plan's list names a model's own effort, and a response's word
+/// stands over it (#1573).
+#[test]
+fn a_responses_own_effort_stands_over_the_lists() {
+    let catalog = serde_json::json!({"models": [
+        {"slug": "a", "default_reasoning_level": "low"},
+        {"slug": "b"},
+    ]});
+    let reported = super::reported::Reported::default();
+    let listed = || {
+        for (id, word) in crate::provider::levels(&catalog) {
+            reported.listed(&id, &word);
+        }
+    };
+    let own = |id: &str| reported.of(id).map(|own| (own.word, own.listed));
+    listed();
+    assert_eq!(own("openai/a"), Some(("low".to_owned(), true)));
+    assert_eq!(own("b"), None);
+    reported.responded("a", "medium");
+    listed();
+    assert_eq!(own("a"), Some(("medium".to_owned(), false)));
+}
+
 #[test]
 fn a_key_reaches_its_own_origin_and_no_other() -> TestResult {
     let (acme, acme_saw) = server("200 OK")?;

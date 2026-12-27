@@ -9,7 +9,7 @@ pub fn work_tree(git_dir: &Path) -> Option<PathBuf> {
     if git_dir.file_name()? == ".git" {
         return std::fs::canonicalize(git_dir.parent()?).ok();
     }
-    let linked = std::fs::read_to_string(git_dir.join("gitdir")).ok()?;
+    let linked = crate::files::text(git_dir.join("gitdir")).ok()?;
     std::fs::canonicalize(Path::new(linked.trim()).parent()?).ok()
 }
 

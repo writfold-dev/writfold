@@ -35,7 +35,7 @@ fn holds_token(session: &Session<'_>, path: &str) -> bool {
     if std::fs::metadata(&file).map_or(true, |m| m.len() > MAX_BYTES) {
         return true;
     }
-    std::fs::read(&file).map_or(true, |bytes| {
+    crate::files::bytes(&file).map_or(true, |bytes| {
         iter_cite_tokens(&String::from_utf8_lossy(&bytes))
             .next()
             .is_some()

@@ -58,17 +58,6 @@ impl Inferred {
     }
 }
 
-pub(super) fn last_two(url: &str) -> Option<String> {
-    let url = url
-        .trim()
-        .trim_end_matches('/')
-        .trim_end_matches(".git")
-        .to_lowercase();
-    let mut parts = url.rsplit(['/', ':']);
-    let (name, org) = (parts.next()?, parts.next()?);
-    (!name.is_empty() && !org.is_empty()).then(|| format!("{org}/{name}"))
-}
-
 /// The project directory of the KB that `cwd` is in, if it is a project.
 fn directory(ws: &Workspace, conn: &rusqlite::Connection, cwd: &Path) -> Result<Option<String>> {
     let top = cwd
@@ -94,19 +83,18 @@ fn assets(
     let Some(dir) = cwd.ancestors().find_map(repos::git_dir) else {
         return Ok((None, Vec::new()));
     };
-    let declared = crate::declared::read(&ws.root).unwrap_or_default();
-    let url = match crate::declared::of_clone(&declared, &dir) {
-        Some(d) => Some(d.url.clone()),
-        None => crate::declared::remote_urls(&dir).into_iter().next(),
-    };
-    let Some(origin) = url.as_deref().and_then(last_two) else {
+    let url = crate::declared::origin(&ws.root, &dir);
+    let Some(origin) = url.as_deref().and_then(crate::declared::last_two) else {
         return Ok((url, Vec::new()));
     };
     let found = query::records(conn, "kind = 'asset' ORDER BY id", &[])?;
     let mut projects: Vec<String> = found
         .iter()
         .filter(|a| {
-            a.field("locator").and_then(|l| last_two(&l)).as_deref() == Some(origin.as_str())
+            a.field("locator")
+                .and_then(|l| crate::declared::last_two(&l))
+                .as_deref()
+                == Some(origin.as_str())
         })
         .flat_map(|a| a.list("projects"))
         .collect();

@@ -34,7 +34,7 @@ pub(super) fn programs_line(keys: std::collections::BTreeSet<String>) -> Option<
         said.push(format!("and {more} more"));
     }
     Some(format!(
-        "the repository's Git configuration names programs, under: {}; next: look at them with `git config --local --list` if you did not put them there",
+        "a repository's Git configuration names programs, under: {}; next: look at them with `git config --local --list` if you did not put them there",
         said.join(", ")
     ))
 }

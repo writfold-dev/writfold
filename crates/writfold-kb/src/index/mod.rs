@@ -12,6 +12,7 @@ pub mod compare;
 pub mod derive;
 pub mod forms;
 pub mod grams;
+mod held;
 pub mod lens;
 pub mod lock;
 pub mod mentions;
@@ -24,15 +25,20 @@ pub mod refs;
 mod rounds;
 pub mod schema;
 pub mod search;
+pub mod session;
 pub mod sibling;
+mod sound;
 mod space;
 mod stat;
+mod stored;
+pub use stored::{Counted, stored};
 pub mod sweep;
 pub mod takeover;
 pub mod verify;
 pub mod wait;
 
 use crate::error::Result;
+use crate::hex::hex;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
 use build::Input;
@@ -112,10 +118,6 @@ pub struct Opened {
     pub taken: Option<PathBuf>,
 }
 
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
 /// The pin of a KB outside Git: always rebuilt in memory.
 fn unpinned() -> Pin {
     Pin {
@@ -149,7 +151,7 @@ fn pin_from_status(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
             continue;
         };
         if classify(path).is_some() {
-            let digest = match std::fs::read(ws.root.join(path)) {
+            let digest = match crate::files::whole(ws.root.join(path)) {
                 Ok(bytes) => hex(&Sha256::digest(&bytes)),
                 Err(_) => "absent".into(),
             };
@@ -288,7 +290,7 @@ pub fn input(root: &Path, path: String) -> Option<Input> {
         return Some(Input { path, kind, bytes });
     }
     let file = root.join(&path);
-    let bytes = match std::fs::read(&file) {
+    let bytes = match crate::files::whole(&file) {
         Ok(bytes) => Ok(bytes),
         // A link that is there but leads nowhere is a file nobody can
         // read, not a file that is gone (#220): it is counted unreadable.

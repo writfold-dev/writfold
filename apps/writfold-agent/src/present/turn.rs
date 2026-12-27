@@ -2,9 +2,9 @@
 //! the line that closes it.
 use super::Present;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::Cause,
-    layout::Room,
     line::{Line, Tone},
     scene::Scene,
     working::{self, Turn},

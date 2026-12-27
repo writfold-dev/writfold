@@ -24,8 +24,7 @@ pub(super) fn typed(key: Key) -> Key {
         | Key::Backspace
         | Key::Shorter
         | Key::Longer
-        | Key::Click(_)
-        | Key::Back => key,
+        | Key::Click(_) => key,
     }
 }
 
@@ -58,7 +57,15 @@ pub(super) fn meant(key: Key) -> Key {
         | Key::Backspace
         | Key::Shorter
         | Key::Longer
-        | Key::Click(_)
-        | Key::Back => key,
+        | Key::Click(_) => key,
     }
+}
+
+/// Whether `key` says which answer is meant, so Enter may follow (#1608).
+pub(super) fn chooses(key: &Key) -> bool {
+    use Key::{Click, Digit, Down, Esc, Left, Next, No, Other, Prev, Right, Up, Yes};
+    matches!(
+        key,
+        Up | Down | Left | Right | Next | Prev | Yes | No | Other | Esc | Digit(_) | Click(_)
+    )
 }

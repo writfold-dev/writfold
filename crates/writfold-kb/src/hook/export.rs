@@ -3,8 +3,8 @@
 //! file Claude Code names in `CLAUDE_ENV_FILE` (it runs that file before
 //! each Bash command). Verbs then read the same session the hooks do, so
 //! `checkpoint --new-run` writes the session's current-run pointer
-//! ([`crate::seat`]) and `propose` counts against the session.
-use crate::seat::{SESSION_ENV, session_id};
+//! ([`seat`]) and `propose` counts against the session.
+use crate::workspace::seat::{SESSION_ENV, session_id};
 use serde_json::Value;
 use std::io::Write;
 use std::path::Path;
@@ -25,7 +25,7 @@ pub fn export_session(env_file: &Path, input: &str) -> Result<bool, String> {
         return Ok(false);
     };
     let wanted = line(&session);
-    let existing = std::fs::read_to_string(env_file).unwrap_or_default();
+    let existing = crate::files::text(env_file).unwrap_or_default();
     let prefix = format!("export {SESSION_ENV}=");
     let last = existing.lines().rev().find(|l| l.starts_with(&prefix));
     if last == Some(wanted.trim_end()) {

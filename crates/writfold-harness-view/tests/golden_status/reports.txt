@@ -3,6 +3,7 @@
   signed in     Using ChatGPT plan as you · see and limit its use at
                 https://chatgpt.com/settings/usage
   model         gpt-6.3-astra · effort high · 1.05M window
+  turn          300 model requests, children's included · the default
   children ma…  gpt-6-luna (low, medium)
   session       7f3a9c04 · resumed · 2 prompts
   owes          writfold kb gate run unit --about change=fix/timeout-default
@@ -18,6 +19,8 @@
                 its use at
                 https://chatgpt.com/settings/usage
   model         gpt-6.3-astra · effort high · 1.05M window
+  turn          300 model requests, children's included ·
+                the default
   children ma…  gpt-6-luna (low, medium)
   session       7f3a9c04 · resumed · 2 prompts
   owes          writfold kb gate run unit --about

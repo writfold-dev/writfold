@@ -127,6 +127,17 @@ impl Places for Paths<'_> {
         let (_, real, _) = place(*self, &base, path)?;
         own::never(&real, self.home).map(|why| format!("refused: {path}: {why}"))
     }
+
+    fn unwritten(&self, agent: AgentId, path: &str) -> Option<String> {
+        let base = self.trees.root(agent, self.tree).ok()?;
+        let (_, real, _) = place(*self, &base, path)?;
+        // The session's KB, and a child's own copy of it.
+        let own = self.trees.kb_for(agent, self.tree, self.kb);
+        ([self.kb, own.as_path()].iter())
+            .filter_map(|kb| std::fs::canonicalize(kb).ok())
+            .any(|kb| crate::work::evidence(&real, &kb))
+            .then(|| crate::work::evidence_refusal(path))
+    }
 }
 
 impl CoreTools {
@@ -154,6 +165,10 @@ impl Places for CoreTools {
 
     fn barred(&self, agent: AgentId, path: &str) -> Option<String> {
         self.classified(|paths| paths.barred(agent, path))
+    }
+
+    fn unwritten(&self, agent: AgentId, path: &str) -> Option<String> {
+        self.classified(|paths| paths.unwritten(agent, path))
     }
 }
 

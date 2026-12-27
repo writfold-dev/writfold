@@ -1,25 +1,19 @@
 //! Where a plain `writfold-agent` starts: which KB, which run.
 //!
-//! The KB is, in order: `--kb`, the project's `.writfold/kb.toml`
-//! (`kb = "path"`, at the Git top-level of the working directory), then
-//! `~/kb`, which is created as a KB on first start. A path that came from a
-//! project setting is never created. The run is `--run`, else the run Core
+//! The KB is found by the order every command uses
+//! (`writfold_kb::workspace::which`); when there is none, `~/kb` is created
+//! on first start. A path that was named is never created. The run is `--run`, else the run Core
 //! marks current here, else the only open run, else a new one; several open
-//! runs and none current is a question for the operator, never a guess.
+//! runs and none current is a question for the operator, never a guess. In
+//! a repository, a run of another project is neither (#1582): it is said.
 //! Everything is asked of Core (`writfold_app::kb`, `writfold_kb`).
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use writfold_kb::declared::applies;
+use writfold_kb::workspace::{Asked, Asker, which};
 use writfold_runtime::git::start::{self, Does, Programs};
 
-/// The project setting: `<Git top-level>/.writfold/kb.toml`.
-pub const SETTING: &str = ".writfold/kb.toml";
-
-/// Where the KB path came from.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Via {
-    Flag,
-    Project,
-    Home,
-}
+pub use writfold_kb::workspace::{SETTING, Via};
 
 /// The KB chosen, and whether this start created it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -43,34 +37,12 @@ pub enum How {
 pub struct Run {
     pub id: String,
     pub how: How,
+    /// The line for an open run that is another project's.
+    pub passed: Option<String>,
 }
 
-fn is_kb(dir: &Path) -> bool {
-    dir.join("inventory").join("assets").is_dir()
-}
-
-/// `~` and `~/rest` expanded against `home`.
-fn expand(text: &str, home: &Path) -> PathBuf {
-    match text {
-        "~" => home.to_path_buf(),
-        _ => text
-            .strip_prefix("~/")
-            .map_or_else(|| PathBuf::from(text), |rest| home.join(rest)),
-    }
-}
-
-/// The `kb = "..."` line of a setting file, if it has one.
-fn setting_of(text: &str) -> Option<String> {
-    text.lines().find_map(|line| {
-        let (key, value) = line.split_once('=')?;
-        if key.trim() != "kb" {
-            return None;
-        }
-        let value = value.trim();
-        let rest = value.strip_prefix('"')?;
-        Some(rest[..rest.find('"')?].to_owned())
-    })
-}
+/// [`Run::passed`] of this process's start, for the opening of the screen.
+pub static PASSED: OnceLock<String> = OnceLock::new();
 
 /// The Git top-level of `cwd`, as Core finds a repository.
 pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {
@@ -168,47 +140,32 @@ pub fn own_tree(cwd: &Path, home: &Path, contained: bool) -> Result<(), String> 
     ))
 }
 
-/// The KB to use. `Err` is a message for the operator (exit 2).
+/// The KB to use, by the one order (`writfold_kb::workspace::which`); where
+/// that finds none, `~/kb` is made. `Err` is a message for the operator
+/// (exit 2).
 pub fn kb(explicit: Option<PathBuf>, cwd: &Path, home: &Path) -> Result<Kb, String> {
-    if let Some(root) = explicit {
-        return Ok(Kb {
-            root,
-            via: Via::Flag,
-            made: false,
-        });
-    }
-    if let Some(top) = top_level(cwd) {
-        let file = top.join(SETTING);
-        if let Ok(text) = std::fs::read_to_string(&file) {
-            let Some(named) = setting_of(&text) else {
-                return Err(format!(
-                    "{} has no kb = \"path\" line; fix it or pass --kb DIR",
-                    file.display()
-                ));
-            };
-            let path = top.join(expand(&named, home));
-            if !is_kb(&path) {
-                return Err(format!(
-                    "{} sets the KB to {}, which is not a Writfold KB (missing or no inventory/assets/); create it with `writfold kb init`, fix the setting, or pass --kb DIR",
-                    file.display(),
-                    path.display()
-                ));
-            }
-            return Ok(Kb {
-                root: path,
-                via: Via::Project,
-                made: false,
-            });
-        }
+    let variable = std::env::var_os("WRITFOLD_KB").map(PathBuf::from);
+    chosen(explicit, variable.as_deref(), cwd, home)
+}
+
+fn chosen(
+    explicit: Option<PathBuf>,
+    variable: Option<&Path>,
+    cwd: &Path,
+    home: &Path,
+) -> Result<Kb, String> {
+    let asked = Asked {
+        flag: explicit.as_deref(),
+        variable,
+        cwd,
+        home: Some(home),
+        asker: Asker::Person,
+    };
+    let made = false;
+    if let Some((root, via)) = which(asked).map_err(|why| why.to_string())? {
+        return Ok(Kb { root, via, made });
     }
     let root = home.join("kb");
-    if is_kb(&root) {
-        return Ok(Kb {
-            root,
-            via: Via::Home,
-            made: false,
-        });
-    }
     if root.exists() {
         return Err(format!(
             "{} exists but is not a Writfold KB; run `writfold kb init` there, or pass --kb DIR",
@@ -301,23 +258,28 @@ fn new_run(kb: &Path, cwd: &Path) -> Result<String, String> {
 /// The run to use in `kb`, started from `cwd`.
 pub fn run(explicit: Option<String>, kb: &Path, cwd: &Path) -> Result<Run, String> {
     if let Some(id) = explicit {
-        return Ok(Run { id, how: How::Flag });
+        let (how, passed) = (How::Flag, None);
+        return Ok(Run { id, how, passed });
     }
     let mut open = open_runs(kb, cwd)?;
     if let Some(at) = open.iter().position(|run| run.current) {
         return Ok(Run {
             id: open.swap_remove(at).id,
             how: How::Current,
+            passed: None,
         });
     }
+    let passed = others(kb, cwd, &mut open);
     match open.len() {
         0 => Ok(Run {
             id: new_run(kb, cwd)?,
             how: How::New,
+            passed,
         }),
         1 => Ok(Run {
             id: open.remove(0).id,
             how: How::Only,
+            passed,
         }),
         _ => {
             let list: Vec<String> = open
@@ -334,10 +296,29 @@ pub fn run(explicit: Option<String>, kb: &Path, cwd: &Path) -> Result<Run, Strin
     }
 }
 
-/// The one line that says what was chosen.
+/// Take the runs of another project out of `open`, and say which one was
+/// passed over: the shared pointer's, else the first. A KB that cannot be
+/// read here leaves the list as it is.
+fn others(kb: &Path, cwd: &Path, open: &mut Vec<Open>) -> Option<String> {
+    let ws = writfold_kb::workspace::discover(Some(kb), cwd).ok()?;
+    let shared = applies::not_taken(&ws, &ws.seat);
+    let mut first = None;
+    open.retain(|run| {
+        let about = applies::about(&ws, &ws.seat, &run.id);
+        if !about && first.is_none() {
+            first = Some(run.id.clone());
+        }
+        about
+    });
+    shared.or_else(|| first.map(|id| applies::passed(&ws, &id)))
+}
+
+/// The line that says what was chosen, and one for a run passed over.
 pub fn line(kb: &Kb, run: &Run) -> String {
     let via = match kb.via {
         Via::Flag => "--kb",
+        Via::Variable => "WRITFOLD_KB",
+        Via::Above => "found above",
         Via::Project => "project setting",
         Via::Home => "~/kb",
     };
@@ -347,8 +328,9 @@ pub fn line(kb: &Kb, run: &Run) -> String {
         How::Only => "the only open run",
         How::New => "new",
     };
+    let passed = (run.passed.as_ref()).map_or_else(String::new, |line| format!("\n{line}"));
     format!(
-        "KB {} ({via}{}), run {} ({how})",
+        "KB {} ({via}{}), run {} ({how}){passed}",
         kb.root.display(),
         if kb.made { ", just created" } else { "" },
         run.id

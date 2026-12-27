@@ -214,7 +214,7 @@ pub fn digest(d: &Definition) -> String {
     canonical.push_str(&super::contain::canonical(d.contain.as_ref()));
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(canonical.as_bytes()))
+        crate::hex::hex(&Sha256::digest(canonical.as_bytes()))
     )
 }
 

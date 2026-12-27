@@ -7,8 +7,9 @@
 use super::binding::Binding;
 use super::event::{Kind, SiteEvent};
 use super::site::{self, Sited};
-use crate::hook::HookEnv;
-use crate::workspace::{Workspace, discover};
+use crate::defs::Problem;
+use crate::hook::{HookEnv, broken};
+use crate::workspace::{Workspace, discover_hooked};
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
 use writfold_core::guard::Decision;
@@ -309,7 +310,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         .cwd
         .as_deref()
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
-    let found = discover(env.kb.as_deref(), &here).map_err(|e| e.to_string());
+    let found = discover_hooked(env.kb.as_deref(), &here).map_err(|e| e.to_string());
     let event = match &args.from_event {
         Some(text) => from_harness(args, text, found.as_ref().ok()),
         None => from_flags(args),
@@ -324,7 +325,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         .map_or_else(|| here.clone(), PathBuf::from);
     let ws = match cwd == here {
         true => found,
-        false => discover(env.kb.as_deref(), &cwd).map_err(|e| e.to_string()),
+        false => discover_hooked(env.kb.as_deref(), &cwd).map_err(|e| e.to_string()),
     };
     let mut ws = match ws {
         Ok(ws) => ws,
@@ -333,7 +334,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
             return report(&sited, &event, args.json);
         }
     };
-    if let Some(id) = crate::seat::session_id(event.session.as_deref()) {
+    if let Some(id) = crate::workspace::seat::session_id(event.session.as_deref()) {
         ws.seat.session = Some(id);
     }
     // A harness's own event comes from a harness's hook: no index is built
@@ -346,19 +347,42 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     // The session `sites.whole` is read for: the event's, else the
     // environment's; with neither, whether an agent host's shell is here.
     event.session = event.session.or_else(|| args.env_session.clone());
-    event.agent_shell = super::binding::markers(&ws.root)
-        .iter()
-        .any(|m| args.environ.contains(m));
+    let (markers, unread) = super::binding::markers(&ws.root);
+    event.agent_shell = agent_shell(&args.environ, &markers, &unread);
     let now = env.now.unwrap_or_else(crate::time::now);
     let input: Map<String, Value> = event.canonical();
     let sited = site::decide(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
     let mut out = report(&sited, &event, args.json);
-    if event.session.is_none() && !event.agent_shell && asks_whole(&ws, &cwd) {
+    out.stderr.push_str(&marker_note(&unread));
+    if event.session.is_none() && event.agent_shell.is_none() && asks_whole(&ws, &cwd) {
         out.stderr.push_str(&format!(
             "{NAME}: sites.whole: no agent session here (no WRITFOLD_SESSION, no host marker); not asked\n"
         ));
     }
     out
+}
+
+/// Why the shell counts as an agent's, or none: a host's marker stands in
+/// the environment, or a binding that could name it does not read.
+fn agent_shell(environ: &[String], markers: &[String], unread: &[Problem]) -> Option<String> {
+    if markers.iter().any(|m| environ.contains(m)) {
+        return Some("an agent host's shell".to_owned());
+    }
+    unread.first().map(doubted)
+}
+
+fn doubted(problem: &Problem) -> String {
+    let file = &problem.path;
+    format!("this shell is taken for an agent's, because {file} cannot be read")
+}
+
+/// What is said of bindings that do not read.
+fn marker_note(unread: &[Problem]) -> String {
+    let said = |problem: &Problem| {
+        let (doubt, why) = (doubted(problem), problem.why());
+        format!("{NAME}: {doubt} ({why})\n")
+    };
+    unread.iter().take(broken::MOST).map(said).collect()
 }
 
 /// Whether a rule that applies at `cwd` requires `sites.whole`.

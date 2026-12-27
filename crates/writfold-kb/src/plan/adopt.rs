@@ -256,7 +256,7 @@ fn written(
             "not adopted: nothing to adopt; nothing written".into(),
         ));
     };
-    let read = std::fs::read(ws.root.join(done)).map_err(|e| {
+    let read = crate::files::bytes(ws.root.join(done)).map_err(|e| {
         KbError::Refused(format!(
             "not adopted: {done} cannot be read ({e}); nothing written"
         ))
@@ -268,7 +268,7 @@ fn written(
         premise: j.recorded.record.clone(),
         ordinal: adoption::next_ordinal(&adoptions, &step.path, &j.recorded.record),
         done: done.clone(),
-        done_sha256: format!("sha256:{}", crate::index::hex(&Sha256::digest(&read))),
+        done_sha256: format!("sha256:{}", crate::hex::hex(&Sha256::digest(&read))),
         from: f.in_force.clone(),
         to_path: path.clone(),
         to: blob.clone(),

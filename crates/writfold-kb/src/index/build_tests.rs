@@ -18,7 +18,7 @@ fn built(path: &Path) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let mut conn = Connection::open(path)?;
     build(&mut conn, inputs, &[("pin", "p".into())], true)?;
     drop(conn);
-    Ok(std::fs::read(path)?)
+    Ok(crate::files::bytes(path)?)
 }
 
 /// The order of a file's trigrams is a function of its text, so two builds

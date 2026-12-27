@@ -129,7 +129,10 @@ fn currency(
             Some("the scope's members or the definition changed since this row".to_owned())
         }
         (false, false) => Some("the definition changed since this row".to_owned()),
-        (false, true) => Some("the content in scope changed since this row".into()),
+        (false, true) => Some(
+            crate::gate::subject::form_why(c.form, "this row's", "cover it again")
+                .unwrap_or_else(|| "the content in scope changed since this row".into()),
+        ),
     };
     (current, why)
 }

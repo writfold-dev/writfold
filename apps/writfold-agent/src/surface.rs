@@ -8,9 +8,10 @@
 use crate::edge::{Input, Page};
 use crate::editor::Pastes;
 use std::time::Instant;
+use writfold_harness_view::cells::{Room, cells};
 use writfold_harness_view::{
     drawn,
-    layout::{Room, places},
+    layout::places,
     line::{Line, Tone},
     live::Frame,
     picker::Key as PickKey,
@@ -44,11 +45,15 @@ pub enum Outcome {
     Login(crate::login::Key),
     Masked(usize),
     Entered(crate::auth::Hidden),
-    Box(writfold_harness_view::decide::Key),
+    Box(
+        writfold_harness_view::keyboard::Front,
+        writfold_harness_view::decide::Key,
+    ),
     Screen(crate::edge::ScreenKey),
     Mode,
-    /// A press: its column and row, and when the input thread read it.
-    Click((u16, u16, Instant)),
+    /// A press: its column and row, when the input thread read it, and the
+    /// earliest it can have been made.
+    Click((u16, u16), (Instant, Instant)),
     Scroll(crate::full::Move),
     Drag {
         column: u16,
@@ -65,6 +70,8 @@ pub struct Surface {
     draft: String,
     /// Where the draft names picked paths (#1050).
     paths: Vec<(usize, usize)>,
+    /// Where its command and its named skills are (#1669).
+    acts: Vec<(usize, usize)>,
     cursor: usize,
     /// The draft's folded pastes (#1464).
     pastes: Pastes,
@@ -73,9 +80,11 @@ pub struct Surface {
     /// The line of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath.
     mail: Option<(String, usize)>,
-    /// The decision box's rows, in the prompt's place while one is open;
-    /// the draft waits underneath and comes back (#551).
+    /// The box's rows: in the prompt's place while it has the keyboard (the
+    /// draft waits underneath and comes back, #551), over the prompt while
+    /// it waits.
     boxed: Option<Vec<Line>>,
+    waits: bool,
     /// The command menu's rows, under the prompt.
     menu: Vec<Line>,
     /// The line of the running turn, above the prompt.
@@ -91,12 +100,17 @@ impl Surface {
         self.paths = places;
     }
 
+    pub fn set_acts(&mut self, places: Vec<(usize, usize)>) {
+        self.acts = places;
+    }
+
     pub fn set_fill(&mut self, fill: bool) {
         self.fill = fill;
     }
 
-    /// Whether the draft begins with a paste: no list stands under it.
-    pub fn begins_with_paste(&self) -> bool {
+    /// Whether the draft is a prompt whatever it begins with, a paste or a
+    /// skill: no list of commands stands under it.
+    pub fn begins_as_prompt(&self) -> bool {
         self.pastes.leads
     }
 
@@ -144,14 +158,20 @@ impl Surface {
             Input::Login(key) => Outcome::Login(key),
             Input::Masked(count) => Outcome::Masked(count),
             Input::Entered(text) => Outcome::Entered(text),
-            Input::Box(key) => Outcome::Box(key),
+            Input::Box(front, key) => Outcome::Box(front, key),
+            Input::Keyboard | Input::Commanded(_) => Outcome::Repaint,
             Input::Screen(key) => Outcome::Screen(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
             }
-            Input::Click { column, row, at } => Outcome::Click((column, row, at)),
+            Input::Click {
+                column,
+                row,
+                at,
+                from,
+            } => Outcome::Click((column, row), (at, from)),
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,
@@ -160,9 +180,25 @@ impl Surface {
         }
     }
 
-    /// Put the decision box in the prompt's place, or take it away.
-    pub fn set_box(&mut self, rows: Option<Vec<Line>>) {
-        self.boxed = rows;
+    /// Put a box in the prompt's place, or over the prompt while it `waits`
+    /// for the keyboard; or take it away.
+    pub fn set_box(&mut self, rows: Option<Vec<Line>>, waits: bool) {
+        (self.boxed, self.waits) = (rows, waits);
+    }
+
+    /// Whether the box waits, with the prompt under it.
+    pub fn waits(&self) -> bool {
+        self.boxed.is_some() && self.waits
+    }
+
+    /// Whether a box has the prompt's place, and the keyboard with it.
+    pub fn boxed(&self) -> bool {
+        self.boxed.is_some() && !self.waits
+    }
+
+    /// The rows the prompt and its list take under a box that waits.
+    pub fn band(&self, room: Room, to: Option<&str>) -> usize {
+        self.prompt(room, &[], to).0.len()
     }
 
     /// The running turn's rows, or none.
@@ -209,7 +245,8 @@ impl Surface {
         frame.live.extend(rows);
         // No cursor rests in a box: the keys are its, not the prompt's.
         // Nor on a paste: its word is the mark.
-        frame.cursor = (self.boxed.is_none() && self.paste_at() != Some(false))
+        let prompts = self.boxed.is_none() || self.waits;
+        frame.cursor = (prompts && self.paste_at() != Some(false))
             .then_some((top.saturating_add(cursor.0), cursor.1));
         frame
     }
@@ -223,19 +260,27 @@ impl Surface {
         agents: Vec<Line>,
         to: Option<&str>,
     ) -> (Vec<Line>, (usize, usize)) {
-        if let Some(boxed) = &self.boxed {
-            let mut out = boxed.clone();
-            out.extend(status);
-            out.extend(agents);
-            return (out, (0, 0));
+        let mut out = self.boxed.clone().unwrap_or_else(|| self.working.clone());
+        let mut cursor = (0, 0);
+        if self.boxed.is_none() || self.waits {
+            let (rows, at) = self.prompt(room, &status, to);
+            cursor = (out.len().saturating_add(at.0), at.1);
+            out.extend(rows);
         }
+        out.extend(status);
+        out.extend(agents);
+        (out, cursor)
+    }
+
+    /// The prompt between its rules and the list under it, and the cursor.
+    fn prompt(&self, room: Room, status: &[Line], to: Option<&str>) -> (Vec<Line>, (usize, usize)) {
         let (width, measure) = (room.width, room.measure);
         // `❯ To main │ ` while agent rows show; the bare `❯ ` otherwise.
         let (lead, rest) = match to {
             Some(name) => (format!("To {name} │ "), format!("To {name} │ ")),
             None => (String::new(), String::new()),
         };
-        let gutter: usize = (2_usize).saturating_add(rest.chars().map(measure).sum());
+        let gutter: usize = (2_usize).saturating_add(cells(&rest, measure));
         let inner = width.saturating_sub(gutter);
         let (draft, at) = match &self.mail {
             Some((text, cursor)) => (text.as_str(), *cursor),
@@ -244,7 +289,7 @@ impl Surface {
         // The rows are of the draft as drawn; the cursor and the paths are
         // at their places in that.
         let mut asked: Vec<usize> = std::iter::once(at)
-            .chain(self.paths.iter().flat_map(|&(a, b)| [a, b]))
+            .chain((self.paths.iter().chain(&self.acts)).flat_map(|&(a, b)| [a, b]))
             .collect();
         // Folded pastes first become their words.
         let none = Pastes::default();
@@ -271,9 +316,8 @@ impl Surface {
         let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure, &words);
         let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
-        let (above, below) = rules(&status, width);
-        let mut out = self.working.clone();
-        out.push(above);
+        let (above, below) = rules(status, width);
+        let mut out = vec![above];
         let top = out.len();
         let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
@@ -281,7 +325,7 @@ impl Surface {
             if index == 0 && !lead.is_empty() {
                 line.push(Tone::Dim, &lead);
             } else {
-                line.push(Tone::Plain, &" ".repeat(rest.chars().map(measure).sum()));
+                line.push(Tone::Plain, &" ".repeat(cells(&rest, measure)));
             }
             line.chrome = line.text.len();
             line.push(Tone::Plain, &text);
@@ -300,8 +344,6 @@ impl Surface {
         out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
         out.push(below);
         out.extend(self.menu.iter().cloned());
-        out.extend(status);
-        out.extend(agents);
         let cursor = (
             top.saturating_add(row.saturating_sub(skip)),
             column.saturating_add(gutter),

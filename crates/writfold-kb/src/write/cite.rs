@@ -7,6 +7,7 @@
 //!
 //! The span reading and token rendering are `writfold_sources::citations`
 //! (`code_token`, `span_of`), shared with the crawler.
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -20,7 +21,7 @@ use writfold_runtime::git::GitExecutable;
 use writfold_sources::citations::{
     CodeFields, Lines, Spanned, code_token, seen, seen_of, source_token,
 };
-use writfold_sources::snapshot::{SUFFIX, Snapshot as Record};
+use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot as Record};
 
 pub use super::span::{Span, blobs, spans};
 
@@ -128,6 +129,11 @@ fn declared_store(ws: &Workspace, name: &str) -> Option<std::path::PathBuf> {
     crate::store::snapshot::work_tree(&found.git_dir?)
 }
 
+/// The repository `cite make` reads for a line's `repo`, from `cwd`.
+pub fn located(ws: &Workspace, repo: &str, cwd: &Path) -> Option<std::path::PathBuf> {
+    repos::locate(Some(ws), repo, cwd).or_else(|| declared_store(ws, repo))
+}
+
 pub fn make(
     ws: &Workspace,
     tool: &GitTool,
@@ -138,14 +144,12 @@ pub fn make(
     let session = Session::open(ws, Some(tool), false, now)?;
     let git = tool.admit()?;
     let path = checked(make)?;
-    let dir = repos::locate(Some(session.ws), &make.repo, &request.cwd)
-        .or_else(|| declared_store(session.ws, &make.repo))
-        .ok_or_else(|| {
-            KbError::Refused(format!(
-                "no local repository {:?} (map it in <git dir>/writfold/repos)",
-                make.repo
-            ))
-        })?;
+    let dir = located(session.ws, &make.repo, &request.cwd).ok_or_else(|| {
+        KbError::Refused(format!(
+            "no local repository {:?} (map it in <git dir>/writfold/repos)",
+            make.repo
+        ))
+    })?;
     let as_path = make.repo.contains('/') || make.repo.starts_with('.');
     let named_dir = repos::mapped(Some(session.ws), &make.repo).is_none() && as_path;
     let name = if named_dir {
@@ -191,9 +195,13 @@ pub fn make(
         "cites {name}@{}:{path}:{a}-{b}",
         &pin.rev.as_str()[..12]
     )];
-    if let Some(row) = pair_row(&git, &git_dir, pin.rev.as_str(), path, now)? {
-        rows.push(row);
-        notes.push(PAIR_NOTE.to_owned());
+    match pair_row(&git, &git_dir, pin.rev.as_str(), path, now)? {
+        Some(Ok(row)) => {
+            rows.push(row);
+            notes.push(PAIR_NOTE.to_owned());
+        }
+        Some(Err(why)) => notes.push(format!("the record beside it is not taken: {}", why.why())),
+        None => {}
     }
     let answer = Answer {
         rows,
@@ -221,17 +229,21 @@ fn pair_row(
     rev: &str,
     path: &str,
     now: i64,
-) -> Result<Option<Row>> {
+) -> Result<Option<std::result::Result<Row, NotTaken>>> {
     let Some(record) = record_at(git, git_dir, rev, path)? else {
         return Ok(None);
     };
+    let name = Path::new(path).file_name().map(|n| n.to_string_lossy());
+    if let Err(why) = record.taken_beside(&name.unwrap_or_default(), now) {
+        return Ok(Some(Err(why)));
+    }
     let at = seen_of(&record.taken).unwrap_or_else(|| seen(now));
-    Ok(Some(Row {
+    Ok(Some(Ok(Row {
         kind: "cite",
         id: format!("{}:{}", record.source, record.locator),
         text: source_token(&record.source, &record.locator, &at, None)?,
         ..Row::default()
-    }))
+    })))
 }
 
 /// The snapshot record committed beside `path` at `rev`, when it names the
@@ -266,7 +278,7 @@ fn dirty(
         .pop()
         .flatten()
         .map(|(_, b)| b);
-    let current = std::fs::read(dir.join(path)).ok();
+    let current = crate::files::whole(dir.join(path)).ok();
     Ok(match (committed, current) {
         (Some(a), Some(b)) if a == b => None,
         (_, Some(b)) => Some(digest(&b)[..12].to_owned()),

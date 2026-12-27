@@ -4,8 +4,8 @@
 //! change and send again, Esc closes.
 use super::{Present, Step};
 use crate::edge::Rewind;
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
-    layout::Room,
     line::Line,
     list::{Around, List, Pick, Row},
     scene::Scene,
@@ -96,7 +96,7 @@ mod tests {
 
     fn room() -> Room {
         Room {
-            draw: writfold_harness_view::markdown::Draw::Full,
+            draw: writfold_harness_view::cells::Draw::Full,
             width: 60,
             measure: cells,
         }

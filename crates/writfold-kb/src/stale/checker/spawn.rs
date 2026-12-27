@@ -1,14 +1,18 @@
 //! Finding and running one checker. A checker named `<name>` is the
-//! executable `writfold-check-<name>` on `PATH` (as Git finds credential
-//! helpers); the KB holds no command line and no secret. Finding it stats
-//! `PATH` only. Running it is one supervised process group per exchange:
+//! executable `writfold-check-<name>` on `PATH`, found the way
+//! Git's programs are found; the KB holds no command line and no secret.
+//! Finding it stats `PATH` only. Running it is one supervised process group per exchange:
 //! the requests are written to stdin, which is then closed, and the replies
 //! are read from stdout until it exits or the deadline passes (TERM, a
 //! grace period, then KILL), so nothing it started outlives it.
-use std::os::unix::fs::PermissionsExt;
+use super::held::Boxed;
+use std::ffi::OsStr;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
+use writfold_runtime::git::start::closed_path;
 use writfold_runtime::process::{TailLimits, TailedEnd, run_tailed_input};
 
 /// The executable's name for a checker name.
@@ -16,10 +20,41 @@ pub fn program(name: &str) -> String {
     format!("writfold-check-{name}")
 }
 
-/// The first executable `writfold-check-<name>` on `PATH`.
+/// The first executable `writfold-check-<name>` on `PATH`, found the way
+/// Git's programs are found.
 pub fn find(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
+    find_in(&closed_path(&path), name)
+}
+
+/// The folder of `PATH` that holds a checker [`find`] leaves out, which it
+/// does where the folder is one a session can write.
+pub fn left_out(name: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    match find(name) {
+        Some(_) => None,
+        None => find_in(&path, name).and_then(|file| file.parent().map(Path::to_owned)),
+    }
+}
+
+/// Why a checker that [`find`] does not give is not there.
+pub fn missing(name: &str) -> String {
+    said(name, left_out(name).as_deref())
+}
+
+fn said(name: &str, left_out: Option<&Path>) -> String {
+    let program = program(name);
+    match left_out {
+        Some(dir) => format!(
+            "{program} was left out: its folder {} is one a session can write",
+            dir.display()
+        ),
+        None => format!("{program} is not on PATH"),
+    }
+}
+
+fn find_in(search: &OsStr, name: &str) -> Option<PathBuf> {
+    std::env::split_paths(search)
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(program(name)))
         .find(|file| {
@@ -103,8 +138,77 @@ pub struct Ran {
     pub timed_out: bool,
 }
 
-/// Run `program` in `dir` with `input` on stdin.
-pub fn run(program: &Path, dir: &Path, input: &str, deadline: &Deadline) -> Ran {
+/// The requests of one exchange as a file, in a folder of its own that is
+/// removed with it: the sandbox gives a command the null device for input.
+struct Input(PathBuf);
+
+impl Input {
+    fn new(text: &str) -> std::io::Result<Input> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        let name = format!("writfold-check-{}-{number}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        std::fs::DirBuilder::new().mode(0o700).create(&folder)?;
+        let input = Input(std::fs::canonicalize(&folder)?);
+        std::fs::write(input.file(), text)?;
+        Ok(input)
+    }
+
+    fn file(&self) -> PathBuf {
+        self.0.join("requests")
+    }
+}
+
+impl Drop for Input {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).ok();
+    }
+}
+
+/// `program` in the sandbox: the KB read-only, the session's tool roots, the
+/// program itself and its requests bound, and the network only as `boxed`
+/// says.
+fn sandboxed(
+    program: &Path,
+    dir: &Path,
+    boxed: &Boxed,
+    requests: &Path,
+) -> std::io::Result<Command> {
+    let program = std::fs::canonicalize(program)?;
+    let kb = std::fs::canonicalize(&boxed.kb)?;
+    let dir = std::fs::canonicalize(dir)?;
+    let mut tools = boxed.tools.clone();
+    tools.bind.extend([program.clone(), requests.to_owned()]);
+    Ok(writfold_runtime::git::host::sandboxed(
+        &writfold_runtime::contain::Spec {
+            tree: &kb,
+            kb: &kb,
+            write: false,
+            network: boxed.network,
+            more: &Default::default(),
+            outputs: &[],
+            tools: &tools,
+            cwd: &dir,
+            env: &[],
+            argv: &[
+                "/bin/sh".to_owned(),
+                "-c".to_owned(),
+                "exec \"$1\" < \"$2\"".to_owned(),
+                "sh".to_owned(),
+                program.display().to_string(),
+                requests.display().to_string(),
+            ],
+        },
+    ))
+}
+
+/// Run `program` in `dir` with `input` on stdin, in the sandbox when `boxed`.
+pub(super) fn run(
+    program: &Path,
+    (dir, boxed): (&Path, Option<&Boxed>),
+    input: &str,
+    deadline: &Deadline,
+) -> Ran {
     let failed = |why: String| Ran {
         lines: Vec::new(),
         failed: Some(why),
@@ -119,8 +223,22 @@ pub fn run(program: &Path, dir: &Path, input: &str, deadline: &Deadline) -> Ran 
         timeout: deadline.limit,
         grace: GRACE,
     };
-    let mut command = Command::new(program);
-    command.current_dir(dir);
+    // Kept until the checker has ended.
+    let requests = match boxed.map(|_| Input::new(input)).transpose() {
+        Ok(requests) => requests,
+        Err(error) => return failed(format!("could not run: {error}")),
+    };
+    let mut command = match boxed.zip(requests.as_ref()) {
+        None => {
+            let mut command = Command::new(program);
+            command.current_dir(dir);
+            command
+        }
+        Some((boxed, requests)) => match sandboxed(program, dir, boxed, &requests.file()) {
+            Ok(command) => command,
+            Err(error) => return failed(format!("could not run: {error}")),
+        },
+    };
     let done = match run_tailed_input(&mut command, input.as_bytes(), limits, supervisor) {
         Ok(done) => done,
         Err(error) => return failed(format!("could not run: {error}")),
@@ -143,5 +261,19 @@ pub fn run(program: &Path, dir: &Path, input: &str, deadline: &Deadline) -> Ran 
             .collect(),
         failed: why,
         timed_out: done.end == TailedEnd::TimedOut,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Path, said};
+
+    #[test]
+    fn a_checker_that_was_left_out_is_not_called_absent() {
+        assert_eq!(said("x", None), "writfold-check-x is not on PATH");
+        assert_eq!(
+            said("x", Some(Path::new("/w/bin"))),
+            "writfold-check-x was left out: its folder /w/bin is one a session can write"
+        );
     }
 }

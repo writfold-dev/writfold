@@ -2,9 +2,11 @@
 //! before it is cut.
 use super::{
     cells::{self, Columns, Form, Level},
-    row::{Row, cells as wide, cut},
+    row::{Row, cut},
 };
-use crate::{layout::Room, line::Tone};
+use crate::cells::Room;
+use crate::cells::cells as wide;
+use crate::line::Tone;
 
 /// What is left of something, in percent.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -13,6 +15,8 @@ pub struct Share {
     pub left: u8,
     /// Said at 0% in place of ` left` and the meter, where there is room.
     pub instead: Option<String>,
+    /// `instead` says it without the number, at every width with the column.
+    pub alone: bool,
 }
 
 pub(super) fn tone(level: Level) -> Tone {
@@ -33,6 +37,22 @@ impl Share {
             false => (Tone::Plain, Tone::Dim, Tone::Amber),
         };
         let at = columns.right;
+        if self.alone
+            && let Some(words) = &self.instead
+        {
+            // Beside the label where both fit; else alone, a cell into the
+            // gutter where the column is one short.
+            let cells = wide(words, room.measure);
+            if columns.news() >= cells::LABEL.saturating_add(cells) {
+                row.to(at);
+                row.push(Tone::Dim, &cut(&self.label, cells::LABEL, room.measure));
+                row.to(at.saturating_add(cells::LABEL));
+            } else {
+                row.to(at.min(columns.edge().saturating_sub(cells)));
+            }
+            row.push(word, words);
+            return;
+        }
         row.to(at);
         row.push(Tone::Dim, &cut(&self.label, cells::LABEL, room.measure));
         row.to(at.saturating_add(cells::LABEL));

@@ -13,6 +13,13 @@ impl Scene {
         self.turn_ended(agent, how);
     }
 
+    /// An ended child's row says where it ran and what it was granted.
+    pub(super) fn ran(&mut self, agent: AgentId, line: &str) {
+        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
+            row.status = format!("{} · {line}", row.status);
+        }
+    }
+
     /// An agent joins. A second of one name under one parent is `name#2`,
     /// as in the address mail uses.
     pub(super) fn added(&mut self, agent: AgentId, parent: Option<AgentId>, name: &str) {

@@ -13,16 +13,21 @@
 //! Whether the file may be opened is the proved `native::session::opening`;
 //! a line a crash cut short is cut off before anything is appended, or the
 //! next line would run on from it and damage the journal.
+mod appended;
 mod children;
 mod codec;
 mod compaction;
 mod decode;
+pub mod given;
+mod goal;
+pub mod log;
 mod operator;
 mod planned;
 mod released;
 mod reporting;
 mod setup;
 mod shows;
+pub mod stamp;
 pub(crate) mod stated;
 mod stood;
 #[cfg(test)]
@@ -32,19 +37,22 @@ pub mod transcript;
 mod wants;
 mod work;
 
+pub use appended::{append_abandoned, append_cleared, append_reconciled};
+
 pub(crate) use codec::mode_name;
 pub use decode::Line;
+use log::Locked;
 use std::fs::{File, OpenOptions, TryLockError};
-use std::io::{ErrorKind, Read as _, Write};
+use std::io::{ErrorKind, Read as _};
 use std::panic::Location;
 use std::path::{Path, PathBuf};
 pub use stood::Stood;
 use writfold_core::native::session::{Opening, opening};
 use writfold_harness::{
-    event::Event,
-    id::CallId,
+    event::{Event, Released},
+    id::{AgentId, CallId},
     port::Journal,
-    tool::{Allowed, Call},
+    tool::{Allowed, Call, Outcome},
 };
 
 /// Where the journal of `session` lives, given the private Git directory.
@@ -55,33 +63,18 @@ pub fn path(git_dir: &Path, session: &str) -> PathBuf {
         .join(format!("session-{session}.jsonl"))
 }
 
-/// Append one line the host wrote itself (#456): a call that resume
-/// reconciled to the receipt its gate filed. One whole write.
-pub fn append_reconciled(at: &Path, call: CallId, receipt: &str) -> Result<(), String> {
-    let mut bytes = serde_json::json!({"reconciled": {"call": call.0, "receipt": receipt}})
-        .to_string()
-        .into_bytes();
-    bytes.push(b'\n');
-    let mut file = OpenOptions::new()
-        .append(true)
-        .open(at)
-        .map_err(|why| format!("{}: {why}", at.display()))?;
-    file.write_all(&bytes)
-        .and_then(|()| file.sync_data())
-        .map_err(|why| format!("{}: {why}", at.display()))
-}
-
 /// An open journal, appended to.
 #[derive(Debug)]
 pub struct FileJournal {
-    file: Locked,
-    broken: Option<String>,
-    /// Where the write that broke it was asked for, until it is taken.
-    failed: Option<&'static Location<'static>>,
+    log: log::Log,
     /// The released lines in this file, which the manifest counts.
     released: Vec<writfold_harness::engine::report::Release>,
     /// Where the session last said it stood.
     stood: Option<Stood>,
+    /// The session's goal, which hears the operator's picks from the events.
+    goal: crate::goal::Shared,
+    /// What this process wrote on `returned` lines and has not yet given.
+    returned: std::collections::BTreeMap<CallId, Outcome>,
 }
 
 /// Why a journal was not opened.
@@ -102,22 +95,6 @@ impl std::fmt::Display for Refused {
             Refused::Damaged(line, _) => write!(out, "the journal is damaged at line {line}"),
             Refused::Unreadable(why) => out.write_str(why),
         }
-    }
-}
-
-/// A journal's open file, unlocked when it is let go. Closing it is not
-/// enough: a command being started shares every open file until its `exec`,
-/// and the lock with them.
-#[derive(Debug)]
-struct Locked(File);
-
-impl Drop for Locked {
-    fn drop(&mut self) {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "the lock then goes with the last copy of the file"
-        )]
-        let _ = self.0.unlock();
     }
 }
 
@@ -178,14 +155,22 @@ impl FileJournal {
         Ok((journal, (!made).then_some(read)))
     }
 
+    /// A journal on a full disk: no line of it can be written.
+    #[cfg(test)]
+    pub(crate) fn full() -> std::io::Result<Self> {
+        Ok(Self::over(
+            OpenOptions::new().append(true).open("/dev/full")?,
+        ))
+    }
+
     /// A journal that appends to `file`, with nothing in it yet.
     fn over(file: File) -> Self {
         FileJournal {
-            file: Locked(file),
-            broken: None,
-            failed: None,
+            log: log::Log::over(file),
             released: Vec::new(),
             stood: None,
+            goal: crate::goal::Shared::default(),
+            returned: std::collections::BTreeMap::new(),
         }
     }
 
@@ -199,6 +184,11 @@ impl FileJournal {
         Ok(())
     }
 
+    /// Hear the operator's picks for `goal`, from the events applied.
+    pub fn hears(&mut self, goal: crate::goal::Shared) {
+        self.goal = goal;
+    }
+
     /// Say that a report is about to be sent, on the disk before it is.
     pub fn report_sending(&mut self, id: &str, digest: &str) -> Result<(), String> {
         self.write(&reporting::encode(id, digest), true)
@@ -206,36 +196,42 @@ impl FileJournal {
 
     /// Where the journal first failed to be written, once.
     pub fn broke(&mut self) -> Option<&'static Location<'static>> {
-        self.failed.take()
+        self.log.broke()
+    }
+
+    /// What appends to this journal while something else holds it: the
+    /// goal is written while the loop's step has the journal.
+    pub fn log(&self) -> log::Log {
+        self.log.clone()
     }
 
     #[track_caller]
     fn write(&mut self, line: &serde_json::Value, sync: bool) -> Result<(), String> {
-        if let Some(why) = &self.broken {
-            return Err(format!("an earlier write failed: {why}"));
-        }
-        let mut bytes = line.to_string().into_bytes();
-        bytes.push(b'\n');
-        let at = Location::caller();
-        let written = self.file.0.write_all(&bytes).and_then(|()| {
-            if sync {
-                self.file.0.sync_data()
-            } else {
-                Ok(())
-            }
-        });
-        written.map_err(|why| {
-            let why = why.to_string();
-            self.broken = Some(why.clone());
-            self.failed = Some(at);
-            why
-        })
+        self.log.write(line, sync)
     }
 }
 
 impl Journal for FileJournal {
     fn applied(&mut self, event: &Event) -> Result<(), String> {
-        self.write(&codec::applied(event), false)
+        self.write(&codec::applied(event), false)?;
+        self.goal.applied(event);
+        if let Event::ToolReturned { call, outcome } = event {
+            self.returned.insert(*call, outcome.clone());
+        }
+        Ok(())
+    }
+
+    fn given(&mut self, agent: AgentId, released: &[Released]) -> Result<(), String> {
+        for one in released {
+            let line = given::encode(agent, one, |call| self.returned.get(&call).cloned());
+            if let Some(line) = line {
+                self.write(&line, false)?;
+            }
+            if let Released::Result { call, .. } | Released::Attached { call, .. } = one {
+                self.returned.remove(call);
+            }
+        }
+        Ok(())
     }
 
     fn intent(&mut self, call: &Call, held: &Allowed) -> Result<(), String> {
@@ -252,6 +248,11 @@ impl Journal for FileJournal {
         Ok(())
     }
 
+    fn out_of_requests(&mut self, allowance: u64) -> Result<(), String> {
+        let line = serde_json::json!({"out_of_requests": allowance});
+        self.write(&line, false)
+    }
+
     fn counts(
         &self,
         agent: writfold_harness::id::AgentId,
@@ -260,15 +261,36 @@ impl Journal for FileJournal {
     }
 }
 
+/// Whether an intent's tool and subject are a `kb gate run`: the one kind
+/// of call Core's attempt ledger counts, and a resume can reconcile.
+pub fn is_gate_run(tool: &str, subject: &str) -> bool {
+    let mut words = subject.split_whitespace();
+    tool == "kb" && words.next() == Some("gate") && words.next() == Some("run")
+}
+
 /// A journal read back.
 #[derive(Debug, Default)]
 pub struct Read {
+    /// The rows that configure a sitting and name no number of requests:
+    /// it is from before v0.6.0-dev.91.7 (#1581).
+    pub unnumbered: std::collections::BTreeSet<usize>,
     pub events: Vec<Event>,
     /// Each journaled intent: the call, its tool and subject.
     pub intents: Vec<(CallId, String, String)>,
+    /// Each call a resume reconciled, with the receipt it named (#456), in
+    /// the order written.
+    pub reconciled: Vec<(CallId, String)>,
+    /// Each call whose attempt the operator recorded as failed (#1542).
+    pub abandoned: Vec<CallId>,
+    /// Each uncertain call the operator cleared (#1555). The gate runs'
+    /// accounting does not read it: clearing closes no attempt.
+    pub cleared: Vec<CallId>,
     /// Every line in the order it was written, so a reader can tell what
     /// an agent did before what (the transcript of #527).
     pub rows: Vec<Line>,
+    /// The build each start and resume was written by (#1587); none for a
+    /// line from before it was said.
+    pub builds: Vec<Option<stamp::Build>>,
     /// The last line was cut short by a crash and was left out.
     pub torn: bool,
 }
@@ -299,14 +321,27 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             ));
         }
     };
+    let builds = (ended.split_inclusive(|byte| *byte == b'\n'))
+        .filter_map(stamp::on_line)
+        .collect();
     let mut read = Read {
         torn,
+        builds,
+        unnumbered: setup::unnumbered(ended),
         ..Read::default()
     };
     for line in rows.into_iter().flatten() {
         match &line {
             Line::Applied(event) => read.events.push(event.clone()),
-            Line::Released(_) | Line::Reconciled { .. } | Line::Report(_) | Line::Stood(_) => {}
+            Line::Reconciled { call, receipt } => read.reconciled.push((*call, receipt.clone())),
+            Line::Abandoned { call } => read.abandoned.push(*call),
+            Line::Cleared { call } => read.cleared.push(*call),
+            Line::Released(_)
+            | Line::Report(_)
+            | Line::Stood(_)
+            | Line::Given(_)
+            | Line::OutOfRequests(_)
+            | Line::Goal(_) => {}
             Line::Intent {
                 call,
                 tool,
@@ -320,6 +355,76 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
 }
 
 impl Read {
+    /// The calls that are uncertain: journaled as about to run, with no
+    /// return, that no resume reconciled and the operator did not abandon.
+    /// Every reader asks here, so a call that was settled once is settled
+    /// for the next resume and for the list of sessions (#1539, #1542).
+    pub fn uncertain(&self) -> Vec<CallId> {
+        let calls: Vec<_> = self.intents.iter().map(|(call, ..)| *call).collect();
+        let mut over: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
+        over.extend(self.given_up());
+        writfold_harness::replay::uncertain(&calls, &self.events, &over)
+    }
+
+    /// The gate runs with no return whose attempt the operator recorded as
+    /// failed. Like a reconciliation, the line counts only for a gate run;
+    /// a call that was reconciled to a receipt is not abandoned.
+    pub fn given_up(&self) -> Vec<CallId> {
+        let gates = (self.intents.iter()).filter(|(_, tool, subject)| is_gate_run(tool, subject));
+        let calls: Vec<_> = gates.map(|(call, ..)| *call).collect();
+        let filed: Vec<_> = self.settled().into_iter().map(|(call, _)| call).collect();
+        let mut open = writfold_harness::replay::uncertain(&calls, &self.events, &filed);
+        open.retain(|call| self.abandoned.contains(call));
+        open
+    }
+
+    /// The calls a resume settled, each with the receipt it named first: the
+    /// intent of a gate run with no return, and a reconciliation. Only a
+    /// gate run is ever reconciled (#456), so a line that names another
+    /// call settles nothing.
+    pub fn settled(&self) -> Vec<(CallId, String)> {
+        let gates = (self.intents.iter()).filter(|(_, tool, subject)| is_gate_run(tool, subject));
+        let calls: Vec<_> = gates.map(|(call, ..)| *call).collect();
+        let open = writfold_harness::replay::uncertain(&calls, &self.events, &[]);
+        let first = |call: &CallId| self.reconciled.iter().find(|(done, _)| done == call);
+        open.iter().filter_map(first).cloned().collect()
+    }
+
+    /// The uncertain calls that were cut: their intent lies before the last
+    /// resume, so the process that ran them is gone and no return can come
+    /// (#1542). A call with no return after it may still be running.
+    pub fn cut(&self) -> Vec<CallId> {
+        let resumed = |row: &Line| {
+            matches!(
+                row,
+                Line::Applied(Event::Uncertain(writfold_harness::event::Count::Carried))
+            )
+        };
+        let Some(last) = self.rows.iter().rposition(resumed) else {
+            return Vec::new();
+        };
+        let before = |row: &Line| match row {
+            Line::Intent { call, .. } => Some(*call),
+            _ => None,
+        };
+        let before: Vec<_> = self.rows.iter().take(last).filter_map(before).collect();
+        let mut cut = self.uncertain();
+        cut.retain(|call| before.contains(call));
+        cut
+    }
+
+    /// The goal the journal left open (#1600).
+    pub fn goal(&self) -> Option<writfold_harness_view::goal::Stated> {
+        let last = self.rows.iter().rev().find_map(|row| match row {
+            Line::Goal(happened) => Some(happened),
+            _ => None,
+        });
+        match last {
+            Some(crate::goal::Happened::Set { stated, .. }) => Some(stated.clone()),
+            Some(crate::goal::Happened::Ended(_)) | None => None,
+        }
+    }
+
     /// Where the session stood when it last said so.
     pub fn stood(&self) -> Option<&Stood> {
         self.rows.iter().rev().find_map(|row| match row {

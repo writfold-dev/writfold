@@ -111,6 +111,34 @@ fn a_text_response_becomes_usage_text_and_done() {
     assert!(body.contains(r#""store":false"#) && body.contains(r#""parallel_tool_calls":true"#));
 }
 
+/// The model's own effort is what a response reports for a request that
+/// sent none (#1573): never what was asked, and nothing where none is said.
+#[test]
+fn a_response_to_no_effort_says_the_models_own() {
+    let end = |reasoning: &str| {
+        format!(
+            "event: response.completed\ndata: {{\"type\":\"response.completed\",\"response\":{{{reasoning}}}}}\n\n"
+        )
+    };
+    let said = r#""reasoning":{"effort":"medium"}"#;
+    for (sent, reasoning, want) in [
+        (None, said, Some("medium")),
+        (Some("high"), said, None),
+        (None, "", None),
+        (None, r#""reasoning":{"effort":null}"#, None),
+        (None, r#""reasoning":{"effort":"A\u001bB"}"#, None),
+    ] {
+        let (base, _) = serve(vec![ok(&end(reasoning))]);
+        let mut model = model(base);
+        model.effort = sent.map(str::to_owned);
+        let reported = crate::providers::reported::Reported::default();
+        model.set_reported(reported.clone());
+        model.next(AgentId::MAIN, &prompt("hi"));
+        let own = reported.of("test-model").map(|own| own.word);
+        assert_eq!(own.as_deref(), want, "{sent:?} {reasoning}");
+    }
+}
+
 #[test]
 fn a_call_response_becomes_one_complete_call() {
     let (base, _) = serve(vec![ok(CALL)]);

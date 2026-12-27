@@ -5,6 +5,7 @@
 
 pub mod key;
 pub mod models;
+pub mod reported;
 
 #[cfg(test)]
 mod tests;

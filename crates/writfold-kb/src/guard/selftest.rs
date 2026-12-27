@@ -296,7 +296,7 @@ pub fn run(args: &Args) -> Selftest {
         Ok(file) => file,
         Err(why) => return usage(&why),
     };
-    let config: Value = match std::fs::read_to_string(&file) {
+    let config: Value = match crate::files::text(&file) {
         Ok(text) => match serde_json::from_str(&text) {
             Ok(value) => value,
             Err(why) => return usage(&format!("{} is not JSON: {why}", file.display())),

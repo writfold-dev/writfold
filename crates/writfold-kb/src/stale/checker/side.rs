@@ -18,6 +18,8 @@ pub(super) struct Job<'a> {
     pub kind: &'a str,
     pub name: &'a str,
     pub requests: Vec<(String, Value)>,
+    /// The sandbox it starts in; none with no sandbox.
+    pub boxed: Option<super::held::Boxed>,
 }
 
 /// The limits of one run of the checkers.
@@ -184,7 +186,8 @@ fn one(root: &Path, job: &Job<'_>, bounds: Bounds, started: Instant) -> Done {
         }
     };
     let asked = Instant::now();
-    let exchange = speak(&program, root, job.kind, "check", &job.requests, &deadline);
+    let at = (root, job.boxed.as_ref());
+    let exchange = speak(&program, at, job.kind, "check", &job.requests, &deadline);
     Done {
         exchange: Some(exchange),
         took: asked.elapsed(),

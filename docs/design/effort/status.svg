@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="278" viewBox="0 0 1036 278" role="img" aria-label="The effort on the status line: With `default` no effort is named in any form. The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.">
-<title>The effort on the status line: With `default` no effort is named in any form. The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="278" viewBox="0 0 1036 278" role="img" aria-label="The effort on the status line: With `default` the line names the model&#x27;s own effort, quietly ([statusline.md](statusline.md#effort)). The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.">
+<title>The effort on the status line: With `default` the line names the model&#x27;s own effort, quietly ([statusline.md](statusline.md#effort)). The second form is the one the agent rows have. The third needs no word, but it does not say which level it is, and `▰▱` already means the context.</title>
 <rect width="1036" height="278" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M371 29.0H1018" stroke="#3B3935"/>

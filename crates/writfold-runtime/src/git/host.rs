@@ -11,6 +11,7 @@
 //!
 //! A command the operator let out of the sandbox is theirs, so a repository
 //! it makes is trusted when it ends ([`outside`]).
+mod born;
 mod contained;
 mod inert;
 mod programs;
@@ -130,13 +131,7 @@ fn discover(dir: &Path) -> Option<Found> {
 
 fn identity(dir: &Path) -> Option<Identity> {
     let meta = std::fs::metadata(dir).ok()?;
-    let born =
-        (meta.created().ok()).and_then(|born| born.duration_since(std::time::UNIX_EPOCH).ok());
-    Some((
-        meta.dev(),
-        meta.ino(),
-        born.map_or(0, |born| born.as_nanos()),
-    ))
+    Some((meta.dev(), meta.ino(), born::of(dir)))
 }
 
 /// The Git directories a repository consists of.
@@ -304,7 +299,7 @@ impl Drop for Outside {
 /// says, and nothing without one.
 pub fn open(record: Option<&Path>, roots: &[&Path], earlier: bool) -> io::Result<()> {
     let saved = match record {
-        Some(record) => record::read(record)?,
+        Some(record) => record::read(record)?.map(born::filled),
         None => None,
     };
     let mut fences = fences();

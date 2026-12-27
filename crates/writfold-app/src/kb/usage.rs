@@ -221,7 +221,7 @@ catalogs (a project's JSON inventory as reviewable asset records; .writfold/cata
   catalog check [NAME]             the same without a patch: exit 0 clean, 2 drift, 3 invalid
 
 plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records, the agent walks):
-  plan set <template>|--from FILE [--run ID] [--repo DIR]
+  plan set <template>|--from FILE|- [--run ID] [--repo DIR]
                                    splice a template's steps at the run's root (keeps a snapshot;
                                    adds the required steps of .writfold/plans/required.toml)
   plan use <template> [--again] [--run ID] [--repo DIR]
@@ -255,8 +255,8 @@ harness:
                                    and the delivery guard (.writfold/deliveries/guard.toml);
                                    with neither, they open nothing; post-tool-use names deliver posted
 
-The KB root is --kb, else $WRITFOLD_KB, else the nearest directory above the
-working directory holding inventory/assets/. Git is $WRITFOLD_GIT or git on PATH.
+The KB root: --kb, $WRITFOLD_KB, the project's .writfold/kb.toml, the nearest
+directory above the working one holding inventory/assets/, then ~/kb. Git is $WRITFOLD_GIT or git on PATH.
 --at COMMIT (brief context why find status impact path uses, and required by plan compare): the KB's files at that commit,
 from Git's objects; no citation verdicts; exit 3 if COMMIT names none or predates the KB.
 Without --run, the current run is the session's ($WRITFOLD_SESSION; the session-start

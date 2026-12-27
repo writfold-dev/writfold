@@ -7,6 +7,7 @@ use crate::stale::repos::common_dir;
 use crate::stale::target::remotes;
 use crate::workspace::find_repo;
 use std::path::Path;
+use writfold_runtime::gitconfig;
 
 /// Names that are nobody's secret, however a project uses them.
 const PUBLIC: [&str; 4] = ["writfold", "main", "master", "HEAD"];
@@ -57,16 +58,16 @@ fn repository(dir: &Path, home: Option<&str>, known: &mut Known) -> Result<()> {
     let folder = folder.filter(|n| n.chars().count() >= 5);
     known.records.extend(folder.map(str::to_owned));
     let common = common_dir(&repo.git_dir);
-    let config = common.join("config");
+    let config = gitconfig::file(&common);
     identity(&config, home, known, 0);
-    let text = std::fs::read_to_string(&config).unwrap_or_default();
+    let text = crate::files::text(&config).unwrap_or_default();
     for (name, url) in remotes(&text) {
         known.remotes.push(name);
         known.remotes.extend(url);
     }
     let heads = common.join("refs").join("heads");
     loose(&heads, "", &mut known.branches);
-    let packed = std::fs::read_to_string(common.join("packed-refs")).unwrap_or_default();
+    let packed = crate::files::whole_text(common.join("packed-refs")).unwrap_or_default();
     let heads = packed.lines().filter_map(|l| l.split_once(" refs/heads/"));
     known.branches.extend(heads.map(|h| h.1.to_owned()));
     Ok(())
@@ -93,33 +94,16 @@ const INCLUDES: usize = 5;
 /// includes. An `includeIf` is followed whatever its condition says: one name
 /// too many is redacted, never one too few.
 fn identity(file: &Path, home: Option<&str>, known: &mut Known, depth: usize) {
-    let text = std::fs::read_to_string(file).unwrap_or_default();
-    let mut section = String::new();
-    for line in text.lines().map(str::trim) {
-        if let Some(header) = line.strip_prefix('[') {
-            let name = header.split([' ', ']', '"']).next().unwrap_or_default();
-            section = name.to_ascii_lowercase();
-            continue;
+    let config = gitconfig::read(&crate::files::text(file).unwrap_or_default());
+    for (at, key, value) in config.variables() {
+        if at.name == "user" && matches!(key, "name" | "email") {
+            known.names.extend(value.map(str::to_owned));
         }
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        let (key, value) = (
-            key.trim().to_ascii_lowercase(),
-            value.trim().trim_matches('"'),
-        );
-        match (section.as_str(), key.as_str()) {
-            ("user", "name" | "email") => known.names.push(value.to_owned()),
-            ("include" | "includeif", "path") if depth < INCLUDES => {
-                let under_home = value.strip_prefix("~/").zip(home);
-                let next = match under_home {
-                    Some((rest, home)) => Path::new(home).join(rest),
-                    // A relative path is relative to the including file.
-                    None => file.parent().unwrap_or(Path::new(".")).join(value),
-                };
-                identity(&next, home, known, depth + 1);
-            }
-            _ => {}
+    }
+    if depth < INCLUDES {
+        for value in config.includes() {
+            let next = gitconfig::included(file, value, home);
+            identity(&next, home, known, depth + 1);
         }
     }
 }

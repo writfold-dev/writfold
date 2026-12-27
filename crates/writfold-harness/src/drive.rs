@@ -15,6 +15,27 @@ use std::collections::VecDeque;
 mod aside;
 mod journaled;
 mod replies;
+/// What the host is told of a view before the operator sees it. Every way a
+/// view reaches them passes here.
+fn hosted(view: &View, tools: &dyn Tools) {
+    if let View::Mode(mode) = view {
+        tools.mode(mode);
+    }
+}
+
+/// The journal's line of a turn that had no model request left (#1581).
+fn journal_end(view: &View, ports: &mut Ports<'_>) {
+    if let View::OutOfRequests(allowance) = view
+        && let Some(journal) = ports.journal.as_deref_mut()
+    {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a journal that cannot be written says so itself and refuses every later intent"
+        )]
+        let _ = journal.out_of_requests(*allowance);
+    }
+}
+
 #[cfg(test)]
 mod request;
 #[cfg(test)]
@@ -31,6 +52,20 @@ pub struct Ports<'a> {
     /// `None` keeps no journal: a call then runs with no intent on record,
     /// which only tests and the mock demo do.
     pub journal: Option<&'a mut dyn Journal>,
+}
+
+/// Where an event that goes first enters the queue: behind the last such one
+/// that waits, and behind what opens the session. The law: those that go first
+/// keep the order they were given among themselves, so do the others, and a
+/// new first one passes only others that do not open the session.
+/// A stop alone goes before everything ([`Driver::interrupt`]): it only takes
+/// away.
+fn place(waiting: &VecDeque<Event>) -> usize {
+    let kept = |event: &Event| event.goes_first() || event.opens();
+    match waiting.iter().rposition(kept) {
+        Some(last) => last.saturating_add(1), // behind the last one that keeps its place
+        None => 0,                            // none waits: to the front
+    }
 }
 
 /// Events waiting for the engine, in order.
@@ -75,6 +110,18 @@ impl Driver {
     /// no call of it starts once the stop is known (#871).
     pub fn interrupt(&mut self, agent: crate::id::AgentId) {
         self.queue.push_front(Event::Interrupt { agent });
+    }
+
+    /// For a test: a command the engine gave, to be carried out next.
+    #[cfg(test)]
+    pub(crate) fn given(&mut self, command: Command) {
+        self.held.push(command);
+    }
+
+    /// An event that goes first, put among those that wait ([`place`]).
+    pub fn ahead(&mut self, event: Event) {
+        let at = place(&self.queue);
+        self.queue.insert(at, event);
     }
 
     /// Queue the time the edge sampled. Time only moves forward, so a tick
@@ -126,14 +173,28 @@ impl Driver {
         aside: Option<&mut Aside<'_>>,
     ) -> Option<Vec<View>> {
         let mut shown = Vec::new();
+        for text in ports.tools.notices() {
+            let agent = crate::id::AgentId::MAIN;
+            shown.push(View::Notice { agent, text });
+        }
         for path in ports.tools.lost_work() {
-            self.push(Event::Work(crate::event::WorkAsk::Gone { path }));
+            self.ahead(Event::Work(crate::event::WorkAsk::Gone { path }));
         }
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }
-        let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
-        if !stopped && let Some(call) = self.runs.pop_front() {
+        let first = self.queue.iter().any(Event::goes_first);
+        if !first && let Some(call) = self.runs.pop_front() {
+            if engine.passed_by_session(&call) {
+                let starting = Event::Starting {
+                    agent: call.agent,
+                    call: call.id,
+                };
+                self.note(&starting, ports.journal.as_deref_mut(), &mut shown);
+                for command in engine.step(starting) {
+                    self.carry_out(command, ports, &mut shown);
+                }
+            }
             match engine.at_start(&call) {
                 Ok(allowed) => self.run((&call, &allowed), engine, ports, aside),
                 Err(why) => self.push(Event::ToolReturned {
@@ -200,7 +261,8 @@ impl Driver {
         if settles && let Some(what) = ports.policy.owes(agent) {
             shown.push(View::Owes { agent, what });
         }
-        let refused = site == crate::site::Site::PreTool && wayout::refuses(verdict.decision);
+        let refused =
+            site == crate::site::Site::PreTool && wayout::refuses(verdict.decision.word());
         self.push(Event::Verdict {
             agent,
             site,
@@ -240,9 +302,8 @@ impl Driver {
                 if let View::AgentAdded { agent, name, .. } = &view {
                     ports.policy.started(*agent, name);
                 }
-                if let View::Mode(mode) = &view {
-                    ports.tools.mode(mode);
-                }
+                hosted(&view, ports.tools);
+                journal_end(&view, ports);
                 shown.push(view);
             }
             Command::Release(release) => self.released(release, ports, shown),
@@ -271,6 +332,7 @@ impl Driver {
                 summary,
             } => {
                 let cut = ports.model.cut(agent, keep, owed, summary.as_deref());
+                ports.tools.forgot();
                 self.push(Event::Cut { agent, cut });
             }
             Command::Weigh { agent } => {
@@ -284,6 +346,7 @@ impl Driver {
                 passed,
             } => {
                 let done = ports.model.rewind(agent, passed);
+                ports.tools.forgot();
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => self.grow(agent, number, ports, shown),
@@ -293,7 +356,7 @@ impl Driver {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });
             }
-            Command::Request { agent, released } => self.requests.push((agent, released)),
+            Command::Request { agent, released } => self.request(agent, released, ports, shown),
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
             Command::Settle { about, label } => {

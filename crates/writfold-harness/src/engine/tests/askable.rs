@@ -30,6 +30,7 @@ fn question() -> Wanted {
         many: false,
         typed: false,
         grant: false,
+        claim: false,
     };
     Wanted {
         wants: None,
@@ -193,7 +194,7 @@ fn asked_with(engine: &mut Engine, agent: AgentId, args: &str) -> Vec<Command> {
             consult,
             call,
             verdict: Verdict {
-                decision: Decision::Ask,
+                decision: Decision::Ask.into(),
                 ..Verdict::pass()
             },
         }));

@@ -3,7 +3,7 @@
 //! session that runs can be counted. It prints numbers, tool names and
 //! classes, never a prompt, path, command or answer, so that the output can
 //! be pasted into an issue.
-use crate::{journal, sessions::Folder, start, theme::Theme};
+use crate::{journal, last_word, sessions::Folder, start, theme::Theme};
 use clap::Parser;
 use std::{
     io::{self, IsTerminal as _, Write},
@@ -49,7 +49,7 @@ pub fn main_with(args: &[String]) -> Option<ExitCode> {
         return None;
     }
     let Some(("count", _)) = rest.split_first().map(|(verb, more)| (verb.as_str(), more)) else {
-        eprintln!("{USAGE}");
+        last_word::say(USAGE);
         return Some(ExitCode::from(2));
     };
     let options = match Options::try_parse_from(rest) {
@@ -64,7 +64,7 @@ pub fn main_with(args: &[String]) -> Option<ExitCode> {
     Some(match run(&options, &mut io::stdout().lock()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
-            eprintln!("writfold: {why}");
+            last_word::say(format_args!("writfold: {why}"));
             ExitCode::FAILURE
         }
     })
@@ -80,12 +80,26 @@ fn run(options: &Options, out: &mut impl Write) -> Result<(), String> {
         // Why a line does not parse may quote it, and a path is not said.
         match journal::view(path) {
             Ok(Some(read)) => total.add(&read),
-            Ok(None) | Err(_) => total.unread = total.unread.saturating_add(1),
+            Ok(None) => total
+                .refused
+                .push(unread(path, "no such journal".to_owned())),
+            Err(journal::Refused::Damaged(line, _)) => {
+                let why = format!("line {line} does not read{}", written_by(path));
+                total.refused.push(unread(path, why));
+            }
+            Err(why) => total.refused.push(unread(path, why.to_string())),
         }
     }
     let said = |why: io::Error| why.to_string();
+    // What could be read is printed all the same.
+    let done = match total.refused.len() {
+        0 => Ok(()),
+        1 => Err("1 journal could not be read".to_owned()),
+        many => Err(format!("{many} journals could not be read")),
+    };
     if options.json {
-        return writeln!(out, "{}", json::of(&total)).map_err(said);
+        writeln!(out, "{}", json::of(&total)).map_err(said)?;
+        return done;
     }
     let theme = Theme::detect();
     let width = match io::stdout().is_terminal() {
@@ -95,7 +109,27 @@ fn run(options: &Options, out: &mut impl Write) -> Result<(), String> {
     for line in rows::of(&total, width.min(WIDTHS.1), theme.measure()) {
         crate::theme::write_line(out, &theme, line.trim_end()).map_err(said)?;
     }
-    Ok(())
+    done
+}
+
+/// A journal that was not counted, by its file's name: a folder is not said.
+fn unread(path: &Path, why: String) -> (String, String) {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    (writfold_harness_view::decide::escape(&name), why)
+}
+
+/// The builds that a journal which does not read still names.
+fn written_by(path: &Path) -> String {
+    let Ok(bytes) = std::fs::read(path) else {
+        return String::new();
+    };
+    let builds: Vec<_> = (bytes.split(|byte| *byte == b'\n'))
+        .filter_map(journal::stamp::on_line)
+        .collect();
+    format!(
+        " (written by: {})",
+        journal::stamp::said(&builds).join(", ")
+    )
 }
 
 /// The journals of the work tree the command is typed in: one, or all.

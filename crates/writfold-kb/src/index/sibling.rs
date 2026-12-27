@@ -10,14 +10,17 @@
 //! followed. The index of another repository is in another common
 //! directory and is never read.
 use super::busy;
+use super::held;
 use super::place::Place;
 use super::schema::{EXTRACTOR, SCHEMA};
 use crate::workspace::Repo;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek};
+use std::os::unix::fs::FileExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::PoisonError;
 use std::time::{Duration, SystemTime};
 
 /// How much is copied between two looks at the deadline.
@@ -42,7 +45,7 @@ pub struct Sibling {
 /// tree the directory two above it, when its `commondir` file says just
 /// that. Any other `commondir` gives `None`.
 fn common(git_dir: &Path) -> Option<PathBuf> {
-    let Ok(said) = std::fs::read_to_string(git_dir.join("commondir")) else {
+    let Ok(said) = crate::files::text(git_dir.join("commondir")) else {
         return Some(git_dir.to_path_buf());
     };
     let above = git_dir.parent().filter(|p| p.ends_with("worktrees"))?;
@@ -61,7 +64,7 @@ fn is_dir(path: &Path) -> bool {
 fn tree_of(git_dir: &Path, common: &Path) -> PathBuf {
     let named = match git_dir == common {
         true => Some(git_dir.to_path_buf()),
-        false => std::fs::read_to_string(git_dir.join("gitdir"))
+        false => crate::files::text(git_dir.join("gitdir"))
             .ok()
             .map(|text| PathBuf::from(text.trim_end_matches('\n'))),
     };
@@ -82,7 +85,7 @@ fn in_git_dir(place: &Place, git_dir: &Path, common: &Path) -> Option<Sibling> {
     if !std::fs::symlink_metadata(&pointer).is_ok_and(|m| m.is_file()) {
         return None;
     }
-    let text = std::fs::read_to_string(&pointer).ok()?;
+    let text = crate::files::text(&pointer).ok()?;
     let name = text.strip_suffix('\n').unwrap_or(&text);
     let file = place.ours(name).then(|| dir.join(name))?;
     let meta = std::fs::symlink_metadata(&file)
@@ -176,19 +179,7 @@ pub fn takes(repo: &Repo) -> Option<u64> {
         .map(|sibling| sibling.bytes)
 }
 
-/// The bytes a takeover handles in a second, roughly: what its time is
-/// told from.
-const BYTES_PER_SECOND: u64 = 100 * 1000 * 1000;
-
-/// What a takeover of an index of `bytes` does and how long it takes, as
-/// the words after `writfold kb brief` or "that command".
-pub fn said(bytes: u64) -> String {
-    format!(
-        "takes over another work tree's index ({} MB) instead of building one, in about {} s",
-        bytes / 1_000_000,
-        bytes.div_ceil(BYTES_PER_SECOND).max(1)
-    )
-}
+pub use crate::error::takes_over as said;
 
 /// Why nothing was copied.
 #[derive(Debug)]
@@ -236,6 +227,11 @@ impl Sibling {
     /// The sibling is waited for `wait`. `late` is asked between chunks,
     /// and `probe` is called with `copied` after each one.
     ///
+    /// The file is read through a descriptor that stays open ([`held`]):
+    /// closing it would drop the lock under this copy, and under whatever
+    /// else of this process is on the file. A caller makes the copy current
+    /// only while the sibling is [`Sibling::still`] the one copied.
+    ///
     /// The copy is `io::copy`, which asks the kernel to copy the range:
     /// a file system that can share the blocks does so.
     pub fn copy(
@@ -255,12 +251,15 @@ impl Sibling {
         if !ours(&conn).map_err(unread)? {
             return Err(NotCopied::Sibling("no index of this build".into()));
         }
-        // Closing a descriptor of a file drops this process's POSIX locks
-        // on it, so this one is closed only when the copy is done.
-        let mut from = File::open(&self.file).map_err(|e| NotCopied::Sibling(e.to_string()))?;
-        if !same_file(&self.file, &from) {
+        let gone = |e: std::io::Error| NotCopied::Sibling(e.to_string());
+        let source = held::source(&self.file).map_err(gone)?;
+        let kept = source.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut from: &File = &kept;
+        from.rewind().map_err(gone)?;
+        if !same_file(&self.file, from) {
             return Err(NotCopied::Sibling("the file is not at its name".into()));
         }
+        let stated = Stated::of(from)?;
         let mut out = File::create_new(to).map_err(NotCopied::Io)?;
         loop {
             if late() {
@@ -272,7 +271,51 @@ impl Sibling {
             }
             probe("copied");
         }
-        drop(from);
+        // No writer of SQLite can have changed it under the lock: this is
+        // of a lock the file system does not keep, and of other programs.
+        let copied = out.metadata().map_err(NotCopied::Io)?.len();
+        if Stated::of(from)? != stated || copied != stated.bytes {
+            return Err(NotCopied::Sibling("the file changed under the copy".into()));
+        }
         conn.execute_batch("COMMIT").map_err(unread)
+    }
+}
+
+/// What the file says of itself: the header SQLite writes, with its change
+/// counter and its count of pages, and the length.
+#[derive(PartialEq)]
+struct Stated {
+    header: [u8; HEADER],
+    bytes: u64,
+}
+
+/// The bytes of an SQLite database's header.
+const HEADER: usize = 100;
+
+impl Stated {
+    /// Read `file`'s header. Refused unless it is a database in
+    /// rollback-journal mode that holds just the pages it counts, a count
+    /// its last writer set.
+    fn of(file: &File) -> Result<Self, NotCopied> {
+        let short = |why: &str| NotCopied::Sibling(format!("the file {why}"));
+        let mut header = [0; HEADER];
+        file.read_exact_at(&mut header, 0)
+            .map_err(|e| short(&format!("has no whole header: {e}")))?;
+        let bytes = file
+            .metadata()
+            .map_err(|e| NotCopied::Sibling(e.to_string()))?
+            .len();
+        let word = |at: usize| u32::from_be_bytes(std::array::from_fn(|i| header[at + i]));
+        // A page size of 65,536 is written as 1.
+        let page = match u16::from_be_bytes([header[16], header[17]]) {
+            1 => 1 << 16,
+            size => u64::from(size),
+        };
+        let rollback = header.starts_with(b"SQLite format 3\0") && header[18..20] == [1, 1];
+        let counted = word(92) == word(24) && u64::from(word(28)) * page == bytes;
+        match rollback && counted {
+            true => Ok(Self { header, bytes }),
+            false => Err(short("does not hold what its header states")),
+        }
     }
 }

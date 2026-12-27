@@ -24,10 +24,16 @@
 use crate::defs::{Check, Field};
 use crate::error::{KbError, Result};
 use crate::request::Request;
+use crate::stale::checker::Checkers;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, atomic::AtomicBool};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use writfold_core::native::run::{Door, Plan, Shut, gate_plan};
 use writfold_runtime::contain::{self, Tools};
+use writfold_runtime::fs::{ContainedRoot, RelativePath};
 
 /// At most this many declared outputs.
 pub const MAX_OUTPUTS: usize = 16;
@@ -54,6 +60,11 @@ pub struct Contain {
     pub by: Option<String>,
     /// Set by whoever waits for a gate's command, to end it early (#871).
     pub stop: Option<Arc<AtomicBool>>,
+    /// How the checkers of `stale` start for this caller (#1280).
+    pub checkers: Checkers,
+    /// Set when a gate was refused because it declares no `outputs`, for a
+    /// caller that may then run it from the command line's door (#1449).
+    pub undeclared: Arc<AtomicBool>,
 }
 
 impl Default for Contain {
@@ -65,6 +76,8 @@ impl Default for Contain {
             approved: false,
             by: None,
             stop: None,
+            checkers: Checkers::Free,
+            undeclared: Arc::default(),
         }
     }
 }
@@ -212,7 +225,12 @@ pub fn decide(request: &Request, cover: Option<&Cover>, gate: &str) -> Result<Ho
     ) {
         Plan::Contained { network } => Ok(How::Contained { network }),
         Plan::Open => Ok(How::Open),
-        Plan::Refused(why) => Err(KbError::Refused(refusal(why, gate))),
+        Plan::Refused(why) => {
+            if why == Shut::Undeclared {
+                request.contain.undeclared.store(true, Ordering::SeqCst);
+            }
+            Err(KbError::Refused(refusal(why, gate)))
+        }
     }
 }
 
@@ -238,6 +256,41 @@ pub struct Guard<'a> {
     pub cover: &'a Cover,
     pub network: bool,
     pub stop: Option<&'a AtomicBool>,
+    /// The submodules the tree registers, from its top: the `.git` of one
+    /// that an output holds stays read-only.
+    pub submodules: Vec<String>,
+}
+
+impl Guard<'_> {
+    /// With the submodules of the tree the command runs in.
+    pub fn holding(self, submodules: Vec<String>) -> Self {
+        Self { submodules, ..self }
+    }
+}
+
+/// Where `path` lies, links followed, when it need not exist: from the
+/// nearest part of it that does. None when a link on the way leads nowhere.
+fn lies(path: &Path) -> Option<PathBuf> {
+    let at = path.ancestors().find(|at| at.symlink_metadata().is_ok())?;
+    let real = std::fs::canonicalize(at).ok()?;
+    // Component by component: joining an empty rest would leave a stroke.
+    let mut real = real;
+    real.extend(path.strip_prefix(at).ok()?.components());
+    Some(real)
+}
+
+/// Whether `at` is a file with another name somewhere.
+fn more_names(at: &Path) -> bool {
+    at.symlink_metadata()
+        .is_ok_and(|found| found.is_file() && found.nlink() > 1)
+}
+
+/// Whether `real` is strictly inside `root` and no part of the way there is
+/// reserved.
+fn open_to_gates(root: &Path, real: &Path) -> bool {
+    real.strip_prefix(root).is_ok_and(|rest| {
+        !rest.as_os_str().is_empty() && !rest.components().any(|c| reserved(c.as_os_str()))
+    })
 }
 
 /// The declared outputs under `top`, each created when missing (a
@@ -251,20 +304,23 @@ pub fn outputs(top: &Path, cover: &Cover) -> std::result::Result<Vec<PathBuf>, S
             return Err(format!("output {name:?} {why}"));
         }
         let at = root.join(name);
-        if !at.exists() {
-            std::fs::create_dir_all(&at).map_err(|e| format!("output {name:?}: {e}"))?;
+        let refused =
+            || format!("output {name:?} resolves outside the work tree or into .git or .writfold");
+        // What is judged is where it lies, and what is made and bound is
+        // that place: no link is followed after this look.
+        let real = lies(&at)
+            .filter(|real| open_to_gates(&root, real))
+            .ok_or_else(refused)?;
+        let rest = (real.strip_prefix(&root)).map_err(|e| format!("{} ({e})", refused()))?;
+        let rest = RelativePath::new(rest).map_err(|e| format!("output {name:?}: {e}"))?;
+        // One that is there, a file as much as a folder, is not made.
+        if real.symlink_metadata().is_err() {
+            (ContainedRoot::open(&root).and_then(|root| root.make_folders(&rest)))
+                .map_err(|e| format!("output {name:?}: {e}"))?;
         }
-        let real = std::fs::canonicalize(&at).map_err(|e| format!("output {name:?}: {e}"))?;
-        let inside = real.strip_prefix(&root).ok();
-        if inside.is_none_or(|rel| {
-            rel.as_os_str().is_empty()
-                || rel
-                    .components()
-                    .next()
-                    .is_some_and(|c| matches!(c, Component::Normal(n) if reserved(n)))
-        }) {
+        if more_names(&real) {
             return Err(format!(
-                "output {name:?} resolves outside the work tree or into .git or .writfold"
+                "output {name:?} is a file with more than one name (a hard link), and a write to it changes them all: make it a file of its own (cp {name} {name}.new && mv {name}.new {name})"
             ));
         }
         out.push(real);
@@ -323,7 +379,7 @@ pub fn receipt_declares_network(kb: &Path, cwd: &Path, given: &str) -> bool {
     let Ok((path, run, name)) = super::verify::file(kb, cwd, given) else {
         return false;
     };
-    std::fs::read_to_string(path)
+    crate::files::text(path)
         .ok()
         .and_then(|text| super::receipt::parse(&text, &run, &name).ok())
         .and_then(|r| r.cover)
@@ -343,7 +399,37 @@ pub fn guard<'a>(
             cover,
             network,
             stop: request.contain.stop.as_deref(),
+            submodules: Vec::new(),
         }),
         _ => None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cover, outputs};
+    use writfold_runtime::testdir::Dir;
+
+    /// An output is judged by where it leads, at every part of the way, and
+    /// nothing is made there first (#1518).
+    #[test]
+    fn an_output_that_leads_into_a_reserved_place_is_refused() -> std::io::Result<()> {
+        let dir = Dir::new("gate-outputs")?;
+        let top = dir.join("top");
+        std::fs::create_dir_all(top.join("sub/.git"))?;
+        std::fs::create_dir_all(dir.join("away"))?;
+        std::os::unix::fs::symlink("sub/.git", top.join("git"))?;
+        std::os::unix::fs::symlink(dir.join("away"), top.join("out"))?;
+        for name in ["git", "git/hooks", "out/new"] {
+            let cover = Cover {
+                outputs: vec![name.to_owned()],
+                network: false,
+            };
+            let said = outputs(&top, &cover).err().unwrap_or_default();
+            assert!(said.contains("resolves outside"), "{name}: {said}");
+        }
+        assert!(!top.join("sub/.git/hooks").exists());
+        assert!(!dir.join("away/new").exists());
+        Ok(())
+    }
 }

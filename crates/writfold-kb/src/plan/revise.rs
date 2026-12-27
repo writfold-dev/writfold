@@ -6,6 +6,7 @@ use super::revision::{self, Proposal, Revision};
 use super::{Loaded, PlanVerb, drift, event, inventory, pin, required, write};
 use crate::Request;
 use crate::catalog::source::duplicate_key;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -26,7 +27,7 @@ fn state(dir: &Path, run: &str, file: &str) -> Option<bool> {
     if !path.symlink_metadata().ok()?.is_file() {
         return None;
     }
-    let text = std::fs::read_to_string(path).ok()?;
+    let text = crate::files::text(path).ok()?;
     let obj: Value = serde_json::from_str(&text).ok()?;
     if duplicate_key(&text).is_some() || obj.get("run_id")?.as_str()? != run {
         return None;
@@ -57,7 +58,7 @@ fn open(dir: &Path, run: &str) -> Option<bool> {
     ))
 }
 
-/// Also called by the `Op::Plan` guard on a fresh fold. Never adopt a new
+/// Also called by the `Op::Check` guard on a fresh fold. Never adopt a new
 /// parent or policy for the caller. Premise or gate verdicts are not pins.
 pub(super) fn recheck(
     root: &Path,

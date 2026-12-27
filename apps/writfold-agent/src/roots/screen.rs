@@ -1,6 +1,8 @@
 //! `[screen]` of the operator's harness file: how the terminal is used
 //! (#873, #874). The environment counts over it.
 
+use writfold_harness_view::presence::Bell;
+
 /// How the session uses the terminal.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Screen {
@@ -16,6 +18,8 @@ pub struct Screen {
     pub markdown: bool,
     /// The light table of tones, for a terminal with a white ground (#1433).
     pub light: bool,
+    /// When the terminal is rung (#1589).
+    pub bell: Bell,
 }
 
 impl Default for Screen {
@@ -27,6 +31,7 @@ impl Default for Screen {
             motion: true,
             markdown: true,
             light: false,
+            bell: Bell::All,
         }
     }
 }
@@ -49,6 +54,15 @@ impl Screen {
             };
             return Ok(());
         }
+        if key == "bell" {
+            self.bell = match value {
+                "true" => Bell::All,
+                "\"asking\"" => Bell::Asking,
+                "false" => Bell::Off,
+                _ => return Err("`bell` is true, false or \"asking\"".to_owned()),
+            };
+            return Ok(());
+        }
         let on = match key {
             "mouse" => &mut self.mouse,
             "tips" => &mut self.tips,
@@ -63,8 +77,9 @@ impl Screen {
     }
 
     /// The same, with what the environment says: `WRITFOLD_SCREEN` is
-    /// `full` or `inline`, `WRITFOLD_THEME` is `dark` or `light`, and
-    /// `WRITFOLD_MOUSE=0` leaves the mouse to the terminal.
+    /// `full` or `inline`, `WRITFOLD_THEME` is `dark` or `light`,
+    /// `WRITFOLD_MOUSE=0` leaves the mouse to the terminal and
+    /// `WRITFOLD_BELL=0` rings none.
     pub fn with(mut self, var: impl Fn(&str) -> Option<String>) -> Self {
         match var("WRITFOLD_SCREEN").as_deref() {
             Some("full") => self.full = true,
@@ -79,6 +94,9 @@ impl Screen {
         if var("WRITFOLD_MOUSE").as_deref() == Some("0") {
             self.mouse = false;
         }
+        if var("WRITFOLD_BELL").as_deref() == Some("0") {
+            self.bell = Bell::Off;
+        }
         self
     }
 }
@@ -89,7 +107,7 @@ mod tests {
 
     #[test]
     fn the_file_sets_each_key_and_the_environment_counts_over_it() -> Result<(), String> {
-        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\n";
+        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\nbell = false\n";
         let set = crate::roots::parse(&format!("schema = \"writfold-harness/1\"\n{text}"))?;
         let (screen, line) = set.screen.ok_or("no [screen]")?;
         let none = Screen {
@@ -99,6 +117,7 @@ mod tests {
             motion: false,
             markdown: false,
             light: true,
+            bell: Bell::Off,
         };
         assert_eq!((screen, line), (none, 3));
         assert_eq!(set.operators_only(), Some(("`[screen]`", 3)));
@@ -111,6 +130,9 @@ mod tests {
         assert!(one.set("colour", "true").is_err());
         assert!(one.set("tips", "yes").is_err());
         assert!(one.set("theme", "\"auto\"").is_err());
+        assert!(one.set("bell", "\"always\"").is_err());
+        one.set("bell", "\"asking\"")?;
+        assert_eq!(one.bell, Bell::Asking);
         Ok(())
     }
 }

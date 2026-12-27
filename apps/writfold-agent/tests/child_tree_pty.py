@@ -205,7 +205,7 @@ def spawn(prompt):
 for place in ('apart', 'within'):
     project, kb, run = world(place)
     session = f's-{place}'
-    trees = f'{project}/.git/writfold/trees'
+    trees = f'{project}/.git/writfold/child-trees'
     # What a command in the second child's tree must leave alone: the other
     # child's tree, the repository, its own `.git` file, the KB.
     refused = [f'{trees}/{session}-1/escaped', f'{project}/.git/config',
@@ -231,7 +231,7 @@ for place in ('apart', 'within'):
         at = f'{project}/{path}'
         if not os.path.isfile(at) or open(at).read() != text:
             fail(f'{place}: {path} did not come to the project')
-    if glob.glob(f'{kb}/.git/writfold/trees/*') and place == 'apart':
+    if glob.glob(f'{kb}/.git/writfold/child-trees/*') and place == 'apart':
         fail('a tree was made in the KB')
     if git(project, 'status', '--porcelain', '--untracked-files=all').count('escaped'):
         fail(f'{place}: a refused file is in the project')

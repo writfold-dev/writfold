@@ -397,7 +397,16 @@
             "path": "harbor/STATUS.md",
             "section": null,
             "status": "expired",
-            "text": "at seen:2026-01-01T00:00Z"
+            "text": "at seen:2026-01-01T00:00Z",
+            "token": {
+              "fields": {
+                "kind": "web",
+                "seen": "2026-01-01T00:00Z",
+                "ttl": "30d",
+                "url": "https://example.invalid/wiki/harbor"
+              },
+              "kind": "web"
+            }
           },
           {
             "flags": [
@@ -410,7 +419,15 @@
             "path": "harbor/STATUS.md",
             "section": null,
             "status": "changed",
-            "text": "at d87b6fe64a5d state todo → in-progress"
+            "text": "at d87b6fe64a5d state todo → in-progress",
+            "token": {
+              "fields": {
+                "kind": "record",
+                "path": "ktlo/2026/hbr-101-slow-ledger-flush.md",
+                "state": "todo"
+              },
+              "kind": "record"
+            }
           },
           {
             "flags": [
@@ -423,7 +440,19 @@
             "path": "harbor/evidence/flush-latency.md",
             "section": null,
             "status": "unverifiable",
-            "text": "at none repo-not-local"
+            "text": "at none repo-not-local",
+            "token": {
+              "fields": {
+                "L": "1-2",
+                "blob": "{{BLOB:src/legacy.rs}}",
+                "kind": "code",
+                "path": "src/legacy.rs",
+                "repo": "demo-service",
+                "rev": "{{REV}}",
+                "span": "{{SPAN:src/legacy.rs:1-2}}"
+              },
+              "kind": "code"
+            }
           },
           {
             "flags": [
@@ -436,7 +465,19 @@
             "path": "harbor/evidence/flush-latency.md",
             "section": null,
             "status": "unverifiable",
-            "text": "at none repo-not-local"
+            "text": "at none repo-not-local",
+            "token": {
+              "fields": {
+                "L": "1-3",
+                "blob": "{{BLOB:src/db.rs}}",
+                "kind": "code",
+                "path": "src/db.rs",
+                "repo": "demo-service",
+                "rev": "{{REV}}",
+                "span": "{{SPAN:src/db.rs:1-3}}"
+              },
+              "kind": "code"
+            }
           },
           {
             "flags": [
@@ -449,7 +490,19 @@
             "path": "inventory/dossiers/harbor-api.md",
             "section": null,
             "status": "unverifiable",
-            "text": "at none repo-not-local"
+            "text": "at none repo-not-local",
+            "token": {
+              "fields": {
+                "L": "2-3",
+                "blob": "{{BLOB:src/retry.rs}}",
+                "kind": "code",
+                "path": "src/retry.rs",
+                "repo": "demo-service",
+                "rev": "{{REV}}",
+                "span": "{{SPAN:src/retry.rs:2-3}}"
+              },
+              "kind": "code"
+            }
           },
           {
             "flags": [
@@ -462,7 +515,19 @@
             "path": "proposals/decision/2026-03-02-batch-ledger-writes/proposal.md",
             "section": null,
             "status": "unverifiable",
-            "text": "at none repo-not-local"
+            "text": "at none repo-not-local",
+            "token": {
+              "fields": {
+                "L": "3-5",
+                "blob": "{{BLOB:src/ledger.rs}}",
+                "kind": "code",
+                "path": "src/ledger.rs",
+                "repo": "demo-service",
+                "rev": "{{REV}}",
+                "span": "{{SPAN:src/ledger.rs:3-5}}"
+              },
+              "kind": "code"
+            }
           },
           {
             "flags": [
@@ -475,7 +540,19 @@
             "path": "proposals/decision/2026-03-02-batch-ledger-writes/proposal.md",
             "section": null,
             "status": "unverifiable",
-            "text": "at none repo-not-local"
+            "text": "at none repo-not-local",
+            "token": {
+              "fields": {
+                "L": "2-4",
+                "blob": "{{BLOB:src/batch.rs}}",
+                "kind": "code",
+                "path": "src/batch.rs",
+                "repo": "demo-service",
+                "rev": "{{REV}}",
+                "span": "{{SPAN:src/batch.rs:2-4}}"
+              },
+              "kind": "code"
+            }
           },
           {
             "flags": [

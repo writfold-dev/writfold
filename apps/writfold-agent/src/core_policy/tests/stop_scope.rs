@@ -39,7 +39,7 @@ fn native(at: &Path, edit: bool) -> TestResult<Decision> {
         outcome: None,
         said: Some("Done."),
     });
-    Ok(stop.decision)
+    Ok(stop.decision.word())
 }
 
 /// The same turn under Claude Code's hooks.

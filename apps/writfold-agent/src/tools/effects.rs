@@ -5,6 +5,7 @@ pub(crate) mod places;
 pub(crate) use places::Paths;
 
 use crate::tools::run::args;
+use crate::tools::web::address;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Call;
 use writfold_harness::wants::{Act, At, Places, Want, Wants};
@@ -79,11 +80,17 @@ pub(crate) fn scripted(call: &Call) -> Vec<Want> {
     wants.map(|wants| wants.must).unwrap_or_default()
 }
 
-pub(crate) fn web(want: &Call) -> Result<Wants, String> {
+/// The fetch of one origin, guarded where it is this machine or a private
+/// network that `listed`, the operator's origins, does not hold (#1355).
+pub(crate) fn web(
+    want: &Call,
+    listed: &[String],
+    resolve: &address::Resolve,
+) -> Result<Wants, String> {
     let url = want.subject.trim();
     let origin = writfold_harness::web::origin_of(url)
         .ok_or_else(|| format!("web: {url} is not an http or https address"))?;
-    let fetch = Want::new(Act::Fetch, At::Beyond, vec![origin]);
+    let fetch = address::want(&origin, listed, resolve);
     Ok(Wants::must(vec![fetch]))
 }
 
@@ -126,15 +133,47 @@ fn gate(want: &Call, gate: String) -> Wants {
     }
 }
 
-/// `stale` and `check` start their checkers as they did, and are reading
-/// verbs here, until the checkers are contained (#1280).
-pub(crate) fn kb(want: &Call) -> Result<Wants, String> {
+/// `stale` and `check`: `act` on the KB (a read of it, which the stored
+/// verdicts always answer, unless `--record` writes them), and what each of
+/// `checkers` would use: the sandbox, the network
+/// for one that declares it, and no sandbox where that is held (#1280).
+fn checked(act: Act, checkers: &[(String, bool)]) -> Wants {
+    let mut would = Vec::new();
+    for (name, network) in checkers {
+        would.push(Want::new(Act::Run, At::Tree, vec![name.clone()]));
+        if *network {
+            would.push(Want::new(Act::Reach, At::Beyond, vec![name.clone()]));
+        }
+    }
+    if !checkers.is_empty() {
+        would.push(free(
+            checkers.iter().map(|(name, _)| name.clone()).collect(),
+        ));
+    }
+    Wants {
+        must: vec![Want::tree(act)],
+        would,
+    }
+}
+
+/// What a `kb` verb line does, with `checkers` those its KB would start.
+#[cfg(test)]
+pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, String> {
+    kb_doing(want, crate::tools::kb::reads::does(&want.subject), checkers)
+}
+
+/// [`kb`] for a line already read.
+pub(crate) fn kb_doing(
+    want: &Call,
+    does: crate::tools::kb::reads::Does,
+    checkers: &[(String, bool)],
+) -> Result<Wants, String> {
     let words = crate::tools::kb_words(&want.subject)?;
     let word = |at: usize| words.get(at).map(String::as_str);
     Ok(match (word(0), word(1)) {
         (Some("gate"), Some("run" | "verify")) => gate(want, word(2).unwrap_or("").to_owned()),
-        (Some("plan" | "checkpoint"), _) => Wants::one(Act::Plan),
-        _ => Wants::one(Act::Kb),
+        _ if does.checks => checked(does.act, checkers),
+        _ => Wants::one(does.act),
     })
 }
 
@@ -156,6 +195,7 @@ fn open_to(agent: AgentId, path: &str, places: &dyn Places) -> Result<(), String
 
 pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     open_to(agent, &want.subject, places)?;
+    places.unwritten(agent, &want.subject).map_or(Ok(()), Err)?;
     Ok(on_path(Act::Write, places.path(agent, &want.subject)))
 }
 

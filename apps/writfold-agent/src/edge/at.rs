@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use writfold_harness_view::inert::Unseen;
 use writfold_harness_view::list;
 use writfold_harness_view::paths::{self, Found, Picked, Typed, Word};
+use writfold_harness_view::words;
 
 /// What goes to the loop.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -33,7 +34,17 @@ pub enum Said {
         paths: Vec<String>,
         unlooked: Vec<String>,
         places: Vec<(usize, usize)>,
+        /// The skills to load, each once (#1669).
+        skills: Vec<String>,
     },
+    /// A pick found no row in time while the tree is walked.
+    Still,
+    /// The row that was in focus is gone: nothing was taken.
+    Lost,
+    /// Enter was pressed for a box that is gone, over a draft.
+    Doubled,
+    /// `ctrl+g` was pressed when the box may not have been there.
+    Late,
     /// A ninth path was asked for.
     Full,
     /// A paste of so many bytes did not fit in the prompt.
@@ -50,6 +61,12 @@ pub enum Said {
     Over(usize),
     /// Where the draft names its picked paths, each time that changes.
     Marks(Vec<(usize, usize)>),
+    /// Where the draft's command and its named skills are (#1669).
+    Acts(Vec<(usize, usize)>),
+    /// Enter or Tab on a skill that cannot be loaded, and why.
+    Off(String),
+    /// The list of skills under the word at the cursor.
+    Skills(Option<words::Listing>),
 }
 
 fn said(said: Said) -> Input {
@@ -64,8 +81,25 @@ struct Told {
     /// Names looked up one by one, and the files each names.
     looked: BTreeMap<String, Vec<String>>,
     /// The loop's answer to a pick, with the number of the pick it is for.
-    answer: Option<(u64, Option<String>)>,
+    answer: Option<(u64, Answer)>,
 }
+
+/// The loop's answer to a pick.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Answer {
+    /// The path of the row in focus.
+    Row(String),
+    /// The walk has ended, and nothing holds the letters.
+    Nothing,
+    /// The row that was in focus is gone, and no other has it.
+    Lost,
+    /// The walk has not ended and there is no row yet: another answer comes
+    /// when there is (#1703).
+    Listing,
+}
+
+/// How long a pick waits for the first row while the tree is walked.
+const ROWS: Duration = Duration::from_millis(200);
 
 /// What the names thread and the loop tell the input thread.
 #[derive(Debug, Default)]
@@ -88,15 +122,16 @@ impl Held {
     }
 
     /// The loop's answer to pick `asked`.
-    pub fn answer(&self, asked: u64, path: Option<String>) {
-        self.told(|told| told.answer = Some((asked, path)));
+    pub fn answer(&self, asked: u64, answer: Answer) {
+        self.told(|told| told.answer = Some((asked, answer)));
     }
 
     /// The answer to pick `asked`. One for an earlier pick, which the reader
     /// gave up on, is dropped.
-    pub fn take_answer(&self, asked: u64) -> Option<Option<String>> {
+    pub fn take_answer(&self, asked: u64) -> Option<Answer> {
         let held = self.told(|told| told.answer.take());
-        held.filter(|(of, _)| *of == asked).map(|(_, path)| path)
+        held.filter(|(of, _)| *of == asked)
+            .map(|(_, answer)| answer)
     }
 
     /// The files `letters` name, and whether nothing more can be found.
@@ -117,17 +152,26 @@ impl super::Keys {
     }
 }
 
-/// Wait for the loop's answer to a pick, reading no key meanwhile.
+/// Wait for the loop's answer to a pick, reading no key meanwhile. While the
+/// tree is walked a row may still come; when none does in time, nothing is
+/// taken or sent, and the operator is told.
 pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
-    let until = Instant::now() + KEPT;
+    let began = Instant::now();
+    let (mut until, mut listing) = (began + KEPT, false);
     while Instant::now() < until {
-        if let Some(path) = state.shared.at.take_answer(state.listing.asked) {
-            return state.answered(path);
+        match state.shared.at.take_answer(state.listing.asked) {
+            Some(Answer::Listing) => (until, listing) = (began + ROWS, true),
+            Some(Answer::Row(path)) => return state.answered(Some(path)),
+            Some(Answer::Nothing) => return state.answered(None),
+            Some(Answer::Lost) => {
+                state.unanswered();
+                return vec![said(Said::Lost)];
+            }
+            None => std::thread::sleep(Duration::from_millis(1)),
         }
-        std::thread::sleep(Duration::from_millis(1));
     }
     state.unanswered();
-    Vec::new()
+    listing.then(|| said(Said::Still)).into_iter().collect()
 }
 
 /// Where the reader is with the list.
@@ -147,7 +191,7 @@ pub(super) struct Listing {
 
 impl Reader {
     fn listed_word(&self) -> Option<Word> {
-        let command = self.draft.text().starts_with('/') && !self.draft.leads_as_prompt();
+        let command = self.draft.text().starts_with('/') && !self.prompts();
         self.draft.word().filter(|_| !command)
     }
 
@@ -169,6 +213,7 @@ impl Reader {
             self.listing.said.clone_from(&word);
             out.push(said(Said::Word(word)));
         }
+        self.say_skills(out);
     }
 
     /// A key the file list takes. A space is noted and left to the editor.
@@ -210,7 +255,9 @@ impl Reader {
         };
         let mut out = match path {
             // Typed to its end already: the key sends it.
-            Some(path) if enter && path == word.letters && self.draft.by_keys(&word) => {
+            Some(path)
+                if enter && words::sends(&word.letters, &path, self.draft.by_keys(&word)) =>
+            {
                 self.draft.typed(&word, Picked::taken(&path));
                 self.send()
             }
@@ -246,7 +293,7 @@ impl Reader {
         }
         // Decided here, where the blocks are: a prompt, or a line that may
         // be a command.
-        let prompt = self.draft.leads_as_prompt();
+        let prompt = self.prompts();
         let text = self.draft.sent().0.to_owned();
         let brought = self.brought();
         if prompt {
@@ -331,14 +378,21 @@ impl Reader {
         let paths = self.draft.paths();
         // The prompt is sent trimmed: the places are of what is sent.
         let cut = self.draft.sent().1;
-        let places = (self.draft.places().into_iter())
+        let acts = self.acts();
+        let skills = acts.ids();
+        let named = acts.named.into_iter().map(|one| one.span.range());
+        let mut places: Vec<(usize, usize)> =
+            (self.draft.places().into_iter()).chain(named).collect();
+        places.sort_unstable();
+        let places = (places.into_iter())
             .map(|(a, b)| (a.saturating_sub(cut), b.saturating_sub(cut)))
             .collect();
-        let some = !paths.is_empty() || !unlooked.is_empty();
+        let some = !paths.is_empty() || !unlooked.is_empty() || !skills.is_empty();
         some.then_some(said(Said::Brought {
             paths,
             unlooked,
             places,
+            skills,
         }))
     }
 }

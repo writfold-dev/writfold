@@ -8,11 +8,12 @@
 use super::set_aside::{self, PREFIX, SetAside};
 use super::status::{self, Filings};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, atomic, unique};
+use crate::write::{Op, unique};
 use crate::{runs, time};
 
 /// The verb's arguments.
@@ -178,7 +179,7 @@ pub(super) fn record(
     let state = (ws.repo.as_ref())
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    atomic::apply(&ws.root, &state, &ops, request.probe)?;
+    ws.apply(&state, &ops, request.probe)?;
     let mut answer = crate::emit::Answer::default();
     for (out, path) in &written {
         answer.notes.push(format!(

@@ -37,7 +37,7 @@ fn member(session: &Session<'_>, node: &str) -> Result<Option<Value>> {
         Resolved::One(rec) if !rec.path.starts_with("runs/") => rec,
         _ => return Ok(None),
     };
-    let digest = std::fs::read(session.ws.root.join(&rec.path)).map_or_else(
+    let digest = crate::files::whole(session.ws.root.join(&rec.path)).map_or_else(
         |_| UNREADABLE.to_owned(),
         |b| crate::deliver::candidate::sha(&b),
     );

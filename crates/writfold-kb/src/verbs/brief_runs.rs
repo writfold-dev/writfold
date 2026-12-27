@@ -17,11 +17,17 @@ pub const OPEN_LIMIT: usize = 5;
 
 /// The checkpoint section's rows, the date `commits` starts from, and the
 /// note counting the open runs left out (none when every one is listed).
+/// With `passed`, a run of the seat was not taken (#1582): no run's last
+/// entry is shown in its place.
 pub fn section(
     session: &Session<'_>,
     scope: Option<&str>,
+    passed: bool,
 ) -> Result<(Vec<Row>, Option<String>, Option<String>)> {
-    let (mut rows, since, newest) = checkpoint(session, scope)?;
+    let (mut rows, since, newest) = match passed && scope.is_none() {
+        true => (Vec::new(), None, None),
+        false => checkpoint(session, scope)?,
+    };
     let open: Vec<(Rec, String)> = runs::all(session)?
         .into_iter()
         .filter(|(rec, _)| Some(rec.id.as_str()) != newest.as_deref())
@@ -55,6 +61,11 @@ fn open_row(session: &Session<'_>, rec: &Rec) -> Row {
         row.text = format!("{} (checkpoint {})", rec.label(), entry.name);
         row.path = Some(path);
         row.line = Some(entry.first);
+    }
+    if let Some(unread) = runs::unmerged_row(session, rec) {
+        row.text = format!("{} ({})", rec.label(), unread.text);
+        row.path = unread.path;
+        row.flags.extend(unread.flags);
     }
     row
 }
@@ -100,5 +111,7 @@ fn checkpoint(
             }
         }
     }
-    Ok((vec![row], since, Some(run.id)))
+    let mut rows = vec![row];
+    rows.extend(runs::unmerged_row(session, &run));
+    Ok((rows, since, Some(run.id)))
 }

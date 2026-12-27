@@ -156,7 +156,7 @@ pub fn sessions(ws: &Workspace, now: i64) -> Vec<(SessionCensus, i64)> {
             continue;
         }
         let mut text = String::new();
-        let read_ok = std::fs::File::open(entry.path())
+        let read_ok = crate::files::open(entry.path())
             .and_then(|f| f.take(CAP).read_to_string(&mut text))
             .is_ok();
         if read_ok {

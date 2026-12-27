@@ -4,9 +4,9 @@ use super::Present;
 use crate::providers::models;
 use writfold_core::native::compact;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::Cause,
-    layout::Room,
     line::Line,
     openview,
     picker::Mode,
@@ -53,9 +53,7 @@ impl Present {
 
     /// Who has the keys, for the status line's keys.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
-        if self.shared.boxed()
-            && let Some(boxed) = &self.ask.boxed
-        {
+        if let Some(boxed) = self.ask.boxed.as_ref().filter(|_| self.holds(scene)) {
             return Held::Decide(boxed.deciding(&scene.asks));
         }
         let slider = (self.login.is_none())
@@ -66,6 +64,9 @@ impl Present {
             _ if self.files.list.open() => Held::Files {
                 folder: (self.files.list.focused()).is_some_and(|path| path.ends_with('/')),
             },
+            _ if (self.files.skills.as_ref()).is_some_and(|list| list.lists(&self.declared)) => {
+                Held::Files { folder: false }
+            }
             _ if slider.is_some() => slider.unwrap_or(Held::Menu),
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,
@@ -95,10 +96,19 @@ impl Present {
             0 => model.and_then(models::window)?,
             at => at,
         };
+        let due = compact::due(used, self.cut_at);
+        // A turn at work is cut when it has ended (#1589).
+        let waits = due && scene.working(AgentId::MAIN);
+        let words = if waits {
+            "cut at the turn's end"
+        } else {
+            "a cut is due"
+        };
         Some(Share {
             label: "context".to_owned(),
             left: status::left(used, of)?,
-            instead: compact::due(used, self.cut_at).then(|| "a cut is due".to_owned()),
+            instead: due.then(|| words.to_owned()),
+            alone: waits,
         })
     }
 
@@ -110,11 +120,13 @@ impl Present {
             Some(choice) => choice.effort.clone(),
             None => self.fields.effort.clone(),
         };
+        let own = model.as_deref().and_then(|id| self.reported.of(id));
         let place = &self.fields.place;
         let plan = self.standing(scene).map(|standing| Share {
             label: standing.label,
             left: standing.left,
             instead: standing.reset.map(|reset| format!("until {reset}")),
+            alone: false,
         });
         let paths = match held {
             Held::Paths { count, .. } => count,
@@ -151,7 +163,10 @@ impl Present {
             plan: plan.or_else(|| self.fields.plan.clone()),
             model,
             effort,
+            own: own.map(|own| own.word),
             news,
+            goal: scene.goal().map(|goal| goal.shown().to_owned()),
+            step: self.stepped(),
         }
     }
 

@@ -3,21 +3,26 @@
 //! the plugin registers it) and then lets the call through, so a hook
 //! that is still at work then lets through what its rule refuses.
 //!
-//! Two things stand in for work that takes too long, and neither ever
-//! ends by itself: a Git that does not answer (its own index is a pipe
+//! Two things stand in for work that takes too long, and neither is
+//! ended by what it stands in for: a Git that does not answer (its own index is a pipe
 //! nobody writes, which Git waits to open),
 //! and a guard log that cannot be written (a pipe nobody reads). The
 //! first the hook ends itself, when its time for work is over, and says
 //! so; the second it cannot end, and answers at its deadline from what
 //! it has. Each time the rule that matched takes its action, and a call
 //! no rule matches passes.
+#[path = "kb_hook_deadline/ends.rs"]
+mod ends;
 mod own_home;
+mod stalled;
 use serde_json::Value;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Output, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
+
+use stalled::Stalled;
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -89,8 +94,9 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-fn run(root: &Root, args: &[&str], env: &[(&str, &str)], stdin: &str) -> Result<Output> {
-    let mut command = own_home::command(WRITFOLD);
+/// `writfold` in the root's KB, with a home of the root's.
+fn writfold(root: &Root, args: &[&str], env: &[(&str, &str)]) -> Command {
+    let mut command = stalled::closed(WRITFOLD);
     command
         .args(args)
         .current_dir(root.0.join("kb"))
@@ -106,6 +112,11 @@ fn run(root: &Root, args: &[&str], env: &[(&str, &str)], stdin: &str) -> Result<
     for (key, value) in env {
         command.env(key, value);
     }
+    command
+}
+
+fn run(root: &Root, args: &[&str], env: &[(&str, &str)], stdin: &str) -> Result<Output> {
+    let mut command = writfold(root, args, env);
     let mut child = command.spawn()?;
     match child
         .stdin
@@ -165,6 +176,9 @@ fn hook(root: &Root, posture: &str, env: &[(&str, &str)], call: &Value) -> Resul
     })
 }
 
+/// How long a Git may wait when the run was stopped under the test.
+const LIFE: Duration = Duration::from_secs(60);
+
 /// A pipe nobody opens at the other end: whoever opens it waits.
 fn pipe(at: &Path) -> Result {
     let made = own_home::command("mkfifo").arg(at).status()?;
@@ -202,7 +216,8 @@ fn a_git_that_does_not_answer_ends_in_the_rules_action() -> Result {
         );
         let index = r.0.join("kb/.git/index");
         fs::remove_file(&index)?;
-        pipe(&index)?;
+        // Ended before the world is removed, however the case ends.
+        let _stalled = Stalled::new(&index, LIFE)?;
         let env = [("WRITFOLD_HOOK_DEADLINE_MS", "4000")];
         for command in ["git push", "writfold kb brief"] {
             let late = hook(&r, "open", &env, &bash(command))?;

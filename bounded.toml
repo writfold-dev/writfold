@@ -1,0 +1,791 @@
+# The bounded checks of this repository and what each must say (#1390).
+#
+# `scripts/bounded run` runs what is stale and writes bounded.json;
+# `scripts/bounded check` (in the quality gate, no tool needed) fails when a
+# file under spec/ or a Kani or loom site is declared nowhere, or when a run
+# has no record of its current inputs. A run's inputs are its model and its
+# configuration, or the sources listed here with the locked crates they use,
+# and the pinned tool of toolchains.lock.json.
+#
+# A model: `pass` are the configurations that must end with no error, and
+# [model.violates] gives for each mutant and probe the invariant or property
+# it must violate. `slow` are those left to `scripts/bounded run --slow`:
+# a configuration that takes more than two minutes on one worker.
+# `never_ended` names a configuration no run of which has ended, with what
+# is known of it: it has no record, nothing is claimed of it, and a document
+# that cites it says that it did not finish.
+# `code` names the functions a model stands for, as file::name, and `tests`
+# the tests that hold it to them (#1473): a changed function fails the check
+# until `scripts/bounded look Model --because "..."` records a look.
+# `no_code` says why a model stands for none.
+# What a configuration that must pass never reaches is recorded from TLC's
+# coverage and needs a word here (#1530): [model.idle] gives for a
+# configuration the actions it never takes and why; [model.unreached] gives
+# a reason and the parts that NO passing configuration of the model
+# evaluates, each as `Action: its text`; [model.premise] gives for an
+# implication of an invariant, of whose consequent no passing run evaluated
+# a part, the run that shows its premise, why it always holds, or
+# "no probe yet". A reason says why the part cannot be reached, or that it
+# is not covered. `scripts/bounded reach Model` prints the table.
+#
+# These are checks up to a bound, and the record says no more than that.
+# The shape follows the declaration that Tauten will read (tauten #159).
+version = 1
+
+[limits]   # seconds for one run
+fast = 300
+slow = 14400
+kani = 1800
+loom = 3600
+
+[spec]
+# What else lies in spec/: a counterexample kept as text.
+other = ["Invocation.probe-MergeAfterDone.trace.txt"]
+
+[cited]
+# Models that documents name and nobody has written. A document says
+# "planned" where it cites one.
+planned = [
+    "AgentInvocation.tla",
+    "AgentLoop.tla",
+    "ChangeCrash.tla",
+    "ExchangeWindow.tla",
+    "HarnessChange.tla",
+    "HarnessCutInTurn.tla",
+    "HarnessGoalPlan.tla",
+    "HarnessInbox.tla",
+    "HarnessList.tla",
+    "HarnessPicture.tla",
+    "HarnessStamp.tla",
+    "HarnessTask.tla",
+    "HarnessWake.tla",
+    "JudgeStamp.tla",
+    "KbCommit.tla",
+    "KbSync.tla",
+    "KbUnion.tla",
+    "NativeEffect.tla",
+]
+
+[[kani]]
+package = "writfold-harness"
+harnesses = ["intake_one_push"]
+slow = ["intake_one_push"]
+bound = "one push, queue limit 1, lossless or one of 2 stream keys"
+sources = ["crates/writfold-harness/src/intake.rs", "crates/writfold-harness/src/intake/bounded.rs"]
+
+[[kani]]
+package = "writfold-harness-view"
+harnesses = [
+  "diff_apply_empty_to_one", "diff_apply_one_to_empty",
+  "diff_apply_a_to_a", "diff_apply_a_to_b", "diff_apply_b_to_a", "diff_apply_b_to_b",
+]
+bound = "frames of up to 1 row of 2 kinds, every pair"
+sources = [
+  "crates/writfold-harness-view/src/damage.rs",
+  "crates/writfold-harness-view/src/damage/bounded.rs",
+  "crates/writfold-harness-view/src/line.rs",
+]
+
+[[kani]]
+package = "writfold-syntax"
+harnesses = ["a_step_goes_forward_to_a_boundary"]
+bound = "one step of the lexer from any place of any valid text of up to 6 bytes, any length"
+sources = ["crates/writfold-syntax/src/bounded.rs", "crates/writfold-syntax/src/engine.rs"]
+
+[[kani]]
+package = "writfold-agent"
+harnesses = ["spans_moved", "spans_settle", "spans_widen"]
+bound = "the ranges under a prompt's pastes, every value of the machine's integers, no loop; two blocks for spans_moved"
+sources = ["apps/writfold-agent/src/editor/spans.rs"]
+
+[[loom]]
+package = "writfold-agent"
+test = "queue::interleavings"
+scenarios = 4
+bound = "the four scenarios of the queue, including a timed wait racing a push, every interleaving"
+crates = ["loom"]
+sources = [
+  "apps/writfold-agent/src/queue.rs",
+  "crates/writfold-harness/src/intake.rs",
+  "crates/writfold-harness/src/intake/bounded.rs",
+  "rust-toolchain.toml",
+]
+
+[[model]]
+name = "ExitBinding"
+pass = ["ExitBinding.cfg"]
+[model.violates]
+"ExitBinding.mutant-Backfill.cfg" = "NoSubstitution"
+"ExitBinding.mutant-Fallback.cfg" = "NoSubstitution"
+"ExitBinding.mutant-IgnoreConflict.cfg" = "ConflictsWithholdBoth"
+"ExitBinding.mutant-IgnoreRepo.cfg" = "SameRead"
+"ExitBinding.mutant-IgnoreRetained.cfg" = "IntactSource"
+"ExitBinding.mutant-PathOnly.cfg" = "NoSubstitution"
+"ExitBinding.mutant-RequireWitness.cfg" = "CanPublish"
+"ExitBinding.mutant-SecondRead.cfg" = "SameRead"
+"ExitBinding.mutant-SplitWitness.cfg" = "SameRead"
+"ExitBinding.probe-ReuseAfterCrash.cfg" = "NoReuseAfterCrash"
+[model.unreached]
+"only the mutant SplitWitness makes a splice durable at a crash; Mutant is \"none\" in ExitBinding.cfg" = [
+  "Crash: judged' = Append(judged, link.expected)",
+  "Crash: splices' = Append(splices, e)",
+]
+[model.premise]
+"LinkSplice: Mutant = \"RequireWitness\" => Capture(pending) /= None" = "the premise is a mutant's constant and never holds in the unbroken model; ExitBinding.mutant-RequireWitness.cfg has it"
+
+[[model]]
+name = "HarnessAsk"
+pass = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
+slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
+[model.violates]
+"HarnessAsk.mutant-AnswerByPlace.cfg" = "AnswerIsNamed"
+"HarnessAsk.mutant-AskOnDeny.cfg" = "DenyStays"
+"HarnessAsk.mutant-KeepOnResume.cfg" = "ResumeHoldsNothing"
+"HarnessAsk.mutant-KeepOnStop.cfg" = "NoOrphanBox"
+"HarnessAsk.mutant-Preempt.cfg" = "FrontStable"
+"HarnessAsk.mutant-ReopenOnResume.cfg" = "NeverReasked"
+"HarnessAsk.mutant-ReuseApproval.cfg" = "ApprovalOnce"
+"HarnessAsk.mutant-SwitchAnswers.cfg" = "SwitchAnswersNothing"
+"HarnessAsk.mutant-TakeAhead.cfg" = "OnlyNamedLeaves"
+"HarnessAsk.probe-ClosedByResume.cfg" = "NoClosedByResume"
+"HarnessAsk.probe-LateAnswer.cfg" = "NoLateAnswer"
+"HarnessAsk.probe-OutOfOrder.cfg" = "NoOutOfOrder"
+"HarnessAsk.probe-SessionApproved.cfg" = "NoSessionApproval"
+"HarnessAsk.probe-StopWhileOpen.cfg" = "NoStopWhileOpen"
+"HarnessAsk.probe-SwitchWhileOpen.cfg" = "NoSwitchWhileOpen"
+[model.idle]
+"HarnessAsk.live.cfg" = { actions = ["Replay"], because = "MaxReplays = 0: the liveness run leaves the late duplicate of an answer out; HarnessAsk.cfg takes it" }
+[model.unreached]
+"only the mutant KeepOnStop leaves a stopped agent's requests where they are; KeepOnStop is FALSE in both configurations that must pass, and HarnessAsk.mutant-KeepOnStop.cfg has it" = [
+  "Stop: queue' = queue",
+  "Stop: rstate' = rstate",
+  "Stop: withdrewOpen' = withdrewOpen",
+]
+"only the mutant ReopenOnResume keeps the queue over a resume; ReopenOnResume is FALSE in both configurations that must pass, and HarnessAsk.mutant-ReopenOnResume.cfg has it" = [
+  "Resume: closedByResume' = closedByResume",
+  "Resume: queue' = queue",
+  "Resume: rstate' = rstate",
+]
+"only the mutant SwitchAnswers lets a switch to open answer what waits; SwitchAnswers is FALSE in both configurations that must pass, and HarnessAsk.mutant-SwitchAnswers.cfg has it" = [
+  "Switch: approval' = [a \\in Agents |-> approval[a] \\/ cstate[a] = \"waiting\"]",
+  "Switch: cstate' = [a \\in Agents |-> IF cstate[a] = \"waiting\" THEN \"approved\" ELSE cstate[a]]",
+  "Switch: queue' = <<>>",
+  "Switch: rstate' = [r \\in Reqs |-> IF rstate[r] = \"queued\" THEN \"answered\" ELSE rstate[r]]",
+]
+
+[[model]]
+name = "HarnessBatch"
+pass = ["HarnessBatch.cfg", "HarnessBatch.live.cfg"]
+[model.violates]
+"HarnessBatch.mutant-BindBySite.cfg" = "DispatchNeedsPass"
+"HarnessBatch.mutant-ReleaseAsFinished.cfg" = "ReleaseInOrder"
+
+[[model]]
+name = "HarnessEdit"
+pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
+[model.violates]
+"HarnessEdit.mutant-InPlace.cfg" = "NeverTorn"
+"HarnessEdit.mutant-InPlaceCreate.cfg" = "CreateNeverTorn"
+"HarnessEdit.mutant-NoRecheck.cfg" = "ReplacedWhatItRead"
+"HarnessEdit.mutant-Rename.cfg" = "CreateNeverOverwrites"
+"HarnessEdit.mutant-SecondRead.cfg" = "SpliceOnSeen"
+"HarnessEdit.mutant-SharedSeen.cfg" = "OwnRead"
+"HarnessEdit.probe-WindowLoss.cfg" = "NoLostEdit"
+[model.idle]
+"HarnessEdit.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE here: nothing but the tool writes; HarnessEdit.outside.cfg takes both" }
+"HarnessEdit.two.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE here: nothing but the tool writes; HarnessEdit.outside.cfg takes both" }
+[model.unreached]
+"only the mutants InPlaceCreate and Rename put a file where one is; both are FALSE in every configuration that must pass" = [
+  "CreateLink: clobbered' = TRUE",
+]
+
+[[model]]
+name = "HarnessFleet"
+pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
+[model.violates]
+"HarnessFleet.mutant-AskAny.cfg" = "AskWithin"
+"HarnessFleet.mutant-KeepBox.cfg" = "NoOrphanBox"
+"HarnessFleet.mutant-OrphanOnInterrupt.cfg" = "NoOrphan"
+"HarnessFleet.mutant-RefundTwice.cfg" = "BudgetConserved"
+"HarnessFleet.mutant-ReleaseOnArrival.cfg" = "JoinOrder"
+"HarnessFleet.mutant-ReportTwice.cfg" = "OneResult"
+"HarnessFleet.mutant-ResumeChildren.cfg" = "AfterCrash"
+"HarnessFleet.mutant-StopSiblings.cfg" = "StopIsLocal"
+"HarnessFleet.mutant-TwoWriters.cfg" = "OneWriter"
+"HarnessFleet.probe-FinishWhileInterrupt.cfg" = "ProbeFinishWhileInterrupt"
+"HarnessFleet.probe-MailBounces.cfg" = "ProbeBounce"
+[model.idle]
+"HarnessFleet.cfg" = { actions = ["Arrive"], because = "JoinMode is \"call\": a join in the order of arrival is the mutant ReleaseOnArrival" }
+"HarnessFleet.live.cfg" = { actions = ["Arrive"], because = "JoinMode is \"call\": a join in the order of arrival is the mutant ReleaseOnArrival" }
+
+[[model]]
+name = "HarnessGate"
+pass = ["HarnessGate.cfg"]
+[model.violates]
+"HarnessGate.mutant-AnyReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-CutIsRunning.cfg" = "CutHolds"
+"HarnessGate.mutant-DropSeen.cfg" = "UnsettledStays"
+"HarnessGate.mutant-ForgetAbandoned.cfg" = "AbandonedOnce"
+"HarnessGate.mutant-ForgetSettled.cfg" = "SettledOnce"
+"HarnessGate.mutant-ForgetSettledHarm.cfg" = "SettledStays"
+"HarnessGate.mutant-JudgeUnwritten.cfg" = "UnwrittenIsNothing"
+"HarnessGate.mutant-LedgerNotAsked.cfg" = "AbandonedStays"
+"HarnessGate.mutant-NewestReceipt.cfg" = "ReconciledIsMine"
+"HarnessGate.mutant-NoMarker.cfg" = "LiveNotHeld"
+"HarnessGate.mutant-SkipOutcome.cfg" = "FinishedIsDone"
+"HarnessGate.probe-Abandons.cfg" = "NoAbandon"
+"HarnessGate.probe-Reconciles.cfg" = "NoReconcile"
+[model.unreached]
+"only the mutants NewestReceipt and AnyReceipt reconcile by a receipt alone; both are FALSE in HarnessGate.cfg" = [
+  "Resume: named' = (CHOOSE r \\in Newest : TRUE).id",
+  "Resume: named' = (CHOOSE r \\in receipts : TRUE).id",
+]
+
+[[model]]
+# A goal that holds a session (#460, #1601). The model is the whole design;
+# the code is its step 0 (#1600, v0.6.0-dev.91.7): the goal in words and the
+# command as its check, the claim, the stop site, the resume. Not built yet,
+# so no function stands for it: the allowance (OpMore, `left`, `tf`; step 2,
+# #1602), counted claims (`claims`, `boxes`; step 2), a gate as the check
+# (step 3, #1603), the marked task, the wake and the word (StartTask,
+# TaskEnds, Wake, `last`; step 4, #1604). Until step 4 the program refuses a
+# stop while a task runs, where the model lets it settle and wait. Since
+# v0.6.0-dev.91.7.2 `take` writes before it shows (#1665; the other order
+# stays as the mutant ShowFirst), and `Held::outlived` closes a claim's box
+# with its goal, as OpEnd does (#1664).
+name = "HarnessGoal"
+pass = ["HarnessGoal.cfg", "HarnessGoal.live.cfg"]
+slow = ["HarnessGoal.cfg"]
+code = [
+  "apps/writfold-agent/src/goal.rs::Shared::set",
+  "apps/writfold-agent/src/goal.rs::Shared::end",
+  "apps/writfold-agent/src/goal.rs::Shared::restore",
+  "apps/writfold-agent/src/goal.rs::Shared::applied",
+  "apps/writfold-agent/src/goal.rs::Shared::prompted",
+  "apps/writfold-agent/src/goal.rs::Shared::returned",
+  "apps/writfold-agent/src/goal.rs::Shared::at_stop",
+  "apps/writfold-agent/src/goal.rs::Witness::came",
+  "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::claim_refused",
+  "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_owed",
+  "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_noted",
+  "apps/writfold-agent/src/live/goal.rs::Held::heard",
+  "apps/writfold-agent/src/live/goal.rs::Held::outlived",
+  "apps/writfold-agent/src/live/goal.rs::Held::between",
+  "apps/writfold-agent/src/live/goal.rs::Held::follow",
+  "apps/writfold-agent/src/live/goal.rs::take",
+]
+tests = [
+  "apps/writfold-agent/src/goal/tests.rs",
+  "apps/writfold-agent/src/core_policy/tests/goal.rs",
+  "apps/writfold-agent/src/core_policy/tests/turns_goal.rs",
+  "apps/writfold-agent/tests/goal_pty.py",
+  "apps/writfold-agent/tests/goal_shown_pty.py",
+]
+[model.violates]
+"HarnessGoal.mutant-ClaimMeets.cfg" = "ReachedNeedsReceipt"
+"HarnessGoal.mutant-ClaimSays.cfg" = "SaidByOperator"
+"HarnessGoal.mutant-ClaimUncounted.cfg" = "ClaimsBounded"
+"HarnessGoal.mutant-CommandKeeps.call.cfg" = "CommandPassIsLast"
+"HarnessGoal.mutant-CommandKeeps.crash.cfg" = "CommandPassIsLast"
+"HarnessGoal.mutant-CommandKeeps.prompt.cfg" = "CommandPassIsLast"
+"HarnessGoal.mutant-FreeRequests.cfg" = "Live"
+"HarnessGoal.mutant-GoalByModel.cfg" = "GoalByOperator"
+"HarnessGoal.mutant-OneKeyStops.cfg" = "BoxClosesFirst"
+"HarnessGoal.mutant-OwnFuel.cfg" = "OneAllowance"
+"HarnessGoal.mutant-ResetOnPrompt.cfg" = "WithinAllowance"
+"HarnessGoal.mutant-ResetOnWake.cfg" = "WithinAllowance"
+"HarnessGoal.mutant-ResumeStarts.cfg" = "ResumeStartsNothing"
+"HarnessGoal.mutant-SetStartsNothing.cfg" = "HeldSaysWhy"
+"HarnessGoal.mutant-SettleOwing.cfg" = "NoSettleWhileOwed"
+"HarnessGoal.mutant-ShowFirst.approval.cfg" = "ShownApprovalHolds"
+"HarnessGoal.mutant-ShowFirst.cfg" = "ShownEndHolds"
+"HarnessGoal.mutant-SilentEnd.cfg" = "SaidIsTrue"
+"HarnessGoal.mutant-StaleMeets.cfg" = "ReachedNeedsReceipt"
+"HarnessGoal.mutant-WakeAfterEnd.cfg" = "QuietAfterEnd"
+"HarnessGoal.mutant-WakeAfterStop.cfg" = "QuietAfterStop"
+"HarnessGoal.mutant-WakeAtZero.cfg" = "NoneAtZero"
+"HarnessGoal.mutant-WakeAtZero.quiet.cfg" = "HeldIsQuiet"
+"HarnessGoal.mutant-WakeWhileAsking.cfg" = "QuietWhileAsking"
+"HarnessGoal.mutant-WordsMet.cfg" = "WordsNeverReached"
+"HarnessGoal.mutant-WorkKeeps.cfg" = "GatePassStands"
+"HarnessGoal.probe-Asks.cfg" = "NeverAsks"
+"HarnessGoal.probe-Reached.cfg" = "NeverReached"
+"HarnessGoal.probe-ReachedByCommand.cfg" = "NeverReachedByCommand"
+"HarnessGoal.probe-SaidYes.cfg" = "NeverSaidYes"
+"HarnessGoal.probe-Spent.cfg" = "NeverSpent"
+"HarnessGoal.probe-Waits.cfg" = "NeverWaits"
+[model.idle]
+"HarnessGoal.cfg" = { actions = ["ModelSets", "Write"], because = "GoalByModel is FALSE: only that mutant lets the model set a goal. ShowFirst is FALSE: the journal has every approval and every end in the step that shows it, so nothing is left for a later write" }
+"HarnessGoal.live.cfg" = { actions = ["ModelSets", "Write"], because = "GoalByModel is FALSE: only that mutant lets the model set a goal. ShowFirst is FALSE: the journal has every approval and every end in the step that shows it, so nothing is left for a later write" }
+[model.unreached]
+"only the mutant ClaimSays lets the model's claim end the goal; FALSE in both passing configurations" = [
+  "Claim: disk' = [goal |-> g, kind |-> k]",
+  "Claim: goal' = \"said\"",
+  "Claim: saidBy' = \"model\"",
+]
+"only the mutant ShowFirst shows an approval or an end before it is written; FALSE in both passing configurations" = [
+  "OpEnd: UNCHANGED disk",
+  "OpSet: UNCHANGED disk",
+]
+"only the mutant ResumeStarts starts a turn at a resume; FALSE in both passing configurations" = [
+  "Resume: bad' = bad \\cup {\"resume\"}",
+  "Resume: tf' = left",
+  "Resume: turn' = \"model\"",
+]
+
+[[model]]
+name = "HarnessJournal"
+pass = ["HarnessJournal.cfg"]
+[model.violates]
+"HarnessJournal.mutant-DispatchFirst.cfg" = "IntentBeforeDispatch"
+"HarnessJournal.mutant-DispatchFirstHarm.cfg" = "ResumeHonest"
+"HarnessJournal.mutant-KeepTorn.cfg" = "OnlyLastTorn"
+"HarnessJournal.mutant-MissingIsClean.cfg" = "MissingIsUnknown"
+"HarnessJournal.mutant-NoLock.cfg" = "OneAppender"
+"HarnessJournal.mutant-NoLockHarm.cfg" = "OnlyLastTorn"
+"HarnessJournal.mutant-Restart.cfg" = "NoAutoRetry"
+"HarnessJournal.mutant-RetryUncertain.cfg" = "NoAutoRetry"
+"HarnessJournal.probe-SecondAfterCrash.cfg" = "NeverSecond"
+"HarnessJournal.probe-UncertainAfterCrash.cfg" = "NoUncertain"
+[model.unreached]
+"only the mutant DispatchFirst starts a call before its intent is written; FALSE in HarnessJournal.cfg" = [
+  "Want: starts' = [starts EXCEPT ![i] = @ + 1]",
+]
+"only the mutant RetryUncertain runs an uncertain call again at a resume; FALSE in HarnessJournal.cfg" = [
+  "Resume: starts' = [i \\in Ids |-> IF Judge(i) = \"uncertain\" THEN starts[i] + 1 ELSE starts[i]]",
+]
+
+[[model]]
+name = "HarnessMail"
+pass = ["HarnessMail.cfg", "HarnessMail.wide.cfg"]
+code = [
+  "crates/writfold-harness/src/bus.rs::Mailboxes::post",
+  "crates/writfold-harness/src/bus.rs::Mailboxes::take",
+  "crates/writfold-harness/src/bus.rs::Mailboxes::close",
+]
+tests = [
+  "crates/writfold-harness/src/engine/tests/mail.rs",
+]
+[model.violates]
+"HarnessMail.mutant-DropOnFull.cfg" = "NothingDropped"
+"HarnessMail.mutant-MidCall.cfg" = "NeverMidCall"
+"HarnessMail.mutant-OperatorMidCall.cfg" = "NeverMidCall"
+"HarnessMail.mutant-Twice.cfg" = "AtMostOnce"
+"HarnessMail.mutant-WidenGrants.cfg" = "GrantsNarrow"
+"HarnessMail.probe-WaitsForSpawn.cfg" = "NoMailDuringSpawn"
+[model.idle]
+"HarnessMail.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: a delivery inside a call is the mutant MidCall" }
+"HarnessMail.wide.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: a delivery inside a call is the mutant MidCall" }
+[model.unreached]
+"only the mutant OperatorMidCall hands the operator's mail over inside a call; FALSE in both configurations that must pass" = [
+  "OperatorSend: UNCHANGED box",
+  "OperatorSend: deliveries' = [deliveries EXCEPT ![m] = @ + 1]",
+  "OperatorSend: got' = [got EXCEPT ![\"kid\"] = Append(@, m)]",
+  "OperatorSend: midcall' = midcall \\cup {m}",
+  "OperatorSend: mstate' = [mstate EXCEPT ![m] = \"delivered\"]",
+]
+"only the mutant DropOnFull loses a message at a full box and says it was queued; FALSE in both configurations that must pass" = [
+  "Send: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
+]
+
+[[model]]
+name = "HarnessMailRoute"
+pass = ["HarnessMailRoute.cfg"]
+code = [
+  "crates/writfold-core/src/native/mail.rs::route",
+  "crates/writfold-core/src/native/mail.rs::at_end",
+  "crates/writfold-harness/src/engine/mail.rs::route_to",
+  "crates/writfold-harness/src/engine/mail.rs::close_box",
+]
+tests = [
+  "crates/writfold-harness/src/engine/tests/mail.rs",
+]
+[model.violates]
+"HarnessMailRoute.mutant-ByName.cfg" = "RightBox"
+[model.unreached]
+"only the mutant ByName routes by the name alone and bounces when no box has it; FALSE in HarnessMailRoute.cfg" = [
+  "Send: mstate' = [mstate EXCEPT ![m] = \"bounced\"]",
+]
+
+[[model]]
+name = "HarnessSite"
+pass = ["HarnessSite.cfg", "HarnessSite.late.cfg", "HarnessSite.live-calls.cfg", "HarnessSite.live.cfg"]
+slow = ["HarnessSite.cfg", "HarnessSite.live.cfg"]
+[model.violates]
+"HarnessSite.probe-LateResult.cfg" = "NoLateResult"
+"HarnessSite.mutant-AcceptStale.cfg" = "StaleChangesNothing"
+"HarnessSite.mutant-AcceptStaleHarm.cfg" = "UndecidedNeverPasses"
+"HarnessSite.mutant-AsShipped.cfg" = "StaleChangesNothing"
+"HarnessSite.mutant-AsShippedHarm.cfg" = "UndecidedNeverPasses"
+"HarnessSite.mutant-NoCancel.cfg" = "QuietAfterCancel"
+"HarnessSite.mutant-NoDeadline.cfg" = "TurnsEnd"
+"HarnessSite.mutant-RedispatchLate.cfg" = "AtMostOnce"
+"HarnessSite.mutant-ReleaseFirst.cfg" = "ReleaseNeedsRecord"
+"HarnessSite.probe-LateAfterInterrupt.cfg" = "NoLateResult"
+[model.unreached]
+"only the mutant ReleaseFirst releases a call's result before the post-tool site was asked; ReleaseFirst is FALSE in all four configurations that must pass, and HarnessSite.mutant-ReleaseFirst.cfg has it" = [
+  "Return: UNCHANGED <<cancelled, blocked, dispatches, recorded, kept>>",
+  "Return: UNCHANGED <<tok, asks>>",
+  "Return: asked' = FALSE",
+  "Return: cur' = 0",
+  "Return: effects' = effects \\cup {Effect(\"release\", tok, c)}",
+  "Return: late' = FALSE",
+  "Return: phase' = \"Model\"",
+  "Return: released' = released \\cup {c}",
+  "Return: site' = \"none\"",
+]
+"only the mutant RedispatchLate dispatches a call again when its result comes late; RedispatchLate is FALSE in all four configurations that must pass, and HarnessSite.mutant-RedispatchLate.cfg has it" = [
+  "Return: UNCHANGED <<cancelled, running, phase, cur, blocked, site, tok, asked, late, asks, recorded, released, kept...",
+  "Return: dispatches' = [dispatches EXCEPT ![c] = @ + 1]",
+]
+[model.premise]
+"QuietAfterCancel: ObeyCancel => (cancelled \\cap running = {})" = "the premise is the constant ObeyCancel alone: TRUE in HarnessSite.cfg, where the consequent is then looked at in every state, and FALSE in HarnessSite.late.cfg, where the property says nothing. TLC prints this implication as one row in both, so the coverage cannot show it; HarnessSite.mutant-NoCancel.cfg, with ObeyCancel TRUE, breaks the consequent"
+
+[[model]]
+name = "HarnessSteer"
+pass = ["HarnessSteer.cfg"]
+code = [
+  "crates/writfold-harness/src/engine/steer.rs::wait",
+  "crates/writfold-harness/src/engine/steer.rs::take_waiting",
+  "crates/writfold-harness/src/engine/steer.rs::give_waiting_back",
+  "crates/writfold-harness/src/engine/steer.rs::start_waiting",
+  "crates/writfold-harness/src/engine/steer.rs::steered",
+  "crates/writfold-harness/src/engine/steer.rs::not_steered",
+]
+tests = [
+  "crates/writfold-harness/src/engine/tests/steer.rs",
+]
+[model.violates]
+"HarnessSteer.mutant-DropBusy.cfg" = "NothingLost"
+"HarnessSteer.mutant-ForgetOnCrash.cfg" = "NothingLost"
+"HarnessSteer.mutant-MidCall.cfg" = "NeverMidCall"
+"HarnessSteer.mutant-RunAfterStop.cfg" = "StopHolds"
+"HarnessSteer.mutant-Twice.cfg" = "AtMostOnce"
+"HarnessSteer.probe-Steered.cfg" = "NeverSteered"
+[model.idle]
+"HarnessSteer.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: a delivery inside a call is the mutant MidCall" }
+[model.unreached]
+"only the mutant ForgetOnCrash drops what waits at a crash; FALSE in HarnessSteer.cfg" = [
+  "Crash: mstate' = [m \\in Msgs |-> IF m \\in Range(waiting) THEN \"lost\" ELSE mstate[m]]",
+  "Crash: waiting' = <<>>",
+]
+"only the mutant RunAfterStop starts a turn for what waits at a stop; FALSE in HarnessSteer.cfg" = [
+  "Stop: UNCHANGED <<waiting, mstate>>",
+  "Stop: phase' = \"Ready\"",
+  "Stop: turns' = turns + 1",
+]
+"only the mutant DropBusy loses what is typed during a turn; FALSE in HarnessSteer.cfg" = [
+  "Type: UNCHANGED waiting",
+  "Type: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
+]
+
+[[model]]
+name = "Invocation"
+pass = ["Invocation.cfg"]
+slow = ["Invocation.cfg"]
+[model.violates]
+"Invocation.mutant-AdvanceOnDeliver.cfg" = "DeliveryDoesNotAdvance"
+"Invocation.mutant-BindAcrossSteps.cfg" = "OtherStepNeverBinds"
+"Invocation.mutant-CurrentStep.cfg" = "CheckIsStable"
+"Invocation.mutant-NoClosureRecheck.cfg" = "DoneOnlyWhenReady"
+"Invocation.mutant-NoSingle.cfg" = "ConflictNeverReady"
+"Invocation.probe-MergeAfterDone.cfg" = "NoStaleDone"
+[model.unreached]
+"only the mutant AdvanceOnDeliver writes a done record at a delivery; AdvanceOnDeliver is FALSE in Invocation.cfg, and Invocation.mutant-AdvanceOnDeliver.cfg has it" = [
+  "Deliver: done' = [done EXCEPT ![c] = @ \\union {y \\in Live(c) : y.inv = x.inv /\\ Ready(c, y)}]",
+]
+[model.premise]
+"Bound: SameStep => prep[c][x.inv].step = Judged(c, x)" = "the premise is the constant SameStep alone, TRUE in Invocation.cfg, so the consequent is looked at wherever Bound is. TLC prints this implication as one row under each invariant, so the coverage of the invariants cannot show it; under the actions Check and Decide the same run's coverage has the consequent's own rows. Invocation.mutant-BindAcrossSteps.cfg has SameStep FALSE"
+
+[[model]]
+name = "KbCopy"
+pass = ["KbCopy.cfg"]
+code = [
+  "crates/writfold-kb/src/index/takeover.rs::take",
+  "crates/writfold-kb/src/index/takeover.rs::brought",
+  "crates/writfold-kb/src/index/takeover.rs::look",
+  "crates/writfold-kb/src/index/sibling.rs::copy",
+]
+tests = [
+  "crates/writfold-kb/tests/index_sibling.rs",
+  "crates/writfold-kb/tests/index_sibling_faults.rs",
+]
+[model.violates]
+"KbCopy.mutant-NoCompare.cfg" = "InPlaceIsDerivation"
+"KbCopy.mutant-NoReadLock.cfg" = "CopyIsCommitted"
+"KbCopy.mutant-PointEarly.cfg" = "InPlaceIsDerivation"
+
+[[model]]
+name = "KbHookRead"
+pass = ["KbHookRead.cfg", "KbHookRead.view.cfg"]
+slow = ["KbHookRead.cfg", "KbHookRead.mutant-CountAcrossFiles.cfg", "KbHookRead.view.cfg"]
+code = [
+  "crates/writfold-kb/src/index/session.rs::Session::for_decision",
+  "crates/writfold-kb/src/index/session.rs::Session::held",
+  "crates/writfold-kb/src/index/rounds.rs::go_on",
+  "crates/writfold-kb/src/index/rounds.rs::Tally::takes",
+  "crates/writfold-kb/src/index/rounds.rs::looked_at",
+  "crates/writfold-kb/src/index/lens.rs::once",
+  "crates/writfold-kb/src/index/lens.rs::Apart::holds",
+  "crates/writfold-kb/src/index/lens/views.rs::put",
+]
+tests = [
+  "crates/writfold-kb/src/index/rounds/tests.rs",
+  "crates/writfold-kb/tests/index_late.rs",
+  "crates/writfold-kb/tests/index_view.rs",
+]
+[model.violates]
+"KbHookRead.mutant-CountAcrossFiles.cfg" = "AfterBegin"
+"KbHookRead.mutant-NoPinInTxn.cfg" = "OneState"
+"KbHookRead.mutant-NoReadTxn.cfg" = "OneState"
+"KbHookRead.mutant-NoViewPinInTxn.cfg" = "OneState"
+"KbHookRead.mutant-OneChange.cfg" = "AfterBegin"
+"KbHookRead.mutant-PutBeforeTxn.cfg" = "OneState"
+"KbHookRead.mutant-StoredRows.cfg" = "AfterBegin"
+[model.idle]
+"KbHookRead.cfg" = { actions = ["VBase", "VPut", "VRead", "VTxn"], because = "View is FALSE: the hook takes the stored index as before #1285 and none of the view's four steps exists; KbHookRead.view.cfg takes VBase, VRead and VTxn" }
+"KbHookRead.view.cfg" = { actions = ["VPut"], because = "PutInTxn is TRUE: the view is put in place inside the read transaction (VTxn); putting it in place before, as a step of its own, is the mutant KbHookRead.mutant-PutBeforeTxn.cfg" }
+
+[[model]]
+name = "KbRefresh"
+pass = ["KbRefresh.cfg"]
+code = [
+  "crates/writfold-kb/src/index/refresh.rs::refresh_also",
+  "crates/writfold-kb/src/index/refresh.rs::to_read",
+  "crates/writfold-kb/src/index/refresh.rs::changed",
+  "crates/writfold-kb/src/index/refresh.rs::write",
+  "crates/writfold-kb/src/index/stat.rs::take",
+  "crates/writfold-kb/src/index/stat.rs::written",
+  "crates/writfold-core/src/publish.rs::derived",
+]
+tests = [
+  "crates/writfold-kb/tests/refresh.rs",
+  "crates/writfold-kb/tests/index_catch_up.rs",
+]
+[model.violates]
+"KbRefresh.mutant-DirtyRound.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-LastDifference.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-NoRecheck.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-NoStat.cfg" = "IndexIsDerivation"
+"KbRefresh.mutant-StaleBase.cfg" = "IndexIsDerivation"
+[model.unreached]
+"only the mutant DirtyRound goes on to derive after a round in which the KB moved; CleanRound is TRUE in KbRefresh.cfg" = [
+  "Check: UNCHANGED <<lock, set, todo, round, touched>>",
+]
+
+[[model]]
+name = "KbRepair"
+pass = ["KbRepair.cfg"]
+code = [
+  "crates/writfold-kb/src/index/verify.rs::repaired",
+  "crates/writfold-kb/src/index/verify.rs::source_moved",
+  "crates/writfold-kb/src/index/verify.rs::lock_for_repair",
+  "crates/writfold-core/src/publish.rs::repair",
+]
+tests = [
+  "crates/writfold-kb/tests/index_repair.rs",
+]
+[model.violates]
+"KbRepair.mutant-NoLiveCheck.cfg" = "RepairOnlyWhenBroken"
+"KbRepair.mutant-NoRepairRecheck.cfg" = "HealthyIsDerivation"
+
+[[model]]
+name = "KbSiblingView"
+pass = ["KbSiblingView.cfg"]
+slow = ["KbSiblingView.cfg"]
+code = [
+  "crates/writfold-kb/src/index/lens/borrowed.rs::once",
+]
+tests = [
+  "crates/writfold-kb/tests/index_borrowed.rs",
+]
+[model.violates]
+"KbSiblingView.mutant-NoCompare.cfg" = "OwnTree"
+"KbSiblingView.mutant-NoPointer.cfg" = "FromTheIndex"
+"KbSiblingView.mutant-NoRecheck.cfg" = "OwnTree"
+"KbSiblingView.mutant-PinOnly.cfg" = "OwnTree"
+
+[[model]]
+name = "KbWrite"
+pass = ["KbWrite.cfg"]
+slow = ["KbWrite.cfg"]
+code = [
+  "crates/writfold-kb/src/write/atomic.rs::apply",
+  "crates/writfold-kb/src/write/atomic.rs::apply_held",
+  "crates/writfold-kb/src/write/atomic.rs::check",
+  "crates/writfold-kb/src/write/atomic.rs::publish",
+  "crates/writfold-kb/src/write/atomic.rs::stage_and_publish",
+  "crates/writfold-kb/src/write/atomic.rs::temporary_with",
+  "crates/writfold-kb/src/index/refresh.rs::write",
+]
+tests = [
+  "crates/writfold-kb/tests/faults.rs",
+]
+[model.violates]
+"KbWrite.mutant-NoLock.cfg" = "AckedSurvive"
+"KbWrite.mutant-NoPinRecheck.cfg" = "FreshIsDerivation"
+"KbWrite.mutant-NoRecheck.cfg" = "AckedSurvive"
+"KbWrite.mutant-PublishBeforeSync.cfg" = "PublishedComplete"
+"KbWrite.mutant-SkipPhaseB.cfg" = "IndexIsDerivation"
+[model.unreached]
+"only the mutant NoLock lets a writer go on without the lock; Lock is TRUE in KbWrite.cfg, and KbWrite.mutant-NoLock.cfg has it FALSE" = [
+  "TakeLock: UNCHANGED lock",
+]
+
+[[model]]
+name = "KbWriteGated"
+pass = ["KbWriteGated.cfg"]
+slow = ["KbWriteGated.cfg", "KbWriteGated.mutant-SecondRead.cfg"]
+code = [
+  "crates/writfold-kb/src/write/lifecycle.rs::plan",
+  "crates/writfold-kb/src/write/lifecycle.rs::settle",
+  "crates/writfold-kb/src/write/gated.rs::judge",
+  "crates/writfold-kb/src/write/atomic.rs::check",
+  "crates/writfold-kb/src/write/atomic.rs::publish",
+]
+tests = [
+  "crates/writfold-kb/tests/vocab_gated.rs",
+]
+[model.violates]
+"KbWriteGated.mutant-GateNotRechecked.cfg" = "ReplacedIsBase"
+"KbWriteGated.mutant-NoPremisePin.cfg" = "GatedPremiseHeld"
+"KbWriteGated.mutant-NoPremiseRecheck.cfg" = "ObservedInput"
+"KbWriteGated.mutant-ReceiptNotBound.cfg" = "GatedBound"
+"KbWriteGated.mutant-SecondRead.cfg" = "GatedBound"
+"KbWriteGated.probe-CheckerRead.cfg" = "CheckerReadRecorded"
+"KbWriteGated.probe-OutsideEdit.cfg" = "NoLostEdit"
+
+[[model]]
+name = "Loop"
+pass = ["Loop.adopt-rounds.cfg", "Loop.adopt-same.cfg", "Loop.adopt.cfg", "Loop.cfg", "Loop.probe-NoRecheck.cfg", "Loop.same.cfg"]
+slow = ["Loop.adopt-rounds.cfg", "Loop.adopt.cfg"]
+[model.violates]
+"Loop.mutant-AdoptLatest.cfg" = "AdoptedAsNamed"
+"Loop.mutant-AgainIgnoresMax.cfg" = "RoundsWithinMaxLocal"
+"Loop.mutant-EraseOldPin.cfg" = "HistoryKept"
+"Loop.mutant-StatusAdopts.cfg" = "ReadsHonest"
+"Loop.probe-EditAfterRead.cfg" = "InForceIsPresent"
+[model.idle]
+"Loop.adopt-same.cfg" = { actions = ["Decide", "Merge", "Publish"], because = "Max = 1 and round 1 comes with the plan, so the kernel's rounds < Max lets no session decide: the loop is inert here by design, and rounds and adoptions are never active in one run; Topology is \"same\", one clone, so nothing merges" }
+"Loop.adopt.cfg" = { actions = ["Decide", "Publish"], because = "Max = 1 and round 1 comes with the plan, so the kernel's rounds < Max lets no session decide: the loop is inert here by design, and rounds and adoptions are never active in one run" }
+"Loop.cfg" = { actions = ["AdoptDecide", "AdoptPublish", "Edit", "Review", "Status"], because = "Adopt is FALSE: it is the guard of Edit and of Status, and there is no operator, so TLC makes no instance of Review, AdoptDecide and AdoptPublish; Loop.adopt.cfg and Loop.adopt-same.cfg take all five" }
+"Loop.probe-NoRecheck.cfg" = { actions = ["AdoptDecide", "AdoptPublish", "Edit", "Review", "Status"], because = "Adopt is FALSE: it is the guard of Edit and of Status, and there is no operator, so TLC makes no instance of Review, AdoptDecide and AdoptPublish; Loop.adopt.cfg and Loop.adopt-same.cfg take all five" }
+"Loop.same.cfg" = { actions = ["AdoptDecide", "AdoptPublish", "Edit", "Merge", "Review", "Status"], because = "Adopt is FALSE: it is the guard of Edit and of Status, and there is no operator, so TLC makes no instance of Review, AdoptDecide and AdoptPublish; Loop.adopt.cfg and Loop.adopt-same.cfg take all five. Topology is \"same\", one clone, so nothing merges" }
+[model.unreached]
+"only the mutant AdoptAppends = FALSE rewrites the done event's revision instead of adding a file; it is TRUE in every configuration that must pass, and Loop.mutant-EraseOldPin.cfg has it" = [
+  "AdoptPublish: doneRev' = [doneRev EXCEPT ![c] = hashed[o]]",
+]
+
+[[model]]
+name = "NativePacket"
+pass = ["NativePacket.cfg"]
+[model.violates]
+"NativePacket.mutant-AcceptForeign.cfg" = "ExactReceipt"
+"NativePacket.mutant-Duplicate.cfg" = "FirstOnly"
+"NativePacket.mutant-ErrorAsText.cfg" = "TextOnly"
+"NativePacket.mutant-IgnoreConflict.cfg" = "ConflictFences"
+"NativePacket.mutant-IgnoreSource.cfg" = "ExactReceipt"
+"NativePacket.mutant-LastOnly.cfg" = "NoLatePublication"
+"NativePacket.mutant-LoseLate.cfg" = "FirstOnly"
+"NativePacket.mutant-Overwrite.cfg" = "FirstOnly"
+"NativePacket.mutant-Partial.cfg" = "WholePacket"
+"NativePacket.mutant-ResumePublish.cfg" = "SilentRecovery"
+"NativePacket.mutant-Swap.cfg" = "Ordered"
+"NativePacket.probe-NoFrozenPair.cfg" = "NoFrozenPair"
+"NativePacket.probe-NoIdempotentPair.cfg" = "NoIdempotentPair"
+"NativePacket.probe-NoLatePair.cfg" = "NoLatePair"
+"NativePacket.probe-NoRecoveredPair.cfg" = "NoRecoveredPair"
+
+[[model]]
+name = "NativeRead"
+pass = ["NativeRead.cfg"]
+[model.violates]
+"NativeRead.mutant-AcceptOther.cfg" = "OnlyMatching"
+"NativeRead.mutant-BeforeCommit.cfg" = "OnlyCommitted"
+"NativeRead.mutant-DropGap.cfg" = "NoFalseNegative"
+"NativeRead.mutant-LatePublish.cfg" = "CancelFences"
+"NativeRead.mutant-Replay.cfg" = "NoReplay"
+"NativeRead.mutant-SkipRecheck.cfg" = "Authority"
+"NativeRead.probe-NoLateResult.cfg" = "NoLateResult"
+"NativeRead.probe-NoSuccess.cfg" = "NoSuccess"
+"NativeRead.probe-NoUncertainStart.cfg" = "NoUncertainStart"
+"NativeRead.probe-NoUnstartedIntent.cfg" = "NoUnstartedIntent"
+
+[[model]]
+name = "RunGraph"
+pass = ["RunGraph.cfg", "RunGraph.narrow.cfg", "RunGraph.same.cfg"]
+slow = ["RunGraph.cfg", "RunGraph.mutant-LastEventWins.cfg", "RunGraph.mutant-TimeNamedDone.cfg", "RunGraph.probe-LateSplice.cfg", "RunGraph.probe-MergeDisorder.cfg", "RunGraph.probe-MergeRepeatsSplice.cfg", "RunGraph.probe-RecheckCurrentOnly.cfg", "RunGraph.same.cfg"]
+never_ended = { "RunGraph.wide.cfg" = "73.8 million distinct states in 65 minutes with 32 million still queued (docs/writfold/kb-v1-design.md); 24.9 million in 20 minutes with 10.9 million queued on 2026-12-25, stopped; no violation either time" }
+[model.violates]
+"RunGraph.mutant-AdvanceIgnoresGates.cfg" = "AdvanceOnlyWhenMet"
+"RunGraph.mutant-CurrentAfterLastDone.cfg" = "CurrentIsFirstOpen"
+"RunGraph.mutant-CurrentMovesBack.cfg" = "CurrentNeverBack"
+"RunGraph.mutant-DoneWithoutEvidence.cfg" = "EvidenceNamed"
+"RunGraph.mutant-FoldByListingOrder.cfg" = "FoldOrderIndependent"
+"RunGraph.mutant-FoldFromLiveTemplate.cfg" = "SplicePreserves"
+"RunGraph.mutant-LastEventWins.cfg" = "DoneOnlyGrows"
+"RunGraph.mutant-NoIdempotence.cfg" = "SpliceIdempotentLocal"
+"RunGraph.mutant-SkipLocked.cfg" = "LockedNeverSkipped"
+"RunGraph.mutant-SpliceBeforeSnapshot.cfg" = "SnapshotsExist"
+"RunGraph.mutant-TimeNamedDone.cfg" = "OneDonePerNode"
+"RunGraph.probe-LateSplice.cfg" = "DonePrefixOneRoot"
+"RunGraph.probe-MergeAgrees.cfg" = "NoMergeEverAgrees"
+"RunGraph.probe-MergeDisorder.cfg" = "DonePrefix"
+"RunGraph.probe-MergeRepeatsSplice.cfg" = "SpliceIdempotent"
+"RunGraph.probe-NestedDone.cfg" = "NoNestedDone"
+"RunGraph.probe-RecheckCurrentOnly.cfg" = "SplicePreserves"
+"RunGraph.probe-SameCloneAsBuilt.cfg" = "DonePrefix"
+"RunGraph.probe-SameCloneAsBuiltPreserves.cfg" = "SplicePreserves"
+[model.premise]
+"Repeats: local => Home[fl[i].w] = Home[fl[j].w]" = "the premise is the operator's parameter local, TRUE where SpliceIdempotentLocal reads it, so the consequent is looked at wherever this line is reached; TLC prints the implication as one row, so the coverage cannot show it by its parts. RunGraph.cfg reaches the line (its coverage has the row): two splices of one template on one ancestor chain, not asked for again, which a merge brought together from two clones. RunGraph.same.cfg and RunGraph.narrow.cfg never reach it: there every such second splice was asked for again"
+
+[[model]]
+name = "RunGraphRevision"
+pass = ["RunGraphRevision.cfg"]
+[model.violates]
+"RunGraphRevision.mutant-CloseByStep.cfg" = "ExactParent"
+"RunGraphRevision.mutant-CrossRoot.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-CurrentOnly.cfg" = "ExactParent"
+"RunGraphRevision.mutant-Duplicate.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-FinalCut.cfg" = "HealthyReplay"
+"RunGraphRevision.mutant-IgnoreEvents.cfg" = "ExactParent"
+"RunGraphRevision.mutant-IgnoreOldClose.cfg" = "NoWinner"
+"RunGraphRevision.mutant-IgnorePin.cfg" = "ExactParent"
+"RunGraphRevision.mutant-MoveClosed.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-MoveLocked.cfg" = "PreservesWork"
+"RunGraphRevision.mutant-PickSibling.cfg" = "NoWinner"
+"RunGraphRevision.mutant-Split.cfg" = "CrashCut"
+"RunGraphRevision.probe-Chain.cfg" = "NoChain"
+"RunGraphRevision.probe-LaterClose.cfg" = "NoLaterClose"
+"RunGraphRevision.probe-LostAck.cfg" = "NoLostAck"
+"RunGraphRevision.probe-MergedFork.cfg" = "NoMergedFork"
+"RunGraphRevision.probe-MergedOldClose.cfg" = "NoMergedOldClose"
+"RunGraphRevision.probe-PriorClose.cfg" = "NoPriorClose"
+"RunGraphRevision.probe-Retry.cfg" = "NoRetry"
+"RunGraphRevision.probe-SameCurrentRefusal.cfg" = "NoSameCurrentRefusal"
+"RunGraphRevision.probe-StaleCloseRefusal.cfg" = "NoStaleCloseRefusal"
+[model.unreached]
+"only the mutant Split leaves the revision's file without its new order at a crash; Mutant is \"none\" in RunGraphRevision.cfg" = [
+  "Next: files' = [files EXCEPT ![c].rev = @ \\cup {[Revision(s) EXCEPT !.order = <<>>]}]",
+]
+
+[[model]]
+name = "RunKey"
+pass = ["RunKey.cfg"]
+[model.violates]
+"RunKey.mutant-NoRecheck.cfg" = "OneOpenPerKeyPerClone"
+"RunKey.mutant-ReopenNoRecheck.cfg" = "OneOpenPerKeyPerClone"
+"RunKey.probe-MergeTwoReopened.cfg" = "NotMergeTwoReopened"
+[model.idle]
+"RunKey.cfg" = { actions = ["CountEarly"], because = "NoRecheck is FALSE: counting the open runs before the lock is held is the mutant NoRecheck" }
+
+[[model]]
+name = "SessionLedger"
+pass = ["SessionLedger.cfg"]
+slow = ["SessionLedger.cfg"]
+[model.violates]
+"SessionLedger.mutant-AdmitAfterCall.cfg" = "LeftOutIsTrue"
+"SessionLedger.mutant-IgnoreCut.cfg" = "MetIsTrue"
+"SessionLedger.mutant-TornIsWhole.cfg" = "UnmetIsTrue"
+[model.idle]
+"SessionLedger.cfg" = { actions = ["CrashBeforeLine", "RunFirst", "WriteLate"], because = "AdmitAfterCall is FALSE: a call that runs before its line is written, the line written late and a crash between the two are the mutant AdmitAfterCall, which SessionLedger.mutant-AdmitAfterCall.cfg has" }

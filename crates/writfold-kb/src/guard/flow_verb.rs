@@ -46,7 +46,7 @@ pub fn run(args: &Args) -> Shown {
             ..Shown::default()
         };
     };
-    let held = match std::fs::read_to_string(file) {
+    let held = match writfold_runtime::fs::read_file_to_string(file) {
         Ok(held) => held,
         Err(why) => return failed(format!("cannot read {}: {why}", file.display())),
     };

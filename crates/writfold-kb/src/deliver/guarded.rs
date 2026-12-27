@@ -242,7 +242,7 @@ fn short(digest: &str) -> String {
 /// Whether `bytes` are the stored `payload.md` of `f` but not its present
 /// payload (the candidate was repaired after the last check).
 fn stale_payload_file(root: &std::path::Path, f: &Found, bytes: &[u8]) -> bool {
-    let stored = std::fs::read(root.join(&f.c.dir).join(super::render::FILE)).ok();
+    let stored = crate::files::whole(root.join(&f.c.dir).join(super::render::FILE)).ok();
     stored.is_some_and(|s| trimmed(&s) == trimmed(bytes))
         && f.payload
             .as_deref()

@@ -67,6 +67,7 @@ mod tests {
                 many: false,
                 typed: false,
                 grant: false,
+                claim: false,
             })
         }
 

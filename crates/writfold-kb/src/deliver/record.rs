@@ -60,7 +60,7 @@ pub fn files(root: &Path, dir: &str, prefix: &str) -> Vec<(String, String, Optio
         .into_iter()
         .map(|name| {
             let path = format!("{dir}/{name}");
-            let text = std::fs::read_to_string(root.join(&path)).ok();
+            let text = crate::files::text(root.join(&path)).ok();
             (name, path, text)
         })
         .collect()

@@ -28,3 +28,28 @@ fn status_upstream_and_ahead_behind() -> Result<(), super::GitError> {
     );
     Ok(())
 }
+
+#[test]
+fn the_work_trees_mode_is_the_last_of_an_entrys_modes() -> Result<(), super::GitError> {
+    // HEAD, index, work tree; for a path that is not merged, three stages
+    // and then the work tree. An untracked path has none.
+    let raw = b"1 .M N... 100644 100755 120000 aa bb a\0\
+2 R. N... 100644 100644 100755 aa bb R100 to\0from\0\
+u UU N... 100644 100644 100644 160000 aa bb cc sub dir\0\
+1 .D N... 100644 100644 000000 aa bb gone\0? new\0";
+    let status = parse_status(raw)?;
+    let seen: Vec<_> = (status.dirty.iter())
+        .map(|d| (d.path.as_str(), d.mode))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("a", Some(0o120_000)),
+            ("to", Some(0o100_755)),
+            ("sub dir", Some(0o160_000)),
+            ("gone", Some(0)),
+            ("new", None),
+        ]
+    );
+    Ok(())
+}

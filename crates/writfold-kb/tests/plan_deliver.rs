@@ -21,6 +21,7 @@ fn advance_is_refused_until_a_candidate_is_ready() -> TestResult {
     let before = events(&w);
     let (text, exit) = advance(&w)?;
     golden("plan-advance-deliver-refused.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     assert_eq!(events(&w), before, "a refused advance writes nothing");
     let id = prepare(&w, "pr-comment", LEAKY, NOW + 60)?;
     let (text, exit) = status(&w, false)?;
@@ -187,6 +188,7 @@ fn gates_projection_and_session_start() -> TestResult {
     request.json = true;
     let (text, exit) = w.run(&request)?;
     golden("plan-status-gates-deliver.json", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     let value: serde_json::Value = serde_json::from_str(&text)?;
     let more = value["rows"][0]["more"]
         .as_array()
@@ -223,13 +225,14 @@ fn gates_projection_and_session_start() -> TestResult {
 
 mod helpers_hook {
     use super::helpers::{RUN, golden};
-    use super::support::{NOW, TestResult, World, indexed};
+    use super::support::{NOW, TestResult, World, indexed, sits_in_code};
     use writfold_kb::hook::{HookEnv, run};
 
     /// The session-start context at the delivery step: the plan position
     /// is cut from `plan status`, so it carries the candidate line.
     pub fn session_start(w: &World) -> TestResult {
         writfold_kb::runs::set_current(&w.kb.join(".git/writfold"), RUN)?;
+        sits_in_code(w)?;
         let env = HookEnv {
             home: None,
             kb: Some(w.kb.clone()),

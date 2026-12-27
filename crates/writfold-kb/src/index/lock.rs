@@ -132,7 +132,7 @@ pub enum Watched {
 /// making its file: for a hook, which builds nothing and only says what
 /// it saw. The shared lock it tries is given back at once.
 pub fn watch(path: &Path, wait: Duration, ready: &dyn Fn() -> bool) -> Watched {
-    let Ok(mut file) = File::open(path) else {
+    let Ok(mut file) = crate::files::open(path) else {
         return Watched::Free;
     };
     let deadline = Instant::now() + wait;

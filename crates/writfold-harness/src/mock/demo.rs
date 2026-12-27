@@ -49,6 +49,7 @@ fn ask() -> ModelStep {
         many: false,
         typed: true,
         grant: false,
+        claim: false,
     };
     call("ask", Kind::Ask, &question.text, &question.encode())
 }

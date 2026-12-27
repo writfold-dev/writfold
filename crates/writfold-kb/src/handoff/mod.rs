@@ -62,6 +62,8 @@ pub struct Judged {
     pub definition: std::result::Result<String, String>,
     /// The receipt the standing rests on, and the commit it was taken at.
     pub receipt: Option<(String, String)>,
+    /// The form of that receipt's scope digest.
+    pub form: u64,
     /// A checklist gate (#169): it stands on statements at best.
     pub checklist: bool,
 }
@@ -126,6 +128,7 @@ fn undefined(id: &str, why: String) -> Judged {
         },
         definition: Err(why),
         receipt: None,
+        form: crate::gate::subject::FORM,
         checklist: false,
     }
 }
@@ -188,6 +191,9 @@ fn judge(
                     },
                     definition: Ok(path),
                     receipt: one.receipt.map(|(f, r)| (f.path.clone(), r.commit.clone())),
+                    form: one
+                        .receipt
+                        .map_or(crate::gate::subject::FORM, |(_, r)| r.form),
                     checklist,
                 }
             }

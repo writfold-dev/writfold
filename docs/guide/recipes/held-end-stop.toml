@@ -1,0 +1,8 @@
+# .writfold/guards/held-end.toml: no turn ends before the gate has passed.
+schema = "writfold-guard-rule/1"
+id = "held-end"
+event = "stop"
+require = ["gate:done"]
+action = "block"
+limit = 2
+description = "the turn does not end before the stated end is reached"

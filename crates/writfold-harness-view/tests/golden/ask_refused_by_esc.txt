@@ -4,9 +4,9 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          0s
+ |  ● main          thinking                                                          1s
  :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      Shell(git push origin main)                                1/20 · 0s · 3.2k tokens
+ |    ○ tester      Shell(git push origin main)                                1/20 · 1s · 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddddddddddddd                                ddddfffddfffddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said None, chose None
@@ -21,9 +21,9 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  0s
+ |  ● main          thinking                  1s
  :aaggSSSS          dddddddd                  dd
- |    ○ tester      Shell(git push o…  1/20 · 0s · 3.2k tokens
+ |    ○ tester      Shell(git push o…  1/20 · 1s · 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddd  ddddfffddfffddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said None, chose None
@@ -38,9 +38,9 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          0s
+ |  * main          thinking                                                          1s
  :aaggSSSS          dddddddd                                                          dd
- |    o tester      Shell(git push origin main)                                1/20 - 0s - 3.2k tokens
+ |    o tester      Shell(git push origin main)                                1/20 - 1s - 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddddddddddddd                                ddddfffddfffddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said None, chose None

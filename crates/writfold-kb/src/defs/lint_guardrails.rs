@@ -27,7 +27,7 @@ fn sees_record(d: &Definition) -> bool {
     let named = |s: &str| s.contains(crate::matching::expr::RECORD) || s.contains(VAR);
     d.argv.iter().any(|a| named(a))
         || d.files.iter().any(|(path, _)| {
-            std::fs::read_to_string(d.dir.join(path)).is_ok_and(|text| text.contains(VAR))
+            crate::files::text(d.dir.join(path)).is_ok_and(|text| text.contains(VAR))
         })
 }
 

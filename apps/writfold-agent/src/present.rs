@@ -2,7 +2,7 @@
 //! the transcript's live rows, the prompt and footer, the Ctrl+O pager and
 //! when to paint. The demo and the live load test share it, so the load
 //! test measures the same surface the demo shows.
-use crate::edge::{Input, Page, pick::Shared};
+use crate::edge::{Input, Page, board::waited, pick::Shared};
 use crate::inline::Inline;
 use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::{look::Sheet, pager::Pager};
@@ -10,13 +10,12 @@ use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::event::ModelChoice;
 use writfold_harness::id::AgentId;
-use writfold_harness_view::markdown::Draw;
+use writfold_harness_view::cells::{Draw, Measure, Room};
 use writfold_harness_view::picker::{Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     declared::Declared,
-    layout::{Measure, Room},
     list::List,
     live::Composer,
     models::Models,
@@ -31,6 +30,7 @@ mod agents;
 mod boxed;
 mod effort;
 mod files;
+pub(crate) mod goal;
 #[cfg(test)]
 mod inert_tests;
 mod menu;
@@ -40,7 +40,9 @@ mod open;
 mod paint;
 #[cfg(test)]
 mod paste_tests;
+mod plan;
 mod pointer;
+mod presence;
 mod refused;
 mod request;
 mod review;
@@ -53,6 +55,7 @@ mod step;
 mod turn;
 mod usage;
 
+pub use files::Bringing;
 pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -109,6 +112,8 @@ pub struct Present {
     /// session has chosen one.
     pub kept: crate::efforts::Kept,
     set_here: bool,
+    /// What the provider said of the models' own efforts (#1573).
+    pub reported: crate::providers::reported::Reported,
     /// What the row of the last choice ends with: what was remembered.
     pub row_end: Option<String>,
     /// The choices of model and effort that were sent and not yet said to be
@@ -135,7 +140,10 @@ pub struct Present {
     review: Option<writfold_harness_view::review_box::Review>,
     /// The box of the first start (#1062).
     offer: Option<writfold_harness_view::offer_box::Offer>,
+    /// What the title says and when the bell rang (#1589).
+    presence: writfold_harness_view::presence::Presence,
     open_box: Option<writfold_harness_view::open_box::OpenBox>,
+    goal_box: Option<writfold_harness_view::goal::GoalBox>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -159,6 +167,10 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
+    /// The `/show-plan` screen, while it is open (#1654), and the plan it
+    /// and the row over the status line draw.
+    plan: Option<plan::Open>,
+    watch: Option<plan::Watch>,
     /// The `/mode` screen, from the command until it is left (#1435).
     modes: Option<modes::Open>,
     /// Requests carry an API key.
@@ -217,6 +229,7 @@ impl Present {
             short: Default::default(),
             chosen: Vec::new(),
             kept: crate::efforts::Kept::default(),
+            reported: Default::default(),
             set_here: false,
             row_end: None,
             listed_children: false,
@@ -226,7 +239,9 @@ impl Present {
             drafts: Default::default(),
             review: None,
             offer: None,
+            presence: writfold_harness_view::presence::Presence::default(),
             open_box: None,
+            goal_box: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,
@@ -239,6 +254,8 @@ impl Present {
             laid: (0, 0),
             how: crate::roots::Screen::default(),
             usage: None,
+            plan: None,
+            watch: None,
             modes: None,
             keyed: false,
             record: Default::default(),
@@ -256,11 +273,13 @@ impl Present {
             full.forget();
         }
         let shared = self.shared.clone();
+        shared.restart();
         Ok(Present {
             shared,
             how: self.how,
             draw: self.draw,
             kept: self.kept.clone(),
+            reported: self.reported.clone(),
             ..Present::new(fields, self.measure)
         })
     }
@@ -269,15 +288,35 @@ impl Present {
     fn noted(&mut self, input: &Input) {
         self.page_key = true;
         self.armed = false;
-        self.ask.last_input = self.ask.now;
-        self.ask.typing |= matches!(
-            input,
-            Input::Draft { .. } | Input::Submit(_) | Input::Prompt(_)
-        );
+        if !matches!(input, Input::Resize) {
+            self.presence.key();
+        }
+    }
+
+    /// Take one input. The reader waits for the answer of some of them, and
+    /// such a one may ask for a box: the keys so far are the command's.
+    pub fn input<W: Write>(
+        &mut self,
+        input: Input,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        if let Input::Commanded(keys) = input {
+            self.ask.commanded(keys);
+            return Ok(Step::Continue);
+        }
+        let waited = waited(&input);
+        let step = self.taken(input, screen, scene, size);
+        self.tell_lists();
+        if waited {
+            self.shared.menu_done();
+        }
+        step
     }
 
     /// Take one input; edits and the pager are handled here.
-    pub fn input<W: Write>(
+    fn taken<W: Write>(
         &mut self,
         input: Input,
         screen: &mut Inline<W>,
@@ -307,7 +346,7 @@ impl Present {
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
-            Outcome::Box(key) => Ok(self.box_key(key, scene)),
+            Outcome::Box(front, key) => Ok(self.box_key((front, key), scene)),
             Outcome::Menu(key) => self.menu_answered(key, screen, scene, size),
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
@@ -345,6 +384,7 @@ impl Present {
             Outcome::Screen(key) if self.usage.is_some() => {
                 self.usage_key(key, screen, scene, size)
             }
+            Outcome::Screen(key) if self.plan.is_some() => self.plan_key(key, screen, scene, size),
             Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
@@ -353,10 +393,10 @@ impl Present {
             Outcome::Page(Page::Close) => {
                 self.pager = None;
                 self.showing = Showing::Transcript;
-                screen.overlay(false).map(|()| Step::Continue)
+                self.page_closed(screen).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
-            Outcome::Click(press) => self.click(press, screen, scene, size),
+            Outcome::Click(place, times) => self.click((place, times), screen, scene, size),
             Outcome::Page(key) => {
                 self.paged(key, scene, size);
                 Ok(Step::Continue)
@@ -375,6 +415,7 @@ impl Present {
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
         let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
+        let screens = screens || self.plan.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }
@@ -421,5 +462,7 @@ mod tests {
         Ok(())
     }
 }
+#[cfg(test)]
+mod facts_tests;
 #[cfg(test)]
 mod load_tests;

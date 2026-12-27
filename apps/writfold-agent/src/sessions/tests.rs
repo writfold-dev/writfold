@@ -156,6 +156,7 @@ fn sitting(operator: bool) -> Event {
         standings: Default::default(),
         own_trees: false,
         no_operator: !operator,
+        requests: None,
     }))
 }
 
@@ -205,5 +206,80 @@ fn a_program_goes_on_only_with_a_session_no_person_sat_at() -> TestResult {
         .map(|row| row.id.as_str())
         .collect();
     assert_eq!(marked, ["program"]);
+    Ok(())
+}
+
+/// The intent of call `id`, as a session journals it before the call runs.
+fn intent(journal: &mut FileJournal, id: u64) -> TestResult {
+    use writfold_harness::tool::{Allowed, Call, Kind};
+    let call = Call {
+        net: false,
+        shows: Vec::new(),
+        commit: None,
+        id: writfold_harness::id::CallId(id),
+        agent: AgentId::MAIN,
+        tool: "kb".into(),
+        kind: Kind::Kb,
+        subject: "gate run quick".into(),
+        args: String::new(),
+    };
+    journal.intent(&call, &Allowed::host(Vec::new()))
+}
+
+#[test]
+fn a_call_a_resume_reconciled_is_not_counted_as_uncertain_and_one_it_did_not_is() -> TestResult {
+    let (_dir, folder) = folder("sessions-reconciled")?;
+    // Killed between an intent and its return; a resume reconciled the call.
+    let mut settled = write(&folder, ("settled", "/w", 200), &[prompt("run the gate")])?;
+    intent(&mut settled, 7)?;
+    drop(settled);
+    journal::append_reconciled(
+        &folder.path("settled"),
+        writfold_harness::id::CallId(7),
+        "runs/r/gates/quick-1.json",
+    )?;
+    // Two calls were cut; the resume could settle one of them.
+    let mut half = write(&folder, ("half", "/w", 100), &[prompt("run both")])?;
+    intent(&mut half, 7)?;
+    intent(&mut half, 8)?;
+    drop(half);
+    journal::append_reconciled(
+        &folder.path("half"),
+        writfold_harness::id::CallId(7),
+        "runs/r/gates/quick-1.json",
+    )?;
+    let (found, _) = folder.list("none");
+    let mut ends: Vec<_> = (found.iter())
+        .map(|row| (row.id.as_str(), row.end.as_str()))
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(
+        ends,
+        [("half", "1 uncertain call"), ("settled", "interrupted")]
+    );
+    Ok(())
+}
+
+/// A session whose last turn ran out of requests is listed so, and one that
+/// went on after it is not (#1581).
+#[test]
+fn a_session_out_of_requests_is_listed_so() -> TestResult {
+    use writfold_harness::port::Journal as _;
+    let (_dir, folder) = folder("sessions-allowance")?;
+    let cut = Some(Ended::Interrupted);
+    let mut out = write(&folder, ("out", "/w", 200), &[prompt("go")])?;
+    out.out_of_requests(100)?;
+    out.applied(&end(cut))?;
+    let mut on = write(&folder, ("on", "/w", 100), &[prompt("go")])?;
+    on.out_of_requests(100)?;
+    on.applied(&prompt("go on"))?;
+    on.applied(&end(Some(Ended::Settled)))?;
+    drop((out, on));
+    let (found, _) = folder.list("own");
+    let mut ends: Vec<(&str, &str)> = (found.iter())
+        .map(|row| (row.id.as_str(), row.end.as_str()))
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(ends, [("on", "settled"), ("out", "out of requests")]);
     Ok(())
 }

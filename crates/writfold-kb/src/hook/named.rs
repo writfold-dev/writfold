@@ -53,12 +53,12 @@ pub fn tickets(text: &str) -> Vec<String> {
 fn branch(top: &Path) -> Option<String> {
     let dot = top.join(".git");
     let git_dir = if dot.is_file() {
-        let text = std::fs::read_to_string(&dot).ok()?;
+        let text = crate::files::text(&dot).ok()?;
         top.join(text.strip_prefix("gitdir:")?.trim())
     } else {
         dot
     };
-    let head = std::fs::read_to_string(git_dir.join("HEAD")).ok()?;
+    let head = crate::files::text(git_dir.join("HEAD")).ok()?;
     let name = head.strip_prefix("ref: refs/heads/")?.trim();
     Some(name.to_owned())
 }

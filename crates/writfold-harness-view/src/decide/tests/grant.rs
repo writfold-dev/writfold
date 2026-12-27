@@ -18,6 +18,7 @@ fn folder(id: u64) -> AskRow {
         many: false,
         typed: false,
         grant: true,
+        claim: false,
     });
     row
 }

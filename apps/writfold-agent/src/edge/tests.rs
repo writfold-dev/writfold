@@ -17,7 +17,7 @@ fn typed(reader: &mut Reader, text: &str) {
 #[test]
 fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
     let mut reader = Reader::default();
-    reader.shared.set_box(true, false);
+    reader.shared.give_box(true);
     assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Open)]);
     // The pager has the keys now: a digit is not an answer.
     assert!(reader.read(key(KeyCode::Char('1'))).is_empty());
@@ -27,7 +27,7 @@ fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
 #[test]
 fn a_full_queue_waits_and_loses_nothing() {
     let queue = Queue::new(2);
-    let (to, from) = (queue.clone(), Keys(queue, None));
+    let (to, from) = (queue.clone(), Keys(queue, None, Arc::default()));
     let writer = std::thread::spawn(move || {
         for n in 0..1_000 {
             let draft = Input::Draft {
@@ -57,7 +57,7 @@ fn a_full_queue_waits_and_loses_nothing() {
 
 #[test]
 fn nothing_due_and_nothing_typed_is_a_quiet_timeout() {
-    let from = Keys(Queue::new(1), None);
+    let from = Keys(Queue::new(1), None, Arc::default());
     assert_eq!(wait(&from, Some(Duration::from_millis(1))), None);
 }
 
@@ -288,34 +288,41 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
 /// and on the typed row they are text.
 #[test]
 fn the_box_takes_the_keys_while_it_is_armed() {
-    use writfold_harness_view::decide::Key as Box;
+    use writfold_harness_view::{decide::Key as Box, keyboard::Front};
     let shared = Arc::new(Shared::default());
     let mut reader = Reader::new(shared.clone());
     assert!(matches!(
         &reader.read(key(KeyCode::Char('y')))[..],
         [Input::Draft { .. }]
     ));
-    shared.set_box(true, false);
+    shared.give_box(true);
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
-        vec![Input::Box(Box::Char('y'))]
+        vec![Input::Box(Front::default(), Box::Char('y'))]
     );
     assert_eq!(
         reader.read(key(KeyCode::Char('3'))),
-        vec![Input::Box(Box::Digit(3))]
+        vec![Input::Box(Front::default(), Box::Digit(3))]
     );
-    assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Box(Box::Esc)]);
-    assert_eq!(reader.read(ctrl_key('c')), vec![Input::Box(Box::Esc)]);
-    shared.set_box(true, true);
+    assert_eq!(
+        reader.read(key(KeyCode::Esc)),
+        vec![Input::Box(Front::default(), Box::Esc)]
+    );
+    assert_eq!(
+        reader.read(ctrl_key('c')),
+        vec![Input::Box(Front::default(), Box::Esc)]
+    );
+    shared.give_box(true);
+    shared.set_typing(true);
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
-        vec![Input::Box(Box::Char('y'))]
+        vec![Input::Box(Front::default(), Box::Char('y'))]
     );
     assert_eq!(
         reader.read(key(KeyCode::Char('3'))),
-        vec![Input::Box(Box::Char('3'))]
+        vec![Input::Box(Front::default(), Box::Char('3'))]
     );
-    shared.set_box(false, false);
+    shared.give_box(false);
     assert!(matches!(
         &reader.read(key(KeyCode::Char('y')))[..],
         [Input::Draft { .. }]
@@ -328,3 +335,41 @@ mod keys;
 mod menu;
 mod recall;
 mod rewind;
+mod stamps;
+
+/// The count of a command is the reader's, as it read it: a key read before
+/// the loop comes to the command is one that followed it.
+#[test]
+fn a_command_carries_the_keys_counted_when_it_was_read() {
+    let mut reader = Reader::default();
+    let key = |code| Key::Key(KeyEvent::new(code, KeyModifiers::NONE));
+    for c in "/goal x".chars() {
+        reader.read(key(KeyCode::Char(c)));
+    }
+    let shared = Arc::clone(&reader.shared);
+    let sent = board::stamped(reader.read(key(KeyCode::Enter)), &shared);
+    let at = shared.counted();
+    assert_eq!(sent.first(), Some(&Input::Commanded(at)), "{sent:?}");
+    let letter = board::stamped(reader.read(key(KeyCode::Char('y'))), &shared);
+    assert!(!letter.iter().any(|one| matches!(one, Input::Commanded(_))));
+    assert_eq!(shared.counted(), at + 1);
+}
+
+/// An Enter pressed twice on a box that is gone: over a draft it is said
+/// where it went; with nothing to send there is nothing to say.
+#[test]
+fn an_enter_taken_for_the_box_that_went_is_said_over_a_draft() {
+    for (draft, says) in [("half a", true), ("", false)] {
+        let mut reader = Reader::default();
+        typed(&mut reader, draft);
+        reader.shared.give_box(true);
+        let first = reader.read(key(KeyCode::Enter));
+        assert!(matches!(first.first(), Some(Input::Box(..))), "{first:?}");
+        reader.shared.give_box(false);
+        let second = reader.read(key(KeyCode::Enter));
+        let said = second.contains(&Input::File(at::Said::Doubled));
+        assert_eq!(said, says, "{second:?}");
+        assert!(!second.iter().any(|one| matches!(one, Input::Submit(_))));
+        assert_eq!(reader.draft.text(), draft);
+    }
+}

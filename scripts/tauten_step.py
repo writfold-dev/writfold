@@ -1,10 +1,13 @@
 """The `tauten-check` quality step (#173, docs/rfcs/2026-11-27-tauten-adoption.md).
 
-`cargo tauten check`, from the version pinned in `toolchains.lock.json` (#174),
-passes when no error-level finding lies outside `tauten-baseline.json` and no
+`cargo tauten check`, from the version pinned in `toolchains.lock.json` (#174)
+and from `CARGO_TAUTEN` when that names the binary, as `scripts/tauten-check`
+does, passes when no error-level finding lies outside `tauten-baseline.json` and no
 baseline slot is stale (TAU-R001). A proof record older than the kernel is
 named before tauten runs: tauten reports one only as ordinary TAU-N001 and
-TAU-P003 errors in the kernel (tauten-dev/tauten#100). No step here writes
+TAU-P003 errors in the kernel (tauten-dev/tauten#100). Under a stale record the
+step and the calibrations that need a check to run say that message and nothing
+else: they are not run. No step here writes
 `tauten-baseline.json` or `proofs/claims.json`.
 
 Four calibrations run on copies of the tracked tree: an application moved
@@ -66,6 +69,12 @@ def stale_record(tree: Path, git_dir: Path) -> str | None:
     return f"tauten-check: cannot compare the tree with {commit}, the record's commit (git exit {code})"
 
 
+def tauten(env: dict) -> list[str]:
+    """The command that runs tauten: `CARGO_TAUTEN`, else cargo's own search."""
+    named = env.get("CARGO_TAUTEN")
+    return [named, "tauten"] if named else ["cargo", "tauten"]
+
+
 def check(tree: Path, git_dir: Path, env: dict, timeout: int, package: str | None = None) -> tuple[int, str]:
     """The step on `tree`, or on one crate of it: exit status and what it printed."""
     message = stale_record(tree, git_dir)
@@ -74,7 +83,7 @@ def check(tree: Path, git_dir: Path, env: dict, timeout: int, package: str | Non
     env = dict(env, CARGO_NET_OFFLINE="true")
     only = ["--package", package] if package else []
     try:
-        done = subprocess.run(["cargo", "tauten", "check", "--manifest-path", str(tree / "Cargo.toml"),
+        done = subprocess.run([*tauten(env), "check", "--manifest-path", str(tree / "Cargo.toml"),
                                "--format", "json", *only], cwd=tree, env=env, capture_output=True,
                               text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -128,8 +137,10 @@ CALIBRATIONS = [
 ]
 
 
-def calibrations(root: Path, env: dict, timeout: int, workers: int = 4) -> list[tuple[str, bool, str]]:
-    """Each calibration's name, whether it behaved as stated, and why not."""
+def calibrations(root: Path, env: dict, timeout: int, workers: int = 4,
+                 named: list | None = None) -> list[tuple[str, bool, str]]:
+    """Each calibration's name, whether it behaved as stated, and why not;
+    `named` runs those only."""
     git_dir = root / ".git"
     with tempfile.TemporaryDirectory(prefix="tauten-calibration-") as scratch:
         def one(calibration) -> tuple[str, bool, str]:
@@ -145,12 +156,12 @@ def calibrations(root: Path, env: dict, timeout: int, workers: int = 4) -> list[
             return name, held(code, out), out[-400:]
 
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            return list(pool.map(one, CALIBRATIONS))
+            return list(pool.map(one, [c for c in CALIBRATIONS if named is None or c[0] in named]))
 
 
 def version(env: dict) -> str:
     try:
-        return subprocess.run(["cargo", "tauten", "--version"], env=env, capture_output=True,
+        return subprocess.run([*tauten(env), "--version"], env=env, capture_output=True,
                               text=True, check=False).stdout.strip()
     except OSError as error:
         return f"unavailable: {error}"
@@ -162,6 +173,17 @@ def run(producer) -> None:
     found, want = version(env), pinned(root)
     if found != f"cargo-tauten {want}":
         producer.record("tauten-check", False, reason=f"tauten-check: {found!r} is not the pinned cargo-tauten {want}")
+        return
+    if stale := stale_record(root, root / ".git"):
+        # Every check of this tree answers with that message: say it, and run
+        # only the calibration that expects it.
+        producer.record("tauten-check", False, reason=stale, tool=found)
+        ran = {name: (held, why) for name, held, why
+               in calibrations(root, env, TIMEOUT, named=["stale-record-named"])}
+        for name, *_ in CALIBRATIONS:
+            held, why = ran.get(name, (False, None))
+            said = {} if held else {"output": why} if why is not None else {"reason": stale}
+            producer.record(f"tauten-calibration-{name}", held, **said)
         return
     with ThreadPoolExecutor(max_workers=1) as beside:
         planted = beside.submit(calibrations, root, env, TIMEOUT)

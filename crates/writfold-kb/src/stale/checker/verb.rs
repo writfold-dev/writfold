@@ -3,8 +3,9 @@
 //! key=value …` (a checked kind's token from its checker's `make`). Nothing
 //! is written; `cite make` prints the token for the caller to place.
 use super::kinds::{self, DIR, Kind};
-use super::{exchange, proto, spawn};
+use super::{Checkers, held_exchange, proto, spawn};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -31,7 +32,10 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &CheckerVerb, now: i64) 
     let session = Session::open(ws, tool.as_ref(), false, now)?;
     let declared = kinds::read(&ws.root)?;
     let (answer, name, args) = match verb {
-        CheckerVerb::List => (list(ws, &declared), "checker-list", Vec::new()),
+        CheckerVerb::List => {
+            let how = &request.contain.checkers;
+            (list(ws, how, &declared), "checker-list", Vec::new())
+        }
         CheckerVerb::Make { kind, fields } if kind == "vocab" => {
             let lookup = crate::vocab::cited::Lookup::new(session.vocabulary());
             let token = crate::stale::vocab_cite::make(&lookup, fields, now)?;
@@ -51,7 +55,8 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &CheckerVerb, now: i64) 
             })?;
             let mut args = vec![kind.clone()];
             args.extend(fields.iter().map(|(k, v)| format!("{k}={v}")));
-            (make(ws, decl, fields, now)?, "cite-make", args)
+            let how = (&request.contain.checkers, &declared);
+            (make(ws, how, decl, fields, now)?, "cite-make", args)
         }
     };
     let frame = Frame {
@@ -64,7 +69,7 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &CheckerVerb, now: i64) 
     session.emit(&answer, &frame)
 }
 
-fn list(ws: &Workspace, declared: &kinds::Kinds) -> Answer {
+fn list(ws: &Workspace, how: &Checkers, declared: &kinds::Kinds) -> Answer {
     let mut answer = Answer::default();
     let mut unknown = 0;
     for kind in declared.iter() {
@@ -72,9 +77,11 @@ fn list(ws: &Workspace, declared: &kinds::Kinds) -> Answer {
             continue;
         };
         let program = spawn::program(name);
-        let (status, text) = match exchange(&ws.root, name, &kind.name, "check", &[]) {
-            None => ("absent", format!("{program} is not on PATH")),
-            Some(x) => match (x.refused(&kind.name, "check"), &x.description) {
+        let asked = (name, kind.name.as_str(), "check");
+        let (status, text) = match held_exchange(how, (&ws.root, declared), asked, &[]) {
+            Err(why) => ("held", format!("{program}: not started, {why}")),
+            Ok(None) => ("absent", spawn::missing(name)),
+            Ok(Some(x)) => match (x.refused(&kind.name, "check"), &x.description) {
                 (None, Some(d)) => (
                     "found",
                     format!(
@@ -140,7 +147,7 @@ fn made(token: String, note: &str) -> Answer {
     Answer {
         rows: vec![Row {
             kind: "cite",
-            id: crate::verbs::stale::target(&token),
+            id: crate::stale::cites::target(&token),
             text: token,
             ..Row::default()
         }],
@@ -154,7 +161,13 @@ fn refused(kind: &str, why: String) -> KbError {
 }
 
 /// The token `make` returns, checked against the declaration.
-fn make(ws: &Workspace, decl: &Kind, pairs: &[(String, String)], now: i64) -> Result<Answer> {
+fn make(
+    ws: &Workspace,
+    (how, declared): (&Checkers, &kinds::Kinds),
+    decl: &Kind,
+    pairs: &[(String, String)],
+    now: i64,
+) -> Result<Answer> {
     let kind = decl.name.as_str();
     let name = decl.checker.as_deref().unwrap_or_default();
     let mut sent = Map::new();
@@ -162,12 +175,12 @@ fn make(ws: &Workspace, decl: &Kind, pairs: &[(String, String)], now: i64) -> Re
         sent.insert(key.clone(), Value::String(value.clone()));
     }
     let request = [("0".to_owned(), Value::Object(sent))];
-    let x = exchange(&ws.root, name, kind, "make", &request).ok_or_else(|| {
-        KbError::Refused(format!(
-            "checker-absent ({kind}): {} is not on PATH",
-            spawn::program(name)
-        ))
-    })?;
+    let asked = (name, kind, "make");
+    let x = held_exchange(how, (&ws.root, declared), asked, &request)
+        .map_err(|why| refused(kind, format!("{} not started, {why}", spawn::program(name))))?
+        .ok_or_else(|| {
+            KbError::Refused(format!("checker-absent ({kind}): {}", spawn::missing(name)))
+        })?;
     if let Some(why) = x.refused(kind, "make") {
         return Err(refused(kind, why));
     }
@@ -186,7 +199,7 @@ fn make(ws: &Workspace, decl: &Kind, pairs: &[(String, String)], now: i64) -> Re
     Ok(Answer {
         rows: vec![Row {
             kind: "cite",
-            id: crate::verbs::stale::target(&token),
+            id: crate::stale::cites::target(&token),
             text: token,
             ..Row::default()
         }],

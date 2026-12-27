@@ -203,6 +203,8 @@ at version 1.
 
 A citation verdict read from a check receipt (built in v0.5.0-dev.9) carries the flag `recorded` on its `cite` row and a `more` entry with `label` `check`, `path` the receipt and `line` 1; `trailer.counts.recorded` counts such verdicts when it is not zero, and `stale --record` adds `counts["recorded-now"]` and `counts.receipts`. A checklist `item` continuation grounded that way carries the flag `recorded`. `checker list` rows may carry a `more` entry with `label` `receipts`.
 
+A `cite` row of `stale` has the key `token` (from v0.6.0-dev.91.7, [#1617](https://github.com/writfold-dev/writfold/issues/1617)), with `--offline` and `--cached` too: `{"kind": …, "fields": {…}}`, the token's kind and its fields as written, the object a `writfold-checker/1` request carries as `fields`. So a tool fetches an aged citation again without reading `id`, which is a short form. A token that could not be read has `kind` `null` and empty `fields`. No other row has the key.
+
 The command that would move a row forward is a `more` entry with `label` `next`, its `text` the command line (`writfold kb gate run lint`). A script that wants it reads that entry rather than parsing the text form.
 
 ## The trailer
@@ -232,6 +234,8 @@ The meanings are those of the text trailer ([kb-layout](kb-layout.md#the-trailer
 | 2 | partial, unknown, stale, changed design, declared dispute or owed; the JSON is still the whole answer |
 | 3 | refused: nothing is printed on stdout, and one `writfold kb: refused: …` line goes to stderr, last (a refusal over a file a person wrote draws each fault above it, [errors](errors.md)) |
 | 1 | an error: as for 3, stderr only; or a verb that reports a fault in its rows (`index verify` finding a difference), which prints the JSON as usual |
+
+**A write that was made is exit 0** ([#1720](https://github.com/writfold-dev/writfold/issues/1720)). What the index could not say of it afterwards, because another process holds it or a file elsewhere does not read, is in the trailer (`coverage=partial`, `index=behind:<n>`) and in a note that names the files written; do not repeat the call. A write that answers a judgment keeps its exit: `gate run` on a gate that did not pass is 2.
 
 A usage error (an unknown or missing flag, a missing argument) is exit 1 with text on stderr and nothing on stdout, with or without `--json`. Since v0.6.0-dev.71 ([#396](https://github.com/writfold-dev/writfold/issues/396)), when the line names a verb, the message is followed by `next: writfold kb <verb> as its usage says (…)` and that verb's lines of the `writfold kb help` overview (only the sub-verb's, such as `gate cover`, when one is named); a missing or unknown verb keeps the pointer `(see: writfold kb help, or writfold kb <verb> --help)`, after the nearest verb names clap suggests.
 

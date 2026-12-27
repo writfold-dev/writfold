@@ -255,9 +255,6 @@ pub fn read(text: &str, stem: &str, path: &str) -> Result<Flow, Report> {
 /// parse.
 pub fn load(dir: &Path, shown: &str) -> (Vec<Flow>, Vec<Problem>) {
     let (mut flows, mut problems) = (Vec::new(), Vec::new());
-    if std::fs::symlink_metadata(dir).is_err() {
-        return (flows, problems);
-    }
     let (_, mut names, why) = crate::gate::discover::classify(dir, crate::gate::discover::list);
     if let Some(why) = why {
         problems.push(crate::gate::discover::unlisted(DIR, shown, &why));

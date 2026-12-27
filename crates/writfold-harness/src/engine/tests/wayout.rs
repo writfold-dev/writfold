@@ -22,6 +22,7 @@ fn way() -> Question {
         many: false,
         typed: false,
         grant: false,
+        claim: false,
     }
 }
 
@@ -126,6 +127,7 @@ fn grant(folder: &str) -> Question {
         many: false,
         typed: false,
         grant: true,
+        claim: false,
     }
 }
 

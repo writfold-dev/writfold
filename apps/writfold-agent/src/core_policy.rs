@@ -16,6 +16,8 @@ use stop_input::stop_input;
 use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
+#[cfg(test)]
+use writfold_harness::turn::Ended;
 use writfold_harness::{
     engine::STOP_LIMIT,
     id::AgentId,
@@ -23,7 +25,6 @@ use writfold_harness::{
     question::Question,
     site::{Injection, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
-    turn::Ended,
 };
 use writfold_kb::{guard, guard::ledger, guard::site as guard_site, workspace::Workspace};
 
@@ -58,8 +59,10 @@ pub struct CorePolicy {
     pub(crate) roots: crate::roots::Shared,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
-    /// The skills the main agent holds, at the bytes it was given (#851).
+    /// The skills the main agent holds, at the digest it was given (#851).
     held: std::collections::BTreeMap<String, String>,
+    /// Which skills its conversation holds, as the views tell it (#1189).
+    holdings: holdings::Holdings,
     /// The instruction files of the project the model was given (#846).
     given: Vec<crate::instructions::Given>,
     /// The run the session is attached to: what `agent prepare` records in.
@@ -79,11 +82,16 @@ pub struct CorePolicy {
     /// The profile each child was spawned with, by agent number (#725): a
     /// stop rule that names agent types judges a child's stop by it.
     children: BTreeMap<u32, String>,
+    /// The same names, shared with the `kb` tool (#1714).
+    pub names: crate::tools::Names,
     /// How long each consultation took, in microseconds, by site.
     pub timings: Vec<(Site, u128)>,
     /// What the session read and wrote, shared with `read` and `edit`;
     /// a read counts once its ledger line is written (#455).
     pub seen: crate::seen::Seen,
+    pub(crate) attempts: attempts_site::Kept,
+    /// The session's goal (#1600).
+    pub goal: crate::goal::Shared,
 }
 
 /// Before anything of the session runs: the repositories the host may run
@@ -100,6 +108,7 @@ fn repositories(ws: &Workspace, cwd: &Path, id: &str) -> Result<(), String> {
 impl CorePolicy {
     /// Bind the KB, the session and the policy as it is now.
     pub fn open(kb: &Path, cwd: &Path, session: &str, clock: Option<i64>) -> Result<Self, String> {
+        writfold_app::kb::judge_own_lines();
         let id = writfold_kb::seat::session_id(Some(session))
             .ok_or_else(|| format!("{session:?} is not a session ID"))?;
         let mut ws = writfold_kb::workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
@@ -112,10 +121,9 @@ impl CorePolicy {
         }
         let pin = Pin::take(roots)?;
         let (_, problems) = writfold_kb::guard::rules::all(&ws.root, cwd);
-        let readable = if problems.is_empty() {
-            Fact::Met
-        } else {
-            Fact::Unmet
+        let readable = match problems.is_empty() {
+            true => Fact::Met,
+            false => Fact::Unmet,
         };
         if judge(readable, Posture::Deny, Basis::NoRules) != Decision::Pass {
             let files: Vec<&str> = problems.iter().map(|p| p.path.as_str()).collect();
@@ -142,6 +150,7 @@ impl CorePolicy {
             roots: Default::default(),
             required: Vec::new(),
             held: Default::default(),
+            holdings: Default::default(),
             given: Vec::new(),
             run: None,
             started: false,
@@ -153,8 +162,11 @@ impl CorePolicy {
             satisfied: BTreeSet::new(),
             invocations: BTreeMap::new(),
             children: BTreeMap::new(),
+            names: Default::default(),
             timings: Vec::new(),
             seen: crate::seen::Seen::default(),
+            attempts: Default::default(),
+            goal: Default::default(),
         })
     }
 
@@ -167,10 +179,9 @@ impl CorePolicy {
     }
 
     /// A call at a site before it runs: Core's guard site, closed.
-    fn pre(&mut self, agent: u32, call: &Call) -> Verdict {
-        let held = self.attempts_checked(call);
-        if held.decision != Decision::Pass {
-            return held;
+    fn pre_sited(&mut self, agent: u32, call: &Call) -> Verdict {
+        if let Some(refused) = self.claim_refused(agent, call) {
+            return refused;
         }
         let event = site_event::of(self, agent, call, None);
         let input = event.canonical();
@@ -206,11 +217,12 @@ impl CorePolicy {
         );
         let before = self.refused.get(&key).copied().unwrap_or(0);
         let shown = escalate(decided, refusal::kind(&sited), before, LIMIT);
-        if shown == Decision::Deny {
+        // Counted also once it is put to the operator: open still refuses it.
+        if decided == Decision::Deny {
             self.refused.insert(key, before.saturating_add(1));
         }
         Verdict {
-            decision: shown,
+            decision: refusal::ruling(decided, shown),
             reason: refusal::reason(&sited),
             fix: Some(refusal::next(&sited)),
             injected: Vec::new(),
@@ -233,19 +245,25 @@ impl CorePolicy {
             );
         };
         let skill = site_event::skill_digest(call, outcome);
-        let line = site_event::ledger_line(self, agent, &event, skill);
+        let line = site_event::ledger_line(self, agent, &event, skill.clone());
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
                 self.seen.recorded(call.id);
                 self.shell_written(agent, call, outcome);
+                let record = u64::try_from(self.recorded).unwrap_or(u64::MAX);
+                if agent == 0 {
+                    let home = self.cwd_of(agent) == self.cwd;
+                    self.goal.returned(record, call, outcome, home);
+                } else {
+                    self.goal.child_returned(record);
+                }
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
-                    let id = call.subject.trim();
-                    self.loaded_row(id, &done.text);
+                    // A cut is the main agent's: only its rows are kept.
                     if agent == 0 {
-                        self.held.insert(id.to_owned(), done.text.clone());
+                        self.hold(call.subject.trim(), &done.text, skill);
                     }
                 }
                 Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
@@ -289,6 +307,7 @@ impl CorePolicy {
                     let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
                     let mut verdict = Verdict::deny(&shown, &fix);
                     refusal::stopped(&rows, &self.cwd, &mut verdict);
+                    self.goal_too(agent, &mut verdict);
                     return verdict;
                 }
                 let mut verdict = Verdict::pass();
@@ -299,7 +318,7 @@ impl CorePolicy {
                         required: false,
                     });
                 }
-                verdict
+                self.goal_owed(agent, verdict)
             }
             Err(why) => Verdict::deny(
                 &format!("the stop rules could not be read: {why}; an undecided site never passes"),
@@ -343,15 +362,13 @@ impl CorePolicy {
 
     /// The session ends: the draft records why. `how` is the main turn's
     /// end, when the host knows it.
+    #[cfg(test)]
     pub fn end(&mut self, how: Option<Ended>) -> Verdict {
-        let reason = match how {
-            Some(Ended::Settled) => "settled",
-            Some(Ended::Unsettled) => "unsettled",
-            Some(Ended::Declined) => "declined",
-            Some(Ended::Held) => "held",
-            Some(Ended::Interrupted) => "interrupted",
-            None => "other",
-        };
+        self.end_as(writfold_harness::engine::ended_word(how))
+    }
+
+    /// The same, in the engine's own word for it.
+    fn end_as(&mut self, reason: &str) -> Verdict {
         let input = event_input(
             "SessionEnd",
             &self.session,
@@ -362,18 +379,6 @@ impl CorePolicy {
             Ok(()) => Verdict::pass(),
             Err(refused) => refused,
         }
-    }
-}
-
-/// The main turn's end, as the engine's `session-end` consult words it.
-fn ended_of(said: Option<&str>) -> Option<Ended> {
-    match said {
-        Some("settled") => Some(Ended::Settled),
-        Some("unsettled") => Some(Ended::Unsettled),
-        Some("declined") => Some(Ended::Declined),
-        Some("held") => Some(Ended::Held),
-        Some("interrupted") => Some(Ended::Interrupted),
-        _ => None,
     }
 }
 
@@ -412,6 +417,7 @@ impl Policy for CorePolicy {
 
     fn started(&mut self, agent: AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
+        self.names.started(agent, kind);
         self.credit_given(agent.0);
         self.leave_site("subagent-start");
     }
@@ -425,7 +431,7 @@ impl Policy for CorePolicy {
     }
 
     fn settle(&mut self, about: &str, label: &str) -> String {
-        (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(label))
+        (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(about, label))
     }
 
     fn loaded(&mut self, agent: AgentId, skill: &str) -> Result<(), String> {
@@ -444,8 +450,11 @@ impl Policy for CorePolicy {
                 (Site::Stop, _) => self.stop(asked.agent.0, asked.said),
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
-                (Site::SessionEnd, _) => self.end(ended_of(asked.said)),
-                (Site::PromptSubmit, _) => self.prompt_site(asked.said),
+                (Site::SessionEnd, _) => self.end_as(asked.said.unwrap_or("other")),
+                (Site::PromptSubmit, _) => {
+                    let verdict = self.prompt_site(asked.said);
+                    self.goal_noted(asked.agent.0, verdict)
+                }
                 (Site::ModelRequest, _) => self.model_request(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
@@ -462,9 +471,10 @@ impl Policy for CorePolicy {
 }
 
 mod attempts_site;
-pub(crate) use attempts_site::kb_changes;
 mod bind_site;
 mod deliver_site;
+mod goal_site;
+mod holdings;
 mod instructions_site;
 mod marks;
 mod prompt_site;

@@ -83,7 +83,11 @@ pub(crate) fn of(call: &Call) -> Wants {
             Wants::must(vec![Want::new(Act::Fetch, At::Beyond, name)])
         }
         Kind::Read => Wants::one(Act::Read),
-        Kind::Kb => Wants::one(Act::Kb),
+        Kind::Kb => Wants::one(match call.subject.split_whitespace().next() {
+            Some("gate") => Act::Gate,
+            Some("plan" | "checkpoint") => Act::Plan,
+            _ => Act::Kb,
+        }),
         Kind::Skill => Wants::one(Act::Skill),
         Kind::Spawn => Wants::one(Act::Spawn),
         Kind::Mail => Wants::one(Act::Mail),

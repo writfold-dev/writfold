@@ -57,7 +57,7 @@ mod tests;
 /// The operator's deny list for reports (#892): a `writfold-deny/1` file
 /// with `audience = "report"`. A file that is not there is an error.
 pub fn deny_list(path: &std::path::Path) -> std::result::Result<Deny, String> {
-    let text = std::fs::read_to_string(path).map_err(|why| format!("{}: {why}", path.display()))?;
+    let text = crate::files::text(path).map_err(|why| format!("{}: {why}", path.display()))?;
     let shown = path.display().to_string();
     crate::deliver::config_check::deny("report", &shown, &text)
         .map_err(|report| crate::error::KbError::Definition(Box::new(report)).to_string())

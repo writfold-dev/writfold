@@ -1,7 +1,7 @@
 //! When to paint, and the frame: the screen on top, or the transcript with
 //! the prompt, the status box and the agent rows.
 use super::*;
-use writfold_harness_view::status;
+use writfold_harness_view::{line::Line, status};
 
 /// The rows a decision box and the status box under it need at the least.
 const BOX_ROWS: usize = 25;
@@ -15,13 +15,18 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Option<usize>> {
+        if self.shared.clock(now_ms) {
+            self.clock.mark(Cause::Stream);
+        }
         self.follow_size(screen, size);
         self.hear_record();
+        self.hear_plan(scene.settled());
+        self.tell(now_ms, screen, scene)?;
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
-        self.ask.now = now_ms;
         if let Some(bytes) = self.paint_screens(screen, scene, size)? {
+            self.shared.hide_box();
             self.clock.painted(now_ms);
             return Ok(Some(bytes));
         }
@@ -35,22 +40,12 @@ impl Present {
         let listed = rows.len();
         self.surface.set_menu(rows);
         self.shared.set_rows(!roster.is_empty());
-        let was = self.picker.mode;
-        if self.picker.settle(&roster) {
-            self.shared.close();
-            self.surface.take_mail();
-            self.crossed(was, screen)?;
-        }
+        self.settle_lists(&roster, screen)?;
         if self.pager.is_some() {
             return self.paint_pager(now_ms, screen, scene, size);
         }
         let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
-        let (mut agents, mut hits) = agent_rows::agent_rows_with(scene, room, focus);
-        // A box taller than the screen loses its top, and rows nobody saw
-        // would count as read (#1309): on a short screen it stands alone.
-        if scene.front().is_some() && size.height < agents.len().saturating_add(BOX_ROWS) {
-            (agents, hits) = (Vec::new(), Vec::new());
-        }
+        let (agents, hits) = Self::agents_under(scene, room, focus, size.height);
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
         // The agent rows stand under the box: it has that much less.
@@ -58,18 +53,28 @@ impl Present {
             height: size.height.saturating_sub(agents.len()),
             ..size
         };
-        let boxed = self.decide(scene, room, over, screen)?;
-        let working = self.working(scene, now_ms, room);
         // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
+        let goal = self.goal_rows(scene, room, size.height);
+        let to = self.addressee(scene);
+        let to = (!self.hits.is_empty()).then_some(to.as_str());
+        let place = boxed::Place {
+            room,
+            size: over,
+            under: under.saturating_add(goal),
+            band: self.surface.band(room, to),
+        };
+        let boxed = self.decide(scene, place, screen);
+        let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
-            boxed.saturating_add(under)
+            boxed.saturating_add(place.beneath(self.surface.waits()))
         } else {
             // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))
                 .saturating_sub(missing)
                 .max(listed.saturating_add(3).saturating_add(under))
+                .saturating_add(goal)
                 .saturating_add(working.len())
         };
         self.surface.set_working(working);
@@ -82,12 +87,49 @@ impl Present {
         let frame = self.composer.compose(scene, room, rows);
         self.ask.top = frame.live.len();
         let bar = self.status(scene, None, roster.len(), (room, size.height));
-        let to = self.addressee(scene);
-        let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
         self.clock.painted(now_ms);
-        self.draw_again();
+        self.drawn(scene);
         Ok(Some(screen.last_bytes))
+    }
+
+    /// The agent rows and what a click on each means.
+    fn agents_under(
+        scene: &Scene,
+        room: Room,
+        focus: Option<AgentId>,
+        height: usize,
+    ) -> (Vec<Line>, Vec<Option<AgentId>>) {
+        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
+        // A box taller than the screen loses its top, and rows nobody saw
+        // would count as read (#1309): on a short screen it stands alone.
+        match scene.front().is_some() && height < agents.len().saturating_add(BOX_ROWS) {
+            true => (Vec::new(), Vec::new()),
+            false => (agents, hits),
+        }
+    }
+
+    /// The rows a goal or a plan's step has over the status line.
+    fn goal_rows(&self, scene: &Scene, room: Room, height: usize) -> usize {
+        let rowed = scene.goal().is_some() || self.stepped().is_some();
+        status::goal_rows(rowed, room, height)
+    }
+
+    /// The picker on the agents there are now: a list it closes gives the
+    /// prompt back.
+    fn settle_lists<W: Write>(
+        &mut self,
+        roster: &[AgentId],
+        screen: &mut Inline<W>,
+    ) -> io::Result<()> {
+        let was = self.picker.mode;
+        if self.picker.settle(roster) {
+            self.shared.close();
+            self.surface.take_mail();
+            self.crossed(was, screen)?;
+        }
+        self.tell_lists();
+        Ok(())
     }
 
     /// Who the prompt is addressed to: the root, or the child a line of

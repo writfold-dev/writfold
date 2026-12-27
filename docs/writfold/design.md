@@ -76,6 +76,7 @@ Every decision the product makes (met, stale, ready, skipped, complete, refused,
 | Question | Page |
 |---|---|
 | What is the direction and scope? | [mission.md](mission.md) |
+| What is built next, and in which order? | [release-plan.md](release-plan.md) |
 | What must I follow when changing the code? | [AGENTS.md](../../AGENTS.md), [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | Why was something designed this way? | the RFC, found through [the registry](../rfcs/README.md#registry) |
 | What can I run? | [tour.md](../guide/tour.md), the [guides](../guide/README.md) |

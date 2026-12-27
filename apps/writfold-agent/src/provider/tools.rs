@@ -4,6 +4,11 @@
 //! that are not exactly the documented object, are refused before the
 //! engine hears of the call.
 use serde_json::{Value, json};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::Kind;
 
 /// A call as the engine takes it.
@@ -28,20 +33,56 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 
 /// The tool list sent with every request, in a fixed order.
 pub fn definitions() -> Vec<Value> {
+    declared_for(writfold_harness::engine::ROOT_FUEL)
+}
+
+/// The list as a session whose turns may spend `allowance` requests sends it.
+fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
     list.push(worktree::definition());
     list.push(ask::definition());
     list.push(report());
-    list.extend(fleet::definitions());
+    list.extend(fleet::definitions(allowance));
     list
 }
 
-/// The list without the tools this session does not offer.
-pub fn offered(withheld: &[String]) -> Vec<Value> {
-    let mut list = definitions();
-    list.retain(|one| !(withheld.iter()).any(|name| one["name"] == name.as_str()));
-    list
+/// What a session's list of tools holds.
+pub(super) struct Listing {
+    /// Tools the session does not offer (#892).
+    pub withheld: Vec<String>,
+    /// What a turn may spend, as `spawn` says it (#1581).
+    pub allowance: u64,
+    /// Set while the session holds a goal (#1600).
+    pub goal: Arc<AtomicBool>,
+}
+
+impl Default for Listing {
+    fn default() -> Self {
+        Listing {
+            withheld: Vec::new(),
+            allowance: writfold_harness::engine::ROOT_FUEL,
+            goal: Arc::default(),
+        }
+    }
+}
+
+impl Listing {
+    /// The list `agent`'s request carries: the main agent's `ask` can claim
+    /// the goal while one is open.
+    /// `grouped`: as the route of a ChatGPT plan takes them.
+    pub fn offered(&self, agent: AgentId, grouped: bool) -> Vec<Value> {
+        let mut list = declared_for(self.allowance);
+        list.retain(|one| !(self.withheld.iter()).any(|name| one["name"] == name.as_str()));
+        let claims = agent == AgentId::MAIN && self.goal.load(Ordering::SeqCst);
+        if let Some(ask) = list.iter_mut().find(|one| claims && one["name"] == "ask") {
+            ask::claimable(ask);
+        }
+        if grouped {
+            return super::plan::tools(list);
+        }
+        list
+    }
 }
 
 /// The `report` tool: a draft about a fault of Writfold itself.
@@ -91,7 +132,7 @@ fn session_tools() -> Vec<Value> {
         function(
             "read",
             "Read lines of a file in the work tree. Each line is shown after its number and `│`: that gutter is not part of the file, and `edit`'s `before` takes the text without it. A `path` of `agent:N` reads what the child of that number was asked, said and did.",
-            &json!({"path": text("path relative to the work tree, or the full path of a file in a work folder"),
+            &json!({"path": text("path relative to the work tree, or the full path of a file in a work folder or in a folder the session shows: read those here, not with `cat` in `run`"),
                     "range": text("optional lines, such as L10-L40"),
                     "plain": {"type": "boolean", "description": "the bytes as they are, with no line numbers"}}),
             &["path"],
@@ -101,7 +142,7 @@ fn session_tools() -> Vec<Value> {
             "Search the work tree for text, or list paths with `paths`. Literal by default; `regex` makes `pattern` a regular expression. Results are in sorted path order and say what was searched and what was skipped (too large, not text, unreadable, ignored); a result that skipped or cut anything is partial and ends with the step for the rest. A search is not a read: read a file before editing it.",
             &json!({"pattern": text("the text to find"),
                     "paths": text("list paths instead of searching text: `*` is every file in the tree, `src/` is one folder, `*.py` is a name at any depth, `src/*` is one level"),
-                    "path": text("the directory or file to search, relative to the work tree, or a full path in a work folder"),
+                    "path": text("the directory or file to search, relative to the work tree, or a full path in a work folder or in a folder the session shows (Git is not asked there, so nothing counts as ignored)"),
                     "glob": text("only files that match, such as `*.rs` at any depth or `src/**/*.rs`"),
                     "limit": {"type": "integer"}, "offset": {"type": "integer"},
                     "regex": {"type": "boolean"}}),
@@ -140,7 +181,7 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "kb",
-            "Run one `writfold kb` verb line, such as `find topic`.",
+            KB,
             &json!({"line": text("the verb and its arguments, without `writfold kb`")}),
             &["line"],
         ),
@@ -218,9 +259,18 @@ fn edit_args(value: &Value) -> Result<String, String> {
     }
 }
 
-/// A report's arguments with the model that made it.
+/// What the model is told of `kb` (#1713): the verbs by what they are for.
+const KB: &str = "Run one `writfold kb` verb line (write it without `writfold kb`). The KB is this project's memory: decisions, tickets, investigations, assets and the record of each run. It is read-only to `edit` and `run`; this tool is the way to write it.\n\
+             Ask: `brief`, `find TEXT`, `why ID|TEXT`, `status ID`, `context ID`, `impact ID`, `uses TARGET`, `timeline ID`, `path A B`, `find --where EXPR`.\n\
+             Check: `stale`, `check`, `lint`, `policy`, `guard status`, `vocab check`, `flow show`.\n\
+             Record: `checkpoint --note TEXT`; `record decision|ticket|investigation|asset|link …`; `observe …` for one look at an outside source; `cite make REPO PATH A-B` prints the token that pins lines in a record; `propose decision|ticket|link|investigation|alias …` when a person should review it first.\n\
+             The run: `runs`, `resume`, `delta`, `plan status|set|use|advance|again`, `gate run|status|lines|cover`.\n\
+             Deliver: `deliver modes`, then `deliver prepare --mode MODE --from FILE`; the `deliver` tool checks the candidate and `publish` posts it.\n\
+             Who did it is written for you: leave `--by` out. A wrong line answers with the verb's usage.";
+
+/// A call's arguments with the model that made it.
 pub(super) fn signed(args: &str, model: &str) -> String {
-    let mut value: Value = serde_json::from_str(args).unwrap_or_default();
+    let mut value: Value = serde_json::from_str(args).unwrap_or_else(|_| json!({}));
     if let Some(map) = value.as_object_mut() {
         map.insert("model".to_owned(), json!(model));
     }
@@ -323,8 +373,10 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     };
     // The arguments a tool takes are the properties it was declared with,
     // so the declaration and the reader cannot name different ones.
+    // `ask` takes `goal` besides while one is open; its host refuses it else.
     let allowed = declared(tool);
-    if let Some(extra) = given.keys().find(|key| !allowed.contains(key)) {
+    let claim = |key: &str| tool == "ask" && key == "goal";
+    if let Some(extra) = (given.keys()).find(|key| !allowed.contains(key) && !claim(key)) {
         return Err(format!("{name}: unknown argument {extra:?}"));
     }
     let (subject, args) = match tool {

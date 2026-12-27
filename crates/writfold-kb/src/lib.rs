@@ -15,7 +15,7 @@ pub mod agents;
 pub mod at;
 pub mod catalog;
 pub mod check;
-pub mod cursor;
+pub use writfold_records::cursor;
 pub mod declared;
 pub mod defs;
 pub mod deliver;
@@ -24,30 +24,31 @@ pub mod draft;
 pub mod emit;
 mod emit_json;
 pub mod error;
+mod files;
 pub mod gate;
 pub mod guard;
 pub mod handoff;
 pub use verbs::index::{index_check_with, index_verify_with};
+use writfold_records::hex;
 pub mod history;
 pub mod hook;
 pub mod index;
 pub mod init;
-pub mod layout;
-mod look;
+pub use writfold_records::layout;
 pub mod matching;
-pub mod model;
+pub use writfold_records::model;
 pub mod observe;
-pub mod parse;
+pub use writfold_records::parse;
 pub mod plan;
 pub mod proposal;
 mod request;
-pub use request::{Request, Verb};
+pub use request::{Author, Hold, Named, Offer, Request, SHELL, Verb, Withheld, withheld_line};
 pub mod published;
 mod recover;
 pub mod report;
 pub mod revision;
 pub mod runs;
-pub mod seat;
+pub use workspace::seat;
 pub mod session;
 pub mod shell;
 pub mod stale;
@@ -63,7 +64,7 @@ pub use writfold_core::diag;
 /// The diagnostics model and renderer ([`writfold_core::diag`]).
 pub use writfold_core::query::Expect;
 
-use emit::{Answer, Frame, Output};
+use emit::{Answer, Answers as _, Frame, Output};
 use error::Result;
 use session::Session;
 use verbs::brief::Home;
@@ -84,8 +85,8 @@ pub fn run(request: &Request) -> Result<Output> {
 /// own current-run pointer is read first and written with the others.
 pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
     let look = match only_reads(&request.verb) {
-        true => look::SharedLook::for_reading_command(),
-        false => look::SharedLook::default(),
+        true => workspace::look::SharedLook::for_reading_command(),
+        false => workspace::look::SharedLook::default(),
     };
     seated(request, session, (false, look))
 }
@@ -94,13 +95,13 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
 /// of the index, builds none itself and repairs none, since a hook has
 /// seconds and a build may take longer. What it could not read it says
 /// ([`index::busy::why`]).
-pub(crate) fn run_hook(request: &Request, look: &look::SharedLook) -> Result<Output> {
+pub(crate) fn run_hook(request: &Request, look: &workspace::look::SharedLook) -> Result<Output> {
     seated(request, None, (true, look.clone()))
 }
 
 /// [`run`] as a part of a command that only reads, which has seen what
 /// `look` holds (#1228).
-pub(crate) fn run_seeing(request: &Request, look: &look::SharedLook) -> Result<Output> {
+pub(crate) fn run_seeing(request: &Request, look: &workspace::look::SharedLook) -> Result<Output> {
     seated(request, None, (false, look.clone()))
 }
 
@@ -132,7 +133,7 @@ fn only_reads(verb: &Verb) -> bool {
 fn seated(
     request: &Request,
     session: Option<&str>,
-    (hook, look): (bool, look::SharedLook),
+    (hook, look): (bool, workspace::look::SharedLook),
 ) -> Result<Output> {
     if let Verb::Init(init) = &request.verb {
         return init::execute(init, &request.cwd, request.json);
@@ -277,7 +278,12 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
                 args.push("cached=true".into());
             }
             (
-                verbs::stale::stale(session, scope.as_deref(), *offline, *cached)?,
+                verbs::stale::asked(
+                    (session, &request.contain.checkers),
+                    scope.as_deref(),
+                    *offline,
+                    *cached,
+                )?,
                 "stale",
                 args,
             )
@@ -327,7 +333,7 @@ fn brief_answer(
             other => (Home::All, Some(other)),
         },
     };
-    let mut answer = verbs::brief::brief(session, &home, request.budget)?;
+    let mut answer = verbs::brief::brief(session, &home, request.budget, all)?;
     if let Some(inferred) = inferred {
         // The KB itself is a home (#328); nothing, or two asset projects, is not.
         if !matches!(inferred, Inferred::Kb) {

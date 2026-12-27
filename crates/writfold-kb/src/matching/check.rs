@@ -4,9 +4,9 @@
 //! that did not list in full cannot say a name is absent, so it is not
 //! refused then. Tested.
 use super::expr::{Atom, Expr, Fault};
+use crate::vocab::LINK_TYPES;
 use crate::vocab::Vocabulary;
 use crate::vocab::names::Found;
-use crate::write::record::LINK_TYPES;
 use writfold_core::diag::suggest::{did_you_mean, listed, suggest};
 
 fn refuse<T>(col: usize, message: String) -> Result<T, Fault> {
@@ -40,7 +40,7 @@ fn need<'v>(v: Option<&'v Vocabulary>, col: usize, what: &str) -> Result<&'v Voc
 
 fn kind(v: &Vocabulary, col: usize, name: &str) -> Result<(), Fault> {
     match v.kinds.find("", name) {
-        Found::One(_) => Ok(()),
+        Found::One(_) | Found::Unlisted => Ok(()),
         Found::Many(_) => refuse(
             col,
             format!("kind {name:?} is ambiguous: write its full name"),
@@ -58,7 +58,7 @@ fn relation(v: Option<&Vocabulary>, col: usize, name: &str) -> Result<(), Fault>
     let mut names: Vec<String> = LINK_TYPES.iter().map(|t| (*t).to_owned()).collect();
     if let Some(v) = v {
         match v.relations.find("", name) {
-            Found::One(_) | Found::Many(_) => return Ok(()),
+            Found::One(_) | Found::Many(_) | Found::Unlisted => return Ok(()),
             Found::Missing if v.relations.unlisted.is_some() => return Ok(()),
             Found::Missing => names.extend(v.relations.files.iter().map(|f| f.qname())),
         }

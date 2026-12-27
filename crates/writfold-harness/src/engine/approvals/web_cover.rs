@@ -72,6 +72,9 @@ impl Engine {
         let Some(origin) = crate::web::origin_of(&call.subject) else {
             return false;
         };
+        if self.every_time(call) {
+            return false;
+        }
         self.approvals.iter().any(|held| {
             let [word, named] = held.words.as_slice() else {
                 return false;

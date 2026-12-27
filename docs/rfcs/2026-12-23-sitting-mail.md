@@ -341,7 +341,7 @@ refused; `Approvals` taking `Session`.
 
 ### Models
 
-`spec/HarnessInbox.tla` (new): two senders, three messages that may each be
+`spec/HarnessInbox.tla` (new, planned): two senders, three messages that may each be
 appended twice, a stop, one session with two sittings, a crash at any step
 and a resume.
 
@@ -480,7 +480,7 @@ model request.
 
 | Part | Rust | Tests | Proofs and models |
 |---|---|---|---|
-| The inbox; `send`, `wait`, `stop`; mail from a program | about 450 lines | about 500 | `takes`: 40 lines of Rust, 70 of Lean. `HarnessInbox.tla`: about 250 lines, 9 mutants |
+| The inbox; `send`, `wait`, `stop`; mail from a program | about 450 lines | about 500 | `takes`: 40 lines of Rust, 70 of Lean. `HarnessInbox.tla` (planned): about 250 lines, 9 mutants |
 | A request that waits; `approvals`; `answer` | about 500 lines | about 500 | `waits` and `relay`: 80 lines of Rust, 150 of Lean. `HarnessAsk.tla`: about 120 lines more, 4 mutants |
 
 And what does not show in lines: a second way into a running process; a
@@ -590,7 +590,7 @@ RFC's law and surface come first (#1071, #1074, #1075, #1076).
 
 | Issue | Under | What | Needs | Release |
 |---|---|---|---|---|
-| [#1081](https://github.com/writfold-dev/writfold/issues/1081) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | `spec/HarnessInbox.tla` and `native::absent::takes`, proved and called by nothing | #1071; proofs first | v0.6.0-dev.95 |
+| [#1081](https://github.com/writfold-dev/writfold/issues/1081) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | `spec/HarnessInbox.tla` (planned) and `native::absent::takes`, proved and called by nothing | #1071; proofs first | v0.6.0-dev.95 |
 | [#1082](https://github.com/writfold-dev/writfold/issues/1082) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | The inbox file; `send`, `wait`, `stop`; mail from a program to `main` | #1081, #1074, #1075 | v0.6.0-dev.95 |
 | [#1083](https://github.com/writfold-dev/writfold/issues/1083) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | The fourteen mail cases as tests | #1082 | v0.6.0-dev.95 |
 | [#1084](https://github.com/writfold-dev/writfold/issues/1084) | [#1078](https://github.com/writfold-dev/writfold/issues/1078) | `native::relay`, `native::absent::waits` and `spec/HarnessAsk.tla` extended; proved and called by nothing | #1081 (one place in the proofs queue after it) | v0.6.0-dev.97 |

@@ -43,27 +43,34 @@ fn a_letter_typed_as_words_is_not_dropped() {
 }
 
 #[test]
-fn the_keyboard_given_back_stays_with_the_prompt_until_a_pause() {
+fn the_keyboard_given_back_leaves_a_row_that_says_how_to_answer() {
     let asks = [plain(1)];
     let mut reader = Reader::new(&asks, true);
     reader.press(Key::Char('d'), &asks);
-    // Long after the last key into the prompt.
-    reader.boxed.typed_into_prompt(1);
-    let back = reader.now + 10 * QUIET_MS;
-    reader.boxed.tick(back, false);
-    assert_eq!(reader.boxed.key(Key::Back, &asks), []);
-    assert!(!reader.boxed.armed());
-    reader.boxed.tick(back, true);
-    // An older key, told again with each frame, does not shorten the wait.
-    reader.boxed.typed_into_prompt(1);
-    reader.boxed.tick(back + QUIET_MS - 1, true);
-    assert!(!reader.boxed.armed());
-    let row = last(&reader.boxed, &asks);
-    assert!(row.contains("keys go to the prompt"), "{row}");
-    for key in [Key::Char('y'), Key::Yes, Key::Enter, Key::Digit(1)] {
-        assert_eq!(reader.boxed.key(key, &asks), []);
-    }
-    reader.boxed.tick(back + QUIET_MS, true);
-    assert!(reader.boxed.armed());
+    reader.boxed.arm(false);
+    assert_eq!(
+        last(&reader.boxed, &asks),
+        crate::keyboard::row(room(100)).text
+    );
+    reader.boxed.arm(true);
     assert!(!last(&reader.boxed, &asks).contains("dropped"));
+    assert_eq!(reader.press(Key::Enter, &asks).len(), 1, "nothing strays");
+}
+
+/// A question the box opens by itself counts as another; a tab the operator
+/// opens does not.
+#[test]
+fn a_question_that_opens_by_itself_is_a_turn_of_its_own() {
+    let asks = [plain(1), plain(2)];
+    let mut reader = Reader::new(&asks, false);
+    reader.press(Key::Right, &asks);
+    reader.press(Key::Left, &asks);
+    assert_eq!(reader.boxed.opened(), 0);
+    reader.press(Key::Yes, &asks);
+    assert_eq!(reader.boxed.opened(), 1);
+    reader.press(Key::Yes, &asks);
+    assert_eq!((reader.boxed.opened(), reader.boxed.open), (2, Tab::Review));
+    assert!(!reader.boxed.answered());
+    assert_eq!(reader.press(Key::Enter, &asks).len(), 2);
+    assert!(reader.boxed.answered());
 }

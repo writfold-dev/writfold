@@ -201,7 +201,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
     /// A matched record's row, judged with its counts as every row is
     /// (#382), so the row says the fit it matched on.
     pub fn row(&self, rec: &Rec) -> Row {
-        crate::verbs::record_row(self.session, rec)
+        crate::vocab::row::record_row(self.session, rec)
     }
 
     /// `fit:`: the record's fit as `kb vocab check` judges it, counted
@@ -222,23 +222,27 @@ impl<'s, 'a> Evaluator<'s, 'a> {
 
     /// `has:`: the key is there as a `required` place reads it
     /// (`Calculus.Instance.has_iff_present`); a boolean is a value only
-    /// for a key a field of the record's kind chain declares.
+    /// for a key a field of the record's kind chain declares. While a
+    /// kind of the chain does not read, a key none of the others declares
+    /// may be its field, so what the answer turns on that is unknown
+    /// (#1659).
     fn has(&self, rec: &Rec, raw: Option<&Value>, key: &str) -> Fact {
         let Some(raw) = raw else {
             return Fact::Unknown;
         };
-        let typed = match (self.vocab, rec.field("kind")) {
-            (Some(v), Some(kind)) => match owner(&v.kinds, "", &kind) {
+        let (mut typed, mut whole) = (None, true);
+        if let (Some(v), Some(kind)) = (self.vocab, rec.field("kind")) {
+            match owner(&v.kinds, "", &kind) {
                 Owner::Read(hit) => {
                     let keys = typed_keys(v, hit.index);
-                    let found = keys.iter().find(|(k, _)| k == key);
-                    found.map_or(live::Typed::No, |(_, typed)| *typed)
+                    typed = keys.iter().find(|(k, _)| k == key).map(|(_, t)| *t);
+                    whole = v.chain(hit.index).1;
                 }
-                _ => live::Typed::No,
-            },
-            _ => live::Typed::No,
-        };
-        known(live::present(Some(raw), key, typed))
+                Owner::Unread => whole = false,
+                Owner::Absent => {}
+            }
+        }
+        live::presence(Some(raw), key, typed, whole)
     }
 
     /// `out:` and `in:`: the index's live edges, each `from` read as the

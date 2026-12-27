@@ -13,6 +13,7 @@
 //! unverifiable with the reason (decided by the kernel,
 //! [`writfold_core::verdict::exchange`]).
 pub(crate) mod cache;
+mod held;
 pub mod proto;
 pub mod receipt;
 pub mod record;
@@ -25,6 +26,7 @@ use super::kinds::{self, Kinds};
 use super::{Checked, Cite, Verdict, unverifiable};
 use crate::error::Result;
 use crate::session::Session;
+pub use held::{Checkers, Stored, Unkept, installed};
 use proto::{Description, Reply};
 pub use receipt::Receipts;
 use serde_json::Value;
@@ -72,23 +74,31 @@ impl Exchange {
 }
 
 /// Send `describe` and one `op` request per (id, fields) to the checker
-/// `name`, run in `root`. `None` when the checker is not on `PATH`.
-pub fn exchange(
-    root: &Path,
-    name: &str,
-    kind: &str,
-    op: &str,
+/// `name`, run in `root`, as the caller's call holds it: in the sandbox, or
+/// not at all, with why. `Ok(None)` when the checker is not on `PATH`.
+fn held_exchange(
+    how: &Checkers,
+    (root, kinds): (&Path, &kinds::Kinds),
+    (name, kind, op): (&str, &str, &str),
     requests: &[(String, Value)],
-) -> Option<Exchange> {
-    let program = spawn::find(name)?;
+) -> std::result::Result<Option<Exchange>, &'static str> {
+    let boxed = match held::start(how, (root, &held::probe()), kinds, kind) {
+        held::Start::Free => None,
+        held::Start::Sandbox(boxed) => Some(boxed),
+        held::Start::Stored(why) => return Err(why),
+    };
+    let Some(program) = spawn::find(name) else {
+        return Ok(None);
+    };
     let deadline = spawn::Deadline::own();
-    Some(speak(&program, root, kind, op, requests, &deadline))
+    let at = (root, boxed.as_ref());
+    Ok(Some(speak(&program, at, kind, op, requests, &deadline)))
 }
 
-/// [`exchange`] with a checker already found, within `deadline`.
+/// One exchange with a checker already found, within `deadline`.
 fn speak(
     program: &Path,
-    root: &Path,
+    (root, boxed): (&Path, Option<&held::Boxed>),
     kind: &str,
     op: &str,
     requests: &[(String, Value)],
@@ -99,7 +109,7 @@ fn speak(
         input.push_str(&proto::request(op, id, kind, fields));
         input.push('\n');
     }
-    let ran = spawn::run(program, root, &input, deadline);
+    let ran = spawn::run(program, (root, boxed), &input, deadline);
     let mut lines = ran.lines.iter();
     let description = lines.next().and_then(|l| proto::description(l));
     let handshake = kernel::handshake(description.as_ref().map(|d| d.described(kind, op)));
@@ -129,7 +139,7 @@ fn speak(
 
 /// The verdict of one token from its exchange.
 fn judged(name: &str, kind: &str, x: &Exchange, id: &str, cite: &Cite) -> Answered {
-    let fields: Value = serde_json::from_str(&cite.fields).unwrap_or_default();
+    let fields = cite.sent_fields();
     let version = proto::token_version(&fields);
     let reads = x.description.as_ref().map(|d| d.token_versions.as_slice());
     let readable = version.is_some_and(|v| reads.unwrap_or_default().contains(&v));
@@ -193,12 +203,31 @@ fn absent(kind: &str) -> String {
     format!("checker-absent ({kind})")
 }
 
+/// Nothing said in the sandbox is stored: what `job`, run there, leaves.
+fn sandboxed(job: &side::Job<'_>, ended: Ended) -> Stored {
+    Stored {
+        kind: job.kind.to_owned(),
+        checker: job.name.to_owned(),
+        why: match ended {
+            Ended::Answered => Unkept::Shown,
+            Ended::Failed | Ended::Timeout => Unkept::Failed,
+            Ended::Absent => Unkept::Absent,
+        },
+    }
+}
+
 /// Ask each declared checker about its kind's tokens among `cites`: one
 /// process per kind, side by side ([`side`]). Malformed tokens and tokens
 /// missing a required field are not sent (they are judged without the
 /// checker). The answers do not depend on the order in which the checkers
-/// finish: each token's verdict comes from its own kind's exchange.
-pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) {
+/// finish: each token's verdict comes from its own kind's exchange. A
+/// checker that `how` does not let start is left out, and named.
+pub fn ask(
+    root: &Path,
+    kinds: &Kinds,
+    cites: &[Cite],
+    how: &Checkers,
+) -> (Answers, Vec<Asked>, Vec<Stored>) {
     let mut by_kind: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (index, cite) in cites.iter().enumerate() {
         let Some(kind) = cite.kind.as_deref().filter(|_| cite.malformed.is_none()) else {
@@ -208,21 +237,33 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) 
             by_kind.entry(kind).or_default().push(index);
         }
     }
+    let mut stored = Vec::new();
+    let available = held::probe();
     let jobs: Vec<side::Job<'_>> = by_kind
         .into_iter()
         .filter_map(|(kind, indexes)| {
             let requests = indexes
                 .iter()
-                .map(|i| {
-                    let fields = serde_json::from_str(&cites[*i].fields).unwrap_or_default();
-                    (i.to_string(), fields)
-                })
+                .map(|i| (i.to_string(), cites[*i].sent_fields()))
                 .collect();
             let name = kinds.checker(kind)?;
+            let boxed = match held::start(how, (root, &available), kinds, kind) {
+                held::Start::Free => None,
+                held::Start::Sandbox(boxed) => Some(boxed),
+                held::Start::Stored(why) => {
+                    stored.push(Stored {
+                        kind: kind.to_owned(),
+                        checker: name.to_owned(),
+                        why: Unkept::Held(why),
+                    });
+                    return None;
+                }
+            };
             Some(side::Job {
                 kind,
                 name,
                 requests,
+                boxed,
             })
         })
         .collect();
@@ -249,9 +290,11 @@ pub fn ask(root: &Path, kinds: &Kinds, cites: &[Cite]) -> (Answers, Vec<Asked>) 
             };
             answers.insert((cite.path.clone(), cite.ord), checked);
         }
-        asked.push(done.asked(job));
+        let run = done.asked(job);
+        stored.extend(job.boxed.as_ref().map(|_| sandboxed(job, run.ended)));
+        asked.push(run);
     }
-    (answers, asked)
+    (answers, asked, stored)
 }
 
 /// The verdict of a token of the checked `kind`: this run's answer when
@@ -327,20 +370,59 @@ pub(super) fn expired_with(
     ))
 }
 
-/// The session-start line naming each declared checker not on `PATH`
+/// Each declared checker that is not found: its name, and its kinds.
+fn not_found(kinds: &Kinds) -> BTreeMap<&str, Vec<&str>> {
+    let mut all: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for kind in kinds.iter() {
+        if let Some(name) = kinds.checker(&kind.name)
+            && spawn::find(name).is_none()
+        {
+            all.entry(name).or_default().push(&kind.name);
+        }
+    }
+    all
+}
+
+fn left_out_line(name: &str) -> Option<String> {
+    spawn::left_out(name)?;
+    let why = spawn::missing(name);
+    Some(format!("{why}; {} asks it", held::OWN_RUN))
+}
+
+/// The notes of an answer in which a token is `checker-absent`.
+pub(crate) fn absent_notes(root: &Path) -> Vec<String> {
+    const ABSENT: &str =
+        "a checked kind's checker is not on PATH; `writfold kb checker list` names it";
+    let Ok(kinds) = kinds::read(root) else {
+        return vec![ABSENT.into()];
+    };
+    let missing = not_found(&kinds);
+    let mut notes: Vec<String> = missing.keys().filter_map(|n| left_out_line(n)).collect();
+    if notes.is_empty() || notes.len() < missing.len() {
+        notes.push(ABSENT.into());
+    }
+    notes
+}
+
+/// The session-start lines naming each declared checker that is not found
 /// (a `PATH` stat only; nothing is run). `None` when every one is found.
 pub fn absent_line(root: &Path) -> Option<String> {
     let kinds = kinds::read(root).ok()?;
-    let missing: Vec<String> = kinds
-        .iter()
-        .filter_map(|k| Some((k.name.as_str(), kinds.checker(&k.name)?)))
-        .filter(|(_, name)| spawn::find(name).is_none())
-        .map(|(kind, name)| format!("{} (kind {kind})", spawn::program(name)))
-        .collect();
-    (!missing.is_empty()).then(|| {
-        format!(
+    let (mut absent, mut lines) = (Vec::new(), String::new());
+    for (name, of) in not_found(&kinds) {
+        match left_out_line(name) {
+            Some(line) => lines.push_str(&format!("\n{line}\n")),
+            None => absent.extend(
+                of.iter()
+                    .map(|kind| format!("{} (kind {kind})", spawn::program(name))),
+            ),
+        }
+    }
+    if !absent.is_empty() {
+        lines.push_str(&format!(
             "\nCheckers not on PATH: {}; their citations stay unverifiable (`writfold kb checker list`)\n",
-            missing.join(", ")
-        )
-    })
+            absent.join(", ")
+        ));
+    }
+    (!lines.is_empty()).then_some(lines)
 }

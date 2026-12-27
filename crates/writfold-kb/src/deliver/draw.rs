@@ -73,7 +73,7 @@ fn references(x: &Ctx<'_>, f: &Finding, name: &str, line_text: &str) -> String {
     }
     if let (Some(r), Some(d)) = (rule, &deny) {
         let file = d.path.clone().unwrap_or_default();
-        let line = std::fs::read_to_string(x.root.join(&file))
+        let line = crate::files::text(x.root.join(&file))
             .ok()
             .and_then(|t| {
                 t.lines()

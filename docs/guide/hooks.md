@@ -197,6 +197,8 @@ checkpoint 2026-11-12T21:47:41Z entry 3 of 3 @runs/run-…/checkpoint.md:10
 
 A guard rule refuses a named command or tool until facts about the run hold: for example, no `git commit` until the run's gates are met. Each rule is one file, `.writfold/guards/<id>.toml`, in the gate definitions' small TOML subset, with unknown keys refused. A rule in the KB root applies to every project. A rule in a repository applies only under that repository: the hook takes the nearest `.writfold/guards/` at or above the event's `cwd`, found by walking the filesystem, not by asking Git.
 
+The harness judges a call of its [`kb` tool](harness.md#the-kb-tool) as the command it stands for, so one rule covers both hosts: `commands = ["writfold kb record decision"]` with `require = ["never"]` and `action = "ask"` asks before a decision is recorded, from a shell under Claude Code and from the tool in the harness.
+
 ```toml
 # .writfold/guards/commit-needs-gates.toml
 schema = "writfold-guard-rule/1"
@@ -265,7 +267,7 @@ What a session with no run, and a run with no plan, get from each requirement:
 
 To keep a blocking stop rule away from a session that did nothing, give it a [scope key](#a-stop-rule-scoped-by-what-the-turn-did), not a missing `run.current`: "no run is not a pass" stays true for every session the rule is about.
 
-| `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
+| `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)). It says the command was run, not that it passed: a command that exited non-zero meets it too ([#1635](https://github.com/writfold-dev/writfold/issues/1635)); to require a pass, require a gate (`gate:<id>`) |
 | `saw:skill:<name>` | the ledger holds a load of that skill through the harness's skill tool, since the last cut and by this actor (v0.6.0-dev.34). For a skill a `.writfold/skills/<name>.toml` declares ([#712](https://github.com/writfold-dev/writfold/issues/712), [RFC](../rfcs/2026-12-19-skill-load-witness.md)) it is met only by a load line whose `digest` is that of the declared instruction bytes now, or by a whole read of the instruction file at that digest, by this actor since the last cut; a stale or name-only load is not a load |
 | `saw:file.read:<glob>` | the ledger holds a read of a file whose path in its repository the glob matches, and the file's bytes are still the ones it had on disk when the read's line was written (v0.6.0-dev.36). A read of any range meets it: the line is about the file, not about how much of it the call returned ([below](#what-the-harness-reported-saw)) |
 | `saw:file.read.whole:<glob>` | the ledger holds reads of a file the glob matches that, taken in the ledger's order, returned every line of it, from the line counts the harness reported with each read; the file still has the bytes their lines recorded (v0.6.0-dev.70, [#371](https://github.com/writfold-dev/writfold/issues/371); [below](#a-whole-read-sawfilereadwhole)) |
@@ -707,6 +709,8 @@ A `commands` rule reads the Bash command line the way the shell would split it, 
 8. **What is expanded.** A leading unquoted `~` or `~/`, and a word that begins `$HOME` or `${HOME}` followed by nothing or `/` and holds no other expansion, are the home directory (`HOME` in the hook's environment). `'~/b'` in quotes is a directory named `~`.
 9. **What is never guessed.** A directory word holding any other expansion (`"$REPO"`), an unquoted `*`, `?` or `[`, `~name`, a home directory that is needed and not known; `cd -`, `pushd`, `popd` or `cd` with an option, and every later command of its group; `--git-dir` without `--work-tree`, or a `GIT_DIR` or `GIT_WORK_TREE` assignment.
 
+10. **`writfold kb`.** The line is split by the parser that runs it, and compared with the verb and its positionals first and every other word after them: `writfold kb gate --json waive u` and `writfold kb gate --reason r waive u` are both `writfold kb gate waive u …`. When that cannot be told (the parser does not read the line, one of the two words after `kb` is an expansion, or `xargs` and its kind add words), a rule on `writfold kb` judges the line if it holds any word the rule names after `kb`, or an expansion that may be one. The `kb` tool's call is judged as the same command, by the same reading. A wrapper used with options (rule 3), an alias, a variable for the whole program and `cargo run` are not read.
+
 **Where a rule is judged.** Each invocation a rule matches is judged at that invocation's directory: the repository is the one enclosing it, else the run's recorded worktree unless that is another checkout of the KB's own repository, else the KB's, as for the `cwd` before ([gates](gates.md); fixed in v0.6.0-dev.4). `cd ../api && git commit` and `git -C ../api commit` are judged against `api`, and `(cd ../api && make); git commit` against the repository the call started in. The KB root's rules apply to every invocation; a repository's own rules (the nearest `.writfold/guards/` at or above a directory) only to the invocations whose directory is at or below it. A `tools` rule is judged at the event's `cwd`. Several matched invocations with different directories are judged separately and combined (a denial wins), with the index opened once. At most four distinct directories are judged per call.
 
 **A directory that cannot be told** is not a pass and not a guess. `run.current` is judged as usual; every requirement that needs a repository (`gates.met`, `gate:<id>`, `step.met`, `step.settled`, `plan.fresh`) cannot be evaluated, which takes the rule's action, with `cannot tell which repository this command acts on (git commit: a variable); name the directory literally`. A rule with `repos` applies, since the repository is not known. Only the KB root's rules apply to such an invocation. A fifth distinct directory in one call is treated the same way (`more directories than one call judges`). The way out costs one retry: repeat the command with the directory written literally.
@@ -979,7 +983,7 @@ Several agent sessions can work on one KB clone at once, each on its own task, w
 |---|---|---|---|
 | 1 | the session's | `current-run.d/session-<session id>` | the session is known: a hook's `session_id`, or `$WRITFOLD_SESSION` for a verb |
 | 2 | the work tree's | `current-run.d/tree-<16 hex>` (its second line names the tree) | the working directory is inside a Git work tree other than the KB's own. For a guarded command it is the work tree the command acts in (`git -C DIR commit` is judged for `DIR`'s) |
-| 3 | the shared one | `current-run` | always: the run last made current on this clone |
+| 3 | the shared one | `current-run` | the run last made current on this clone. What a session starts from takes it into a repository only when its run is about that repository ([below](#the-shared-pointer-and-a-kb-with-several-projects)) |
 
 **The most specific pointer that is set decides, whatever state its run is in.** A session whose run was closed is told `run <id> is closed`; it is not moved onto the open run a less specific pointer names, because that run may be another session's. A pointer naming a run the KB no longer has reads the same way. Start a new run, or attach to one, to move on.
 
@@ -995,7 +999,23 @@ a shell elsewhere           writfold kb gate status  → run 2 (only the shared 
 
 **How a session's ID reaches verbs.** Hooks receive `session_id` in their event. Verbs run by the agent's shell do not, so the `SessionStart` hook appends `export WRITFOLD_SESSION=<session_id>` to the file Claude Code names in `CLAUDE_ENV_FILE`; Claude Code runs that file before each Bash command of the session. The line is appended once per session ID and is the last one for the variable, so a resumed or forked session exports its own ID. With your own hooks instead of the plugin, do the same in your `SessionStart` hook, or `export WRITFOLD_SESSION=…` any other way; a value that is not a session ID (1 to 128 of letters, digits, `.`, `-`, `_`, no leading dot) is ignored. **Without it nothing breaks:** verbs fall back to the work tree's pointer, which already separates sessions working in different repositories or different worktrees of one repository. The session pointer adds the case of two sessions in one work tree, and a session that moves between repositories.
 
+**A caller with neither** ([#1718](https://github.com/writfold-dev/writfold/issues/1718)). A script, a scheduled job or another harness that calls `writfold kb` without `WRITFOLD_SESSION`, outside a work tree of its own, reads the shared pointer: two such callers on one clone share a current run. A write that takes its run from the shared pointer says so on stderr (`no --run: run <id> was selected by the shared pointer, which any caller on this clone sets`); the answer and the exit code are unchanged. The collision is made visible, not prevented. To keep them apart, export `WRITFOLD_SESSION=<its own id>` for each caller, or pass `--run`.
+
 **Attaching to a run.** `writfold kb resume <run> --here` makes an open run the current run of this session and work tree and then shows it; it writes the local pointers only, nothing tracked (a closed run is refused, exit 3). Use it for a reviewer session, a second agent or a new day's session that should work in an existing run. Tool calls made by a subagent fire the same hooks as the main conversation, so a subagent whose events carry the parent session's `session_id` reads the parent's run with no step; a separately started session attaches with `--here`, or passes `--run`.
+
+### The shared pointer and a KB with several projects
+
+One KB can serve several projects, and the shared pointer names whichever run was made current last. In a work tree of a repository other than the KB, session start, `kb brief`, `kb resume` and the harness follow it only when its run is about that repository ([#1582](https://github.com/writfold-dev/writfold/issues/1582)): the run names no project, or an asset of its project has the repository as its `locator`. Otherwise they take it that there is no current run, and say which run was not taken:
+
+```text
+run run-20261226T090000Z-ab12cd (alpha) was not taken: no asset of alpha names this repository; to take it on purpose: writfold kb resume run-20261226T090000Z-ab12cd --here
+```
+
+A pointer of the work tree or of the session was set there on purpose, and is followed whatever the project. A repository with no remote has no locator, so it takes only those. The KB's own work tree and a folder that is no repository read the shared pointer as before. The harness holds its choice of "the only open run" to the same rule.
+
+`checkpoint` without `--run` refuses, and writes nothing, where the repository is **known** to be another project's: an asset names it, and none of those assets lists the run's project. It names both ways, `--new-run` and `--run`. A repository no asset names is written from as before.
+
+Guards and gate verbs read the shared pointer as before ([#1612](https://github.com/writfold-dev/writfold/issues/1612)). Where a session was told that a run was not taken, start its own with `checkpoint --new-run`, which sets the pointers that all of them read first, or pass `--run`. The harness does this at its start.
 
 **The KB's own work tree has no pointer of its own.** A run started with the working directory inside the KB is the shared pointer's (and the session's), so a verb run in the KB follows the run made current last.
 
@@ -1005,7 +1025,7 @@ a shell elsewhere           writfold kb gate status  → run 2 (only the shared 
 
 ## Where the KB comes from
 
-The hook uses the plugin's optional `kb_root` setting, then `$WRITFOLD_KB`, then the nearest KB above the event's `cwd`. Set `kb_root` when sessions start in code repositories and the KB is elsewhere.
+The hook uses `--kb DIR`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, where `--kb` is the plugin's optional `kb_root` setting and the working directory is the event's `cwd`. A hook or a guard does not go on to `~/kb` as a command does: it speaks without having been called, and its rules would refuse calls in folders whose owner never chose a KB. To have the rules of `~/kb` everywhere, set `WRITFOLD_KB` to it. Set `kb_root` when sessions start in code repositories and the KB is elsewhere.
 
 ## Under Claude Code: what Core can and cannot do
 

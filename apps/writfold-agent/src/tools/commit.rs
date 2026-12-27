@@ -141,6 +141,9 @@ impl Commit {
             None => {}
         }
         plan.folder = folder.map(|folder| folder.display().to_string());
+        if agent != AgentId::MAIN {
+            plan::for_a_child(&mut plan.barred);
+        }
         plan
     }
 

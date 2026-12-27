@@ -11,8 +11,8 @@
 //! first, then the model's column, then the word `tokens` goes, then the
 //! request count, and the name last. The name, the model and the words start
 //! in the same cell on every row ([`columns`]).
+use crate::cells::{Room, cells, fit, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Fill, Line, Tone},
     live::tokens,
     picker,
@@ -42,14 +42,6 @@ struct Row {
     /// The request count, the time and the tokens, each when known.
     numbers: [Option<String>; 3],
     focused: bool,
-}
-
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
-fn spaces(count: usize) -> String {
-    " ".repeat(count)
 }
 
 /// `12.4k`, of `12.4k tokens`.
@@ -127,12 +119,12 @@ impl Columns {
                 if before && !text.is_empty() {
                     line.push(Tone::Faint, PART);
                 } else {
-                    line.push(Tone::Plain, &spaces(cells(PART, room)));
+                    line.push(Tone::Plain, &" ".repeat(cells(PART, room.measure)));
                 }
             }
             line.push(
                 Tone::Plain,
-                &spaces(width.saturating_sub(cells(text, room))),
+                &" ".repeat(width.saturating_sub(cells(text, room.measure))),
             );
             line.push(Tone::Dim, text);
             before |= !text.is_empty();
@@ -146,19 +138,16 @@ impl Columns {
 fn placed(row: &Row, columns: &Columns, kept: usize, room: Room) -> Line {
     let within = |width: usize| Room { width, ..room };
     let pad = |line: &mut Line, to: usize| {
-        let used = cells(&line.text, room);
-        line.push(Tone::Plain, &spaces(to.saturating_sub(used)));
+        let used = cells(&line.text, room.measure);
+        line.push(Tone::Plain, &" ".repeat(to.saturating_sub(used)));
     };
     let name = columns.name.saturating_sub(1).min(kept);
-    let mut line = layout::fit_line(row.left.clone(), within(name));
+    let mut line = fit_line(row.left.clone(), within(name));
     pad(&mut line, columns.name.min(kept));
     if columns.model > 0 {
         let cell = columns.model.min(kept.saturating_sub(columns.name));
         if cell > 0 {
-            line.push(
-                Tone::Dim,
-                &layout::fit(&columns.cell(row, room), within(cell)),
-            );
+            line.push(Tone::Dim, &fit(&columns.cell(row, room), within(cell)));
         }
         pad(&mut line, columns.words().min(kept));
     }
@@ -173,10 +162,10 @@ fn drawn(row: Row, columns: &Columns, room: Room) -> Line {
     let kept = (room.width)
         .saturating_sub(right)
         .saturating_sub(if right > 0 { GAP } else { 0 })
-        .saturating_sub(cells(&row.flag, room));
+        .saturating_sub(cells(&row.flag, room.measure));
     let words = columns.room_for(&row, room);
     let mut line = match row.spans {
-        true => layout::fit_line(row.left, within(kept)),
+        true => fit_line(row.left, within(kept)),
         false => placed(&row, columns, kept, room),
     };
     line.push(Tone::Accent, &row.flag);
@@ -184,18 +173,18 @@ fn drawn(row: Row, columns: &Columns, room: Room) -> Line {
         if !row.flag.is_empty() {
             line.push(Tone::Faint, PART);
         }
-        line.push(row.tone, &layout::fit(&row.words, within(words)));
+        line.push(row.tone, &fit(&row.words, within(words)));
     }
     if right > 0 {
         let gap = (room.width)
-            .saturating_sub(cells(&line.text, room))
+            .saturating_sub(cells(&line.text, room.measure))
             .saturating_sub(right);
-        line.push(Tone::Plain, &spaces(gap));
+        line.push(Tone::Plain, &" ".repeat(gap));
         columns.push(&mut line, &row.numbers, room);
         // A cell at the end that is not known leaves nothing.
         line.truncate(line.text.trim_end().len());
     }
-    let line = layout::fit_line(line, room);
+    let line = fit_line(line, room);
     if row.focused {
         line.filled(Fill::Focus)
     } else {

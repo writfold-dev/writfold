@@ -1,8 +1,8 @@
 //! `/model` in one screen (#1375): the list of models, and under it the
 //! slider of the model in focus, of one height whatever that model takes.
 use super::{Form, form, lines, rows, start, used_word, without};
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     list::{self, Row},
     models::{self, Models},
@@ -54,7 +54,17 @@ pub fn under(
         return Vec::new();
     };
     let form = shape(models, room, height);
-    let mut out = lines(model, Some(&models.used), at, "", form, room);
+    let mut out = lines(
+        model,
+        (
+            Some(&models.used),
+            models.own.get(&model.id).map(|own| own.word.as_str()),
+        ),
+        at,
+        "",
+        form,
+        room,
+    );
     let tall = match form {
         Form::Track => 8,
         Form::Words => 3,

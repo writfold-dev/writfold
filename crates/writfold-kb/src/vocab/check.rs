@@ -67,7 +67,7 @@ pub(super) fn judged(
         if matches!(judged.fit, Fit::Misfit | Fit::Untyped) {
             answer
                 .rows
-                .push(crate::verbs::record_row_with(session, &rec, Some(&judged)));
+                .push(super::row::record_row_with(session, &rec, Some(&judged)));
         }
     }
     counts.untyped += snap.unread();
@@ -87,7 +87,20 @@ pub(super) struct Since {
 /// The verdict word from the counts ([`conforms`]), the numbers, and any
 /// declaration that did not read.
 pub(super) fn summarise(answer: &mut Answer, c: &Counts, s: Since, v: &super::Vocabulary) {
-    let verdict = conforms(c.fits, c.misfit + s.off, c.untyped + s.unjudged);
+    let mut verdict = conforms(c.fits, c.misfit + s.off, c.untyped + s.unjudged);
+    // A definition that did not read may refuse what nothing that did read
+    // refuses (#1659): a misfit stays a witness, `conforms` is not said.
+    let unread = v.unread_files(true, true, true);
+    if !unread.is_empty() {
+        answer.partial = true;
+        answer.notes.push(format!(
+            "{} did not read: what it declares cannot be told",
+            unread.join(", ")
+        ));
+        if verdict == Fact::Met {
+            verdict = Fact::Unknown;
+        }
+    }
     let said = match verdict {
         Fact::Met => "conforms",
         Fact::Unmet => "misfit",

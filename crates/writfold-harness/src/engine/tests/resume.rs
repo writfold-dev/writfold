@@ -5,12 +5,14 @@
 use super::batch::{waits, want};
 use super::gate_reach::{Live, said};
 use crate::engine::Engine;
-use crate::event::{Answer, Event, Setup, Wanted};
+use crate::event::{Answer, Count, Event, Setup, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::replay;
+use crate::site::Verdict;
 use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::tool::Kind;
+use crate::{engine::RESUMED_SOURCE, event::Released};
 use writfold_core::native::approval::Standing;
 
 const MAIN: AgentId = AgentId::MAIN;
@@ -29,6 +31,7 @@ fn setup() -> Setup {
         standings: Standings::default().says(&[(Reach::Network, Standing::Ask)]),
         own_trees: true,
         no_operator: false,
+        requests: None,
     }
 }
 
@@ -126,4 +129,63 @@ fn a_configuration_said_again_on_resume_applies_from_there_on() {
     let (after, _) = replay::replay(live.seen.clone());
     assert_eq!(after.applied(), live.engine.applied());
     assert_eq!(after.tree_of(AgentId(1)), live.engine.tree_of(AgentId(1)));
+}
+
+/// A turn: the prompt's request, by the sources of its notes and where the
+/// prompt's own row is among them; then the model ends it.
+fn turn(live: &mut Live) -> Vec<String> {
+    let asked = live.feed(Event::Prompt {
+        agent: MAIN,
+        text: "again".into(),
+    });
+    let mut out = Vec::new();
+    for (agent, site, consult, call) in waits(&asked) {
+        out.extend(live.feed(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict::pass(),
+        }));
+    }
+    let rows = super::batch::released(&out).cloned().unwrap_or_default();
+    let done = live.feed(Event::ModelDone { agent: MAIN });
+    live.pass_all(&done);
+    (rows.iter())
+        .filter_map(|row| match row {
+            Released::Note { source, .. } => Some(source.clone()),
+            Released::Prompt { .. } => Some("prompt".to_owned()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_resume_is_said_once_before_what_is_new_and_again_after_a_rewind() {
+    let mut live = Live::new(setup());
+    assert_eq!(turn(&mut live), ["prompt"]);
+    live.feed(Event::Resumed);
+    assert_eq!(turn(&mut live), [RESUMED_SOURCE, "prompt"]);
+    assert_eq!(turn(&mut live), ["prompt"]);
+    live.feed(Event::Rewound {
+        agent: MAIN,
+        keep: 1,
+        done: true,
+    });
+    assert_eq!(turn(&mut live), [RESUMED_SOURCE, "prompt"]);
+}
+
+/// What a resume found about an uncertain gate call is a row of its own in
+/// the next request, once (#1541).
+#[test]
+fn a_filed_receipt_is_told_with_the_next_request_and_not_again() {
+    let mut live = Live::new(setup());
+    assert_eq!(turn(&mut live), ["prompt"]);
+    live.feed(Event::Uncertain(Count::Filed {
+        call: CallId(1),
+        what: "gate quick".to_owned(),
+        receipt: "gates/receipts/quick-1.toml".to_owned(),
+    }));
+    assert_eq!(turn(&mut live), [RESUMED_SOURCE, "prompt"]);
+    assert_eq!(turn(&mut live), ["prompt"]);
 }

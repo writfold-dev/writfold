@@ -4,7 +4,7 @@
 //! because they share the call ([`carried`]), and the run that was read
 //! with the pointer that chose it. Both decisions are the proved kernels;
 //! which commands a line has, the run's lookup and these words are tested.
-use crate::seat::Found;
+use crate::workspace::seat::Found;
 use writfold_core::guard::Decision;
 use writfold_core::guard::call::{carried, witness};
 
@@ -148,7 +148,7 @@ fn carried_part(members: &[Member], call: Decision) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{Member, Read, carried_line, names, next, run_clause};
-    use crate::seat::Found;
+    use crate::workspace::seat::Found;
     use writfold_core::guard::Decision;
 
     fn member(command: &str, own: Decision) -> Member {

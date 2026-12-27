@@ -88,12 +88,18 @@ fn a_sibling_at_a_commit_that_is_gone() -> TestResult {
     two.builds()
 }
 
+/// A damaged page is copied as it is, met by the first command that reads
+/// it, and costs one rebuild, which is said.
 #[test]
-fn a_damaged_sibling_is_not_taken() -> TestResult {
+fn a_damaged_page_in_a_sibling_costs_one_rebuild() -> TestResult {
     let two = main_only()?;
     support::index::damage(&two.w.index()?, "citations")?;
     two.add("HEAD")?;
-    two.builds()
+    let (text, exit) = two.run(Verb::IndexStatus)?;
+    assert_eq!(exit, 0, "{text}");
+    assert!(text.contains("was damaged"), "{text}");
+    assert!(text.contains("index=rebuilt"), "{text}");
+    two.equal()
 }
 
 /// A pointer that is a link or holds a path, and a file that is a link:
@@ -196,42 +202,25 @@ fn the_sibling_at_this_head_is_taken() -> TestResult {
     two.equal()
 }
 
-/// An index of SQLite that disagrees with its table, in a file that is
-/// well formed: `quick_check` passes it, the check of the copy does not.
+/// The copy is the sibling's file as that tree reads it, so damage in the
+/// file comes with it. An index of SQLite that disagrees with its table, in
+/// a file that is well formed, is found by `index verify`, which puts a
+/// rebuild in its place.
 #[test]
-fn a_sibling_whose_index_disagrees_with_its_table_is_not_taken() -> TestResult {
+fn damage_in_a_sibling_comes_with_it_and_index_verify_finds_it() -> TestResult {
     let two = main_only()?;
     let file = two.w.index()?;
-    // Change a table while SQLite does not know of one of its indexes.
-    let held = Connection::open(&file)?;
-    let (sql, root): (String, i64) = held.query_row(
-        "SELECT sql, rootpage FROM sqlite_master WHERE name = 'records_path'",
-        [],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    held.execute_batch(
-        "PRAGMA writable_schema = ON; DELETE FROM sqlite_master WHERE name = 'records_path'",
-    )?;
-    drop(held);
-    let held = Connection::open(&file)?;
-    let changed = held.execute(
-        "UPDATE records SET path = path || 'x' WHERE path = (SELECT max(path) FROM records)",
-        [],
-    )?;
-    assert!(changed > 0);
-    held.execute_batch("PRAGMA writable_schema = ON")?;
-    held.execute(
-        "INSERT INTO sqlite_master VALUES ('index', 'records_path', 'records', ?1, ?2)",
-        (root, sql),
-    )?;
-    drop(held);
-    let held = Connection::open(&file)?;
-    let check = |pragma: &str| held.query_row::<String, _, _>(pragma, [], |r| r.get(0));
-    assert_eq!(check("PRAGMA quick_check(1)")?, "ok");
-    assert_ne!(check("PRAGMA integrity_check(1)")?, "ok");
-    drop(held);
+    support::index::disagreeing(&file)?;
     two.add("HEAD")?;
-    two.builds()
+    let (text, _) = two.run(Verb::IndexStatus)?;
+    assert!(text.contains("taken from the work tree at"), "{text}");
+    let (text, exit) = two.run(Verb::IndexVerify)?;
+    assert_ne!(exit, 0, "{text}");
+    assert!(text.contains("check sqlite-integrity [failed]"), "{text}");
+    let (text, exit) = two.run(Verb::IndexVerify)?;
+    assert_eq!(exit, 0, "{text}");
+    assert!(text.contains("check sqlite-integrity [ok]"), "{text}");
+    Ok(())
 }
 
 /// A guard hook that cannot decide in a work tree that has a sibling to

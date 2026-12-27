@@ -308,6 +308,21 @@ fn every_tool_is_a_name_a_report_knows() {
 
 /// The model is told which shell reads a line, and whose home it sees
 /// (#1312), in no more than a sentence or two each.
+/// Where a child runs and what it does not see (#1585).
+#[test]
+fn spawn_says_where_its_child_runs() {
+    let defs = definitions();
+    let spawn = defs.iter().find(|def| def["name"] == "spawn");
+    let said = spawn.and_then(|def| def["description"].as_str());
+    let said = said.unwrap_or_default();
+    for sentence in [
+        "A child's commands run in the sandbox unless it holds every right in `open`.",
+        "`$HOME` there is not yours: give full paths, and name in the task every folder outside the work tree it must read.",
+    ] {
+        assert!(said.contains(sentence), "{said}");
+    }
+}
+
 #[test]
 fn the_run_tool_says_its_shell_and_its_home() {
     let list = definitions();

@@ -130,6 +130,19 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<Plann
     })
 }
 
+/// The step of a plan's refusal as a child can take it: only the operator
+/// adds a work folder (#1585).
+pub(super) fn for_a_child(barred: &mut Option<String>) {
+    if let Some(why) = barred
+        && let Some((head, rest)) = why.split_once("; next: the operator types /work ")
+        && let Some((repository, _)) = rest.split_once(", then ")
+    {
+        *why = format!(
+            "{head}; next: say in your report that {repository} has to be a work folder: only the operator can add one"
+        );
+    }
+}
+
 /// Why a commit that names a repository of its own inside this one, or a
 /// file of one, is not made here: it is committed there, and the step is named
 /// (#1337).
@@ -286,18 +299,31 @@ fn changed(
         return Err(format!("git ls-files failed: {}", new.err));
     }
     for path in new.fields() {
-        let lines = std::fs::read(git.at.join(&path)).map_or_else(
-            |_| "new".to_owned(),
-            |bytes| match std::str::from_utf8(&bytes) {
-                Ok(text) => format!("+{} -0", text.lines().count()),
-                Err(_) => "binary".to_owned(),
-            },
-        );
+        let lines = untracked(&git.at.join(&path));
         files.insert(path, lines);
     }
     // A repository inside the tree is its own: `git add` would look into it.
     files.retain(|path, _| !is_repository(&git.at.join(path)));
     Ok(files.into_iter().collect())
+}
+
+/// What a new file adds, as Git would take it: a link is the path it
+/// holds, and is not followed.
+fn untracked(at: &Path) -> String {
+    use std::os::unix::ffi::OsStringExt as _;
+    let held = match std::fs::read_link(at) {
+        Ok(to) => Ok(to.into_os_string().into_vec()),
+        Err(_) => {
+            writfold_runtime::fs::open_regular_file_unlinked(at).and_then(crate::tools::all_of)
+        }
+    };
+    held.map_or_else(
+        |_| "new".to_owned(),
+        |bytes| match std::str::from_utf8(&bytes) {
+            Ok(text) => format!("+{} -0", text.lines().count()),
+            Err(_) => "binary".to_owned(),
+        },
+    )
 }
 
 fn is_repository(at: &Path) -> bool {

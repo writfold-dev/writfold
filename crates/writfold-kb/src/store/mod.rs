@@ -26,6 +26,7 @@ use crate::workspace::Workspace;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use writfold_core::store::{self as kernel, Candidate, Resolved};
+use writfold_records::repo_url;
 
 pub mod check;
 pub mod material;
@@ -110,39 +111,13 @@ pub fn read(root: &Path) -> Result<Stores> {
     let mut stores = BTreeMap::new();
     for name in names {
         let path = format!("{DIR}/{name}.toml");
-        let text = std::fs::read_to_string(root.join(&path))
+        let text = crate::files::text(root.join(&path))
             .map_err(|e| KbError::Refused(format!("{path}: {e}")))?;
         let store = check::check(&text, &name, &path)
             .map_err(|report| KbError::Definition(Box::new(report)))?;
         stores.insert(name, store);
     }
     Ok(Stores(stores))
-}
-
-/// A remote URL reduced to `host/path` for comparison: the scheme, a
-/// user, a trailing `/` and `.git` dropped, the host lowercased, and the
-/// `host:path` form read as `host/path`. A local path stays a path.
-pub fn normalise(url: &str) -> String {
-    let url = url.trim();
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    let rest = rest.rsplit_once('@').map_or(rest, |(_, after)| after);
-    let local = url.starts_with('/') || url.starts_with("file://");
-    let rest = if local {
-        rest.to_owned()
-    } else if !url.contains("://") {
-        rest.replacen(':', "/", 1)
-    } else {
-        rest.to_owned()
-    };
-    let rest = rest.trim_end_matches('/');
-    let rest = rest
-        .strip_suffix(".git")
-        .unwrap_or(rest)
-        .trim_end_matches('/');
-    match rest.split_once('/') {
-        Some((host, path)) if !local => format!("{}/{path}", host.to_ascii_lowercase()),
-        _ => rest.to_owned(),
-    }
 }
 
 /// `~/x` against `$HOME`.
@@ -171,7 +146,7 @@ fn candidate(dir: Option<PathBuf>, want: &str) -> (Candidate, Option<(PathBuf, S
     };
     // The store is the clone when any remote is at the declared URL (#198).
     let urls = crate::declared::remote_urls(&git_dir);
-    let at = urls.iter().find(|u| normalise(u) == want);
+    let at = urls.iter().find(|u| repo_url::same(u, want));
     let same = at.is_some();
     let had = match at {
         Some(u) => u.clone(),
@@ -184,13 +159,13 @@ fn candidate(dir: Option<PathBuf>, want: &str) -> (Candidate, Option<(PathBuf, S
 /// Resolve a declared store: the local map, a search root, then the first
 /// path hint that names a clone (preferring one with the declared origin).
 pub fn resolve(ws: Option<&Workspace>, store: &Store) -> Found {
-    let want = normalise(&store.url);
-    let map = candidate(repos::mapped(ws, &store.name), &want);
-    let search = candidate(repos::searched(&store.name), &want);
+    let want = store.url.as_str();
+    let map = candidate(repos::mapped(ws, &store.name), want);
+    let search = candidate(repos::searched(&store.name), want);
     let mut hints: Vec<_> = store
         .paths
         .iter()
-        .map(|h| candidate(Some(expand(h)), &want))
+        .map(|h| candidate(Some(expand(h)), want))
         .collect();
     let pick = hints
         .iter()

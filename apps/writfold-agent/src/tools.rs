@@ -21,15 +21,15 @@ mod retain;
 pub(crate) mod run;
 pub(crate) mod search;
 mod skill;
-mod web;
+pub mod web;
 
 pub use adopt::Adopt;
 pub use commit::{Commit, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
-pub use kb::Kb;
 #[cfg(test)]
 pub(crate) use kb::network_approved;
+pub use kb::{Kb, Names};
 #[cfg(test)]
 pub(crate) use read::pinned_at;
 pub(crate) use read::pinned_if;
@@ -72,6 +72,18 @@ pub(crate) fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
     } else {
         Landed::Granted
     }
+}
+
+/// The bytes of the regular file `path` leads to; a pipe or a device is
+/// refused, not waited for.
+fn bytes_of(path: &Path) -> std::io::Result<Vec<u8>> {
+    all_of(writfold_runtime::fs::open_regular_file(path)?)
+}
+
+fn all_of(mut file: std::fs::File) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut file, &mut bytes)?;
+    Ok(bytes)
 }
 
 fn failed(text: String) -> Outcome {
@@ -166,12 +178,21 @@ impl Tools for CoreTools {
         }
     }
 
+    fn notices(&self) -> Vec<String> {
+        self.trees.take_notices()
+    }
+
     fn held_in(&self) {
         writfold_runtime::git::host::child_held_in();
     }
 
     fn mode(&self, shown: &writfold_harness::event::ModeShown) {
         crate::filters::follow(shown);
+        self.run.known.once.follow(shown.mode);
+    }
+
+    fn forgot(&self) {
+        self.run.known.once.forget();
     }
 
     fn ready(&self, say: &mut dyn FnMut(&str)) {

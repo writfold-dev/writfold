@@ -30,7 +30,7 @@ On each machine, in this order ([proved](../writfold/aeneas.md)):
 2. a directory under a `$WRITFOLD_KB_REPOS` root, used only when one of its remotes is at the declared `url` (since v0.6.0-dev.28 any remote, not only `origin`: a fork clone with `upstream` at the store's URL is the store, [#198](https://github.com/writfold-dev/writfold/issues/198));
 3. the first path hint whose clone has a remote at the declared `url`.
 
-URLs are compared by host and path, so `git@host:me/scratch.git`, `ssh://git@host/me/scratch` and `https://host/me/scratch` are the same store. A clone found only through a root or a hint whose origin is another repository is a **mismatch**: nothing is read from it, and its citations read `unverifiable: store-origin-mismatch`. A store found nowhere reads `store-not-local`. `kb repos` has a row for every declared store, cited or not, so a fresh machine sees what to clone:
+URLs are compared by host and path, so `git@host:me/scratch.git`, `ssh://git@host/me/scratch` and `https://host/me/scratch` are the same store. The path is compared without case and the scheme's default port is dropped; a local path or a `file://` URL is compared as written. A clone found only through a root or a hint whose origin is another repository is a **mismatch**: nothing is read from it, and its citations read `unverifiable: store-origin-mismatch`. A store found nowhere reads `store-not-local`. `kb repos` has a row for every declared store, cited or not, so a fresh machine sees what to clone:
 
 ```text
 repo scratch [missing] tokens=0 !store !pinned
@@ -120,7 +120,7 @@ Run the `next:` lines. The second `observe` records the look with a `snapshot` f
 
 ## A crawl store and a crawl gate
 
-Use a separate crawler, `writfold-crawl`, to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. Any tool that writes the same snapshot layout works the same way. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
+Use a separate crawler, `writfold-crawl`, to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. Any tool that [writes the same records](snapshots.md) works the same way. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
 
 Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses an [offline stand-in](../../fixtures/crawl/bin/crawl) for `writfold-crawl`, not the crawler:
 

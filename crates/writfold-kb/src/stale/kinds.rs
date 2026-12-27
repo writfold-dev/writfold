@@ -57,6 +57,9 @@ pub struct Kind {
     pub fields: Vec<String>,
     /// A checked kind's oldest usable cached verdict (`<N>d` or `<N>h`).
     pub max_age: Option<String>,
+    /// A checked kind's checker may need the network (`network =
+    /// "allowed"`), which an agent's call has to hold (#1280).
+    pub network: bool,
 }
 
 /// Every declaration of a KB, by kind.
@@ -135,7 +138,7 @@ pub fn read(root: &Path) -> Result<Kinds> {
     let mut kinds = BTreeMap::new();
     for name in names {
         let path = format!("{DIR}/{name}.toml");
-        let text = std::fs::read_to_string(root.join(&path))
+        let text = crate::files::text(root.join(&path))
             .map_err(|e| KbError::Refused(format!("{path}: {e}")))?;
         let kind = super::kind_check::check(&text, &name, &path)
             .map_err(|report| KbError::Definition(Box::new(report)))?;

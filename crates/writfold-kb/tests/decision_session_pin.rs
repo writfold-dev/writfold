@@ -4,6 +4,7 @@ mod support;
 
 use std::fs;
 use support::{NOW, TestResult, World, git, world};
+use writfold_kb::emit::Answers as _;
 use writfold_kb::emit::{Answer, Frame};
 use writfold_kb::index::{IndexState, query};
 use writfold_kb::session::Session;

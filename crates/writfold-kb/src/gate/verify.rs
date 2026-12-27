@@ -7,6 +7,7 @@
 use super::receipt::{self, Receipt};
 use super::{exec, subject};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -76,7 +77,7 @@ pub(super) fn verify(
         return cover_row(ws, tool, request, given, now);
     }
     let (path, run, name) = file(&ws.root, &request.cwd, given)?;
-    let text = std::fs::read_to_string(&path)?;
+    let text = crate::files::text(&path)?;
     let r = receipt::parse(&text, &run, &name)
         .and_then(|r| {
             let run_dir = path.parent().and_then(Path::parent).unwrap_or(&ws.root);
@@ -232,13 +233,18 @@ fn check(
     let rerun = format!("re-run {} {ended} in {ms} ms", again.name());
     let at = format!("at {}@{}", r.repo, r.commit.get(..12).unwrap_or(&r.commit));
     let mut text = format!("{recorded}; {rerun} {at}");
-    if !scope_same {
+    let other = subject::form_why(r.form, "the receipt's", "run the gate again");
+    if let Some(why) = &other {
+        text = format!("{text}; {why}");
+    } else if !scope_same {
         text.push_str("; the commit's in-scope content differs from the receipt's");
     }
     Ok(match (r.outcome, again) {
         (Outcome::Unknown, _) | (_, Outcome::Unknown) => {
             ("inconclusive", text, Some("unverifiable"))
         }
+        // Another form's digest cannot be compared with this one's.
+        _ if other.is_some() => ("inconclusive", text, Some("unverifiable")),
         (a, b) if a == b && scope_same => ("agree", text, None),
         _ => ("disagree", text, Some("disagree")),
     })
@@ -260,6 +266,7 @@ fn guard_of<'a>(
             cover,
             network,
             stop: asked.stop.as_deref(),
+            submodules: Vec::new(),
         }),
         _ => None,
     }
@@ -309,13 +316,14 @@ fn rerun(
         base: r.base.as_ref().map(|b| b.commit.as_str()),
         record: r.record.as_ref().map(|a| a.id.as_str()),
     };
+    let guard = guard_of(ws, r, starting).map(|g| g.holding(before.submodules()));
     let e = exec::execute(
         &r.gate,
         &r.argv,
         &r.workdir,
         r.timeout_seconds,
         tree,
-        (&places, guard_of(ws, r, starting).as_ref()),
+        (&places, guard.as_ref()),
     );
     std::fs::write(local.join("stdout.tail"), &e.stdout.bytes)?;
     std::fs::write(local.join("stderr.tail"), &e.stderr.bytes)?;

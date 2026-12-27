@@ -68,7 +68,7 @@ fn bad(why: String) -> KbError {
 
 /// `sha256:<hex>` of a template's bytes.
 pub fn digest(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// One `id: gate gate …` string ([`super::step_word`]).
@@ -131,7 +131,7 @@ pub fn find(kb: &Path, repo: Option<(&Path, &str)>, name: &str) -> Result<(Templ
             "no plan template {name}: add {file} to the KB root or the repository"
         ))),
         [(path, source)] => Ok((
-            parse_shown(&std::fs::read(path)?, Some(name), source)?,
+            parse_shown(&crate::files::bytes(path)?, Some(name), source)?,
             source.clone(),
         )),
         _ => Err(bad(format!(

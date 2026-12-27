@@ -2,7 +2,8 @@
 //! the work tree: filters switched off or checked, declared hooks off.
 use super::{At, Env, Git, GitCommand, Programs, Refused, base};
 use crate::git::host::{configured, own_files, wants_safe_path};
-use crate::process::{self, ProcessLimits};
+use crate::git::reads;
+use crate::process::{self, ProcessError, ProcessLimits};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -32,7 +33,11 @@ pub fn may_name(git_dir: &Path) -> bool {
 }
 
 /// The configuration as `config --list --show-origin -z` gives it.
-fn listed(git: Git<'_>, env: Env<'_>, at: At<'_>) -> Result<Vec<String>, Refused> {
+fn listed(
+    git: Git<'_>,
+    env: Env<'_>,
+    (at, by): (At<'_>, Option<Instant>),
+) -> Result<Vec<String>, Refused> {
     let mut ask: GitCommand = base(git, env, at, true)?;
     "config".clone_into(&mut ask.subcommand);
     ask.args(["--list", "--show-origin", "-z"]);
@@ -42,6 +47,9 @@ fn listed(git: Git<'_>, env: Env<'_>, at: At<'_>) -> Result<Vec<String>, Refused
             let deadline = Instant::now()
                 .checked_add(WITHIN)
                 .ok_or_else(|| unread("no deadline".to_owned()))?;
+            // No longer than the call it is for, nor past the thread's
+            // instant for its reads of Git.
+            let deadline = reads::by(by.map_or(deadline, |by| by.min(deadline)));
             let bytes =
                 |n| writfold_domain::ByteCount::new(n).map_err(|why| unread(why.to_string()));
             process::run(
@@ -52,7 +60,10 @@ fn listed(git: Git<'_>, env: Env<'_>, at: At<'_>) -> Result<Vec<String>, Refused
                 &AtomicBool::new(false),
                 executable.supervisor(),
             )
-            .map_err(|why| unread(why.to_string()))?
+            .map_err(|why| match why {
+                ProcessError::Deadline => Refused::Late,
+                why => unread(why.to_string()),
+            })?
             .stdout
         }
         Git::Found(_) => {
@@ -115,7 +126,7 @@ fn top(at: At<'_>) -> Option<PathBuf> {
 pub(super) fn deal(
     git: Git<'_>,
     env: Env<'_>,
-    at: At<'_>,
+    (at, by): (At<'_>, Option<Instant>),
     programs: Programs,
     command: &mut Command,
 ) -> Result<(), Refused> {
@@ -124,7 +135,7 @@ pub(super) fn deal(
     {
         return Ok(());
     }
-    let fields = listed(git, env, at)?;
+    let fields = listed(git, env, (at, by))?;
     // A file of the tree configures nothing, whatever the call runs.
     if programs == Programs::Off
         && let Some(top) = top(at)

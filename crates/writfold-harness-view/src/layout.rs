@@ -1,7 +1,7 @@
 //! Laying a block out into rows of a given width.
+use crate::cells::{Look, Room, cells, rows};
 use crate::{
-    line::{Fill, Join, Line, Tone},
-    markdown::Draw,
+    line::{Fill, Line, Tone},
     result,
     scene::{Block, BlockKind, RUNS_LONG},
     working::lasted,
@@ -11,160 +11,15 @@ pub(crate) mod fold;
 pub mod places;
 pub(crate) use head::head;
 
-/// The display width of one character, supplied by the edge (the terminal
-/// decides it, not this crate).
-pub type Measure = fn(char) -> usize;
-
 /// How many of a call's output rows are shown while it streams.
 pub const OUTPUT_ROWS: usize = 4;
-
-/// Break text into rows no wider than `width`. Words stay whole when they
-/// fit on a row; a longer word is cut. A line break in the text is kept.
-pub fn wrap(text: &str, width: usize, measure: Measure) -> Vec<String> {
-    spans(text, width, measure)
-        .into_iter()
-        .map(|(_, row)| row)
-        .collect()
-}
-
-/// [`wrap`], with the byte offset in `text` where each row starts.
-///
-/// Wrapping is greedy, so a row start is a fresh state: wrapping the text
-/// from any row's start gives the same rows from there on. A stream that
-/// only appends can therefore keep every row before the one its last word
-/// starts on (see [`crate::cache`]).
-pub fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, String)> {
-    let width = width.max(1);
-    let mut rows = Vec::new();
-    let mut base = 0_usize;
-    for paragraph in text.split('\n') {
-        let mut row = String::new();
-        let mut start = base;
-        let mut used = 0_usize;
-        let mut at = base;
-        // A row is begun once a word is on it, an empty one too: the spaces
-        // a row starts with are its indent.
-        let mut begun = false;
-        for word in paragraph.split(' ') {
-            let needs: usize = word.chars().map(measure).sum();
-            let gap = usize::from(begun);
-            begun = true;
-            if used.saturating_add(gap).saturating_add(needs) <= width {
-                if gap == 1 {
-                    row.push(' ');
-                } else {
-                    start = at;
-                }
-                row.push_str(word);
-                used = used.saturating_add(gap).saturating_add(needs);
-            } else {
-                if !row.is_empty() {
-                    rows.push((start, std::mem::take(&mut row)));
-                }
-                used = 0;
-                start = at;
-                let mut pos = at;
-                for letter in word.chars() {
-                    let wide = measure(letter);
-                    if used.saturating_add(wide) > width && !row.is_empty() {
-                        rows.push((start, std::mem::take(&mut row)));
-                        used = 0;
-                        start = pos;
-                    }
-                    row.push(letter);
-                    used = used.saturating_add(wide);
-                    pos = pos.saturating_add(letter.len_utf8());
-                }
-            }
-            at = at.saturating_add(word.len()).saturating_add(1);
-        }
-        rows.push((start, row));
-        base = base.saturating_add(paragraph.len()).saturating_add(1);
-    }
-    rows
-}
-
-/// [`wrap`], with what stood in `text` between each row and the one above.
-pub fn joined(text: &str, width: usize, measure: Measure) -> Vec<(Join, String)> {
-    let mut end = None;
-    (spans(text, width, measure).into_iter())
-        .map(|(start, row)| {
-            let joins = match end {
-                None => Join::Break,
-                Some(end) => between(text, end, start),
-            };
-            end = Some(start.saturating_add(row.len()));
-            (joins, row)
-        })
-        .collect()
-}
-
-/// What stands in `text` from the end of a row to the start of the next.
-pub(crate) fn between(text: &str, end: usize, start: usize) -> Join {
-    match text.get(end..start) {
-        Some(gap) if gap.contains('\n') => Join::Break,
-        Some("") => Join::Cut,
-        _ => Join::Space,
-    }
-}
-
-/// `text` cut to `room.width` cells, with `…` where it was cut: for rows
-/// that must stay one row (status, footer).
-pub fn fit(text: &str, room: Room) -> String {
-    let full: usize = text.chars().map(room.measure).sum();
-    if full <= room.width {
-        return text.to_owned();
-    }
-    // The mark takes what the measure says; no room for a wide one, nothing.
-    let mark = (room.measure)('…');
-    if mark > room.width {
-        return String::new();
-    }
-    let mut out = String::new();
-    let mut used = 0_usize;
-    for letter in text.chars() {
-        let wide = (room.measure)(letter);
-        if used.saturating_add(wide).saturating_add(mark) > room.width {
-            break;
-        }
-        out.push(letter);
-        used = used.saturating_add(wide);
-    }
-    out.push('…');
-    out
-}
-
-/// `line` cut to `room.width` cells, with `…` where it was cut; its
-/// tones and fill are kept up to the cut.
-pub fn fit_line(mut line: Line, room: Room) -> Line {
-    let full: usize = line.text.chars().map(room.measure).sum();
-    if full <= room.width {
-        return line;
-    }
-    let mark = (room.measure)('…');
-    let mut used = 0_usize;
-    let mut cut = 0_usize;
-    for (at, letter) in line.text.char_indices() {
-        let wide = (room.measure)(letter);
-        if used.saturating_add(wide).saturating_add(mark) > room.width {
-            break;
-        }
-        used = used.saturating_add(wide);
-        cut = at.saturating_add(letter.len_utf8());
-    }
-    line.truncate(cut);
-    if mark <= room.width {
-        line.push(Tone::Faint, "…");
-    }
-    line
-}
 
 /// The gutters of a text block: its first row, then the rest.
 pub const TEXT_GUTTERS: (&str, &str) = ("● ", "  ");
 
 /// The width left for a text block's words once its gutter is drawn.
 pub fn text_width(room: Room) -> usize {
-    let gutter: usize = TEXT_GUTTERS.0.chars().map(room.measure).sum();
+    let gutter: usize = cells(TEXT_GUTTERS.0, room.measure);
     room.width.saturating_sub(gutter)
 }
 
@@ -189,56 +44,6 @@ pub fn text_room(room: Room) -> Room {
         width: text_width(room),
         ..room
     }
-}
-
-/// How a block's rows are drawn: the first row's gutter and its tone,
-/// the later rows' gutter, the text's tone and the rows' background.
-#[derive(Clone, Copy)]
-pub(crate) struct Look<'a> {
-    pub(crate) first: &'a str,
-    pub(crate) rest: &'a str,
-    pub(crate) gutter: Tone,
-    pub(crate) tone: Tone,
-    pub(crate) fill: Fill,
-    /// The bytes of `first` that are the layout's and not words.
-    pub(crate) chrome: usize,
-}
-
-impl<'a> Look<'a> {
-    pub(crate) fn new(first: &'a str, rest: &'a str, gutter: Tone, tone: Tone) -> Self {
-        Look {
-            first,
-            rest,
-            gutter,
-            tone,
-            fill: Fill::None,
-            chrome: first.len(),
-        }
-    }
-}
-
-pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) {
-    let inner = room
-        .width
-        .saturating_sub(look.first.chars().map(room.measure).sum());
-    for (index, (joins, row)) in joined(text, inner, room.measure).into_iter().enumerate() {
-        let (gutter, tone, chrome) = if index == 0 {
-            (look.first, look.gutter, look.chrome)
-        } else {
-            (look.rest, Tone::Faint, look.rest.len())
-        };
-        let line = Line::parts(&[(tone, gutter), (look.tone, &row)]).filled(look.fill);
-        out.push(line.laid(chrome, joins));
-    }
-}
-
-/// The width to lay out for and how to measure it.
-#[derive(Clone, Copy, Debug)]
-pub struct Room {
-    pub width: usize,
-    pub measure: Measure,
-    /// How the model's markdown is drawn.
-    pub draw: Draw,
 }
 
 fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut Vec<Line>) {
@@ -410,44 +215,11 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
     out
 }
 
-#[cfg(any(test, kani))]
-mod bounded;
 mod head;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn one(_: char) -> usize {
-        1
-    }
-
-    fn wide(letter: char) -> usize {
-        if letter == '界' { 2 } else { 1 }
-    }
-
-    /// The spaces a row starts with are its indent, and stay (code, diffs).
-    #[test]
-    fn a_rows_indent_is_kept() {
-        assert_eq!(wrap("    let x;\n  y", 20, one), ["    let x;", "  y"]);
-        assert_eq!(wrap("44 -     total", 20, one), ["44 -     total"]);
-        assert_eq!(wrap("", 20, one), [""]);
-    }
-
-    #[test]
-    fn rows_never_exceed_the_width_and_lose_no_letter() {
-        let text = "alpha beta  gamma\nsupercalifragilistic 界界界 z";
-        for width in 1..24 {
-            let rows = wrap(text, width, wide);
-            for row in &rows {
-                let used: usize = row.chars().map(wide).sum();
-                assert!(used <= width.max(2), "{row:?} at {width}");
-            }
-            let kept: String = rows.concat().split(' ').collect();
-            let wanted: String = text.replace(['\n', ' '], "");
-            assert_eq!(kept, wanted, "width {width}");
-        }
-    }
 
     #[test]
     fn the_last_lines_are_read_from_the_end() {
@@ -455,11 +227,5 @@ mod tests {
         assert_eq!(last_lines("a\n", 4), ["a"]);
         assert_eq!(last_lines("a\nb\nc\n", 2), ["b", "c"]);
         assert_eq!(last_lines("a\n\nc\n", 4), ["a", "", "c"]);
-    }
-
-    #[test]
-    fn a_word_that_fits_is_not_cut() {
-        assert_eq!(wrap("one two three", 7, one), ["one two", "three"]);
-        assert_eq!(wrap("", 7, one), [""]);
     }
 }

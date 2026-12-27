@@ -23,7 +23,11 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
         return Ok(());
     }
     let run = built("observed")?;
-    let ask = |line: &str, args| run.run_given(&call(line, args), &mut |_| {}).text;
+    // Each result as a model that has read none before (#1583).
+    let ask = |line: &str, args| {
+        run.known.once.forget();
+        run.run_given(&call(line, args), &mut |_| {}).text
+    };
     let read = ask("true", serde_json::json!({}));
     assert!(read.contains("\nchanged nothing on disk\n"), "{read}");
     assert!(read.contains(NOT_OBSERVED), "{read}");
@@ -41,6 +45,7 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
     let args = serde_json::json!({"write": [folder], "why": "a test"});
     let asked = call("echo 3 > target/debug/out", args);
     run.approve(&asked);
+    run.known.once.forget();
     let by_folder = run.run_given(&asked, &mut |_| {}).text;
     assert!(
         by_folder.contains("changed nothing outside the folders not observed\n"),
@@ -228,7 +233,7 @@ fn what_another_program_writes_is_never_the_contained_commands() -> TestResult {
     assert_eq!(wrote.status, Status::Ok, "{}", wrote.text);
     assert!(
         wrote.text.contains(
-            "\nchanged 1 file: src/new.rs\nmeanwhile 1 path changed that this command could not write: .git/marker\n"
+            "\nchanged 1 file: src/new.rs\nmeanwhile 1 path changed that this command could not write: 1 of Git's own files\n"
         ),
         "{}",
         wrote.text

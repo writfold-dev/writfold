@@ -22,9 +22,9 @@ use writfold_harness::{
     id::AgentId,
     mock::{MockPolicy, MockTools, ScriptedModel, demo},
 };
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::{Cause, FrameClock},
-    layout::Room,
     live::Composer,
     scene::Scene,
     status::{Fields, News, Pay, Place, Share},
@@ -43,6 +43,7 @@ fn place() -> Fields {
             label: "context".to_owned(),
             left: 66,
             instead: None,
+            alone: false,
         }),
         plan: left(),
         news: News {
@@ -67,6 +68,7 @@ fn left() -> Option<Share> {
         label: standing.label,
         left: standing.left,
         instead: None,
+        alone: false,
     })
 }
 
@@ -175,7 +177,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
     let mut composer = Composer::default();
     let theme = Theme::detect();
     let room = Room {
-        draw: writfold_harness_view::markdown::Draw::Full,
+        draw: writfold_harness_view::cells::Draw::Full,
         width: 80,
         measure: theme.measure(),
     };
@@ -350,6 +352,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             | Step::Report(_)
             | Step::Offer(_)
             | Step::Opened(_)
+            | Step::Goal(_)
             | Step::Auth(_) => {}
             Step::Login => present.say("the demo has no provider to sign in to".to_owned()),
             Step::Allow { .. } => present.say("the demo writes no files".to_owned()),
@@ -381,6 +384,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
 /// Play the demo in the terminal, inline: finished blocks go to the
 /// terminal's own scrollback and only the live region is repainted.
 pub fn play() -> io::Result<()> {
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
     let played = drive(&term, &mut screen);

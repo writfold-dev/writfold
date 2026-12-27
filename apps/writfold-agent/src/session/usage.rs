@@ -6,9 +6,8 @@ use super::Where;
 use crate::{absent::Refused, journal, theme::Theme};
 use std::io::{self, Write};
 use writfold_harness::{engine::Engine, event::Command, port::Model, replay};
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     scene::Scene,
     usage::{self, About, Tab},
 };

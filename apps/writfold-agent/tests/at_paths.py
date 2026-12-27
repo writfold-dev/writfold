@@ -342,8 +342,8 @@ live = told(REQUESTS[-1][1])
 start('--resume', 's-at')
 keys('after the resume')
 request = sent('a resumed session sends')
-# A resumed session says first that it is one; the rest is as it was.
-if told(request)[1:len(live) + 1] != live or 'RETRY_GONE' in request:
+# What the live one sent comes again as it was, and the resume is said after it.
+if told(request)[:len(live)] != live or 'RETRY_GONE' in request:
     fail('the resumed session did not send what the live one did')
 
 

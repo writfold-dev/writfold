@@ -117,8 +117,12 @@ impl Worktree {
                 folder: Some(folder.display().to_string()),
             }),
             None => Err(format!(
-                "{} is not the repository of the work tree or of a work folder (/work DIR adds one)",
-                named.display()
+                "{} is not the repository of the work tree or of a work folder ({})",
+                named.display(),
+                match agent == AgentId::MAIN {
+                    true => "/work DIR adds one",
+                    false => "say in your report that you need it: only the operator adds one",
+                }
             )),
         }
     }

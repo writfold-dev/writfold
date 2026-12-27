@@ -33,9 +33,11 @@ use writfold_harness_view::{
     status::{Fields, News, Pay, Place},
 };
 
+mod asked;
 mod events;
 mod modes;
 mod starting;
+use asked::{heard, model, settle};
 
 pub(crate) use events::answer_event;
 use events::command_event;
@@ -72,10 +74,17 @@ pub fn play(
     make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
-    (source, record, replayed): (crate::auth::Source, crate::usage::Record, bool),
+    (source, record, replayed, reported): (
+        crate::auth::Source,
+        crate::usage::Record,
+        bool,
+        crate::providers::reported::Reported,
+    ),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
+    // Asked first: a signal must not find the terminal taken and no watch.
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let light = crate::standings::screen(std::env::home_dir().as_deref()).light;
     let theme = Theme::detect().on_paper(light);
@@ -88,6 +97,7 @@ pub fn play(
         source,
         replayed,
         record,
+        reported,
         before: None,
         last: None,
         waits: None,
@@ -122,6 +132,8 @@ struct Table<'a> {
     replayed: bool,
     /// The record of use, for what `/usage` says of it.
     record: crate::usage::Record,
+    /// What the provider said of the models' own efforts.
+    reported: crate::providers::reported::Reported,
     /// The session `/new` just left, for the first rows of the next.
     before: Option<String>,
     /// The session that was open when the operator left the full screen.
@@ -147,6 +159,7 @@ impl Table<'_> {
         present.kept = crate::efforts::Kept::open(std::env::home_dir().as_deref());
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
+        present.reported = self.reported.clone();
         present.asks_codex(at.codex());
         present.signed_in_as(self.source.address());
         present.draw = self.screen.theme().draw(how.markdown);
@@ -154,12 +167,14 @@ impl Table<'_> {
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
+        present.shared.skills.tell(live.facts.declared.clone());
         let keys = edge::input_with(present.shared.clone(), recall);
         loop {
             present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
             present.cut_at = self.limit;
-            present.declared = live.facts.declared.clone();
+            present.shared.skills.tell(live.facts.declared.clone());
+            present.knows(&live.facts.declared, &live.facts.kb);
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
@@ -225,6 +240,10 @@ impl Table<'_> {
         if let Some(line) = unused.filter(|_| !live.facts.stands.resumed) {
             scene.note(&escape(&line));
         }
+        // A full screen covers what was said before it (#1582).
+        if let Some(line) = crate::start::PASSED.get() {
+            scene.note(&escape(line));
+        }
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
         }
@@ -249,13 +268,7 @@ impl Table<'_> {
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
         loop {
-            while let Ok(views) = live.views.try_recv() {
-                for view in &views {
-                    scene.apply(present.heard_of(view));
-                }
-                busy = scene.working(AgentId::MAIN);
-                present.clock.mark(Cause::Stream);
-            }
+            busy = heard((&mut scene, present), live, busy);
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
@@ -267,8 +280,7 @@ impl Table<'_> {
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
             first.poll(present, &scene, live);
-            present.follow_turn(&mut scene, (was_ms, now_ms));
-            was_ms = now_ms;
+            present.follow_turn(&mut scene, (std::mem::replace(&mut was_ms, now_ms), now_ms));
             colours.show(&mut present.clock, &mut scene);
             let (width, height) = self.term.size();
             let size = Size { width, height };
@@ -298,10 +310,13 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+                Step::Slash(Command::Settle) => settle(present, (&scene, busy), live),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
-                step @ (Step::Slash(Command::Mode(_)) | Step::Opened(_)) => {
+                step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
+                | Step::Opened(_)
+                | Step::Goal(_)) => {
                     modes::step(step, present, (&mut scene, live));
                 }
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
@@ -317,26 +332,6 @@ impl Table<'_> {
             }
         }
     }
-}
-
-/// `/model ID`: taken for the next request, or why not.
-fn model(
-    choice: ModelChoice,
-    force: bool,
-    (present, scene): (&mut Present, &mut Scene),
-    live: &Live,
-) {
-    match present.refusal(&choice).filter(|_| !force) {
-        Some(why) => scene.note(&escape(&why)),
-        None => {
-            let event = model_event(choice);
-            if let Event::Model(sent) = &event {
-                scene.kept = present.row_end.take().map(|end| (sent.clone(), end));
-            }
-            send(live, event);
-        }
-    }
-    present.clock.mark(Cause::Input);
 }
 
 /// The session `/new` or `/resume ID` opens, or why not now. It is looked at
@@ -403,6 +398,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Report(_)
         | Step::Offer(_)
         | Step::Opened(_)
+        | Step::Goal(_)
         | Step::Answer(_)
         | Step::Quit => return,
     };

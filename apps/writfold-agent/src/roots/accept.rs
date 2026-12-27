@@ -15,7 +15,7 @@ pub fn ask(kb: &std::path::Path, cwd: &std::path::Path) -> io::Result<u8> {
     } else {
         kb.join(".writfold/harness.toml")
     };
-    let text = std::fs::read_to_string(&file)
+    let text = writfold_runtime::fs::read_file_to_string(&file)
         .map_err(|why| io::Error::other(format!("{}: {why}", file.display())))?;
     let declared = super::parse(&text).map_err(io::Error::other)?;
     let tree = std::fs::canonicalize(cwd)?;

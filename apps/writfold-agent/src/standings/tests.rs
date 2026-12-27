@@ -3,6 +3,8 @@ use super::*;
 use std::fs;
 use writfold_harness::standings::Reach;
 
+mod turn;
+
 fn file(dir: &Path, name: &str, body: &str) -> PathBuf {
     let path = dir.join(name);
     if let Some(parent) = path.parent() {

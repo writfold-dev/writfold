@@ -210,7 +210,7 @@ pub fn read(ws: &Workspace, run: &str) -> Ledger {
     let Some(path) = path(ws, run) else {
         return Ledger::default();
     };
-    let bytes = match std::fs::read(&path) {
+    let bytes = match crate::files::bytes(&path) {
         Ok(bytes) => bytes,
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ledger::default(),
         Err(_) => {

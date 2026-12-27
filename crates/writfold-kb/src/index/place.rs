@@ -19,8 +19,9 @@
 //! its own SQLite write lock: taking it rolls a dead writer's journal back
 //! into the file, so a process that still holds the file reads it whole,
 //! and SQLite refuses it a new write (`SQLITE_READONLY_DBMOVED`).
-use super::{busy, hex, schema};
+use super::{busy, schema};
 use crate::error::{KbError, Result};
+use crate::hex::hex;
 use crate::workspace::Repo;
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
@@ -55,7 +56,7 @@ pub struct Place {
 }
 
 fn sync_directory(dir: &Path) -> std::io::Result<()> {
-    std::fs::File::open(dir)?.sync_all()
+    crate::files::synced(dir)
 }
 
 impl Place {
@@ -160,7 +161,7 @@ impl Place {
     /// line is not a bare index file name of this root and build. The
     /// file may be gone by the time it is opened: read the pointer again.
     pub fn current(&self) -> Option<PathBuf> {
-        let text = std::fs::read_to_string(self.pointer()).ok()?;
+        let text = crate::files::text(self.pointer()).ok()?;
         let name = text.strip_suffix('\n').unwrap_or(&text);
         self.ours(name).then(|| self.dir.join(name))
     }
@@ -298,7 +299,7 @@ impl Place {
         if let Some(previous) = previous {
             carry(&new, previous);
         }
-        std::fs::File::open(temporary)?.sync_all()?;
+        crate::files::synced(temporary)?;
         // No write follows, so no journal is made: the lock only tells a
         // sweep that this file has an owner.
         new.execute_batch("BEGIN IMMEDIATE")?;

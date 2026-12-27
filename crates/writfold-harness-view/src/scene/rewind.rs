@@ -8,6 +8,9 @@ impl Scene {
     /// A prompt was submitted: it opens a turn, with its picked paths
     /// toned. The main agent's are kept for a rewind.
     pub(super) fn prompted(&mut self, agent: AgentId, text: &str, places: &[(usize, usize)]) {
+        if agent == AgentId::MAIN {
+            self.out_of_requests = None;
+        }
         self.owed.retain(|(who, _)| *who != agent);
         if agent == AgentId::MAIN {
             self.prompts.push(text.to_owned());

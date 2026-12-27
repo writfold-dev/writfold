@@ -97,7 +97,7 @@ pub(super) fn record<T>(
             t.record.map(|(_, a)| a.id.as_str()),
             t.base.map(|b| b.commit.as_str()),
         ),
-        guard.as_ref(),
+        guard.map(|g| g.holding(before.submodules())).as_ref(),
     );
     save_tails(&local, &evaluation)?;
     let gathered = retain::gather(&artifacts, &definition.retain);
@@ -108,7 +108,7 @@ pub(super) fn record<T>(
     let (base_was, base_now) = base::window(&git, subject, t.base, &before.commit);
     let window = (base_was.as_bytes(), base_now.as_bytes());
     let base_moved = writfold_core::gate::base::moved_during(window.0, window.1);
-    let moved = in_scope || record_moved || !premise_moved.is_empty();
+    let moved = in_scope || record_moved || !premise_moved.is_empty() || before.hides(&patterns);
     let inputs_moved = drift();
     let bytes = receipt::bytes(&Facts {
         definition,
@@ -128,7 +128,7 @@ pub(super) fn record<T>(
     });
     let kept = gathered.kept();
     let notes = notes_of(
-        &gathered,
+        (&gathered, before.uncovered(subject, &patterns)),
         (&premise_moved, inputs_moved.clone(), base_moved),
     );
     let evidence = retained(&runs::dir(rec), &stem, gathered);
@@ -260,18 +260,21 @@ fn save_tails(local: &std::path::Path, evaluation: &exec::Evaluation) -> Result<
 /// The record this receipt is about, edited while the command ran (or gone).
 fn record_changed(ws: &Workspace, t: &Target<'_>) -> bool {
     t.record.is_some_and(|(path, about)| {
-        std::fs::read(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
+        crate::files::whole(ws.root.join(path)).map_or(true, |b| receipt::sha(&b) != about.digest)
     })
 }
 
+/// The notes of a run: what was kept and what the subject's digest leaves
+/// out, then what moved while the command ran.
 fn notes_of(
-    gathered: &retain::Gathered,
+    (gathered, uncovered): (&retain::Gathered, Vec<String>),
     (premise_moved, inputs_moved, base_moved): (&[String], Option<String>, bool),
 ) -> Vec<String> {
     let mut notes = missing_notes(gathered);
     notes.extend(premises::moved_note(premise_moved));
     notes.extend(inputs_moved);
     notes.extend(base_moved.then(|| BASE_MOVED.to_owned()));
+    notes.extend(uncovered);
     notes
 }
 

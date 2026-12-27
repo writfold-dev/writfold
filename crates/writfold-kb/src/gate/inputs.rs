@@ -71,7 +71,7 @@ fn len(bytes: &[u8]) -> u64 {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// A declared entry's form: a relative path inside the directory, with an
@@ -95,7 +95,7 @@ fn read_one(dir: &Path, entry: &str, budget: &mut Budget) -> Read {
         }
         None => {
             let file = super::places::resolve(dir, entry);
-            let bytes = file.and_then(|real| std::fs::read(real).map_err(|e| e.to_string()));
+            let bytes = file.and_then(|real| crate::files::whole(real).map_err(|e| e.to_string()));
             match bytes {
                 Ok(b) if budget.take(len(&b)) => {
                     read.listed = true;
@@ -146,7 +146,7 @@ fn walk(base: &Path, rel: &str, read: &mut Read, budget: &mut Budget) -> bool {
         let bytes = match kind {
             Ok(k) if k.is_symlink() => Err("is a symbolic link".to_owned()),
             Ok(k) if !k.is_file() => Err("is not a regular file".to_owned()),
-            Ok(_) => std::fs::read(entry.path()).map_err(|e| e.to_string()),
+            Ok(_) => crate::files::whole(entry.path()).map_err(|e| e.to_string()),
             Err(e) => Err(e.to_string()),
         };
         match bytes {

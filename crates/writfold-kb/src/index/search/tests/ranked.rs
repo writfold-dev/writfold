@@ -97,7 +97,13 @@ fn fill(conn: &Connection) -> TestResult {
     )?;
     insert(conn, "many", "Plain", "", &"a quartz line\n".repeat(300))?;
     let large = format!("{}the ledger of the harbor\n", "word ".repeat(40_000));
-    insert(conn, "large", "Plain", "", &large)
+    insert(conn, "large", "Plain", "", &large)?;
+    // Longer than a part, in many lines: the match far down, one word in one
+    // part and the other in a later one, and only by its stem.
+    let filler = "filler words here\n".repeat(3_000);
+    let parted =
+        format!("{filler}\ncafé quartz\n{filler}month end of the migrations\n{filler}flush");
+    insert(conn, "parted", "Plain", "", &parted)
 }
 
 fn kb() -> Result<Connection, Box<dyn std::error::Error>> {
@@ -197,5 +203,74 @@ fn highlight_is_asked_only_for_the_rows_returned() -> TestResult {
     assert!(got.iter().all(|(hit, _)| hit.id.starts_with("ledger-")));
     let runs = conn.prepare_cached(LINE)?.get_status(StatementStatus::Run);
     assert_eq!(runs, 5);
+    Ok(())
+}
+
+/// A long body is highlighted part by part (#1533): highlighted whole, this
+/// one is longer than the connection allows a value.
+#[test]
+fn a_long_body_is_not_highlighted_whole() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(&ddl(true))?;
+    let body = format!("top\n{}", "ledger\n".repeat(20_000));
+    insert(&conn, "long", "Plain", "", &body)?;
+    conn.set_limit(Limit::SQLITE_LIMIT_LENGTH, 150_000)?;
+    assert!(old(&conn, "\"ledger\"", 5).is_err());
+    let got = ranked(&conn, "ledger", true, 5)?;
+    let line = got.first().and_then(|(_, line)| line.clone());
+    assert_eq!(line, Some((2, "ledger".into())));
+    Ok(())
+}
+
+/// The parts are tokenized as the index is.
+#[test]
+fn the_parts_have_the_tokenizer_of_the_index() {
+    let tokenize = super::super::PARTS.split_once("tokenize = ").map(|t| t.1);
+    let tokenizer = tokenize.and_then(|t| t.strip_suffix(')'));
+    assert!(tokenizer.is_some_and(|t| ddl(true).contains(t)));
+}
+
+/// `काम` is one word of the query and two tokens of FTS5, which treats the
+/// vowel sign as a separator: the two stand over the end of a part.
+#[test]
+fn a_word_over_the_end_of_a_part_is_marked_as_in_the_whole() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(&ddl(true))?;
+    // The part ends at the first line end from byte 16,384 on.
+    let body = format!(
+        "{}\u{915}\n\u{92e}\n{}",
+        "a\n".repeat(8_191),
+        "a\n".repeat(9)
+    );
+    insert(&conn, "split", "Plain", "", &body)?;
+    let want = old(&conn, "\"\u{915}\u{93e}\u{92e}\"", 5)?;
+    assert_eq!(
+        want.first()
+            .and_then(|(_, line)| line.as_ref())
+            .map(|l| l.0),
+        Some(8_192)
+    );
+    assert_eq!(ranked(&conn, "\u{915}\u{93e}\u{92e}", true, 5)?, want);
+    Ok(())
+}
+
+/// A long body that holds no word of the query is not walked: the hit is
+/// on the title.
+#[test]
+fn a_long_body_without_the_word_is_not_read_in_parts() -> TestResult {
+    let conn = Connection::open_in_memory()?;
+    conn.execute_batch(&ddl(true))?;
+    insert(
+        &conn,
+        "long",
+        "titleonly",
+        "",
+        &"filler words here\n".repeat(20_000),
+    )?;
+    conn.execute_batch(super::super::PARTS)?;
+    let got = ranked(&conn, "titleonly", true, 5)?;
+    assert_eq!(got.first().map(|(_, line)| line.clone()), Some(None));
+    let asked = conn.prepare_cached(super::super::PART_LINE)?;
+    assert_eq!(asked.get_status(StatementStatus::Run), 0);
     Ok(())
 }

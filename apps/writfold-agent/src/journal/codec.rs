@@ -2,11 +2,11 @@
 //! (#470). Plain JSON, so a person can read a session after a crash; the
 //! encoding is parsing and printing only, tested by round trip.
 use serde_json::{Value, json};
-use writfold_core::guard::Decision;
+
 use writfold_harness::event::Count;
 use writfold_harness::{
     event::Event,
-    site::Verdict,
+    site::{Origin, Ruling, Verdict},
     tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
 };
 
@@ -34,11 +34,25 @@ pub(super) fn kind_name(kind: Kind) -> &'static str {
         .map_or("unknown", |(_, name)| name)
 }
 
-fn decision_name(decision: Decision) -> &'static str {
-    match decision {
-        Decision::Pass => "pass",
-        Decision::Deny => "deny",
-        Decision::Ask => "ask",
+/// What is asked of the answers the session holds.
+fn about_answers(event: &Event) -> Value {
+    match event {
+        Event::Revoke { approval } => json!({"revoke": approval}),
+        Event::Starting { agent, call } => {
+            json!({"starting": {"agent": agent.0, "call": call.0}})
+        }
+        Event::ListApprovals => json!({"list_approvals": true}),
+        _ => json!({"show_modes": true}),
+    }
+}
+
+fn ruling_name(ruling: Ruling) -> &'static str {
+    match ruling {
+        Ruling::Pass => "pass",
+        Ruling::Deny => "deny",
+        Ruling::Ask(Origin::Written) => "ask",
+        // A resume judges the call as it was judged: open refuses this one.
+        Ruling::Ask(Origin::Owed) => "ask_owed",
     }
 }
 
@@ -68,7 +82,7 @@ fn answer_name(answer: writfold_harness::event::Answer) -> &'static str {
     }
 }
 
-fn status_name(status: Status) -> &'static str {
+pub(super) fn status_name(status: Status) -> &'static str {
     match status {
         Status::Ok => "ok",
         Status::Error => "error",
@@ -85,7 +99,7 @@ fn verdict(verdict: &Verdict) -> Value {
                "deny": parts.deny, "times": parts.times, "carried": parts.carried,
  "brought": parts.brought})
     });
-    json!({"decision": decision_name(verdict.decision), "reason": verdict.reason,
+    json!({"decision": ruling_name(verdict.decision), "reason": verdict.reason,
            "fix": verdict.fix, "injected": injected, "record": verdict.record,
            "parts": parts})
 }
@@ -174,17 +188,37 @@ pub fn applied(event: &Event) -> Value {
         | Event::Uncertain(_)
         | Event::SessionEnd { .. } => hosted(event),
         Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
-        Event::Revoke { approval } => json!({"revoke": approval}),
-        Event::ListApprovals => json!({"list_approvals": true}),
-        Event::ShowModes => json!({"show_modes": true}),
+        Event::Revoke { .. } | Event::Starting { .. } | Event::ListApprovals | Event::ShowModes => {
+            about_answers(event)
+        }
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
-        Event::Resumed => json!({"resumed": true}),
-        Event::SessionStart => json!({"session_start": true}),
+        Event::Resumed => json!({"resumed": super::stamp::mine()}),
+        Event::SessionStart => json!({"session_start": super::stamp::mine()}),
+        Event::Profiles(_) | Event::Children(_) | Event::Configure(_) => set_up(event),
+    };
+    json!({"applied": body})
+}
+
+/// What a sitting is set up with.
+fn set_up(event: &Event) -> Value {
+    match event {
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
         Event::Children(told) => json!({"children": super::children::encode(told)}),
         Event::Configure(setup) => json!({"configure": super::setup::encode(setup)}),
-    };
-    json!({"applied": body})
+        _ => Value::Null,
+    }
+}
+
+fn uncertain(count: &Count) -> Value {
+    match count {
+        Count::Carried => json!(false),
+        Count::Dismissed => json!(true),
+        Count::Filed {
+            call,
+            what,
+            receipt,
+        } => json!({"call": call.0, "what": what, "receipt": receipt}),
+    }
 }
 
 /// The events a host raises about a way out (#456), and what the session is
@@ -195,9 +229,7 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
-        Event::Uncertain(count) => {
-            json!({"uncertain": matches!(count, Count::Dismissed)})
-        }
+        Event::Uncertain(count) => json!({"uncertain": uncertain(count)}),
         Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})

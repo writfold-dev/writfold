@@ -50,7 +50,7 @@ impl Engine {
             let outcome = super::agents::report(Status::Error, format!("ask: {flaw}"));
             return self.returned(call.id, outcome, out);
         }
-        if !self.may_ask(call.agent, super::effect::of(call)) {
+        if !self.may_ask(call.agent, self.effect(call)) {
             let text = "ask: this agent may not ask the operator; no request was raised";
             return self.returned(
                 call.id,
@@ -89,6 +89,14 @@ impl Engine {
             question: Some(question),
             detail: Box::default(),
         }));
+    }
+
+    /// The request that waits for the operator's word on their goal: the
+    /// box of the model's claim, when one is open.
+    pub fn claiming(&self) -> Option<RequestId> {
+        let claim =
+            |open: &&super::ask::Open| (open.question.as_ref()).is_some_and(|asked| asked.claim);
+        self.asks.iter().find(claim).map(|open| open.request)
     }
 
     /// The operator answered a question. The request the answer names is
@@ -156,6 +164,7 @@ impl Engine {
         self.standings = setup.standings;
         self.sat();
         self.own_trees = setup.own_trees;
+        self.limits.root_fuel = setup.requests.unwrap_or(self.limits.given_fuel);
         self.no_operator = setup.no_operator;
     }
 
@@ -164,6 +173,11 @@ impl Engine {
     pub(crate) fn hosted(&mut self, event: Event, out: &mut Vec<Command>) {
         match event {
             Event::WayOut { question } => self.way_out(question, out),
+            Event::Uncertain(Count::Filed {
+                call,
+                what,
+                receipt,
+            }) => self.told_filed(call, &what, &receipt),
             Event::Uncertain(count) => counted(count, out),
             Event::ToolOutput { call, chunk } => {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
@@ -213,6 +227,7 @@ impl Engine {
             | Event::AuthChanged { .. }
             | Event::Model(_)
             | Event::Counted { .. }
+            | Event::Starting { .. }
             | Event::Resumed => {}
         }
     }
@@ -361,8 +376,9 @@ impl Engine {
 
 /// The count of uncertain calls was carried or ended (#972).
 fn counted(count: Count, out: &mut Vec<Command>) {
+    let dismissed = count == Count::Dismissed;
     out.push(Command::Show(View::Uncertain(count)));
-    if count == Count::Dismissed {
+    if dismissed {
         out.push(Command::Show(View::Notice {
             agent: crate::id::AgentId::MAIN,
             text: "the count of uncertain calls is cleared".to_owned(),

@@ -54,9 +54,12 @@ pub(super) fn facts(
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let reports = super::reports::Rules::read(standings.report, home.as_deref())?;
     let pin = policy.pin_digest();
+    let (requests, from) = session::turn(at);
+    let requests = requests.unwrap_or(writfold_harness::engine::ROOT_FUEL);
     let stands = Stands {
         session: at.session.clone(),
         resumed,
+        turn: format!("{requests} model requests, children's included · {from}"),
         run: at.run.clone(),
         kb: instructions::shown(&at.kb, home.as_deref()),
         pin: pin.map(|pin| pin.trim_start_matches("sha256:").chars().take(7).collect()),
@@ -107,6 +110,31 @@ fn children(at: &Where, model: &ModelChoice) -> Vec<String> {
         .collect()
 }
 
+/// What holds the session now, for `/status`: read from the ledger and the
+/// journal, and nothing is written.
+fn held(at: &Where) -> Vec<String> {
+    let Ok(ws) = writfold_kb::workspace::discover(Some(&at.kb), &at.cwd) else {
+        return Vec::new();
+    };
+    let Some(repo) = ws.repo.as_ref() else {
+        return Vec::new();
+    };
+    let journal = crate::journal::path(&repo.git_dir, &at.session);
+    let read = crate::journal::read(&journal)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let now = crate::attempts::standing(&ws, &at.session, &read);
+    match now.may_continue() {
+        true => Vec::new(),
+        false => now
+            .held
+            .iter()
+            .map(crate::attempts::Held::happened)
+            .collect(),
+    }
+}
+
 /// `/status`.
 pub(super) fn status(
     scene: &mut Scene,
@@ -137,8 +165,10 @@ pub(super) fn status(
         known: models::known(&model.id),
         model: Some(model.clone()),
         effort_from,
+        own: present.reported.of(&model.id),
         step: step(at),
         children: children(at, model),
+        held: held(at),
         ..facts.stands.clone()
     };
     let (title, facts) = report::status(scene, &stands);

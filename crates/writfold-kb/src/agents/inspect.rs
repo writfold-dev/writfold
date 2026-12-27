@@ -62,7 +62,7 @@ pub fn instruction_bytes(d: &Def) -> std::result::Result<Vec<u8>, String> {
         Instructions::None => Ok(Vec::new()),
         Instructions::Inline(text) => Ok(text.as_bytes().to_vec()),
         Instructions::File(rel) => crate::gate::places::resolve(&d.top, rel)
-            .and_then(|real| std::fs::read(real).map_err(|e| format!("{rel}: {e}"))),
+            .and_then(|real| crate::files::whole(real).map_err(|e| format!("{rel}: {e}"))),
     }
 }
 
@@ -121,7 +121,7 @@ pub fn digest(t: &Table, p: &Def) -> std::result::Result<String, String> {
             field("contract", contract.digest().as_bytes());
         }
     }
-    Ok(format!("sha256:{}", crate::index::hex(&h.finalize())))
+    Ok(format!("sha256:{}", crate::hex::hex(&h.finalize())))
 }
 
 /// Why the closure was refused, from the kernel's first fault.
@@ -182,7 +182,8 @@ pub fn used(t: &Table, p: &Def) -> std::result::Result<Vec<Used>, String> {
     let mut out = Vec::new();
     for d in &defs {
         let rel = format!("{}/{}.toml", d.kind.dir(), d.id);
-        let bytes = std::fs::read(d.top.join(&rel)).map_err(|e| format!("{}: {e}", d.shown))?;
+        let bytes =
+            crate::files::whole(d.top.join(&rel)).map_err(|e| format!("{}: {e}", d.shown))?;
         let shown = d.shown.clone();
         out.push(Used {
             kind: d.kind.word().to_owned(),

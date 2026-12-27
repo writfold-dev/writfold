@@ -427,7 +427,8 @@ outcome even after cancellation; do not publish it. An error is not a
 successful read. A reply for another attempt leaves a conflict; a matching
 reply must be recorded before any bytes can enter the next request.
 
-Run `python3 -I spec/check_native_read.py` in the offline unit image. The
+Run `scripts/bounded run --only Native` (until #1390 a script made these
+runs from the two base configurations; each is a file now). The
 [configuration](../../spec/NativeRead.cfg) explores one attempt, one loss of
 live bindings, cancellation, one reply and one restart. Six single-fault
 controls must violate the named invariants: missing recheck, wrong reply,

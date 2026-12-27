@@ -12,6 +12,7 @@ pub mod render;
 pub mod slots;
 pub mod source;
 
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -45,7 +46,7 @@ fn declarations(root: &std::path::Path, global: &mut Vec<String>) -> Vec<(String
     names.sort();
     let mut out = Vec::new();
     for name in names {
-        match std::fs::read_to_string(dir.join(&name)) {
+        match writfold_runtime::fs::read_file_to_string(&dir.join(&name)) {
             Ok(text) => out.push((name.trim_end_matches(".toml").to_owned(), text)),
             Err(e) => global.push(format!("{DIR}/{name}: unreadable ({e})")),
         }
@@ -64,7 +65,7 @@ fn assets(root: &std::path::Path, world: &mut World) {
     }
     for name in names.into_iter().filter(|n| n.ends_with(".json")) {
         let path = format!("{ASSETS}/{name}");
-        let Ok(bytes) = std::fs::read_to_string(root.join(&path)) else {
+        let Ok(bytes) = writfold_runtime::fs::read_file_to_string(&root.join(&path)) else {
             world.global.push(format!("{path}: unreadable"));
             continue;
         };
@@ -121,9 +122,9 @@ fn unchanged(root: &std::path::Path, world: &World) -> bool {
     let inputs = (world.decls.iter()).flat_map(|(_, r)| r.read.iter());
     let inputs_same = inputs
         .into_iter()
-        .all(|(p, b)| std::fs::read(root.join(p)).ok().as_deref() == Some(b.as_slice()));
+        .all(|(p, b)| crate::files::whole(root.join(p)).ok().as_deref() == Some(b.as_slice()));
     let assets_same = (world.assets.iter()).all(|(p, (b, _))| {
-        std::fs::read_to_string(root.join(p)).ok().as_deref() == Some(b.as_str())
+        crate::files::whole_text(root.join(p)).ok().as_deref() == Some(b.as_str())
     });
     inputs_same && assets_same
 }
@@ -297,6 +298,7 @@ pub fn configured(root: &std::path::Path) -> bool {
         .flatten()
         .flatten();
     names.into_iter().any(|e| {
-        std::fs::read_to_string(e.path()).is_ok_and(|b| b.contains("\"writfold_catalog\""))
+        writfold_runtime::fs::read_file_to_string(&e.path())
+            .is_ok_and(|b| b.contains("\"writfold_catalog\""))
     })
 }

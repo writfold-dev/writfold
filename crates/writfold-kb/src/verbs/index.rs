@@ -1,5 +1,6 @@
 //! `index status|rebuild|verify`: what the index holds, every unreadable
 //! file, and whether the index equals a rebuild.
+use crate::emit::Answers as _;
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::{
@@ -319,26 +320,23 @@ fn tables(report: &VerifyReport, other: &'static str) -> Answer {
         }
         answer.rows.push(row);
     }
-    let integrity = Row {
-        kind: "check",
-        id: "fts-integrity".into(),
-        status: Some(
-            if report.integrity.is_none() {
-                "ok"
-            } else {
-                "failed"
-            }
-            .to_owned(),
-        ),
-        text: report.integrity.clone().unwrap_or_default(),
-        ..Row::default()
-    };
-    answer.rows.push(integrity);
     answer
+        .rows
+        .push(found("fts-integrity", report.integrity.as_ref()));
+    answer
+}
+
+/// The row of a check of the index alone; `damage` is what it found.
+fn found(id: &str, damage: Option<&String>) -> Row {
+    let status = damage.map_or("ok", |_| "failed");
+    checked(id, status, damage.cloned().unwrap_or_default(), None)
 }
 
 fn render(report: &VerifyReport) -> Answer {
     let mut answer = tables(report, "rebuilt");
+    answer
+        .rows
+        .push(found("sqlite-integrity", report.damage.as_ref()));
     answer.rows.push(trigram(&report.trigram));
     answer.rows.push(probes(&report.probes));
     if moved(report.moved, &mut answer) {

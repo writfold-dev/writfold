@@ -25,7 +25,7 @@ pub const DIR: &str = "seen";
 const CAP: u64 = 4 * 1024 * 1024;
 
 pub(super) fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
-    let id = crate::seat::session_id(Some(session))?;
+    let id = crate::workspace::seat::session_id(Some(session))?;
     ws.repo.as_ref().map(|r| {
         r.git_dir
             .join("writfold")
@@ -122,7 +122,7 @@ fn append(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, line: &str) {
 pub fn unseen(ws: &Workspace, session: &str) -> Option<Vec<String>> {
     use std::io::Read as _;
     let mut text = String::new();
-    std::fs::File::open(path(ws, session)?)
+    crate::files::open(path(ws, session)?)
         .ok()?
         .take(CAP)
         .read_to_string(&mut text)
@@ -150,7 +150,7 @@ pub fn unseen(ws: &Workspace, session: &str) -> Option<Vec<String>> {
 pub fn passed_calls(ws: &Workspace, session: &str) -> Option<Vec<String>> {
     use std::io::Read as _;
     let mut text = String::new();
-    std::fs::File::open(path(ws, session)?)
+    crate::files::open(path(ws, session)?)
         .ok()?
         .take(CAP)
         .read_to_string(&mut text)

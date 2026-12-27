@@ -158,7 +158,7 @@ fn ledgers(out: &mut Records, dir: &Path, skills: &Instructions) {
         {
             out.ledgers.partial(format!("ledger {session}: {why}"));
         }
-        let Ok(raw) = std::fs::read_to_string(&path) else {
+        let Ok(raw) = crate::files::text(&path) else {
             continue;
         };
         for line in raw
@@ -236,7 +236,7 @@ fn jsons(out: &mut Records, dir: &Path) -> Vec<(String, Value)> {
     };
     let mut all = Vec::new();
     for path in found {
-        let parsed = std::fs::read_to_string(&path)
+        let parsed = crate::files::text(&path)
             .ok()
             .and_then(|t| serde_json::from_str::<Value>(&t).ok());
         match parsed {
@@ -285,7 +285,7 @@ fn runs(out: &mut Records, dir: &Path) {
         }
         for cand in subdirs(out, &run.join(crate::deliver::candidate::DIR)) {
             let manifest = cand.join(crate::deliver::candidate::MANIFEST);
-            let parsed = std::fs::read_to_string(&manifest)
+            let parsed = crate::files::text(&manifest)
                 .ok()
                 .and_then(|t| serde_json::from_str::<Value>(&t).ok());
             match parsed {

@@ -24,6 +24,12 @@ pub(super) fn definition() -> Value {
     )
 }
 
+/// The same tool while the session holds a goal.
+pub(super) fn claimable(definition: &mut Value) {
+    definition["parameters"]["properties"]["goal"] = json!({"type": "boolean",
+        "description": "true when you say the operator's goal is reached: `question` is why, and the operator answers yes or no. Leave `options` empty; the host gives them."});
+}
+
 /// A text that carries no separator of the call's arguments.
 fn clean(value: &Value, what: &str) -> Result<String, String> {
     let text = value
@@ -46,6 +52,12 @@ fn flag(value: &Value, key: &str, default: bool) -> Result<bool, String> {
 
 /// The subject (the question) and arguments of an `ask` call.
 pub(super) fn decode(value: &Value) -> Result<(String, String), String> {
+    // The model's claim of the goal (#1600): the question is its reason and
+    // the options are the host's, never its own.
+    if flag(value, "goal", false)? {
+        let question = crate::goal::claim(&clean(&value["question"], "the question")?);
+        return Ok((question.text.clone(), question.encode()));
+    }
     let listed = value["options"]
         .as_array()
         .ok_or("ask: \"options\" is missing or not a list")?;
@@ -69,6 +81,7 @@ pub(super) fn decode(value: &Value) -> Result<(String, String), String> {
         many: flag(value, "many", false)?,
         typed: flag(value, "typed", true)?,
         grant: false,
+        claim: false,
     };
     Ok((question.text.clone(), question.encode()))
 }

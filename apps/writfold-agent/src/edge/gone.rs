@@ -1,6 +1,6 @@
-//! The end of input (#1178): the terminal hung up, or `SIGHUP`. The loop is
-//! told to leave, as Ctrl+C twice tells it, so the last journal lines are
-//! written and what runs is stopped.
+//! The end of input (#1178): the terminal hung up, or a signal asks the
+//! process to end (#1545). The loop is told to leave, as Ctrl+C twice tells
+//! it, so the last journal lines are written and what runs is stopped.
 //!
 //! crossterm reads a hung-up terminal's end of file for ever, inside a call
 //! that does not return, so the reader cannot be asked to see it. A thread
@@ -15,7 +15,6 @@ use rustix::{
     pipe::{PipeFlags, pipe_with},
     stdio::{dup2_stderr, dup2_stdin, dup2_stdout},
 };
-use signal_hook::{consts::SIGHUP, low_level::pipe};
 use std::{fs::OpenOptions, io, os::fd::OwnedFd, sync::OnceLock};
 use writfold_harness::intake::Class;
 
@@ -23,14 +22,15 @@ use writfold_harness::intake::Class;
 static NEVER: OnceLock<OwnedFd> = OnceLock::new();
 
 /// Watch for the end of input and send `Quit` to `to` when it comes. Without
-/// a watch (no descriptor left, no handler) the session runs as before.
+/// a watch (no descriptor left) the session runs as before.
 pub(super) fn watch(to: Queue<Input>) {
     let Ok((signalled, raise)) = pipe_with(PipeFlags::CLOEXEC) else {
         return;
     };
-    if pipe::register(SIGHUP, raise).is_err() {
-        return;
-    }
+    // One byte, twice at most: the pipe takes it without waiting.
+    crate::signals::at_signal(move || {
+        rustix::io::write(&raise, &[1]).unwrap_or_default();
+    });
     std::thread::spawn(move || {
         if wait(&signalled).is_err() {
             return;
@@ -46,7 +46,7 @@ pub(super) fn watch(to: Queue<Input>) {
     });
 }
 
-/// Until standard input hangs up or `SIGHUP` came, with no timer.
+/// Until standard input hangs up or a signal came, with no timer.
 fn wait(signalled: &OwnedFd) -> rustix::io::Result<()> {
     let stdin = io::stdin();
     let mut fds = [

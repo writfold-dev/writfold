@@ -7,7 +7,7 @@
 //! writes a tracked file; drafts are local ([`crate::draft`]).
 //!
 //! Every hook resolves the current run for its seat: the event's
-//! `session_id` and the work tree of its `cwd` ([`crate::seat`]).
+//! `session_id` and the work tree of its `cwd` ([`seat`]).
 //!
 //! - `session-start` prints JSON whose `additionalContext` holds a
 //!   behind-remote line, `brief`, `resume` when a current run exists, the
@@ -36,10 +36,13 @@
 //!   agent to record the post of the candidate it carried (D19); silent
 //!   without a delivery guard.
 use crate::draft;
-use crate::workspace::{GitTool, Workspace, discover};
-use crate::{Request, Verb, runs, time};
+use crate::index::wait::Whole;
+use crate::workspace::{GitTool, Workspace, discover_hooked};
+use crate::{Request, Verb, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
+use std::time::Instant;
+use writfold_runtime::git::reads::{self, Reads};
 
 pub mod broken;
 mod export;
@@ -109,12 +112,21 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
 }
 
 /// Mark `ws` as asked by a hook, and begin the one wait for the index
-/// and the time for work that a hook of the guard has ([`GUARDS`]); they
-/// end when the value is dropped.
-fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
+/// and the time for work that a hook of the guard has ([`GUARDS`]), or
+/// the time for its reads of Git that any other has (#1550); they end
+/// when the value is dropped.
+fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> (Whole, Reads) {
     ws.hook = true;
-    ws.look = crate::look::SharedLook::for_hook_event(event);
-    crate::index::wait::Whole::begin(GUARDS.contains(&event).then(site::work))
+    ws.look = crate::workspace::look::SharedLook::for_hook_event(event);
+    let guard = GUARDS.contains(&event);
+    let reads = match event {
+        "session-start" => start::git_time(),
+        // No timeout of its own in the plugin, and a host's is short.
+        "session-end" => site::work(),
+        _ => site::deadline(site::DEADLINE_MS),
+    };
+    let ends = Instant::now().checked_add(reads).filter(|_| !guard);
+    (Whole::begin(guard.then(site::work)), Reads::until(ends))
 }
 
 /// Run one hook under the registration's posture (`--posture`, #184):
@@ -142,16 +154,18 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         .get("cwd")
         .and_then(Value::as_str)
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
-    let mut ws = match discover(env.kb.as_deref(), &cwd) {
+    let mut ws = match discover_hooked(env.kb.as_deref(), &cwd) {
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };
     // A hook has seconds: it builds no index and waits briefly (#1226,
     // #1270). What a guard rule could not read takes the rule's action.
     let _whole = hooked(&mut ws, event);
-    // The event's session is the seat's ([`crate::seat`]); without a usable
+    // The event's session is the seat's ([`seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
-    if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {
+    if let Some(id) =
+        crate::workspace::seat::session_id(input.get("session_id").and_then(Value::as_str))
+    {
         ws.seat.session = Some(id);
     }
     let now = env.now.unwrap_or_else(time::now);
@@ -311,7 +325,9 @@ fn verb_within(
 ) -> Result<crate::error::Result<Option<String>>, ()> {
     let (ws, cwd) = (ws.clone(), cwd.to_path_buf());
     let (send, answer) = std::sync::mpsc::channel();
+    let ends = Some(reads::abandoned(deadline));
     std::thread::spawn(move || {
+        let _reads = Reads::until(ends);
         // The receiver is gone once the deadline passed; the late answer is
         // dropped on purpose (#69).
         #[expect(
@@ -423,7 +439,7 @@ fn record(
         d.insert("cwd".into(), cwd.to_string_lossy().into_owned().into());
         d
     });
-    if let Some(run) = runs::current_in(ws) {
+    if let Some(run) = crate::declared::applies::current_in(ws) {
         d.insert("run".into(), run.into());
     }
     if let Some(trigger) = field("trigger") {

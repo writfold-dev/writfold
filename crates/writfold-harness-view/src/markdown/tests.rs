@@ -2,6 +2,7 @@
 //! nothing is dropped, and what is on screen stays as text arrives. The
 //! last is `cache::tests`' property, over the pieces of [`PIECES`].
 use super::*;
+use crate::cells::cells;
 
 fn one(_: char) -> usize {
     1
@@ -286,7 +287,7 @@ fn no_row_is_wider_than_the_room() {
                     draw,
                 };
                 for row in rows(&text, Resume::default(), true, true, room) {
-                    let used: usize = row.line.text.chars().map(wide).sum();
+                    let used: usize = cells(&row.line.text, wide);
                     assert!(used <= width, "{used} at {width}: {:?}", row.line.text);
                 }
             }

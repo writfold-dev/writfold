@@ -1,20 +1,21 @@
 //! The journal file: every event kind reads back as written, a torn last
 //! line is left out, a damaged line makes the history unknown, and a
 //! failed write refuses every later intent.
+mod built;
 mod children;
 mod held_by;
 mod stated;
 use super::*;
+use built::partial_outcome;
 use children::chose;
 use stated::{stated, usage};
 use writfold_core::{extent::Lines, guard::Decision, native::approval::Standing};
-use writfold_harness::event::Mode;
-use writfold_harness::question::Choice;
 use writfold_harness::standings::{Reach, Server, Standings};
+use writfold_harness::{event::Mode, question::Choice};
 use writfold_harness::{
     event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
-    site::{Injection, Parts, Site, Verdict},
+    site::{Injection, Origin, Parts, Ruling, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
 };
 
@@ -57,24 +58,6 @@ fn batch(agent: AgentId) -> Event {
 }
 
 /// A partial read's outcome, with every field set.
-fn partial_outcome() -> Outcome {
-    Outcome {
-        did: Vec::new(),
-        status: Status::Ok,
-        text: "fn main() {}\n".into(),
-        receipt: Receipt {
-            record: Some("ledger:read src/main.rs".into()),
-            source: Some("src/main.rs@4f2a91c#L1-L1".into()),
-            coverage: Coverage::Partial { left: 3 },
-            lines: Some(Lines {
-                first: 1,
-                returned: 1,
-                total: 4,
-            }),
-        },
-    }
-}
-
 /// The operator's answers, each with the digest of the call it named.
 fn loaded() -> Event {
     Event::Loaded {
@@ -120,6 +103,7 @@ fn configured() -> Event {
         },
         own_trees: true,
         no_operator: true,
+        requests: Some(300),
     }))
 }
 
@@ -135,12 +119,26 @@ fn way_out() -> Vec<Event> {
                 many: false,
                 typed: false,
                 grant: false,
+                claim: false,
             },
         },
         Event::Settled {
             text: "attempt a-1 recorded as failed and closed; nothing was run".into(),
         },
     ]
+}
+
+/// A question, which a resume must read back as the kind it was.
+fn asking(agent: AgentId, origin: Origin) -> Event {
+    let mut verdict = Verdict::deny("owes a read", "read it");
+    verdict.decision = Ruling::Ask(origin);
+    Event::Verdict {
+        agent,
+        site: Site::PreTool,
+        consult: Consult(10),
+        call: Some(CallId(4)),
+        verdict,
+    }
 }
 
 fn parts() -> Parts {
@@ -170,7 +168,7 @@ fn every_kind() -> Vec<Event> {
             consult: Consult(9),
             call: Some(CallId(4)),
             verdict: Verdict {
-                decision: Decision::Deny,
+                decision: Decision::Deny.into(),
                 reason: "owes a read".into(),
                 fix: Some("read docs/rust.md".into()),
                 injected: vec![Injection {
@@ -182,6 +180,8 @@ fn every_kind() -> Vec<Event> {
                 parts: Some(Box::new(parts())),
             },
         },
+        asking(agent, Origin::Written),
+        asking(agent, Origin::Owed),
         Event::ModelText {
             agent,
             text: "ok".into(),
@@ -213,7 +213,6 @@ fn every_kind() -> Vec<Event> {
         configured(),
         Event::Mode(writfold_harness::event::Mode::Confirm),
         Event::Mode(writfold_harness::event::Mode::Auto),
-        Event::Revoke { approval: 1 },
         // The mode only: no key, token or account (RFC harness-login).
         Event::AuthChanged {
             mode: writfold_harness::event::AuthMode::ApiKey,
@@ -230,6 +229,7 @@ fn every_kind() -> Vec<Event> {
     ]
     .into_iter()
     .chain(answers())
+    .chain(built::approvals())
     .chain(session_events())
     .collect()
 }
@@ -427,3 +427,4 @@ fn a_counted_event_reads_back_as_written() -> TestResult {
 mod broke;
 mod compaction;
 mod open;
+mod settled;

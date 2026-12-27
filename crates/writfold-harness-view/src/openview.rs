@@ -2,8 +2,8 @@
 //! above the same prompt, status box and agent rows the inline session
 //! has, so opening reads as a swap of the transcript alone. A breadcrumb
 //! row names where the operator is.
+use crate::cells::{Room, cells, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     rows,
     scene::Scene,
@@ -35,13 +35,12 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
         .find(|row| row.agent == agent)
         .map_or((None, None), |row| rows::spent(scene, row));
     let numbers: Vec<String> = [time, used].into_iter().flatten().collect();
-    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
-    let right = cells(&numbers.join(" · "));
+    let right = cells(&numbers.join(" · "), room.measure);
     if right == 0 || room.width < right.saturating_mul(2) {
-        return layout::fit_line(line, room);
+        return fit_line(line, room);
     }
     let left = room.width.saturating_sub(right).saturating_sub(2);
-    let mut line = layout::fit_line(
+    let mut line = fit_line(
         line,
         Room {
             width: left,
@@ -50,7 +49,7 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
     );
     let gap = room
         .width
-        .saturating_sub(cells(&line.text))
+        .saturating_sub(cells(&line.text, room.measure))
         .saturating_sub(right);
     line.push(Tone::Plain, &" ".repeat(gap));
     for (at, number) in numbers.iter().enumerate() {

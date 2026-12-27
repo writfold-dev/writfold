@@ -45,7 +45,7 @@ pub(crate) const HOOK: &str = "hook:claude-code";
 /// A session's ledger, when the KB is under Git and the session ID is
 /// one (it names a file).
 pub fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
-    let id = crate::seat::session_id(Some(session))?;
+    let id = crate::workspace::seat::session_id(Some(session))?;
     ws.repo.as_ref().map(|r| {
         r.git_dir
             .join("writfold")
@@ -326,7 +326,7 @@ pub fn read(path: &Path) -> Read {
         lines: Vec::new(),
         scope: Vec::new(),
     };
-    let file = match std::fs::File::open(path) {
+    let file = match crate::files::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return empty(State::Whole),
         Err(e) => return empty(State::Unreadable(e.to_string())),

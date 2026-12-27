@@ -45,7 +45,10 @@ fn the_harness_and_the_hook_deny_the_same_member() -> TestResult {
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     let harness = pre(&mut policy, 1, "bash -c \"$CMD\"");
     let hook = checked(&at, "shell", "bash -c \"$CMD\"", "run");
-    assert_eq!((harness.decision, hook), (Decision::Deny, Decision::Deny));
+    assert_eq!(
+        (harness.decision.word(), hook),
+        (Decision::Deny, Decision::Deny)
+    );
     Ok(())
 }
 

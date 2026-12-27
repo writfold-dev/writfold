@@ -34,8 +34,8 @@ fn run_dir(c: &Candidate) -> &str {
 fn record(root: &Path, c: &Candidate, id: &str) -> Result<Record, String> {
     let m = c.manifest.as_ref().map_err(Clone::clone)?;
     let path = invocation::path(run_dir(c), id);
-    let text = std::fs::read_to_string(root.join(&path))
-        .map_err(|e| format!("{path} unreadable ({e})"))?;
+    let text =
+        crate::files::text(root.join(&path)).map_err(|e| format!("{path} unreadable ({e})"))?;
     invocation::parse(&text, &m.run, id)
 }
 

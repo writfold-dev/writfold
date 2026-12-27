@@ -7,9 +7,8 @@ use writfold_harness::{
     id::AgentId,
     turn::Ended,
 };
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
-    markdown::Draw,
     rows::agent_rows,
     scene::Scene,
     tape::{ascii_cells, cells},
@@ -61,6 +60,8 @@ fn scene(agents: &[Agent]) -> Scene {
             agent,
             spent: Spent {
                 requests: 3,
+                answered: 3,
+                failed: 0,
                 granted: (at > 0).then_some(20),
                 used: Used::of(3_200),
             },
@@ -112,7 +113,9 @@ fn frames() -> String {
             }
             let table = usage::body(Tab::Session, &scene(&DRAWN), &about, room);
             for line in (table.iter())
-                .skip_while(|line| !line.text.contains("requests"))
+                .skip_while(|line| {
+                    !line.text.contains("requests") && !line.text.contains("answered")
+                })
                 .take(7)
             {
                 out.push_str(line.text.trim_end());

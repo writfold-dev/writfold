@@ -6,8 +6,9 @@ use writfold_harness::{
     id::AgentId,
     standings::Standings,
 };
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
-    layout::{self, Room},
+    layout::{self},
     models::Known,
     report::{self, Stands},
     scene::{Fact, Scene},
@@ -31,8 +32,11 @@ fn scene() -> Scene {
 
 fn stands() -> Stands {
     Stands {
+        held: Vec::new(),
         signed_in: "Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage".into(),
+        turn: "300 model requests, children's included · the default".into(),
         effort_from: None,
+        own: None,
         model: Some(ModelChoice {
             id: "gpt-6.3-astra".into(),
             effort: Some("high".into()),
@@ -62,7 +66,7 @@ fn stands() -> Stands {
 fn frame(got: &mut String, name: &str, (title, facts): (&str, Vec<Fact>)) {
     for width in [100, 60] {
         let room = Room {
-            draw: writfold_harness_view::markdown::Draw::Full,
+            draw: writfold_harness_view::cells::Draw::Full,
             width,
             measure: cells,
         };
@@ -139,4 +143,35 @@ fn a_report_does_not_split_a_reply() {
         .map(|block| block.body.as_str())
         .collect();
     assert_eq!(bodies, ["The default is 5 ms.", ""]);
+}
+
+/// With no effort sent `/status` says which the model takes and who said
+/// so, or that nobody has (#1573).
+#[test]
+fn status_says_where_the_models_own_effort_is_from() {
+    let own = |listed| {
+        let word = "medium".to_owned();
+        Some(writfold_harness_view::models::Own { word, listed })
+    };
+    for (own, want) in [
+        (
+            own(false),
+            "effort medium (the model's own, as a response reported)",
+        ),
+        (
+            own(true),
+            "effort medium (the model's own, from the plan's list)",
+        ),
+        (
+            None,
+            "effort default (the model's own; the provider has not said which)",
+        ),
+    ] {
+        let mut stands = Stands { own, ..stands() };
+        if let Some(model) = &mut stands.model {
+            model.effort = None;
+        }
+        let (_, facts) = report::status(&scene(), &stands);
+        assert!(format!("{facts:?}").contains(want), "{facts:?}");
+    }
 }

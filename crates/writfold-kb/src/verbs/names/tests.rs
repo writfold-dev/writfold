@@ -208,7 +208,7 @@ fn the_tiers_read_from_the_stored_forms_answer_as_the_tiers_that_read_every_name
             assert_eq!(prefixed(&conn, &question)?, was, "prefix {question:?}");
             hits[1] += usize::from(!was.is_empty());
             let was = old::headings(&conn, &question)?;
-            assert_eq!(headings(&conn, &question)?, was, "heading {question:?}");
+            assert_eq!(asked(&conn, &question)?, was, "heading {question:?}");
             hits[2] += usize::from(!was.is_empty());
         }
         // The questions are no use if they find nothing, or everything.
@@ -310,4 +310,10 @@ fn a_question_reads_the_names_it_could_match_and_not_every_name() -> TestResult 
     assert_eq!(counted[0], counted[1], "{counted:?}");
     assert!(counted[0] < 200, "{counted:?}");
     Ok(())
+}
+
+/// Every heading hit with what a row of it shows.
+fn asked(conn: &Connection, text: &str) -> crate::error::Result<Vec<Named>> {
+    let found = headings(conn, text)?;
+    found.iter().map(|section| heading(conn, section)).collect()
 }

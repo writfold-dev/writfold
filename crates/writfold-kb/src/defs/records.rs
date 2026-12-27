@@ -170,7 +170,14 @@ fn record(rel: &str, kind: Kind, text: &str, with: (&Kinds, &Lookup<'_>)) -> Rep
         _ if kind.needs_identity() => front(&mut sink, kind, text),
         _ => true,
     };
-    if readable && let Err(why) = crate::parse::parse(rel, kind, text.as_bytes()) {
+    if rel.ends_with(".md")
+        && let Some(line) = crate::parse::unmerged(text)
+    {
+        let at = offset(text, usize::try_from(line).unwrap_or(1), 1);
+        let why = crate::parse::unmerged_reason(line);
+        sink.error("value.form", Some(Span::new(at, at + 7)), why)
+            .label("Git's marker");
+    } else if readable && let Err(why) = crate::parse::parse(rel, kind, text.as_bytes()) {
         let code = if why.contains("has no") {
             "key.missing"
         } else {

@@ -22,8 +22,8 @@ pub fn definition_now(root: &Path, top: Option<&Path>, gate: &str) -> Option<Str
     }
     if let Some(name) = crate::deliver::step::mode_of(gate) {
         let mode = crate::deliver::mode::mode(root, name).ok()?;
-        let own = match std::fs::read(root.join(&mode.source)) {
-            Ok(bytes) => format!("sha256:{}", crate::index::hex(&Sha256::digest(&bytes))),
+        let own = match crate::files::bytes(root.join(&mode.source)) {
+            Ok(bytes) => format!("sha256:{}", crate::hex::hex(&Sha256::digest(&bytes))),
             Err(_) => format!("builtin:{name}"),
         };
         let gates: Vec<&str> = mode.gates.iter().map(|d| d.digest.as_str()).collect();

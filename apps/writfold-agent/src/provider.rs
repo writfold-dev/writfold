@@ -15,6 +15,7 @@
 //! Retry admission is a decision with a stated law (`retry.rs`); its Lean
 //! proof is filed as writfold-dev/writfold#541.
 use crate::cancels::Cancels;
+use crate::providers::reported::Reported;
 use crate::providers::{self, Provider, key::Held};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -47,6 +48,8 @@ mod tests;
 pub use digest::due_at;
 pub use limits::key_page;
 pub use live::Sink;
+#[cfg(test)]
+pub(crate) use plan::levels;
 pub use tape::Tape;
 #[cfg(test)]
 pub(crate) use tape::redact;
@@ -71,8 +74,7 @@ pub struct OpenAi {
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
-    /// Tools the session does not offer (#892).
-    withheld: Vec<String>,
+    listing: tools::Listing,
     cancels: Arc<Cancels>,
     tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
@@ -82,6 +84,10 @@ pub struct OpenAi {
     live: Option<Sink>,
     /// Where each response's counts are added (#883).
     record: Option<crate::usage::Record>,
+    /// What the provider said of the models' own efforts, and the model of
+    /// each agent's request in flight that sent none.
+    reported: Reported,
+    bare: std::collections::BTreeMap<AgentId, String>,
     /// Where the key comes from, asked before every request.
     source: Option<crate::auth::Source>,
     /// Requests use the operator's ChatGPT plan, as of the last one built.
@@ -95,6 +101,11 @@ pub struct OpenAi {
 }
 
 impl OpenAi {
+    /// Note in `reported` what responses say of the models' own efforts.
+    pub fn set_reported(&mut self, reported: Reported) {
+        self.reported = reported;
+    }
+
     /// Paint a reply's words through `sink` as they arrive.
     pub fn set_live(&mut self, sink: Sink) {
         self.live = Some(sink);
@@ -172,12 +183,14 @@ impl OpenAi {
             children: std::collections::BTreeMap::new(),
             history: history::History::default(),
             brief: None,
-            withheld: Vec::new(),
+            listing: tools::Listing::default(),
             cancels: Arc::default(),
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
             live: None,
             record: None,
+            reported: Reported::default(),
+            bare: Default::default(),
             source: None,
             plan: false,
             told: std::collections::BTreeMap::new(),
@@ -203,8 +216,7 @@ impl OpenAi {
             .chain(self.history.wire(agent))
             .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
-        let tools = tools::offered(&self.withheld);
-        let tools = if self.plan { plan::tools(tools) } else { tools };
+        let tools = self.listing.offered(agent, self.plan);
         let (model, effort) = self.named(agent);
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
                "tools": tools, "parallel_tool_calls": true,
@@ -265,7 +277,7 @@ fn endpoint(provider: &Provider, secret: Secret, plan: bool) -> Result<Endpoint,
 
 /// The models the operator's plan offers, asked of the provider now:
 /// nothing of the session goes with the request.
-pub fn offered(source: &crate::auth::Source) -> Result<Vec<String>, String> {
+pub fn offered(source: &crate::auth::Source, own: &Reported) -> Result<Vec<String>, String> {
     let provider = source.provider();
     let endpoint = endpoint(provider, source.resolve()?, true)?;
     if !endpoint.key.reaches(&endpoint.base) {
@@ -275,7 +287,12 @@ pub fn offered(source: &crate::auth::Source) -> Result<Vec<String>, String> {
         ));
     }
     let catalog = endpoint.catalog();
-    catalog.map(|catalog| plan::offered(&catalog))
+    catalog.map(|catalog| {
+        for (id, word) in plan::levels(&catalog) {
+            own.listed(&id, &word);
+        }
+        plan::offered(&catalog)
+    })
 }
 
 /// The characters one conversation may hold: what a cut counts against.
@@ -321,8 +338,16 @@ impl Model for OpenAi {
         })
     }
 
+    fn allowance(&mut self, requests: u64) {
+        self.listing.allowance = requests;
+    }
+
     fn withhold(&mut self, tool: &str) {
-        self.withheld.push(tool.to_owned());
+        self.listing.withheld.push(tool.to_owned());
+    }
+
+    fn claims(&mut self, open: Arc<std::sync::atomic::AtomicBool>) {
+        self.listing.goal = open;
     }
 
     fn brief(&mut self, row: &str) {
@@ -423,6 +448,11 @@ impl OpenAi {
             .get(&agent)
             .map(|(then, _)| now.duration_since(*then).as_secs());
         self.asked.insert(agent, (now, after));
+        let (model, effort) = self.named(agent);
+        match effort.is_none().then(|| model.to_owned()) {
+            Some(model) => self.bare.insert(agent, model),
+            None => self.bare.remove(&agent),
+        };
         self.body(agent)
     }
 
@@ -457,6 +487,7 @@ impl OpenAi {
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }
+        self.hear_effort(agent, reader.last());
         let stated = self.stated(&got.head, reader.last());
         self.note(agent, reader.arrived(), stated.as_ref());
         let cut = got.cut.or_else(|| {

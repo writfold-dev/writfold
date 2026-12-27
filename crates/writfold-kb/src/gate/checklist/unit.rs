@@ -93,6 +93,7 @@ mod tests {
             repo: "kb".into(),
             commit: "c".into(),
             content: "sha256:00".into(),
+            form: crate::gate::subject::FORM,
             definition: d.digest.clone(),
             evidence: Vec::new(),
             seq: 1,

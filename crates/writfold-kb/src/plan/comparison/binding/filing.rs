@@ -46,7 +46,7 @@ fn text(root: &Path, q: &Query, name: &str) -> Read<String> {
     if !metadata.is_file() {
         return Err("receipt-invalid");
     }
-    match fs::read_to_string(path) {
+    match crate::files::text(path) {
         Ok(text) => Ok(text),
         Err(_) => Err("receipt-invalid"),
     }

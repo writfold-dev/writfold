@@ -1,0 +1,549 @@
+diff --git a/apps/writfold-agent/src/core_policy.rs b/apps/writfold-agent/src/core_policy.rs
+index cb72857e5..8fad69779 100644
+--- a/apps/writfold-agent/src/core_policy.rs
++++ b/apps/writfold-agent/src/core_policy.rs
+@@ -84,6 +84,8 @@ pub struct CorePolicy {
+     /// What the session read and wrote, shared with `read` and `edit`;
+     /// a read counts once its ledger line is written (#455).
+     pub seen: crate::seen::Seen,
++    /// SKETCH: the session's goal (the goal RFC, step 0).
++    pub(crate) goal: crate::goal::Shared,
+ }
+ 
+ /// Before anything of the session runs: the repositories the host may run
+@@ -155,6 +157,7 @@ impl CorePolicy {
+             children: BTreeMap::new(),
+             timings: Vec::new(),
+             seen: crate::seen::Seen::default(),
++            goal: crate::goal::Shared::default(),
+         })
+     }
+ 
+@@ -239,6 +242,9 @@ impl CorePolicy {
+                 self.recorded = self.recorded.saturating_add(1);
+                 self.seen.recorded(call.id);
+                 self.shell_written(agent, call, outcome);
++                if agent == 0 {
++                    self.goal.saw(call, outcome);
++                }
+                 if let Some(done) =
+                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
+                 {
+@@ -289,8 +295,21 @@ impl CorePolicy {
+                     let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
+                     let mut verdict = Verdict::deny(&shown, &fix);
+                     refusal::stopped(&rows, &self.cwd, &mut verdict);
++                    // SKETCH: the goal's part of a refusal is never carried
++                    // (#916): the operator asked for it to be taken up again.
++                    if agent == 0 && self.goal.owed().is_some() {
++                        if let Some(parts) = verdict.parts.as_mut() {
++                            parts.brought.push(None);
++                        }
++                    }
+                     return verdict;
+                 }
++                // SKETCH: Core's rules pass; the goal can only refuse.
++                if agent == 0 {
++                    if let Some((shown, fix)) = self.goal.at_stop() {
++                        return Verdict::deny(&shown, &fix);
++                    }
++                }
+                 let mut verdict = Verdict::pass();
+                 if let Some(text) = value["hookSpecificOutput"]["additionalContext"].as_str() {
+                     verdict.injected.push(writfold_harness::site::Injection {
+diff --git a/apps/writfold-agent/src/core_policy/prompt_site.rs b/apps/writfold-agent/src/core_policy/prompt_site.rs
+index 870dffb59..c7d0198a6 100644
+--- a/apps/writfold-agent/src/core_policy/prompt_site.rs
++++ b/apps/writfold-agent/src/core_policy/prompt_site.rs
+@@ -21,6 +21,11 @@ impl CorePolicy {
+     /// lookup, when it is on.
+     pub(super) fn prompt_site(&mut self, prompt: Option<&str>) -> Verdict {
+         let mut verdict = self.start();
++        // SKETCH: the goal's note rides every prompt while it is open.
++        self.goal.prompted();
++        if let Some(text) = self.goal.note() {
++            verdict.injected.push(Injection { source: "goal".into(), text, required: true });
++        }
+         let Some(text) = prompt.filter(|_| self.lookup > 0 && verdict.decision == Decision::Pass)
+         else {
+             return verdict;
+diff --git a/apps/writfold-agent/src/core_policy/tests.rs b/apps/writfold-agent/src/core_policy/tests.rs
+index fa67fc1bd..64df52454 100644
+--- a/apps/writfold-agent/src/core_policy/tests.rs
++++ b/apps/writfold-agent/src/core_policy/tests.rs
+@@ -12,6 +12,7 @@ mod child_stop;
+ mod cuts;
+ mod deliver;
+ mod ends;
++mod goal_sketch;
+ mod lookup;
+ mod members;
+ mod operator_load;
+diff --git a/apps/writfold-agent/src/core_policy/tests/goal_sketch.rs b/apps/writfold-agent/src/core_policy/tests/goal_sketch.rs
+new file mode 100644
+index 000000000..a8325d69f
+--- /dev/null
++++ b/apps/writfold-agent/src/core_policy/tests/goal_sketch.rs
+@@ -0,0 +1,126 @@
++//! SKETCH, not for merging: the goal at the stop and post-tool sites (the
++//! goal RFC, step 0), with no change of a kernel or of the engine.
++use super::*;
++use crate::goal::{Check, How, Stated, State};
++use writfold_harness::tool::{Receipt, Status};
++
++fn stop(policy: &mut CorePolicy, agent: u32) -> Verdict {
++    policy.consult(Asked {
++        site: Site::Stop,
++        agent: AgentId(agent),
++        call: None,
++        outcome: None,
++        said: Some("Done."),
++    })
++}
++
++fn returned(policy: &mut CorePolicy, call: &Call, status: Status, text: &str) -> Verdict {
++    let outcome = Outcome {
++        did: Vec::new(),
++        status,
++        text: text.into(),
++        receipt: Receipt {
++            record: None,
++            source: None,
++            coverage: Coverage::Whole,
++            lines: None,
++        },
++    };
++    policy.consult(Asked {
++        site: Site::PostTool,
++        agent: AgentId::MAIN,
++        call: Some(call),
++        outcome: Some(&outcome),
++        said: None,
++    })
++}
++
++fn words(end: &str) -> Stated {
++    Stated {
++        end: end.into(),
++        check: Check::Words,
++    }
++}
++
++#[test]
++fn a_goal_in_words_refuses_the_main_agents_stop_until_the_operator_ends_it() -> TestResult {
++    let (_dir, at) = kb("goal-words")?;
++    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Pass, "no goal: as today");
++    policy.goal.set(words("these are merged"))?;
++    for _ in 0..3 {
++        let refused = stop(&mut policy, 0);
++        assert_eq!(refused.decision, Decision::Deny);
++        assert!(refused.reason.contains("the goal is open: these are merged"));
++        // Nothing names an obligation of an earlier turn: never carried (#916).
++        assert!(refused.parts.is_none());
++    }
++    assert_eq!(stop(&mut policy, 1).decision, Decision::Pass, "a child owes no goal");
++    // The model's own ask, with its own options and a first pick, ends nothing.
++    let mut plain = call(1, "ask", Kind::Ask, "Is it done?");
++    plain.args = writfold_harness::question::Question {
++        text: "Is it done?".into(),
++        options: vec![("yes".into(), "done".into()), ("no".into(), "go on".into())],
++        many: false,
++        typed: true,
++        grant: false,
++    }
++    .encode();
++    let picked = "answered by the operator: 1. yes\n# answered=operator choice=1/2 source=operator:ask#1";
++    returned(&mut policy, &plain, Status::Ok, picked);
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Deny);
++    // The claim's box, answered no with a line: the goal stays.
++    let mut claim = call(2, "ask", Kind::Ask, "all three are merged");
++    claim.args = crate::goal::claim("all three are merged").encode();
++    let no = "answered by the operator, who wrote: the third is not\n# answered=operator typed source=operator:ask#2";
++    returned(&mut policy, &claim, Status::Ok, no);
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Deny);
++    // Answered yes: the operator's word ends it.
++    let yes = "answered by the operator: 1. yes, it is reached\n# answered=operator choice=1/2 source=operator:ask#3";
++    returned(&mut policy, &claim, Status::Ok, yes);
++    assert_eq!(policy.goal.now(), State::Ended(How::Said));
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Pass);
++    Ok(())
++}
++
++#[test]
++fn a_goal_with_a_command_is_reached_by_its_exit_as_the_last_call() -> TestResult {
++    let (_dir, at) = kb("goal-until")?;
++    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
++    policy.goal.set(Stated {
++        end: "the build passes".into(),
++        check: Check::Until("make check".into()),
++    })?;
++    let check = call(1, "run", Kind::Shell, "make check");
++    returned(&mut policy, &check, Status::Error, "exit 2");
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Deny);
++    // It passes, and another call follows: the pass does not count.
++    returned(&mut policy, &check, Status::Ok, "exit 0");
++    returned(&mut policy, &call(2, "run", Kind::Shell, "git status"), Status::Ok, "exit 0");
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Deny);
++    // Another command that passes is not the check.
++    returned(&mut policy, &call(3, "run", Kind::Shell, "make check || true"), Status::Ok, "exit 0");
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Deny);
++    let last = call(4, "run", Kind::Shell, "make check");
++    returned(&mut policy, &last, Status::Ok, "exit 0");
++    assert_eq!(stop(&mut policy, 0).decision, Decision::Pass);
++    assert_eq!(policy.goal.now(), State::Ended(How::Passed(4)));
++    Ok(())
++}
++
++#[test]
++fn a_project_rule_that_refuses_with_a_goal_open_is_not_carried() -> TestResult {
++    let (_dir, at) = kb("goal-rule")?;
++    let rule = "schema = \"writfold-guard-rule/1\"\nid = \"ask-first\"\nevent = \"stop\"\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"block\"\nlimit = 1\n";
++    std::fs::write(at.join(".writfold/guards/ask-first.toml"), rule)?;
++    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
++    let before = stop(&mut policy, 0);
++    let named = before.parts.as_ref().map_or(0, |parts| parts.brought.len());
++    policy.goal.set(words("these are merged"))?;
++    let refused = stop(&mut policy, 0);
++    assert_eq!(refused.decision, Decision::Deny, "the rule's refusal stands");
++    let parts = refused.parts.ok_or("the rule's parts")?;
++    assert_eq!(parts.brought.len(), named + 1);
++    assert_eq!(parts.brought.last(), Some(&None), "the goal's part is known to no earlier turn");
++    Ok(())
++}
+diff --git a/apps/writfold-agent/src/goal.rs b/apps/writfold-agent/src/goal.rs
+new file mode 100644
+index 000000000..803732136
+--- /dev/null
++++ b/apps/writfold-agent/src/goal.rs
+@@ -0,0 +1,247 @@
++//! SKETCH, not for merging: step 0 of the goal RFC
++//! (docs/rfcs/2026-12-26-a-goal-holds-the-session.md). It exists to show
++//! that a goal in words, a goal with a command, the model's claim and the
++//! operator's answer fit the stop site, the post-tool site and the `ask`
++//! tool as they are, with no change of a kernel or of the engine.
++//!
++//! The goal is the session's: the prompt line's `/goal` sets it, the
++//! policy reads it at two sites. Nothing here decides a call.
++use std::sync::{Arc, Mutex, MutexGuard};
++use writfold_harness::{
++    question::Question,
++    tool::{Call, Kind, Outcome, Status},
++};
++
++/// What says that the end is reached.
++#[derive(Clone, Debug, Eq, PartialEq)]
++pub enum Check {
++    /// Nothing can be run: only the operator says so.
++    Words,
++    /// This command line, run by the main agent as any `run`, exits 0.
++    Until(String),
++}
++
++/// A goal as the operator approved it.
++#[derive(Clone, Debug, Eq, PartialEq)]
++pub struct Stated {
++    pub end: String,
++    pub check: Check,
++}
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum How {
++    /// The check passed in this call, the main agent's last before its stop.
++    Passed(u64),
++    Said,
++    Dropped,
++}
++
++#[derive(Clone, Debug, Default, Eq, PartialEq)]
++pub enum State {
++    #[default]
++    None,
++    /// `passed`: the call in which the check exited 0, while no call of
++    /// the main agent has returned since.
++    Open {
++        stated: Stated,
++        passed: Option<u64>,
++    },
++    Ended(How),
++}
++
++/// What the operator typed after `/goal`.
++#[derive(Clone, Debug, Eq, PartialEq)]
++pub enum Typed {
++    Show,
++    Done,
++    End,
++    Set(Stated),
++}
++
++/// `/goal`, `/goal done`, `/goal end`, `/goal WORDS`, `/goal [WORDS] until "CMD"`.
++pub fn parse(rest: &str) -> Result<Typed, String> {
++    let rest = rest.trim();
++    match rest {
++        "" => return Ok(Typed::Show),
++        "done" => return Ok(Typed::Done),
++        "end" => return Ok(Typed::End),
++        _ => {}
++    }
++    let (words, command) = match rest.rsplit_once("until \"") {
++        Some((words, tail)) if words.is_empty() || words.ends_with(' ') => {
++            let command = tail
++                .strip_suffix('"')
++                .ok_or("/goal: the command after `until` ends with a quote")?;
++            (words.trim(), Some(command.trim()))
++        }
++        _ => (rest, None),
++    };
++    let check = match command {
++        Some("") => return Err("/goal: `until` names no command".into()),
++        Some(command) => Check::Until(command.to_owned()),
++        None => Check::Words,
++    };
++    let end = match (words, &check) {
++        ("", Check::Until(command)) => format!("`{command}` exits 0"),
++        (words, _) => words.to_owned(),
++    };
++    Ok(Typed::Set(Stated { end, check }))
++}
++
++/// The two options of the claim's box. They are the host's: an `ask` with
++/// `"goal": true` gets these and none of its own, so what the operator
++/// picks says what it does.
++const YES: (&str, &str) = ("yes, it is reached", "ends the goal");
++const NO: (&str, &str) = ("no, go on", "the work continues; type what is missing");
++
++/// The box for the model's claim: its reason, and the host's options.
++pub fn claim(reason: &str) -> Question {
++    Question {
++        text: reason.to_owned(),
++        options: vec![
++            (YES.0.to_owned(), YES.1.to_owned()),
++            (NO.0.to_owned(), NO.1.to_owned()),
++        ],
++        many: false,
++        typed: true,
++        grant: false,
++    }
++}
++
++/// The session's goal, shared by the prompt line and the policy.
++#[derive(Clone, Debug, Default)]
++pub struct Shared(Arc<Mutex<State>>);
++
++impl Shared {
++    fn state(&self) -> MutexGuard<'_, State> {
++        self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
++    }
++
++    pub fn now(&self) -> State {
++        self.state().clone()
++    }
++
++    /// The operator approved the box. One goal at a time.
++    pub fn set(&self, stated: Stated) -> Result<(), String> {
++        let mut state = self.state();
++        if matches!(*state, State::Open { .. }) {
++            return Err("a goal is open: /goal end drops it, /goal done says it is reached".into());
++        }
++        *state = State::Open {
++            stated,
++            passed: None,
++        };
++        Ok(())
++    }
++
++    /// The operator's `/goal done` or `/goal end`. False when none is open.
++    pub fn finish(&self, reached: bool) -> bool {
++        let mut state = self.state();
++        if !matches!(*state, State::Open { .. }) {
++            return false;
++        }
++        *state = State::Ended(if reached { How::Said } else { How::Dropped });
++        true
++    }
++
++    /// The operator sent a prompt: an ended goal is acknowledged.
++    pub fn prompted(&self) {
++        let mut state = self.state();
++        if matches!(*state, State::Ended(_)) {
++            *state = State::None;
++        }
++    }
++
++    /// The note the model gets with a prompt while a goal is open.
++    pub fn note(&self) -> Option<String> {
++        let State::Open { stated, .. } = &*self.state() else {
++            return None;
++        };
++        Some(format!("the operator's goal for this session: {}. {}", stated.end, ways(&stated.check)))
++    }
++
++    /// The main agent wants to end its turn. `None` lets the stop site's
++    /// own answer stand; `Some` refuses with the reason and the next step.
++    /// A check that passed in the last call ends the goal here.
++    pub fn at_stop(&self) -> Option<(String, String)> {
++        let mut state = self.state();
++        let State::Open { stated, passed } = &*state else {
++            return None;
++        };
++        if let Some(call) = *passed {
++            *state = State::Ended(How::Passed(call));
++            return None;
++        }
++        Some((format!("the goal is open: {}", stated.end), ways(&stated.check)))
++    }
++
++    /// Whether the goal would refuse a stop now, read only.
++    pub fn owed(&self) -> Option<String> {
++        match &*self.state() {
++            State::Open { stated, passed: None } => Some(ways(&stated.check)),
++            State::Open { .. } | State::None | State::Ended(_) => None,
++        }
++    }
++
++    /// A call of the main agent returned. The exact command with exit 0
++    /// is the witness, and any call after it takes the witness away. The
++    /// operator's first option on the claim's box ends the goal.
++    pub fn saw(&self, call: &Call, outcome: Option<&Outcome>) {
++        let mut state = self.state();
++        let State::Open { stated, passed } = &mut *state else {
++            return;
++        };
++        let ok = outcome.is_some_and(|done| done.status == Status::Ok);
++        *passed = match &stated.check {
++            Check::Until(command) if call.kind == Kind::Shell && call.subject == *command && ok => {
++                Some(call.id.0)
++            }
++            Check::Until(_) | Check::Words => None,
++        };
++        let claimed = call.kind == Kind::Ask && call.args == claim("").encode();
++        let yes = outcome
++            .and_then(|done| done.text.lines().last())
++            .is_some_and(|last| last.starts_with("# answered=operator choice=1/2 "));
++        if claimed && yes {
++            *state = State::Ended(How::Said);
++        }
++    }
++}
++
++/// What the model is told it can do.
++fn ways(check: &Check) -> String {
++    let reached = match check {
++        Check::Words => "if it is reached, call ask with \"goal\": true and say why in the question".to_owned(),
++        Check::Until(command) => format!("it is reached when this exits 0 as your last call: {command}"),
++    };
++    format!("{reached}; to wait for an outside job, run the command that watches it; if you lack something only the operator has, ask")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn typed() {
++        assert_eq!(parse(""), Ok(Typed::Show));
++        assert_eq!(parse("done"), Ok(Typed::Done));
++        let words = Stated { end: "these are merged".into(), check: Check::Words };
++        assert_eq!(parse("these are merged"), Ok(Typed::Set(words)));
++        let both = Stated { end: "ci is green".into(), check: Check::Until("gh pr checks 7".into()) };
++        assert_eq!(parse("ci is green until \"gh pr checks 7\""), Ok(Typed::Set(both)));
++        assert!(parse("until \"\"").is_err());
++        // `until` inside the words is words.
++        assert!(matches!(parse("wait until merged"), Ok(Typed::Set(Stated { check: Check::Words, .. }))));
++    }
++
++    #[test]
++    fn only_the_operator_ends_a_goal_in_words() {
++        let goal = Shared::default();
++        goal.set(Stated { end: "merged".into(), check: Check::Words }).unwrap();
++        assert!(goal.at_stop().is_some());
++        assert!(goal.at_stop().is_some(), "a second end is refused as the first");
++        assert!(goal.finish(true));
++        assert_eq!(goal.now(), State::Ended(How::Said));
++        assert!(goal.at_stop().is_none());
++    }
++}
+diff --git a/apps/writfold-agent/src/live/play/events.rs b/apps/writfold-agent/src/live/play/events.rs
+index 96c52faf6..cc3ebf86c 100644
+--- a/apps/writfold-agent/src/live/play/events.rs
++++ b/apps/writfold-agent/src/live/play/events.rs
+@@ -54,6 +54,7 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
+         | Command::Reports
+         | Command::Report(_)
+         | Command::Resume(_)
++        | Command::Goal(_)
+         | Command::New => None,
+     }
+ }
+diff --git a/apps/writfold-agent/src/load/live.rs b/apps/writfold-agent/src/load/live.rs
+index 01058886c..f92cc3fb2 100644
+--- a/apps/writfold-agent/src/load/live.rs
++++ b/apps/writfold-agent/src/load/live.rs
+@@ -329,6 +329,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
+         | Command::Models
+         | Command::Model(..)
+         | Command::Efforts
++        | Command::Goal(_)
+         | Command::Effort { .. } => "signing in is not part of the load test".to_owned(),
+     };
+     scene.apply(&View::Notice {
+diff --git a/apps/writfold-agent/src/main.rs b/apps/writfold-agent/src/main.rs
+index d5a49ee89..c9a642262 100644
+--- a/apps/writfold-agent/src/main.rs
++++ b/apps/writfold-agent/src/main.rs
+@@ -31,6 +31,7 @@ mod efforts;
+ mod faults;
+ mod filters;
+ mod full;
++mod goal;
+ #[cfg(test)]
+ mod host_git;
+ mod inline;
+diff --git a/apps/writfold-agent/src/provider/tools/ask.rs b/apps/writfold-agent/src/provider/tools/ask.rs
+index d414858c5..8790edcd7 100644
+--- a/apps/writfold-agent/src/provider/tools/ask.rs
++++ b/apps/writfold-agent/src/provider/tools/ask.rs
+@@ -19,7 +19,8 @@ pub(super) fn definition() -> Value {
+                                       "required": ["label", "says"],
+                                       "additionalProperties": false}},
+                 "many": {"type": "boolean", "description": "the operator may pick several; default false"},
+-                "typed": {"type": "boolean", "description": "the operator may type an answer instead; default true"}}),
++                "typed": {"type": "boolean", "description": "the operator may type an answer instead; default true"},
++                "goal": {"type": "boolean", "description": "the question is your claim that the session's goal is reached, with the reason; the options are then the host's"}}),
+         &["question", "options"],
+     )
+ }
+@@ -46,6 +47,11 @@ fn flag(value: &Value, key: &str, default: bool) -> Result<bool, String> {
+ 
+ /// The subject (the question) and arguments of an `ask` call.
+ pub(super) fn decode(value: &Value) -> Result<(String, String), String> {
++    // SKETCH: a claim's box has the host's two options, never the model's.
++    if flag(value, "goal", false)? {
++        let question = crate::goal::claim(&clean(&value["question"], "the question")?);
++        return Ok((question.text.clone(), question.encode()));
++    }
+     let listed = value["options"]
+         .as_array()
+         .ok_or("ask: \"options\" is missing or not a list")?;
+diff --git a/crates/writfold-harness-view/src/slash.rs b/crates/writfold-harness-view/src/slash.rs
+index 699ca5163..9420787ec 100644
+--- a/crates/writfold-harness-view/src/slash.rs
++++ b/crates/writfold-harness-view/src/slash.rs
+@@ -81,6 +81,8 @@ pub enum Command {
+     Logout,
+     /// Leave, as Ctrl+D does.
+     Quit,
++    /// SKETCH: `/goal`, as typed after it (the goal RFC, step 0).
++    Goal(String),
+ }
+ 
+ /// The commands, in the order the list shows them: those that only show
+@@ -223,6 +225,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
+         ["/logout"] => Ok(Command::Logout),
+         // `/exit` is what the hand may know: read, not listed.
+         ["/quit" | "/exit"] => Ok(Command::Quit),
++        ["/goal", ..] => Ok(Command::Goal(rest(line, "/goal"))),
+         _ => Err(Refused::Unknown(line.to_owned())),
+     }
+ }

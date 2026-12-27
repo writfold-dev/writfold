@@ -10,6 +10,7 @@
 use crate::error::{KbError, Result};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
+use writfold_runtime::fs::{Keep, replace};
 
 pub const SCHEMA: &str = "writfold-draft/1";
 /// The longest text a draft keeps per field, in characters.
@@ -43,7 +44,7 @@ pub fn path(state: &Path, session: &str) -> Result<PathBuf> {
 /// A session's draft, if present and a JSON object.
 pub fn load(state: &Path, session: &str) -> Result<Option<Map<String, Value>>> {
     let file = path(state, session)?;
-    let text = match std::fs::read_to_string(&file) {
+    let text = match crate::files::text(&file) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
@@ -58,12 +59,13 @@ pub fn load(state: &Path, session: &str) -> Result<Option<Map<String, Value>>> {
 pub fn save(state: &Path, session: &str, draft: &Map<String, Value>) -> Result<()> {
     let file = path(state, session)?;
     std::fs::create_dir_all(dir(state))?;
-    let temporary = dir(state).join(format!(".{session}-{}.tmp", std::process::id()));
     let text = serde_json::to_string_pretty(&Value::Object(draft.clone()))
         .map_err(|e| KbError::Usage(format!("draft: {e}")))?;
-    std::fs::write(&temporary, format!("{text}\n"))?;
-    std::fs::rename(&temporary, &file)?;
-    Ok(())
+    Ok(replace(
+        &file,
+        format!("{text}\n").as_bytes(),
+        Keep::Durable,
+    )?)
 }
 
 /// Remove a session's draft (after it was confirmed).

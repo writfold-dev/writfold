@@ -307,3 +307,32 @@ fn check_keeps_strict_exits_and_names_every_origin_even_for_aliases() -> TestRes
     assert!(!text.contains("received=unknown"));
     Ok(())
 }
+
+#[test]
+fn a_receipt_of_the_form_before_is_refused_for_its_form_and_not_for_other_files() -> TestResult {
+    let (w, rev) = policy("[\"unit\"]")?;
+    assert_eq!(check(&w, "unit")?, 0);
+    let (text, exit) = handoff(&w, &rev, "HEAD")?;
+    assert_eq!(exit, 0, "{text}");
+    let file = support::form::only(&w.kb.join(format!("runs/{RUN}/gates")))?;
+    support::form::reform(&file, "scope", None)?;
+    let (text, exit) = handoff(&w, &rev, "HEAD")?;
+    assert_eq!(exit, 2, "{text}");
+    assert!(refused(&text, "stale"), "{text}");
+    assert!(
+        text.contains("the receipt's scope digest is of an older form")
+            && text.contains(&format!(
+                "next: writfold kb gate run unit --run {RUN} on the candidate"
+            )),
+        "{text}"
+    );
+    assert!(!text.contains("about other files in scope"), "{text}");
+    support::form::reform_again(&file, 3)?;
+    let (text, exit) = handoff(&w, &rev, "HEAD")?;
+    assert_eq!(exit, 2, "{text}");
+    assert!(
+        text.contains("of a newer form") && text.contains("update Writfold here"),
+        "{text}"
+    );
+    Ok(())
+}

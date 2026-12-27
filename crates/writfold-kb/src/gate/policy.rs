@@ -42,7 +42,7 @@ pub fn configured(root: &std::path::Path, repo: Option<&std::path::Path>) -> boo
 /// The line of `key` in a definition file (1 when it cannot be found).
 pub fn key_line(d: &super::def::Definition, key: &str) -> u32 {
     let file = d.dir.join(format!("{}.toml", d.id));
-    let Ok(text) = std::fs::read_to_string(file) else {
+    let Ok(text) = crate::files::text(file) else {
         return 1;
     };
     let at = text.lines().position(|l| {

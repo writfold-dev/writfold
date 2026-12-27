@@ -3,7 +3,7 @@ pub mod brief;
 mod brief_runs;
 pub mod context;
 mod decision;
-pub(crate) mod decision_source;
+pub(crate) use crate::history::decision_source;
 mod disputes;
 pub mod eval;
 pub mod find;
@@ -38,105 +38,14 @@ pub mod why;
 pub mod wired;
 mod wired_records;
 
-use crate::emit::{Answer, More, Row};
+use crate::emit::{More, Row};
 use crate::error::Result;
-use crate::index::query::{self, Edge, Rec};
-use crate::layout::Kind;
+use crate::index::query::{self, Edge};
 use crate::session::Session;
-use crate::time::Aged;
+pub use crate::vocab::row::{
+    BOUNDARY, ambiguous, kind_label, record_row, record_row_with, unknown,
+};
 use rusqlite::OptionalExtension;
-
-/// Shared by every unknown answer.
-pub const BOUNDARY: &str = "absence in the KB is not evidence of absence in the world; check the sources, then record what you find";
-
-/// The authored vocabulary of a kind's status field. Values outside it are
-/// kept as opaque text and flagged, never rejected.
-pub(crate) fn vocabulary(kind: &str) -> &'static [&'static str] {
-    match kind {
-        "asset" => &["active", "deprecated", "retired"],
-        "relationship" => &["confirmed", "disputed", "explicit", "inferred", "retired"],
-        "decision" => &[
-            "accepted",
-            "applied",
-            "deferred",
-            "draft",
-            "landing",
-            "proposed",
-            "regressed",
-            "rejected",
-            "superseded",
-            "verified",
-        ],
-        "ticket" => &[
-            "blocked",
-            "done",
-            "in-progress",
-            "investigating",
-            "n/a",
-            "todo",
-        ],
-        "investigation" => &["abandoned", "concluded", "monitoring", "open"],
-        "signature" => &[
-            "confirmed",
-            "fix-in-progress",
-            "fixed",
-            "known-error",
-            "retired",
-            "suspected",
-        ],
-        _ => &[],
-    }
-}
-
-/// The static row kind for a stored kind name.
-pub fn kind_label(kind: &str) -> &'static str {
-    Kind::parse(kind).map_or("record", Kind::as_str)
-}
-
-/// The standard row for a record, with its vocabulary and TTL flags. The
-/// `vocab=` flag is the record's fit as `kb vocab check` judges it, counted
-/// relations included (#382): one fit, read from the one snapshot.
-pub fn record_row(session: &Session<'_>, rec: &Rec) -> Row {
-    let judged = session.vocabulary().map(|v| {
-        let snap =
-            (rec.kind == "asset" && crate::vocab::counted::needed(v)).then(|| session.snapshot());
-        crate::vocab::places::judge_with(v, &session.conn, rec, snap)
-    });
-    record_row_with(session, rec, judged.as_ref())
-}
-
-/// [`record_row`] for a record already judged against the vocabulary.
-pub fn record_row_with(
-    session: &Session<'_>,
-    rec: &Rec,
-    judged: Option<&crate::vocab::places::Judged>,
-) -> Row {
-    let mut flags = Vec::new();
-    if rec.kind == "asset" {
-        match stale_assets::aged(rec, session.now) {
-            Aged::Past => flags.push("past-ttl".to_owned()),
-            Aged::Unverifiable(_) => flags.push("unverifiable".to_owned()),
-            Aged::Fresh | Aged::NotJudged => {}
-        }
-    }
-    if let (Some(successor), Some("superseded")) =
-        (rec.field("superseded_by"), rec.status.as_deref())
-    {
-        flags.push(format!("superseded→{successor}"));
-    }
-    let mut row = Row {
-        kind: kind_label(&rec.kind),
-        id: rec.id.clone(),
-        status: rec.status.clone(),
-        text: rec.label(),
-        path: Some(rec.path.clone()),
-        line: Some(rec.line),
-        flags,
-        ..Row::default()
-    };
-    crate::vocab::render::apply(&mut row, rec, judged);
-    row
-}
 
 /// A continuation line for an edge: `via: <rel> <other>` at its provenance.
 pub fn via(rel: &str, other: &str, path: &str, line: u32) -> More {
@@ -163,48 +72,6 @@ pub fn link(edge: &Edge) -> More {
         line: Some(edge.line),
         flags: Vec::new(),
     }
-}
-
-/// An ambiguous target: the candidates, and a refusal (exit 3).
-pub fn ambiguous(session: &Session<'_>, target: &str, candidates: &[Rec]) -> Answer {
-    Answer {
-        rows: candidates
-            .iter()
-            .map(|rec| record_row(session, rec))
-            .collect(),
-        notes: vec![format!(
-            "{target:?} names {} records; pass one ID",
-            candidates.len()
-        )],
-        refused: true,
-        ..Answer::default()
-    }
-}
-
-/// An unknown answer: up to three nearest full-text rows and the boundary
-/// note.
-pub fn unknown(
-    session: &Session<'_>,
-    reason: &'static str,
-    text: &str,
-    kinds: &[&str],
-) -> Result<Answer> {
-    let mut rows = Vec::new();
-    for (id, title, path) in query::nearest(&session.conn, text, 3, kinds)? {
-        rows.push(Row {
-            kind: "nearest",
-            text: title.unwrap_or_default(),
-            id,
-            path: Some(path),
-            ..Row::default()
-        });
-    }
-    Ok(Answer {
-        rows,
-        notes: vec![BOUNDARY.to_owned()],
-        unknown: Some(reason),
-        ..Answer::default()
-    })
 }
 
 /// Cached citation verdicts for the files given, worst first: rows for the

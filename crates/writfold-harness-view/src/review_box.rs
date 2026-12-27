@@ -2,9 +2,10 @@
 //! and the body exactly as they would be posted, what happens, and four
 //! answers. It starts on keeping the draft, and posting waits until the last
 //! row of the body was on the screen.
+use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},
-    layout::{self, Room},
+    keyboard,
     line::{Fill, Line, Tone},
 };
 
@@ -49,6 +50,8 @@ pub struct Reading {
     focus: Option<usize>,
     scroll: usize,
     seen_end: bool,
+    /// Words were typed or pasted since a key that chooses: Enter waits.
+    typing: bool,
     /// The rows shown and the rows there are, as last painted.
     window: usize,
     total: usize,
@@ -103,6 +106,29 @@ impl Review {
     /// themselves: what is public takes Enter.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
         match key {
+            Key::Up | Key::Down | Key::Digit(_) | Key::Yes | Key::Click(_) => {
+                self.reading.typing = false;
+            }
+            Key::Char(letter) if !matches!(letter, ' ' | 'y' | 'n') => self.reading.typing = true,
+            Key::Backspace => self.reading.typing = true,
+            // These neither choose nor are words for the prompt.
+            Key::Char(_)
+            | Key::Enter
+            | Key::Esc
+            | Key::No
+            | Key::Other
+            | Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::PageDown
+            | Key::PageUp
+            | Key::Wheel(_)
+            | Key::Shorter
+            | Key::Longer => {}
+        }
+        match key {
+            Key::Enter if self.reading.typing => {}
             Key::Enter => return self.chosen(self.at()),
             // The terminal sends letters; what they mean is the box's to say.
             Key::Esc | Key::No | Key::Char('n') => return Some(Choice::Keep),
@@ -127,19 +153,19 @@ impl Review {
             | Key::Char(_)
             | Key::Backspace
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         None
     }
 
-    /// The box in `room` on a screen `height` rows high.
-    pub fn paint(&mut self, room: Room, height: usize) -> Painted {
+    /// The box in `room` on a screen `height` rows high. `holds`: it has the
+    /// keyboard.
+    pub fn paint(&mut self, room: Room, height: usize, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         push(&mut out, room, head(&self.id));
         push(&mut out, room, Line::new(Tone::Faint, "╭─ you asked"));
-        for row in layout::wrap(&self.question, width, room.measure) {
+        for row in wrap(&self.question, width, room.measure) {
             push(&mut out, room, gutter(&[(Tone::Strong, &row)]));
         }
         let named = width.saturating_sub(NAME);
@@ -159,7 +185,7 @@ impl Review {
         self.paint_body(&mut out, room, (width, height));
         push(&mut out, room, Line::new(Tone::Faint, "│"));
         for (name, says) in &self.notes {
-            let rows = layout::wrap(&decide::escape(says), named, room.measure);
+            let rows = wrap(&decide::escape(says), named, room.measure);
             for (index, row) in rows.iter().enumerate() {
                 let name = if index == 0 { name.as_str() } else { "" };
                 let name = format!("{name:<NAME$}");
@@ -183,7 +209,15 @@ impl Review {
             out.hits.push((out.lines.len(), at));
             push(&mut out, room, line);
         }
+        if !holds {
+            push(&mut out, room, keyboard::row(room));
+            return out;
+        }
         push(&mut out, room, Line::new(Tone::Faint, "╰─"));
+        if self.reading.typing {
+            let hint = "   typing does not answer: ↑ or ↓ first · esc keeps the draft";
+            push(&mut out, room, Line::new(Tone::Dim, hint));
+        }
         out
     }
 
@@ -211,7 +245,7 @@ impl Review {
                 false => ": PgDn shows the rest before you can post it".to_owned(),
             };
             let more = format!("rows {from}-{end} of {}{rest}", rows.len());
-            for row in layout::wrap(&more, width, room.measure) {
+            for row in wrap(&more, width, room.measure) {
                 push(out, room, gutter(&[(Tone::Dim, &row)]));
             }
         }
@@ -234,7 +268,7 @@ fn gutter(parts: &[(Tone, &str)]) -> Line {
 }
 
 fn push(out: &mut Painted, room: Room, line: Line) {
-    out.lines.push(layout::fit_line(line, room));
+    out.lines.push(fit_line(line, room));
 }
 
 #[cfg(test)]

@@ -46,12 +46,12 @@ pub struct Filed {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// `sha256:<hex>` of a KB file's bytes, `None` when it cannot be read.
 pub fn digest_of(root: &Path, path: &str) -> Option<String> {
-    std::fs::read(root.join(path)).ok().map(|b| sha(&b))
+    crate::files::whole(root.join(path)).ok().map(|b| sha(&b))
 }
 
 /// The statement's bytes: two-space JSON with a digest over the rest.
@@ -119,7 +119,7 @@ pub fn filed(root: &Path, run_dir: &str, run: &str) -> Vec<Filed> {
         .into_iter()
         .map(|name| {
             let path = format!("{run_dir}/{DIR}/{name}");
-            let parsed = std::fs::read_to_string(root.join(&path))
+            let parsed = crate::files::whole_text(root.join(&path))
                 .map_err(|e| format!("unreadable ({e})"))
                 .and_then(|t| parse(&t, run));
             Filed { path, parsed }

@@ -17,10 +17,11 @@ use crate::{
     turn::{Ended, Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
-use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants};
+use writfold_core::native::{batch::Batch, budget::Budget, grants::Grants};
 
 mod adopt;
 mod agents;
+mod allowance;
 mod approvals;
 mod ask;
 mod attach;
@@ -37,10 +38,12 @@ mod judge;
 mod limits;
 mod mail;
 mod moded;
+mod place;
 mod questions;
 mod refusals;
 mod release;
 pub mod report;
+mod resumed;
 mod rewind;
 mod says;
 mod steer;
@@ -56,6 +59,7 @@ mod slots;
 pub mod spawn_args;
 mod spent;
 pub use agents::Permit;
+pub use resumed::RESUMED_SOURCE;
 pub use session::reason as ended_word;
 mod turns;
 mod unlisted;
@@ -77,7 +81,7 @@ pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this ca
 /// shares included. A child's share is [`budget::DEFAULT_FUEL`]; the
 /// owner fixed 20, depth 2 and 8 children (#525, 18 December 2026), the
 /// root's own allowance is the harness's.
-pub const ROOT_FUEL: u64 = 100;
+pub const ROOT_FUEL: u64 = 300;
 
 /// What the main agent may do: every effect; the tools and the sites narrow
 /// it, and a child holds at most what it asked for and its parent holds.
@@ -171,8 +175,16 @@ pub(crate) struct Agent {
     pub tree: Tree,
     /// The turn was ended for want of requests.
     pub spent: bool,
+    /// The model was told this turn that few requests are left.
+    pub warned: bool,
+    /// The `requests` its spawn named, and its writes refused so far.
+    pub asked: Option<u64>,
+    pub unwritten: u8,
     /// What the next model request will carry.
     pub released: Vec<Released>,
+    /// Of a conversation the session resumed with, and whether its next
+    /// request is still to say so (#990).
+    pub(crate) resume_note: Option<bool>,
     /// The calls a released prompt still owes before its request (#1043).
     pub reads: attach::Reads,
     /// The path of the call the harness made that is in progress.
@@ -247,6 +259,9 @@ pub(crate) struct Held {
     /// to: each effect is its own statement.
     pub asked: Vec<writfold_core::native::authority::Effect>,
     pub answers: Vec<writfold_core::native::authority::Effect>,
+    /// What a session approval answers, as judged and again at the start.
+    pub session: Vec<writfold_core::native::authority::Effect>,
+    pub yes: approvals::Yes, // What its box left standing.
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
 }
@@ -325,6 +340,10 @@ pub struct Engine {
     mode: Option<writfold_core::native::approval::Mode>,
     /// The operator allowed open in this sitting, by the flag or the box.
     open_allowed: bool,
+    /// The main turn that ended last had no model request left.
+    ran_out: bool,
+    /// The mode the model last knew, where the operator has left it since.
+    mode_known: Option<writfold_core::native::approval::Mode>,
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.
     pub(crate) limits: Limits,
@@ -337,25 +356,9 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Whether an agent may write now: granted, and in the shared tree
-    /// only while it holds that tree's write (`fleet::writes`).
-    pub fn may_write(&self, agent: AgentId) -> bool {
-        self.agents.get(&agent).is_some_and(|state| {
-            fleet::writes(
-                state.grants.write,
-                state.tree != Tree::Shared,
-                self.writer == Some(agent),
-            )
-        })
-    }
-
     /// How many events were applied: the session's logical clock.
     pub fn applied(&self) -> u64 {
         self.applied
-    }
-
-    pub fn now_ms(&self) -> u64 {
-        self.now_ms
     }
 
     /// The size of an agent's context as its provider last reported it, in
@@ -461,6 +464,7 @@ impl Engine {
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
+            Event::Starting { agent, call } => self.starting(agent, call),
             Event::ShowModes => self.show_modes(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),
             Event::AuthChanged { .. } => {}

@@ -8,6 +8,191 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+- **One order for which KB, everywhere** ([#1676](https://github.com/writfold-dev/writfold/issues/1676), [where the KB is](kb-layout.md)): `--kb`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`.
+  - **What you can notice:** the harness now follows `$WRITFOLD_KB` and a KB above the folder you start in, which it passed over before. `writfold kb` now reads `.writfold/kb.toml` and falls back to `~/kb`, and says so on stderr when it does. A named KB that is none is refused, and no later one is tried.
+  - A hook or a guard does not fall back to `~/kb`. To have its rules everywhere, set `WRITFOLD_KB`. A command that a harness session runs is told the session's KB.
+- **One answer to "do these two URLs name one repository"** ([#1673](https://github.com/writfold-dev/writfold/issues/1673)), for stores, declared repositories, citations and the policy. The path of a network URL is compared without case and its default port is dropped; a local path is compared as written. **Once, in some KBs:** where a store or a repository is declared with capitals in the path, a default port, or a local path ending in `.git`, the policy's identity changes, and a run pinned before asks to be pinned again.
+- **fix: a record Git left unmerged is reported, not read.** A Markdown record with `<<<<<<<`, `=======` and `>>>>>>>` lines was read as if nothing were wrong, a marker line shown as a note. It is unreadable now: `resume`, `runs`, `timeline` and `brief` show none of its text and name it, and `lint --records` reports the line and exits 2. Remove the markers and it reads again.
+- **fix: a write no longer says a run that exists is not in the KB.** With the index behind, a verb reads the run from its files. "no run" is said only when its folder is not there.
+- **A write says when the shared pointer chose its run** ([the current run](hooks.md#the-current-run-per-session-and-per-work-tree)). Without `--run`, a write that takes the run last made current by any caller on the clone names it on stderr. The answer and the exit code do not change, and nothing is refused: a script or another harness exports `WRITFOLD_SESSION` to have a current run of its own.
+- **fix: a write that was made answers exit 0** ([exit codes](json.md#exit-codes)). With the index held by another process, or another record unreadable, a write verb answered exit 2, which reads as "not done". `gate run` on a gate that did not pass is still 2.
+- **fix: a clone's Git configuration is read as Git reads it** ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). Every reader is now one reader.
+  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes, where a contained command can read them, and says when it could not read them all. Reads of the repository's configuration are bounded.
+  - **What the sandbox binds:** a submodule's work tree is what `core.worktree` names, as Git reads it (the last one, the key in any case), and no other `worktree =` line. A configuration with a line Git refuses names none.
+- **fix: a vocabulary folder that cannot be listed leaves its names unknown** ([#1731](https://github.com/writfold-dev/writfold/issues/1731)), where a rule that uses one of them could answer as if the name were not declared.
+- **The three counts of a session's use agree.** `writfold sessions count` left out what the summary of a cut used; it reads it from the journal now, also from journals of earlier builds, so their totals rise by one request for each cut. `/usage` and the count say *answered* requests, and the session's table says how many failed. A child's budget reads `5 of 20 sent`, on a row under its counts.
+
+**In the harness**
+
+- **fix: a file found late under `@` takes no focus, and Enter during the first listing sends nothing** ([#1703](https://github.com/writfold-dev/writfold/issues/1703)). A row once in focus stays there until you move or type. While the files are still being listed and none holds your letters, Enter and Tab wait up to 200 ms and then only say so; before, Enter sent the half-typed prompt.
+- **fix: an Enter pressed twice on a decision box sends no draft** ([the decision box](harness.md#the-decision-box)). One in the second after your answer, with no other key between, is dropped.
+- **The `kb` tool writes the KB** ([#1713](https://github.com/writfold-dev/writfold/issues/1713), [the `kb` tool](harness.md#the-kb-tool)): `record`, `cite make`, `propose`, `observe`, `deliver prepare` and the reads beside them run without a shell outside the sandbox. A file a line names is asked for as `read` asks for it. `find --eval` through the tool, and `/kb`, is refused now.
+- **fix: a statement through the `kb` tool is recorded as the model's** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). Before, the record said whatever the model put after `--by`, `operator` included. The host writes `model:<model id>` and refuses any other name. A rule or a reader that looks for a particular name no longer finds it on what a model did.
+- **fix: `cite make --kind` and `checker list` start their checkers as `stale` does**: in the sandbox, with the network only when the call holds it.
+- **fix: what you take back while a turn runs holds from then**. `/forget N` and `/work drop N` typed during a turn are read at once, and a call that waits does not start on what they took. One box's yes is asked again as a whole when a part of it was taken back.
+- **fix: a mode changed while something runs holds at once for everything**. Before, the Git commands Writfold starts itself went on in the old mode until the mode was changed again.
+- **fix: every call the model made is answered** ([#1820](https://github.com/writfold-dev/writfold/issues/1820)). A response with more than eight calls is still refused whole, and now each of its calls gets that refusal as its result, where the next request held calls with no result. A request held while the operator's words were judged keeps its results when it is interrupted then; before, they were dropped and the model was told the calls had given none.
+- **fix: Esc Esc and the keys after it no longer send the last prompt again** ([#1769](https://github.com/writfold-dev/writfold/issues/1769)). When the keys came in one burst, as over SSH, Up and Enter could reach the prompt before the list of prompts was open.
+- **fix: the prompt takes your letters when the last subagent ends as you press ↓ or ctrl+t** ([#1770](https://github.com/writfold-dev/writfold/issues/1770)). Before, they reached nothing until you pressed Esc.
+- **fix: the cursor stands after an emoji made of several characters** ([#1771](https://github.com/writfold-dev/writfold/issues/1771)), such as `👍🏽` or `⚠️`, in a terminal that draws it as one. In a terminal that draws its parts side by side the cursor is now off where it was right.
+- **When a decision box takes the keyboard by itself** ([the decision box](harness.md#the-decision-box)): its second starts again after the program stood still for more than half a second, after an agent list closed by itself or by a click, and it never runs while a list or an opened agent has the keys.
+- **In a project that is its own KB, `run` and `edit` no longer write under `runs/`** ([a run's records](harness.md#a-runs-records)). A command that wrote a file there now reads `Read-only file system`.
+- **fix: a rule on a `writfold kb` command reads the line as the program does** ([how a command is read](hooks.md#how-a-command-is-read)). An option typed between the words of a rule stepped past it. A line the program would not read is now judged by every rule that names one of its words.
+- **`kb init --example strict` asks before anyone waives, attests or sets aside what was owed** (`no-self-waiver`: `gate attest|waive|set-aside`, `plan skip|repin|revise`, `deliver attest|waive|withdraw`; `no-self-not-applicable`: `gate cover … not-applicable` and `gate cover --from`, whose rows may hold one).
+- **A rule's question for a `kb` line names the line** (`kb gate waive needs the operator's approval`), not reading.
+
+## v0.6.0-dev.91.7.3
+
+**In the harness**
+
+- **A skill is named anywhere in a prompt** ([#1669](https://github.com/writfold-dev/writfold/issues/1669)). `/` at the start of a word lists the declared skills, and a prompt that holds `/ID` of one loads it, as `/skills ID` does. The word of a command, a named skill and a picked path are coloured in the prompt if and only if they act. A prompt that names files or skills, typed into a running turn, now goes with that turn's next request; before, one with files waited for the turn's end.
+
+- **`/show-plan` draws the run's plan on the whole screen** ([#1654](https://github.com/writfold-dev/writfold/issues/1654), [#1655](https://github.com/writfold-dev/writfold/issues/1655)), and while the run has a plan a row over the status line says the step it is at ([harness](harness.md#the-plan-screen)). It reads only.
+
+- **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
+
+## v0.6.0-dev.91.7.2
+
+**In the harness**
+
+- **fix: a decision box takes no key that was meant for the prompt** ([the decision box](harness.md#the-decision-box)). **Update if you answer boxes, in `ask`, `confirm` or any other mode, or use `/goal`.** Every box follows one rule now: a request, a question, the goal's, the first start's, the one of open and a report's. It has the keyboard by itself only over a prompt that stayed empty for a second since the box was shown and since your last key. Until then your keys go to the prompt and its lists, which stay on the screen under the box.
+  - **What you can notice:** with a draft in the prompt a box waits for `ctrl+g` before it takes an answer, however long you pause, and its last row says `ctrl+g to answer`. `ctrl+g` again gives the keyboard back and leaves the draft as it was; the box then waits for `ctrl+g`. When several boxes come, each one waits its own second. A click on a box that waits does nothing.
+
+- **fix: in open, what is owed is no longer let through** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). A rule that denies for something owed (a read, a gate, a checkpoint) refused a call twice, and open then let the same call pass the third time. It now stays refused until what is owed is met. A rule written with `ask` passes in open as before.
+
+- **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
+
+- **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
+
+- **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
+
+- **fix: `read agent:N` opens with the task** the subagent was given ([#1110](https://github.com/writfold-dev/writfold/issues/1110)).
+
+- **After a resume that finds a gate call did file its receipt, the model is told** ([#1541](https://github.com/writfold-dev/writfold/issues/1541)). Before, only you were told, and the model could run the gate again to find out. A journal that holds this is refused by an older binary.
+
+- **`/settle` answers whatever holds a session, and `/status clear` is gone** ([#1555](https://github.com/writfold-dev/writfold/issues/1555)). An open gate attempt has its box without waiting for a refused call, in every mode; an uncertain call has one that says which call and what clearing means. One box at a time, the oldest first. A cleared call gets a journal line of its own and stays cleared over a resume; a binary from before this line refuses a journal that holds it.
+
+- **fix: `npm` installed under your home, and a node that loads libraries from its own folder, run in commands** ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). The box names the parts of npm's own package, not the `lib` around it, which holds npm's `.npmrc` and stays hidden; where a node loads shared libraries from that `lib`, each library file is named. A command gets the program your shell gets: the sandbox has the folder links the shown programs go through, such as a tool manager's `current`, its `PATH` is in your order, and a result says so when a name got another file. The box writes each folder once. A yes to a library's link holds for the file it led to, and the box names a library it may not show, with the reason.
+
+- **The model is told that `read` and `search` take a folder the session shows** ([#1316](https://github.com/writfold-dev/writfold/issues/1316)). Their descriptions say so now, so reading there needs no command ([harness](harness.md)).
+
+- **fix: the box of a claimed goal closes with its goal** ([#1664](https://github.com/writfold-dev/writfold/issues/1664)), and the turn goes on. **fix: what was shown of a goal holds after a kill** ([#1665](https://github.com/writfold-dev/writfold/issues/1665)): an approval or an end is on the disk before it is shown.
+
+**In core**
+
+- **fix: a gate, a checker or a commit hook no longer goes on when its session is killed** ([#1546](https://github.com/writfold-dev/writfold/issues/1546)). On `SIGKILL` or a crash their process group gets TERM, so that Git removes its lock files, and KILL a second later. Without the sandbox only the command's own group ends with the session; the sandbox closes that. `run` commands did already ([#1206](https://github.com/writfold-dev/writfold/issues/1206)).
+
+- **A submodule inside a gate's output is kept** ([#1637](https://github.com/writfold-dev/writfold/issues/1637)). An output that holds a submodule of the tree leaves its `.git` read-only, or its whole folder where it is not checked out, and an output is bound as it was judged or the command does not run. A submodule whose place in an output is a link, and a file output with more than one hard link, refuse the run. A gate that writes to such a place fails: declare a place outside them.
+
+- **The laws' pages say which proved kernels are not called yet** ([#1692](https://github.com/writfold-dev/writfold/issues/1692)). `docs/writfold/laws.md` and the laws table of the assurance guide mark 29 linked kernels *proved, not yet run* and count the 47 laws that only they carry. No command answers differently.
+
+**In the KB**
+
+- **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
+  - **What you can notice:** if you have a gate whose command is `writfold kb find --where … --expect …` (a query gate) and a definition file under `.writfold/vocabulary/` did not read at some time, it may hold a pass it should not: the pass stays `satisfied` after the repair when the gate's scope does not cover that file, and while the file is still broken. You can see it: `writfold kb vocab check` names a file that does not read, and the gate's receipt in the run is older than your repair. Run the gate again: `writfold kb gate run NAME`.
+
+## v0.6.0-dev.91.7.1
+
+Nothing is noticed: commands, answers, files and session journals are those of dev.91.7. The release moves code only, so that the components of the KB depend on one another in one direction ([component boundaries](../rfcs/2026-12-24-component-boundaries.md), [#1391](https://github.com/writfold-dev/writfold/issues/1391), [#1392](https://github.com/writfold-dev/writfold/issues/1392)): the lowest modules leave the dependency cycle, a new crate `writfold-records` holds the layout and parsing of records, and the measuring, cutting and wrapping of the terminal's text are one module ([#1398](https://github.com/writfold-dev/writfold/issues/1398)).
+
+## v0.6.0-dev.91.7
+
+**Older binaries cannot open a session file that 91.7 wrote** once it holds what is new here: what the model was told, a goal, or the new `[turn] requests`. Resume such a session with 91.7 or later.
+
+**New**
+
+- **new: `/goal` holds a session to a goal** ([#1600](https://github.com/writfold-dev/writfold/issues/1600)). `/goal WORDS` or `/goal until "CMD"`, approved in a box: a turn that ends early goes on, at most twice, until you say yes to the model's claim or the command passes as its last call. What the agent may do does not change ([a goal](harness.md#a-goal)). A journal that holds a goal is refused by an older binary.
+
+- **new: the terminal's title says whose move it is, and the bell is for an operator who is away** ([#1589](https://github.com/writfold-dev/writfold/issues/1589)). The title is `<folder> · working`, `asking` or `idle`, and the title you had comes back on leaving. After a minute without a key, one bell rings when a box or a question starts to wait, when a turn ends without the model's answer, and when a turn of five minutes or more ends; `[screen] bell = "asking"` keeps the first only, `false` none. Before, the bell rang for a box after 5 seconds and set the title to `writfold: ... asks`, which stayed. While a turn runs with the context at its limit, the status line now says `cut at the turn's end`.
+
+- **new: the journal says which version wrote it, and keeps what the model was told** ([#1587](https://github.com/writfold-dev/writfold/issues/1587)). Each start and resume names its version, and a released build its commit; the list of sessions and `writfold sessions count` show it, and say `version not recorded` for an older journal. A refusal's words, a stop and a child's report are now on a `given` line. A journal written by an earlier version is read as before. An earlier version does not read a new journal that holds a `given` line: it says `the journal is damaged at line N`, opens nothing and changes nothing; a new journal with no such line it reads.
+
+- **A recipe for an end that holds the turn** ([#1590](https://github.com/writfold-dev/writfold/issues/1590), [A stated end holds the turn](recipes/held-end.md)): a command gate and a blocking stop rule keep a turn from ending before a check passes, for as long as a turn lasts. Writfold's harness continues a refused turn twice; a rule's `limit` is read by Claude Code's hook only.
+
+**What behaves differently**
+
+- **A turn that runs out of model requests says so** ([#1581](https://github.com/writfold-dev/writfold/issues/1581)). A prompt may now spend 300, not 100. The model is told at 10 left, the turn closes with `ended: out of requests (300) · a prompt goes on`, and `sessions count` does not call it answered. `[turn] requests` in your harness file sets the number ([what a turn may spend](harness.md#spawning-by-profile)). A `spawn` that names more `requests` than can be granted starts no child; it was started with fewer. A journal of this version that holds the new line or setting is refused by an older binary.
+
+- **The model is told of a switch of mode, and a `run` result repeats less** ([#1583](https://github.com/writfold-dev/writfold/issues/1583)). One note with the next request says the new mode. The two `not observed` lines are in the first result and again after a change of mode or folders or a cut, not in each one. Paths under `.git/` are counted, except refs, `HEAD` and what steers Git (config, hooks, attributes, excludes) ([running a command](harness.md#running-a-command)).
+
+- **fix: a session's start does not take the run of another project** ([#1582](https://github.com/writfold-dev/writfold/issues/1582)). Session start, `kb brief`, `kb resume` and the harness take the shared current-run pointer (and the harness "the only open run") into a repository only when the run names no project or an asset of its project names the repository. Otherwise there is no current run for them, and they say which run was not taken. `kb resume RUN --here` takes it.
+  - **What you can notice:** in a repository that no asset names, or that has no remote, a new session starts its own run instead of joining the last one. Record the repository as an asset of the project to share it. `kb checkpoint` without `--run` now refuses, writing nothing, where an asset names the repository and its project is another than the run's. Guards and gate verbs read the pointers as before.
+
+- **A spawn says where its child ran and what it was granted** ([#1585](https://github.com/writfold-dev/writfold/issues/1585)). The report and the child's row hold one line more. The description of `spawn` says what a child does not see. A child's refusals name no command of the operator's screen, and one that cannot write is told to end at its second refused write.
+
+- **fix: the harness's `read` takes in a bounded part of a file** ([#1628](https://github.com/writfold-dev/writfold/issues/1628)). It reads the first 16 MiB, says that there is more, and covers only part.
+  - **What you can notice:** in a longer file a range past the part taken in is refused, and `edit` does not change such a file. Both refusals name `run` with `sed` or `tail`.
+
+- **fix: the KB verbs read only regular files** ([#1568](https://github.com/writfold-dev/writfold/issues/1568)). Every file `writfold kb` reads is opened as a regular file, so a pipe or a device where a file belongs no longer holds a verb or a hook up. A file that is parsed (a record, a definition, a local pointer) is read to at most 16 MiB; one that is hashed or passed on has no new bound. A quality rule (`plain-read`) keeps it so.
+  - **What you can notice:** a file you name (`--from`, `--body-file`, an input file) must be a regular file: a process substitution is refused, and `--from -` reads standard input. `kb checkpoint` says a `checkpoint.md` over 16 MiB is too large, not that it already exists. `guard check` takes a shell for an agent's when a `.writfold/harness/` binding does not parse, or is a link to nothing, as when it cannot be read, and says so: "this shell is taken for an agent's, because FILE cannot be read".
+
+- **A gate's declared `outputs` leave what is kept read-only** ([#1518](https://github.com/writfold-dev/writfold/issues/1518)). The KB, Git directories and `.writfold/` are read-only also where an output holds them, and an output is judged by where it leads. A gate that writes to such a place fails: declare a place outside them.
+
+- **fix:** a snapshot record is taken only when its `file` is the plain name of the file it stands beside, no symbolic link is on the way, and its `taken` is not after the reader's clock. One that is not is left out; the crawl report, the `web` tool's answer, `cite make` and `observe` say so ([#1625](https://github.com/writfold-dev/writfold/issues/1625)).
+
+- **The line that names a repository's programs now looks at work folders too** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). A session that starts with `--work` folders, or with those it kept, names the configuration keys of their repositories as it does for the work tree's and the KB's.
+
+- **A resumed session is told after its conversation that it was resumed** ([#1595](https://github.com/writfold-dev/writfold/issues/1595)), in a row of its own, not in the row the conversation starts with. A provider that reuses the start of a request can then reuse the whole earlier conversation after the first resume too.
+
+- A `cite` row of `stale --json` has one more key, `token` ([#1617](https://github.com/writfold-dev/writfold/issues/1617)). A reader that ignores unknown keys notices nothing.
+
+**Fixes**
+
+- **fix: `enter` after a paste or after typed text no longer answers a question by its default** ([#1608](https://github.com/writfold-dev/writfold/issues/1608)). At the first-start question, a paste and then `enter` answered No, and that answer was kept. Now the question stands, what you pasted stays in the prompt, and you answer with an arrow and `enter`, a key of the box or a click; `esc` sets it aside. The same holds for a permission box, the model's question, the box of open and a report's review, also where the prompt already held text when the box opened.
+
+- **fix: `writfold sessions count` counts commands, turns and unread journals right** ([#1586](https://github.com/writfold-dev/writfold/issues/1586)). A command that printed and then exited non-zero is counted; a message typed into a running turn is no second turn with no end recorded; a journal that cannot be read is named first with why, the totals say how many journals they cover, and the command exits 1, where it exited 0.
+
+- **fix: a standard error that takes nothing no longer changes how `writfold-agent` ends** ([#1548](https://github.com/writfold-dev/writfold/issues/1548)). On a full device, a pipe nobody reads or a closed terminal, a refused start, a failed sign-in or a count's error ended with a panic and exit 101; the line is now dropped and the exit code is the usual one.
+
+## v0.6.0-dev.91.6
+
+Every gate runs once more after the update: a gate now records what kind of file each path is (a link, an executable file, a submodule's commit) beside its content, so what was filed before counts as old, and you say and cover again what you had said and covered ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Where two machines judge the same receipts, update both.
+
+**In core**
+
+- **fix: a gate run no longer waits or reads without end at a link to a device or a pipe in the tree** ([#1559](https://github.com/writfold-dev/writfold/issues/1559)). Git was asked to hash what the link leads to.
+
+- **fix: a gate sees a change in a file that is hidden from `git status`** ([#1562](https://github.com/writfold-dev/writfold/issues/1562)), by `assume-unchanged`, by `skip-worktree` or by a sparse checkout. Its receipt goes stale, and a run on such a tree is `unknown` until the file is shown again or put back. A file hidden on purpose that lies outside every gate's scope is left alone. `plan status`, `gate status` and the session start run one `git` command more for it.
+
+- **fix: the session-start hook gives up in time when Git hangs, and leaves nothing running** ([#1550](https://github.com/writfold-dev/writfold/issues/1550)). It says that the brief was not read, and names `writfold kb brief`. It waits for the brief until 20 seconds after its own start, so a large KB that is slow to read gets the other parts and that line. Before, the plugin ended it after 30 seconds, and the `git` it was waiting for stayed. The other hooks end their reads of Git in time too, the prompt lookup among them, which left its `git` behind the same way.
+
+- **fix: `plan set --from`, a session's start and the flow check end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A harness file, a definition, a delivery, a flow or a catalog of `.writfold/` that is no regular file is refused by name, and a record that leads to one counts as unreadable. `--from` takes a regular file of at most 16 MiB, so no longer a pipe such as `/dev/stdin` or `<(…)`: `plan set --from -` now reads standard input. Through the agent's `kb` tool, `--from -` is refused.
+
+- **fix: a run's `checkpoint.md` and the queries of `find --eval` are read from regular files only** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A pipe there, or a link to one, held `brief`, `check`, `plan status`, `gate status`, `runs`, `resume`, `export`, a session's start and `find --eval`. Such a checkpoint now shows as unreadable, and the query file is refused.
+
+- **fix: `guard check` takes a shell for an agent's when a binding of `.writfold/harness/` does not read** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)), and names the file. Its marker was passed over, and a pipe held the check. In your own terminal a rule that requires `sites.whole` then refuses until the file is mended or removed.
+
+- **fix: a `find` of common words no longer takes seconds on a KB with very large files** ([#1533](https://github.com/writfold-dev/writfold/issues/1533)). The line shown under a text match was marked in the whole body at once, which for a body of 5 MB that holds the word took about 2 s. A long body is marked part by part, up to the first match. Same answers: 5.3 s before, 0.5 s after, for two common words on a field-shaped generated KB. A `find` of one word that names tens of thousands of headings asks for the name and line of the rows it shows only, where it asked for every one.
+
+- **fix: the first command of a new work tree is faster** ([#1357](https://github.com/writfold-dev/writfold/issues/1357), [#1533](https://github.com/writfold-dev/writfold/issues/1533)). The copy of another work tree's index is no longer checked before it is used. It is made under SQLite's read lock, so it is that file as its own work tree reads it, and a file that is cut short, has a write-ahead log or changes during the copy is not taken. On a field-shaped generated KB of 9,875 records it takes 0.8 to 2.1 s where it took 6.5 to 7.4 s. A counted row holds it.
+  - **What you can notice:** damage already in the other work tree's index now comes with the copy. A damaged page is met by the first command that reads it, which rebuilds and says so. An index of SQLite that disagrees with its table is found by `writfold kb index verify`, which has a new row for it, `check sqlite-integrity`, and replaces the index.
+
+- **A file error of `handoff receive` names the step it came from** ([#1305](https://github.com/writfold-dev/writfold/issues/1305)): `filesystem: preparing the scratch checkout: ...`. The exit code is unchanged.
+
+**In the harness**
+
+- **fix: a session held by its attempts no longer runs a `kb` verb that writes or runs a command** ([#1556](https://github.com/writfold-dev/writfold/issues/1556)). Only `gate`, `plan` and `checkpoint` counted as a change, so `status ID --set`, `resume --here`, `delta --mark`, `stale --record` and `handoff receive` passed as reads. Now the held side is the verbs that read, as `/kb` draws them, and a verb or a line that is not understood counts as a change.
+  - **What you can notice:** during a hold, a mistyped `kb` line is refused as a change; `gate lines` and `plan compare` now run.
+- **fix: the `kb` read grant no longer covers a verb that writes** ([#1556](https://github.com/writfold-dev/writfold/issues/1556)). A child that held only that grant could run `status ID --set`, `resume --here`, `delta --mark` and `stale --record`. Every `kb` verb that is not a read now needs the plan grant, as `checkpoint` does; a gate verb still needs the gate grant. The same table says what a session held by its attempts may run.
+  - **What you can notice:** a profile whose child is meant to move a record's status, or to mark a delta, must list `plan` among its tools.
+- **fix: `read` and `commit` end on a pipe and on a link to one** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). `read`, `edit` and `search` take a regular file only, and `commit` shows a link as the path it holds.
+- **fix: a harness file that is there and does not read refuses the start, and names it** ([#1567](https://github.com/writfold-dev/writfold/issues/1567)). A file you may not read, one that is not UTF-8, a folder of that name and a link that leads nowhere (the file itself, or a folder of it) were passed over as if nothing were there; a link is named with what it points to. One that stops reading while a session runs adds no model for children and turns off the record of use and the question about a plan.
+- **`web` asks about this machine and a private network** ([#1355](https://github.com/writfold-dev/writfold/issues/1355), [when you are not asked](harness.md#when-you-are-not-asked)). `localhost` or a private address in your own file is held as before; one on no list is asked, and a yes can be for the session. A name that only resolves to such an address, and a link-local or metadata address, is asked every time, listed or not. The box of such a name lists the addresses it resolves to, and a yes is for those. A headless run cannot ask: it reaches only `localhost` and private addresses that your own file lists. In open nothing is asked, and a redirect is still not followed to an address of this machine or of a private network that is on no list.
+- **`[outside] never` reads the line as commands** ([#1355](https://github.com/writfold-dev/writfold/issues/1355)): `sh -c "git push"` and `env X=1 git push` count, and so does a line that cannot be read.
+- **An agent's `kb` calls run your checkers in the sandbox** ([#1280](https://github.com/writfold-dev/writfold/issues/1280), [in the harness](checkers.md#in-the-harness)), except in `open`. A checker that needs the network declares `network = "allowed"` in its kind and runs where the network is held; else the answer comes from the stored verdicts and names it. An earlier binary refuses a KB with this key: update everywhere before a kind uses `network = "allowed"`. What a checker says in the sandbox is shown and not stored: your own `writfold kb stale` stores the verdicts. A checker that needs credentials or files from your home folder is not answered fresh by an agent outside `open`.
+- **A checker is found the way Git's programs are found** ([#1280](https://github.com/writfold-dev/writfold/issues/1280)), in your terminal too. A checker in a folder that a session can write is left out, and the answer says so and names the folder.
+- **fix: what you typed is read at once, with no further key** ([#1500](https://github.com/writfold-dev/writfold/issues/1500)). A burst of more than 1,024 bytes (long fast typing, or a paste that ends at that mark with `enter` behind it) left its end, the `enter` included, unread until you pressed another key; so did keys that arrived with a resize of the terminal.
+- **fix: `SIGTERM`, `SIGINT` and `SIGHUP` end a session in order** ([#1545](https://github.com/writfold-dev/writfold/issues/1545), [in the harness](harness.md)). What runs is stopped, the attempt of a gate that ran is closed, the journal ends the session, and the process then dies of the signal, at a terminal or with none. That end may take 5 seconds. A signal that was ignored when the process began stays ignored.
+- **fix: a gate call that a kill cut off holds the session until you answer for it** ([#1542](https://github.com/writfold-dev/writfold/issues/1542), [in the harness](harness.md)). Before, such a call counted as still running after a resume, so nothing was held and a call that changes something ran. `reconcile to FILE` and `abandon the attempt` now end it at once; with no operator the refusal names `writfold --resume SESSION`. In `open` one quiet line says it and the call goes on.
+  - **What you can notice:** abandoning an attempt writes an `abandoned` line in the session's journal. An earlier binary refuses a journal that holds one.
+- **The status line always names the effort** ([#1573](https://github.com/writfold-dev/writfold/issues/1573)). With none set it shows the model's own: `(medium)` where the provider has said which level that is, else `default`. `/effort` marks that level and `/status` says where it is from ([the model](harness.md#the-model)). Before, nothing stood there.
+- **A child's own tree that holds work is kept when its session ends** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). The way out names it, and `writfold trees list`, `show ID`, `rm ID` and `prune` look after what is kept: a tree goes when it loses nothing, or when you say so.
+  - **What you can notice:** the trees are kept under `<git-dir>/writfold/child-trees/`; those an earlier release listed are still found.
+- **fix: a context cut keeps the calls of one response together with their results.** A response may make several calls at once. A cut that would start inside them now starts before them, so it can keep more than the newest 20,000 tokens. A session that a provider refused after such a cut sends those calls with their results again when it is resumed.
+- **The row of a refused request says how to go back.** After a 400, 413 or 422, the first such row of a session names `esc` `esc`, which goes back to before an earlier message.
+
 ## v0.6.0-dev.91.5
 
 Long pastes fold, `/mode` shows what is asked, `flow` and `auto` ask less, and there is a light theme. **This release also closes gaps in the sandbox. Update if commands run in it on a repository with submodules or with other repositories inside.**

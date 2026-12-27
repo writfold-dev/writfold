@@ -4,7 +4,7 @@
 //! the user's own repository in the closed environment; adding and removing
 //! the verification worktree writes worktree metadata into it and nothing
 //! else.
-use super::kb::{object_id, read, write};
+use super::kb::{object_id, read, write, write_set};
 use super::start::Programs;
 use super::{GitBudgets, GitError, GitExecutable, KbRepository};
 use std::path::Path;
@@ -16,6 +16,10 @@ use writfold_domain::GitObjectId;
 pub struct GateEntry {
     pub path: String,
     pub id: String,
+    /// The entry's mode, as the tree holds it: `0o100644` a regular file,
+    /// `0o100755` an executable one, `0o120000` a link (its blob is the
+    /// text it holds), `0o160000` a submodule (its ID is a commit).
+    pub mode: u32,
 }
 
 /// Every entry of `commit`'s tree, recursively (`ls-tree -r -z`), as
@@ -48,9 +52,11 @@ pub fn gate_ls_tree(
             .rsplit(' ')
             .next()
             .ok_or(GitError::Malformed("ls-tree entry"))?;
+        let mode = meta.split(' ').next().unwrap_or_default();
         entries.push(GateEntry {
             path: path.to_owned(),
             id: id.to_owned(),
+            mode: u32::from_str_radix(mode, 8).map_err(|_| GitError::Malformed("ls-tree mode"))?,
         });
     }
     Ok(entries)
@@ -238,7 +244,19 @@ pub fn gate_worktree_add(
         target,
         commit.as_str(),
     ];
-    write(executable, repository, &args, &[], budgets, cancelled)?;
+    // `worktree add` gives the new tree the sparse checkout of the tree it
+    // was started from. This one is for a command that must see every
+    // file of the commit, so its checkout is told to leave nothing out.
+    // The setting is the call's own; the person's stand as they are.
+    let full = [("core.sparseCheckout", "false")];
+    write_set(
+        executable,
+        repository,
+        (&full, &args),
+        &[],
+        budgets,
+        cancelled,
+    )?;
     Ok(())
 }
 

@@ -3,12 +3,11 @@
 use super::sent::Sent;
 use crate::{edge::Input, surface::Surface, theme::cells};
 use writfold_harness::{event::View, id::AgentId};
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
     decide::escape,
     inert,
-    layout::Room,
     line::Line,
-    markdown::Draw,
     scene::Scene,
     sessions::{self, Session, Sessions},
     transcript::transcript,
@@ -123,6 +122,7 @@ fn no_place_that_draws_a_prompt_holds_what_a_terminal_acts_on() {
                 first: Some(text.clone()),
                 end: "settled".into(),
                 program: false,
+                version: String::new(),
                 off: None,
             }],
         };

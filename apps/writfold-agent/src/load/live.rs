@@ -8,10 +8,10 @@ use crate::edge::{self, PASS_TIME};
 use crate::inline::Inline;
 use crate::present::{Present, Size, Step};
 use crate::terminal::Terminal;
+use crate::theme::cells as letter_cells;
 use std::io::{self, Stdout, Write};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use unicode_width::UnicodeWidthChar;
 use writfold_harness::detail::Detail;
 use writfold_harness::event::Granted;
 use writfold_harness::{
@@ -26,10 +26,6 @@ fn place() -> Fields {
         model: Some("load test".into()),
         ..Fields::default()
     }
-}
-
-fn cells(letter: char) -> usize {
-    letter.width().unwrap_or(0)
 }
 
 /// The load due since `applied` (in ms), up to `now` or [`PASS_TIME`] of
@@ -183,6 +179,7 @@ fn raise(scene: &mut Scene) {
         many: false,
         typed: true,
         grant: false,
+        claim: false,
     };
     scene.apply(&View::Asked {
         request: RequestId(4),
@@ -226,7 +223,7 @@ fn drive(
     (mix, decide): (Mix, Option<PathBuf>),
 ) -> io::Result<()> {
     let mut scene = super::agents();
-    let mut present = Present::new(place(), cells);
+    let mut present = Present::new(place(), letter_cells);
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }
@@ -273,6 +270,7 @@ fn drive(
                 | Step::Report(_)
                 | Step::Offer(_)
                 | Step::Opened(_)
+                | Step::Goal(_)
                 | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {
@@ -308,13 +306,15 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         Command::Login
         | Command::Logout
         | Command::Status
-        | Command::Dismiss
+        | Command::Settle
         | Command::Usage
+        | Command::ShowPlan
         | Command::Compact(_)
         | Command::Diff
         | Command::Mode(_)
         | Command::Kb(_)
         | Command::Work(_)
+        | Command::Goal(_)
         | Command::Skills
         | Command::Load(_)
         | Command::Agents
@@ -339,6 +339,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
 
 /// Run the load live for `seconds`, then give the terminal back.
 pub fn play(seconds: u64, text: bool, decide: Option<PathBuf>) -> io::Result<()> {
+    crate::signals::watch();
     let term = Terminal::enter()?;
     let mut screen = Inline::new(io::stdout());
     let mix = if text { Mix::Text } else { Mix::Tool };

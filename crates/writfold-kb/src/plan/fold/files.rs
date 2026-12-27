@@ -39,7 +39,7 @@ fn files_in(root: &Path, dir: &str, include: fn(&str) -> bool) -> Result<Files, 
         if !entry.file_type().map_err(fault)?.is_file() {
             return Err(format!("{dir}/{name} is not a regular file"));
         }
-        let text = fs::read_to_string(entry.path())
+        let text = crate::files::text(entry.path())
             .map_err(|e| format!("cannot read {dir}/{name} ({e})"))?;
         files.push((name, text));
     }
@@ -117,7 +117,7 @@ pub(in crate::plan) fn recorded(
         {
             return None;
         }
-        fs::read(path).ok()
+        crate::files::bytes(path).ok()
     };
     let mut snapshots = Snapshots::default();
     let history = History::parse(run, &dir, files, &snapshot, &mut snapshots, observe);

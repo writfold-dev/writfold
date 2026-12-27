@@ -8,11 +8,12 @@
 //! One `status --porcelain=v2 --branch` spawn, local refs only: nothing is
 //! fetched, so "on the upstream" means as last fetched or pushed. Files Git
 //! ignores and stashes are declared out of the universe.
-use crate::look::SharedLook;
+use crate::workspace::look::SharedLook;
 use crate::workspace::{GitTool, Repo};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::{Upstream, published_fact};
 use writfold_runtime::git::KbStatus;
+use writfold_runtime::gitconfig;
 
 /// What the clone holds that may be on no other machine.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -46,12 +47,15 @@ impl Publication {
 
 /// Read the clone's publication state; any failure reads as unreadable.
 pub(crate) fn read(repo: &Repo, look: &SharedLook) -> Publication {
-    let Ok(tool) = GitTool::locate() else {
-        return Publication::unreadable();
-    };
-    let status = (tool.admit().ok())
-        .and_then(|git| look.tree_state(&git, repo.reads(), repo.pathspec()).ok());
-    status.map_or_else(Publication::unreadable, |s| of_status(&s, &repo.prefix))
+    asked(repo, look).unwrap_or_else(|_| Publication::unreadable())
+}
+
+/// [`read`], with why it failed.
+pub(crate) fn asked(repo: &Repo, look: &SharedLook) -> crate::error::Result<Publication> {
+    let tool = GitTool::locate()?;
+    let git = tool.admit()?;
+    let status = look.tree_state(&git, repo.reads(), repo.pathspec())?;
+    Ok(of_status(&status, &repo.prefix))
 }
 
 /// The publication state a status shows, for a KB at `prefix` in its work tree.
@@ -151,11 +155,13 @@ pub fn line(p: &Publication, has_remote: bool) -> Option<String> {
 /// Whether the clone's Git configuration names any remote.
 pub fn has_remote(repo: &Repo) -> bool {
     let mut dirs = vec![repo.git_dir.clone()];
-    if let Ok(common) = std::fs::read_to_string(repo.git_dir.join("commondir")) {
+    if let Ok(common) = crate::files::text(repo.git_dir.join("commondir")) {
         dirs.push(repo.git_dir.join(common.trim()));
     }
-    dirs.iter()
-        .any(|d| std::fs::read_to_string(d.join("config")).is_ok_and(|c| c.contains("[remote \"")))
+    dirs.iter().any(|dir| {
+        crate::files::text(gitconfig::file(dir))
+            .is_ok_and(|config| !gitconfig::read(&config).remotes().is_empty())
+    })
 }
 
 #[cfg(test)]

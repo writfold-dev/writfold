@@ -10,9 +10,9 @@ use crate::{
 };
 use std::io::{self, Write};
 use writfold_harness::event::ModesShown;
+use writfold_harness_view::cells::Measure;
 use writfold_harness_view::{
     clock::Cause,
-    layout::Measure,
     modes::{self, Choosing, Here},
     scene::Scene,
     slash::Command,
@@ -121,7 +121,7 @@ impl Present {
                 Some(mode) => Some(mode),
                 None => return Ok(Step::Continue),
             },
-            (ScreenKey::Again, _) => return Ok(Step::Continue),
+            (ScreenKey::Again | ScreenKey::Current, _) => return Ok(Step::Continue),
             (ScreenKey::Close, _) | (_, None) => None,
         };
         self.close_modes(screen)?;

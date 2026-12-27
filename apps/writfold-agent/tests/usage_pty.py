@@ -12,12 +12,15 @@ use (#883), which holds no key, path, branch, session or prompt;
 `usage_record_pty.py` turns that record off and makes it unwritable. Exits 1
 on the first failure.
 """
+import fcntl
 import http.server
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import termios
 import threading
 import time
 
@@ -119,9 +122,20 @@ def painted():
     return tmux('capture-pane', '-p', '-e', '-t', 'u')
 
 
+def unread():
+    """Bytes the terminal holds that the program has not read (#1500)."""
+    path = tmux('display-message', '-p', '-t', 'u', '#{pane_tty}').strip()
+    tty = os.open(path, os.O_RDONLY | os.O_NOCTTY)
+    try:
+        return struct.unpack('i', fcntl.ioctl(tty, termios.FIONREAD, bytes(4)))[0]
+    finally:
+        os.close(tty)
+
+
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
+    print('unread input bytes:', unread())
     if in_prompt('/'):
         # A command still stands in the prompt: was its Enter late, or lost?
         time.sleep(10)

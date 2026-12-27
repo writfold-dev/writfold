@@ -4,6 +4,7 @@ use crate::{
     id::AgentId,
     site::Site,
     tool::{Call, Kind},
+    wants::{Act, Wants},
 };
 use writfold_core::native::grants::{self, Class, Effect, Verb};
 
@@ -40,9 +41,10 @@ pub(super) fn gate(held: &super::Held) -> Site {
     }
 }
 
-/// What a call does, for the grants: its kind's effect and, for `kb`, its
-/// verb's (the host's reading of a verb line; the kernel's is `effect_of`).
-pub(crate) fn of(call: &Call) -> Effect {
+/// What a call does, for the grants: its kind's effect and, for `kb`, what
+/// its tool said it needs (the kernel's sorting of the two is `effect_of`).
+/// A `kb` call whose tool said nothing is not a read (#1556).
+pub(crate) fn of(call: &Call, said: Option<&Wants>) -> Effect {
     // A web fetch is a network effect, held only by an agent whose profile
     // lists it (#677); the host's reading, the grants' kernel is `allows`.
     if call.kind == Kind::Web {
@@ -68,17 +70,21 @@ pub(crate) fn of(call: &Call) -> Effect {
         Kind::Web => Class::Ask,
         Kind::Report => Class::Read,
     };
-    // The `kb` tool drops quotes from its words, so they are dropped here.
-    let first = call.subject.split_whitespace().next();
-    let verb = match first.map(|word| word.replace(['"', '\''], "")).as_deref() {
-        Some("gate") => Verb::Gate,
-        Some("plan" | "checkpoint") => Verb::Plan,
-        _ => Verb::Read,
+    let needs = |act: Act| said.is_some_and(|wants| wants.must.iter().any(|w| w.act == act));
+    let verb = match said {
+        Some(_) if needs(Act::Gate) => Verb::Gate,
+        Some(_) if !needs(Act::Plan) => Verb::Read,
+        _ => Verb::Plan,
     };
     grants::effect_of(class, verb)
 }
 
 impl Engine {
+    /// [`of`] a call, with what its tool said of it.
+    pub(super) fn effect(&self, call: &Call) -> Effect {
+        of(call, self.wants(call).ok().as_ref())
+    }
+
     /// What `agent` holds for a call of `effect`: its grants, with write
     /// held only while its tree allows it (`fleet::writes`, #526).
     pub(super) fn held_for(&self, agent: AgentId, effect: Effect) -> grants::Grants {

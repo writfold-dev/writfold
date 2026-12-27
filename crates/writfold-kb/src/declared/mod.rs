@@ -15,8 +15,10 @@
 //! (or a mirror) as a candidate ([`writfold_core::target::choose_in`],
 //! proved). Reading and checking the files, the alias lookup and the strings
 //! are tested, not proved.
+pub mod applies;
 use crate::error::{KbError, Result};
 use std::path::Path;
+use writfold_records::repo_url;
 
 pub mod check;
 
@@ -70,7 +72,7 @@ pub fn read(root: &Path) -> Result<Vec<Declared>> {
     let mut out: Vec<Declared> = Vec::new();
     for slug in slugs {
         let path = format!("{DIR}/{slug}.toml");
-        let text = std::fs::read_to_string(root.join(&path))
+        let text = crate::files::text(root.join(&path))
             .map_err(|e| KbError::Refused(format!("{path}: {e}")))?;
         let found = check::check(&text, &slug, &path)
             .map_err(|report| KbError::Definition(Box::new(report)))?;
@@ -104,34 +106,48 @@ fn clash(root: &Path, all: &[Declared]) -> Result<Option<String>> {
     Ok(None)
 }
 
+/// The URL the clone in `git_dir` goes by: its declaration's when a remote
+/// is at it, else its first remote's (#198).
+pub fn origin(root: &Path, git_dir: &Path) -> Option<String> {
+    let all = read(root).unwrap_or_default();
+    match of_clone(&all, git_dir) {
+        Some(found) => Some(found.url.clone()),
+        None => remote_urls(git_dir).into_iter().next(),
+    }
+}
+
+/// `org/name` of a repository's URL: what an asset's locator is matched by.
+pub fn last_two(url: &str) -> Option<String> {
+    let url = repo_url::without_git(url.trim().trim_end_matches('/')).to_lowercase();
+    let mut parts = url.rsplit(['/', ':']);
+    let (name, org) = (parts.next()?, parts.next()?);
+    (!name.is_empty() && !org.is_empty()).then(|| format!("{org}/{name}"))
+}
+
 /// The URLs of every remote of the clone whose Git directory is `git_dir`.
 pub fn remote_urls(git_dir: &Path) -> Vec<String> {
-    let config = crate::stale::repos::common_dir(git_dir).join("config");
-    let text = std::fs::read_to_string(config).unwrap_or_default();
+    let config = writfold_runtime::gitconfig::file(&crate::stale::repos::common_dir(git_dir));
+    let text = crate::files::text(config).unwrap_or_default();
     crate::stale::target::remotes(&text)
         .into_iter()
         .filter_map(|(_, url)| url)
         .collect()
 }
 
-/// Whether some remote of the clone is at `url` (normalised).
+/// Whether some remote of the clone is at `url`.
 pub fn has_remote_at(git_dir: &Path, url: &str) -> bool {
-    let want = crate::stale::target::normalize(url);
-    want.is_some()
-        && remote_urls(git_dir)
-            .iter()
-            .any(|u| crate::stale::target::normalize(u) == want)
+    remote_urls(git_dir).iter().any(|u| repo_url::same(u, url))
 }
 
 /// The declaration one of the clone's remotes is at, if any (#198).
 pub fn of_clone<'a>(all: &'a [Declared], git_dir: &Path) -> Option<&'a Declared> {
     let urls: Vec<Option<String>> = remote_urls(git_dir)
         .iter()
-        .map(|u| crate::stale::target::normalize(u))
+        .map(|u| repo_url::key(u))
         .collect();
     all.iter().find(|d| {
         d.urls()
-            .map(crate::stale::target::normalize)
+            .map(repo_url::key)
             .any(|u| u.is_some() && urls.contains(&u))
     })
 }
@@ -150,7 +166,7 @@ pub fn clone_name(root: &Path, git_dir: &Path) -> Option<String> {
 pub fn remote_name(git_dir: &Path) -> Option<String> {
     remote_urls(git_dir).first().and_then(|url| {
         let last = url.trim_end_matches('/').rsplit(['/', ':']).next()?;
-        let name = last.trim_end_matches(".git");
+        let name = repo_url::without_git(last);
         (!name.is_empty()).then(|| name.to_owned())
     })
 }

@@ -75,11 +75,11 @@ fn temporary_name() -> String {
 }
 
 pub fn sync_dir(dir: &Path) -> Result<()> {
-    File::open(dir)?.sync_all()?;
+    crate::files::synced(dir)?;
     Ok(())
 }
 
-fn conflict(what: String) -> KbError {
+pub(crate) fn conflict(what: String) -> KbError {
     KbError::Refused(format!("write conflict: {what}"))
 }
 
@@ -152,7 +152,7 @@ fn check(root: &Path, op: &Op) -> Result<()> {
             }
         }
         Op::Replace { path, expected, .. } => {
-            let now = std::fs::read(root.join(path)).map_err(|e| {
+            let now = crate::files::whole(root.join(path)).map_err(|e| {
                 if e.kind() == std::io::ErrorKind::NotFound {
                     conflict(format!("{path} is gone"))
                 } else {
@@ -161,16 +161,6 @@ fn check(root: &Path, op: &Op) -> Result<()> {
             })?;
             if digest(&now) != *expected {
                 return Err(conflict(format!("{path} changed since it was read")));
-            }
-        }
-        Op::KeyFree { key } => {
-            let found = crate::runs::key::carrying(root, key);
-            let open = crate::runs::key::open(&found);
-            if writfold_core::runs::keyed(open.len()) != writfold_core::runs::Keyed::New {
-                return Err(conflict(format!(
-                    "run {} is already open for key {key}",
-                    open.join(", ")
-                )));
             }
         }
         Op::AbsentPrefix { dir, prefix, what } => {
@@ -184,11 +174,7 @@ fn check(root: &Path, op: &Op) -> Result<()> {
                 }
             }
         }
-        Op::Plan {
-            run_dir,
-            run,
-            guard,
-        } => crate::plan::recheck::check(root, run_dir, run, guard)?,
+        Op::Check(check) => check.run(root)?,
     }
     Ok(())
 }
@@ -196,7 +182,7 @@ fn check(root: &Path, op: &Op) -> Result<()> {
 /// Publish one operation.
 fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
     match op {
-        Op::AbsentPrefix { .. } | Op::Plan { .. } | Op::KeyFree { .. } => Ok(()),
+        Op::AbsentPrefix { .. } | Op::Check(_) => Ok(()),
         Op::Create { path, bytes } => {
             let target = root.join(path);
             directories(root, &target)?;
@@ -228,7 +214,7 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
             let target = root.join(path);
             let dir = parent(&target)?;
             let temp = temporary(dir, bytes, probe)?;
-            let now = std::fs::read(&target).unwrap_or_default();
+            let now = crate::files::whole(&target).unwrap_or_default();
             if digest(&now) != *expected {
                 discard(&temp);
                 return Err(conflict(format!("{path} changed since it was read")));

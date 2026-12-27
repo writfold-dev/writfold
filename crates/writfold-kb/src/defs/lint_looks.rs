@@ -43,7 +43,7 @@ pub fn check(kb: &Path) -> Report {
     }
     let mut report = Report::default();
     for (kind, (count, path)) in by_kind {
-        let text = std::fs::read_to_string(kb.join(&path)).unwrap_or_default();
+        let text = crate::files::text(kb.join(&path)).unwrap_or_default();
         let mut sink = Sink::new(&path, &text);
         let w = sink.push(
             Severity::Warning,

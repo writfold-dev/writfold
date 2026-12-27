@@ -11,6 +11,7 @@
 //! the same plan ([`record_all`]): one snapshot, all rows or none.
 use super::cover::{self, Cited};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::gate::ground::{self, Context};
@@ -20,7 +21,7 @@ use crate::gate::{def, subject};
 use crate::index::query::Rec;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, atomic, unique};
+use crate::write::{Op, unique};
 use crate::{runs, time};
 use writfold_core::checklist::Outcome;
 use writfold_core::grounding::Grounding;
@@ -238,6 +239,7 @@ fn rows(
                 repo: subject.name.clone(),
                 commit: commit.clone(),
                 content: content.clone(),
+                form: crate::gate::subject::FORM,
                 definition: match &unit {
                     Some(_) => d.digest.clone(),
                     None => super::generated::rows_digest(d),
@@ -314,7 +316,7 @@ pub(super) fn record_all(
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    atomic::apply(&ws.root, &state, &ops, request.probe)?;
+    ws.apply(&state, &ops, request.probe)?;
     answer(ws, tool, request, (&rec, &subject), (covers, &paths), now)
 }
 

@@ -29,11 +29,28 @@ pub enum Found {
     /// Two or more at the step that decided: never a choice.
     Many(Vec<usize>),
     Missing,
+    /// The namespace the name is looked for in first was not listed: what
+    /// it declares is not known, so the name is never the root's (#1731).
+    Unlisted,
+}
+
+/// Whether a file of the namespace `ns` may be missing from the names: it,
+/// or a namespace above it, is one of `unlisted`.
+pub fn hidden(unlisted: &[String], ns: &str) -> bool {
+    unlisted.iter().any(|u| {
+        let below = ns.strip_prefix(u.as_str());
+        u.is_empty() || below.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    })
 }
 
 /// Look `name` up among `known` (qualified names), written in namespace
-/// `from`.
-pub fn find<'a>(known: impl IntoIterator<Item = &'a str>, from: &str, name: &str) -> Found {
+/// `from`; `unlisted` are the namespaces that could not be listed. Every
+/// reference to a declaration is resolved here.
+pub fn find<'a>(
+    known: impl IntoIterator<Item = &'a str>,
+    unlisted: &[String],
+    (from, name): (&str, &str),
+) -> Found {
     let known: Vec<&str> = known.into_iter().collect();
     let at = |ns: &str, short: &str| -> Vec<usize> {
         let mut out = Vec::new();
@@ -44,12 +61,15 @@ pub fn find<'a>(known: impl IntoIterator<Item = &'a str>, from: &str, name: &str
         }
         out
     };
-    let (own, root) = if name.contains('/') {
+    let (first, own, root) = if name.contains('/') {
         let (ns, short) = split(name);
-        (at(ns, short), Vec::new())
+        (ns, at(ns, short), Vec::new())
     } else {
-        (at(from, name), at("", name))
+        (from, at(from, name), at("", name))
     };
+    if own.is_empty() && hidden(unlisted, first) {
+        return Found::Unlisted;
+    }
     let (decided, one) = match scoped(own.len(), root.len()) {
         Scope::Own => (own, true),
         Scope::Root => (root, true),
@@ -81,15 +101,7 @@ pub fn near<'a>(written: &str, known: &[&'a str]) -> Vec<&'a str> {
         .collect()
 }
 
-/// A subdirectory name that opens a namespace: a slug.
-pub fn is_namespace(word: &str) -> bool {
-    crate::write::is_slug(word)
-}
-
-/// A name a file writes: slugs joined with `/` (`infra/service`).
-pub fn is_qname(word: &str) -> bool {
-    word.split('/').all(is_namespace)
-}
+pub use crate::parse::vref::{is_namespace, is_qname};
 
 #[cfg(test)]
 mod tests {
@@ -98,22 +110,38 @@ mod tests {
     #[test]
     fn a_short_name_prefers_its_own_namespace_then_the_root() {
         let known = ["service", "infra/service", "infra/db", "other/web", "web"];
-        assert_eq!(find(known, "infra", "service"), Found::One(1));
-        assert_eq!(find(known, "", "service"), Found::One(0));
-        assert_eq!(find(known, "infra", "web"), Found::One(4));
-        assert_eq!(find(known, "infra", "other/web"), Found::One(3));
-        assert_eq!(find(known, "other", "db"), Found::Missing);
-        assert_eq!(find(known, "", "infra/db"), Found::One(2));
-        assert_eq!(find(known, "", "nope/db"), Found::Missing);
+        assert_eq!(find(known, &[], ("infra", "service")), Found::One(1));
+        assert_eq!(find(known, &[], ("", "service")), Found::One(0));
+        assert_eq!(find(known, &[], ("infra", "web")), Found::One(4));
+        assert_eq!(find(known, &[], ("infra", "other/web")), Found::One(3));
+        assert_eq!(find(known, &[], ("other", "db")), Found::Missing);
+        assert_eq!(find(known, &[], ("", "infra/db")), Found::One(2));
+        assert_eq!(find(known, &[], ("", "nope/db")), Found::Missing);
+    }
+
+    #[test]
+    fn an_unlisted_namespace_never_gives_way_to_the_root() {
+        let known = ["service", "infra/db", "other/web"];
+        let unlisted = ["infra".to_owned()];
+        let of = |from, name| find(known, &unlisted, (from, name));
+        assert_eq!(of("infra", "service"), Found::Unlisted);
+        assert_eq!(of("infra/edge", "service"), Found::Unlisted);
+        assert_eq!(of("", "infra/x"), Found::Unlisted);
+        assert_eq!(of("infra", "db"), Found::One(1));
+        assert_eq!(of("infrastructure", "service"), Found::One(0));
+        assert_eq!(of("other", "nope"), Found::Missing);
+        let all = [String::new()];
+        assert_eq!(find(known, &all, ("other", "service")), Found::Unlisted);
+        assert_eq!(find(known, &all, ("", "nope")), Found::Unlisted);
     }
 
     #[test]
     fn two_at_the_deciding_step_are_listed_never_chosen() {
         let twice = ["a/x", "a/x", "x"];
-        assert_eq!(find(twice, "a", "x"), Found::Many(vec![0, 1]));
+        assert_eq!(find(twice, &[], ("a", "x")), Found::Many(vec![0, 1]));
         let root = ["x", "x"];
-        assert_eq!(find(root, "", "x"), Found::Many(vec![0, 1]));
-        assert_eq!(find(root, "b", "x"), Found::Many(vec![0, 1]));
+        assert_eq!(find(root, &[], ("", "x")), Found::Many(vec![0, 1]));
+        assert_eq!(find(root, &[], ("b", "x")), Found::Many(vec![0, 1]));
     }
 
     #[test]

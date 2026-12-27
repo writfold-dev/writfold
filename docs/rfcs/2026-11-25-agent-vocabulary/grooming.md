@@ -72,7 +72,7 @@ guard for an absent universe.
 | V20 | `record_does_not_advance` as a Lean theorem | tweak | No mutant of a pure function can break it. It is a test and the TLC invariant `DeliveryDoesNotAdvance` |
 | V21 | A model's judgment is never a mechanical pass | agree | Shipped (`standing_satisfied_iff`, `statement_never_passes`, `posted_never_satisfied`). `invocation.bound` judges binding only; a harness's "submitted" is `deliver attest` |
 | V22 | Kernel signatures `compose(ResolvedDefs, UseSite)`, `admit(Composition, Grants, Support, SnapshotFacts)`, `transition(State, Event, Facts)` | disagree | Not the shipped shape and not extractable as written: maps, sets and a generic state machine. Each decision is a fold over facts the caller classified |
-| V23 | `spec/AgentInvocation.tla` with dispatch, acknowledgement, budgets and delegation | tweak | Most of that is the harness's protocol. `spec/Invocation.tla` models what Writfold publishes: prepare, deliver, check, advance, merge |
+| V23 | `spec/AgentInvocation.tla` (planned in that list, never written) with dispatch, acknowledgement, budgets and delegation | tweak | Most of that is the harness's protocol. `spec/Invocation.tla` models what Writfold publishes: prepare, deliver, check, advance, merge |
 | V24 | Exit codes and refusal wording | agree | Shipped conventions |
 | V25 | Adapters and provisioning are optional; no Gripsack key | agree | The portable boundary is the package directory and `deliver prepare`. One adapter is #150 |
 | V26 | No benefit is claimed; evaluation reuses #112 | agree | The evaluation plan is removed from #151 and stays with #112 |

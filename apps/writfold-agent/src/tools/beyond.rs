@@ -84,6 +84,14 @@ pub(crate) fn open(real: &Path) -> Result<File, String> {
     if let Some(why) = never(real, home.as_deref()) {
         return Err(why.to_owned());
     }
+    // A pipe or a device is not opened at all.
+    let special = |meta: std::fs::Metadata| {
+        let kind = meta.file_type();
+        !kind.is_file() && !kind.is_dir() && !kind.is_symlink()
+    };
+    if real.symlink_metadata().is_ok_and(special) {
+        return Err("not a regular file".to_owned());
+    }
     let fd = rustix::fs::open(real, flags, Mode::empty()).map_err(|why| why.to_string())?;
     let file = File::from(fd);
     match std::fs::read_link(through(&file)) {

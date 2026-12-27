@@ -44,6 +44,35 @@ fn unasked(what: &str) -> (String, String) {
     )
 }
 
+/// The verb of a `kb` line, by its two leading words; where an option or a
+/// quote stands there, which words are the verb is the program's parser's to
+/// say, so the line is shown.
+fn asked_line(line: &str) -> String {
+    let lead: Vec<&str> = line.split_whitespace().take(2).collect();
+    let plain = |word: &&str| !word.starts_with('-') && !word.contains(['"', '\'']);
+    if lead.iter().all(plain) {
+        return lead.join(" ");
+    }
+    let row: String = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut short: String = row.chars().take(60).collect();
+    if short.len() < row.len() {
+        short.push('…');
+    }
+    short
+}
+
+/// What `of` reaches for, in words. A `kb` line that reaches for nothing is
+/// asked about by a rule on its verb, and is named: a waiver is recorded,
+/// not read.
+fn asked_words(call: &Call, of: &[Want]) -> String {
+    let reaches = crate::standings::reaches_in(of);
+    if call.kind == crate::tool::Kind::Kb && reaches == [Reach::Observe] {
+        return format!("`kb {}`", asked_line(&call.subject));
+    }
+    let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
+    named.join(" and ")
+}
+
 impl Engine {
     /// The files that turn off the first of `reaches` that is off.
     fn turned_off_by(&self, reaches: &[Reach]) -> String {
@@ -60,7 +89,7 @@ impl Engine {
             return None;
         }
         let (musts, permitted) = self.permitted(call, wants);
-        if permitted.word == verdict.decision {
+        if permitted.word == verdict.decision.word() {
             return None;
         }
         // In open a rule's `ask` is held: the verdict it came with passes.
@@ -69,11 +98,7 @@ impl Engine {
                 .filter_map(|at| musts.get(*at).cloned())
                 .collect()
         };
-        let words = |of: &[Want]| {
-            let reaches = crate::standings::reaches_in(of);
-            let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
-            named.join(" and ")
-        };
+        let words = |of: &[Want]| asked_words(call, of);
         let (reason, fix) = match permitted.refused {
             _ if permitted.word == Decision::Pass => (String::new(), String::new()),
             None => (
@@ -89,7 +114,7 @@ impl Engine {
             }
         };
         let mut shown = Verdict::deny(&reason, &fix);
-        shown.decision = permitted.word;
+        shown.decision = permitted.word.into();
         shown.injected = verdict.injected.clone();
         if fix.is_empty() {
             shown.fix = None;
@@ -127,7 +152,7 @@ impl Engine {
     pub(super) fn may_ask_for(&self, call: &Call) -> bool {
         let lacked = self.lacked_by(call);
         if lacked.is_empty() {
-            return self.may_ask(call.agent, super::effect::of(call));
+            return self.may_ask(call.agent, self.effect(call));
         }
         lacked.iter().all(|act| self.named(call.agent, *act))
     }
@@ -162,10 +187,12 @@ impl Engine {
             // Nothing is lacked: the question is about something the child
             // holds, and goes by the call's kind.
             None => {
-                let kind = format!("{:?}", super::effect::of(call)).to_lowercase();
+                let kind = format!("{:?}", self.effect(call)).to_lowercase();
                 (
                     "this agent may not ask the operator for that effect".into(),
-                    format!("name `{kind}` in the spawn's `askable`"),
+                    format!(
+                        "do without it, or say so in your report: your parent can name `{kind}` in the spawn's `askable`"
+                    ),
                 )
             }
         }
@@ -222,6 +249,16 @@ impl Engine {
         )
     }
 
+    /// `mine` is a step of whoever has the operator's files and keys; a
+    /// child has its report.
+    fn next_step(&self, agent: AgentId, mine: &str) -> String {
+        let child = (self.agents.get(&agent)).is_some_and(|state| state.parent.is_some());
+        match child {
+            true => "do without it, or say so in your report".to_owned(),
+            false => mine.to_owned(),
+        }
+    }
+
     /// Why `want` is refused, by who refused it, and the next step.
     fn refusal(&self, call: &Call, want: &Want, by: By, words: &str) -> (String, String) {
         let reach = crate::standings::reach_of(want);
@@ -236,8 +273,10 @@ impl Engine {
             By::NoOperator => self.nobody_lends(call, want).unwrap_or_else(|| {
                 let why = format!("{words} needs the operator's approval and there is no operator");
                 let fix = match crate::web::origin_of(&call.subject) {
-                    Some(origin) if call.kind == crate::tool::Kind::Web => self.lists(&origin),
-                    _ => "none without an operator".into(),
+                    Some(origin) if call.kind == crate::tool::Kind::Web => {
+                        self.web_unasked(call, &origin)
+                    }
+                    _ => self.next_step(call.agent, "none without an operator"),
                 };
                 (why, fix)
             }),
@@ -268,7 +307,8 @@ impl Engine {
                     .map_or(words, |reach| reach.words());
                 let by = self.turned_off_by(&off);
                 let fix = if call.kind == crate::tool::Kind::Web {
-                    format!("take `web = \"off\"` out of `[effects]` in {by}")
+                    let out = format!("take `web = \"off\"` out of `[effects]` in {by}");
+                    self.next_step(call.agent, &out)
                 } else {
                     "do without it; only that file can turn it on".into()
                 };
