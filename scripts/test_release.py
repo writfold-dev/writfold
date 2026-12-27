@@ -1213,6 +1213,27 @@ class TautenStep(unittest.TestCase):
                          ["/pinned/cargo-tauten", "tauten"])
         self.assertEqual(tauten_step.tauten({}), ["cargo", "tauten"])
 
+    def test_workspace_result_is_kept_before_the_committed_copy_starts(self):
+        import tauten_step
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            producer = mock.Mock(root=root, evidence=root, env={})
+
+            def calibrate(tree, env, timeout):
+                self.assertEqual((root / "tauten-check.stdout").read_text(), "finding")
+                producer.record.assert_called_once_with("tauten-check", False, exit_status=1,
+                                                        tool="cargo-tauten 1")
+                return [("committed-passes", False, "copy failed")]
+
+            with mock.patch.object(tauten_step, "version", return_value="cargo-tauten 1"), \
+                    mock.patch.object(tauten_step, "pinned", return_value="1"), \
+                    mock.patch.object(tauten_step, "stale_record", return_value=None), \
+                    mock.patch.object(tauten_step, "check", return_value=(1, "finding")), \
+                    mock.patch.object(tauten_step, "calibrations", calibrate):
+                tauten_step.run(producer)
+            producer.record.assert_called_with("tauten-calibration-committed-passes", False,
+                                               output="copy failed")
+
     def test_a_stale_record_is_said_and_nothing_else(self):
         import tauten_step
         records = {}

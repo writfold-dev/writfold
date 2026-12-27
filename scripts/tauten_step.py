@@ -17,10 +17,11 @@ under `crates/writfold-core/src/` fails with the stale-record message; the
 copy as committed passes.
 
 One whole-workspace check takes 11 to 15 minutes on one core (#1199: tauten's
-effects pass expands a declared type again at every mention). So the step's
-check and the calibrations run side by side, each calibration with its own
-copy and its own build directory, and the two planted findings are checked
-with `--package` for the crate they are planted in, which takes under a minute.
+effects pass expands a declared type again at every mention). The two
+whole-workspace checks together can exhaust the 12 GiB container (#1874).
+Record the workspace result first, then run all calibrations side by side,
+each with its own copy and build directory. The two planted findings use
+`--package` for the crate they are planted in, which takes under a minute.
 """
 from __future__ import annotations
 
@@ -185,13 +186,10 @@ def run(producer) -> None:
             said = {} if held else {"output": why} if why is not None else {"reason": stale}
             producer.record(f"tauten-calibration-{name}", held, **said)
         return
-    with ThreadPoolExecutor(max_workers=1) as beside:
-        planted = beside.submit(calibrations, root, env, TIMEOUT)
-        code, out = check(root, root / ".git", env, TIMEOUT)
-        results = planted.result()
+    code, out = check(root, root / ".git", env, TIMEOUT)
     (producer.evidence / "tauten-check.stdout").write_text(out)
     producer.record("tauten-check", code == 0, exit_status=code, tool=found)
-    for name, held, why in results:
+    for name, held, why in calibrations(root, env, TIMEOUT):
         producer.record(f"tauten-calibration-{name}", held, **({} if held else {"output": why}))
 
 
