@@ -64,6 +64,8 @@ fn spellings(family: &str, action: &str) -> Vec<String> {
         format!("writfold kb $FAMILY {action} unit"),
         format!("writfold $KB {tail}"),
         format!("echo unit | xargs writfold kb {family}"),
+        format!("echo {family} {action} | xargs writfold kb"),
+        format!("$W kb {tail}"),
     ]);
     all
 }

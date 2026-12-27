@@ -19,22 +19,11 @@ pub fn witnesses(outcome: &Outcome) -> bool {
     outcome.status == Status::Ok && saw(cover, true, false)
 }
 
-/// A word as a shell reads it back: as written where that is plain.
-fn quoted(word: &str) -> String {
-    let plain = |c: char| c.is_ascii_alphanumeric() || "_-./:=,@+".contains(c);
-    match !word.is_empty() && word.chars().all(plain) {
-        true => word.to_owned(),
-        false => format!("'{}'", word.replace('\'', "'\\''")),
-    }
-}
-
 /// The command line a `kb` call stands for, as a shell rule reads it: the
 /// words the tool runs, so a rule judges what Core is given.
 pub fn kb_command(subject: &str) -> String {
-    let words = match crate::tools::kb_words(subject) {
-        Ok(words) => words
-            .iter()
-            .map(|w| quoted(w))
+    let words = match crate::quoted::words(subject) {
+        Ok(words) => (words.iter().map(|w| crate::quoted::shell_word(w)))
             .collect::<Vec<_>>()
             .join(" "),
         // Not run: an open quote.

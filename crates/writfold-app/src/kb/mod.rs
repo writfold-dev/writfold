@@ -28,6 +28,7 @@ pub use reports::{secrets as private_values, who};
 mod selftest;
 mod set;
 mod shown;
+mod split;
 mod taught;
 mod usage;
 mod verbs;
@@ -64,7 +65,7 @@ pub struct Styles {
 /// Let guard rules read `writfold kb` lines with this program's parser. A
 /// host that asks the guards without running a verb here calls it first.
 pub fn judge_own_lines() {
-    writfold_kb::shell::read_by(cli::tail);
+    writfold_kb::shell::read_by(split::tail);
 }
 
 /// Run `writfold kb <args>` in `cwd`, diagnostics drawn in `styles`

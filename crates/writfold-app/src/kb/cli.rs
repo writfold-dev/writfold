@@ -7,7 +7,6 @@ use super::args::Common;
 use super::{investigation, observe, proposals, taught, writes};
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use std::path::PathBuf;
-use writfold_kb::shell::Tail;
 
 /// Every verb, as `kb help` lists them (`hook` is dispatched earlier).
 pub const VERBS: &[&str] = &[
@@ -164,7 +163,7 @@ fn upper(name: &str) -> String {
     name.to_uppercase().replace('-', "_")
 }
 
-fn verb_command(verb: &'static str) -> Command {
+pub(super) fn verb_command(verb: &'static str) -> Command {
     let mut command = Command::new(verb)
         .about(taught::section(verb))
         .disable_help_subcommand(true)
@@ -217,47 +216,6 @@ pub fn command() -> Command {
         .subcommand_required(true)
         .override_help(super::USAGE)
         .subcommands(VERBS.iter().map(|v| verb_command(v)))
-}
-
-/// The words after `kb` split as `kb` splits them, for a guard rule to
-/// compare ([`writfold_kb::shell::read_by`]): the verb and its positionals.
-/// Only the named verb's grammar is built, and no verb is.
-pub fn tail(words: &[String]) -> Tail {
-    let first = |at: usize| words.get(at).map(String::as_str);
-    match (first(0), first(1)) {
-        (Some("help" | "--help" | "-h"), _) => return Tail::Help,
-        // Read before clap ([`super::main_styled`]).
-        (Some("hook" | "export" | "flow"), _)
-        | (Some("guard"), Some("check" | "record" | "selftest")) => {
-            return Tail::Split(words.to_vec());
-        }
-        _ => {}
-    }
-    let Some(verb) = first(0).and_then(|w| VERBS.iter().find(|v| **v == w)) else {
-        return Tail::Unread;
-    };
-    let line = std::iter::once("kb").chain(words.iter().map(String::as_str));
-    let command = Command::new("kb")
-        .disable_help_subcommand(true)
-        .disable_version_flag(true)
-        .subcommand(verb_command(verb));
-    let matches = match command.try_get_matches_from(line) {
-        Ok(matches) => matches,
-        Err(error) => {
-            return match error.kind() {
-                clap::error::ErrorKind::DisplayHelp => Tail::Help,
-                _ => Tail::Unread,
-            };
-        }
-    };
-    let split = matches.subcommand().and_then(|(_, m)| common(verb, m).ok());
-    split.map_or(Tail::Unread, |(_, positional)| {
-        Tail::Split(
-            std::iter::once((*verb).to_owned())
-                .chain(positional)
-                .collect(),
-        )
-    })
 }
 
 /// `verb`'s flags and positionals from clap's matches into [`Common`],

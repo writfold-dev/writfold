@@ -160,3 +160,41 @@ fn a_run_s_records_are_not_rewritten_by_run_or_edit() -> TestResult {
     assert!(kb.join("runs").is_dir(), "{text}");
     Ok(())
 }
+
+/// A child with a tree of its own writes neither the KB's `runs/` nor, through
+/// the commit its parent adopts, a record into it.
+#[test]
+fn a_child_in_its_own_tree_writes_no_record() -> TestResult {
+    let (_dir, kb, run) = world("kb-child")?;
+    std::fs::remove_dir_all(kb.join(".writfold/guards"))?;
+    let record = kb.join(format!("runs/{run}/manifest.json"));
+    let before = std::fs::read_to_string(&record)?;
+    let line = format!(
+        "echo x >> {}; mkdir -p runs; echo x > runs/forged.json; echo ran",
+        record.display()
+    );
+    let write = serde_json::json!({"write": true}).to_string();
+    let script = serde_json::json!({
+        "prompt": "Delegate.",
+        "turns": [
+            [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha",
+                       "args": "{\"task\": \"write\", \"tree\": \"own\"}"}}],
+            [{"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}}],
+            ["done"]
+        ],
+        "children": {"1": [
+            [{"call": {"tool": "run", "kind": "shell", "subject": line, "args": write}}],
+            [{"text": "Wrote."}, "done"]
+        ]}
+    });
+    put(&script_of(&kb), &script.to_string())?;
+    let (text, _) = agent(&kb, &run, "kb-child")?;
+    assert_eq!(std::fs::read_to_string(&record)?, before, "{text}");
+    assert!(!kb.join("runs/forged.json").exists(), "{text}");
+    // The command ran, and the sandbox is what stopped it.
+    let journal = std::fs::read_to_string(journal_of(&kb, "kb-child"))?;
+    if writfold_runtime::contain::available() {
+        assert!(journal.contains("Read-only file system"), "{journal}");
+    }
+    Ok(())
+}

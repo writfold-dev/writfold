@@ -28,8 +28,8 @@ pub type Reader = fn(&[String]) -> Tail;
 static READER: OnceLock<Reader> = OnceLock::new();
 
 /// Read our own program's lines by `reader`, the parser it runs them with.
-/// Every host that judges a call gives it first; until then a line is
-/// compared as written.
+/// Every host that judges a call gives it first; until then a line of ours
+/// cannot be told, and a rule judges it the strictest way ([`names`]).
 pub fn read_by(reader: Reader) {
     // A second caller hands the same parser.
     READER.get_or_init(|| reader);
@@ -98,24 +98,26 @@ pub fn read_invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<(Invoc
         .collect()
 }
 
-/// Whether a command of ours cannot be told: a subcommand or one of the two
-/// words after `kb` is an expansion, another program adds words to it, or
-/// the program's parser does not read it.
+/// Whether a command of ours cannot be told: the program or a subcommand is
+/// an expansion, one of the two words after `kb` is, another program adds
+/// words to it, or the program's parser does not read it.
 fn unsure(inv: &Invocation) -> bool {
     match inv.words.as_slice() {
+        [program, kb, ..] if kb == "kb" && expansion(program) => true,
         [program, sub, ..] if program == "writfold" && sub != "kb" => expansion(sub),
         words => tail(words).is_some_and(|tail| {
             inv.partial
                 || tail.iter().take(2).any(|w| expansion(w))
-                || read(tail) == Some(Tail::Unread)
+                || !matches!(read(tail), Some(Tail::Split(_) | Tail::Help))
         }),
     }
 }
 
 /// Whether a rule's `commands` name `inv`: a whole-word prefix, and for a
 /// command of ours that cannot be told, any word after `writfold kb` that
-/// the line holds (or an expansion, which may be any of them). The rules so
-/// named are all judged, so the strictest of them decides.
+/// the line holds (or an expansion, which may be any of them, or nothing at
+/// all where another program adds the words). The rules so named are all
+/// judged, so the strictest of them decides.
 pub fn names(commands: &[Vec<String>], inv: &Invocation) -> bool {
     if commands.iter().any(|c| matches(c, &inv.words)) {
         return true;
@@ -124,7 +126,7 @@ pub fn names(commands: &[Vec<String>], inv: &Invocation) -> bool {
         return false;
     }
     let held = inv.words.get(1..).unwrap_or_default();
-    let any = held.iter().any(|w| expansion(w));
+    let any = held.iter().any(|w| expansion(w)) || (inv.partial && held.len() == 1);
     commands.iter().any(|command| {
         tail(command).is_some_and(|named| any || named.iter().any(|w| held.contains(w)))
     })

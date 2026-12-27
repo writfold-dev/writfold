@@ -328,7 +328,8 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
         true => keep(cmd, kb),
         // A project that is its own KB: its runs' records stay read-only, as
         // a command could otherwise rewrite who said what. The rest of the KB
-        // is the project's to edit.
+        // is the project's to edit. `runs/` is there when a session's command
+        // starts, since the session's run is made first.
         false => keep(cmd, &kb.join("runs")),
     }
     // The KB's repository may be a linked one that lies, wherever the KB

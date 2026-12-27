@@ -107,7 +107,7 @@ pub fn evidence(path: &Path, kb: &Path) -> bool {
 /// What a file tool is told when asked to change [`evidence`].
 pub fn evidence_refusal(subject: &str) -> String {
     format!(
-        "refused: {subject} is a run's record (statements, receipts, plan, attempts), which only Core and the host write. next: record it with the `kb` tool (`gate attest`, `gate waive`, `gate cover`, `plan skip`, `checkpoint`); a person changes the file in their own shell"
+        "refused: {subject} is a run's record (statements, receipts, plan, attempts), which only Core and the host write. next: record it with the `kb` tool (`gate attest`, `gate waive`, `gate cover`, `plan skip`, `checkpoint`); if the file itself must change, ask the operator"
     )
 }
 
