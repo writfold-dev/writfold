@@ -177,6 +177,13 @@ impl Keyboard {
         let holds = self.holds(press.from);
         let shown = !self.hidden;
         if let Some(front) = self.front.as_mut().filter(|_| shown) {
+            if press.toggles && !holds && press.from < front.shown {
+                // It may have been for the box before: the Enter after it is
+                // nobody's.
+                self.count(press.to);
+                self.boxed = press.to.saturating_add(ASKED_MS);
+                return Goes::Prompt;
+            }
             if press.toggles {
                 (front.held, front.waits) = (!holds, true);
                 self.count(press.to);

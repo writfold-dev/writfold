@@ -56,6 +56,14 @@ impl Shared {
         }
     }
 
+    /// The loop's clock read `now_ms` at `when`.
+    #[cfg(test)]
+    pub fn rebase(&self, now_ms: u64, when: Instant) {
+        if let Ok(mut board) = self.board.lock() {
+            board.clock = Some((now_ms, when));
+        }
+    }
+
     /// Another session in the same terminal: no box, and no key counted.
     pub fn restart(&self) {
         if let Ok(mut board) = self.board.lock() {

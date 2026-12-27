@@ -393,3 +393,28 @@ fn an_enter_pressed_for_the_box_sends_no_draft() {
     assert_eq!(board.press(press(4_050)), Goes::Prompt);
     assert_eq!(board.press(enter(4_100)), Goes::Prompt);
 }
+
+/// `ctrl+g` that may have been pressed before the box was drawn gives it
+/// nothing, and the Enter after it reaches neither the box nor the prompt.
+#[test]
+fn a_ctrl_g_from_before_the_first_frame_gives_nothing() {
+    for (from, goes, then) in [
+        (4_999, Goes::Prompt, Goes::Dropped),
+        (5_000, Goes::Taken, Goes::Box(Front::default())),
+    ] {
+        let mut board = Keyboard::default();
+        board.shows(Front::default(), None, 5_000);
+        let given = Press {
+            from,
+            to: 5_100,
+            toggles: true,
+            ..Press::default()
+        };
+        assert_eq!(board.press(given), goes);
+        let enter = Press {
+            enter: true,
+            ..press(5_101)
+        };
+        assert_eq!(board.press(enter), then);
+    }
+}

@@ -335,6 +335,7 @@ mod keys;
 mod menu;
 mod recall;
 mod rewind;
+mod stamps;
 
 /// The count of a command is the reader's, as it read it: a key read before
 /// the loop comes to the command is one that followed it.
