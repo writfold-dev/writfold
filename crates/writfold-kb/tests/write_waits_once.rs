@@ -42,7 +42,8 @@ fn verb_under_a_held_lock(behind: bool) -> TestResult {
     drop(holder);
     assert!(held < free + MORE, "free {free:?}, held {held:?}: {text}");
     assert!(text.contains("wrote "), "{text}");
-    assert!(text.contains("T-2"), "{text}");
+    // With the index behind the answer names the file and shows no row (#1720).
+    assert!(text.contains("t-2-a-ticket.md"), "{text}");
     Ok(())
 }
 
