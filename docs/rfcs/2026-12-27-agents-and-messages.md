@@ -272,7 +272,7 @@ In Lean, for any number of agents and any length of run:
 | A handle that is a cell of the world and is moved only by acts of the lifecycle keeps the lifecycle and its result through any run of the pool (`handle_moves_forward`) | same |
 
 In TLA+, with bounds (two children, one call each, two turns, one message,
-one crash), in [`AgentLoop.tla`](2026-12-27-agents-and-messages/AgentLoop.tla):
+one crash), in [`AgentLoop.tla`](2026-12-27-agents-and-messages/AgentLoop.tla) (planned):
 
 | Property | Invariant |
 |---|---|
@@ -969,7 +969,7 @@ Each step ships alone. The order matters where it is said.
 | Step | What | Issue | Size | Before it |
 |---|---|---|---|---|
 | 0 | The repairs | [#1820](https://github.com/writfold-dev/writfold/issues/1820), [#1821](https://github.com/writfold-dev/writfold/issues/1821), [#1822](https://github.com/writfold-dev/writfold/issues/1822), [#1835](https://github.com/writfold-dev/writfold/issues/1835) | S each | |
-| 1 | The event loop, first half: `AgentLoop.tla` into `spec/`; an answer is applied when it arrives; and, of [#919](https://github.com/writfold-dev/writfold/issues/919), the part for requests: a request that an applied event asks for leaves while other work is out. Calls still run one at a time | [#1837](https://github.com/writfold-dev/writfold/issues/1837) | M | |
+| 1 | The event loop, first half: `AgentLoop.tla` (planned) into `spec/`; an answer is applied when it arrives; and, of [#919](https://github.com/writfold-dev/writfold/issues/919), the part for requests: a request that an applied event asks for leaves while other work is out. Calls still run one at a time | [#1837](https://github.com/writfold-dev/writfold/issues/1837) | M | |
 | 2 | The lifecycle over a kind as a kernel, called where a result is given; every end of a turn closes what it owns | [#1745](https://github.com/writfold-dev/writfold/issues/1745), [#1844](https://github.com/writfold-dev/writfold/issues/1844) | S | with or before [#989](https://github.com/writfold-dev/writfold/issues/989) |
 | 3 | One name; the tree relation for mail and for reading; the envelope; `agents:` and `writfold-agent agents`; numbers of calls for each agent | [#1838](https://github.com/writfold-dev/writfold/issues/1838) | M | step 0 |
 | 4 | Rest and continue; `wait` and `stop`; children in the background; what is lent is lent for a turn; `native::wait`, the grown `native::mail` and `native::budget` | [#1839](https://github.com/writfold-dev/writfold/issues/1839) | L | steps 1, 2 and 3; the model of a lend and a give-back; the replay property |
@@ -1130,7 +1130,7 @@ outside reviewer corrected it, and named 20.
 - 2026-12-27: drafted from the study of agents and messages. Measured on
   v0.6.0-dev.91.7.2. `Lifetime.lean` checks with 19 planted mistakes
   refused; `OnPool.lean`, on the pool of the harness calculus (its
-  `Term.lean` as of PR #1750), with 12; `AgentLoop.tla` with six planted
+  `Term.lean` as of PR #1750), with 12; `AgentLoop.tla` (planned) with six planted
   mistakes and one probe.
 - 2026-12-27: an outside review (Gemini Carbon, round 1), nine points and
   three ideas. Each was checked against the code before it was taken.
@@ -1162,7 +1162,7 @@ outside reviewer corrected it, and named 20.
   | Idea: three fixed lists of tools | taken |
 
   After it: `Lifetime.lean` with 24 planted mistakes, `OnPool.lean` with
-  13, `AgentLoop.tla` with twelve and one probe.
+  13, `AgentLoop.tla` (planned) with twelve and one probe.
 - 2026-12-27: round 2, the last, on the four points that were disputed.
   The reviewer held three of them and found seven contradictions.
 
@@ -1178,7 +1178,7 @@ outside reviewer corrected it, and named 20.
   | `tell_keeps_verdict`: the sites that judge a message read it; a `mail` call takes a goal's witness away; a continue lends | taken in the prose: the law is of verdicts on calls; a continue is a `tell` and a `start`. Open: no law yet says that a `tell` only ever turns a verdict towards refusal |
   | Seven contradictions: the summary's one queue; a slot refused or waited for; a resting agent's end; a dropped message against `Remembered`; the count of wakes; the goal's law; a driven sitting | taken: each corrected; `Drop` and `DropForgotten` in the model |
 
-  After it: `AgentLoop.tla` with thirteen planted mistakes and one probe
+  After it: `AgentLoop.tla` (planned) with thirteen planted mistakes and one probe
   (10,055 distinct states for the design). What is still open goes to
   the unresolved questions (11, 12) and to
   [#1842](https://github.com/writfold-dev/writfold/issues/1842).
