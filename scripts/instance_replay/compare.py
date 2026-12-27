@@ -43,7 +43,24 @@ def tri(answer: dict, rid: str) -> str:
     return "no" if rid in answer["no"] else "unknown"
 
 
-def atoms(atoms_: list[str], rust: dict, model: dict) -> list[tuple[str, str]]:
+def declared_keys(state: dict) -> set[str]:
+    """The keys a kind of the vocabulary requires or types: what the query
+    check lets `has:` name."""
+    kinds = state.get("vocab", {}).get("kinds", [])
+    return {key for k in kinds for key in k.get("required") or []} | {
+        f["key"] for k in kinds for f in k.get("fields") or []}
+
+
+def refused(atom: str, err: str, declared: set[str]) -> bool:
+    """Whether `writfold` refused the query as it should: `has:` of a key
+    no kind declares (Calculus has no query check, #1670)."""
+    key = atom.removeprefix("has:")
+    return (atom.startswith("has:") and key not in declared
+            and f'field "{key}" is not declared' in err)
+
+
+def atoms(atoms_: list[str], rust: dict, model: dict,
+          declared: set[str]) -> list[tuple[str, str]]:
     """Each atom of each asset against `outAtom`, `inAtom`, `hasAtom`,
     `fitAtom` or `isA`; `--expect none` against `Calculus.expect`; and the
     binary's own count of what it could not decide."""
@@ -52,7 +69,8 @@ def atoms(atoms_: list[str], rust: dict, model: dict) -> list[tuple[str, str]]:
         got = rust["atoms"][i] if i < len(rust.get("atoms", [])) else {"err": "not run"}
         head = "where:" + atom.split(":")[0] + ("=" if "=" in atom else "")
         if got.get("err"):
-            diffs.append((head, f"{atom}: writfold failed: {got['err']}"))
+            if not refused(atom, got["err"], declared):
+                diffs.append((head, f"{atom}: writfold failed: {got['err']}"))
             continue
         mine = model["atoms"].get(i, {})
         for rid, want in sorted(mine.items()):

@@ -121,6 +121,9 @@ impl Edit {
         };
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
+        if crate::work::evidence(&file, &kb) {
+            return Err(crate::work::evidence_refusal(subject));
+        }
         // What the kernel would call this write once made.
         if violates(true, landed(inside, &tree, &kb))
             || self.kept_in_folder(subject, &file, &kb)
@@ -142,6 +145,9 @@ impl Edit {
         let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         if crate::work::reserved(&real, &self.tree, &kb) || written_by_no_tool(&real) {
             return Err(reserved(subject));
+        }
+        if crate::work::evidence(&real, &kb) {
+            return Err(crate::work::evidence_refusal(subject));
         }
         let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
             return Err(format!("error: {subject} is not a file"));

@@ -41,16 +41,21 @@ impl<T> Ent<'_, T> {
 pub struct Names {
     pub kinds: Vec<String>,
     pub lifecycles: Vec<String>,
+    /// The namespaces of each that could not be listed.
+    pub unlisted_kinds: Vec<String>,
+    pub unlisted_lifecycles: Vec<String>,
 }
 
 impl Names {
     /// What `name`, written in namespace `from`, finds.
     pub fn kind(&self, from: &str, name: &str) -> Found {
-        names::find(self.kinds.iter().map(String::as_str), from, name)
+        let known = self.kinds.iter().map(String::as_str);
+        names::find(known, &self.unlisted_kinds, (from, name))
     }
 
     pub fn lifecycle(&self, from: &str, name: &str) -> Found {
-        names::find(self.lifecycles.iter().map(String::as_str), from, name)
+        let known = self.lifecycles.iter().map(String::as_str);
+        names::find(known, &self.unlisted_lifecycles, (from, name))
     }
 
     pub fn kind_choices(&self) -> Vec<&str> {
@@ -75,7 +80,7 @@ impl<'a> Input<'a> {
     /// The kind `name` names when written in namespace `from`.
     pub fn kind(&self, from: &str, name: &str) -> Option<&Ent<'a, Kind>> {
         let known = self.kinds.iter().map(|k| k.qname.as_str());
-        match names::find(known, from, name) {
+        match names::find(known, &self.names.unlisted_kinds, (from, name)) {
             Found::One(at) => self.kinds.get(at),
             _ => None,
         }
@@ -205,6 +210,8 @@ fn input_of(v: &super::Vocabulary) -> Input<'_> {
         names: Names {
             kinds: qnames(&v.kinds.files),
             lifecycles: qnames(&v.lifecycles.files),
+            unlisted_kinds: v.kinds.unlisted_namespaces.clone(),
+            unlisted_lifecycles: v.lifecycles.unlisted_namespaces.clone(),
         },
     }
 }

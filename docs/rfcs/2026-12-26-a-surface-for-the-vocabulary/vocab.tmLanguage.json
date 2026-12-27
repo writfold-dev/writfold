@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Writfold vocabulary",
+  "scopeName": "source.writfold-vocab",
+  "fileTypes": [
+    "vocab"
+  ],
+  "patterns": [
+    {
+      "name": "comment.line.double-dash.writfold-vocab",
+      "match": "(--|//).*$"
+    },
+    {
+      "name": "string.quoted.double.writfold-vocab",
+      "match": "\"(?:[^\"\\\\]|\\\\.)*\""
+    },
+    {
+      "name": "keyword.control.writfold-vocab",
+      "match": "\\b(abstract|extend|is|kind|lifecycle|relation|rule)\\b(?![-/])"
+    },
+    {
+      "name": "keyword.operator.word.writfold-vocab",
+      "match": "\\b(all|and|disj|iff|implies|in|lone|no|not|one|or|some)\\b(?![-/])"
+    },
+    {
+      "name": "keyword.other.writfold-vocab",
+      "match": "\\b(acyclic|at|final|from|gate|list|most|needs|never|of|on|per|reach|record|source|state|target|through|via)\\b(?![-/])"
+    },
+    {
+      "name": "support.type.writfold-vocab",
+      "match": "\\b(any|bool|int|null|ref|text)\\b(?![-/])"
+    },
+    {
+      "name": "constant.language.writfold-vocab",
+      "match": "\\b(false|true)\\b(?![-/])"
+    },
+    {
+      "name": "constant.numeric.writfold-vocab",
+      "match": "\\b[0-9]+\\b"
+    },
+    {
+      "name": "keyword.operator.writfold-vocab",
+      "match": "<=>|\\|\\||&&|->|\\.\\.|<=|=<|>=|=>|!=|[|.+&^~=<>!?]"
+    }
+  ]
+}

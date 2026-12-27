@@ -42,28 +42,7 @@ impl Engine {
                 state.sharing = (state.budget.fuel, spawns(&wanted));
             }
             BatchOutput::Oversized => {
-                let text = format!(
-                    "the step asked for {} calls; at most {LIMIT} are allowed and none was run",
-                    wanted.len()
-                );
-                state.released.push(Released::Note {
-                    source: "batch".to_owned(),
-                    text: text.clone(),
-                });
-                // Each item of the rejected step is a refusal the model
-                // is told of: it has a call id and a released line.
-                for want in &wanted {
-                    state.tally.refuse();
-                    self.next_call = self.next_call.saturating_add(1);
-                    out.push(Command::Release(Release {
-                        agent,
-                        call: CallId(self.next_call),
-                        kind: want.kind,
-                        how: How::Refused,
-                    }));
-                }
-                out.push(Command::Show(View::Notice { agent, text }));
-                self.request(agent, out);
+                self.refuse_step(agent, &wanted, out);
                 return;
             }
             BatchOutput::Reject
@@ -88,6 +67,37 @@ impl Engine {
             let wait = self.fresh();
             self.call_step(agent, pos, turn::Input::Wants(id, wait), out);
         }
+    }
+
+    /// A step of more calls than the limit is refused whole, and each of
+    /// its calls is answered with that, in the order asked: a call a
+    /// request holds is answered exactly once (`tests/answered.rs`).
+    fn refuse_step(&mut self, agent: AgentId, wanted: &[Wanted], out: &mut Vec<Command>) {
+        let text = format!(
+            "the step asked for {} calls; at most {LIMIT} are allowed and none was run",
+            wanted.len()
+        );
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        for want in wanted {
+            state.tally.refuse();
+            self.next_call = self.next_call.saturating_add(1);
+            let call = CallId(self.next_call);
+            out.push(Command::Release(Release {
+                agent,
+                call,
+                kind: want.kind,
+                how: How::Refused,
+            }));
+            state.released.push(Released::Refusal {
+                call,
+                reason: text.clone(),
+                fix: None,
+            });
+        }
+        out.push(Command::Show(View::Notice { agent, text }));
+        self.request(agent, out);
     }
 
     /// Something happened to the call at `pos`: the batch kernel answers.

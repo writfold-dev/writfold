@@ -131,6 +131,7 @@ pub(super) fn a_gate_run() -> TestResult {
         trees: Default::default(),
         roots: Default::default(),
         stops: Default::default(),
+        names: Default::default(),
     };
     let line = format!("gate run unit --run {run}");
     let row = Row {

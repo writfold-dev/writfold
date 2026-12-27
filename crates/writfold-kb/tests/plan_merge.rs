@@ -134,6 +134,7 @@ fn a_late_splice_is_flagged_out_of_order() -> TestResult {
     merged(&w, &clone, &["advance"], &["use side"])?;
     let (text, exit) = plan(&w, &w.kb, "status")?;
     golden("plan-merge-out-of-order.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.kb)?;
     assert!(
         exit == 2 && text.contains("step two#1/first [done]"),
         "{text}"
@@ -176,6 +177,7 @@ fn two_plans_are_flagged() -> TestResult {
     merged(&w, &clone, &["set two"], &["set other", "advance"])?;
     let (text, exit) = plan(&w, &w.kb, "status")?;
     golden("plan-merge-two-plans.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.kb)?;
     assert!(exit == 2 && text.contains("!two-plans"), "{text}");
     assert!(text.contains("step two#1/first [current]"), "{text}");
     Ok(())
@@ -190,6 +192,7 @@ fn a_merge_repeated_splice_is_flagged() -> TestResult {
     merged(&w, &clone, &["use side"], &["use other", "use side"])?;
     let (text, exit) = plan(&w, &w.kb, "status")?;
     golden("plan-merge-repeated.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.kb)?;
     assert!(exit == 2, "{text}");
     let flagged: Vec<&str> = text.lines().filter(|l| l.contains("!repeated")).collect();
     assert_eq!(flagged.len(), 1, "{text}");

@@ -9,7 +9,7 @@ use writfold_harness::{
 };
 
 /// The notes that speak of a call or of what calls came to.
-const NOTES: [&str; 4] = ["batch", "mail", "spawn", "stopped"];
+const NOTES: [&str; 3] = ["mail", "spawn", "stopped"];
 
 /// The line for one thing given to `agent`'s model, if it needs one.
 /// `returned` says what the `returned` line of a call holds.

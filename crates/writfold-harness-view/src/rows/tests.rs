@@ -43,6 +43,8 @@ fn usage(agent: AgentId, requests: u64, granted: Option<u64>, total: u64) -> Vie
         agent,
         spent: Spent {
             requests,
+            answered: requests,
+            failed: 0,
             granted,
             used: Used::of(total),
         },

@@ -64,6 +64,9 @@ impl Present {
             _ if self.files.list.open() => Held::Files {
                 folder: (self.files.list.focused()).is_some_and(|path| path.ends_with('/')),
             },
+            _ if (self.files.skills.as_ref()).is_some_and(|list| list.lists(&self.declared)) => {
+                Held::Files { folder: false }
+            }
             _ if slider.is_some() => slider.unwrap_or(Held::Menu),
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,
@@ -163,6 +166,7 @@ impl Present {
             own: own.map(|own| own.word),
             news,
             goal: scene.goal().map(|goal| goal.shown().to_owned()),
+            step: self.stepped(),
         }
     }
 

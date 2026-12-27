@@ -40,7 +40,6 @@ against = [
   { from = "plan", to = "guard", sites = 2 },
   { from = "plan", to = "request", sites = 7 },
   { from = "proposal", to = "request", sites = 3 },
-  { from = "proposal", to = "runs", sites = 1 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
   { from = "stale", to = "gate", sites = 5 },
@@ -102,11 +101,11 @@ against = [
 [crate.writfold-harness-view]
 order = [
   "clock", "glyph", "line", "cells", "closing", "damage", "layout", "inert", "keyboard", "decide", "goal", "list", "declared", "drafts", "login",
-  "markdown", "models", "effort", "offer_box", "paths", "review_box", "sessions", "tab", "drawn", "colour",
+  "markdown", "models", "effort", "offer_box", "review_box", "sessions", "tab", "drawn", "colour",
   "scene",
   "presence",
-  "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "transcript",
-  "working", "result", "rows", "openview", "tape", "usage", "modes", "crate",
+  "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "words", "paths", "transcript",
+  "working", "result", "rows", "openview", "tape", "usage", "modes", "plan", "crate",
 ]
 against = [
   { from = "decide", to = "scene", sites = 12 },
@@ -161,15 +160,15 @@ order = ["kb", "crate"]
 against = []
 
 [crate.writfold-domain]
-order = ["ids", "text", "units", "crate"]
+order = ["ids", "text", "units", "plan_view", "crate"]
 against = []
 
 [crate.writfold-runtime]
-order = ["contain", "fs", "own_home", "process", "git", "testdir", "crate"]
+order = ["gitconfig", "contain", "fs", "own_home", "process", "git", "testdir", "crate"]
 against = []
 
 [crate.writfold-records]
-order = ["hex", "cursor", "layout", "model", "parse", "crate"]
+order = ["repo_url", "hex", "cursor", "layout", "model", "parse", "crate"]
 against = []
 
 [crate.writfold-sources]
