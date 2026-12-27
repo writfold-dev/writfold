@@ -98,6 +98,8 @@ inductive Class where
   | setsAside
   /-- It takes back a close. -/
   | reopens
+  /-- It decides for the project: an acceptance. -/
+  | decides
   deriving DecidableEq
 
 /-- Every act that files a record with an author. The table is closed: a
@@ -112,7 +114,8 @@ inductive Act where
 /-- The class of each act; `none` for an act that can only lower or that
 decides nothing, which is counted whoever filed it. -/
 def classOf : Act → Option Class
-  | .attest | .coverSupported | .coverNoneFound | .posted | .prepared | .accept => some .meets
+  | .accept => some .decides
+  | .attest | .coverSupported | .coverNoneFound | .posted | .prepared => some .meets
   | .waive | .coverNotApplicable | .skip | .setAside | .repin | .adopt | .withdraw | .void =>
     some .setsAside
   | .reopen | .lifecycleBack => some .reopens
@@ -128,8 +131,11 @@ theorem sets_aside_iff (a : Act) :
 /-- The acts that meet something, all of them. -/
 theorem meets_iff (a : Act) :
     classOf a = some .meets ↔
-      a = .attest ∨ a = .coverSupported ∨ a = .coverNoneFound ∨ a = .posted ∨ a = .prepared ∨
-      a = .accept := by
+      a = .attest ∨ a = .coverSupported ∨ a = .coverNoneFound ∨ a = .posted ∨ a = .prepared := by
+  cases a <;> decide
+
+/-- The one act that decides: a decision's acceptance. -/
+theorem decides_iff (a : Act) : classOf a = some .decides ↔ a = .accept := by
   cases a <;> decide
 
 /-- The acts that take back a close, all of them. -/
@@ -148,11 +154,14 @@ structure Takes where
 
 /-- With no key written. A word that sets aside is the operator's alone
 (the owner's ruling of 2026-12-26: an unwitnessed word sets nothing aside
-unless the project says so in one line). -/
+unless the project says so in one line). An acceptance is the operator's
+alone as well: one that is found only in a file has no witness, and counts
+only when a verb with a witness makes it. -/
 def defaultTakes : Class → Takes
   | .meets => ⟨true, true, true⟩
   | .setsAside => ⟨false, true, false⟩
   | .reopens => ⟨true, true, true⟩
+  | .decides => ⟨false, true, false⟩
 
 /-- Whether the policy takes this author's word. -/
 def takes (a : Author) (t : Takes) : Bool :=
@@ -170,6 +179,11 @@ theorem takes_reads_policy (t : Takes) :
 /-- By default only the operator sets anything aside. -/
 theorem default_only_operator_sets_aside (a : Author) :
     takes a (defaultTakes .setsAside) = true ↔ a = .operator := by
+  cases a <;> decide
+
+/-- By default only the operator accepts a decision. -/
+theorem default_only_operator_decides (a : Author) :
+    takes a (defaultTakes .decides) = true ↔ a = .operator := by
   cases a <;> decide
 
 /-- By default the operator's word counts for every class. -/
@@ -206,6 +220,12 @@ theorem default_sets_aside_needs_operator (act : Act) (w : Witness)
     (h : classOf act = some .setsAside) :
     counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed) := by
   cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes]
+
+/-- Under the defaults an acceptance counts from the operator alone: one
+nobody vouches for, or a model's, accepts nothing. -/
+theorem default_decides_needs_operator (w : Witness) :
+    counts defaultTakes .accept w = true ↔ (w = .answer ∨ w = .typed) := by
+  cases w <;> simp [counts, classOf, takes, author, defaultTakes]
 
 /-! ## 4. The filter -/
 
@@ -467,7 +487,13 @@ example : classOf .coverSupported = some .meets := by decide
 example : classOf .reopen = some .reopens := by decide
 example : classOf .revise = none := by decide
 example : classOf .decideOther = none := by decide
-example : classOf .accept = some .meets := by decide
+example : classOf .accept = some .decides := by decide
+example : counts strict .accept .none = false := by decide
+example : counts strict .accept .harness = false := by decide
+example : counts strict .accept .marker = false := by decide
+example : counts strict .accept .answer = true := by decide
+example : counts strict .accept .typed = true := by decide
+example : counts optedIn .accept .none = false := by decide
 example : counts strict .waive .harness = false := by decide
 example : counts strict .waive .marker = false := by decide
 example : counts strict .waive .none = false := by decide

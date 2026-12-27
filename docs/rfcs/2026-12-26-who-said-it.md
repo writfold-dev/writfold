@@ -37,12 +37,12 @@ Three things, in the order they can be built.
    fills it from what the host vouches for and never from an argument;
    `--by` stays free text and decides nothing.
 3. **The author counts, in one place.** Every act that can meet an
-   obligation, set one aside or take back a close has a class, in one closed
-   table. A record takes part in a fold (a gate's statements, a plan's
+   obligation, set one aside, accept a decision or take back a close has a
+   class, in one closed table. A record takes part in a fold (a gate's statements, a plan's
    skips, a checklist's rows) only when the policy of its class takes its
    author; the filter is applied once, to the list the fold is given, before
-   any standing is made. By default only the operator sets anything aside,
-   and a statement on an attested gate counts from anyone unless the gate
+   any standing is made. By default only the operator sets anything aside or
+   accepts a decision, and a statement on an attested gate counts from anyone unless the gate
    says whose it takes. One law holds it together: **no witness is never
    the operator.**
 
@@ -95,12 +95,12 @@ offered step is not a policy.
   pub enum Author { Model, Operator, Unwitnessed }
   /// The author a record gets, from who vouches and nothing else.
   pub fn author(witness: Witness) -> Author   // Answer | Typed => Operator; Harness | Marker => Model; None => Unwitnessed
-  pub enum Class { Meets, SetsAside, Reopens }
+  pub enum Class { Meets, SetsAside, Reopens, Decides }
   pub enum Act { /* every act that files a record with an author: the table below */ }
   /// `None`: the act can only lower, or decides nothing, and counts whoever filed it.
   pub fn class(act: Act) -> Option<Class>     // a match with no wildcard
   pub struct Takes { pub model: bool, pub operator: bool, pub unwitnessed: bool }
-  pub fn default_takes(class: Class) -> Takes // Meets, Reopens: all three; SetsAside: the operator alone
+  pub fn default_takes(class: Class) -> Takes // Meets, Reopens: all three; SetsAside, Decides: the operator alone
   pub fn takes(author: Author, takes: &Takes) -> bool
   /// Whether a filed record takes part in its fold.
   pub fn counts(act: Act, witness: Witness, policy: &Policy) -> bool
@@ -147,7 +147,6 @@ offered step is not a policy.
   | cover, `supported` or `none-found` | `gate cover` | meets |
   | posted | `deliver posted` | meets |
   | prepared | `agent prepare` (the invocation record) | meets |
-  | accept | a decision's change to `accepted` (`decided_by`) | meets |
   | waive | `gate waive`, `deliver waive` | sets aside |
   | cover, `not-applicable` | `gate cover` | sets aside |
   | skip | `plan skip` | sets aside |
@@ -158,6 +157,7 @@ offered step is not a policy.
   | void | the attempts ledger's `void` line | sets aside |
   | reopen | a closed run opened again (`reopened_by`) | reopens |
   | lifecycle, back | `status --set` along a `past` edge | reopens |
+  | accept | a decision's change to `accepted` (`decided_by`) | decides |
   | cover, `unsupported` | `gate cover` | none: it can only lower |
   | revise | `plan revise` | none: a permutation of open steps (`reroute::admit`) |
   | lifecycle, on | `status --set` along a declared edge | none: law T holds it |
@@ -182,15 +182,17 @@ offered step is not a policy.
   - `no_witness_never_operator`: `author w = Operator ↔ w = Answer ∨ w = Typed`.
   - `marker_is_a_model`: `author w = Model ↔ w = Marker ∨ w = Harness`.
   - `none_is_unwitnessed`: `author w = Unwitnessed ↔ w = None`.
-  - `sets_aside_iff`, `meets_iff`, `reopens_iff`: each class is exactly the
-    rows of the table.
+  - `sets_aside_iff`, `meets_iff`, `reopens_iff`, `decides_iff`: each class
+    is exactly the rows of the table.
   - `takes_reads_policy`; `default_only_operator_sets_aside`;
     `default_takes_the_operator`; `default_model_statement_counts`;
     `default_unwitnessed_as_model`: by default an unwitnessed word counts
     exactly where a model's does.
   - `default_sets_aside_needs_operator`: under the defaults, for every act
     of the class, `counts` holds exactly for the witnesses `Answer` and
-    `Typed`. `lowering_always_counts`.
+    `Typed`. `default_only_operator_decides` and
+    `default_decides_needs_operator`: the same for an acceptance.
+    `lowering_always_counts`.
   - The filter, for any fold: `untaken_changes_nothing` (a record that does
     not count changes nothing, wherever it was filed),
     `all_taken_is_today`, `none_taken_is_empty`, `kept_adds_nothing`.
@@ -218,13 +220,15 @@ offered step is not a policy.
   reopen. Each is the filter in front of a fold that exists; the filter's
   four laws cover every one of them, the composition is owed with the
   kernel.
-- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): nineteen
+- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): twenty-two
   planted mistakes, each refused by Lean at the laws it names. Among them:
   no witness is the operator; a harness's own call is the operator; a
   marker proves nothing; the operator's own line is a model's; a cover row
   that says "not applicable" is classed as meeting; the ledger's `void` has
   no class; the default takes a model's waiver (today's behaviour); the
-  default takes an unwitnessed one (the first draft's); `takes` ignores its
+  default takes an unwitnessed one (the first draft's); an acceptance is
+  classed as a word that meets; the default takes a model's acceptance, or
+  one nobody vouches for; `takes` ignores its
   policy; every record counts whoever filed it (today's behaviour); the
   filter keeps everything; a waiver, and a skip, judged by the policy for a
   word that meets; an attestation never filtered.
@@ -293,6 +297,19 @@ vouches for it, so it is worth no more than the least author who could have
 filed it. Where a gate asks for a person (`attested_from = ["operator"]`)
 it does not count; elsewhere it counts as a model's does.
 
+**An acceptance found only in a file.** A decision and a proposal are files
+that people and models edit by hand, and a project may be its own KB, so
+they stay writable. What follows is this law's: a decision that reads
+`accepted` because its file says so, with no record of the act, has no
+witness. It is `unwitnessed`, and by default it accepts nothing: the
+decision is shown as it is written, with the row `accepted: nobody vouches
+for it`, and it binds only once a verb with a witness makes the acceptance
+(the operator's answer on the box, or the typed line). A project under
+hooks opts in as for a waiver, with `accepted_from = ["operator",
+"unwitnessed"]` (where the key lives is the wiring's to say), and `kb policy` lists the line under
+`left-open`. A model's acceptance through the `kb` tool is recorded as the
+model's and by default accepts nothing either.
+
 **The operator's way in the harness.** When a model sends a waiver, a skip,
 a repin or an adoption through the `kb` tool and the policy does not take a
 model's, the harness does not refuse flat: it raises one box that shows the
@@ -323,7 +340,9 @@ would-owe gate unit: met by a waiver a model filed @runs/run-…/statements/unit
 would-owe gate lint: met by a waiver nobody vouches for @runs/run-…/statements/lint-….json:1
   keep: waived_from = ["operator", "unwitnessed"] @.writfold/gates/lint.toml
 would-owe step change#1/review: closed by a skip filed in a session @runs/…/plan/skip-….json:1
-# coverage=complete … would_owe=3
+would-owe decision use-musl: accepted in its file, by nobody who is vouched for @proposals/decision/…/proposal.md:6
+  keep: accepted_from = ["operator", "unwitnessed"]
+# coverage=complete … would_owe=4
 ```
 
 ## Core, the harness and Claude Code's hooks
@@ -453,6 +472,12 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
    Default: yes; a project that wants a person for it has the key
    `reopened_from`.
 
+4. **Owner:** an acceptance is the operator's alone by default, like a
+   setting aside, and the unwitnessed opt in with a line of their own
+   (`accepted_from`) and not with the waiver's. Default: yes. Every
+   decision accepted before the update reads `would-owe` until the line is
+   written or the operator accepts it again; one command lists them.
+
 ## Decision log
 
 - 2026-12-26: Drafted. Rulings so far: the first slices are built now
@@ -484,3 +509,10 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
   project, with nineteen mutants; the model's invariants are still a
   sketch, and the composed laws of the folds other than a gate's statements
   and a plan's skips are owed with the kernel.
+- 2026-12-27: The coordinator's ruling on an acceptance: decisions and
+  proposals stay writable by hand, and an acceptance found only in a file
+  is unwitnessed, so strict, until a verb with a witness makes it. For that
+  to hold, `accept` left the class of words that meet, where anybody's
+  counted by default, for a class of its own, `decides`, whose default
+  takes the operator alone. Checked by Lean inside the proof project with
+  the rest: 32 theorems, twenty-two mutants.

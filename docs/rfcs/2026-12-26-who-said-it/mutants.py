@@ -42,9 +42,20 @@ MUTANTS = [
     ("typed-is-model", "  | .typed => .operator", "  | .typed => .model",
      ["no_witness_never_operator", "marker_is_a_model", "instance"]),
     # A cover row that says an item does not apply is classed as meeting it.
-    ("not-applicable-meets", " | .accept => some .meets\n  | .waive | .coverNotApplicable | .skip",
-     " | .accept | .coverNotApplicable => some .meets\n  | .waive | .skip",
+    ("not-applicable-meets", " | .prepared => some .meets\n  | .waive | .coverNotApplicable | .skip",
+     " | .prepared | .coverNotApplicable => some .meets\n  | .waive | .skip",
      ["sets_aside_iff", "meets_iff", "instance"]),
+    # An acceptance is a word that meets, so by default anybody's counts.
+    ("accept-meets", "  | .accept => some .decides", "  | .accept => some .meets",
+     ["meets_iff", "decides_iff", "default_decides_needs_operator", "instance"]),
+    # By default a model accepts a decision.
+    ("default-takes-a-model-acceptance", "  | .decides => ⟨false, true, false⟩", "  | .decides => ⟨true, true, false⟩",
+     ["default_only_operator_decides", "default_unwitnessed_as_model",
+      "default_decides_needs_operator", "instance"]),
+    # By default an acceptance nobody vouches for counts: a file edited by hand accepts.
+    ("default-takes-an-unwitnessed-acceptance", "  | .decides => ⟨false, true, false⟩", "  | .decides => ⟨false, true, true⟩",
+     ["default_only_operator_decides", "default_unwitnessed_as_model",
+      "default_decides_needs_operator", "instance"]),
     # The ledger's void has no class, so it counts whoever wrote it.
     ("void-unclassed",
      " | .withdraw | .void =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .coverUnsupported",
