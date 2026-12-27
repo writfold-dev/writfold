@@ -75,6 +75,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
     let def = writfold_kb::gate::def::find_repository(&w.kb, Some(&w.code), "unit")?;
     let content = content_digest(&w)?;
     let s = Statement {
+        saw: Vec::new(),
         kind: Kind::Waived,
         obligation: "unit".into(),
         run: RUN.into(),

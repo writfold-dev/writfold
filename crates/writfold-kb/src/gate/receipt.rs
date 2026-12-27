@@ -81,6 +81,8 @@ pub struct Facts<'a> {
     /// The change base handed to the command and recorded (#507); `None`
     /// when the gate declares none, so the receipt keeps its bytes.
     pub base: Option<&'a super::base::Pinned>,
+    /// The heads its writer had ([`super::saw`]).
+    pub saw: &'a [String],
 }
 
 /// The argv a receipt records: the definition's, or for a run-record gate
@@ -142,6 +144,7 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
         "evaluator": evaluator(),
         "recorded": f.recorded,
         "seq": f.seq,
+        "saw": f.saw,
     });
     if let Some(kept) = f.kept {
         kept.record(&mut value);
@@ -212,6 +215,8 @@ pub struct Receipt {
     pub recorded: String,
     /// The judging order ([`order`]).
     pub seq: u64,
+    /// The receipts its writer had seen ([`super::saw`]); judges nothing.
+    pub saw: Vec<String>,
     /// Files kept with the receipt ([`super::retain`]); checked against
     /// the KB on every read ([`filed`]).
     pub retained: Vec<Retained>,
@@ -349,10 +354,8 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         ending,
         duration_ms: n(&value, &["result", "duration_ms"])?,
         recorded: s(&value, &["recorded"])?,
-        seq: at(&value, &["seq"])
-            .and_then(serde_json::Value::as_u64)
-            .filter(|n| *n > 0)
-            .ok_or("seq is missing or not a count")?,
+        seq: seq_of(&value)?,
+        saw: super::saw::read(&value),
         retained: inventory.retained,
         evidence_missing: inventory.missing,
         record: record_of(&value)?,
@@ -361,6 +364,12 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         contained: at(&value, &["command", "contained"]).and_then(Value::as_bool),
         cover: super::contain::cover_of(&value)?,
     })
+}
+
+fn seq_of(value: &Value) -> Result<u64, String> {
+    (at(value, &["seq"]).and_then(serde_json::Value::as_u64))
+        .filter(|n| *n > 0)
+        .ok_or_else(|| "seq is missing or not a count".into())
 }
 
 /// `base`: absent for a gate that declares none, else the name given and

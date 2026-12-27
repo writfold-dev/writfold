@@ -39,6 +39,7 @@ pub mod record;
 pub mod repos;
 pub mod retain;
 mod run;
+pub mod saw;
 pub(crate) use run::bound;
 mod say;
 pub mod set_aside;

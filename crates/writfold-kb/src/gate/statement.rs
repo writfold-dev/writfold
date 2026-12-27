@@ -76,6 +76,8 @@ pub struct Statement {
     pub recorded: String,
     /// The order among the obligation's statements, from 1.
     pub seq: u64,
+    /// The statements its writer had seen ([`super::saw`]); judges nothing.
+    pub saw: Vec<String>,
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -118,6 +120,7 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
     });
     if let Value::Object(map) = &mut value {
         map.insert("seq".into(), json!(s.seq));
+        map.insert("saw".into(), json!(s.saw));
     }
     if let (Value::Object(map), Some(session)) = (&mut value, &s.session) {
         map.insert("session".into(), json!(session));
@@ -189,6 +192,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
             .and_then(Value::as_u64)
             .filter(|n| *n > 0)
             .ok_or("seq is missing or not a count")?,
+        saw: super::saw::read(&value),
     })
 }
 
@@ -361,6 +365,7 @@ mod tests {
             session: None,
             recorded: "2026-11-11T00:00:00Z".into(),
             seq: 1,
+            saw: Vec::new(),
         }
     }
 
