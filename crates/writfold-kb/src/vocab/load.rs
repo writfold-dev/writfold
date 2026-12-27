@@ -37,6 +37,9 @@ pub struct Group<T> {
     pub schema: &'static str,
     /// Why the directory could not be listed in full.
     pub unlisted: Option<Problem>,
+    /// Every namespace that could not be listed in full; `""` is the
+    /// directory itself.
+    pub unlisted_namespaces: Vec<String>,
     pub files: Vec<Parsed<T>>,
 }
 
@@ -70,7 +73,8 @@ impl<T> Group<T> {
     /// files, read or not ([`super::names::find`]).
     pub fn find(&self, from: &str, name: &str) -> Found {
         let known: Vec<String> = self.files.iter().map(Parsed::qname).collect();
-        names::find(known.iter().map(String::as_str), from, name)
+        let known = known.iter().map(String::as_str);
+        names::find(known, &self.unlisted_namespaces, (from, name))
     }
 
     /// The declaration a record's `name` finds (a record is in the root
@@ -182,6 +186,12 @@ fn group<T>(
         .unlisted
         .first()
         .map(|(path, why)| unlisted(path, path, why));
+    let unlisted_namespaces = (found.unlisted.iter())
+        .map(|(path, _)| {
+            let below = path.strip_prefix(dir).unwrap_or(path);
+            below.trim_start_matches('/').to_owned()
+        })
+        .collect();
     let mut files = Vec::new();
     for entry in found.files {
         let (ns, name) = (entry.ns, entry.name);
@@ -215,6 +225,7 @@ fn group<T>(
         dir,
         schema,
         unlisted,
+        unlisted_namespaces,
         files,
     }
 }

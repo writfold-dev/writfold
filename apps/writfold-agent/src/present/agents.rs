@@ -46,7 +46,12 @@ impl Present {
         scene: &Scene,
     ) -> io::Result<Step> {
         let was = self.picker.mode;
-        let action = self.picker.key(key, &Self::roster(scene));
+        let roster = Self::roster(scene);
+        let action = self.picker.key(key, &roster);
+        if roster.is_empty() {
+            // Nothing to pick from: the reader's list is closed too (#1770).
+            self.shared.close();
+        }
         self.crossed(was, screen)?;
         if key == PickKey::Mail && self.picker.mailing.is_none() {
             // Refused (the root, or no one): the line the edge began goes.

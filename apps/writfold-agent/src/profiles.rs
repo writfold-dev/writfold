@@ -166,11 +166,17 @@ fn about(def: &writfold_kb::agents::Def) -> String {
 }
 
 /// Tell the engine of the declared profiles, if there are any.
-pub fn tell((kb, cwd): (&Path, &Path), driver: &mut writfold_harness::drive::Driver) {
+/// Returns the declared profiles' IDs.
+pub fn tell(
+    (kb, cwd): (&Path, &Path),
+    driver: &mut writfold_harness::drive::Driver,
+) -> Vec<String> {
     let declared = declared(kb, cwd);
+    let ids = declared.iter().map(|profile| profile.id.clone()).collect();
     if !declared.is_empty() {
         driver.push(writfold_harness::event::Event::Profiles(declared));
     }
+    ids
 }
 
 #[cfg(test)]

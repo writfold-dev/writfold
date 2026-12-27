@@ -17,7 +17,7 @@ use crate::{
     turn::{Ended, Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
-use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants};
+use writfold_core::native::{batch::Batch, budget::Budget, grants::Grants};
 
 mod adopt;
 mod agents;
@@ -259,6 +259,9 @@ pub(crate) struct Held {
     /// to: each effect is its own statement.
     pub asked: Vec<writfold_core::native::authority::Effect>,
     pub answers: Vec<writfold_core::native::authority::Effect>,
+    /// What a session approval answers, as judged and again at the start.
+    pub session: Vec<writfold_core::native::authority::Effect>,
+    pub yes: approvals::Yes, // What its box left standing.
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
 }
@@ -353,18 +356,6 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Whether an agent may write now: granted, and in the shared tree
-    /// only while it holds that tree's write (`fleet::writes`).
-    pub fn may_write(&self, agent: AgentId) -> bool {
-        self.agents.get(&agent).is_some_and(|state| {
-            fleet::writes(
-                state.grants.write,
-                state.tree != Tree::Shared,
-                self.writer == Some(agent),
-            )
-        })
-    }
-
     /// How many events were applied: the session's logical clock.
     pub fn applied(&self) -> u64 {
         self.applied
@@ -473,6 +464,7 @@ impl Engine {
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
+            Event::Starting { agent, call } => self.starting(agent, call),
             Event::ShowModes => self.show_modes(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),
             Event::AuthChanged { .. } => {}

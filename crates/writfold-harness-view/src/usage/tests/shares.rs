@@ -70,3 +70,19 @@ fn written_is_shown_only_where_reported() {
         assert_eq!(shown, want);
     }
 }
+
+/// Break: measure a budget in the answers, so a child stops short of it (#1693).
+#[test]
+fn a_budget_reads_in_requests_sent() {
+    let mut spent = Spent {
+        requests: 5,
+        answered: 3,
+        failed: 2,
+        granted: Some(20),
+        ..Spent::default()
+    };
+    let said = session::sent(&spent);
+    assert_eq!(said.as_deref(), Some("5 of 20 sent · 2 failed"));
+    (spent.granted, spent.failed) = (None, 0);
+    assert_eq!(session::sent(&spent), None);
+}

@@ -66,3 +66,18 @@ fn a_typed_name_is_a_path_only_with_every_fact() {
         assert_eq!(Picked::typed(facts), None, "{outside}");
     }
 }
+
+/// A bare `@` has no letters to rank by: the files' own order stands, the
+/// shorter path first.
+#[test]
+fn without_letters_the_shorter_path_stands_first() {
+    let files = ["a/long/path.rs", "b.rs", "a.rs"].map(str::to_owned);
+    let (rows, all) = matching(files.iter(), "");
+    assert_eq!(
+        (rows, all),
+        (
+            vec!["a.rs".into(), "b.rs".into(), "a/long/path.rs".into()],
+            3
+        )
+    );
+}

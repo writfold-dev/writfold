@@ -240,3 +240,138 @@ fn a_context_cut_puts_the_note_of_an_open_goal_back() -> TestResult {
     assert!(!noted(&mut policy));
     Ok(())
 }
+
+/// A verb of the KB as another process would run it.
+fn kb_verb(at: &std::path::Path, verb: writfold_kb::Verb) -> TestResult<String> {
+    let done = writfold_kb::run(&writfold_kb::Request {
+        verb,
+        kb: Some(at.to_path_buf()),
+        cwd: at.to_path_buf(),
+        budget: writfold_kb::DEFAULT_BUDGET,
+        cursor: None,
+        json: false,
+        now: None,
+        probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
+    })?;
+    assert_eq!(done.exit, 0, "{}", done.text);
+    Ok(done.text)
+}
+
+/// A committed KB with a gate and a two-step template.
+fn planned(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
+    let (dir, at) = kb(name)?;
+    std::fs::create_dir_all(at.join(".writfold/gates"))?;
+    std::fs::create_dir_all(at.join(".writfold/plans"))?;
+    std::fs::write(
+        at.join(".writfold/gates/unit.toml"),
+        "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"attested\"\nscope = [\"src/**\"]\n",
+    )?;
+    std::fs::write(
+        at.join(".writfold/plans/change.toml"),
+        "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"first: unit\", \"second: unit\"]\n",
+    )?;
+    for args in [
+        &["add", "-A"][..],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-qm",
+            "f",
+        ],
+    ] {
+        let done = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&at)
+            .args(args)
+            .status()?;
+        assert!(done.success(), "{args:?}");
+    }
+    Ok((dir, at))
+}
+
+/// A run with the plan set, as another process would start it.
+fn start(at: &std::path::Path) -> TestResult {
+    kb_verb(
+        at,
+        writfold_kb::Verb::Write(writfold_kb::write::Write::Checkpoint(
+            writfold_kb::write::run::Checkpoint {
+                run: None,
+                new_run: Some(writfold_kb::write::run::NewRun {
+                    project: "demo".into(),
+                    task: "plan".into(),
+                    mode: None,
+                    key: None,
+                }),
+                note: "start".into(),
+                artifacts: Vec::new(),
+            },
+        )),
+    )?;
+    kb_verb(
+        at,
+        writfold_kb::Verb::Plan(writfold_kb::plan::PlanVerb::Set {
+            template: Some("change".into()),
+            from: None,
+            run: None,
+            repo: None,
+        }),
+    )?;
+    Ok(())
+}
+
+#[test]
+fn a_goal_over_a_plan_says_where_the_plan_stands_when_it_is_said() -> TestResult {
+    let (_dir, at) = planned("goal-plan")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    policy.goal.set(goal("these are merged", None), false);
+    let note = |policy: &CorePolicy| policy.goal_row().map(|row| row.text).unwrap_or_default();
+    let (bare, refused) = (note(&policy), stop(&mut policy, 0));
+    assert_eq!(Some(bare.clone()), policy.goal.note(), "no plan");
+    assert_eq!(refused.reason, "the goal is open: these are merged");
+
+    start(&at)?;
+    let line = "plan: step 1/2, change#1/first, owes: unit [open] \
+                (the run's plan, not this goal's check)";
+    assert_eq!(note(&policy), format!("{bare}\n{line}"));
+    let refused = stop(&mut policy, 0);
+    assert_eq!(
+        refused.reason,
+        format!("the goal is open: these are merged\n{line}")
+    );
+    let fix = refused.fix.unwrap_or_default();
+    assert!(
+        fix.contains("; the plan's next: writfold kb gate attest unit"),
+        "{fix}"
+    );
+
+    // Another process moves the plan on: the next note names the new step,
+    // and so does the one a cut puts back.
+    kb_verb(
+        &at,
+        writfold_kb::Verb::Plan(writfold_kb::plan::PlanVerb::Skip {
+            run: None,
+            reason: "read already".into(),
+            by: "you".into(),
+            repo: None,
+        }),
+    )?;
+    let cut = policy.consult(Asked {
+        site: Site::PostCompact,
+        agent: AgentId::MAIN,
+        call: None,
+        outcome: None,
+        said: None,
+    });
+    let back = cut.injected.iter().find(|row| row.source == "goal");
+    let back = back.ok_or("the note after a cut")?;
+    assert!(
+        back.text
+            .contains("plan: step 2/2, change#1/second, owes: unit [open]")
+    );
+    assert_eq!(back.text, note(&policy));
+    Ok(())
+}
