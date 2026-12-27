@@ -26,26 +26,31 @@ LEAN = os.environ.get("LEAN", "lean").split()
 # (name, before, after, the laws that must fail). `before` occurs once.
 MUTANTS = [
     # The driver.
-    ("runs-unjudged", "g o = true → m.may w o = true → m.can o w a →", "g o = true → True → m.can o w a →",
+    ("runs-unjudged", "  | ran {o k w a ds r w'} : g o = true → m.may w o = true → m.can o w a →",
+     "  | ran {o k w a ds r w'} : g o = true → True → m.can o w a →",
      ["sound"]),
-    ("scope-ignored", "g o = true → m.may w o = true → m.can o w a →", "True → m.may w o = true → m.can o w a →",
+    ("scope-ignored", "  | ran {o k w a ds r w'} : g o = true → m.may w o = true → m.can o w a →",
+     "  | ran {o k w a ds r w'} : True → m.may w o = true → m.can o w a →",
      ["sound"]),
-    ("refused-acts", "      Runs m g (k (m.no o)) w ds r w' →",
-     "      Runs m g (k (m.no o)) (m.apply o (m.no o) w) ds r w' →",
-     ["frame_runs", "resume_runs"]),
+    ("refused-skips-note", "      Runs m g (k (m.no o)) (m.note o w) ds r w' →",
+     "      Runs m g (k (m.no o)) w ds r w' →",
+     ["progress", "drives_runs"]),
     # The plan shown beforehand, and fuel.
     ("bound-forgets-the-rest", "  | .call o k => p o ∧ ∀ a, Within p (k a)", "  | .call o _ => p o ∧ True",
      ["within_sound"]),
     ("cost-not-counted", "∀ a, Costs cost (k a) (n - cost o)", "∀ a, Costs cost (k a) n",
      ["costs_sound"]),
-    # Replay.
-    ("resume-applies-refused", "(if j.2 then m.apply o j.1 w else w)", "(m.apply o j.1 w)",
-     ["resume_runs"]),
     # A world of cells.
     ("no-frame", "  frame : ∀ o a w c, ¬ writes o c → apply o a w c = w c", "  frame : True",
      ["frame_runs", "commute"]),
-    ("one-sided", "  (∀ c, M.writes o₂ c → ¬ M.reads o₁ c ∧ ¬ M.writes o₁ c)", "  True",
-     ["commute"]),
+    ("no-note-frame", "  note_frame : ∀ o w c, ¬ marks o c → note o w c = w c", "  note_frame : True",
+     ["frame_runs"]),
+    ("one-sided", "  (∀ c, M.writes o₂ c → ¬ M.reads o₁ c ∧ ¬ M.writes o₁ c ∧ ¬ M.asks o₁ c)", "  True",
+     ["apart_symm"]),
+    # Found in review: the verdict on a call reads cells too.
+    ("verdict-reads-ignored", "¬ M.reads o₂ c ∧ ¬ M.writes o₂ c ∧ ¬ M.asks o₂ c) ∧",
+     "¬ M.reads o₂ c ∧ ¬ M.writes o₂ c ∧ True) ∧",
+     ["may_commute"]),
     # change.
     ("no-preimage", "(∀ x ∈ xs, held x.cell ∧ w x.cell = x.pre)", "(∀ x ∈ xs, held x.cell ∧ True)",
      ["change_cas"]),
@@ -55,13 +60,27 @@ MUTANTS = [
      ["change_exact"]),
     ("writes-the-old", "  fun c => if c = x.cell then x.post else w c", "  fun c => if c = x.cell then x.pre else w c",
      ["foldl_put_mem"]),
+    # Found in review: a move names its source and its target.
+    ("move-one-cell", "  | .move src dst bytes => [⟨src, bytes, absent⟩, ⟨dst, absent, bytes⟩]",
+     "  | .move _ dst bytes => [⟨dst, absent, bytes⟩]",
+     ["move_two_cells"]),
     # A process.
     ("no-box", "  ∀ w w', run w w' → ∀ c, ¬ box c → w' c = w c\n", "  True\n",
      ["exec_sound", "exec_is_some_change"]),
+    # Knowledge: a look that shows the write generation tells the writer.
+    ("look-shows-generation", "  can := fun _ w a => a = w.1", "  can := fun _ w a => a = w.2",
+     ["digest_cannot_tell_writer"]),
+    # The machine: what was shown is fed to the tool.
+    ("answer-not-fed", "      Drives m g next dflt n (seen ++ [m.shows o a]) (m.apply o a w) ds r w' →",
+     "      Drives m g next dflt n seen (m.apply o a w) ds r w' →",
+     ["drives_runs"]),
+    # Found in review: a digest from a command is no whole view.
+    ("digest-is-whole", "def observed (gen : Nat) : Held := .named gen", "def observed (gen : Nat) : Held := .whole gen",
+     ["observed_never_whole"]),
 ]
 
 # Mutants whose definition has no ground case of its own.
-NO_INSTANCE = {"no-frame", "one-sided"}
+NO_INSTANCE = {"no-frame", "no-note-frame", "one-sided", "verdict-reads-ignored"}
 
 
 def owners(text: str) -> list[tuple[int, str]]:
