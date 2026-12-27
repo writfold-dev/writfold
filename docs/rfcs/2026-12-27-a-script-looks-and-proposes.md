@@ -53,8 +53,8 @@ What follows from that one rule:
    list or moves bytes nobody reads.
 
 The guest: a known language on a known interpreter, never ours. A Python
-subset on Monty, which pauses at every call to the host; Starlark if
-Monty fails a bound below. The place: dev.93.4, after dev.93.3.
+subset on Monty, which pauses at every call to the host. The place:
+looking in dev.92.9, proposing in dev.93.4.
 
 ## Motivation
 
@@ -233,8 +233,8 @@ it is on record. Therefore:
 - it runs in a **worker process of its own**, confined as a command with
   nothing granted: no files, no network, no environment. The process is
   the wall, not the interpreter;
-- its version is pinned, and one adapter is all that knows it, so that
-  Starlark can take its place;
+- its version is pinned, and one adapter is all that knows it, so that a
+  new version, or a fault in it, touches one place;
 - its snapshots are not kept: a script is not resumed after a stop.
 
 The data form is refused as an input and kept as the output: a proposal
@@ -291,7 +291,7 @@ In two halves: looking in dev.92.9, proposing in dev.93.4.
 
 | Step | What | Size | When |
 |---|---|---|---|
-| 0 | A trial of the guest: the bounds above as tests, and ten tasks with stub functions written by the model, on Monty and on Starlark | S | before dev.92.1 is frozen |
+| 0 | Monty held to the bounds above by tests, and ten tasks with stub functions written by the model | S | before dev.92.1 is frozen |
 | 1 | A script that only looks and returns a value; an `edit` inside is an error | M | dev.92.9 |
 | 2 | The proposal, and `merge` from it | M | dev.93.4, after step 1 |
 
@@ -308,9 +308,10 @@ as a call. If a kernel is missing for that, it rides dev.92.1's proof
 run, which is why step 0 ends **before dev.92.1 is frozen**. What step 2
 needs rides dev.93.3's. dev.92.9 and dev.93.4 need no run of their own.
 
-**What step 0 decides is which guest, not whether.** Monty stays unless
-it fails a bound or Starlark's scripts run right at the first attempt
-more often. If both fail a bound, the owner is asked again.
+**Step 0 does not choose between guests.** It holds Monty to the bounds
+above and shows how well models write for it. A bound that Monty does
+not keep by itself is kept by the worker process around it (memory,
+time), by the adapter (size of values, order), or repaired upstream.
 
 ## Alternatives
 
@@ -375,3 +376,5 @@ more often. If both fail a bound, the owner is asked again.
   rides that proof run.
 - 2026-12-27: the first half moves before dev.93.3, to dev.92.9, at the
   owner's wish; the trial moves before dev.92.1 with it.
+- 2026-12-27: the owner commits to Monty alone. Starlark is no fallback
+  any more; step 0 tests bounds and does not compare.
