@@ -75,7 +75,7 @@ fn writers_under_the_lock_lose_nothing() -> TestResult {
         let writers: Vec<_> = (0..8).map(|w| scope.spawn(move || write(w))).collect();
         (writers.into_iter()).try_for_each(|one| {
             one.join()
-                .map_err(|_| std::io::Error::other("a writer died"))?
+                .map_err(|_panic| std::io::Error::other("a writer died"))?
         })
     })?;
     assert_eq!(std::fs::read_to_string(&file)?.lines().count(), 80);
