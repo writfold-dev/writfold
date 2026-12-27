@@ -89,6 +89,9 @@ fn project(cwd: &Path, home: Option<&Path>) -> Result<Option<PathBuf>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(refused(format!("does not read: {e}"))),
     };
+    if own_setting(&text) {
+        return Ok(None);
+    }
     let mut sink = Sink::new(SETTING, &text);
     let doc = toml::read(&text, &mut sink);
     let named = match doc.get("kb").map(|entry| &entry.value) {
@@ -115,6 +118,21 @@ fn project(cwd: &Path, home: Option<&Path>) -> Result<Option<PathBuf>> {
         )));
     }
     Ok(Some(path))
+}
+
+/// The schema of a KB's own setting, at the path a project uses to name its
+/// KB.
+pub const SCHEMA: &str = "writfold-kb/1";
+
+/// Whether the file is a KB's own setting and names no KB.
+fn own_setting(text: &str) -> bool {
+    let mut sink = Sink::new(SETTING, text);
+    let doc = toml::read_in(text, &mut sink, toml::Dialect::Tables);
+    let schema = matches!(
+        doc.get("schema").map(|entry| &entry.value),
+        Some(Slot::Value(value)) if matches!(&value.value, Value::Str(word) if word.text == SCHEMA)
+    );
+    sink.errors() == 0 && schema && doc.get("kb").is_none()
 }
 
 /// `~` and `~/rest` expanded against `home`.

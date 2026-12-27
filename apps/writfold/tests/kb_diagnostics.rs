@@ -217,6 +217,12 @@ fn lint_exits_zero_two_and_two_under_deny_warnings() -> Result {
         (".writfold/plans/ship.toml", plan),
     ];
     let w = world("lint", &files)?;
+    // A KB with a repository of its own that does not commit is told so once.
+    let (stdout, _, code) = kb(&w, &["lint"], None)?;
+    assert!(
+        code == 0 && stdout.contains("writes are not committed by Writfold"),
+        "{stdout}"
+    );
     let (stdout, _, code) = kb(&w, &["lint"], None)?;
     assert_eq!(code, 0, "{stdout}");
     assert_eq!(

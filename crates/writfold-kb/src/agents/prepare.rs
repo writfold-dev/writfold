@@ -307,7 +307,7 @@ pub fn run(
             bytes: invocation::bytes(&record),
         },
     ];
-    ws.apply(&state, &ops, request.probe)?;
+    ws.apply(&state, "agent prepare", &ops, request.probe)?;
     super::package::write(&out, &record, &files)?;
     Ok(super::package::shown(&record, &path, &a.out, request.json))
 }

@@ -217,7 +217,7 @@ pub(super) fn publish(
         path: path.to_owned(),
         bytes,
     });
-    ws.apply(&state, &ops, request.probe)
+    ws.apply(&state, "gate run", &ops, request.probe)
 }
 
 struct Done<'a> {
@@ -225,7 +225,8 @@ struct Done<'a> {
     path: &'a str,
     local: Option<&'a Path>,
     outcome: Outcome,
-    moved: bool,
+    /// What moved under the command, as the note says it.
+    moved: Option<String>,
     evaluation: &'a exec::Evaluation,
     now: i64,
     record: Option<&'a super::record::About>,
@@ -303,10 +304,8 @@ fn answer(
             .notes
             .push("the command ran past its timeout and was stopped".into());
     }
-    if done.moved {
-        answer
-            .notes
-            .push("in-scope paths changed while the command ran: the outcome is unknown".into());
+    if let Some(moved) = done.moved {
+        answer.notes.push(moved);
     }
     if let Some(local) = done.local {
         answer.notes.push(format!(

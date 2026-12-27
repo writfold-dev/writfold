@@ -193,7 +193,7 @@ fn publish(
         path: new.path.clone(),
         bytes: receipt::encode(new).into_bytes(),
     };
-    ws.apply(state, &[op], probe)?;
+    ws.apply(state, "stale --record", &[op], probe)?;
     let removed = prune(&ws.root, new, max_age.unwrap_or(i64::MAX), now)?;
     let tail = match removed {
         0 => String::new(),

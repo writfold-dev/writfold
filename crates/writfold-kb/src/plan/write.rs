@@ -45,7 +45,7 @@ pub(super) fn apply(ws: &Workspace, request: &Request, ops: &[Op]) -> Result<()>
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("plans need a KB under Git".into()))?;
-    ws.apply(&state, ops, request.probe)
+    ws.apply(&state, "plan", ops, request.probe)
 }
 
 /// Answer after a write: the plan as it now stands.

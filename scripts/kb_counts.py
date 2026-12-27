@@ -176,6 +176,16 @@ def writes(binary: str, root: Path, env: dict[str, str]) -> dict[str, dict]:
         count([binary, "kb", *line(1)], None, env, root / "synth")
         time.sleep(1.1)
         measured[name] = count([binary, "kb", *line(2)], None, env, root / "synth")
+    # The same write in a KB that commits what it writes (#1724): what it
+    # starts more is the commit.
+    (root / ".writfold/kb.toml").write_text('schema = "writfold-kb/1"\ncommit = "each-write"\n')
+    for args in (["add", "-A"], ["commit", "-q", "-m", "committing"]):
+        subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
+    time.sleep(1.1)
+    name, line = lines[0]
+    count([binary, "kb", *line(3)], None, env, root / "synth")
+    time.sleep(1.1)
+    measured[f"{name}, committing"] = count([binary, "kb", *line(4)], None, env, root / "synth")
     return measured
 
 

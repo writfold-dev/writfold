@@ -89,7 +89,7 @@ pub(super) fn run(
             }),
         });
     }
-    session.ws.apply(state, &ops, probe)?;
+    session.ws.apply(state, "deliver evaluate", &ops, probe)?;
     Ok((c.id.clone(), notes))
 }
 
@@ -184,7 +184,7 @@ fn write_payload(
             bytes: payload.to_vec(),
         },
     };
-    ws.apply(state, &[op], probe)?;
+    ws.apply(state, "deliver evaluate", &[op], probe)?;
     Ok(path)
 }
 

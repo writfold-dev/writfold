@@ -1,7 +1,8 @@
 {
   "records": 3000,
   "reasons": {
-    "#1562": "plan status, gate status and session-start start one Git more: `ls-files -s -v`, for the paths Git was told to keep out of `git status`. A gate's look holds their files against what is committed. The listing cannot also stand for HEAD's tree, which would have saved the `ls-tree`: a path marked to be added is in the index and not in HEAD, and Git shows that nowhere once the path is hidden."
+    "#1562": "plan status, gate status and session-start start one Git more: `ls-files -s -v`, for the paths Git was told to keep out of `git status`. A gate's look holds their files against what is committed. The listing cannot also stand for HEAD's tree, which would have saved the `ls-tree`: a path marked to be added is in the index and not in HEAD, and Git shows that nowhere once the path is hidden.",
+    "#1724": "record decision, committing: a KB with commit = \"each-write\" starts eight programs more than the same write without it. Six are the commit: var (the operator's identity), status of the plan's own paths (what is staged, open or ignored), hash-object, fast-import, update-index and update-ref. The other two are diff-tree and writfold itself, because the write before it moved HEAD and the index follows."
   },
   "rows": {
     "find exact-id": {
@@ -71,6 +72,10 @@
     "deliver prepare": {
       "processes": 4,
       "pages": 823
+    },
+    "record decision, committing": {
+      "processes": 12,
+      "pages": 856
     }
   }
 }

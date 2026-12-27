@@ -2,13 +2,11 @@
 //!
 //! The KB is plain records in Git (the prototype's layout, read unchanged).
 //! A local SQLite file under the repository's Git directory is a derived
-//! index, rebuilt in full whenever the observed snapshot (HEAD plus the
-//! digests of dirty KB files) differs from the one it was built at. Every
-//! verb returns budgeted rows, each ending in its source position, and a
-//! trailer stating coverage, the KB pin and a resume cursor. Unreadable
-//! files are counted and listed, never dropped. The write verbs (`write`)
-//! change tracked files only through the atomic protocol and leave the
-//! work tree dirty for the user to commit.
+//! index, rebuilt whenever the observed snapshot (HEAD plus the digests of
+//! dirty KB files) differs from the one it was built at. Every verb returns
+//! budgeted rows with their source positions and a trailer (coverage, KB
+//! pin, cursor). Unreadable files are listed, never dropped. The write verbs
+//! change tracked files only through the atomic protocol (`write`).
 #![forbid(unsafe_code)]
 
 pub mod agents;
@@ -178,7 +176,7 @@ fn routed(ws: &workspace::Workspace, request: &Request, now: i64) -> Option<Resu
         }
         Verb::Delta(v) => delta::execute(ws, request, v, now),
         Verb::Agent(v) => agents::execute(ws, request, v, now),
-        Verb::Lint { .. } => defs::lint::run(&ws.root, request),
+        Verb::Lint { .. } => defs::lint::run(&ws.root, request, write::commit::said::standing(ws)),
         Verb::Catalog(v) => catalog::execute(ws, request, v, now),
         Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
         Verb::HandoffReceive(r) => handoff::receive::execute(ws, request, r, now),

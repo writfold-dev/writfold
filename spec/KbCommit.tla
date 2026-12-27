@@ -3,8 +3,11 @@ EXTENDS Naturals, Sequences, FiniteSets, TLC
 
 (***************************************************************************
 A write verb that commits what it wrote (RFC 2026-12-26
-many-writers-one-kb, slice one; issue #1724). Model evidence about the
-design, written before the code: nothing in the crates is cited yet.
+many-writers-one-kb, slice one; issue #1724). bounded.toml names the code
+it stands for (crates/writfold-kb/src/write/commit) and the tests that hold
+it there. The code keeps two things the model does not have: a plan not
+committed on a detached HEAD or an open merge waits (GiveUp before the
+build), and a commit that lands on a detached HEAD is kept under a ref.
 
 The KB has a repository of its own and says `commit = "each-write"`.
 Writers share one clone. A write verb takes the KB write lock and then:

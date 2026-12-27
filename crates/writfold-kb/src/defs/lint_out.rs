@@ -11,6 +11,8 @@ pub struct Read {
     pub texts: usize,
     pub refs: usize,
     pub note: Option<String>,
+    /// What stands of the KB's commits, a note each (#1724).
+    pub standing: Vec<String>,
 }
 
 pub fn output(
@@ -48,8 +50,11 @@ pub fn output(
         counts.0, counts.1, counts.2
     );
     if !json {
+        let notes: String = (read.standing.iter())
+            .map(|line| format!("# note: {line}\n"))
+            .collect();
         return Output {
-            text: format!("{trailer}\n"),
+            text: format!("{notes}{trailer}\n"),
             exit,
             report: None,
             shown: Some(report),
@@ -77,7 +82,7 @@ pub fn output(
     if let Some(note) = &read.note {
         trailer["note"] = json!(note);
     }
-    let body = json!({"writfold_kb": 1, "verb": "lint", "rows": rows, "notes": [],
+    let body = json!({"writfold_kb": 1, "verb": "lint", "rows": rows, "notes": read.standing,
         "trailer": trailer, "diagnostics": super::json(&report)});
     Output {
         text: format!("{body}\n"),

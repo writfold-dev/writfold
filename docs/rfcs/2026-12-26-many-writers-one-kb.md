@@ -699,9 +699,8 @@ House order: the models and laws first, then the kernels, then the wiring.
 **Models** (drafts beside this file; they move to `spec/` with rows in
 `bounded.toml` when their step is built).
 
-The planned `spec/KbCommit.tla`, drafted as
-[`KbCommit.tla`](2026-12-26-many-writers-one-kb/KbCommit.tla): the commit of
-a write. Two writers in one clone, two plans of two files each, two
+The model
+[`spec/KbCommit.tla`](../../spec/KbCommit.tla): the commit of a write. Two writers in one clone, two plans of two files each, two
 crashes, a commit that can be given up at build, index or ref, recovery by
 the same steps with the same stops, and an operator who has an entry
 staged, an open edit and a staged change to a path one plan writes, and
@@ -858,7 +857,7 @@ theorem they name (`check.sh lean`). Only a record without `saw` has a
   a replace of the sidecar; its invariants are about one clone and hold as
   they are; the probe `MergeTwoReopened` stays.
 - `spec/KbWrite.tla`: unchanged. Its appenders stand for a front-matter
-  change; the checkpoint no longer is one. The planned `KbCommit.tla` is the model of
+  change; the checkpoint no longer is one. `spec/KbCommit.tla` is the model of
   the steps after it.
 - `spec/KbHookRead.tla`, `spec/KbRefresh.tla`, `spec/KbSiblingView.tla`:
   unchanged. A commit moves HEAD, which a reader observes as it observes
@@ -1177,7 +1176,7 @@ tracker is #1732.
 |---|---|---|---|---|---|
 | 1 | three faults found on the way: a shared pointer, conflict markers shown as text, exit 2 after a made write | #1718, #1719, #1720 | S each | nothing | v0.6.0-dev.91.7.4 (placed) |
 | 1 | a writer refused its own run on a large shared clone | #1772 | S | nothing | v0.6.0-dev.91.7.4, beside #1720 |
-| 2 | Writfold commits what it wrote | #1724 | M | no kernel; the planned `KbCommit.tla` moves to `spec/` | a release of its own after v0.6.0-dev.91.7.4 (placed) |
+| 2 | Writfold commits what it wrote | #1724 | M | no kernel; `KbCommit.tla` moved to `spec/` | a release of its own after v0.6.0-dev.91.7.4 (placed) |
 | 3 | the counting gate sees write verbs and folders; Git's walk asked differently | #1781 | M, four small changes | no kernel | performance releases, the gate's rows first; before or beside step 4 |
 | 4 | a checkpoint entry is a file of its own | #1774 | M | the sort of `checkpoint` in the laws | rider of v0.6.0-dev.91.8 |
 | 4 | a run's records are never a gate's subject | #1773 | S | one law | rider of v0.6.0-dev.91.8 |

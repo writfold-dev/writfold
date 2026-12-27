@@ -59,7 +59,6 @@ planned = [
     "HarnessTask.tla",
     "HarnessWake.tla",
     "JudgeStamp.tla",
-    "KbCommit.tla",
     "KbSync.tla",
     "KbUnion.tla",
     "NativeEffect.tla",
@@ -636,6 +635,43 @@ tests = [
 "KbSiblingView.mutant-NoPointer.cfg" = "FromTheIndex"
 "KbSiblingView.mutant-NoRecheck.cfg" = "OwnTree"
 "KbSiblingView.mutant-PinOnly.cfg" = "OwnTree"
+
+[[model]]
+name = "KbCommit"
+pass = ["KbCommit.cfg"]
+code = [
+  "crates/writfold-kb/src/write/commit/mod.rs::apply",
+  "crates/writfold-kb/src/write/commit/steps.rs::recover",
+  "crates/writfold-kb/src/write/commit/steps.rs::commit",
+  "crates/writfold-kb/src/write/commit/steps.rs::attempt",
+  "crates/writfold-kb/src/write/commit/steps.rs::once",
+  "crates/writfold-kb/src/write/commit/steps.rs::ours",
+  "crates/writfold-kb/src/write/commit/steps.rs::published",
+  "crates/writfold-kb/src/write/commit/publish.rs::publish",
+  "crates/writfold-kb/src/write/commit/message.rs::stream",
+  "crates/writfold-kb/src/write/commit/publish.rs::give_up",
+  "crates/writfold-kb/src/write/commit/note.rs::save",
+  "crates/writfold-runtime/src/git/kb_record.rs::kb_index_add",
+  "crates/writfold-runtime/src/git/kb_record.rs::kb_ref_transaction",
+]
+tests = [
+  "crates/writfold-kb/tests/kb_commits.rs",
+]
+[model.violates]
+"KbCommit.mutant-AddAll.cfg" = "OperatorKept"
+"KbCommit.mutant-CommitIndex.cfg" = "OperatorKept"
+"KbCommit.mutant-NoCas.cfg" = "BuiltOnTip"
+"KbCommit.mutant-NoLockAddAll.cfg" = "CommitHoldsOnePlan"
+"KbCommit.mutant-NoLook.cfg" = "OperatorKept"
+"KbCommit.mutant-NoRecovery.cfg" = "CleanAfterVerb"
+"KbCommit.mutant-NoteAfterPublish.cfg" = "NothingLeftUnnoted"
+"KbCommit.mutant-PartFinished.cfg" = "NothingWrittenLater"
+"KbCommit.mutant-PartUnmarked.cfg" = "CommitHoldsOnePlan"
+"KbCommit.mutant-StageFirst.cfg" = "IndexOnlyInWindow"
+"KbCommit.mutant-UnnoteFirst.cfg" = "NothingLeftUnnoted"
+"KbCommit.probe-OperatorTakesOurs.cfg" = "OperatorNeverTakesOurs"
+"KbCommit.probe-PartCommitted.cfg" = "NoPartCommitted"
+"KbCommit.probe-PlanLeft.cfg" = "NothingLeft"
 
 [[model]]
 name = "KbWrite"

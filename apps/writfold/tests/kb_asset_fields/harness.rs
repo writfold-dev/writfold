@@ -58,7 +58,7 @@ impl Kb {
 
     fn commit(&self) -> Result {
         self.git(&["add", "-A"])?;
-        self.git(&["commit", "-qm", "synthetic KB"])
+        self.git(&["commit", "--allow-empty", "-qm", "synthetic KB"])
     }
 
     pub fn switch_to_clean_clone(&mut self) -> Result {

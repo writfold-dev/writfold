@@ -112,7 +112,7 @@ pub(super) fn record(
         path: &path,
         local: None,
         outcome: outcome(evaluation.ending, false, true),
-        moved: false,
+        moved: None,
         evaluation: &evaluation,
         now,
         record: None,

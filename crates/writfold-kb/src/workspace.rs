@@ -1,7 +1,7 @@
 //! Finding the KB root, its repository, and the Git executable.
 pub(crate) mod look;
 mod which;
-pub use which::{Asked, Asker, SETTING, Via, fallback, which};
+pub use which::{Asked, Asker, SCHEMA as SETTING_SCHEMA, SETTING, Via, fallback, which};
 pub mod seat;
 
 use crate::error::{KbError, Result};
@@ -82,6 +82,8 @@ pub struct Trace {
     pub written: Vec<String>,
     /// The run it took from a pointer, naming none, and the pointer (#1718).
     pub chose: Option<(String, &'static str)>,
+    /// What it says of the commits it made or did not make (#1724).
+    pub commits: Vec<String>,
 }
 
 pub type Made = std::sync::Arc<std::sync::Mutex<Trace>>;

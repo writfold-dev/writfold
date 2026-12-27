@@ -5,14 +5,16 @@
 //! targets, refusing conflicts with exit 3), then applies them through
 //! the atomic protocol in [`atomic`], then answers from the index at the
 //! new snapshot. Files are written in the shapes the KB already uses, so
-//! the earlier prototype keeps accepting them. Writes leave the work tree
-//! dirty; committing is the user's (or agent's) step.
+//! the earlier prototype keeps accepting them. Where the KB says so,
+//! each write is committed ([`commit`], #1724); else the work tree is left
+//! dirty and committing is the user's (or agent's) step.
 pub mod artifact;
 pub mod asset;
 pub mod atomic;
 pub mod cite;
 pub mod close;
 pub mod close_idle;
+pub mod commit;
 pub mod conclude;
 pub mod decide;
 pub mod gated;
@@ -53,6 +55,11 @@ pub enum Step {
     Published,
     DirSynced,
     Unlocked,
+    /// The steps of a commit, after [`Step::COMMIT`].
+    Noted,
+    Built,
+    Indexed,
+    Committed,
 }
 
 impl Step {
@@ -66,6 +73,10 @@ impl Step {
         Step::Unlocked,
     ];
 
+    /// The steps of a commit, in order: only a KB that commits reaches
+    /// them.
+    pub const COMMIT: [Step; 4] = [Step::Noted, Step::Built, Step::Indexed, Step::Committed];
+
     pub fn name(self) -> &'static str {
         match self {
             Step::Locked => "locked",
@@ -75,6 +86,10 @@ impl Step {
             Step::Published => "published",
             Step::DirSynced => "dir-synced",
             Step::Unlocked => "unlocked",
+            Step::Noted => "noted",
+            Step::Built => "built",
+            Step::Indexed => "indexed",
+            Step::Committed => "committed",
         }
     }
 }
@@ -198,8 +213,8 @@ pub enum Write {
 impl Workspace {
     /// Carry out a write and remember that it was made: a made write is
     /// exit 0 whatever the index can say of it afterwards (#1720).
-    pub fn apply(&self, state: &Path, ops: &[Op], probe: Probe) -> Result<()> {
-        atomic::apply(&self.root, state, ops, probe)?;
+    pub fn apply(&self, state: &Path, verb: &str, ops: &[Op], probe: Probe) -> Result<()> {
+        commit::apply(self, state, verb, ops, probe)?;
         let paths = ops.iter().filter_map(Op::path).map(str::to_owned);
         self.trace().written.extend(paths);
         Ok(())
@@ -242,7 +257,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
             }
         }
     };
-    ws.apply(&state, &plan.ops, request.probe)?;
+    ws.apply(&state, plan.verb, &plan.ops, request.probe)?;
     if let Some(id) = &plan.current {
         crate::workspace::seat::make_current(&state, &ws.seat, id)?;
     }

@@ -116,6 +116,87 @@ pub(super) fn read(
     })
 }
 
+/// [`read`] with settings of the call's own.
+pub(super) fn read_set(
+    executable: &GitExecutable<'_>,
+    repository: KbRepository<'_>,
+    (settings, args): (&[(&str, &str)], &[&str]),
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<u8>, GitError> {
+    let within = (budgets, until(budgets)?);
+    let (subcommand, rest) = args
+        .split_first()
+        .ok_or(GitError::Malformed("no subcommand"))?;
+    let at = At::Repository {
+        git_dir: repository.git_dir,
+        work_tree: repository.work_tree,
+    };
+    let does = Does::reading(subcommand, rest, repository.programs);
+    let deadline = reads::by(within.1);
+    process::check_stop(deadline, cancelled).map_err(|error| named(args, error))?;
+    let from = Git::Admitted(executable);
+    let mut git = start::start_by(from, Env::Closed, (at, deadline), does, subcommand)?;
+    for (key, value) in settings {
+        git.setting(key, value);
+    }
+    git.args(rest);
+    process::run(
+        git.native()?,
+        &[],
+        ProcessLimits::new(budgets.stdout, budgets.stderr),
+        deadline,
+        cancelled,
+        executable.supervisor(),
+    )
+    .map(|output| output.stdout)
+    .map_err(|error| named(args, error))
+}
+
+/// A command that reads, in the environment the operator has: who they are
+/// and what their own configuration sets.
+pub(super) fn read_as_operator(
+    executable: &GitExecutable<'_>,
+    repository: KbRepository<'_>,
+    args: &[&str],
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<u8>, GitError> {
+    let (subcommand, rest) = args
+        .split_first()
+        .ok_or(GitError::Malformed("no subcommand"))?;
+    let at = At::Repository {
+        git_dir: repository.git_dir,
+        work_tree: repository.work_tree,
+    };
+    let does = Does::reading(subcommand, rest, repository.programs);
+    let deadline = reads::by(until(budgets)?);
+    process::check_stop(deadline, cancelled).map_err(|error| named(args, error))?;
+    let from = Git::Admitted(executable);
+    // What decides which configuration is read, and no search path: none of
+    // these starts a program.
+    let passed: Vec<_> = std::env::vars_os()
+        .filter(|(name, _)| {
+            let name = name.to_string_lossy();
+            ["HOME", "XDG_CONFIG_HOME", "EMAIL"].contains(&name.as_ref())
+                || name.starts_with("GIT_")
+        })
+        .collect();
+    let env = Env::Given(&passed);
+    let mut git = start::start_by(from, env, (at, deadline), does, subcommand)?;
+    git.args(rest);
+    process::run(
+        git.native()?,
+        &[],
+        ProcessLimits::new(budgets.stdout, budgets.stderr),
+        deadline,
+        cancelled,
+        executable.supervisor(),
+    )
+    .map(|output| output.stdout)
+    .map_err(|error| named(args, error))
+}
+
 /// A command that writes (a worktree made or removed, a checkout, an
 /// `init`): run once, whatever ends it.
 pub(super) fn write(

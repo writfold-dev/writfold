@@ -276,7 +276,7 @@ pub fn enclosing(kb: &Path, cwd: &Path) -> Option<PathBuf> {
 }
 
 /// `kb lint` from its request ([`crate::Verb::Lint`]).
-pub fn run(kb: &Path, request: &crate::Request) -> Result<Output> {
+pub fn run(kb: &Path, request: &crate::Request, standing: Vec<String>) -> Result<Output> {
     let crate::Verb::Lint {
         paths,
         repo,
@@ -287,15 +287,19 @@ pub fn run(kb: &Path, request: &crate::Request) -> Result<Output> {
         return Err(KbError::Usage("not a lint request".into()));
     };
     let given = (paths.as_slice(), repo.as_deref(), *deny_warnings, *records);
-    execute(kb, request, given)
+    execute(kb, request, (given, standing))
 }
+
+/// The paths, the repository, `--deny-warnings` and `--records`.
+pub type Given<'a> = (&'a [PathBuf], Option<&'a Path>, bool, bool);
 
 /// Run the lint over the KB root and the repository in view.
 pub fn execute(
     kb: &Path,
     request: &crate::Request,
-    (paths, repo, deny, records): (&[PathBuf], Option<&Path>, bool, bool),
+    (given, standing): (Given<'_>, Vec<String>),
 ) -> Result<Output> {
+    let (paths, repo, deny, records) = given;
     let repo = match records {
         true => None,
         false => repository(kb, &request.cwd, repo)?,
@@ -365,6 +369,7 @@ pub fn execute(
                 texts: texts.texts,
                 refs: texts.refs,
                 note,
+                standing,
             },
         ),
     ))

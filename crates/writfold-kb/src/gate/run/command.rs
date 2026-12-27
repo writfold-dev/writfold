@@ -151,12 +151,35 @@ pub(super) fn record<T>(
             (moved, inputs_moved.is_none(), kept),
             window,
         ),
-        moved: in_scope || record_moved,
+        moved: (in_scope || record_moved)
+            .then(|| moved_note(&before, &after, &scoped, &patterns, record_moved)),
         evaluation: &evaluation,
         now,
         record: t.record.map(|(_, a)| a),
     };
     finish(done, notes)
+}
+
+/// What the answer says moved. A `HEAD` that moved with the files in scope
+/// as they were (another writer's commit, in a KB that commits) is named as
+/// that: the command could read `HEAD` and the log, so the outcome stays
+/// unknown.
+fn moved_note(
+    before: &subject::Snapshot,
+    after: &subject::Snapshot,
+    scoped: &subject::Scoped,
+    patterns: &[&str],
+    record_moved: bool,
+) -> String {
+    if !record_moved && after.scoped(patterns) == *scoped {
+        let (from, to) = (before.commit.as_str(), after.commit.as_str());
+        return format!(
+            "HEAD moved from {} to {} while the command ran: the outcome is unknown; run the gate again",
+            from.get(..7).unwrap_or(from),
+            to.get(..7).unwrap_or(to)
+        );
+    }
+    "in-scope paths changed while the command ran: the outcome is unknown".into()
 }
 
 /// Counted outside the process before the command runs (#456): the attempt

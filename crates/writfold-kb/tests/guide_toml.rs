@@ -44,11 +44,12 @@ const PAGES: [&str; 23] = [
 ];
 
 /// The schemas `guard_file` reads.
-const GUARD_FILES: [&str; 4] = [
+const GUARD_FILES: [&str; 5] = [
     "writfold-guard-rule/1",
     "writfold-guard-site/1",
     "writfold-harness/1",
     "writfold-flow/1",
+    "writfold-kb/1",
 ];
 
 fn guide() -> PathBuf {
@@ -158,6 +159,7 @@ fn guard_file(
         "writfold-guard-site/1" => posture::check(text, posture::FILE)
             .map(|_| ())
             .map_err(why)?,
+        "writfold-kb/1" => writfold_kb::write::commit::check(text)?,
         "writfold-flow/1" => {
             let id = string(map, "id")?;
             let path = format!("{}/{id}.toml", writfold_kb::guard::flow::DIR);

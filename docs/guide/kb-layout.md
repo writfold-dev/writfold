@@ -424,6 +424,27 @@ assets: [harbor-api]
 
 A ticket's ID is its `ticket:` field; a decision's is `proposal/` and its `id:`; an investigation's is `inv:` and its `id:` (else its directory under `investigations/`); a signature's is `sig:` and its file name. A status outside a kind's vocabulary is kept and flagged `!vocab=unknown`. These six files, committed together, index as six records with no unreadable file and a clean `kb check`.
 
+## A KB that commits what it writes
+
+A KB that has a Git repository of its own can have each write committed ([#1724](https://github.com/writfold-dev/writfold/issues/1724), [RFC](../rfcs/2026-12-26-many-writers-one-kb.md), model `spec/KbCommit.tla`). The switch is `.writfold/kb.toml` at the KB root:
+
+```toml
+schema = "writfold-kb/1"
+commit = "each-write"
+```
+
+`kb init` writes it for a KB it creates in a repository that holds nothing else yet. In an existing KB you write it yourself; `kb lint` says so once, and Writfold never adds it. It is refused where the KB root is below the repository's root. Where it stands, nobody runs `git add` or `git commit` in the KB after a write.
+
+- **One commit per write verb**, of the files that verb wrote and nothing else, made before the write lock is given back. The author is your Git identity, the subject `kb: <verb> <id>`, the trailers `Writfold-Verb`, `Writfold-Run` and `Writfold-Session`. The answer says `committed <hash> kb: ...`, or `written, not committed: <reason>`; the exit code is that of the write.
+- **No hook runs and nothing is signed**, whatever your configuration says (`sign = true` is refused: signed commits are not built). Nothing is pushed or fetched.
+- **What is yours stays yours.** A file with a change of yours that you staged, or had open before the write or made after it, is written and not committed. So is a file Git ignores or one that belongs to another repository.
+- **What could not be committed is committed by the next write**, under its own message with `Writfold-Recovered: true`: after a detached `HEAD`, an open merge, rebase, cherry-pick, revert or bisect, an index held by another Git, or a writer that was stopped. A write stopped between two files is committed as `(part: N of M files of an unfinished write)`. `brief` and `kb lint` name what is left and every part.
+- **A `HEAD` detached while the commit was being made** takes the commit with it. It is kept under `refs/writfold/kept/<id>`, and the answer gives the `git cherry-pick` that brings it onto your branch.
+- **Ten writers in one clone** wait for each other (up to 30 seconds for the lock) and share no commit.
+- **A gate whose subject is this KB** answers `unknown` when another writer's commit lands while its command runs, because the command could read `HEAD` and the log: the note names the move, so run the gate again ([#1859](https://github.com/writfold-dev/writfold/issues/1859)).
+
+A hundred writes are a hundred commits. `git log --oneline` shows one line each; `git log --author` or `--grep='^Writfold-Run: <run>'` narrows it.
+
 ## Tracked and local
 
 Everything above is tracked text. Local state lives in the KB repository's Git directory under `writfold/` and is never committed:
@@ -447,6 +468,9 @@ guard-log.jsonl         what this machine's guard hook decided for audit rules, 
 sessions/<id>.jsonl     what the harness reported each session did, one line per call, when a guard
                         rule requires saw: (#186; local, mode 0600, never committed)
 proposals/<id>.json     pending proposals: record calls not yet made
+uncommitted/<id>.json   in a KB that commits: a write that is not in a commit yet
+parts/, kept/           in a KB that commits: the parts committed, and the commits
+                        kept off a branch, each a line `brief` and `kb lint` show
 gates/                  command output tails and artifacts
 staging/, kb-write.lock the write protocol's working files
 ```
