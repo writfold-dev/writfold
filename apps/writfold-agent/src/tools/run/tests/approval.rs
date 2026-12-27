@@ -85,15 +85,26 @@ fn an_approved_open_run_says_it_was_not_contained_and_stops_every_descendant() -
 #[test]
 fn an_open_run_is_told_what_changed_and_never_called_a_violator() -> TestResult {
     let run = tool("open-beside")?;
+    // The command says it has started, beside the tree, and waits for what
+    // another program then writes: no time is guessed.
+    let started = run.tree.with_extension("started");
+    let marker = run.tree.join(".git/elsewhere");
+    let line = format!(
+        "touch '{}'; while [ ! -e .git/elsewhere ]; do sleep 0.02; done",
+        started.display()
+    );
     let asked = call(
-        "sleep 1",
+        &line,
         serde_json::json!({"outside": true, "why": "needs the login"}),
     );
     run.approve(&asked);
-    // Another program commits while the command, which writes nothing, runs.
-    let marker = run.tree.join(".git/elsewhere");
+    // Another program commits while the command, which writes nothing in the
+    // tree, runs.
     let other = std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(400));
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while !started.exists() && std::time::Instant::now() < end {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         std::fs::write(marker, "x")
     });
     let out = run.run_given(&asked, &mut |_| {});
