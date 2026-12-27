@@ -109,6 +109,25 @@ pub(super) fn hear(msg: Msg, driver: &mut Driver, cancel: &Cancels, waiting: &mu
     }
 }
 
+/// What of `msg`, heard while work is out, the driver takes at once. A stop
+/// is not: it is kept in `stops` for [`hear`], which puts the flags down.
+fn beside(
+    msg: Msg,
+    later: &mut VecDeque<Msg>,
+    named: &mut Vec<String>,
+    stops: &mut Vec<Msg>,
+) -> Option<Event> {
+    match msg {
+        stop @ Msg::Event(Event::Interrupt { .. }) => stops.push(stop),
+        Msg::Event(event) if event.goes_first() => return Some(event),
+        Msg::Event(event) if later.is_empty() && during(&event) => return Some(event),
+        Msg::Named(skills) if later.is_empty() => named.extend(skills),
+        Msg::Work(words) if dropped(&words).is_some() => return dropped(&words),
+        msg => later.push_back(msg),
+    }
+    None
+}
+
 /// The worker's side of the terminal during one step.
 pub(super) struct Ear<'a> {
     pub from: &'a Receiver<Msg>,
@@ -133,23 +152,9 @@ impl Ear<'_> {
         let mut stops = Vec::new();
         let Waiting { later, named } = &mut *self.waiting;
         let (goal, seen) = (self.goal, self.seen);
-        let mut heard = |wait| match goal.heard(self.from.recv_timeout(wait).ok()?, seen)? {
-            Msg::Event(event) if later.is_empty() && during(&event) => Some(event),
-            Msg::Named(skills) if later.is_empty() => {
-                named.extend(skills);
-                None
-            }
-            stop @ Msg::Event(Event::Interrupt { .. }) => {
-                stops.push(stop);
-                None
-            }
-            Msg::Event(event) if event.goes_first() => Some(event),
-            Msg::Event(event) if later.is_empty() && during(&event) => Some(event),
-            Msg::Work(words) if dropped(&words).is_some() => dropped(&words),
-            msg => {
-                later.push_back(msg);
-                None
-            }
+        let mut heard = |wait| {
+            let msg = goal.heard(self.from.recv_timeout(wait).ok()?, seen)?;
+            beside(msg, later, named, &mut stops)
         };
         let mut show = |views| drop(self.seen.send(views));
         let mut aside = Aside {
@@ -176,6 +181,29 @@ pub(super) fn main_ended(views: &[View]) -> Option<Ended> {
 mod tests {
     use super::*;
     use writfold_harness::event::Mode;
+
+    /// A stop heard beside running work, of the main agent or of a child
+    /// while the main turn goes on, waits for the step to end also with
+    /// nothing before it, and then puts the flags down.
+    #[test]
+    fn a_stop_heard_beside_work_is_kept_for_after_the_step() {
+        for agent in [AgentId::MAIN, AgentId(1)] {
+            let (mut waiting, mut stops) = (Waiting::default(), Vec::new());
+            let Waiting { later, named } = &mut waiting;
+            let stop = Msg::Event(Event::Interrupt { agent });
+            assert_eq!(beside(stop, later, named, &mut stops), None);
+            let revoke = Msg::Event(Event::Revoke { approval: 1 });
+            assert!(beside(revoke, later, named, &mut stops).is_some());
+            let (mut driver, cancel) = (Driver::default(), Cancels::default());
+            cancel.stop(agent, &[agent]);
+            for stop in stops {
+                hear(stop, &mut driver, &cancel, &mut waiting);
+            }
+            let up = cancel.flag(agent);
+            assert!(!up.load(std::sync::atomic::Ordering::Relaxed), "{agent:?}");
+            assert!(driver.has_events());
+        }
+    }
 
     #[test]
     fn what_takes_away_is_heard_at_once_and_goes_first() {

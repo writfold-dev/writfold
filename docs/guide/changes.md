@@ -12,7 +12,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 **In the harness**
 
-- **fix: what you take back while a turn runs holds from then**. `/forget N` and `/work drop N` typed during a turn are read at once, and a call that waits does not start on what they took.
+- **fix: what you take back while a turn runs holds from then**. `/forget N` and `/work drop N` typed during a turn are read at once, and a call that waits does not start on what they took. One box's yes is asked again as a whole when a part of it was taken back.
 
 ## v0.6.0-dev.91.7.3
 
