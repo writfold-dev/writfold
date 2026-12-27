@@ -83,7 +83,9 @@ What a person sees changes in speed, and in the few places listed under
 [what an operator can notice](#what-an-operator-can-notice). The rule of
 the box is stated over frames. No verb, flag, file or key changes. One
 rule for the whole text: a guard that ships is kept, or it is named in
-that list as left out, with the reason.
+that list as left out, with the reason. "Ships" names step 0 of the
+rollout, the release v0.6.0-dev.91.7.4 that is being built: what comes
+with it is not in v0.6.0-dev.91.7.3.
 
 ### The loop
 
@@ -148,8 +150,8 @@ as a request runs
 
 ### The box
 
-The rule of v0.6.0-dev.91.7.2 stays in substance and is stated over
-frames, which one owner makes possible:
+The rule of the box as it ships with step 0 stays in substance and is
+stated over frames, which one owner makes possible:
 
 1. A box in front is in one of two states on the screen: it waits (its
    last row says `ctrl+g to answer`) or it has the keyboard. The state
@@ -176,26 +178,36 @@ frames, which one owner makes possible:
    the keyboard is the box's from the word of a frame made after it. A
    second `ctrl+g` gives the keyboard back. One whose stamp is older
    than the box's first frame was not pressed at this box: it does
-   nothing and counts as no key.
+   nothing and counts as no key, and an Enter that follows it within
+   300 ms is nobody's.
 5. A list or a screen that opens takes the keyboard from the box in the
    step that opens it. `ctrl+g` over an open list closes the list: the
    two never both have the keys. A key that goes to the prompt takes the
    keyboard back from a box that came by itself, and its quiet second
    starts again; a box that `ctrl+g` asked for keeps it.
-6. The next question has nothing of the one before it. When the terminal
-   is ours again, a question that came by itself earns the keyboard
+6. The next question has nothing of the one before it. After the
+   terminal was lent (to an editor) and given back, and after the
+   program was stopped and goes on, whatever stopped it, every question
+   starts again from a new first frame. One that `ctrl+g` gave the
+   keyboard keeps the person's word, so its next frame draws it with the
+   keyboard, but it takes keys only from that frame: a key that lay
+   unread from before the return does not answer it, and an Enter that
+   may be older than the return is dropped. After a standstill of the
+   program alone, a question that came by itself earns the keyboard
    again, by a new first frame and its second; one that `ctrl+g` gave
-   the keyboard keeps it, for that question only. The terminal is ours
-   again when it was lent (to an editor) and given back, when the
-   program was stopped and goes on, whatever stopped it, and when the
-   program stood still. The reason is not only the time that passed:
-   nobody knows what the person saw and typed meanwhile, and the shell
-   may have written over the frame.
+   keeps it, for that question only. The reason is not only the time
+   that passed: nobody knows what the person saw and typed meanwhile,
+   and the shell may have written over the frame.
 7. For a second after a box went that the terminal showed with the
    keyboard, or that a frame on its way drew so, an Enter that may be
    older than the end of that second is dropped: an Enter pressed twice
-   on a box sends no draft. Only an Enter. A letter goes to the prompt
-   at once, so what a person types right after an answer is kept.
+   on a box sends no draft. Each Enter that is dropped holds the guard
+   for 300 ms from its reading, so an Enter that is held down stays
+   dropped. Only an Enter. A letter goes to the prompt at once, so what
+   a person types right after an answer is kept. Between the key that
+   answers and the box's going a further key is still the box's: the
+   box, which knows that it has answered, takes no second answer, and
+   the engine holds one for a request that is closed void.
 8. The answer that goes to the engine names the box and the digest of
    what was shown. A yes is for what the person saw: if the box's facts
    moved since, the engine holds the answer void.
@@ -220,13 +232,17 @@ long the key lay unread. So ([HarnessStamp](#proof-obligations)):
   the reading library already holds, decoded or not, lies ready too.
 - The time of a look is taken before it. A clock read after the look
   gives a stamp later than a key that came between the two.
-- While a question stands, and for the second after one went, it looks
-  again in short turns, and once more at the end of that second. So an
-  Enter that comes after the guard of rule 7 has a stamp after it.
-- Two looks further apart than a standstill's length are a standstill,
-  and so is the signal that the program goes on after a stop: the reader
-  says so through the queue before any key it reads after it. That is
-  the "terminal is ours again" of rule 6.
+- While a question stands, and until the guard of rule 7 has ended, it
+  looks again in short turns. It goes to rest only after a look whose
+  own time, taken before it, is not before the end of the guard. The
+  owner tells it that end, also when it moves; the reader counts no
+  second of its own. So an Enter that comes after the guard has a stamp
+  after it.
+- Two looks further apart than a standstill's length are a standstill.
+  The signal that the program goes on after a stop is a return, as the
+  end of a lend is. The reader says either through the queue before any
+  key it reads after it, and after a return it looks before it reads.
+  These are the events of rule 6.
 - The stamp of a key is always the last look that found nothing, never
   the time the key was read and never the time the key before it was
   read. So a key that a wait with no timer returns counts as old: it
@@ -237,8 +253,8 @@ long the key lay unread. So ([HarnessStamp](#proof-obligations)):
 
 Which budget holds in which state: at rest, which is no question
 standing and nothing due, no thread of the interface wakes, the reader
-included. While a question stands, and for the second after one went,
-the reader's turns come, at most 50 a second, and the one deadline of
+included. While a question stands, and until the guard after it has
+ended, the reader's turns come, at most 50 a second, and the one deadline of
 the box; nothing else.
 
 **What the rule does not promise.** The stamp says when a key came to
@@ -265,16 +281,21 @@ the terminal without waiting for a timer, Enter starts a turn at once, a
 session at rest does not wake, Esc reaches the engine while the terminal
 is stalled. A recording, on request.
 
-Every guard of the box that ships is kept: the quiet second and the
-300 ms of a box that was asked for; the prompt that holds text and the
-open list, which only `ctrl+g` passes; the Enter that is dropped for a
-second after an answer; the question that earns the keyboard again after
-a standstill or a stop; the first key after a wait with no timer, which
-answers nothing; the keys of a screen over the session that closes for a
-box. None is left out.
+Every guard of the box that ships with step 0 is kept: the quiet second
+and the 300 ms of a box that was asked for; the prompt that holds text
+and the open list, which only `ctrl+g` passes; the Enter that is dropped
+for a second after an answer, and stays dropped while it is held down;
+the Enter after a `ctrl+g` that did nothing; the question that earns the
+keyboard again after a standstill; the question, also one that `ctrl+g`
+gave the keyboard, that takes keys only from a new frame after a lend or
+a stop; the first key after a wait with no timer, which answers nothing;
+the keys of a screen over the session that closes for a box. None is
+left out. Of these, the guards of the Enter, the standstill, the return
+and the first key after a wait come with step 0 and are not in
+v0.6.0-dev.91.7.3.
 
-What differs from the rule as it ships, to be checked item by item
-against the release when the step is built:
+What differs from the rule as it ships with step 0, to be checked item
+by item against that release when the step is built:
 
 1. The keyboard goes to a box at the word that its frame is on the
    terminal, and the reader looks once at that word. A key that comes
@@ -303,7 +324,7 @@ not lengthened.
 
 **1. Lean:
 [`Owner.lean`](2026-12-27-one-owner-of-the-screen/Owner.lean)**, core
-Lean 4.35, 52 theorems (37 laws, and the 15 equations and lemmas they use), checked. 30 planted mistakes
+Lean 4.35, 59 theorems (42 laws, and the 17 equations and lemmas they use), checked. 34 planted mistakes
 ([`owner_mutants.py`](2026-12-27-one-owner-of-the-screen/owner_mutants.py)),
 each refused at the law it names and at a ground case. The cases of a
 key are written once more as equations (`route_*`), which the laws use;
@@ -319,13 +340,15 @@ the law that refuses it.
 | `list_takes_the_keyboard`, `down_takes_the_keyboard`, `prompt_takes_back` | A list that a press or a key opens takes the keyboard in the step that opens it. A key that goes to the prompt takes it back from a box that came by itself. |
 | `waits_sticks`, `typed_text_locks`, `asked_over_a_draft_waits` | Once the prompt has held text, only `ctrl+g` gives: no pause in typing and no frame does. |
 | `drawn_step`, `drawn_run`, `answer_is_drawn` | In every reachable state a box that the terminal shows with the keyboard is drawn so by the last frame made. So a question that answers a key is drawn as having the keyboard by the frame on the terminal and every frame since, the writer's words coming in order. |
-| `ctrl_g_gives`, `ctrl_g_gives_back`, `ctrl_g_was_seen`, `old_ctrl_g_gives_nothing` | `ctrl+g` after the box's first frame gives from the word of a frame made after it, and a second one gives back; one that may be older than the first frame leaves the state as it was and counts as no key. |
-| `next_box_starts_again`, `back_starts_again`, `back_keeps_what_ctrl_g_gave` | The next box has nothing of the one before it. When the terminal is ours again a box that came by itself starts again from a new first frame; one that `ctrl+g` gave the keyboard keeps it. |
-| `enter_after_a_box_is_dropped`, `only_enter_is_guarded` | For a second after a box went that the terminal showed with the keyboard, or that a frame on its way drew so, an Enter that may be older than that is dropped. No other key is. |
+| `ctrl_g_gives`, `ctrl_g_gives_back`, `ctrl_g_was_seen`, `old_ctrl_g_gives_nothing`, `enter_after_an_old_ctrl_g_is_dropped` | `ctrl+g` after the box's first frame gives from the word of a frame made after it, and a second one gives back; one that may be older than the first frame leaves the state as it was but for the guard and counts as no key, and the Enter that follows it is nobody's. |
+| `next_box_starts_again`, `back_starts_again`, `unread_key_answers_nothing_after_the_return`, `enter_older_than_the_return_is_dropped` | The next box has nothing of the one before it. After a lend or a stop every box starts again from a new first frame, also one that `ctrl+g` gave the keyboard: no key answers before that frame is on the terminal, and an Enter that may be older than the return is dropped. |
+| `stood_starts_again`, `stood_keeps_what_ctrl_g_gave` | After a standstill a box that came by itself starts again from a new first frame; one that `ctrl+g` gave the keyboard keeps it. |
+| `enter_after_a_box_is_dropped`, `held_enter_stays_dropped`, `only_enter_is_guarded` | For a second after a box went that the terminal showed with the keyboard, or that a frame on its way drew so, an Enter that may be older than that is dropped, and each dropped Enter holds the guard 300 ms from its reading. No other key is dropped. |
 | `still_before_due`, `ripe_at_due`, `alone_has_a_timer`, `nothing_due_nothing_changes`, `locked_has_no_timer`, `rest_has_no_timer` | The deadline is exact: before it no frame draws anything new, from it one does, a box alone over an empty prompt has one, and with none due no time changes what a frame may draw. |
 | `run_append` | A session is its events in order. With the step a function, the same events give the same session. |
 
-Left out of the draft and owed when it is built, each kept as it ships:
+Left out of the draft and owed when it is built, each kept as it ships
+with step 0:
 the shorter wait of a box that was asked for; text that a paste or the
 session puts in the prompt (it takes the keyboard back as a key does); a
 screen over the session that closes for a box, and the keys dropped
@@ -368,8 +391,8 @@ the reader's stamp: 3,283,500 states.
 
 Three probes: a wait with no timer, a key that answers, and a key that
 came after the frame and still counts as old, which is the price of the
-safe side. For the reader a question stands until the second after it
-went has passed.
+safe side. For the reader a question stands until the guard after it
+has ended.
 
 **3. What happens to `HarnessList`** (the model of the lists, in the
 words machinery). The input thread and the loop become one process. The
@@ -551,7 +574,7 @@ Every step has a budget and a counted gate
 | | Today | Budget | Step |
 |---|---|---|---|
 | wakeups at rest, every thread of the interface (rest: no question stands, nothing is due) | 12.3 a second | 0.6 with the timeout, then 0 | #1793 |
-| wakeups while a question stands, and for the second after | not measured | the reader's turns, at most 50 a second, and the box's one deadline | #1793 |
+| wakeups while a question stands, and until the guard after it has ended | not measured | the reader's turns, at most 50 a second, and the box's one deadline | #1793 |
 | wakeups of the engine's worker by a timer while a request is out | 200 a second, by reading | 0 | #1829 |
 | an event that waited for a timer | every event of the engine | 0 | #1793 |
 | a word to its bytes | max 30.6 ms, p50 15.6 ms | max 19 ms, p50 under 9 ms | #1793 |
@@ -627,7 +650,7 @@ Each with the default that is taken if nobody decides otherwise.
    back. **It stays**; a second `ctrl+g` takes it back.
 10. Where the prompt's editor lives when the step is in the view crate:
     **it moves with it**.
-11. How long a standstill is: **as it ships**.
+11. How long a standstill is: **as it ships with step 0**.
 12. A key or a press takes the keyboard from a box in its step, and the
     terminal shows the box with the keyboard until the next frame. The
     outside reviewer would hold the keys of that moment until the frame
@@ -674,3 +697,12 @@ Each with the default that is taken if nobody decides otherwise.
   that waits; the time of a look is taken before it (a planted mistake
   in the model); the guard counts a frame on its way. Not taken: keys
   held until a frame is written (question 12).
+- 2026-12-27: a last reading inside the project and the owner's ruling.
+  Two guards of step 0 were neither kept nor named and are kept: an
+  Enter that is held down stays dropped (each dropped Enter holds the
+  guard 300 ms), and the Enter after a `ctrl+g` that did nothing is
+  nobody's. After a lend and after a stop and continue a box that
+  `ctrl+g` gave keeps the person's word but takes keys only from a new
+  frame of its own; a standstill alone stays as ruled. The reader rests
+  only after a look that is not before the guard's end, which the owner
+  tells it. A box takes no second answer. "Ships" names step 0.
