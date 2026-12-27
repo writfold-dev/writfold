@@ -45,6 +45,9 @@ MUTANTS = [
      ["frame_runs", "commute"]),
     ("no-note-frame", "  note_frame : ∀ o w c, ¬ marks o c → note o w c = w c", "  note_frame : True",
      ["frame_runs"]),
+    ("no-note-locally", "  note_locally : ∀ o w v, (∀ c, marks o c → w c = v c) →\n    ∀ c, marks o c → note o w c = note o v c",
+     "  note_locally : True",
+     ["footprint"]),
     ("one-sided", "  (∀ c, M.writes o₂ c → ¬ M.reads o₁ c ∧ ¬ M.writes o₁ c ∧ ¬ M.asks o₁ c)", "  True",
      ["apart_symm"]),
     # Found in review: the verdict on a call reads cells too.
@@ -61,9 +64,19 @@ MUTANTS = [
     ("writes-the-old", "  fun c => if c = x.cell then x.post else w c", "  fun c => if c = x.cell then x.pre else w c",
      ["foldl_put_mem"]),
     # Found in review: a move names its source and its target.
-    ("move-one-cell", "  | .move src dst bytes => [⟨src, bytes, absent⟩, ⟨dst, absent, bytes⟩]",
+    ("move-one-cell", "  | .move src dst bytes => [⟨dst, absent, bytes⟩, ⟨src, bytes, absent⟩]",
      "  | .move _ dst bytes => [⟨dst, absent, bytes⟩]",
      ["move_two_cells"]),
+    # Found in review: a move that removes its source first loses the bytes
+    # when it is cut off.
+    ("move-deletes-first", "  | .move src dst bytes => [⟨dst, absent, bytes⟩, ⟨src, bytes, absent⟩]",
+     "  | .move src dst bytes => [⟨src, bytes, absent⟩, ⟨dst, absent, bytes⟩]",
+     ["move_keeps_bytes"]),
+    # A change that carries a rule.
+    ("rule-not-applied", "  fun c => if c = x.cell then x.rule (w c) else w c", "  fun c => if c = x.cell then w c else w c",
+     ["foldl_rput_mem"]),
+    ("rule-without-want", "(∀ x ∈ xs, held x.cell ∧ x.want (w x.cell))", "(∀ x ∈ xs, held x.cell ∧ True)",
+     ["rewrite_cas"]),
     # A process.
     ("no-box", "  ∀ w w', run w w' → ∀ c, ¬ box c → w' c = w c\n", "  True\n",
      ["exec_sound", "exec_is_some_change"]),
@@ -80,7 +93,7 @@ MUTANTS = [
 ]
 
 # Mutants whose definition has no ground case of its own.
-NO_INSTANCE = {"no-frame", "no-note-frame", "one-sided", "verdict-reads-ignored"}
+NO_INSTANCE = {"no-frame", "no-note-frame", "no-note-locally", "one-sided", "verdict-reads-ignored"}
 
 
 def owners(text: str) -> list[tuple[int, str]]:
