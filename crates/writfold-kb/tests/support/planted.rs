@@ -26,6 +26,14 @@ pub fn planted_world() -> TestResult<(World, PathBuf)> {
             w.kb.join(year).join("hbr-99-flush-stall.md"),
         )?;
     }
+    // Two run sidecars, for `run_sidecars`, so that a deleted one leaves another.
+    for run in ["runs/planted-01", "runs/planted-02"] {
+        std::fs::create_dir_all(w.kb.join(run))?;
+        std::fs::write(
+            w.kb.join(run).join("writfold-run.json"),
+            "{\"state\":\"done\"}\n",
+        )?;
+    }
     // The duplicate makes every answer partial, never failed.
     let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
     assert_eq!(exit, PARTIAL, "{text}");
