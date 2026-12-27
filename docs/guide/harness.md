@@ -91,7 +91,7 @@ The files are given in that order, so the nearest is read last. The block at ses
 
 A session whose guard rules do not parse, or whose run cannot be resumed, starts no turn: it says why and names `writfold kb lint` or `writfold kb runs`.
 
-`skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones.
+`skill ID` loads a skill declared in `.writfold/skills/` (the KB root or the repository, `writfold-skill/1`, see [agents](agents.md)). Its instructions come back with their SHA-256 (`# skill=ID digest=…`); a skill that names a plan template has it spliced by `kb plan use`, which writes nothing when it is already spliced. The call is recorded as a `skill` event. An undeclared skill is refused with the declared ones. You name one yourself with [`/ID` in a prompt](#naming-skills-with-).
 
 A call refused only because a rule requires `saw:skill:ID` of declared skills is not left to the model: the harness loads the skill itself, records it, puts it in the model's context and refuses the call once with that said; the retried call passes (`native::policy::prerequisite`). A rule that requires anything else as well is a refusal as usual. The session-start packet and every loaded skill are required rows: they are injected again after a context cut. Only the main agent is cut, so only its own loads are kept: a child's load is never put into the main conversation. A rewind takes back the skills loaded after its point, and a resumed session follows its journal the same way, so it holds what the live one held. A skill load is witnessed by its bytes ([#724](https://github.com/writfold-dev/writfold/issues/724), [RFC](../rfcs/2026-12-19-skill-load-witness.md)): the skill line carries the SHA-256 the load returned, so a skill whose declared file changed after its load is owed again (the host loads it again, replaces its row and refuses once), and after a cut each skill row is put back as the current bytes, its line written after the cut line. A whole read of the skill's instruction file meets it too.
 
@@ -125,6 +125,8 @@ One goal is open at a time. The words and the command are at most 300 characters
 **A command.** It passes when it exits 0: a run that ran to its end with another exit is a result like any other, and reaches nothing. A run that passed and was followed by any other call that returns, a child's too, does not reach the goal, and neither does another line that passes or the line run in another folder; the row under the early end says which, with the number the call's own row shows. A child works only while the main agent's `spawn` call is open, so none is at work when the main turn ends. The command runs like every `run`: in the sandbox, and asked about when your mode asks.
 
 The goal is in the journal. A resumed session shows it in the row over the status lines and starts nothing. That row needs 60 columns and 14 rows. A run with no operator (`--prompt`) holds no goal. This first step has no allowance of requests of its own, no `/goal gates` and no waiting for outside jobs.
+
+Where the run has a [plan](#the-plan-screen), the goal's note and the note of a refused end also carry where the plan stands, as `writfold kb resume` says it: `plan: step 3/7, change#1/implement, owes: quality [open], unit [failed]`, marked as the run's plan and not this goal's check. A refused end adds the plan's own next command. The line is read from the run's files each time it is sent, and no request is added for it.
 
 ## Searching
 
@@ -1310,6 +1312,39 @@ it text again and opens the list on that word.
 Not built yet: line ranges, paths outside the work tree,
 and a bare `@` showing changed files first.
 
+## Naming skills with /
+
+Type `/` where a word can begin, anywhere in the prompt and on any line, and
+the declared skills are listed under it. What you type after it keeps those
+whose ID holds the letters: that ID first, then those that begin so, then the
+others, the shorter first. Up and Down move, Tab or Enter puts `/ID` in the
+prompt and leaves the rest of the text. Enter sends the prompt when the word
+already is the ID in focus. A letter typed or removed puts the focus back on
+the first row. Esc closes the list until the next letter and changes nothing
+about what acts. On a skill that cannot be loaded, Tab and Enter do nothing
+but say why, and the prompt stays.
+
+A prompt that holds `/ID` of a declared skill loads it before the request it
+goes with, as Enter in `/skills` does: the same record and digest, and the
+plan of a skill that names one. A skill named twice is loaded once, and one
+the conversation holds unchanged is not loaded again. In a running turn it
+goes with the next request. A skill that cannot be loaded is said on a row of
+its own, and its word stays text. One that was deleted since the session
+began breaks the policy the session is pinned to, so the prompt is refused
+too, as every prompt is then.
+
+What acts is drawn in the colour of what the harness does itself, in the
+prompt and once sent: a named skill, the word of a command, a picked path.
+A word that has no such colour does nothing. So `/reviewer` is plain when the
+skill is `review`, and so are `a/b`, `/home/u/x.rs`, an address, and all that
+was pasted, recalled or put back with `ctrl+y`.
+
+A command acts only at the start of a prompt. In the middle, the list shows
+the commands that begin with your letters dimmed, `at the start of a prompt`,
+and Enter does not pick them. A skill may also be a prompt's first word: the
+skills stand after the commands in that list. One that has a command's name
+is the command there and the skill elsewhere.
+
 ## Commands in the composer
 
 Typing `/` opens the list of commands under the prompt. What you type filters
@@ -1325,6 +1360,7 @@ exist is not sent; the harness says so and names `/help`.
 - `/help` opens the pager with the version, the commands and every key.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
 - `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
+- `/show-plan` opens [the plan screen](#the-plan-screen).
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/goal` holds the session to [a goal](#a-goal): `/goal WORDS`,
   `/goal until "CMD"`, `/goal done`, `/goal drop`.
@@ -1406,6 +1442,20 @@ ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, 
 - It is told nothing of your project or session: no prompt, path or session ID, no `WRITFOLD_*` variable and no `OPENAI_API_KEY`. It starts no thread, so no model is called and nothing is spent.
 - A `codex` inside the work tree or the knowledge base is never run.
 - With an API key it is not asked. To turn the asking off, say `ask = false` under `[usage]` in your own harness file or a project's; a project's file cannot turn it on.
+
+## The plan screen
+
+`/show-plan` draws the run's [plan](run-graph.md) on the whole screen: the steps from the first to the last, each with its gates, and under the current step what it owes and the command that settles it. It says what `writfold kb plan status --gates` says. It changes no plan, runs no gate and spends no request.
+
+Type it on an empty prompt: there is no key for it, so what you were writing has to be sent or cleared first.
+
+`↑` `↓` move from row to row. `Enter` opens a step or a fold, and on an open step or a gate shows its record or receipt in the pager. `c` goes back to the current step, `r` reads again, `Esc` or `q` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box.
+
+On a run with no plan it lists the plans defined here; a plan file that does not read is named as such, and `writfold kb lint` says why.
+
+The screen reads again when a `kb` or `run` call ends, when a turn ends, when the run's `plan/` folder gets a file, and on `r`. It reads the KB's index as it is stored and never refreshes it: the last row says when the gates were judged, `index N files behind` when the KB has moved since, and `index busy` while another process holds it, after which it tries again on its own.
+
+While the run has a plan, a row over the status line says where it is, such as `plan  change   step 4 of 7 · review   owes 1 gate`. With a [goal](#a-goal) open the step stands in the goal's row where the terminal is 80 columns or wider.
 
 ## Counting sessions
 

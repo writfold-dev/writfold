@@ -162,7 +162,7 @@ impl Present {
     /// with a paste.
     fn command_typed(&self) -> &str {
         let typed = self.surface.typed();
-        match self.surface.begins_with_paste() {
+        match self.surface.begins_as_prompt() {
             true => "",
             false => typed,
         }
@@ -344,12 +344,15 @@ impl Present {
                 .chain(note)
                 .collect();
         }
+        if let Some(list) = &self.files.skills {
+            return list.lines(&self.declared, &scene.loaded, room);
+        }
         let typed = self.surface.typed();
         let dim = |words: &str| {
             let line = Line::new(Tone::Dim, format!("  {words}"));
             fit_line(line, room)
         };
-        let shows = self.menu.shows(typed) && !self.surface.begins_with_paste();
+        let shows = self.menu.shows(typed) && !self.surface.begins_as_prompt();
         let listing = shows && effort::listed(typed);
         if let Some(refused) = &self.refused {
             return super::refused::rows(refused, room);

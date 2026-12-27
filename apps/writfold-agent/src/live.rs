@@ -10,7 +10,6 @@ use crate::{
     core_policy::CorePolicy,
     session::{self, Where},
 };
-use std::collections::VecDeque;
 use std::io;
 use std::sync::{
     Arc,
@@ -40,6 +39,8 @@ pub enum Msg {
     Event(Event),
     /// Load this skill for the main agent (#851).
     Load(String),
+    /// Load these for the main agent: the next prompt names them (#1669).
+    Named(Vec<String>),
     /// The words after `/work` (#1293).
     Work(String),
     /// The goal's box approved, or `/goal done` and `drop` (#1600).
@@ -54,7 +55,7 @@ pub enum Msg {
 
 mod goal;
 pub use goal::Op as GoalOp;
-use hear::Ear;
+use hear::{Ear, Waiting, main_ended};
 use report::Facts;
 
 /// How the worker makes its model, inside its own thread, and the flag
@@ -156,22 +157,6 @@ fn follow(
     }
 }
 
-/// The operator loads a skill: what it said, or why it was not loaded.
-fn load(policy: &mut CorePolicy, skill: String) -> Event {
-    match policy.operator_load(&skill) {
-        Ok(text) => Event::Loaded { skill, text },
-        Err(text) => Event::Settled { text },
-    }
-}
-
-/// Whether a batch of views ends the main turn, and how.
-fn main_ended(views: &[View]) -> Option<Ended> {
-    views.iter().find_map(|view| match view {
-        View::TurnEnded { agent, how } if *agent == AgentId::MAIN => Some(*how),
-        _ => None,
-    })
-}
-
 #[expect(
     clippy::let_underscore_must_use,
     reason = "a closed channel means the receiver has gone, and there is no one left to tell"
@@ -207,13 +192,12 @@ fn work(
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
-    let (mut ended, mut closing) = (None, false);
-    // What the operator sent that waits for the turn to end, in order.
-    let mut later = VecDeque::new();
+    let (mut ended, mut closing, mut waiting) = (None, false, Waiting::default());
     loop {
         while let Ok(msg) = from.try_recv() {
-            held.hear(msg, &seen, (&mut driver, &cancel, &mut later));
+            held.hear(msg, &seen, (&mut driver, &cancel, &mut waiting));
         }
+        loads::load_named(&mut policy, &mut waiting.named, &mut driver);
         held.outlived(&engine, &mut driver);
         // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
@@ -227,7 +211,7 @@ fn work(
             from: &from,
             seen: &seen,
             cancel: &cancel,
-            later: &mut later,
+            waiting: &mut waiting,
             goal: &held,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
@@ -250,7 +234,7 @@ fn work(
             break;
         }
         up.store(true, Ordering::SeqCst);
-        match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
+        match waited(&mut waiting, &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
@@ -282,23 +266,32 @@ enum Next {
 
 /// The next thing the operator sent, or a tick when nothing comes.
 fn waited(
-    kept: Option<Msg>,
+    waiting: &mut Waiting,
     from: &Receiver<Msg>,
     (policy, cancel): (&mut CorePolicy, &Cancels),
 ) -> Next {
-    match kept.map_or_else(|| from.recv_timeout(IDLE), Ok) {
+    match waiting
+        .later
+        .pop_front()
+        .map_or_else(|| from.recv_timeout(IDLE), Ok)
+    {
         Ok(Msg::Event(event)) => {
             if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
                 cancel.settle(*agent);
             }
             Next::Event(event)
         }
-        Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Load(id)) => Next::Event(loads::load(policy, id)),
         Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
         Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Work(words)) => Next::Work(words),
         Ok(Msg::Goal(op)) => Next::Goal(op),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
+        // The skills are loaded at the loop's top, before their prompt.
+        Ok(Msg::Named(skills)) => {
+            waiting.named.extend(skills);
+            Next::Tick
+        }
         Err(RecvTimeoutError::Timeout) => Next::Tick,
     }
 }
@@ -461,6 +454,7 @@ pub fn interactive(
 use crate::providers::reported::Reported;
 use made::maker;
 mod hear;
+mod loads;
 mod looks;
 mod made;
 mod models;

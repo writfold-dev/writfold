@@ -2,11 +2,12 @@
 //! #1044). A path with no room loses its front, at a `/`, so the file's
 //! name is whole; in ASCII what stands for the lost part is `...`, since `…`
 //! is written there as `~`.
-use super::{Word, rank};
+use super::Word;
 use crate::cells::{Room, cells, fit_line};
 use crate::{
     line::{Fill, Line, Tone},
     list::{self, List, Row},
+    words::rank,
 };
 
 /// At this width and under there is no right cell.

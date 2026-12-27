@@ -2,13 +2,15 @@
 //! arrive here, and what happened is written to the journal and shown.
 //! Approved with no turn running it starts one, whose prompt is the
 //! operator's; approved in a turn it holds that turn and adds none.
-use super::{Msg, hear::hear};
+use super::{
+    Msg,
+    hear::{Waiting, hear},
+};
 use crate::{
     cancels::Cancels,
     goal::{Happened, How, Shared},
     journal::log::Log,
 };
-use std::collections::VecDeque;
 use std::sync::mpsc::Sender;
 use writfold_harness::{
     drive::Driver,
@@ -66,10 +68,10 @@ impl Held {
         &self,
         msg: Msg,
         seen: &Sender<Vec<View>>,
-        (driver, cancel, later): (&mut Driver, &Cancels, &mut VecDeque<Msg>),
+        (driver, cancel, waiting): (&mut Driver, &Cancels, &mut Waiting),
     ) {
         if let Some(msg) = self.heard(msg, seen) {
-            hear(msg, driver, cancel, later);
+            hear(msg, driver, cancel, waiting);
         }
     }
 
