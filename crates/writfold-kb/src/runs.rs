@@ -244,9 +244,14 @@ impl Rec {
 /// so closed runs are never opened on disk (#1781).
 pub fn all(session: &Session<'_>) -> Result<Vec<(Rec, String)>> {
     let found = query::records(&session.conn, "kind = 'run' ORDER BY id", &[])?;
+    if found.is_empty() {
+        return Ok(Vec::new());
+    }
     let mut last_section = std::collections::HashMap::<String, String>::new();
     let mut stmt = session.conn.prepare_cached(
-        "SELECT path, name FROM sections WHERE path LIKE 'runs/%/checkpoint.md' ORDER BY path, ord",
+        "SELECT path, name FROM sections \
+         WHERE path >= 'runs/' AND path < 'runs0' AND path GLOB 'runs/*/checkpoint.md' \
+         ORDER BY path, ord",
     )?;
     let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     for row in rows {
