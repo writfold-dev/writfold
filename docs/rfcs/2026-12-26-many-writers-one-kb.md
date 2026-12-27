@@ -51,8 +51,10 @@ This RFC decides five things and declines four.
 5. **The proposals queue is tracked by default in such a KB**, a claim is
    settled by a record of its own, and one writer curates.
 
-Declined: runs on refs of their own; a branch per open run; writes built in
-Git's object store without a checkout; a merge driver over the vocabulary.
+Declined: runs on refs of their own; a branch per open run; a KB without
+a checkout; a merge driver over the vocabulary. Taken from the same list:
+the commit of a write is built in Git's object store and the branch moves
+by compare-and-swap.
 
 Runs stay tracked in the KB's branch, where a plain `git clone` finds them.
 
@@ -171,6 +173,7 @@ A tracked file at the KB's root:
 ```toml
 schema = "writfold-kb/1"
 commit = "each-write"     # or "none"
+sign = false              # true: the KB's commits are signed
 push = "never"            # or "after-write", section 4
 proposals = "tracked"     # or "local", section 5
 ```
@@ -194,19 +197,74 @@ and where the commit could not be made:
 # note: written, not committed: signing did not answer; next: writfold kb sync
 ```
 
-The commit is Git's own partial commit, `git add -- PATHS` and `git commit
--F MESSAGE -- PATHS`, made through the one place a Git is started, with
-hooks off, no editor, no terminal prompt and a bound of 10 seconds, as the
-harness's commit has them
+The commit is built without the shared index and touches nothing shared
+before the commit object stands. Three steps under the KB write lock,
+each of which can stop:
+
+1. **Build.** The commit object, from the branch's tip, the plan's paths
+   and the bytes the verb wrote (one `git fast-import`, onto a local ref
+   `refs/writfold/pending/<id>`).
+2. **Index.** The shared index gets the plan's entries.
+3. **Ref.** One ref transaction moves the branch from that tip to the
+   commit and removes the pending ref. If the branch moved meanwhile,
+   nothing moves; the verb builds again, at most three times, then takes
+   its entries out of the index and gives up.
+
+All through the one place a Git is started, with no hook (`update-ref`
+runs `reference-transaction`, so the hooks folder stays off and hooks from
+the configuration are switched off by name), no editor, no terminal prompt
+and a bound of 10 seconds, as the harness's commit has them
 ([commit from the session](2026-12-22-commit-from-the-session.md)); one
-function in `writfold-runtime` serves both. The author is the operator's
-Git identity. The subject is `kb: <verb> <id>`, with the trailers
-`Writfold-Verb`, `Writfold-Run` and `Writfold-Session`, and no word of a
-note or a prompt. What the operator staged for other paths stays staged.
-A replaced path that held uncommitted changes before the verb is not
-committed. Nothing is committed during a merge, a rebase, a cherry-pick,
-a revert or a bisect, or on a detached HEAD. The full list, with the
-recovery after a crash at each step, is in #1724.
+function in `writfold-runtime` serves both. The first draft of this section used Git's
+partial commit, `git add -- PATHS` and `git commit -- PATHS`. Run against
+Git, a commit given up after `git add` leaves the path staged and the
+person's next commit takes it; a staged rename of a path the verb creates
+is undone without a word; and it stats every tracked file (668 ms a write
+at 49,980 files, against 71 ms for the three steps above).
+
+The author is the operator's Git identity. The subject is `kb: <verb>
+<id>`, with the trailers `Writfold-Verb`, `Writfold-Run`,
+`Writfold-Session` and, once the author's fact exists (#1713),
+`Writfold-Author` with its kind; no word of a note or a prompt. The commit is not signed unless the KB says
+`sign = true`: a signature made unattended over a model's words says more
+than is true.
+
+A plan is committed only when every path of it is Git's to commit here
+and only ours: a path with a staged change of the operator's, a replaced
+path with open changes, an ignored path and a path inside another
+repository each make the whole plan `written, not committed`, said once
+with the reason, named by `kb lint` and `brief`, never forced and never
+tried again. Nothing is committed during a merge, a rebase, a cherry-pick,
+a revert or a bisect (the markers are read in the work tree's own Git
+directory), or on a detached HEAD.
+
+**The whole and the part.** The records store owes each record whole: a
+reader, or a process stopped at any step, sees a file's old bytes or its
+new bytes. A plan of several files it owes as a prefix: after a stop the
+files before it are there and the others are not. After a stop no new
+content is written by anybody: no later verb finishes another verb's
+plan. A later KB verb may commit records that an earlier, judged verb had
+already written, under the KB's own switch, and the commit's message says
+that they are a part of an unfinished write. A reader of such a plan must
+see it as a part and not as the whole. Each kind of plan with more than
+one file was read as a part with the released binary: the receipts of a
+`deliver evaluate`, the statements of a `gate set-aside`, the rows of a
+checklist's covers and the evidence of a `gate run` (written before its
+receipt) withhold and do not mislead; a folder is moved into place in one
+step. Two mislead. A `plan set` stopped between two splices reads as a
+whole plan of fewer steps (#1812): the pin is its first file and names the
+splices it covers, so the order is right and the fold must read it. A
+`checkpoint --artifact` stopped before its entry leaves an artifact row
+that names a checkpoint which is not there: with entries as files (step 5
+of the rollout) the entry holds its artifacts and the plan is one file.
+
+Before a verb publishes, it notes its plan under the Git directory: the
+verb, run, session and author, the branch, and each path's digest. The
+next write verb commits what a note names, by the same three steps, when
+the same branch is checked out and the paths hold the noted bytes, under
+the message of the write that was left; otherwise it marks the note once
+and leaves it. The full list, each case with the Git run that shows it, is
+in #1724.
 
 ### 2. A run's records are written once, and a fold reads a set
 
@@ -371,11 +429,40 @@ House order: the models and laws first, then the kernels, then the wiring.
 
 The planned `spec/KbCommit.tla`, drafted as
 [`KbCommit.tla`](2026-12-26-many-writers-one-kb/KbCommit.tla): the commit of
-a write, two writers in one clone, two plans
-each, two crashes, a commit that can be given up at any step. 10,788
-distinct states, no error. `CommitHoldsOnePlan`, `OperatorKept`,
-`NothingLeftUnnoted`, `CleanAfterVerb`, `CommittedOnce`; six mutants and
-one probe (the table in #1724).
+a write. Two writers in one clone, two plans of two files each, two
+crashes, a commit that can be given up at build, index or ref, recovery by
+the same steps with the same stops, and an operator who has an entry
+staged, an open edit and a staged change to a path one plan writes, and
+who commits the index once at any moment. 92,132 distinct states, no
+error.
+
+| Property | Says |
+|---|---|
+| `CommitHoldsOnePlan` | a commit of Writfold's holds files of one plan and nothing else: all of it, or the files before a stop, and then it says it is a part; only a recovery commits a part |
+| `NothingWrittenLater` | a file is in the work tree only by the verb whose plan it is: nobody writes the rest of a cut plan |
+| `OperatorKept` | no commit of Writfold's holds a path of the operator's, and what the operator staged stays staged until the operator commits it |
+| `IndexOnlyInWindow` | an entry of ours is in the shared index only between the index step and the ref step, never after a give-up |
+| `NothingLeftUnnoted` | a published file that is not committed is named in a note |
+| `CleanAfterVerb` | after a verb that gave nothing up, what is uncommitted is a plan that is also theirs |
+| `LeftIsTrue`, `CommittedOnce` | only such a plan is ever left; no file of ours is committed twice |
+
+| Mutant | Fails |
+|---|---|
+| `StageFirst`: the shared index first and the commit after (`git add`, then `git commit`) | `IndexOnlyInWindow` |
+| `NoLook`: a path that is also theirs is committed | `OperatorKept` |
+| `PartUnmarked`: a part committed with the words of a whole write | `CommitHoldsOnePlan` |
+| `PartFinished`: the verb that finds a cut plan writes the rest | `NothingWrittenLater` |
+| `AddAll`, `CommitIndex`: `git add -A`; a commit of the whole index | `OperatorKept` |
+| `NoteAfterPublish`, `UnnoteFirst` | `NothingLeftUnnoted` |
+| `NoRecovery` | `CleanAfterVerb` |
+| `NoLockAddAll`: writers as they are today | `CommitHoldsOnePlan` |
+
+Three probes are reachable and are honest outcomes: the operator's commit
+takes a file of ours in the window between index and ref (with its right
+bytes; the verb then finds it in HEAD), a plan that is also theirs is left
+for good, and a part is committed. Not modelled: the bytes of a file, a
+second branch, an ignored path (each a field of the note and a reason to
+leave a plan).
 
 The planned `spec/KbUnion.tla`, drafted as
 [`KbUnion.tla`](2026-12-26-many-writers-one-kb/KbUnion.tla): two machines on
@@ -542,7 +629,8 @@ call and the Git processes it starts.
 | `checkpoint` (an entry written, 6 syncs) | 4 | 54; 251 | 68; 251 | 274; 13,820 | 519; 37,822 |
 | `gate run` (a receipt written, 8 syncs) | 15 | 119; 632 | 173; 590 | 781; 24,296 | 1,607; 66,254 |
 | `git status` by itself | | 11; 58 | 10; 58 | 66; 3,454 | 123; 9,451 |
-| `git add` and `git commit` of a write's paths | 2 | 32 | 41 | 103 | 165 |
+| `git add` and `git commit` of a write's paths (the first draft; 668 ms and 58,050 stat calls at 49,980 files on a busier machine, with `git add -N`) | 2 | 32 | 41 | 103 | 165 |
+| the commit of a write as designed: `fast-import`, the shared index, one ref transaction (as a shell script of 6 starts, 3 of them needed) | 3 | 33 | | | 71 |
 | `git clone` from a local path, with checkout | | 53 | 741 | 611 | 1,132 |
 
 Writers side by side in one clone, each a checkpoint and a gate run, four
@@ -708,13 +796,18 @@ each write.
 It removes retries that cost little and takes away the folder.
 
 **Writes built in Git's object store, advanced by compare-and-swap,
-without a checkout.** Not needed where a checkout exists, and all three
-layouts have one. A commit built through a private index leaves the real
-index behind HEAD, so `git status` shows each new file as deleted and
-untracked at once until a second step repairs it; a crash between the two
-leaves that for the operator. Git's partial commit does both in one
-command and keeps what the operator staged. Without a checkout (a bare KB
-on a server) the idea would be right, and no layout asks for it.
+without a checkout.** Taken for the commit, declined for the write. The
+first draft of this RFC declined both and used Git's partial commit; the
+runs in #1724 showed what that costs, and the commit is now built in the
+object store and the branch moved by compare-and-swap on the tip it was
+built on. What the draft feared (a commit built beside the index leaves
+`git status` showing each new file as deleted and untracked at once) is
+met by the order of the steps: the shared index gets its entries before
+the branch moves, and a crash between the two leaves a staged file with
+its right bytes and a note. The write itself stays a file in a checkout:
+every reader, the person's editor and `git clone` find records as files,
+and all three layouts have a checkout. A bare KB on a server would ask
+for more, and no layout asks for it.
 
 **A merge driver over the vocabulary.** Out. `.gitattributes` travels with
 the repository; the driver's command is local configuration and does not.

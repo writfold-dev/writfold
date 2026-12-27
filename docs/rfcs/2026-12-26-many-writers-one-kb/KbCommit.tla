@@ -26,8 +26,10 @@ rename of a path we create). At any moment the operator may commit the
 index as it is (OperatorCommit): no lock of ours holds a person's Git.
 
 A plan with a path that is also theirs is written and never committed by
-Writfold. A plan cut between its two files is left as it is: a commit
-holds a whole plan or nothing.
+Writfold. A plan cut between its two files stays cut: after a stop nobody
+writes the rest. What was written of it, a prefix in the plan's order, is
+committed by the next verb, and that commit says it is a part of an
+unfinished write.
 
 Crash. A writer dies between any two steps (at most MaxCrashes): the lock
 is released, its files and its note stay, and so does the shared index.
@@ -39,7 +41,9 @@ Mutants (one deviation each; see the .cfg files):
   StageFirst        the shared index first, the commit after: the first
                     draft of this design (`git add`, then `git commit`)
   NoLook            a path that is also theirs is committed
-  PartRecovered     a plan cut between its files is committed as the part
+  PartUnmarked      the part of a cut plan is committed with the words of
+                    a whole write
+  PartFinished      the next verb writes the rest of a cut plan
   AddAll            stage every dirty path, as `git add -A` does
   CommitIndex       commit the whole index, as `git commit` without paths
   NoteAfterPublish  the note is written after the files
@@ -78,9 +82,10 @@ VARIABLES
   win,      \* plans whose entries are in the shared index, branch not moved
   cwin,     \* of those, the ones whose writer died there
   lock, pc, cur, job, gave, crashes, ops,
-  clean     \* the last verb to leave had nothing it gave up
+  clean,    \* the last verb to leave had nothing it gave up
+  written   \* what each verb published of its own plan
 
-vars == <<tree, staged, commits, notes, left, win, cwin, lock, pc, cur, job, gave, crashes, ops, clean>>
+vars == <<tree, staged, commits, notes, left, win, cwin, lock, pc, cur, job, gave, crashes, ops, clean, written>>
 
 Committed == (UNION {commits[i].paths : i \in 1..Len(commits)}) \cap Ours
 Dirty == (tree \ Committed) \cup {Oe}
@@ -97,18 +102,19 @@ Init ==
   /\ tree = {} /\ staged = {Os} \cup Theirs /\ commits = <<>> /\ notes = {} /\ left = {}
   /\ win = {} /\ cwin = {} /\ lock = "none" /\ pc = [w \in Writers |-> "idle"]
   /\ cur = [w \in Writers |-> 1] /\ job = [w \in Writers |-> None]
-  /\ gave = [w \in Writers |-> FALSE] /\ crashes = 0 /\ ops = 0 /\ clean = TRUE
+  /\ gave = [w \in Writers |-> FALSE] /\ crashes = 0 /\ ops = 0 /\ clean = TRUE /\ written = {}
 
 Take(w) ==
   /\ pc[w] = "idle" /\ cur[w] <= MaxPlans
   /\ ~Locked \/ lock = "none"
   /\ lock' = IF Locked THEN w ELSE lock
   /\ pc' = [pc EXCEPT ![w] = "recover"]
-  /\ UNCHANGED <<tree, staged, commits, notes, left, win, cwin, cur, job, gave, crashes, ops, clean>>
+  /\ UNCHANGED <<tree, staged, commits, notes, left, win, cwin, cur, job, gave, crashes, ops, clean, written>>
 
 \* What earlier verbs left, one plan at a time. A plan already in HEAD
-\* loses its note; a whole plan is committed by the steps a verb's own
-\* plan takes; a plan cut between its files is left and said to be.
+\* loses its note; what was written of a plan, whole or the part before a
+\* stop, is committed by the steps a verb's own plan takes. Nothing is
+\* written here (the mutant PartFinished writes the rest).
 Recover(w) ==
   /\ pc[w] = "recover"
   /\ LET todo == IF Mutant \in {"NoRecovery", "NoLockAddAll"} THEN {} ELSE notes \ left
@@ -120,13 +126,11 @@ Recover(w) ==
                    THEN /\ notes' = notes \ {p}
                         /\ win' = win \ {p} /\ cwin' = cwin \ {p}
                         /\ UNCHANGED <<left, job, pc>>
-                   ELSE IF Whole(p) \/ Mutant = "PartRecovered"
-                     THEN /\ job' = [job EXCEPT ![w] = p]
-                          /\ pc' = [pc EXCEPT ![w] = IF Mutant = "StageFirst" THEN "index" ELSE "build"]
-                          /\ UNCHANGED <<notes, left, win, cwin>>
-                     ELSE /\ left' = left \cup {p}
-                          /\ UNCHANGED <<notes, job, pc, win, cwin>>
-  /\ UNCHANGED <<tree, staged, commits, lock, cur, gave, crashes, ops, clean>>
+                   ELSE /\ job' = [job EXCEPT ![w] = p]
+                        /\ pc' = [pc EXCEPT ![w] = IF Mutant = "StageFirst" THEN "index" ELSE "build"]
+                        /\ UNCHANGED <<notes, left, win, cwin>>
+  /\ tree' = IF Mutant = "PartFinished" /\ job'[w] /= None THEN tree \cup PathsOf(job'[w]) ELSE tree
+  /\ UNCHANGED <<staged, commits, lock, cur, gave, crashes, ops, clean, written>>
 
 \* The verb's own plan: noted before a file is written, and looked at:
 \* a path with a staged change of the operator's is not ours to commit.
@@ -136,11 +140,12 @@ Note(w) ==
   /\ left' = IF Held(Mine(w)) THEN left \cup {Mine(w)} ELSE left
   /\ job' = [job EXCEPT ![w] = Mine(w)]
   /\ pc' = [pc EXCEPT ![w] = "pub1"]
-  /\ UNCHANGED <<tree, staged, commits, win, cwin, lock, cur, gave, crashes, ops, clean>>
+  /\ UNCHANGED <<tree, staged, commits, win, cwin, lock, cur, gave, crashes, ops, clean, written>>
 
 Publish(w, k) ==
   /\ pc[w] = (IF k = 1 THEN "pub1" ELSE "pub2")
   /\ tree' = tree \cup {<<Mine(w), k>>}
+  /\ written' = written \cup {<<Mine(w), k>>}
   /\ pc' = [pc EXCEPT ![w] = IF k = 1 THEN "pub2"
                              ELSE IF Mine(w) \in left THEN "unlock"
                              ELSE IF Mutant = "StageFirst" THEN "index" ELSE "build"]
@@ -151,7 +156,7 @@ Publish(w, k) ==
 Build(w) ==
   /\ pc[w] = "build"
   /\ pc' = [pc EXCEPT ![w] = IF Mutant = "StageFirst" THEN "ref" ELSE "index"]
-  /\ UNCHANGED <<tree, staged, commits, notes, left, win, cwin, lock, cur, job, gave, crashes, ops, clean>>
+  /\ UNCHANGED <<tree, staged, commits, notes, left, win, cwin, lock, cur, job, gave, crashes, ops, clean, written>>
 
 \* The shared index gets the plan's entries.
 Index(w) ==
@@ -160,7 +165,7 @@ Index(w) ==
   /\ win' = win \cup {job[w]}
   /\ notes' = IF Mutant = "UnnoteFirst" THEN notes \ {job[w]} ELSE notes
   /\ pc' = [pc EXCEPT ![w] = IF Mutant = "StageFirst" THEN "build" ELSE "ref"]
-  /\ UNCHANGED <<tree, commits, left, cwin, lock, cur, job, gave, crashes, ops, clean>>
+  /\ UNCHANGED <<tree, commits, left, cwin, lock, cur, job, gave, crashes, ops, clean, written>>
 
 \* The branch moves. If the operator's commit took the entries meanwhile,
 \* the files are in HEAD and there is nothing to commit.
@@ -170,11 +175,12 @@ Ref(w) ==
          taken == ~TakesIndex /\ (paths \ Theirs) \subseteq Committed
      IN /\ commits' = IF taken THEN commits
                       ELSE Append(commits, [paths |-> paths, plan |-> job[w], win |-> FALSE,
+                                            part |-> Mutant /= "PartUnmarked" /\ ~Whole(job[w]),
                                             kind |-> IF job[w] = Mine(w) THEN "verb" ELSE "recovered"])
         /\ staged' = staged \ paths
   /\ win' = win \ {job[w]} /\ cwin' = cwin \ {job[w]}
   /\ pc' = [pc EXCEPT ![w] = "unnote"]
-  /\ UNCHANGED <<tree, notes, left, lock, cur, job, gave, crashes, ops, clean>>
+  /\ UNCHANGED <<tree, notes, left, lock, cur, job, gave, crashes, ops, clean, written>>
 
 Unnote(w) ==
   /\ pc[w] = "unnote"
@@ -182,7 +188,7 @@ Unnote(w) ==
   /\ IF job[w] = Mine(w)
        THEN pc' = [pc EXCEPT ![w] = "unlock"] /\ UNCHANGED job
        ELSE pc' = [pc EXCEPT ![w] = "recover"] /\ job' = [job EXCEPT ![w] = None]
-  /\ UNCHANGED <<tree, staged, commits, left, win, cwin, lock, cur, gave, crashes, ops, clean>>
+  /\ UNCHANGED <<tree, staged, commits, left, win, cwin, lock, cur, gave, crashes, ops, clean, written>>
 
 Leave(w, ok) ==
   /\ lock' = IF lock = w THEN "none" ELSE lock
@@ -194,7 +200,7 @@ Leave(w, ok) ==
 
 Unlock(w) ==
   /\ pc[w] = "unlock" /\ Leave(w, ~gave[w])
-  /\ UNCHANGED <<tree, staged, commits, notes, left, win, cwin, crashes, ops>>
+  /\ UNCHANGED <<tree, staged, commits, notes, left, win, cwin, crashes, ops, written>>
 
 \* The commit cannot be made now. Before the index step nothing shared
 \* was touched; at the ref step the verb takes its entries out again.
@@ -211,21 +217,21 @@ GiveUp(w) ==
             /\ job' = [job EXCEPT ![w] = None]
             /\ gave' = [gave EXCEPT ![w] = TRUE]
             /\ UNCHANGED <<lock, cur, clean>>
-  /\ UNCHANGED <<tree, commits, notes, left, cwin, crashes, ops>>
+  /\ UNCHANGED <<tree, commits, notes, left, cwin, crashes, ops, written>>
 
 Crash(w) ==
   /\ pc[w] \notin {"idle"} /\ crashes < MaxCrashes
   /\ crashes' = crashes + 1
   /\ cwin' = IF job[w] \in win THEN cwin \cup {job[w]} ELSE cwin
   /\ Leave(w, FALSE)
-  /\ UNCHANGED <<tree, staged, commits, notes, left, win, ops>>
+  /\ UNCHANGED <<tree, staged, commits, notes, left, win, ops, written>>
 
 \* The operator commits the index as it is, at any moment.
 OperatorCommit ==
   /\ staged /= {} /\ ops < MaxOp
-  /\ commits' = Append(commits, [paths |-> staged, plan |-> None, win |-> win /= {}, kind |-> "operator"])
+  /\ commits' = Append(commits, [paths |-> staged, plan |-> None, win |-> win /= {}, part |-> FALSE, kind |-> "operator"])
   /\ staged' = {} /\ ops' = ops + 1
-  /\ UNCHANGED <<tree, notes, left, win, cwin, lock, pc, cur, job, gave, crashes, clean>>
+  /\ UNCHANGED <<tree, notes, left, win, cwin, lock, pc, cur, job, gave, crashes, clean, written>>
 
 Next ==
   \/ OperatorCommit
@@ -244,9 +250,19 @@ TypeOK ==
   /\ crashes \in 0..MaxCrashes /\ ops \in 0..MaxOp /\ clean \in BOOLEAN
   /\ \A i \in 1..Len(commits) : commits[i].kind \in {"verb", "recovered", "operator"}
 
-\* A commit of Writfold's holds one plan, all of it and nothing else.
-CommitHoldsWholePlan ==
-  \A i \in 1..Len(commits) : Writ(i) => commits[i].paths = PathsOf(commits[i].plan)
+\* A commit of Writfold's holds files of one plan and nothing else: all
+\* of it, or the files before a stop, and then it says so. Only a
+\* recovery commits a part.
+Prefix(c) == c.paths = PathsOf(c.plan) \/ c.paths = {<<c.plan, 1>>}
+CommitHoldsOnePlan ==
+  \A i \in 1..Len(commits) : Writ(i) =>
+    /\ Prefix(commits[i])
+    /\ commits[i].part = (commits[i].paths /= PathsOf(commits[i].plan))
+    /\ commits[i].part => commits[i].kind = "recovered"
+
+\* After a stop nobody writes the rest: a file is in the work tree only
+\* by the verb whose plan it is.
+NothingWrittenLater == tree = written
 
 \* No commit of Writfold's holds a path of the operator's, and what the
 \* operator staged is still staged until the operator commits it.
@@ -268,20 +284,20 @@ IndexOnlyInWindow ==
 NothingLeftUnnoted == \A x \in tree \ Committed : x[1] \in notes
 
 \* After a verb that gave nothing up, what is uncommitted is a plan that
-\* was cut or is also theirs, and nothing of ours is in the shared index.
+\* is also theirs, and nothing of ours is in the shared index.
 CleanAfterVerb ==
   (clean /\ lock = "none" /\ \A w \in Writers : pc[w] = "idle")
     => /\ notes \subseteq left /\ win = {} /\ staged \cap Ours = {}
        /\ tree \ Committed \subseteq UNION {PathsOf(p) : p \in left}
 
-\* Only a plan that was cut or is also theirs is left.
-LeftIsTrue == \A p \in left : ~Whole(p) \/ AlsoTheirs(p)
+\* Only a plan that is also theirs is left.
+LeftIsTrue == \A p \in left : AlsoTheirs(p)
 
 \* No file of ours is committed twice.
 CommittedOnce ==
   \A i, j \in 1..Len(commits) : i /= j => commits[i].paths \cap commits[j].paths \cap Ours = {}
 
-Safety == /\ CommitHoldsWholePlan /\ OperatorKept /\ IndexOnlyInWindow /\ NothingLeftUnnoted
+Safety == /\ CommitHoldsOnePlan /\ NothingWrittenLater /\ OperatorKept /\ IndexOnlyInWindow /\ NothingLeftUnnoted
           /\ CleanAfterVerb /\ LeftIsTrue /\ CommittedOnce
 
 \* Probe: the operator's commit takes a file of ours (in the window).
@@ -290,4 +306,7 @@ OperatorNeverTakesOurs == \A i \in 1..Len(commits) : ~Writ(i) => commits[i].path
 
 \* Probe: a plan is left for good. Expected: a counterexample.
 NothingLeft == left = {}
+
+\* Probe: a part of a cut plan is committed. Expected: a counterexample.
+NoPartCommitted == \A i \in 1..Len(commits) : ~commits[i].part
 =============================================================================
