@@ -2,10 +2,10 @@
 rfc: "2026-12-23-what-is-left-on-a-plan"
 title: "What is left on a ChatGPT plan: asked of OpenAI's Codex CLI, and shown first"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1114"
 milestone: "v0.6.0-dev.90"
 supersedes: []

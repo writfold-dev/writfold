@@ -1,19 +1,16 @@
 ---
 rfc: "2026-12-18-script-runtime"
 title: "If scripts return: one small guest, behind the same sites"
-status: draft
+status: superseded
 implementation: not-started
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/459"
 milestone: "Harness: backlog"
 supersedes: []
-superseded_by: []
-blocked_on:
-  - "owner question: is Code Mode un-parked, and on which measured need?"
-  - "https://github.com/writfold-dev/writfold/issues/456"
-  - "https://github.com/writfold-dev/writfold/issues/470"
+superseded_by: ["2026-12-27-a-script-looks-and-proposes"]
+blocked_on: []
 ---
 
 # RFC: If scripts return: one small guest, behind the same sites

@@ -1,18 +1,17 @@
 ---
 rfc: "2026-12-25-pastes-in-the-prompt"
 title: "Pastes in the prompt: a long paste is one word of the sentence, and the model gets every byte of it"
-status: draft
-implementation: not-started
+status: accepted
+implementation: partial
 authors:
   - fable
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1460"
-milestone: "v0.6.0-dev.91.5"
+milestone: "v0.6.0-dev.93"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "owner: the questions under Unresolved questions"
+blocked_on: []
 ---
 
 # RFC: Pastes in the prompt
@@ -478,3 +477,4 @@ For the owner. Each has the answer taken until it is given.
 - 2026-12-25: draft, with the pictures of #1458 (style A). Filed: the tracker #1460 and its steps #1461 to #1472.
   The evidence of every layer is in
   [`docs/writfold/evidence-by-layer.md`](../writfold/evidence-by-layer.md).
+- 2026-12-27: groomed status to `accepted` / `partial` (first slice #1460 shipped in v0.6.0-dev.91.5 via #1571; remaining steps #1465–#1468 are scheduled in v0.6.0-dev.93, #1469 in dev.94, #1470 in dev.95).

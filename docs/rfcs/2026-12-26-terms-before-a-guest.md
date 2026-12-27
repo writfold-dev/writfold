@@ -7,7 +7,7 @@ authors: [Fable]
 created: 2026-12-26
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1746"
-milestone: "Harness: backlog"
+milestone: "v0.6.0-dev.93.3"
 supersedes: []
 superseded_by: []
 blocked_on:
