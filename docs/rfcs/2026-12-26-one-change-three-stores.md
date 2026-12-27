@@ -34,8 +34,8 @@ three stores a session writes, and what a model and a person see of it.
    ([#1713](https://github.com/writfold-dev/writfold/issues/1713)) is a
    change of records. This RFC adds nothing to that design but its law.
 4. **One kernel**, `change::admit`, and one statement of what each store's
-   writer owes when it is cut off: refs and records the whole, files a
-   prefix. After the host stopped in the middle, the next start writes
+   writer owes when it is cut off: a ref the whole, a record the whole,
+   a plan of several records and a change of several files a prefix. After the host stopped in the middle, the next start writes
    nothing: it says what stands, and finishing is a new change.
 5. **Undo.** A change that kept its preimage is undone by a change.
 
@@ -81,7 +81,7 @@ What must stand, for each:
 | `create` | the file is absent | as today |
 | `write` | the file is absent, or the agent holds a **current view of the whole file**: it read it whole or wrote it | every byte of the file is replaced, and the call names none of them |
 | `delete` | a current view of the whole file | the same |
-| `move` | the target is absent; the source is as the host finds it at the decision, and a view of it, if held, is current | no byte changes. The host takes the source's digest at the decision, writes it in the journal's line and compares it at the rename |
+| `move` | the target is absent; the source is as the host finds it at the decision, and a view of it, if held, is current | no byte changes. The host takes the source's digest at the decision, writes it in the journal's line and compares it at the rename. The target is written first, by a call that fails if the name exists (a link, or a rename that does not replace), and the source is removed after: a plain rename would write over a file that another program made in between, and a move cut off after its first step holds the bytes at both names, never at neither (`move_keeps_bytes`). Across two file systems it is refused |
 | `changes` | each of the above, for its file; **no file twice, and a move names two**: its source and its target | a move onto a file another entry writes, or a write of a move's source, is refused whole |
 
 The decision is made once for the whole call, before any write. A refusal
@@ -135,6 +135,10 @@ new call, judged as any other, and it costs one call. The result says
 do not say who wrote them. A change of one file is whole, as an edit is
 today.
 
+A file found to hold the new text gets the view the call would have
+given it, so the next edit of it needs no read: the agent wrote those
+bytes, and the digest says they stand. That is no write.
+
 ### Undo
 
 Every change keeps the preimage of each file it wrote for the session: a
@@ -144,7 +148,11 @@ files stay on this machine, ignored files among them, and travel with no
 run. `/undo` by the person, and `edit {"undo": N}` by a
 model for a call of its own, is a change whose preimages are the values
 the call left and whose values are those it found. So an undo is refused
-for a file somebody wrote since, and says which.
+for a file somebody wrote since, and says which. What a call "left" is
+what its result or, after a stop, its report named: an undo of a change
+that was cut off takes back the files that hold the new text and no
+others. Else a person would be left with half a change that can be
+neither finished without a new call nor taken back.
 
 Not undone: what a command wrote (it kept no preimage; a child or a
 command with a tree of its own is dropped instead), a commit (Git has its
@@ -175,7 +183,13 @@ What is owed differs by what moves, and the text keeps them apart:
 
 - **A ref alone** (a commit on a branch from named paths, a branch that
   is not checked out moved forward) moves by Git's ref transaction,
-  whole. The ref's move and the journal's closing line are two steps.
+  whole. The commit is built first with no ref on it (`commit-tree`), its
+  name is written in the journal's line, and then the ref moves from the
+  planned tip to it (`update-ref` with the old value). Today `commit`
+  runs `git commit`, which names the commit and moves the ref in one
+  step, and the plan holds the parent and no name: after a stop there
+  would be nothing to look for. The ref's move and the journal's closing
+  line are two steps.
   After a stop between them the next start reads the tip: the change
   stands when the planned commit is the tip or an ancestor of the tip
   (somebody committed on top). A reflog may be off or expired and is not
@@ -192,12 +206,11 @@ What is owed differs by what moves, and the text keeps them apart:
   is about.
 
 The KB's own commits
-([#1724](https://github.com/writfold-dev/writfold/issues/1724)) are the
-same change in the KB's repository: a tip moved to a commit of exactly
-the paths the verb wrote. Its draft publishes the files first and moves
-the ref after, so the ref is never ahead of the files; the ref's move is
-whole, and the plan it carries may be a part of what was planned, which
-its commit then says.
+([#1724](https://github.com/writfold-dev/writfold/issues/1724),
+[many writers, one KB](https://github.com/writfold-dev/writfold/pull/1785))
+are the same change in the KB's repository: one ref, its preimage the tip
+the commit was built on, moved by one ref transaction, holding the files
+of exactly one plan.
 
 ### Records
 
@@ -206,7 +219,21 @@ A model's write to the memory is designed in
 [#1714](https://github.com/writfold-dev/writfold/issues/1714). In this
 calculus it is a change of records: a create over absence (a record, a
 proposal, a checkpoint line), or a move of a state along its table
-(`Calculus.Life`), whole under Core's lock. Its author is the caller.
+(`Calculus.Life`), under Core's lock. Its author is the caller.
+
+**The whole and the part.** The records store owes each record whole: a
+reader, or a process stopped at any step, sees a file's old bytes or its
+new bytes. A plan of several files it owes as a prefix: after a stop the
+files before it are there and the others are not. After a stop no new
+content is written by anybody: no later verb finishes another verb's
+plan. A later KB verb may commit records that an earlier, judged verb had
+already written, under the KB's own switch, and the commit's message says
+that they are a part of an unfinished write. A reader of such a plan must
+see it as a part and not as the whole. (The same words stand in the RFC
+of many writers.) That commit is recording what stands, as the look
+after a stop is; it is not finishing the change. So the order of a
+plan's files matters as it does for files: what is referred to is
+written before what refers to it.
 
 One thing is said here because the calculus needs it. A record write
 that allots something (an ordinal, an id, the next line of the ledger, a
@@ -214,8 +241,12 @@ plan's position) cannot name its value in the call: the value is taken
 under Core's lock. Such a change carries a rule from a closed list
 ("append this line", "the next ordinal"), and Core's writer applies it
 under the lock. The same holds of a splice, which is applied to the bytes
-as they are at the write. So `change_determined` is about the world and
-the call, not about values in the call.
+as they are at the write. The draft proves the laws of such a change
+(`rewrite_cas`, `rewrite_exact`, `rewrite_frame`, `rewrite_sound`,
+`rewrite_determined`): what was wanted held of the value found, each cell
+holds its rule of that value, and the world after is fixed by the world
+before and the call. A change with values is the constant case
+(`changes_iff_rewrites`).
 
 ## Proof obligations
 
@@ -247,13 +278,15 @@ linked from `proofs/Writfold/Conform/Change.lean`.
 |---|---|---|---|
 | `change_cas`, `change_exact`, `change_frame`, `change_sound`, `change_determined` | as in the calculus | no preimage; not held; a cell twice; the old value written | yes |
 | `prefix_admitted` | every prefix of an admitted change is admitted | | yes |
+| `rewrite_cas`, `rewrite_exact`, `rewrite_determined`, `changes_iff_rewrites` | a change that carries a rule is admitted where what it wants holds of the value found, leaves in each cell its rule of that value, and is fixed by the world and the call; a change with values is its constant case | the rule is not applied; nothing is wanted | yes |
+| `move_keeps_bytes` | however far a move got when it was cut off, the bytes are at its source or at its target | the source removed first | yes |
 | `move_two_cells` | a move found the bytes at its source and nothing at its target, and the two are not one cell; a move and a write of its source in one call are refused | a move read as its target alone | yes |
 | `whole_needs_whole_view` | a `write` over a file or a `delete` is admitted only with a current view of the whole file | a partial view admits | yes |
 | `observed_never_whole` | a digest shown after a command is no view of the whole file | a digest read as a whole view | yes |
 | `unknown_never_admits` | a cell whose standing could not be taken is refused, whatever is wanted | unknown read as absent | to write |
 | `stands_writes_nothing` | what the next start does with an open line is a function to a report: it yields no write | a finish at the next start | modelled: `FinishForward` |
 | `stands_names_what_holds` | the report names exactly the cells that hold the new value; of a ref, those whose tip is the planned commit or has it as an ancestor | the cells believed written; the tip alone | modelled: `NoLook`, `Redecide`, `TipOnly` |
-| `undo_is_a_change` | an undo is admitted exactly when each cell holds what the call left | an undo over a later write | to write |
+| `undo_is_a_change` | an undo is admitted exactly when each cell that the call's result or report named holds what the call left there | an undo over a later write; an undo of a cut-off change refused for the files it never wrote | to write |
 
 Bridges, so that present laws follow and their kernels can go:
 
@@ -278,8 +311,10 @@ must have one writer besides commands in their box.
 
 ### Tested and unproved
 
-The file writer (temporary file, sync, compare, rename; a delete; a move
-by rename), with real files and a writer beside it; the journal's line
+The file writer (temporary file, sync, compare, rename; a delete; a
+create and a move's target by a call that does not replace), with real
+files and a writer beside it, and one that makes the target of a move
+between the decision and the write; the journal's line
 before the first write and its reading after a stop; Git's ref
 transaction, its ancestry check and that no hook or filter runs; what Git
 leaves when a merge of a checked-out branch is cut off; the kept
@@ -397,3 +432,12 @@ For the owner; a default is taken for each.
   The journal's line holds digests and no bytes; undo keeps a hard link.
   A change may carry a rule that the performer applies under the store's
   lock.
+- 2026-12-27, later: after one more round with the outside reviewer and
+  two rulings. A move writes its target first and by a call that does not
+  replace; the first revision's "rename" would have written over a file
+  made in between and, as a prefix, could have left the bytes at neither
+  name. The planned commit is named in the journal before the ref moves.
+  An undo of a cut-off change takes what its report named. The records
+  store owes a record whole and a plan as a prefix, in the same words as
+  the RFC of many writers; a later commit of what stands is recording,
+  not finishing. A change that carries a rule has its laws in the draft.
