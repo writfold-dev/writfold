@@ -252,3 +252,28 @@ pub fn kb_ref_transaction(with: KbAs<'_>, why: &str, commands: &str) -> Result<(
     let settings = [("core.logAllRefUpdates", "true")];
     write(with, &settings, &args, commands.as_bytes()).map(drop)
 }
+
+/// Enable `core.untrackedCache` in the clone's local config and build the
+/// untracked cache in the shared index once under the KB write lock (#1781).
+pub fn kb_enable_untracked_cache(with: KbAs<'_>) -> Result<(), GitError> {
+    write(
+        with,
+        &[],
+        &["config", "--local", "core.untrackedCache", "true"],
+        &[],
+    )?;
+    write(with, &[], &["update-index", "--untracked-cache"], &[])?;
+    write(
+        with,
+        &[],
+        &[
+            "status",
+            "--porcelain=v2",
+            "-z",
+            "--untracked-files=normal",
+            "--no-renames",
+        ],
+        &[],
+    )
+    .map(drop)
+}

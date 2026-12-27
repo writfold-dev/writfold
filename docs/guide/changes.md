@@ -10,6 +10,13 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.7.7
 
+**In the KB and gates**
+
+- **A KB can commit what each write verb wrote** ([#1724](https://github.com/writfold-dev/writfold/issues/1724)). With `commit = "each-write"` in `.writfold/kb.toml` (written by `kb init` for a fresh KB repository of its own), every write verb commits its own paths by plumbing without touching staged or manual work.
+- **A strict secret finder refuses secrets before a committing KB writes or commits** ([#1824](https://github.com/writfold-dev/writfold/issues/1824)). Refusals exit 2 naming file, line, and kind without writing files, notes, or commits; `--allow-secret-shape` sets the check aside only for an operator.
+- **Fewer Git starts and directory walks** ([#1760](https://github.com/writfold-dev/writfold/issues/1760), [#1781](https://github.com/writfold-dev/writfold/issues/1781)). `gate run` caches content-verified commit trees and index listings (dropping a warm no-op run to ≤ 7 Git processes); `kb_status` uses `--untracked-files=normal` with `core.untrackedCache` enabled once under the write lock on committing KBs; run sidecar states and last checkpoint headings are indexed in SQLite (`SCHEMA = 11`).
+- **Receipts and statements carry `saw`** ([#1845](https://github.com/writfold-dev/writfold/issues/1845)), recording the heads their writer had seen about the same bytes (additive key; older binaries ignore it).
+
 **In the vocabulary**
 
 - **The vocabulary prints on one page** ([#1761](https://github.com/writfold-dev/writfold/issues/1761)). `kb vocab fmt --stdout` writes what `.writfold/vocabulary/` declares in the [vocabulary language](vocabulary-language.md), and `kb vocab help` prints how to read it. Both only print: the vocabulary is still the TOML, and no `.vocab` file is read.

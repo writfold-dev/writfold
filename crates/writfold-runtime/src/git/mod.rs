@@ -59,8 +59,8 @@ pub use kb::{
 pub use kb_history::{KbMessage, KbWalk, kb_history};
 pub use kb_reach::{kb_beyond, kb_unreached};
 pub use kb_record::{
-    KbAs, KbEntry, KbLook, kb_fast_import, kb_hash_paths, kb_index_add, kb_index_set, kb_look,
-    kb_ref_transaction, kb_vars,
+    KbAs, KbEntry, KbLook, kb_enable_untracked_cache, kb_fast_import, kb_hash_paths, kb_index_add,
+    kb_index_set, kb_look, kb_ref_transaction, kb_vars,
 };
 pub use kb_renames::{Renames, kb_renames};
 pub use kb_revision::kb_revision_commit;

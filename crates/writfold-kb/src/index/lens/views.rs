@@ -15,11 +15,19 @@ use rusqlite::Connection;
 use rusqlite::types::Value;
 
 /// The Phase A tables of the view: one row or more for each path.
-const BY_PATH: [&str; 5] = ["files", "claims", "claim_aliases", "sections", "citations"];
+const BY_PATH: [&str; 6] = [
+    "files",
+    "run_sidecars",
+    "claims",
+    "claim_aliases",
+    "sections",
+    "citations",
+];
 
 /// The tables the view answers for.
-const COVERED: [&str; 9] = [
+const COVERED: [&str; 10] = [
     "files",
+    "run_sidecars",
     "claims",
     "claim_aliases",
     "sections",

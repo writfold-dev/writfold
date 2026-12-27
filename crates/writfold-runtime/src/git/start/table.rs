@@ -83,10 +83,11 @@ const TREE: [&str; 6] = [
     "check-attr",
 ];
 
-const WRITES: [&str; 15] = [
+const WRITES: [&str; 17] = [
     "add",
     "apply",
     "checkout",
+    "config",
     "init",
     "reset",
     "commit",
@@ -94,6 +95,7 @@ const WRITES: [&str; 15] = [
     "fast-import",
     "hash-object",
     "read-tree",
+    "status",
     "switch",
     "update-index",
     "update-ref",
@@ -197,6 +199,17 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
         (Does::Reads, "config") => !["--list", "--get", "--get-regexp", "--get-all"]
             .iter()
             .any(|one| has(one)),
+        // Writing config is restricted strictly to enabling core.untrackedCache (#1781).
+        (Does::Writes(_), "config") => args != ["--local", "core.untrackedCache", "true"],
+        (Does::Writes(_), "status") => {
+            args != [
+                "--ignore-submodules=dirty",
+                "--porcelain=v2",
+                "-z",
+                "--untracked-files=normal",
+                "--no-renames",
+            ]
+        }
         (Does::Reads, "symbolic-ref") => plain > 1 || has("-d") || has("--delete"),
         // Only bytes that were handed to it, as they are.
         (Does::Reads, "hash-object") => !has("--no-filters") || has("-w"),
@@ -227,8 +240,14 @@ mod tests {
             for subcommand in list(does) {
                 for other in kinds {
                     // `hash-object` hashes handed bytes or a file's, and
-                    // stores them.
-                    let listed = other == does || *subcommand == "hash-object";
+                    // stores them; `config` and `status` also appear in
+                    // `Writes` strictly for #1781's untracked cache setup.
+                    let shared = *subcommand == "hash-object"
+                        || (*subcommand == "config"
+                            && matches!(other, Does::Reads | Does::Writes(_)))
+                        || (*subcommand == "status"
+                            && matches!(other, Does::Tree(_) | Does::Writes(_)));
+                    let listed = other == does || shared;
                     assert_eq!(
                         allowed(other, subcommand).is_ok(),
                         listed,
@@ -250,6 +269,16 @@ mod tests {
         };
         assert!(ask(Does::Reads, "config", &["--get", "a.b"]));
         assert!(!ask(Does::Reads, "config", &["a.b", "c"]));
+        assert!(ask(
+            Does::Writes(Programs::Off),
+            "config",
+            &["--local", "core.untrackedCache", "true"]
+        ));
+        assert!(!ask(
+            Does::Writes(Programs::Off),
+            "config",
+            &["--local", "core.fsmonitor", "evil"]
+        ));
         assert!(ask(Does::Reads, "symbolic-ref", &["--short", "-q", "HEAD"]));
         assert!(!ask(Does::Reads, "symbolic-ref", &["HEAD", "refs/heads/x"]));
         assert!(ask(

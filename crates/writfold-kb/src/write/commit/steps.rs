@@ -8,8 +8,8 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
-    GitExecutable, KbAs, KbEntry, KbLook, KbRepository, kb_batch_check, kb_hash_paths, kb_look,
-    kb_vars,
+    GitExecutable, KbAs, KbEntry, KbLook, KbRepository, kb_batch_check, kb_enable_untracked_cache,
+    kb_hash_paths, kb_look, kb_vars,
 };
 
 /// How often the commit is built again when the branch moved.
@@ -215,10 +215,20 @@ impl<'a> Commits<'a> {
         let git = tool.admit()?;
         let cancelled = AtomicBool::new(false);
         let with = self.with(&git, &cancelled)?;
-        let operator = Operator::read(&kb_vars(with)?)?;
+        let vars = kb_vars(with)?;
+        let has_untracked_cache = vars
+            .lines()
+            .rev()
+            .any(|line| line.eq_ignore_ascii_case("core.untrackedcache=true"));
+        let operator = Operator::read(&vars)?;
         for _ in 0..TRIES {
             match self.once(with, &operator, note, state, &there)? {
-                Built::Done(line) => return Ok(line),
+                Built::Done(line) => {
+                    if !has_untracked_cache && kb_enable_untracked_cache(with).is_ok() {
+                        self.say("enabled Git untracked cache for this KB clone".to_owned());
+                    }
+                    return Ok(line);
+                }
                 Built::Moved => {}
             }
         }

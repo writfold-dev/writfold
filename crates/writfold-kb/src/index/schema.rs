@@ -14,17 +14,18 @@
 //! the number stands for.
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "10";
+pub const SCHEMA: &str = "11";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 /// Every table but the two full-text ones.
 const TABLES: &str = "
-PRAGMA user_version = 10;
+PRAGMA user_version = 11;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
                    heading TEXT);
+CREATE TABLE run_sidecars(path TEXT PRIMARY KEY, state TEXT, unreadable INTEGER NOT NULL);
 CREATE TABLE claims(path TEXT PRIMARY KEY, id TEXT NOT NULL, kind TEXT NOT NULL,
                     line INTEGER NOT NULL, title TEXT, status TEXT, project TEXT,
                     created TEXT, updated TEXT, summary TEXT, extra TEXT NOT NULL);
@@ -140,10 +141,11 @@ pub fn ddl(full_text: bool) -> String {
 /// Phase A rows of one file, deleted before it is re-derived, after its row
 /// of `tri`; those of `refs` are written where they differ
 /// ([`super::refs::replace`]).
-pub const DELETE_FILE: [&str; 7] = [
+pub const DELETE_FILE: [&str; 8] = [
     "DELETE FROM fts WHERE rowid = (SELECT row FROM names WHERE path = ?1)",
     "DELETE FROM names WHERE path = ?1",
     "DELETE FROM files WHERE path = ?1",
+    "DELETE FROM run_sidecars WHERE path = ?1",
     "DELETE FROM claims WHERE path = ?1",
     "DELETE FROM claim_aliases WHERE path = ?1",
     "DELETE FROM sections WHERE path = ?1",
@@ -306,8 +308,13 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
 /// Every derived table in canonical order, as `(name, select, key
 /// columns)`: the index equals a rebuild when these selects return equal
 /// rows. The key columns name a row in a mismatch report.
-pub const CANONICAL: [(&str, &str, usize); 16] = [
+pub const CANONICAL: [(&str, &str, usize); 17] = [
     ("files", "SELECT * FROM files ORDER BY path", 1),
+    (
+        "run_sidecars",
+        "SELECT * FROM run_sidecars ORDER BY path",
+        1,
+    ),
     ("claims", "SELECT * FROM claims ORDER BY path", 1),
     (
         "claim_aliases",

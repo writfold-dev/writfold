@@ -39,18 +39,22 @@ pub fn sidecar(session: &Session<'_>, rec: &Rec) -> Option<(String, Map<String, 
 
 /// What the sidecar says of the run's state, and the word it used: absent
 /// when there is no file or no `state` key, unreadable when the file is
-/// not a JSON object or its `state` is not a string.
+/// not a JSON object or its `state` is not a string. Read from the derived
+/// index (`run_sidecars`) so listing or filtering open runs opens zero
+/// closed-run files on disk (#1781).
 fn said(session: &Session<'_>, rec: &Rec) -> (Sidecar, Option<String>) {
-    let Some(text) = session.text(&format!("{}/{SIDECAR}", dir(rec))) else {
-        return (Sidecar::Absent, None);
-    };
-    match serde_json::from_str::<Value>(&text) {
-        Ok(Value::Object(map)) => match map.get("state") {
-            None => (Sidecar::Absent, None),
-            Some(Value::String(word)) => (Sidecar::Says(classify(word)), Some(word.clone())),
-            Some(_) => (Sidecar::Unreadable, None),
-        },
-        _ => (Sidecar::Unreadable, None),
+    let path = format!("{}/{SIDECAR}", dir(rec));
+    let row: rusqlite::Result<(Option<String>, i64)> = session.conn.query_row(
+        "SELECT state, unreadable FROM run_sidecars WHERE path = ?1",
+        [&path],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    );
+    match row {
+        Ok((Some(word), 0)) => (Sidecar::Says(classify(&word)), Some(word)),
+        Ok((None, 0)) => (Sidecar::Absent, None),
+        Ok((_, _)) => (Sidecar::Unreadable, None),
+        Err(rusqlite::Error::QueryReturnedNoRows) => (Sidecar::Absent, None),
+        Err(_) => (Sidecar::Unreadable, None),
     }
 }
 
@@ -236,16 +240,26 @@ impl Rec {
 }
 
 /// Every run, newest activity first: the last checkpoint heading, else
-/// `created`.
+/// `created`. Reads checkpoint headings from the derived `sections` table
+/// so closed runs are never opened on disk (#1781).
 pub fn all(session: &Session<'_>) -> Result<Vec<(Rec, String)>> {
     let found = query::records(&session.conn, "kind = 'run' ORDER BY id", &[])?;
+    let mut last_section = std::collections::HashMap::<String, String>::new();
+    let mut stmt = session.conn.prepare_cached(
+        "SELECT path, name FROM sections WHERE path LIKE 'runs/%/checkpoint.md' ORDER BY path, ord",
+    )?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    for row in rows {
+        let (path, name) = row?;
+        last_section.insert(path, name);
+    }
     let mut out: Vec<(Rec, String)> = found
         .into_iter()
         .map(|rec| {
-            let (_, entries) = entries(session, &rec);
-            let at = entries
-                .last()
-                .map(|e| e.name.clone())
+            let cp = format!("{}/checkpoint.md", dir(&rec));
+            let at = last_section
+                .get(&cp)
+                .cloned()
                 .or_else(|| rec.created.clone())
                 .unwrap_or_default();
             (rec, at)
