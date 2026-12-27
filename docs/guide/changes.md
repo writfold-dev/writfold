@@ -20,6 +20,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: the prompt takes your letters when the last subagent ends as you press ↓ or ctrl+t** ([#1770](https://github.com/writfold-dev/writfold/issues/1770)). Before, they reached nothing until you pressed Esc.
 
+- **fix: the cursor stands after an emoji made of several characters** ([#1771](https://github.com/writfold-dev/writfold/issues/1771)), such as `👍🏽` or `⚠️`, in a terminal that draws it as one. In a terminal that draws its parts side by side the cursor is now off where it was right.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**
