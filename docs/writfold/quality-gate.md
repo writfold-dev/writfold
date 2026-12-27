@@ -23,10 +23,13 @@ path is gone (`docker compose` without the gate uses `manual`). The registry
 and Git caches are shared. So the first gate in a checkout builds from cold.
 Gate builds keep no incremental cache and no debug info.
 
-Quality runs whole-workspace Tauten once, records the workspace result, and
-then runs the four calibrations in parallel scoped by `--package` (`writfold`
-for the clean committed copy and outward-layer check, `writfold-sources` for
-the unchecked-add and stale-record checks) so they fit comfortably inside the
+Quality runs whole-workspace Tauten by checking all workspace-scope structural
+rules (`--structure-only`) plus all workspace members in parallel via
+`--package` (`PACKAGE_WORKERS = 3`, heaviest crates first, RFC
+`2026-12-27-release-speed-3`, #1890), records the workspace result, and then
+runs the four calibrations in parallel scoped by `--package` (`writfold` for
+the clean committed copy and outward-layer check, `writfold-sources` for the
+unchecked-add and stale-record checks) so they fit comfortably inside the
 12 GiB container (#1874, #1890). A stale proof record still stops the lint
 checks.
 

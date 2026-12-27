@@ -78,7 +78,7 @@ unimplemented = "deny"
 
 [profile.release]
 lto = "thin"
-codegen-units = 1
+codegen-units = 16
 strip = "symbols"
 panic = "abort"
 # An arithmetic overflow outside the proved kernel aborts instead of
