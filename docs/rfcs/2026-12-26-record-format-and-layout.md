@@ -187,17 +187,40 @@ What v0.6.0-dev.91.7.2 does, on a throwaway KB:
   which lets every record be an end: a decision's ID is
   `proposal/decision/<slug>`.
 
-**The law.** For every family of records, `id_of(path)` is a function of
-the path alone, and a file whose content says another ID, or another
-triple, is invalid: it is a record of neither.
+**The law** (ruled on 27 December 2026). For every family of records,
+`id_of(path)` is a function of the path alone. What a file says of its own
+ID, or of its triple, must agree with its path; a file that disagrees is a
+defect that is named, and it is a record of neither. Two listed paths that
+give one ID are both defects, seen in the listing without reading either.
+So a file that does not read can be in doubt only about its own ID.
 
-| Family | Its ID from the path |
-|---|---|
-| Asset | the stem of `inventory/assets/<id>.json` |
-| Relationship | the triple of `inventory/relationships/<type>__<from>__<to>.json`, parts written as below |
-| Decision and every proposal | `proposal/<kind>/<slug>` from its folder `proposals/<kind>/<slug>/` |
-| Investigation, checkpoint | from its folder |
-| Ticket, signature and the like, where the ID stands in the file | none: an unread file of such a family leaves that family's list not whole, as today, and no other family's |
+| Family | Its ID from the path | Today |
+|---|---|---|
+| Asset | the stem of `inventory/assets/<id>.json` | so already |
+| Relationship | the triple of `inventory/relationships/<type>__<from>__<to>.json`, parts written as below | by `record link`; a hand-written name is free |
+| Proposal (a decision) | `proposal/<kind>/<slug>` from `proposals/<kind>/<slug>/proposal.md` or `proposals/<kind>/<slug>.md` | from the `id` key of the front matter |
+| Investigation | `inv:<year>/<slug>` from its folder | from the `id` key if there is one, else the folder |
+| Ticket | the tracker's ID that begins the stem of `ktlo/<year>/<ticket>-<slug>.md`, in capitals | from the `ticket` key |
+| Signature, runbook, dossier, correction, project, evidence | from the stem or the folder | so already |
+
+The keys `id` and `ticket` stay in the front matter as what the file says
+of itself, and are compared. A ticket's year and slug are free, so two
+paths can give one ticket; while a year folder of `ktlo/` cannot be
+listed, whether a ticket of another year is a record is in doubt, and
+nothing else is.
+
+Aliases are the one way a record claims a name that is not its path's.
+They are a family of their own with its own `whole`
+([#1789](https://github.com/writfold-dev/writfold/issues/1789)).
+
+**What the update does with a file under another name.** The release that
+makes this a law tells it before it reads: `kb lint --records` lists every
+file whose path does not give the ID it states, with the name it should
+have. `writfold kb lint --records --rename` prints each `git mv` and does
+nothing; with `--write` it renames, and refuses a name that is taken. A
+file is renamed to what it says, since that is the ID other records cite.
+Until then such a file is a named defect and its record is not read,
+which every answer about it shows as `unknown` with the file's name.
 
 **Names that split one way.** A part of a relationship file's name may
 hold `/` and `_` once any record can be an end. Each part is written with
@@ -218,8 +241,9 @@ layout the answer is short; for the clean slate it is the table.
 **Chosen.** One command, `writfold kb lint --records`, already lists
 records that do not read; it gains two findings: a relationship file whose
 name is not the written form of its content's triple, and a record file
-whose content says another ID than its path. `record link` has always
-written that name, so the first is about hand-written files. Renaming one changes its
+whose content says another ID than its path; `--rename` moves them, as
+above. `record link` has always
+written that name, so the first is about hand-written files. Renaming a relationship file changes its
 ID (`rel:<stem>`), so the command prints the `git mv` and the records that
 name the old ID; nothing is written. No citation, receipt, digest or run
 is touched.
@@ -262,8 +286,12 @@ run its record gates again once.
   the link of its content; an `_` at the end of a part written as itself;
   a name read back without writing it again.
 - `records::id_of(path) -> Option<Id>` for each family of the table, with
-  `id_of_injective` (two paths never give one ID). Mutant: a file in a
-  folder below the family's, read with its stem.
+  `id_of_is_path` (the ID depends on nothing but the path),
+  `disagreeing_claims_nothing` (a file that states another ID is no
+  record, of either ID) and `twice_is_neither` (two listed paths with one
+  ID are both defects). Mutants: a file in a folder below the family's
+  read with its stem; the ID taken from the front matter; the first of two
+  paths with one ID read as the record.
 - **Tested and unproved:** the front matter reader and its page; the lint
   finding.
 - **Universe:** unchanged; a misnamed relationship file is a remainder
@@ -323,3 +351,6 @@ For the owner.
   prototype. "A name is its triple" widened to "a path gives an identity"
   for every family that can have it, because the rule core's soundness
   stands on it.
+- 2026-12-27: Ruled: every family gets its ID from its path; the row for
+  families whose ID stood only in the file is gone. A file under another
+  name is renamed by one command, told beforehand.

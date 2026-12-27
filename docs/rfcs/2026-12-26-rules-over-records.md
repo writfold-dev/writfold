@@ -743,10 +743,22 @@ line of the reader's model with a theorem:
 Two of these rest on a law of the layout, in
 [the record format RFC](2026-12-26-record-format-and-layout.md): **a
 record's ID is given by its path, and a relationship file's name is its
-triple.** Then two files cannot claim one ID, and a file that does not read
-is still a name. Where a family's ID stands only inside the file (a
-ticket's is the tracker's), an unread file of that family leaves that
-family's list not whole, as today, and nothing else.
+triple.** This holds for every family of records (ruled on 27 December
+2026). What a file says of its own ID must agree with its path; a file
+that disagrees is a defect that is named, and it claims nothing. So a
+file that does not read is still a name, and the only ID it can be in
+doubt about is its own. Aliases are the one way a record claims another
+name; they are a family of their own with its own `whole`
+([#1789](https://github.com/writfold-dev/writfold/issues/1789)), which is
+what "settled" means above.
+
+**The files read are of one state, or the answer says they are not.** A
+view is filled beside writers. The reader takes the index's generation
+before and after it fills the slots; if the two differ it reads again, at
+most three times, and then every rule is `unknown` with `reason=moving`.
+A rule judged between two files of another writer's plan is true of that
+state; a receipt taken there is stale by that writer's next file, which
+its scope digest shows.
 
 **Who owes what.**
 
@@ -754,8 +766,9 @@ family's list not whole, as today, and nothing else.
 |---|---|
 | The three values are made by small pure functions from slots (`resT`, `liveT`, `fileBinT`, `fieldBinT`, `unT`), not by the SQL that fetches | kernels in `writfold-core`, linked to the draft's definitions (#1757) |
 | A slot is what the file is: a listing, a parse, a name that is an ID or a triple | the reader in `writfold-kb`: tested, held by the replay against the calculus |
-| The alias index of a settled KB is a function of its records | the law for records under unread files (#1660), whose repair is in progress; the two are to be one definition when both land |
-| A `ref` field's link is live while its record reads | #1727, which now also lets a relationship file of the same triple close it. That clause makes one link depend on two files; this RFC asks #1727 to drop it (to end a field's link, change the field) or to state `field_edge_live_iff` over both slots |
+| The slots are of one state of the files | the reader: the generation compared before and after, as above; tested with a writer beside it |
+| The alias index of a settled KB is a function of its records | the law for names under unread files ([#1789](https://github.com/writfold-dev/writfold/issues/1789)); `resT` here and its definition are to be one |
+| A `ref` field's link is live while its record reads | #1727. A relationship file does not close a link that a field makes: the field is the one place (decided by default on 27 December 2026; the owner may turn it), so the clause goes from #1727's text and one link depends on one file |
 
 **The atoms and the files each reads.** An atom is told only when all of
 them read:
@@ -1087,12 +1100,19 @@ folded into the site's `Decision` and carried into the authority as a
 Two things the harness calculus asks of that seam, written down as
 behaviour:
 
-- **What is compared when a call starts.** The identity a rule's verdict
-  read is the vocabulary gate's receipt: its subject and the digest of its
-  scope (the vocabulary and the records). Comparing it again is what `gate
-  status` does, 0.10 s on the KB above. Nothing cheaper is named here;
-  whether a session may keep the scope's digest between calls is a
-  question for that calculus.
+- **What a call pays when it requires the vocabulary gate.** No rule is
+  computed there. The gate's receipt is looked up, and its freshness is
+  decided from metadata alone: the receipt, the files and listings of
+  `.writfold/vocabulary/` it covers, and, because its scope is every
+  record, the KB's generation number, one number that every writer bumps
+  under the write lock and that stands for all records and their
+  listings. Budget: at most 2 + V stat calls, V the number of vocabulary
+  files (under ten in a KB written in the language), no read of a record
+  and no index query. A hand edit of a record is uncovered until the next
+  index, as the harness calculus says of every decision keyed by the
+  generation. `gate status` over the whole scope (0.10 s on the KB above)
+  is what a person asks, not what a call pays. The sentence is to be the
+  same in both texts.
 - **A write that breaks a rule.** A model's write to a record in the
   gate's scope makes the receipt stale, as for any gate. Every later call
   that requires it is refused until the gate is run again and passes. The
@@ -1125,7 +1145,7 @@ of the core, with the rule sentence that needed it.*
   kind), the scope rule, a `ref` field as an edge with an origin, declared
   fields on built-in kinds, `vocab draft`, #1726 and #1729. Three places
   where the two texts must come to say one thing: the liveness of a
-  field's link (above); a list of refs, which this RFC and the layout RFC
+  field's link (decided: the field is the one place); a list of refs, which this RFC and the layout RFC
   take as "one value only" and #1727 leaves open, and until it is settled
   a count over a field's links is defined for single-valued fields only;
   and the filter on the far end that #1727 names as its follow-up, which a
@@ -1227,18 +1247,16 @@ what is not built (the incoming direction is `each_to`).
 
 For the owner, each with the default this RFC proceeds on.
 
-1. **Is a record's ID given by its path, and a relationship file's name
-   its triple, by law?** Default: yes; a file whose content disagrees with
-   its name is invalid.
-2. **May a relationship file close a link that a field makes** (#1727)?
-   Default: no. A field's link is live while its record reads; to end it,
-   change the field.
-3. **Does a broken rule make `vocabulary=misfit`?** Default: yes: one
+1. **Does a broken rule make `vocabulary=misfit`?** Default: yes: one
    word, one gate.
-4. **Who runs the vocabulary gate again after a write that made it
+2. **Who runs the vocabulary gate again after a write that made it
    stale?** Default: whoever wrote, at the latest the stop gate; the write
    itself judges only `acyclic` and the counts.
-5. **Composed values.** Default: not taken until a project brings a case.
+3. **Composed values.** Default: not taken until a project brings a case.
+
+Decided since the first draft: every family's ID is given by its path and
+a relationship file's name is its triple; a relationship file does not
+close a link that a field makes (by default; the owner may turn it).
 
 ## Sources
 
@@ -1287,3 +1305,9 @@ fetched.
   The owner ruled that rules are written in the vocabulary language; the
   TOML rule shape is not built. Several parents are taken at the owner's
   wish.
+- 2026-12-27: Ruled after the referee's second reading: every family of
+  records gets its ID from its path, and a file that says another is a
+  named defect that claims nothing; the files read are of one state or
+  the answer is `unknown`; a call that requires the vocabulary gate looks
+  at metadata and computes no rule; a relationship file does not close a
+  link that a field makes.
