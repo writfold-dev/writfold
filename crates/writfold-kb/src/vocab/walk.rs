@@ -50,9 +50,18 @@ fn visit(top: &Path, dir: &str, ns: &str, lister: Lister, out: &mut Walk) {
             continue;
         }
         let depth = ns.split('/').filter(|s| !s.is_empty()).count();
-        let is_dir = top.join(&shown).join(&name).is_dir();
-        if is_dir && depth < DEEPEST && super::names::is_namespace(&name) {
-            visit(top, dir, &super::names::qualify(ns, &name), lister, out);
+        if depth >= DEEPEST || !super::names::is_namespace(&name) {
+            continue;
+        }
+        let inner = super::names::qualify(ns, &name);
+        match std::fs::metadata(top.join(&shown).join(&name)) {
+            Ok(meta) if meta.is_dir() => visit(top, dir, &inner, lister, out),
+            Err(why) if why.kind() != std::io::ErrorKind::NotFound => {
+                // A folder that may be there and cannot be looked at.
+                out.unlisted
+                    .push((format!("{dir}/{inner}"), why.to_string()));
+            }
+            _ => {}
         }
     }
 }

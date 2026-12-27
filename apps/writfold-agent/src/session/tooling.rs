@@ -100,6 +100,7 @@ fn outside_tree(
         trees: policy.trees.clone(),
         roots: roots.clone(),
         stops: stops.clone(),
+        names: policy.names.clone(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),

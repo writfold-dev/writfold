@@ -32,6 +32,7 @@ impl Vocabulary {
                     return Up::Root;
                 };
                 match self.kinds.find(&f.ns, &parent.value) {
+                    // `Unlisted` among the rest: the chain is cut there.
                     Found::One(at) => Up::Parent(at),
                     _ => Up::Unread,
                 }

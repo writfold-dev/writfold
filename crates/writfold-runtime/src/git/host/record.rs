@@ -1,6 +1,7 @@
 //! What a session saw, kept so that a resumed one does not look again. A
 //! place is its path, `p` when protected, each Git directory, and an end.
 use super::Place;
+use crate::fs::{Keep, replace};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io;
@@ -20,9 +21,7 @@ pub(super) fn write(record: &Path, places: &BTreeMap<PathBuf, Place>) -> io::Res
     if let Some(folder) = record.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let next = super::contained::beside(record, "next");
-    std::fs::write(&next, out)?;
-    std::fs::rename(next, record)
+    replace(record, &out, Keep::Durable)
 }
 
 pub(super) fn read(record: &Path) -> io::Result<Option<BTreeMap<PathBuf, Place>>> {

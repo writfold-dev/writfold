@@ -7,7 +7,7 @@ use crate::index::query::Rec;
 use crate::runs;
 use crate::session::Session;
 use crate::time;
-use crate::write::{Op, atomic, unique};
+use crate::write::{Op, unique};
 
 /// Where a statement about `check` made at `now` is filed under `dir`.
 fn filed_at(dir: &str, check: &str, now: i64) -> String {
@@ -98,7 +98,7 @@ pub(super) fn say(
         path: path.clone(),
         bytes,
     }];
-    atomic::apply(root, state, &ops, probe)?;
+    session.ws.apply(state, &ops, probe)?;
     Ok((rec, c.id.clone(), path, ahead))
 }
 

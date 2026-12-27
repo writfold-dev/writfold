@@ -5,7 +5,7 @@
 use super::HookEnv;
 use super::HookOutput;
 use crate::guard::{matched, posture};
-use crate::workspace::discover;
+use crate::workspace::discover_hooked;
 use serde_json::{Map, Value};
 use std::path::PathBuf;
 use writfold_core::site::{self, Posture};
@@ -36,7 +36,7 @@ pub fn answer(
         .and_then(Value::as_str)
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
     let version = env!("CARGO_PKG_VERSION");
-    let what = match discover(env.kb.as_deref(), &cwd) {
+    let what = match discover_hooked(env.kb.as_deref(), &cwd) {
         Err(_) => format!("posture={} kb=none", posture.name()),
         Ok(ws) => {
             let (effective, broken) = match posture::read(&ws.root) {

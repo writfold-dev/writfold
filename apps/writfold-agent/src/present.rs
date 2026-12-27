@@ -40,6 +40,7 @@ mod open;
 mod paint;
 #[cfg(test)]
 mod paste_tests;
+mod plan;
 mod pointer;
 mod presence;
 mod refused;
@@ -54,6 +55,7 @@ mod step;
 mod turn;
 mod usage;
 
+pub use files::Bringing;
 pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -165,6 +167,10 @@ pub struct Present {
     pub how: crate::roots::Screen,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
+    /// The `/show-plan` screen, while it is open (#1654), and the plan it
+    /// and the row over the status line draw.
+    plan: Option<plan::Open>,
+    watch: Option<plan::Watch>,
     /// The `/mode` screen, from the command until it is left (#1435).
     modes: Option<modes::Open>,
     /// Requests carry an API key.
@@ -248,6 +254,8 @@ impl Present {
             laid: (0, 0),
             how: crate::roots::Screen::default(),
             usage: None,
+            plan: None,
+            watch: None,
             modes: None,
             keyed: false,
             record: Default::default(),
@@ -294,11 +302,13 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
-        let waited = waited(&input);
-        if waited || matches!(input, Input::Menu(_)) {
-            self.ask.commanded(self.shared.counted());
+        if let Input::Commanded(keys) = input {
+            self.ask.commanded(keys);
+            return Ok(Step::Continue);
         }
+        let waited = waited(&input);
         let step = self.taken(input, screen, scene, size);
+        self.tell_lists();
         if waited {
             self.shared.menu_done();
         }
@@ -374,6 +384,7 @@ impl Present {
             Outcome::Screen(key) if self.usage.is_some() => {
                 self.usage_key(key, screen, scene, size)
             }
+            Outcome::Screen(key) if self.plan.is_some() => self.plan_key(key, screen, scene, size),
             Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
@@ -382,10 +393,10 @@ impl Present {
             Outcome::Page(Page::Close) => {
                 self.pager = None;
                 self.showing = Showing::Transcript;
-                screen.overlay(false).map(|()| Step::Continue)
+                self.page_closed(screen).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
-            Outcome::Click(press) => self.click(press, screen, scene, size),
+            Outcome::Click(place, times) => self.click((place, times), screen, scene, size),
             Outcome::Page(key) => {
                 self.paged(key, scene, size);
                 Ok(Step::Continue)
@@ -404,6 +415,7 @@ impl Present {
     /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
         let screens = self.login.is_some() || self.usage.is_some() || self.modes.is_some();
+        let screens = screens || self.plan.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }
@@ -450,5 +462,7 @@ mod tests {
         Ok(())
     }
 }
+#[cfg(test)]
+mod facts_tests;
 #[cfg(test)]
 mod load_tests;

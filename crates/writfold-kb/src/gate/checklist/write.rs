@@ -21,7 +21,7 @@ use crate::gate::{def, subject};
 use crate::index::query::Rec;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, atomic, unique};
+use crate::write::{Op, unique};
 use crate::{runs, time};
 use writfold_core::checklist::Outcome;
 use writfold_core::grounding::Grounding;
@@ -316,7 +316,7 @@ pub(super) fn record_all(
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    atomic::apply(&ws.root, &state, &ops, request.probe)?;
+    ws.apply(&state, &ops, request.probe)?;
     answer(ws, tool, request, (&rec, &subject), (covers, &paths), now)
 }
 

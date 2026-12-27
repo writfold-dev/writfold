@@ -8,6 +8,10 @@ use writfold_runtime::process::ProcessError;
 pub enum KbError {
     #[error("{0}")]
     Usage(String),
+    /// A usage fault a host that writes the author itself acts on: it asks
+    /// again without `--by` (#1714).
+    #[error("--by goes with --note")]
+    ByWithoutNote,
     #[error("refused: {0}")]
     Refused(String),
     #[error("{0}")]

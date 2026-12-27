@@ -181,7 +181,7 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "kb",
-            "Run one `writfold kb` verb line, such as `find topic`.",
+            KB,
             &json!({"line": text("the verb and its arguments, without `writfold kb`")}),
             &["line"],
         ),
@@ -259,9 +259,18 @@ fn edit_args(value: &Value) -> Result<String, String> {
     }
 }
 
-/// A report's arguments with the model that made it.
+/// What the model is told of `kb` (#1713): the verbs by what they are for.
+const KB: &str = "Run one `writfold kb` verb line (write it without `writfold kb`). The KB is this project's memory: decisions, tickets, investigations, assets and the record of each run. It is read-only to `edit` and `run`; this tool is the way to write it.\n\
+             Ask: `brief`, `find TEXT`, `why ID|TEXT`, `status ID`, `context ID`, `impact ID`, `uses TARGET`, `timeline ID`, `path A B`, `find --where EXPR`.\n\
+             Check: `stale`, `check`, `lint`, `policy`, `guard status`, `vocab check`, `flow show`.\n\
+             Record: `checkpoint --note TEXT`; `record decision|ticket|investigation|asset|link …`; `observe …` for one look at an outside source; `cite make REPO PATH A-B` prints the token that pins lines in a record; `propose decision|ticket|link|investigation|alias …` when a person should review it first.\n\
+             The run: `runs`, `resume`, `delta`, `plan status|set|use|advance|again`, `gate run|status|lines|cover`.\n\
+             Deliver: `deliver modes`, then `deliver prepare --mode MODE --from FILE`; the `deliver` tool checks the candidate and `publish` posts it.\n\
+             Who did it is written for you: leave `--by` out. A wrong line answers with the verb's usage.";
+
+/// A call's arguments with the model that made it.
 pub(super) fn signed(args: &str, model: &str) -> String {
-    let mut value: Value = serde_json::from_str(args).unwrap_or_default();
+    let mut value: Value = serde_json::from_str(args).unwrap_or_else(|_| json!({}));
     if let Some(map) = value.as_object_mut() {
         map.insert("model".to_owned(), json!(model));
     }
