@@ -1,0 +1,132 @@
+{
+  "frame": {
+    "full 100 key allocations": 166,
+    "full 100 key bytes": 85,
+    "full 100 token allocations": 184,
+    "full 100 token bytes": 108,
+    "full 100 unchanged allocations": 153,
+    "full 100 unchanged bytes": 35,
+    "full 1000 key allocations": 166,
+    "full 1000 key bytes": 85,
+    "full 1000 token allocations": 184,
+    "full 1000 token bytes": 108,
+    "full 1000 unchanged allocations": 153,
+    "full 1000 unchanged bytes": 35,
+    "full 5000 key allocations": 166,
+    "full 5000 key bytes": 85,
+    "full 5000 token allocations": 184,
+    "full 5000 token bytes": 108,
+    "full 5000 unchanged allocations": 153,
+    "full 5000 unchanged bytes": 35,
+    "full 5000 width allocations": 151523,
+    "full 5000 width bytes": 3874,
+    "full 600 words, 3 a frame bytes": 101511,
+    "full long answer key allocations": 4156,
+    "full long answer key bytes": 85,
+    "inline 100 key allocations": 99,
+    "inline 100 key bytes": 76,
+    "inline 100 token allocations": 118,
+    "inline 100 token bytes": 105,
+    "inline 100 unchanged allocations": 83,
+    "inline 100 unchanged bytes": 33,
+    "inline 1000 key allocations": 99,
+    "inline 1000 key bytes": 76,
+    "inline 1000 token allocations": 118,
+    "inline 1000 token bytes": 105,
+    "inline 1000 unchanged allocations": 83,
+    "inline 1000 unchanged bytes": 33,
+    "inline 5000 key allocations": 99,
+    "inline 5000 key bytes": 76,
+    "inline 5000 token allocations": 118,
+    "inline 5000 token bytes": 105,
+    "inline 5000 unchanged allocations": 83,
+    "inline 5000 unchanged bytes": 33,
+    "inline 5000 width allocations": 115,
+    "inline 5000 width bytes": 844,
+    "inline 600 words, 3 a frame bytes": 57939,
+    "inline long answer key allocations": 113,
+    "inline long answer key bytes": 76
+  },
+  "terminal": {
+    "full wakes a second at rest": {
+      "kind": "count",
+      "budget": 13
+    },
+    "full bytes at rest": {
+      "kind": "count",
+      "budget": 0
+    },
+    "full ms from Enter to the turn": {
+      "kind": "time",
+      "budget": 121
+    },
+    "full words never shown": {
+      "kind": "count",
+      "budget": 0
+    },
+    "full bytes a word": {
+      "kind": "count",
+      "budget": 160
+    },
+    "full ms from a word to its bytes, p50": {
+      "kind": "time",
+      "budget": 16
+    },
+    "full ms from a word to its bytes, p99": {
+      "kind": "time",
+      "budget": 31
+    },
+    "full frames a second": {
+      "kind": "rate",
+      "budget": 33
+    },
+    "full wakes a second of the reader, a question standing": {
+      "kind": "count",
+      "budget": 50
+    },
+    "full frames a second, a question standing": {
+      "kind": "count",
+      "budget": 9
+    },
+    "inline wakes a second at rest": {
+      "kind": "count",
+      "budget": 13
+    },
+    "inline bytes at rest": {
+      "kind": "count",
+      "budget": 0
+    },
+    "inline ms from Enter to the turn": {
+      "kind": "time",
+      "budget": 121
+    },
+    "inline words never shown": {
+      "kind": "count",
+      "budget": 0
+    },
+    "inline bytes a word": {
+      "kind": "count",
+      "budget": 100
+    },
+    "inline ms from a word to its bytes, p50": {
+      "kind": "time",
+      "budget": 16
+    },
+    "inline ms from a word to its bytes, p99": {
+      "kind": "time",
+      "budget": 31
+    },
+    "inline frames a second": {
+      "kind": "rate",
+      "budget": 33
+    },
+    "inline wakes a second of the reader, a question standing": {
+      "kind": "count",
+      "budget": 50
+    },
+    "inline frames a second, a question standing": {
+      "kind": "count",
+      "budget": 9
+    }
+  }
+}

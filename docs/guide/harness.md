@@ -1632,6 +1632,8 @@ A session whose terminal closes leaves, as with Ctrl+C twice, also under `nohup`
 
 `writfold --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
 
+What a frame may cost is a table, `apps/writfold-agent/tests/screen_budget.json` ([#1806](https://github.com/writfold-dev/writfold/issues/1806)). Its first part is counted by a unit test: the bytes and the allocations of an unchanged frame, a key and a token in a session of 100, 1,000 and 5,000 blocks, of a change of width, and the bytes of a streamed answer. Its second part is counted by `python3 apps/writfold-agent/tests/screen_budget_pty.py path/to/writfold-agent path/to/writfold`, on a pseudo-terminal: how often the program wakes while nothing happens, how often while a question stands, the bytes a word costs and how long it takes to arrive. A count over its budget fails. A time fails at twice its budget and a rate at half, for a busy machine changes them.
+
 ### The model's markdown
 
 An answer is laid out as it arrives. A construct is drawn once its end has arrived; until then it is shown as written.
