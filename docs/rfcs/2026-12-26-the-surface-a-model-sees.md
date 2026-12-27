@@ -1,18 +1,17 @@
 ---
 rfc: "2026-12-26-the-surface-a-model-sees"
 title: "The surface a model sees: known names over four acts, one table of definitions, and a gate that refuses a tool without a line in it"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1742"
-milestone: null
+milestone: "v0.6.0-dev.91.9"
 supersedes: []
 superseded_by: []
 blocked_on:
   - "2026-12-26-harness-calculus"
-  - "owner: accepted together with the other studies of 26 December 2026, then placed in milestones"
 ---
 
 # RFC: The surface a model sees
@@ -309,3 +308,8 @@ For the owner; a default is taken for each.
 - 2026-12-27, later: one notion of a tool. `web` and `commit` are tools
   of more than one operation, found in the code by the outside reviewer;
   their lines say so.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: one table of definitions and a gate over it (#1742); no kernel
+  changes. First release: v0.6.0-dev.91.9; the order is in
+  `docs/writfold/release-plan.md`.
