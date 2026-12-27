@@ -1,0 +1,12 @@
+schema = "writfold-asset-kind/1"
+kind = "workload"
+description = "Anything that runs"
+required = ["owner", "env"]
+
+[field.owner]
+type = "ref"
+to = ["team"]
+
+[field.env]
+type = "string"
+enum = ["prod", "staging"]

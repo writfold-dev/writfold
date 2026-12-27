@@ -40,6 +40,7 @@ pub use writfold_records::model;
 pub mod observe;
 pub use writfold_records::parse;
 pub mod plan;
+mod printed;
 pub mod proposal;
 mod request;
 pub use request::{Request, Verb};
@@ -203,17 +204,8 @@ fn read(
     if recovered.is_some_and(|(_, rebuilt)| rebuilt) {
         session.index = index::IndexState::Rebuilt;
     }
-    if let Verb::Repos {
-        need_blobs: true, ..
-    } = request.verb
-    {
-        return Ok(Output {
-            text: verbs::repos::need_blobs(&session)?,
-            exit: 0,
-            report: None,
-            shown: None,
-            drawn: None,
-        });
+    if let Some(done) = printed::raw(&session, request)? {
+        return Ok(done);
     }
     recover::counted(&session, &request.verb)?;
     let (mut answer, name, args) = answer(&session, request)?;
@@ -308,11 +300,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             "vocab",
             vec!["check".to_owned()],
         ),
-        Verb::VocabSince { since } => (
-            vocab::since::answer(session, since)?,
-            "vocab",
-            vec!["check".to_owned(), "--since".to_owned(), since.clone()],
-        ),
+        verb @ (Verb::VocabFmt | Verb::VocabSince { .. }) => printed::vocab(session, verb)?,
         verb @ Verb::Handoff { .. } => handoff::verb(session, verb, &request.cwd)?,
         other => graph(session, other)?,
     })

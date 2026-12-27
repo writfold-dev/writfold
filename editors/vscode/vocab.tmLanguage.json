@@ -1,0 +1,76 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Writfold vocabulary",
+  "scopeName": "source.writfold-vocab",
+  "fileTypes": [
+    "vocab"
+  ],
+  "patterns": [
+    {
+      "name": "comment.line.double-dash.writfold-vocab",
+      "match": "(?:--|//).*$"
+    },
+    {
+      "name": "string.quoted.double.writfold-vocab",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.writfold-vocab",
+          "match": "\\\\(?:[\\\\\"nt]|u\\{[0-9A-Fa-f]+\\})"
+        },
+        {
+          "name": "invalid.illegal.escape.writfold-vocab",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "variable.other.quoted.writfold-vocab",
+      "match": "`[A-Za-z0-9_./-]+`"
+    },
+    {
+      "match": "(?<![A-Za-z0-9_/.-])(kind|relation|lifecycle|rule)\\s+([A-Za-z_][A-Za-z0-9_]*(?:[-/][A-Za-z0-9_]+)*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.writfold-vocab"
+        },
+        "2": {
+          "name": "entity.name.type.writfold-vocab"
+        }
+      }
+    },
+    {
+      "name": "variable.other.member.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/.-])[A-Za-z_][A-Za-z0-9_]*(?:[-/][A-Za-z0-9_]+)*(?=\\??\\s*:)"
+    },
+    {
+      "name": "keyword.control.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/.-])(?:abstract|extend|is|kind|lifecycle|relation|rule)(?![A-Za-z0-9_/-])"
+    },
+    {
+      "name": "keyword.operator.word.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/.-])(?:all|and|disj|iff|implies|in|lone|no|not|one|or|some)(?![A-Za-z0-9_/-])"
+    },
+    {
+      "name": "keyword.other.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/.-])(?:acyclic|after|at|fact|final|from|gate|list|most|needs|never|of|per|reach|source|state|target|the|through|via)(?![A-Za-z0-9_/-])"
+    },
+    {
+      "name": "support.type.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/.-])(?:any|bool|int|null|ref|text)(?![A-Za-z0-9_/-])"
+    },
+    {
+      "name": "constant.language.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/.-])(?:false|true)(?![A-Za-z0-9_/-])"
+    },
+    {
+      "name": "constant.numeric.writfold-vocab",
+      "match": "(?<![A-Za-z0-9_/-])-?[0-9]+(?![A-Za-z0-9_-])"
+    },
+    {
+      "name": "keyword.operator.writfold-vocab",
+      "match": "<=>|\\|\\||&&|->|\\.\\.|<=|=<|>=|=>|!=|[|.+&^~=<>!?]"
+    }
+  ]
+}

@@ -78,7 +78,7 @@ pub const VALUES: [&str; 73] = [
 ];
 
 /// Flags without a value.
-pub const SWITCHES: [&str; 17] = [
+pub const SWITCHES: [&str; 18] = [
     "posted",
     "each",
     "here",
@@ -96,4 +96,5 @@ pub const SWITCHES: [&str; 17] = [
     "incomplete",
     "ways",
     "use",
+    "stdout",
 ];

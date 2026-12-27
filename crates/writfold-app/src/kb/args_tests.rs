@@ -59,6 +59,10 @@ fn verbs_and_flags() -> Result<(), String> {
         }
     )));
     assert!(req("index verify").is_ok_and(|r| matches!(r.verb, Verb::IndexVerify)));
+    assert!(req("vocab fmt --stdout").is_ok_and(|r| matches!(r.verb, Verb::VocabFmt)));
+    for line in ["vocab fmt", "vocab --stdout", "vocab check --stdout"] {
+        assert!(req(line).is_err(), "{line}");
+    }
     assert!(req("vocab").is_ok_and(|r| matches!(r.verb, Verb::Vocab { check: false })));
     assert!(req("vocab check").is_ok_and(|r| matches!(r.verb, Verb::Vocab { check: true })));
     assert!(

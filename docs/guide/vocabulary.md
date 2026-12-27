@@ -14,6 +14,8 @@ The same words in order, as four rungs (taxonomy, ontology, knowledge base, guar
 
 The exact grammar of the three files, of the records they judge and of what is planned next is the reference page [the vocabulary grammar](../writfold/vocabulary-grammar.md); each block there is marked shipped or planned.
 
+`writfold kb vocab fmt --stdout` prints the whole vocabulary [on one page](vocabulary-language.md).
+
 ## Try it
 
 `kb init --example vocabulary` writes an editable example, create-new, never committing:
