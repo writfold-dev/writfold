@@ -106,6 +106,19 @@ MUTANTS = [
     # A skip is judged by the policy for a word that meets.
     ("skip-as-statement", "  !(kept (counts pol .skip) skips).isEmpty", "  !(kept (counts pol .attest) skips).isEmpty",
      ["untaken_skip_closes_nothing", "instance"]),
+    # A later keeping adds to the first: acceptances are kept after the rule began.
+    ("later-keeping-adds", "  | k :: _ => k", "  | k :: ks => k ++ keptOf ks",
+     ["later_keeping_adds_nothing", "instance"]),
+    # A decision is kept by its ID alone, whatever its bytes are now.
+    ("kept-by-id-alone", "Bool := k.lookup d.id == some d.digest", "Bool := (k.lookup d.id).isSome",
+     ["changed_falls_out", "keeping_keeps_what_stood", "instance"]),
+    # The keeping lists every decision, accepted or not.
+    ("keep-everything", "  (ds.filter (·.accepted)).map (fun d => (d.id, d.digest))",
+     "  ds.map (fun d => (d.id, d.digest))",
+     ["keeping_keeps_what_stood", "instance"]),
+    # An acceptance counts whoever made it and whether or not it was kept.
+    ("unkept-accepts", "  d.accepted && (counts pol .accept d.witness || isKept k d)", "  d.accepted",
+     ["unkept_unwitnessed_accepts_nothing", "instance"]),
 ]
 
 

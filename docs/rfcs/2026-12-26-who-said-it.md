@@ -193,6 +193,14 @@ offered step is not a policy.
     `Typed`. `default_only_operator_decides` and
     `default_decides_needs_operator`: the same for an acceptance.
     `lowering_always_counts`.
+  - Acceptances from before the rule: `later_keeping_adds_nothing` (the
+    first keeping alone is the KB's), `changed_falls_out` (a kept decision
+    with other bytes is not kept), `keeping_keeps_what_stood` (every kept
+    decision read accepted, with these bytes, at the keeping; so a keeping
+    is worth the same whoever filed it), `empty_keeping_keeps_none`,
+    `unkept_unwitnessed_accepts_nothing` (under the defaults a decision
+    that is not kept is accepted by the operator alone),
+    `accepts_only_accepted`.
   - The filter, for any fold: `untaken_changes_nothing` (a record that does
     not count changes nothing, wherever it was filed),
     `all_taken_is_today`, `none_taken_is_empty`, `kept_adds_nothing`.
@@ -220,7 +228,7 @@ offered step is not a policy.
   reopen. Each is the filter in front of a fold that exists; the filter's
   four laws cover every one of them, the composition is owed with the
   kernel.
-- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): twenty-two
+- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): twenty-six
   planted mistakes, each refused by Lean at the laws it names. Among them:
   no witness is the operator; a harness's own call is the operator; a
   marker proves nothing; the operator's own line is a model's; a cover row
@@ -228,7 +236,9 @@ offered step is not a policy.
   no class; the default takes a model's waiver (today's behaviour); the
   default takes an unwitnessed one (the first draft's); an acceptance is
   classed as a word that meets; the default takes a model's acceptance, or
-  one nobody vouches for; `takes` ignores its
+  one nobody vouches for; a later keeping adds to the first; a decision is
+  kept by its ID whatever its bytes; the keeping lists what was not
+  accepted; an acceptance counts whether or not it was kept; `takes` ignores its
   policy; every record counts whoever filed it (today's behaviour); the
   filter keeps everything; a waiver, and a skip, judged by the policy for a
   word that meets; an attestation never filtered.
@@ -310,6 +320,37 @@ hooks opts in as for a waiver, with `accepted_from = ["operator",
 `left-open`. A model's acceptance through the `kb` tool is recorded as the
 model's and by default accepts nothing either.
 
+**Acceptances from before authorship was recorded.** A KB may hold hundreds
+of accepted decisions when this rule arrives, and none of them has a
+witness. If all of them read owed, people would switch the rule off. So
+the update offers one act, the keeping: it writes one record that lists
+every decision that reads `accepted` at that moment, by ID and by the
+digest of its bytes, with the keeping's own author. Afterwards a decision's
+acceptance counts when the policy takes the author of its record, or when
+the decision is in the keeping with the bytes it has now; an accepted
+decision that is neither accepts nothing. A kept decision is shown as
+`accepted: from before authorship was recorded`, which is what is known of
+it.
+
+Three things hold the keeping, and the law covers each. It adds none
+later: a KB has one keeping, written by its update, and a second one, or a
+keeping in a KB that was updated without one, changes nothing (a project
+that declines it starts strict, with a keeping that lists nothing). A
+changed record falls out of it: a kept decision whose bytes are no longer
+those listed is not kept, and is accepted again by a verb with a witness
+or not at all. And it keeps what stood and nothing else: every decision it
+lists read `accepted` under the rule before, when anybody's acceptance
+counted.
+
+That last law is the answer to what a keeping is worth when nobody vouches
+for it, as under hooks, where the update runs in a person's own shell. It
+is worth the same whoever filed it. It grants nothing that did not already
+stand: an author could matter only if the act could add an acceptance, and
+it cannot, neither at the update nor after. Its author is recorded and
+shown all the same, and `kb policy` lists the keeping under `left-open`
+with its count and its digest, so that a review sees it and sees when it
+changed.
+
 **The operator's way in the harness.** When a model sends a waiver, a skip,
 a repin or an adoption through the `kb` tool and the policy does not take a
 model's, the harness does not refuse flat: it raises one box that shows the
@@ -340,9 +381,8 @@ would-owe gate unit: met by a waiver a model filed @runs/run-…/statements/unit
 would-owe gate lint: met by a waiver nobody vouches for @runs/run-…/statements/lint-….json:1
   keep: waived_from = ["operator", "unwitnessed"] @.writfold/gates/lint.toml
 would-owe step change#1/review: closed by a skip filed in a session @runs/…/plan/skip-….json:1
-would-owe decision use-musl: accepted in its file, by nobody who is vouched for @proposals/decision/…/proposal.md:6
-  keep: accepted_from = ["operator", "unwitnessed"]
-# coverage=complete … would_owe=4
+kept 214 accepted decisions, from before authorship was recorded (the keeping is offered by the update)
+# coverage=complete … would_owe=3 kept=214
 ```
 
 ## Core, the harness and Claude Code's hooks
@@ -474,9 +514,10 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
 
 4. **Owner:** an acceptance is the operator's alone by default, like a
    setting aside, and the unwitnessed opt in with a line of their own
-   (`accepted_from`) and not with the waiver's. Default: yes. Every
-   decision accepted before the update reads `would-owe` until the line is
-   written or the operator accepts it again; one command lists them.
+   (`accepted_from`) and not with the waiver's. Acceptances from before
+   the rule are kept as they stand by one act of the update, a record of
+   their IDs and digests; afterwards an accepted decision that is neither
+   in that record nor witnessed accepts nothing. Default: yes to both.
 
 ## Decision log
 
@@ -516,3 +557,8 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
   counted by default, for a class of its own, `decides`, whose default
   takes the operator alone. Checked by Lean inside the proof project with
   the rest: 32 theorems, twenty-two mutants.
+- 2026-12-27: Acceptances from before the rule are not made owed. The
+  update offers one keeping of them, by ID and digest; the law says that it
+  adds none later, that a changed record falls out of it, and that it keeps
+  only what stood, which is why it is worth the same from any author.
+  Checked with the rest: 39 theorems, twenty-six mutants.

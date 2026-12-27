@@ -464,6 +464,98 @@ theorem author_closes_no_step (pol : Class → Takes) (skips : List Witness) (lo
     simp [skipRecorded, kept] at hbt
   · simp at hbt
 
+/-! ## 7. Acceptances from before authorship was recorded -/
+
+/-- A decision as a look reads it. `witness` is that of the record of its
+acceptance; `.none` when the acceptance is only in the decision's file. -/
+structure Decision where
+  id : Nat
+  digest : Nat
+  accepted : Bool
+  witness : Witness
+
+/-- A keeping: decisions by ID, each with the digest of its bytes then. -/
+abbrev Kept := List (Nat × Nat)
+
+/-- What the update keeps: every decision that reads accepted at that
+moment, and nothing else. -/
+def keep (ds : List Decision) : Kept :=
+  (ds.filter (·.accepted)).map (fun d => (d.id, d.digest))
+
+/-- The keeping of a KB, from the keepings it holds in the order they were
+filed: the first, alone. -/
+def keptOf : List Kept → Kept
+  | [] => []
+  | k :: _ => k
+
+/-- Whether a decision is kept: its ID is listed with the digest of the
+bytes it has now. -/
+def isKept (k : Kept) (d : Decision) : Bool := k.lookup d.id == some d.digest
+
+/-- Whether a decision's acceptance counts: the policy takes the author of
+its record, or it was kept. -/
+def accepts (pol : Class → Takes) (k : Kept) (d : Decision) : Bool :=
+  d.accepted && (counts pol .accept d.witness || isKept k d)
+
+theorem mem_of_lookup {l : Kept} {a b : Nat} (h : l.lookup a = some b) : (a, b) ∈ l := by
+  induction l with
+  | nil => simp [List.lookup] at h
+  | cons p t ih =>
+    obtain ⟨x, y⟩ := p
+    by_cases hx : a = x
+    · subst hx
+      simp [List.lookup] at h
+      simp [h]
+    · have hne : (a == x) = false := by simp [hx]
+      simp only [List.lookup, hne] at h
+      exact List.mem_cons_of_mem _ (ih h)
+
+/-- The keeping adds none later: a second keeping, or any number of them,
+changes nothing of what the first kept. -/
+theorem later_keeping_adds_nothing (pol : Class → Takes) (k : Kept) (later : List Kept)
+    (d : Decision) : accepts pol (keptOf (k :: later)) d = accepts pol (keptOf [k]) d := by
+  rfl
+
+/-- A changed record falls out: a decision kept with one digest is not kept
+with another. -/
+theorem changed_falls_out (k : Kept) (d d' : Decision) (h : isKept k d = true)
+    (hid : d'.id = d.id) (hd : d'.digest ≠ d.digest) : isKept k d' = false := by
+  simp only [isKept, beq_iff_eq] at h
+  simp only [isKept, hid, h]
+  simp
+  exact fun e => hd e.symm
+
+/-- The keeping keeps what stood and nothing else: a kept decision read
+accepted, with these bytes, at the moment of the keeping. So a keeping is
+worth the same whoever filed it. -/
+theorem keeping_keeps_what_stood (ds : List Decision) (d : Decision)
+    (h : isKept (keep ds) d = true) :
+    ∃ e ∈ ds, e.accepted = true ∧ e.id = d.id ∧ e.digest = d.digest := by
+  simp only [isKept, beq_iff_eq] at h
+  have hm := mem_of_lookup h
+  simp only [keep, List.mem_map, List.mem_filter, Prod.mk.injEq] at hm
+  obtain ⟨e, ⟨he, hacc⟩, hid, hdg⟩ := hm
+  exact ⟨e, he, hacc, hid, hdg⟩
+
+/-- A KB that kept nothing keeps nothing: the strict start. -/
+theorem empty_keeping_keeps_none (d : Decision) : isKept (keptOf []) d = false := by
+  rfl
+
+/-- Under the defaults, a decision that is not kept is accepted only by the
+operator: an acceptance that is neither kept nor witnessed accepts
+nothing. -/
+theorem unkept_unwitnessed_accepts_nothing (k : Kept) (d : Decision)
+    (hk : isKept k d = false) (h : accepts defaultTakes k d = true) :
+    d.witness = .answer ∨ d.witness = .typed := by
+  simp only [accepts, hk, Bool.or_false, Bool.and_eq_true] at h
+  exact (default_decides_needs_operator d.witness).mp h.2
+
+/-- Nothing that reads otherwise is accepted by a keeping or by an author. -/
+theorem accepts_only_accepted (pol : Class → Takes) (k : Kept) (d : Decision)
+    (h : accepts pol k d = true) : d.accepted = true := by
+  simp only [accepts, Bool.and_eq_true] at h
+  exact h.1
+
 /-! ## Instances: ground cases, so that a changed definition fails here too -/
 
 def strict : Class → Takes := defaultTakes
@@ -522,5 +614,19 @@ example : standingOf true .Open ⟨true, true, true⟩ = .Attested := by rfl
 example : standingOf true .Open ⟨false, false, true⟩ = .Waived := by rfl
 -- An untaken attestation leaves an attested gate open, not stale.
 example : standingOf true .Open ⟨false, false, false⟩ = .Checked .Open := by rfl
+-- The keeping: what stood, by ID and bytes; the first alone.
+example : keep [⟨1, 10, true, .none⟩, ⟨2, 20, false, .none⟩, ⟨3, 30, true, .harness⟩] = [(1, 10), (3, 30)] := by
+  decide
+example : isKept [(1, 10)] ⟨1, 10, true, .none⟩ = true := by decide
+example : isKept [(1, 10)] ⟨1, 11, true, .none⟩ = false := by decide
+example : isKept [(1, 10)] ⟨2, 10, true, .none⟩ = false := by decide
+example : keptOf [[(1, 10)], [(2, 20)]] = [(1, 10)] := by decide
+example : accepts strict (keptOf [[(1, 10)], [(2, 20)]]) ⟨2, 20, true, .none⟩ = false := by decide
+example : accepts strict [(1, 10)] ⟨1, 10, true, .none⟩ = true := by decide
+example : accepts strict [(1, 10)] ⟨1, 11, true, .none⟩ = false := by decide
+example : accepts strict [(1, 10)] ⟨2, 20, true, .harness⟩ = false := by decide
+example : accepts strict [(1, 10)] ⟨2, 20, true, .answer⟩ = true := by decide
+example : accepts strict [] ⟨1, 10, true, .none⟩ = false := by decide
+example : accepts strict [(1, 10)] ⟨1, 10, false, .answer⟩ = false := by decide
 
 end Writfold.Draft.Who
