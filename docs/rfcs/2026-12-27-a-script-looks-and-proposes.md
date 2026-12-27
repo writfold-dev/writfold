@@ -1,18 +1,17 @@
 ---
 rfc: "2026-12-27-a-script-looks-and-proposes"
-title: "A script looks and proposes: what `compose` would be, if the count ever asks for it"
-status: draft
+title: "A script looks and proposes: `compose`, the coding mode"
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-27
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/459"
-milestone: "Harness: backlog"
+milestone: "v0.6.0-dev.93.4"
 supersedes: []
 superseded_by: []
 blocked_on:
   - "2026-12-26-terms-before-a-guest"
-  - "https://github.com/writfold-dev/writfold/issues/1746"
 ---
 
 # RFC: A script looks and proposes
@@ -20,9 +19,10 @@ blocked_on:
 ## Summary
 
 [Terms before a guest](2026-12-26-terms-before-a-guest.md) parked the
-scripting tool `compose` and named the count that would reopen it. This
-is a study of what it should be on that day. Nothing is built by it and
-the guest stays parked.
+scripting tool `compose` behind a count. The owner has decided since:
+`compose` is built, as the harness's coding mode, in the release after
+dev.93.3, and no count is waited for. This is its design. Nothing of it
+is built yet.
 
 `compose` is a tool by which a model sends a short script in place of
 many calls. The design in one sentence: **a script only looks. The edits
@@ -52,10 +52,9 @@ What follows from that one rule:
    review of the first draft showed that each of them breaks the exact
    list or moves bytes nobody reads.
 
-The guest: a known language, never ours; Starlark, unless a trial shows
-that models write a Python subset right clearly more often. The place
-proposed: the counter with any release of dev.92, the tool after
-dev.93.3 and only if the count asks for it.
+The guest: a known language on a known interpreter, never ours. A Python
+subset on Monty, which pauses at every call to the host; Starlark if
+Monty fails a bound below. The place: dev.93.4, after dev.93.3.
 
 ## Motivation
 
@@ -216,15 +215,32 @@ chain of "run, read the failure, edit" goes through the model.
 | Determinism, no clock, fixed order | by specification | by test | by construction | n/a |
 | What can be proved | nothing of the interpreter; all of this RFC's laws | the same | the interpreter too | the calculus as it is |
 
-**Recommended: Starlark**, and the Python subset in its place only if,
-in step 0 below, it runs right at the first attempt at least ten points
-more often. The first draft recommended the other way round. The review
-changed it: a tool that is a function of what it was shown needs the
-guest to repeat itself, and that is Starlark's specification and the
-other's promise. The data form is refused as an input and kept as the
-output: a proposal is an `edit` of several files. What is said of the
-interpreters comes from the parked [script runtime RFC](2026-12-18-script-runtime.md)
-and was not read again.
+**Decided: the Python subset, on [Monty](https://github.com/pydantic/monty)**,
+an interpreter written in Rust whose program pauses at each call to the
+host and goes on with the answer. That pause is the shape of the driver:
+the script asks for a look, the host judges and performs it as any call,
+and the answer goes in. No runtime is written here; what is ours is the
+adapter between a pause and an operation.
+
+The review had turned the recommendation to Starlark, for one reason: a
+guest that is run again on what it was shown must repeat itself. With a
+pause nothing is run again, and after a stop a script changed nothing
+and is simply started anew, so that reason falls away. What is left is
+that models write Python most, which is also what the parked RFC held.
+The price is named: Monty is young, below version 1, and an escape from
+it is on record. Therefore:
+
+- it runs in a **worker process of its own**, confined as a command with
+  nothing granted: no files, no network, no environment. The process is
+  the wall, not the interpreter;
+- its version is pinned, and one adapter is all that knows it, so that
+  Starlark can take its place;
+- its snapshots are not kept: a script is not resumed after a stop.
+
+The data form is refused as an input and kept as the output: a proposal
+is an `edit` of several files. What is said of the interpreters comes
+from the parked [script runtime RFC](2026-12-18-script-runtime.md) and
+the project's own pages; step 0 tests it.
 
 What either must give, and step 0 tests: steps charged by the byte, so
 that one operation on a long string or a large integer is not free; a
@@ -261,52 +277,38 @@ Lean file's cases; the rest are the trial's.
 With 32 calls in a response and `edit` over several files, a fan-out is
 two or three responses without any guest. What a script saves is the
 bytes of the files it read, which never enter the conversation, and the
-output tokens of a mechanical diff. So the rule of the accepted RFC is
-kept and made narrower:
+output tokens of a mechanical diff. The tool's description says so to
+the model: a script for many files or a chain of looks, a call for one.
 
-- The counter ([#1746](https://github.com/writfold-dev/writfold/issues/1746))
-  counts a dependent chain for this purpose only if every call in it is
-  a look, but for a last `edit`. It reads the tool's name, and for `kb`
-  its verb; no content.
-- It counts the tokens a chain added, not the cached prefix that every
-  request carries again, and keeps the parked RFC's filter: a result
-  more than ten times the bytes the next request quotes.
-- **Un-park when such chains reach a fifth** over two weeks of real use
-  after the three properties and the larger surface shipped, and two
-  tasks are named.
-
-No number can be given today: the counter is not built, and no session
-of real work was read for this study.
+The accepted RFC wanted a count over two weeks of use first. The owner
+has set that aside: there are too few users for the count to say
+anything. [#1746](https://github.com/writfold-dev/writfold/issues/1746)
+is closed with this. No number can be given today, and none is claimed.
 
 ## Where it belongs
 
-Proposed; the release plan is not changed by this RFC.
+Its own release, dev.93.4, after dev.93.3.
 
 | Step | What | Size | When |
 |---|---|---|---|
-| 0 | The counter as above; a trial of the two guests on the two named tasks with stub functions | S | the counter with any release of dev.92: it needs nothing |
-| 1 | A script that only looks and returns a value; an `edit` inside is an error | M | after dev.93.3, if un-parked |
-| 2 | The proposal, and `merge` from it | M | after step 1 |
+| 0 | A trial of the guest: the bounds above as tests, and ten tasks with stub functions written by the model, on Monty and on Starlark | S | before dev.93.3 is frozen |
+| 1 | A script that only looks and returns a value; an `edit` inside is an error | M | dev.93.4 |
+| 2 | The proposal, and `merge` from it | M | dev.93.4, after step 1 |
 
-**Not in dev.92.** It stands on dev.92.1 (`edit` over several files, 32
-calls, what a command changed, which is the cheaper remedy and must be
-in the count) and on dev.93.3 (one `change`, and the driver that runs a
-tool of several operations).
+It stands on dev.92.1 (`edit` over several files, 32 calls, what a
+command changed) and on dev.93.3 (one `change`, and the driver that runs
+a tool of several operations).
 
-**The core.** The first draft said that no proof run is needed. That is
-withdrawn. The design asks nothing of the core for itself, but it uses
-two things that are the core's: a tool of several operations, and the
-taking of a kept list of files. Both are planned for other reasons. The
-count's two weeks begin after dev.93.3, the last proof run in the plan.
-So anything a script needs from the core must be there already, and if
-a need of its own appears, the answer is no and not a fourth run.
+**The core.** The design asks nothing of the core for itself, but it
+uses two things that are the core's: a tool of several operations, and
+the taking of a kept list of files. Both are planned for dev.93.3, the
+last proof run in the plan. So step 0 also writes down what a script
+needs of them, **before dev.93.3 is frozen**, and a need of its own rides
+that proof run. dev.93.4 needs none.
 
-**What would make this a no:** such chains stay under a fifth; no two
-tasks can be named; fewer than nine in ten trial scripts run at the
-first attempt; the trial costs more tokens or time than the calls it
-replaces, as the edit pilot of November did; the guest cannot be run as
-a function without process or file access, or fails a bound above; a
-kernel of its own is needed.
+**What step 0 decides is which guest, not whether.** Monty stays unless
+it fails a bound or Starlark's scripts run right at the first attempt
+more often. If both fail a bound, the owner is asked again.
 
 ## Alternatives
 
@@ -324,11 +326,8 @@ kernel of its own is needed.
 
 ## Unresolved questions
 
-1. **Where the guest runs.** As a function inside the harness, run again
-   on what was shown so far at each step and ended if it does not
-   repeat itself; or in a worker that the driver steps. Default: the
-   function. The parked RFC held that the interpreter is not the wall;
-   with nothing but looks behind it, the wall has less to hold.
+1. **Where the guest runs.** Decided: in a worker process that the
+   driver steps from pause to pause (see "Which guest").
 2. **Is comparing the files a script only read too strict?** Default:
    compare.
 3. **A script's own edits are invisible to its later looks.** Default:
@@ -366,3 +365,9 @@ kernel of its own is needed.
   operations can ask in the middle without a change to the core. Two
   models that agree prove nothing: checked by a run are the Lean file
   and its six mistakes; the rest is argued.
+- 2026-12-27: accepted by the owner, as the coding mode, for dev.93.3 or
+  later, and without the count. Changed with it: the guest is Monty in a
+  worker process, since a pause at each call takes away the reason for
+  Starlark; the count and #1746 are dropped; the trial chooses the guest
+  and must end before dev.93.3 is frozen, so that a need of the core
+  rides that proof run.
