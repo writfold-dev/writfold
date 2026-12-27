@@ -27,7 +27,7 @@ already so. The third is an opinion about models with a cheap measurement.
 
 One requirement word is added: **`plan.set:<template>`**, which may name
 several templates (`plan.set:change,hotfix`). It is met when the run holds
-the steps of one of them, as the project's plan folder had it: by where the
+the steps of one of them, as a plan folder of the project had it: by where the
 template's bytes came from and by the digest of the snapshot the run keeps,
 never by the template's name alone. It is unmet with no current run and for
 a run that holds none of them, and unknown when a record of the run's plan
@@ -90,26 +90,49 @@ stays as it is.
   it what it read.
 
   ```rust
-  pub enum Origin { Project, Given }          // a template of the project's plan folder | bytes handed to the verb
+  pub enum Origin { Project, Given }          // a template of a plan folder of the project | any other bytes
   /// One splice of the run, as it was read: at the root or under a step.
   pub struct Spliced {
-      pub wanted: bool,     // its template is one the rule names
+      pub template: u32,    // the template's name, as a number: one number a name
       pub origin: Origin,
-      pub required: bool,   // the project's required file names the template
+      pub required: bool,   // the run recorded the template as a required one when it was spliced
       pub reads: bool,      // the record read, and the digest it ends with holds
       pub snapshot: bool,   // the snapshot it names was read and hashes to the digest it names
   }
-  pub fn holds(s: &Spliced) -> Fact
-  pub fn plan_set(read: Looked, splices: &[Spliced]) -> Fact
+  pub fn holds(want: &[u32], s: &Spliced) -> Fact
+  pub fn plan_set(read: Looked, want: &[u32], splices: &[Spliced]) -> Fact
   ```
 
-  `holds` is `Unknown` for a record that did not read; `Met` for a wanted
-  template from the project that is not a required one and whose snapshot
-  is the bytes it names; `Unknown` for such a record whose snapshot did not
-  read or is other bytes; `Unmet` otherwise. `plan_set` is `Unmet` with no
-  current run, `Unknown` when the plan folder could not be listed, and
-  otherwise `Met` when one splice is, else `Unknown` when one is, else
-  `Unmet`.
+  This is the kernel of the draft, field for field: the rule's list of
+  templates and each splice's template are the kernel's, and so is the
+  question whether a splice's template is one the rule names. The caller
+  numbers the names, one number a name, the same for the rule's list and
+  for the records; that numbering is the part that is tested and not
+  proved.
+
+  `holds` is `Unknown` for a record that did not read; `Met` for a
+  template the rule names, from the project, that is not a required one
+  and whose snapshot is the bytes it names; `Unknown` for such a record
+  whose snapshot did not read or is other bytes; `Unmet` otherwise.
+  `plan_set` is `Unmet` with no current run, `Unknown` when the plan
+  folder could not be listed, and otherwise `Met` when one splice is, else
+  `Unknown` when one is, else `Unmet`.
+
+  *Where a template comes from.* `Project` is a template of a plan folder
+  of the project: the KB root's, or the one of the repository the run is
+  about. Both count for a rule of that repository; a name that both
+  define is refused by the verbs, as now, so a name has one source, and
+  the record says which. `Given` is everything else: bytes handed to the
+  verb, and a skill's own plan spliced when the skill loads. A skill's
+  plan never names a template of a rule, whatever it is called.
+
+  *`required` is the run's.* It is what the run recorded: whether the
+  template was a required one by the run's pin of the project's required
+  file that was in force when the template was spliced. The project's file
+  as it reads now is not asked, and neither is a later pin, so a change of
+  that file or a repin neither sets nor unsets the word for a splice that
+  exists (`met_stays_met` is about the run's records, and they are all it
+  needs). `kb lint` reads the file as it is now, for the rule.
 
   The first draft judged a plan by `planned && named`, with `named` true
   for a root splice of the template's name. A second reading found that a
@@ -126,7 +149,9 @@ stays as it is.
   bytes handed in), `plan use <template>` meets it while the run has a
   current step. No order of the two verbs, of a skill's load and of the
   required templates leaves it unmeetable. A run whose plan is complete
-  takes no more steps; a new run is the way there, as for any other work.
+  takes no more steps and `plan use` is refused there; a new run is the
+  way, as for any other work, and the refusal names it: `kb checkpoint
+  --new-run`.
 
 - **Theorems.** They are checked, with Lean 4.35 inside the proof project:
   the draft [`PlanSet.lean`](2026-12-26-a-run-without-a-plan/PlanSet.lean)
@@ -155,7 +180,12 @@ stays as it is.
     extracted `step_fact`.
   - `set_is_planned` and `planned_step_met`: beside a met `plan.set`, the
     extracted `step_fact` is met only when the plan has no current step or
-    the step owes nothing. A step is never met for want of a plan.
+    the step owes nothing. A step is never met for want of a plan. The
+    law gives both words one look. In a run they take two: `plan.set`
+    needs the plan folder listed, `step.met` needs the plan read whole. So
+    with one record that does not read beside a witness, `plan.set` is met
+    and `step.met` is unknown; the law says what `step.met` means where
+    both read, not that the two agree.
 - **What the laws lean on,** so that a later verb knows what it breaks:
   Core's verbs create plan records and snapshots and never change or remove
   one (`met_stays_met`); a revision is a permutation of open steps and
@@ -175,7 +205,8 @@ stays as it is.
   create-only and that the fold is independent of order.
 - **Tested and unproved:** the word's parser and `kb lint`'s rows, the
   reading of the plan folder, of each record and of each snapshot, the
-  comparison of names, the text of the refusal.
+  numbering of template names (one number a name, the same for the rule
+  and for the records), the text of the refusal.
 - **Referent:** the plan of the run that is current for this session and
   work tree, chosen by the resolver `run.current` uses. Nothing is
   remembered from one look to the next, so an answer is never about
@@ -220,7 +251,9 @@ say = "A turn that wrote does not end without a plan and its step settled."
 ```
 
 The step named is the one that meets it from where the run stands: `plan
-set` for a run without a plan, `plan use` for a run that has one. `kb lint`
+set` for a run without a plan, `plan use` for a run that has one and a
+current step, and `kb checkpoint --new-run` for a run whose plan is
+complete, where `plan use` is refused. `kb lint`
 refuses the word without a template, a template the project does not have,
 and a template the required file names (it comes with every plan, so it
 would name none).
@@ -276,7 +309,9 @@ is.
 - The fact is taken from the run's plan fold, which `step.met`,
   `step.settled` and `plan.fresh` already load: beside one of them the word
   reads no file more than is read now, except the snapshot of each splice
-  that names a wanted template (one small file each, hashed once).
+  that names a wanted template (one small file each, hashed once). What
+  was required when a template was spliced is in the run's pins, which
+  that fold reads already.
 - A rule whose only plan word is `plan.set` makes that fold once: it reads
   the splice records of `runs/<run>/plan/` and those snapshots, and not the
   index.
@@ -326,7 +361,12 @@ The scripted run above with the rule: refused, plan set, settled. The same
 after a skill's own plan made the root: refused, `plan use`, settled. A
 template handed in under a wanted name: still refused. The two-host fixture
 for the same rows. `kb lint` for the word without a template, for a
-template that does not exist and for a required one.
+template that does not exist and for a required one. A run whose plan is
+complete and holds no template the rule names: refused, and the next step
+named is `kb checkpoint --new-run`, not `plan use`. A skill's own plan
+under a name the rule asks for: still refused. A template that the
+required file names only after the run spliced it: still met for that
+run.
 
 ## Rollout
 
@@ -373,3 +413,13 @@ template that does not exist and for a required one.
   kernel (#1722) is a rider of the second proof run; the wiring follows it
   and needs none. First release: v0.6.0-dev.92.1; the order is in
   `docs/writfold/release-plan.md`.
+- 2026-12-27: A second look found no fault that holds a merge, and six
+  things to say more exactly; the text was changed for them. The Rust
+  block and the draft are one kernel now: the rule's list of templates and
+  each splice's template are in it, where the block had a single `wanted`
+  bit. A skill's own plan is `Given`. `required` is what the run
+  recorded when the template was spliced, not the project's file as it
+  reads now. Both plan folders of a
+  project count. The refusal for a run whose plan is complete names `kb
+  checkpoint --new-run`. And `planned_step_met` says that the two words
+  take different looks. Checked again: 18 theorems, fourteen mutants.

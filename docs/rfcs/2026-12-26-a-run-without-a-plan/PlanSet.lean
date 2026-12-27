@@ -22,8 +22,8 @@ will be written: the fold itself.
 
 The facts are inputs: whether there is a current run, whether its plan
 folder was listed, and for each splice whether its record read, where it
-says its template came from, whether the project's required file names the
-template, and whether the snapshot it names was read and hashes to the
+says its template came from, whether the run recorded that the project's
+required file named the template, and whether the snapshot it names was read and hashes to the
 digest it names.
 -/
 
@@ -40,7 +40,8 @@ open Writfold.Core.Guard
 inductive Origin where
   /-- A template of the project's plan folder. -/
   | project
-  /-- Bytes handed to the verb (`--from`). -/
+  /-- Anything else: bytes handed to the verb (`--from`), and a skill's own
+  plan spliced when the skill loads. -/
   | given
   deriving DecidableEq
 
@@ -50,8 +51,10 @@ structure Splice where
   /-- The template's name. -/
   template : Nat
   origin : Origin
-  /-- The project's required file names the template: it comes with every
-  plan, whichever plan that is. -/
+  /-- The run recorded the template as a required one when it was spliced
+  (its pin of the project's required file in force then): it came with the
+  plan, whichever plan that was. What the project's file says now is not
+  asked. -/
   required : Bool
   /-- The record read, and the digest it ends with holds. -/
   reads : Bool
@@ -272,7 +275,10 @@ theorem step_met_without_plan (cur : Bool) (owed : Usize) :
 
 /-- Beside a met `plan.set`, `step.met` is met only when the plan has no
 current step or the step owes nothing: never for want of a plan. Over the
-extracted `step_fact`, given the same look and the same splices. -/
+extracted `step_fact`, given the same look and the same splices. In a run
+the two words take different looks (the folder listed; the plan read
+whole), so the law says what `step.met` means where both read, not that
+the two agree. -/
 theorem planned_step_met (l : guard.require.Looked) (want : List Nat) (ss : List Splice)
     (cur : Bool) (owed : Usize) (h : planSet l want ss = .Met) :
     guard.require.step_fact l (planned ss) cur owed ⦃ f =>
@@ -296,6 +302,10 @@ example : planSet .Read [] [ok 1] = .Unmet := by rfl
 example : planSet .No [1] [ok 1] = .Unmet := by rfl
 example : planSet .Failed [1] [ok 1] = .Unknown := by rfl
 example : planSet .Read [1] [{ ok 1 with origin := .given }] = .Unmet := by rfl
+-- A skill's own plan, spliced on load under a name the rule asks for.
+example : planSet .Read [1] [⟨1, .given, false, true, true⟩] = .Unmet := by rfl
+-- The same run after `plan use` of the project's template.
+example : planSet .Read [1] [⟨1, .given, false, true, true⟩, ok 1] = .Met := by rfl
 example : planSet .Read [1] [{ ok 1 with required := true }] = .Unmet := by rfl
 example : planSet .Read [1] [{ ok 1 with snapshot := false }] = .Unknown := by rfl
 example : planSet .Read [1] [{ ok 1 with reads := false }] = .Unknown := by rfl
