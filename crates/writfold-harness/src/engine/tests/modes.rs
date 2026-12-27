@@ -378,3 +378,25 @@ fn only_open_can_leave_no_command_in_the_sandbox_and_a_no_keeps_one_in() {
     };
     assert!(never.may_contain(Mode::Open));
 }
+
+/// What `open` changes for the operator's policy is told to it between one
+/// pump and the next. That is in time only because a change of mode asks no
+/// site itself, with a call running, a box open or both: every question
+/// after it comes from a later event.
+#[test]
+fn a_change_of_mode_asks_no_site() {
+    for start in [Mode::Auto, Mode::Confirm] {
+        for call in [read(), edit(), contained(), outside(), network()] {
+            let mut engine = started();
+            engine.step(Event::Mode(start));
+            judged(&mut engine, call, Verdict::pass());
+            for mode in [Mode::Open, Mode::Auto, Mode::Confirm, Mode::Open] {
+                let out = engine.step(Event::Mode(mode));
+                assert!(
+                    !out.iter().any(|c| matches!(c, Command::Consult { .. })),
+                    "{start:?} to {mode:?}: {out:?}"
+                );
+            }
+        }
+    }
+}
