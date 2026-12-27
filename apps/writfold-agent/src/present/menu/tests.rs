@@ -178,7 +178,7 @@ fn a_typed_effort_is_a_choice_of_the_model_in_use() {
         assert_eq!(present.run_line(line.into(), &scene), Step::Continue);
         assert_eq!(
             present.note.as_deref(),
-            Some("gpt-6-luna is already at effort high\n"),
+            Some("gpt-6-luna is already at effort high"),
             "{line}"
         );
     }
@@ -190,7 +190,7 @@ fn a_typed_effort_is_a_choice_of_the_model_in_use() {
     );
     assert_eq!(
         present.note.as_deref(),
-        Some("gpt-6-luna is already at the default effort\n")
+        Some("gpt-6-luna is already at the default effort")
     );
 }
 

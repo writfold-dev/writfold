@@ -56,7 +56,7 @@ fn a_typed_effort_is_remembered_and_harness_toml_is_left_alone() -> TestResult {
     assert!(matches!(said, Step::Continue));
     assert_eq!(
         present.note.take().as_deref(),
-        Some("gpt-6.3-astra is already at effort high · remembered for new sessions\n")
+        Some("gpt-6.3-astra is already at effort high · remembered for new sessions")
     );
     // Another terminal took the line out since: said, it is kept again.
     std::fs::write(&file, "")?;
