@@ -27,6 +27,9 @@ use std::time::{Duration, Instant};
 struct Hook {
     left: Duration,
     until: Option<Instant>,
+    /// A guard's hook, whose reads come out of `left` too. A verb that
+    /// writes ([`Writing`]) is not: its reads wait as a command's do.
+    reads: bool,
 }
 
 /// The guard's hook each thread runs;
@@ -86,10 +89,46 @@ impl Whole {
             LEFT.set(Some(Hook {
                 left: work,
                 until: Instant::now().checked_add(work),
+                reads: true,
             }));
         }
         Self(before)
     }
+}
+
+/// The one wait of a verb that writes (#1662): from [`Writing::begin`]
+/// until it is dropped, the write locks this thread meets come out of one
+/// [`BRIEF_WAIT`] together. The verb opens the index before its write and
+/// again after it, and behind another process's refresh each opening
+/// waited its own.
+pub struct Writing(bool);
+
+impl Writing {
+    /// Begin; inside a hook or another verb, go on with its time.
+    pub fn begin() -> Self {
+        let first = LEFT.hook().is_none();
+        if first {
+            LEFT.set(Some(Hook {
+                left: BRIEF_WAIT,
+                until: None,
+                reads: false,
+            }));
+        }
+        Self(first)
+    }
+}
+
+impl Drop for Writing {
+    fn drop(&mut self) {
+        if self.0 {
+            LEFT.set(None);
+        }
+    }
+}
+
+/// Whether reads on this thread come out of a hook's one time.
+fn reads_counted() -> bool {
+    LEFT.hook().is_some_and(|hook| hook.reads)
 }
 
 /// Whether the hook of the guard on this thread has used its time for
@@ -183,7 +222,7 @@ pub fn brief() -> Duration {
 /// command's [`READ_WAIT`]; a hook's [`BRIEF_WAIT`]; in a hook of the
 /// guard, what the hook has left ([`Whole`]).
 pub fn reads_wait(conn: &Connection, hook: bool) -> rusqlite::Result<()> {
-    if LEFT.get().is_some() {
+    if reads_counted() {
         conn.busy_handler(Some(nap))
     } else {
         conn.busy_timeout(if hook { BRIEF_WAIT } else { READ_WAIT })
@@ -210,7 +249,7 @@ pub fn reads_waited(conn: &Connection) -> Duration {
 /// After a write: reads on `conn` wait `before` again, or in a hook of
 /// the guard what the hook has left.
 pub fn reads_wait_again(conn: &Connection, before: Duration) -> rusqlite::Result<()> {
-    if LEFT.get().is_some() {
+    if reads_counted() {
         conn.busy_handler(Some(nap))
     } else {
         conn.busy_timeout(before)
