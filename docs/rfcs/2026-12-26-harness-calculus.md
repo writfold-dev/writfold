@@ -401,12 +401,37 @@ in Jones's sense [15], and only the part that is needed.
 | `sound_beside`: every line that ran was passed in the world it ran in, with an answer that world gave | **nothing** | the judge is not asked |
 | `left_is_resume`, `shown_fixes_left`: the term that is left is `resume` of what was shown. The journal fixes the term left; it never fixes the world | **nothing** | |
 | `within_beside`: a term within a bound asks for nothing outside it, and what is left is within it | **nothing** | |
-| `compared_beside`: a change that was answered "admitted" found every preimage in the world where it ran. Whatever others wrote, it wrote over no value that was not there; what others wrote makes it refused, not wrong | **nothing** | |
+| `compared_beside`: a change that was answered "admitted" found every preimage in the world where it ran. Whatever others wrote, it wrote over no value that was not there; what others wrote makes it refused, not wrong | **nothing in the model**, where a store compares and writes in one step. Which stores do is said below; on a file that exists it is an obligation that is not met | |
 | `steps_keep`: a relation between worlds that composes holds from the first world to the last, if every step of the surroundings is in it (the rely) and every line that scope and judge pass is in it (the guarantee) | that relation | |
 | `frame_beside`, `nothing_beyond_beside`: a cell that no line wrote and no refusal marked is as it was | they **keep that cell** | **the law stated as if nobody else moved** |
 | `cannot_tell_beside`: two related worlds are shown alike | they can do in the related world what they did in this one | **the same** |
 | `tool_defined_beside`: every run of "look at each, then one change" ends admitted | they **keep the cells the tool reads and writes** | **the same** |
 | `drives_steps`: the machine beside others runs the term beside others, to where it was cut off | nothing | the machine has no step for the surroundings |
+
+**Where the compare and the write are one step.** `compared_beside`
+needs no rely because in the model a store answers and writes in one
+step in one world. A performer owes that step (under "What remains
+trusted": nothing a performer reads moved between its compare and its
+act), and not every performer can give it.
+
+| Cells | Compare and write | So, beside another writer |
+|---|---|---|
+| Refs | one step: Git's ref transaction takes the old value | refused, never wrong, against anybody who moves refs through Git |
+| Records | one step among writers that take Core's write lock | refused, never wrong, among Core's verbs of any session. A hand edit takes no lock and is seen at the next index |
+| A file expected absent (a create, a move's target) | one step: the call that fails if the name exists | refused, never wrong, against anybody |
+| A file that exists | **two steps**: the digest again, then the rename | one step against the lines of agents that one engine performs one at a time. Against a writer that takes no lock of ours (an editor, Git, a process that a sibling's `run` started) a write between the two is written over and not seen: `spec/HarnessEdit.tla` shows it (probe `WindowLoss`), and `ChangeCrash.tla` does not model it. The law is not claimed there; "What a store owes" says what can be had in its place |
+
+**Who meets a rely.** A law with a rely is worth what holds the others
+to it. For each kind of cell, who else writes it, and what holds them:
+
+| Cells | Who else writes them | What holds them to the rely |
+|---|---|---|
+| The judge's books of a session (answers, the allowance, the ledger, stamps) | the agents of that session | the engine performs the lines of a session's agents one at a time, and another session has books of its own. Owed by the engine, and named here so that an event loop keeps it |
+| The files of an agent's tree, where a child has a tree of its own | the child and its processes | the child's scope, and the box of each process (a premise that is tested and not proved, as in `exec_sound`). The frame holds: `others_keep` |
+| The files of a tree that parent and child share: the default, a scope below the starter's in one work tree | the child and its processes | nothing. No file of that tree has the frame for the parent while the child runs. What the parent has is the compare: its change is refused, with the window above where a process wrote |
+| Files, from outside the session | another session, a person, an editor, Git | nothing. No frame is claimed |
+| Refs | another session, a person with Git | nothing, and the ref transaction compares |
+| Records | another session's verbs of Core; a hand edit | Core's lock for the first, nothing for the second |
 
 **Several agents.** A pool (`Pool`) is who has which term left, and the
 world. One step is the world moving by itself, an agent appearing, or
@@ -418,15 +443,43 @@ interleaving, with the others as its rely. `line_guarantee` says what a
 line gives the others: it changes only cells that an operation of its
 scope writes, or that a refusal marks. Together (`others_keep`): a child
 whose scope writes nothing of its parent's leaves the parent's cells as
-they were, whatever the order of their lines. The laws of the tree of
+they were, whatever the order of their lines. That is a sentence about
+children in a tree of their own. A child in its starter's tree, which is
+the default, may write what the parent reads, and the parent then has
+"refused" from the compare and no frame. The laws of the tree of
 agents and of their queues (a child's scope is below its starter's, a
 handle ends once and is told once, a queue grows at its tail) are built
 on this pool in the study of agents, as relations given to `steps_keep`;
 they are not proved a second time here.
 
-What still has no surroundings: the diamond (`swap_ran`), and
-`footprint` with its consequence. And judge and performer are one step
-here too.
+Three limits of the pool, in words:
+
+- **A line is one step, so no two lines overlap.** That is true of a
+  look and of a change. It is not true of a process: `exec` is one step
+  in section 4 of the file, and in truth its writes fall between the
+  lines of its siblings. Beside others a process is a start, then moves
+  of the world under its box (for everybody else a rely: what is outside
+  the box is kept), then an answer at its end.
+- **Judge and performer are one step for each agent.** Between the
+  agents of one tree the study of agents has the bridge for one class of
+  verdict: a verdict that asks only cells that no scope writes and no
+  refusal marks is the same after any run of the pool (`verdict_fixed`
+  in its `OnPool.lean`,
+  [agents and messages](https://github.com/writfold-dev/writfold/pull/1831)).
+  Every other verdict needs the stamp.
+- **`born` has no cause here.** The study of agents ties it to a passed
+  start of its owner. And `pool_projects` speaks of an agent that has a
+  term when the stretch begins: an agent born in the middle has no
+  projection without a lemma that cuts a pool's run at its birth, which
+  is owed.
+
+What still has no surroundings: the diamond (`swap_ran`); `footprint`
+with its consequence; fuel (`costs_sound`); the list shown beforehand
+(`plan_exact`, of which a run that is cut off has a prefix); and
+`exec_sound`. Fuel and the list speak of the journal alone and would go
+through as `within_beside` does; they are not stated. `exec_sound`
+matters more, because a process is the main other writer and is one
+step there. And judge and performer are one step here too.
 
 Open, and in the file's header: grades as one ordered monoid (sets and
 numbers are proved, each by itself); the verbs on what was started
@@ -473,6 +526,7 @@ of each configuration and no further:
 | Model | Says | Planted mistakes, each violating what is named |
 |---|---|---|
 | [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) | A change of three cells with another program writing (its own value, the very value the change would write, or a commit on top) and the host stopping. The journal holds it before the first write; a cell is only ever old or new; what is written is a prefix. A store with an atomic commit is whole at every moment, and its commit and the journal's closing line are two steps with a stop between. **After a stop the next start writes nothing**: it looks, and says what the cells hold | `NoIntent` (`LoggedFirst`), `NoRecheck` (`NeverOver`), `InPlace` (`NoThird`), `NoLook`, **`Redecide`**, **`TipOnly`** (`ToldTrue`), **`FinishForward`** (`NeverLate`) |
+| [ExchangeWindow.tla](2026-12-26-harness-calculus/ExchangeWindow.tla) | One edit of a file that exists, beside a writer that takes no lock: it replaces the file or writes it in place. The new file is put in place by an exchange and the file that came back is compared; if it is not the preimage the two are exchanged back and the call is refused. The performer removes nothing another writer wrote, and after a refusal the new file is not under the name. A proposal ([#1832](https://github.com/writfold-dev/writfold/issues/1832)), not the design | none; three probes |
 | [JudgeStamp.tla](2026-12-26-harness-calculus/JudgeStamp.tla) | What a verdict read moves between the pass and the start. The performer starts only if it is as it was, else the call is judged again and started in one step. A person's yes is void only when what they were shown moved or they took it back. Siblings that never rest cannot hold a call for ever (a liveness property, with fairness, where what is shown moves finitely often) | `NoCompare`, `SilentMove`, **`BackIgnored`** (`StartedAsJudged`), **`OneStamp`** (`NoSecondBox`), **`Requeue`** (`Starts`) |
 
 Probes, each showing what is not promised: `Torn` (a file tree is no
@@ -480,7 +534,10 @@ transaction), `Happened` (a look after a stop says what stands, not what
 happened: a commit made and reset away cannot be told from one never
 made), `Revoked` (a no after a start ends nothing), `Restless` (while
 what the person is shown keeps moving, the call is asked again and does
-not start).
+not start), `Rename` (today's last step: a write between the compare and
+the rename is removed), `LateWriter` (a writer that holds the file open
+and writes after the exchange loses its write), `Flicker` (a call that
+ends refused had its bytes under the name for a while).
 
 The models corrected the design three times. The first run of the first
 draft showed that after a stop the host knows of a cell only what it
@@ -588,6 +645,30 @@ the KB's own switch; the commit's message says that they are a part of an
 unfinished write, and a reader of such a plan must see it as a part and
 not as the whole ([many writers, one KB](https://github.com/writfold-dev/writfold/pull/1785)).
 That is recording what stands. No new content is written by anybody.
+
+**A file that exists, beside a writer without a lock.** Between the
+digest and the rename such a writer can write, and the rename removes
+what it wrote. No second compare closes this, and no file system has a
+compare-and-rename. Linux has an exchange (`renameat2` with
+`RENAME_EXCHANGE`): the new file takes the name and whatever stood there
+comes back in the same step. So the performer can compare what it
+*removed*, and not what it saw a moment before. If the file that came
+back is the preimage, the change is written. If not, somebody wrote in
+between: the two are exchanged back, the change is refused as if the
+compare had caught it, and nothing of theirs is lost. This is proposed
+([#1832](https://github.com/writfold-dev/writfold/issues/1832)) and
+checked in a small model
+([ExchangeWindow.tla](2026-12-26-harness-calculus/ExchangeWindow.tla),
+bounded). It turns "written over" into "found and kept", and it is not
+the one step of the law. Between the two exchanges the new bytes are
+under the name, and a reader sees bytes of a change that is then refused
+(probe `Flicker`). A writer that holds the file open and writes later
+writes into the file that came back, and loses its write exactly as
+today (probe `LateWriter`); only a lock that the other writer takes
+closes that. And a file system without the exchange refuses it (9p, NFS
+and most file systems in user space do; ext4, XFS, Btrfs and tmpfs have
+it; macOS has the same step on APFS): there the performer does today's
+rename and its result says that the window was open.
 
 `prefix_admitted` is why a prefix is acceptable: it is itself a change
 that the same permit admits and that a smaller call would have made. A
@@ -818,7 +899,9 @@ Its hypotheses, named so that code and models owe them:
   operations is shown results and never a newer `state`;
 - between two operations of one tool others may write: the tool's second
   operation carries its own preimages (it is a `change`), so their write
-  makes it refused and never wrong (`compared_beside`);
+  makes it refused, and never wrong where the store compares and writes
+  in one step (`compared_beside`; which stores do is under "Beside
+  others");
 - what the engine records after a tool ran (the ledger line, the view) is
   part of the operation's effect, not a second write.
 
@@ -1080,9 +1163,9 @@ parent.
 - `sh check.sh lean` in the proofs image: `Term.lean` checks (92
   theorems, 29 ground cases, no `sorry`); 28 of 28 planted mistakes are
   refused, 20 of them at a ground case too.
-- `sh check.sh tlc`: both models hold in their configurations (586 and
-  524 distinct states; 722, with a liveness property), ten planted
-  mistakes violate what they name, four probes show what is not
+- `sh check.sh tlc`: the three models hold in their configurations (586
+  and 524 distinct states; 722, with a liveness property; 447), ten
+  planted mistakes violate what they name, seven probes show what is not
   promised. Bounded checks.
 - The table of published tools: nothing needs a fifth act; the missing
   rows are named.
@@ -1259,3 +1342,16 @@ documentation; for Codex, community references to its source.
   changes. The ledger's room is reserved at admission, not a cell every
   line writes. And one row for a decision of Core whose scope is every
   record, in the words agreed with the ontology's RFC.
+- 2026-12-27, after the referee read section 10: its core stands, and
+  five things were said too widely and are now said as they are.
+  "Refused, never wrong" holds where a store compares and writes in one
+  step: refs, records under Core's lock, a file expected absent. For a
+  file that exists, against a writer without a lock, it is an obligation
+  that is not met, and the window is named. A table says who meets each
+  rely. Children that share a tree have no frame there. A process's
+  writes are moves of the world under its box. Fuel, the list shown
+  beforehand and `exec_sound` joined the list of what has no
+  surroundings yet. No Lean name changed. One idea from the coordinator
+  for the window was judged and kept as a proposal with a model and an
+  issue: an exchanging rename, which finds and keeps another writer's
+  write and does not refuse beforehand.
