@@ -30,6 +30,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a write no longer says a run that exists is not in the KB.** With the index behind, a verb reads the run from its files. "no run" is said only when its folder is not there.
 - **A write says which pointer chose its run** ([the current run](hooks.md#the-current-run-per-session-and-per-work-tree)). Without `--run`, a write into a run names the run and whether the session, the work tree or the shared pointer chose it. A script or another harness exports `WRITFOLD_SESSION` to have a current run of its own.
+- **A write says when the shared pointer chose its run** ([the current run](hooks.md#the-current-run-per-session-and-per-work-tree)). Without `--run`, a write that takes the run last made current by any caller on the clone names it on stderr. The answer and the exit code do not change, and nothing is refused: a script or another harness exports `WRITFOLD_SESSION` to have a current run of its own.
 - **fix: a write that was made answers exit 0** ([exit codes](json.md#exit-codes)). With the index held by another process, or another record unreadable, a write verb answered exit 2, which reads as "not done". `gate run` on a gate that did not pass is still 2.
 ## v0.6.0-dev.91.7.4
 
