@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-26-rules-over-records"
 title: "Rules over records: one proved core for the ontology, its reader proved with it, keywords first and rules in the vocabulary language"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
 created: 2026-12-26
 updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1733
-milestone: null
+milestone: "v0.6.0-dev.92.1"
 supersedes: []
 superseded_by: []
 blocked_on:
@@ -1342,3 +1342,9 @@ fetched.
   the answer is `unknown`; a call that requires the vocabulary gate looks
   at metadata and computes no rule; a relationship file does not close a
   link that a field makes.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: the referee's verdict is accept; the rule core is small, the
+  reader that feeds it is proved with it, and the owner adopted the
+  language. First release: v0.6.0-dev.92.1; the order is in
+  `docs/writfold/release-plan.md`.
