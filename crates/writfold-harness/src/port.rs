@@ -102,6 +102,17 @@ pub trait Model: Send {
     /// it if it can be ended. Its answer is not landed.
     fn withdraw(&mut self, _agent: AgentId) {}
 
+    /// Inspect a wire answer's calls beside a running tool, without adding
+    /// anything to the conversation or recording usage. `None` means the
+    /// answer must wait for the tool to end. Only `land` accepts an answer.
+    fn preview_wire(
+        &self,
+        _agent: AgentId,
+        _wire: &(dyn std::any::Any + Send),
+    ) -> Option<Vec<ModelStep>> {
+        None
+    }
+
     /// Read what a flight of `agent` brought back into the conversation and
     /// say its steps. Never called for a request a stop withdrew.
     fn land(&mut self, _agent: AgentId, landed: Landed) -> Vec<ModelStep> {

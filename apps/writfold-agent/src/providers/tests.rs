@@ -3,8 +3,7 @@ use super::*;
 use crate::provider::{Endpoint, Secret};
 use std::io::{Read, Write};
 use std::net::TcpListener;
-use std::sync::atomic::AtomicBool;
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 
 type TestResult = Result<(), String>;
 
@@ -120,7 +119,7 @@ fn a_key_reaches_its_own_origin_and_no_other() -> TestResult {
     let elsewhere = Endpoint::with(other, held);
     let refused = elsewhere.catalog();
     assert!(refused.is_err_and(|why| why.contains("nothing was sent")));
-    let posted = elsewhere.post("{}", &AtomicBool::new(false));
+    let posted = elsewhere.post("{}", &Arc::default());
     assert!(posted.is_err_and(|lost| lost.why.contains("nothing was sent")));
     assert!(other_saw.try_recv().is_err(), "a request was sent");
 
@@ -174,7 +173,7 @@ fn a_redirect_is_not_followed() -> TestResult {
     ));
     let (here, _asked) = server(to)?;
     let endpoint = Endpoint::new(here, Secret::new(KEY.into())?);
-    let posted = endpoint.post("{}", &AtomicBool::new(false));
+    let posted = endpoint.post("{}", &Arc::default());
     let why = posted.map(|got| got.cut).map_err(|lost| lost.why);
     assert!(
         why.as_ref().is_err_and(|why| why.contains("307")),

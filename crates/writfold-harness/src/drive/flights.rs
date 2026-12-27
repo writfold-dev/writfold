@@ -70,6 +70,9 @@ pub(super) struct Flights {
     waiting: VecDeque<Waiting>,
     out: BTreeMap<u64, Out>,
     arrived: VecDeque<(u64, Landed)>,
+    /// Finished flights no longer take a slot, but their turns can still
+    /// be withdrawn until the running call ends and the answers land.
+    deferred: VecDeque<(AgentId, Landed)>,
     next: u64,
     told_full: bool,
     to: mpsc::Sender<Came>,
@@ -85,6 +88,7 @@ impl Default for Flights {
             waiting: VecDeque::new(),
             out: BTreeMap::new(),
             arrived: VecDeque::new(),
+            deferred: VecDeque::new(),
             next: 0,
             told_full: false,
             to,
@@ -143,15 +147,27 @@ impl Flights {
 
     /// Whether any request is out or has arrived and was not landed.
     pub(super) fn busy(&self) -> bool {
-        !self.out.is_empty()
+        !self.out.is_empty() || !self.deferred.is_empty()
     }
 
     pub(super) fn has_arrivals(&self) -> bool {
-        !self.arrived.is_empty()
+        !self.arrived.is_empty() || !self.deferred.is_empty()
     }
 
     pub(super) fn none_waits(&self) -> bool {
         self.waiting.is_empty()
+    }
+
+    pub(super) fn defer(&mut self, agent: AgentId, answer: Landed) {
+        self.deferred.push_back((agent, answer));
+    }
+
+    /// On return from the call, deferred answers precede newer arrivals.
+    pub(super) fn ready(&mut self, beside: bool) -> Option<(AgentId, Landed)> {
+        if !beside && let Some(answer) = self.deferred.pop_front() {
+            return Some(answer);
+        }
+        self.arrival()
     }
 
     /// The next answer of a turn that still waits for it.
@@ -174,10 +190,20 @@ impl Flights {
             if !over(next.agent) {
                 return true;
             }
-            if next.bytes.is_none() {
-                model.assemble(next.agent, &next.released);
+            if next.bytes.is_some() {
+                model.forget(next.agent);
+            } else {
+                // Keep the journal's rows, without building a request the
+                // provider will never see or advancing its request clock.
+                model.recall(next.agent, crate::port::Past::Released(&next.released));
             }
-            model.forget(next.agent);
+            false
+        });
+        self.deferred.retain(|(agent, _)| {
+            if !over(*agent) {
+                return true;
+            }
+            model.withdraw(*agent);
             false
         });
         for out in self.out.values_mut() {

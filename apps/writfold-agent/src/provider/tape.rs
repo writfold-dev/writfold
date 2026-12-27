@@ -112,7 +112,7 @@ impl Tape {
         &self,
         endpoint: &Endpoint,
         body: &str,
-        cancel: &AtomicBool,
+        cancel: &Arc<AtomicBool>,
         tap: &mut dyn FnMut(&[u8]),
     ) -> Result<Got, Lost> {
         match self {

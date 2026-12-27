@@ -5,36 +5,44 @@ use super::{Aside, Driver, Ports};
 use crate::{
     engine::Engine,
     event::{Event, Named},
-    port::{ModelStep, Tools},
+    port::{Landed, ModelStep, Tools},
     tool::Kind,
 };
 
 impl Driver {
-    /// Land what has arrived, oldest first: the model reads each answer into
-    /// its conversation and it joins the queue, behind all that waits there.
+    /// Land one answer, oldest first. The caller applies the entire response
+    /// before returning to the edge or accepting another answer.
     /// Beside a running call an answer whose calls the host would read from
     /// the tree waits for the call to end.
     pub(super) fn land(
         &mut self,
         ports: &mut Ports<'_>,
-        (beside, mut aside): (bool, Option<&mut Aside<'_>>),
+        (beside, aside): (bool, Option<&mut Aside<'_>>),
     ) -> bool {
         let mut did = false;
-        if !beside {
-            for (agent, steps) in std::mem::take(&mut self.later) {
-                self.replied(agent, steps, ports.tools);
-                did = true;
-            }
-        }
-        while let Some((agent, landed)) = self.flights.arrival() {
-            let steps = ports.model.land(agent, landed);
+        while let Some((agent, landed)) = self.flights.ready(beside) {
             did = true;
-            if beside && reads_the_tree(agent, &steps, ports.tools) {
-                self.later.push((agent, steps));
-                continue;
+            if beside {
+                let waits = |steps: &[ModelStep]| reads_the_tree(agent, steps, ports.tools);
+                let defer = match &landed {
+                    Landed::Steps(steps) => waits(steps),
+                    Landed::Wire(wire) => ports
+                        .model
+                        .preview_wire(agent, wire.as_ref())
+                        .as_deref()
+                        .is_none_or(waits),
+                };
+                if defer {
+                    self.flights.defer(agent, landed);
+                    continue;
+                }
             }
-            self.stamp(aside.as_deref_mut());
+            let steps = ports.model.land(agent, landed);
+            self.stamp(aside);
             self.replied(agent, steps, ports.tools);
+            // An answer can end other turns. Apply it and withdraw their
+            // tickets before accepting the next arrival.
+            break;
         }
         did
     }

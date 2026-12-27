@@ -60,6 +60,9 @@ struct Gated {
     log: Arc<Log>,
     scripts: BTreeMap<AgentId, VecDeque<Answer>>,
     asked: BTreeMap<AgentId, usize>,
+    /// When set only the quick child's first answer goes out, and the edge
+    /// delivers the job itself on the first wait beside the running tool.
+    deliver: Option<std::sync::mpsc::Sender<Box<dyn FnOnce() + Send>>>,
 }
 
 impl Model for Gated {
@@ -71,7 +74,11 @@ impl Model for Gated {
     }
 
     fn perform(&mut self, job: Box<dyn FnOnce() + Send>) {
-        std::thread::spawn(job);
+        if let Some(send) = &self.deliver {
+            assert!(send.send(job).is_ok());
+        } else {
+            std::thread::spawn(job);
+        }
     }
 
     fn start(&mut self, agent: AgentId, _: &[Released]) -> Flight {
@@ -81,6 +88,9 @@ impl Model for Gated {
         let script = self.scripts.get_mut(&agent).and_then(VecDeque::pop_front);
         let (after, steps) = script.unwrap_or((None, vec![ModelStep::Done]));
         self.log.say(format!("sent {name}"));
+        if self.deliver.is_some() && (agent != QUICK || *number != 1) {
+            return Flight::Here(steps);
+        }
         let log = self.log.clone();
         Flight::Away(Box::new(move || {
             if let Some(what) = after {
@@ -89,6 +99,18 @@ impl Model for Gated {
             log.say(format!("answered {name}"));
             Landed::Steps(steps)
         }))
+    }
+
+    fn land(&mut self, agent: AgentId, landed: Landed) -> Vec<ModelStep> {
+        self.log.say(format!("landed {}", agent.0));
+        match landed {
+            Landed::Steps(steps) => steps,
+            Landed::Wire(_) => vec![ModelStep::Failed("unexpected wire answer".into())],
+        }
+    }
+
+    fn withdraw(&mut self, agent: AgentId) {
+        self.log.say(format!("withdrawn {}", agent.0));
     }
 }
 
@@ -177,6 +199,19 @@ struct Ran {
     shown: Vec<View>,
 }
 
+fn tools(log: &Arc<Log>, release: Option<&'static str>) -> Two {
+    let tool = |name, kind, after| Logged {
+        name,
+        kind,
+        after,
+        log: log.clone(),
+    };
+    Two(
+        tool("run", Kind::Shell, release),
+        tool("read", Kind::Read, None),
+    )
+}
+
 /// One session to its end, with `run` held until `release`.
 fn session(release: Option<&'static str>, slow: Vec<Answer>, quick: Vec<Answer>) -> Ran {
     let log = Arc::new(Log::default());
@@ -187,16 +222,7 @@ fn session(release: Option<&'static str>, slow: Vec<Answer>, quick: Vec<Answer>)
     model.scripts.insert(AgentId::MAIN, parent());
     model.scripts.insert(SLOW, slow.into());
     model.scripts.insert(QUICK, quick.into());
-    let tool = |name, kind, after| Logged {
-        name,
-        kind,
-        after,
-        log: log.clone(),
-    };
-    let tools = Two(
-        tool("run", Kind::Shell, release),
-        tool("read", Kind::Read, None),
-    );
+    let tools = tools(&log, release);
     let (mut engine, initial) = Engine::new();
     let mut policy = MockPolicy::default();
     let mut journal = MemoryJournal::default();
@@ -300,4 +326,122 @@ fn assert_replay(mut ran: Ran) {
     // are not engine commands and replay does not consult the policy.
     ran.shown.retain(|view| !matches!(view, View::Owes { .. }));
     assert_eq!(views(commands), ran.shown);
+}
+
+#[path = "event_loop/interrupted.rs"]
+mod interrupted;
+
+/// Deliver the answer, then optionally stop either during the sibling's
+/// command or just after the first pump following its return.
+fn deferred(stop: bool, after: bool) -> (Arc<Log>, Vec<Event>) {
+    use writfold_harness::drive::{Aside, Heard};
+    let log = Arc::new(Log::default());
+    let (send, jobs) = std::sync::mpsc::channel();
+    let mut model = Gated {
+        log: log.clone(),
+        deliver: Some(send),
+        ..Gated::default()
+    };
+    let run = vec![call("run", Kind::Shell, "make", "")];
+    let ask = vec![
+        ModelStep::Usage(writfold_harness::event::Used::of(123)),
+        ModelStep::Text("asking".into()),
+        call("ask", Kind::Ask, "Which?", ""),
+    ];
+    model.scripts.insert(AgentId::MAIN, parent());
+    model.scripts.insert(SLOW, VecDeque::from([(None, run)]));
+    model.scripts.insert(QUICK, VecDeque::from([(None, ask)]));
+    let tools = tools(&log, Some("release"));
+    let (mut engine, _) = Engine::new();
+    let (mut journal, mut policy) = (MemoryJournal::default(), MockPolicy::default());
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: Some(&mut journal),
+    };
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".into(),
+    });
+    let (ring, rung) = std::sync::mpsc::channel();
+    let mut heard = |_| {
+        if let Ok(job) = jobs.try_recv() {
+            log.wait("run starts");
+            job();
+        } else if stop && !after && log.at("stop").is_none() {
+            log.say("stop");
+            return Heard::Event(Event::Interrupt {
+                agent: AgentId::MAIN,
+            });
+        } else {
+            log.say("release");
+            assert!(rung.recv_timeout(GIVE_UP).is_ok());
+        }
+        Heard::Woken
+    };
+    let mut aside = Aside {
+        heard: &mut heard,
+        show: &mut |_| {},
+        wake: Arc::new(move || {
+            ring.send(()).ok();
+        }),
+        now: &mut || 0,
+    };
+    let mut returned = false;
+    for _ in 0..500 {
+        if driver
+            .pump_beside(&mut engine, &mut ports, Some(&mut aside))
+            .is_none()
+        {
+            break;
+        }
+        if stop && after && returned && log.at("stop").is_none() {
+            log.say("stop");
+            driver.interrupt(AgentId::MAIN);
+        }
+        returned = log.at("run ends").is_some();
+    }
+    assert!(driver.idle());
+    assert!(
+        before(&log, "run starts", "answered 2#1") && before(&log, "answered 2#1", "release"),
+        "{:?}",
+        log.rows()
+    );
+    (log, journal.events)
+}
+
+#[test]
+fn a_stop_discards_the_answer_deferred_beside_a_siblings_command() {
+    let (log, events) = deferred(true, false);
+    assert!(before(&log, "answered 2#1", "stop") && before(&log, "stop", "run ends"));
+    assert!(
+        log.at("withdrawn 2").is_some() && log.at("landed 2").is_none(),
+        "{:?}",
+        log.rows()
+    );
+    assert!(
+        !events.iter().any(|e| matches!(
+            e,
+            Event::ModelUsage { agent: QUICK, .. }
+                | Event::ModelText { agent: QUICK, .. }
+                | Event::ModelCalls { agent: QUICK, .. }
+        )),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn a_deferred_answer_lands_after_the_command_in_the_order_written() {
+    let (log, events) = deferred(false, false);
+    assert!(before(&log, "run ends", "landed 2"), "{:?}", log.rows());
+    let ordered = events.windows(3).any(|part| {
+        matches!(part, [
+            Event::ModelUsage { agent: QUICK, used, .. },
+            Event::ModelText { agent: QUICK, text },
+            Event::ModelCalls { agent: QUICK, .. },
+        ] if used.total == Some(123) && text == "asking")
+    });
+    assert!(ordered, "{events:?}");
 }

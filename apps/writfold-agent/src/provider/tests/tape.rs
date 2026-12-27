@@ -4,7 +4,7 @@ use crate::provider::redact;
 use crate::provider::{Endpoint, OpenAi, Secret, Tape};
 use writfold_harness::{
     id::AgentId,
-    port::{Model, ModelStep},
+    port::{Flight, Model, ModelStep},
 };
 
 fn model(base: String, tape: Tape) -> OpenAi {
@@ -134,6 +134,32 @@ fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
         .unwrap_or_else(|_| std::process::abort());
     let steps = again.next(AgentId::MAIN, &prompt("a different prompt"));
     assert!(steps.contains(&ModelStep::Done), "{steps:?}");
+}
+
+#[test]
+fn a_flight_withdrawn_before_execution_never_reaches_the_tape_or_wire()
+-> Result<(), Box<dyn std::error::Error>> {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+    listener.set_nonblocking(true)?;
+    let path = file("withdrawn.jsonl");
+    let base = format!("http://{}", listener.local_addr()?);
+    let mut adapter = model(base, Tape::record(&path)?);
+    let Flight::Away(job) = adapter.start(AgentId::MAIN, &prompt("withdrawn")) else {
+        return Err("expected a scheduled request".into());
+    };
+    adapter.withdraw(AgentId::MAIN);
+    job();
+    assert_eq!(
+        std::fs::metadata(&path)?.len(),
+        0,
+        "even a failed post is recorded"
+    );
+    assert!(
+        listener
+            .accept()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::WouldBlock)
+    );
+    Ok(())
 }
 
 #[test]

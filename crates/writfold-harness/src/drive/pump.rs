@@ -29,9 +29,14 @@ impl Driver {
         }
         self.flights.drain(&mut Vec::new());
         let first = self.queue.iter().any(Event::goes_first);
-        // A stop or a revoke that waits is applied before any answer lands.
-        if !first {
-            self.land(ports, (false, aside.as_deref_mut()));
+        // Keep arrivals withdrawable behind earlier events. Once the adapter
+        // accepts an answer, apply the whole group before the edge can stop
+        // it. Commands produced by the group queue their own events after it.
+        if self.queue.is_empty() && self.land(ports, (false, aside.as_deref_mut())) {
+            for event in std::mem::take(&mut self.queue) {
+                self.apply(event, engine, ports, &mut shown);
+            }
+            return Some(shown);
         }
         if !first && let Some(call) = self.runs.pop_front() {
             if engine.passed_by_session(&call) {
@@ -61,13 +66,23 @@ impl Driver {
             };
             return (did || !shown.is_empty()).then_some(shown);
         };
+        self.apply(event, engine, ports, &mut shown);
+        Some(shown)
+    }
+
+    fn apply(
+        &mut self,
+        event: Event,
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
         let event = aside::told(event, ports.tools);
-        self.note(&event, ports.journal.as_deref_mut(), &mut shown);
+        self.note(&event, ports.journal.as_deref_mut(), shown);
         for command in engine.step(event) {
-            self.carry_out(command, ports, &mut shown);
+            self.carry_out(command, ports, shown);
         }
         self.flights.withdraw(engine, ports.model);
-        Some(shown)
     }
 
     /// With nothing to apply: let requests leave, and wait for one thing

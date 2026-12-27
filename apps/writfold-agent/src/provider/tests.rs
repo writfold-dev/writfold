@@ -9,7 +9,7 @@ mod compact;
 mod cut_groups;
 mod limits;
 mod live;
-mod loopback;
+pub(super) mod loopback;
 mod parallel;
 mod plan;
 mod prefix;

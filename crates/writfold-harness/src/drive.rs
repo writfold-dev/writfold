@@ -76,8 +76,6 @@ pub struct Driver {
     queue: VecDeque<Event>,
     /// The model requests that wait and those that are out (`flights`).
     flights: flights::Flights,
-    /// Answers that landed beside a call and wait for it to end.
-    later: Vec<(crate::id::AgentId, Vec<crate::port::ModelStep>)>,
     /// The edge has work of its own: no request leaves in this step.
     yielded: bool,
     /// The releases of a session that keeps no journal, folded the same
@@ -160,18 +158,17 @@ impl Driver {
     pub fn idle(&self) -> bool {
         !self.has_events()
             && self.held.is_empty()
-            && self.later.is_empty()
             && self.flights.none_waits()
             && !self.flights.busy()
             && self.digest.is_none()
     }
 
-    /// Apply one waiting event. `None` when nothing waits.
+    /// Apply one event or one complete model response. `None` when nothing waits.
     pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
         self.pump_beside(engine, ports, None)
     }
 
-    /// Pump until nothing waits or `fuel` events were applied.
+    /// Pump until nothing waits or `fuel` steps were applied.
     pub fn settle(&mut self, engine: &mut Engine, ports: &mut Ports<'_>, fuel: usize) -> Vec<View> {
         let mut shown = Vec::new();
         for _ in 0..fuel {

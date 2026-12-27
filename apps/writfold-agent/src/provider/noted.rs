@@ -14,10 +14,10 @@ use writfold_harness::{
 
 impl OpenAi {
     /// What a response to a request with no effort says the model took.
-    pub(super) fn hear_effort(&mut self, agent: AgentId, last: Option<&Value>) {
+    pub(super) fn hear_effort(&self, agent: AgentId, last: Option<&Value>) {
         let word = last.and_then(|last| last["response"]["reasoning"]["effort"].as_str());
-        if let (Some(model), Some(word)) = (self.bare.remove(&agent), word) {
-            self.reported.responded(&model, word);
+        if let (Some(sent), Some(word)) = (self.sent.get(&agent).filter(|sent| sent.bare), word) {
+            self.reported.responded(&sent.model, word);
         }
     }
 
@@ -28,15 +28,21 @@ impl OpenAi {
 
     pub(super) fn note(&self, agent: AgentId, arrived: Option<Used>, stated: Option<&Stated>) {
         if let (Some(record), Some(used)) = (&self.record, arrived) {
-            let via = if self.plan { "plan" } else { "key" };
-            record.add(via, self.named(agent).0, used, stated);
+            let (model, plan) = self.responding(agent);
+            let via = if plan { "plan" } else { "key" };
+            record.add(via, model, used, stated);
         }
     }
 
     /// The limits a response stated, read by the route's row; none when it
     /// stated none (#880).
-    pub(super) fn stated(&self, head: &Head, last: Option<&Value>) -> Option<Stated> {
-        let windows = (limits::reader(self.plan)?.read)(head, last);
+    pub(super) fn stated(
+        &self,
+        agent: AgentId,
+        head: &Head,
+        last: Option<&Value>,
+    ) -> Option<Stated> {
+        let windows = (limits::reader(self.responding(agent).1)?.read)(head, last);
         let at = crate::auth::now();
         (!windows.is_empty()).then_some(Stated { at, windows })
     }
