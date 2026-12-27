@@ -371,3 +371,5 @@ For the owner; a default is taken for each.
   Reason: it decides not now and names the count that would change that
   (#1746), so it costs nothing to hold. First release: Harness: backlog;
   the order is in `docs/writfold/release-plan.md`.
+- 2026-12-27: the guest is un-parked by the owner's decision, without the
+  count, for dev.93.4: see [a script looks and proposes](2026-12-27-a-script-looks-and-proposes.md).
