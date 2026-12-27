@@ -5,9 +5,9 @@ status: accepted
 implementation: in-progress
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/478"
-milestone: "v0.6.0-dev.99"
+milestone: "v0.6.0-dev.92.3"
 supersedes: []
 superseded_by: []
 blocked_on: []

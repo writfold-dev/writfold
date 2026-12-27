@@ -2,10 +2,10 @@
 rfc: "2026-12-24-trigrams-once"
 title: "The substring index holds each file's trigrams once: our own trigrams, no second copy of the text, and a table of names"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1235"
 milestone: "v0.6.0-dev.90.4"
 supersedes: []

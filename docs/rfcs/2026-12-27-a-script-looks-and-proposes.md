@@ -8,7 +8,7 @@ created: 2026-12-27
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/459"
 milestone: "v0.6.0-dev.93.4"
-supersedes: []
+supersedes: ["2026-12-18-script-runtime"]
 superseded_by: []
 blocked_on:
   - "2026-12-26-terms-before-a-guest"
@@ -52,9 +52,11 @@ What follows from that one rule:
    review of the first draft showed that each of them breaks the exact
    list or moves bytes nobody reads.
 
-The guest: a known language on a known interpreter, never ours. A Python
-subset on Monty, which pauses at every call to the host. The place:
-looking in dev.92.9, proposing in dev.93.4.
+The guest: a known language on a known interpreter, never ours. A
+well-established, deterministic, hermetic Python-syntax guest in Rust
+(Starlark via `starlark-rust`, replacing experimental Monty per the owner
+decision of 27 December 2026). The place: step 0 (#1863) and looking (#1864)
+in dev.92.9, proposing (#1865) in dev.93.4.
 
 ## Motivation
 
@@ -378,3 +380,8 @@ time), by the adapter (size of values, order), or repaired upstream.
   owner's wish; the trial moves before dev.92.1 with it.
 - 2026-12-27: the owner commits to Monty alone. Starlark is no fallback
   any more; step 0 tests bounds and does not compare.
+- 2026-12-27: amended by the owner during roadmap grooming: shift the
+  guest away from experimental Monty toward a well-established Rust-native,
+  deterministic, hermetic Python-syntax guest (Starlark via `starlark-rust`),
+  keeping the same bounds and ten model-written scripts in step 0 (#1863,
+  moved from proof-run dev.92.1 into dev.92.9 ahead of #1864).

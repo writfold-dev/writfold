@@ -2,10 +2,10 @@
 rfc: "2026-12-22-child-models"
 title: "A model and an effort for each child: who may name one, and the operator's list"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/977"
 milestone: "v0.6.0-dev.91"
 supersedes: []
