@@ -287,12 +287,12 @@ is closed with this. No number can be given today, and none is claimed.
 
 ## Where it belongs
 
-Its own release, dev.93.4, after dev.93.3.
+In two halves: looking in dev.92.9, proposing in dev.93.4.
 
 | Step | What | Size | When |
 |---|---|---|---|
-| 0 | A trial of the guest: the bounds above as tests, and ten tasks with stub functions written by the model, on Monty and on Starlark | S | before dev.93.3 is frozen |
-| 1 | A script that only looks and returns a value; an `edit` inside is an error | M | dev.93.4 |
+| 0 | A trial of the guest: the bounds above as tests, and ten tasks with stub functions written by the model, on Monty and on Starlark | S | before dev.92.1 is frozen |
+| 1 | A script that only looks and returns a value; an `edit` inside is an error | M | dev.92.9 |
 | 2 | The proposal, and `merge` from it | M | dev.93.4, after step 1 |
 
 It stands on dev.92.1 (`edit` over several files, 32 calls, what a
@@ -302,9 +302,11 @@ a tool of several operations).
 **The core.** The design asks nothing of the core for itself, but it
 uses two things that are the core's: a tool of several operations, and
 the taking of a kept list of files. Both are planned for dev.93.3, the
-last proof run in the plan. So step 0 also writes down what a script
-needs of them, **before dev.93.3 is frozen**, and a need of its own rides
-that proof run. dev.93.4 needs none.
+last proof run in the plan. Step 0 says whether step 1 can do without
+the first: its looks go through the event loop one by one, each judged
+as a call. If a kernel is missing for that, it rides dev.92.1's proof
+run, which is why step 0 ends **before dev.92.1 is frozen**. What step 2
+needs rides dev.93.3's. dev.92.9 and dev.93.4 need no run of their own.
 
 **What step 0 decides is which guest, not whether.** Monty stays unless
 it fails a bound or Starlark's scripts run right at the first attempt
@@ -371,3 +373,5 @@ more often. If both fail a bound, the owner is asked again.
   Starlark; the count and #1746 are dropped; the trial chooses the guest
   and must end before dev.93.3 is frozen, so that a need of the core
   rides that proof run.
+- 2026-12-27: the first half moves before dev.93.3, to dev.92.9, at the
+  owner's wish; the trial moves before dev.92.1 with it.
