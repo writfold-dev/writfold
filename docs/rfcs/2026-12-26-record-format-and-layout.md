@@ -192,10 +192,17 @@ What v0.6.0-dev.91.7.2 does, on a throwaway KB:
 ID, or of its triple, must agree with its path; a file that disagrees is a
 defect that is named, and it is a record of neither. Where two listed
 paths give one ID, the lowest path holds it, as today, and the other is a
-named defect; a file claims the ID its path gives whether or not it
-reads, so which one holds it is seen in the listing and never depends on
-which file read. So a file that does not read can be in doubt only about
-its own ID.
+named defect, an error in lint and not a hint; a stray copy so never
+takes a good record away. A file claims the ID its path gives whether or
+not it reads, so which one holds it is seen in the listing and never
+depends on which file read. So a file that does not read can be in doubt
+only about its own ID.
+
+**Two IDs of one family that differ only in case are a defect**, an
+error in lint that names both paths. A file system that ignores case
+holds one of the two files, so a clone there would lose a record without
+a word. Ruling it here, at the ID, is what lets a name keep its capitals
+as written: `HBR-101` is `HBR-101` in every path.
 
 | Family | Its ID from the path | Today |
 |---|---|---|
@@ -222,23 +229,50 @@ file whose path does not give the ID it states, with the name it should
 have. `writfold kb lint --records --rename` prints each `git mv` and does
 nothing; with `--write` it renames, and refuses a name that is taken. A
 file is renamed to what it says, since that is the ID other records cite.
+The same listing names every pair of IDs that differ only in case; the
+command chooses neither, a person renames one.
 Until then such a file is a named defect and its record is not read,
 which every answer about it shows as `unknown` with the file's name.
 
 **Names that split one way.** Once any record can be an end, a part of a
-relationship file's name may be `proposal/decision/x`, `HBR-101` or
-`inv:2026/x`. Each part is written byte by byte: lower-case letters,
-digits and `-` as they are; `.` as it is except at the start; `_` as it
-is except at an end of the part or beside another `_`; every other byte
-as `%XX`. That covers `/`, `:`, `%` and capitals, so two IDs that differ
-only by case are two files also where a file system ignores case. The
-parts are joined by `__`, and a name is read back only if writing its
-triple gives the same name. Today's names are unchanged by this. A
-[prototype](2026-12-26-record-format-and-layout/names.py) checks on
-323,713 generated triples that each gets a name of its own that gives it
-back, also when case is ignored, and that thirteen malformed names are
-refused; the proof is owed by the kernel. A ticket's ID reads badly in
-such a name (`%48%42%52-101`); it is the price of one rule for every byte.
+relationship file's name may be `HBR-101`, `proposal/decision/x` or
+`inv:2026/x`. A part is written as it is, capitals too. `%XX` stands only
+for a byte that a path cannot hold, and for an `_` that would let the
+name split at `__` in two ways:
+
+| Written as `%XX` | Why |
+|---|---|
+| `/` `\` `:` `*` `?` `"` `<` `>` `\|` and control bytes | no path holds them on every file system a clone lands on |
+| a byte outside ASCII | a file system may rewrite it (normalisation) |
+| `%` | it starts an escape |
+| `_` at an end of a part or beside another `_` | the parts are joined by `__` |
+| `.` as the first byte of the name | a listing may leave the file out |
+
+As they look, a link between two services, one from a ticket to a
+service, and one to an investigation:
+
+```text
+inventory/relationships/depends-on__harbor-api__harbor-db.json
+inventory/relationships/concerns__HBR-101__harbor-api.json
+inventory/relationships/concerns__HBR-101__inv%3A2026%2Fx.json
+```
+
+Today's names are unchanged. The law on names, three sentences:
+
+1. The triple of a written name is the triple written.
+2. A name is read only if it is the written form of its triple, so two
+   names never give one triple.
+3. Two names that are equal with case folded are of two triples that are
+   equal with case folded.
+
+The third is what a file system that ignores case needs, and with the
+defect above it says: in a KB without that defect no two relationship
+files are one file anywhere. Case is folded for the letters of ASCII;
+no other letter stands in a name as written. A
+[prototype](2026-12-26-record-format-and-layout/names.py) checks the three
+on 323,779 generated triples (77,395 of them differ from another only in
+case, and only those share a folded name) and that fifteen malformed
+names are refused; the proof is owed by the kernel.
 
 ## What a migration does to evidence
 
@@ -287,16 +321,20 @@ run its record gates again once.
   `records::names(name) -> Option<Triple>`, new and small, in
   `writfold-core`, with `name_round_trip` (the triple of a written name is
   the triple written), `name_is_canonical` (a name is read only if it is
-  the written form of its triple, so two names never give one triple) and
-  `misnamed_is_invalid` (a file whose content says another triple or
-  another ID is no record of either). Mutants: a misnamed file read as
-  the link of its content; an `_` at the end of a part written as itself;
-  a name read back without writing it again.
+  the written form of its triple, so two names never give one triple),
+  `names_distinct_folded` (two names equal with case folded are of
+  triples equal with case folded) and `misnamed_is_invalid` (a file whose
+  content says another triple or another ID is no record of either).
+  Mutants: a misnamed file read as the link of its content; an `_` at the
+  end of a part written as itself; a name read back without writing it
+  again; an escape read with small hex digits.
 - `records::id_of(path) -> Option<Id>` for each family of the table, with
   `id_of_is_path` (the ID depends on nothing but the path),
   `disagreeing_claims_nothing` (a file that states another ID is no
   record, of either ID) and `holder_by_path` (of two listed paths with one
-  ID the lowest holds it, read or not). These are one definition with the
+  ID the lowest holds it, read or not) and `case_is_a_defect` (two IDs of
+  a family that differ only in case are both named, and neither is
+  dropped in silence). These are one definition with the
   law for names under unread files (#1789), which owns "who holds this
   ID". Mutants: a file in a folder below the family's read with its stem;
   the ID taken from the front matter; of two paths with one ID, the one
@@ -360,10 +398,17 @@ For the owner.
   prototype. "A name is its triple" widened to "a path gives an identity"
   for every family that can have it, because the rule core's soundness
   stands on it.
+- 2026-12-27: Ruled: a name keeps its capitals as written, and a percent
+  stands only for a byte a path cannot hold. What a file system that
+  ignores case needs is ruled at the root: two IDs of a family that
+  differ only in case are a defect, told before the update. The law on
+  distinct names is stated with case folded. Of two paths with one ID the
+  lowest holds it and the other is an error in lint.
 - 2026-12-27: After a second outside reading: the parts of a name are now
-  any text (capitals and `:` are in the IDs there are), written byte by
-  byte, and distinct also where case does not count. Of two paths with
-  one ID the lowest holds it, as the law for names (#1789) has it.
+  any text (capitals and `:` are in the IDs there are). The first form
+  wrote every capital as a percent, which no person could read in a
+  diff; the entry above replaces it. Of two paths with one ID the lowest
+  holds it, as the law for names (#1789) has it.
 - 2026-12-27: Ruled: every family gets its ID from its path; the row for
   families whose ID stood only in the file is gone. A file under another
   name is renamed by one command, told beforehand.
