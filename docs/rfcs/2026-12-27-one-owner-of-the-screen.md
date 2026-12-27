@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-27-one-owner-of-the-screen"
 title: "One owner of the screen: one queue, one pure step, and a loop that sleeps until something is due"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
 created: 2026-12-27
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1792"
-milestone: null
+milestone: "v0.6.0-dev.91.7.8"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -706,3 +706,9 @@ Each with the default that is taken if nobody decides otherwise.
   frame of its own; a standstill alone stays as ruled. The reader rests
   only after a look that is not before the guard's end, which the owner
   tells it. A box takes no second answer. "Ships" names step 0.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: the referee's verdict is accept; the waits and the two races
+  were measured, and each step ships alone behind a counted gate. First
+  release: v0.6.0-dev.91.7.8; the order is in
+  `docs/writfold/release-plan.md`.
