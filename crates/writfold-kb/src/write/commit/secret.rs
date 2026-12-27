@@ -7,6 +7,11 @@
 //! their real lengths and alphabets, and environment variables must end in
 //! a secret suffix, never be Git identity, a number or a path, and be at
 //! least 16 characters long.
+#[path = "secret_patterns.rs"]
+mod patterns;
+
+pub use patterns::{PATTERNS, Pattern};
+
 use crate::error::{KbError, Result};
 use crate::workspace::{SecretBypass, Workspace};
 use crate::write::Op;
@@ -24,191 +29,6 @@ pub struct Hit {
     pub kind: &'static str,
 }
 
-#[derive(Clone, Copy)]
-enum Tail {
-    /// ASCII alphanumeric only (no hyphens or underscores).
-    Alnum,
-    /// ASCII alphanumeric or `_`.
-    AlnumUnder,
-    /// ASCII alphanumeric or `-`.
-    AlnumDash,
-    /// ASCII alphanumeric, `-`, or `_`.
-    AlnumDashUnder,
-    /// Exact 16-char uppercase alphanumeric (AWS access key IDs).
-    UpperAlnumExact,
-}
-
-impl Tail {
-    fn accepts(self, c: char) -> bool {
-        match self {
-            Self::Alnum => c.is_ascii_alphanumeric(),
-            Self::AlnumUnder => c.is_ascii_alphanumeric() || c == '_',
-            Self::AlnumDash => c.is_ascii_alphanumeric() || c == '-',
-            Self::AlnumDashUnder => c.is_ascii_alphanumeric() || c == '-' || c == '_',
-            Self::UpperAlnumExact => c.is_ascii_uppercase() || c.is_ascii_digit(),
-        }
-    }
-}
-
-/// One strict token pattern: prefix, minimum tail length, tail alphabet,
-/// and human-readable kind name.
-pub struct Pattern {
-    pub prefix: &'static str,
-    pub min_tail: usize,
-    tail: Tail,
-    pub kind: &'static str,
-}
-
-/// Strict token table for pre-commit refusal (#1824). Each entry requires
-/// the real prefix, alphabet, and length of that token kind so slugs,
-/// ticket IDs, digests and prose pass without false positives.
-pub const PATTERNS: [Pattern; 24] = [
-    Pattern {
-        prefix: "sk-proj-",
-        min_tail: 20,
-        tail: Tail::AlnumDashUnder,
-        kind: "an API key",
-    },
-    Pattern {
-        prefix: "sk-ant-",
-        min_tail: 20,
-        tail: Tail::AlnumDashUnder,
-        kind: "an API key",
-    },
-    Pattern {
-        prefix: "sk-svcacct-",
-        min_tail: 20,
-        tail: Tail::AlnumDashUnder,
-        kind: "an API key",
-    },
-    Pattern {
-        prefix: "sk-",
-        min_tail: 20,
-        tail: Tail::Alnum,
-        kind: "an API key",
-    },
-    Pattern {
-        prefix: "sk_live_",
-        min_tail: 24,
-        tail: Tail::Alnum,
-        kind: "a Stripe key",
-    },
-    Pattern {
-        prefix: "rk_live_",
-        min_tail: 24,
-        tail: Tail::Alnum,
-        kind: "a Stripe key",
-    },
-    Pattern {
-        prefix: "ghp_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "a GitHub token",
-    },
-    Pattern {
-        prefix: "gho_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "a GitHub token",
-    },
-    Pattern {
-        prefix: "ghs_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "a GitHub token",
-    },
-    Pattern {
-        prefix: "ghr_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "a GitHub token",
-    },
-    Pattern {
-        prefix: "ghu_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "a GitHub token",
-    },
-    Pattern {
-        prefix: "github_pat_",
-        min_tail: 22,
-        tail: Tail::AlnumUnder,
-        kind: "a GitHub token",
-    },
-    Pattern {
-        prefix: "glpat-",
-        min_tail: 20,
-        tail: Tail::AlnumDashUnder,
-        kind: "a GitLab token",
-    },
-    Pattern {
-        prefix: "npm_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "an npm token",
-    },
-    Pattern {
-        prefix: "hf_",
-        min_tail: 30,
-        tail: Tail::Alnum,
-        kind: "a Hugging Face token",
-    },
-    Pattern {
-        prefix: "AIza",
-        min_tail: 35,
-        tail: Tail::AlnumDashUnder,
-        kind: "a Google API key",
-    },
-    Pattern {
-        prefix: "xoxb-",
-        min_tail: 20,
-        tail: Tail::AlnumDash,
-        kind: "a Slack token",
-    },
-    Pattern {
-        prefix: "xoxp-",
-        min_tail: 20,
-        tail: Tail::AlnumDash,
-        kind: "a Slack token",
-    },
-    Pattern {
-        prefix: "xoxa-",
-        min_tail: 20,
-        tail: Tail::AlnumDash,
-        kind: "a Slack token",
-    },
-    Pattern {
-        prefix: "xoxr-",
-        min_tail: 20,
-        tail: Tail::AlnumDash,
-        kind: "a Slack token",
-    },
-    Pattern {
-        prefix: "xapp-",
-        min_tail: 20,
-        tail: Tail::AlnumDash,
-        kind: "a Slack token",
-    },
-    Pattern {
-        prefix: "pypi-",
-        min_tail: 20,
-        tail: Tail::AlnumDashUnder,
-        kind: "a PyPI token",
-    },
-    Pattern {
-        prefix: "AKIA",
-        min_tail: 16,
-        tail: Tail::UpperAlnumExact,
-        kind: "an AWS access key",
-    },
-    Pattern {
-        prefix: "ASIA",
-        min_tail: 16,
-        tail: Tail::UpperAlnumExact,
-        kind: "an AWS access key",
-    },
-];
-
 /// Refuse `ops` before any write or commit starts when a secret is found,
 /// unless the operator set it aside with `--allow-secret-shape`.
 pub(super) fn guard(ws: &Workspace, ops: &[Op]) -> Result<()> {
@@ -216,13 +36,13 @@ pub(super) fn guard(ws: &Workspace, ops: &[Op]) -> Result<()> {
     let Some(hit) = check_ops(ops, &machine) else {
         return Ok(());
     };
-    if ws.secret_bypass.holds() {
-        ws.trace()
-            .commits
-            .push("secret shape allowed by operator (--allow-secret-shape)".to_owned());
-        return Ok(());
-    }
     let why = match ws.secret_bypass {
+        SecretBypass::OperatorTyped | SecretBypass::OperatorAnswer => {
+            ws.trace()
+                .commits
+                .push("secret shape allowed by operator (--allow-secret-shape)".to_owned());
+            return Ok(());
+        }
         SecretBypass::None => format!(
             "{} line {} looks like {}; nothing was written",
             hit.path, hit.line, hit.kind
@@ -237,7 +57,6 @@ pub(super) fn guard(ws: &Workspace, ops: &[Op]) -> Result<()> {
              nothing was written",
             hit.path, hit.line, hit.kind
         ),
-        SecretBypass::OperatorTyped | SecretBypass::OperatorAnswer => unreachable!(),
     };
     Err(KbError::Secret(why))
 }
@@ -276,7 +95,7 @@ pub fn check_ops(ops: &[Op], machine: &[String]) -> Option<Hit> {
 pub fn check_text(path: &str, text: &str, machine: &[String]) -> Option<Hit> {
     find_machine(text, machine)
         .or_else(|| find_private_key(text))
-        .or_else(|| find_token(text))
+        .or_else(|| patterns::find_token(text))
         .map(|(offset, kind)| Hit {
             path: path.to_owned(),
             line: line_number(text, offset),
@@ -288,7 +107,7 @@ pub fn check_text(path: &str, text: &str, machine: &[String]) -> Option<Hit> {
 pub fn machine_secrets() -> Vec<String> {
     let vars = std::env::vars_os()
         .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)));
-    let auth = sign_in_path().and_then(|p| std::fs::read_to_string(p).ok());
+    let auth = sign_in_path().and_then(|p| crate::files::text(p).ok());
     machine_secrets_from(vars, auth.as_deref())
 }
 
@@ -418,66 +237,6 @@ fn find_private_key(text: &str) -> Option<(usize, &'static str)> {
             .contains("PRIVATE KEY")
             .then_some((at, "a private key"))
     })
-}
-
-fn find_token(text: &str) -> Option<(usize, &'static str)> {
-    let mut best: Option<(usize, &'static str)> = None;
-    for pat in &PATTERNS {
-        for (at, _) in text.match_indices(pat.prefix) {
-            if !preceding_boundary(text, at) {
-                continue;
-            }
-            let Some(rest) = text.get(at.saturating_add(pat.prefix.len())..) else {
-                continue;
-            };
-            if matches_tail(rest, pat) {
-                let earlier = best.is_none_or(|(prev, _)| at < prev);
-                if earlier {
-                    best = Some((at, pat.kind));
-                }
-                break;
-            }
-        }
-    }
-    best
-}
-
-fn preceding_boundary(text: &str, at: usize) -> bool {
-    match text.get(..at).and_then(|before| before.chars().next_back()) {
-        None => true,
-        Some(c) => !(c.is_ascii_alphanumeric() || c == '_'),
-    }
-}
-
-fn matches_tail(rest: &str, pat: &Pattern) -> bool {
-    let mut len = 0usize;
-    let mut byte_end = 0usize;
-    let mut has_digit = false;
-    let mut has_upper = false;
-    let mut has_lower = false;
-    for c in rest.chars() {
-        if !pat.tail.accepts(c) {
-            break;
-        }
-        len = len.saturating_add(1);
-        byte_end = byte_end.saturating_add(c.len_utf8());
-        has_digit |= c.is_ascii_digit();
-        has_upper |= c.is_ascii_uppercase();
-        has_lower |= c.is_ascii_lowercase();
-    }
-    let after = rest.get(byte_end..).and_then(|s| s.chars().next());
-    match pat.tail {
-        Tail::UpperAlnumExact => {
-            len == pat.min_tail
-                && has_digit
-                && after.is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_'))
-        }
-        _ => {
-            len >= pat.min_tail
-                && (has_digit || (has_upper && has_lower))
-                && !matches!((pat.tail, after), (Tail::Alnum, Some('-')))
-        }
-    }
 }
 
 fn line_number(text: &str, offset: usize) -> usize {

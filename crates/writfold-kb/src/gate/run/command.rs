@@ -117,23 +117,17 @@ pub(super) fn record<T>(
     let base_moved = writfold_core::gate::base::moved_during(window.0, window.1);
     let moved = in_scope || record_moved || !premise_moved.is_empty() || before.hides(&patterns);
     let inputs_moved = drift();
-    let bytes = receipt::bytes(&Facts {
-        definition,
-        run: &rec.id,
-        repo: &subject.name,
-        repository_key: repository_key.as_deref(),
-        commit: before.commit.as_str(),
-        scoped: &scoped,
-        evaluation: &evaluation,
-        subject_moved: moved || inputs_moved.is_some() || base_moved,
-        recorded: &time::stamp(now),
-        seq: t.seq,
-        kept: (!definition.retain.is_empty()).then_some(&gathered),
-        record: t.record.map(|(_, a)| a),
-        premises: t.premises,
-        base: t.base,
-        saw: &seen(&ws.root, t, &scoped.digest),
-    });
+    let bytes = receipt_bytes(
+        ws,
+        t,
+        repository_key.as_deref(),
+        (&before, &scoped, &evaluation),
+        (
+            moved || inputs_moved.is_some() || base_moved,
+            now,
+            &gathered,
+        ),
+    );
     let kept = gathered.kept();
     let notes = notes_of(
         (&gathered, before.uncovered(subject, &patterns)),
@@ -158,6 +152,32 @@ pub(super) fn record<T>(
         record: t.record.map(|(_, a)| a),
     };
     finish(done, notes)
+}
+
+fn receipt_bytes(
+    ws: &Workspace,
+    t: &Target<'_>,
+    repository_key: Option<&str>,
+    (before, scoped, evaluation): (&subject::Snapshot, &subject::Scoped, &exec::Evaluation),
+    (subject_moved, now, gathered): (bool, i64, &retain::Gathered),
+) -> Vec<u8> {
+    receipt::bytes(&Facts {
+        definition: t.definition,
+        run: &t.rec.id,
+        repo: &t.subject.name,
+        repository_key,
+        commit: before.commit.as_str(),
+        scoped,
+        evaluation,
+        subject_moved,
+        recorded: &time::stamp(now),
+        seq: t.seq,
+        kept: (!t.definition.retain.is_empty()).then_some(gathered),
+        record: t.record.map(|(_, a)| a),
+        premises: t.premises,
+        base: t.base,
+        saw: &seen(&ws.root, t, &scoped.digest),
+    })
 }
 
 /// What the answer says moved. A `HEAD` that moved with the files in scope

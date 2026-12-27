@@ -213,7 +213,7 @@ impl SharedLook {
 /// SHA-256 of `git_dir/index` bytes; `None` if absent or unreadable (so the
 /// caller falls back to an uncached `git ls-files`).
 fn index_digest(git_dir: &Path) -> Option<[u8; 32]> {
-    let bytes = std::fs::read(git_dir.join("index")).ok()?;
+    let bytes = crate::files::whole(git_dir.join("index")).ok()?;
     let hash = Sha256::digest(&bytes);
     let mut out = [0u8; 32];
     out.copy_from_slice(&hash);

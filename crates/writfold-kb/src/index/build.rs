@@ -1,6 +1,8 @@
 //! Phase A (facts per file) and the full build: every file's facts, then
 //! Phase B, in one transaction, inserted in path order.
 use super::derive;
+#[path = "build_sidecar.rs"]
+mod sidecar;
 use super::schema::{DELETE_FILE, EXTRACTOR, SCHEMA, ddl};
 use crate::layout::Kind;
 use crate::model::{Facts, Record};
@@ -178,8 +180,8 @@ fn derive_file(
         &error,
         &heading,
     ))?;
-    if is_run_sidecar(&path) {
-        let (sidecar_state, unreadable) = parse_sidecar_state(&bytes);
+    if sidecar::is_run_sidecar(&path) {
+        let (sidecar_state, unreadable) = sidecar::parse_sidecar_state(&bytes);
         tx.prepare_cached("INSERT INTO run_sidecars VALUES (?1, ?2, ?3)")?
             .execute((&path, &sidecar_state, &unreadable))?;
     }
@@ -239,34 +241,6 @@ fn insert_facts(
     };
     let row = text.insert_at(tx, full_text, row)?;
     super::mentions::replace(tx, row, &candidates)
-}
-
-/// Whether `path` is `runs/<id>/writfold-run.json`.
-fn is_run_sidecar(path: &str) -> bool {
-    let mut parts = path.split('/');
-    matches!(
-        (parts.next(), parts.next(), parts.next(), parts.next()),
-        (Some("runs"), Some(run), Some(file), None)
-            if !run.is_empty() && file == crate::layout::SIDECAR
-    )
-}
-
-/// Extract the sidecar's `state` word and readability for `run_sidecars` (#1781).
-fn parse_sidecar_state(bytes: &Result<Vec<u8>, String>) -> (Option<String>, i64) {
-    let Ok(raw) = bytes else {
-        return (None, 1);
-    };
-    let Ok(text) = std::str::from_utf8(raw) else {
-        return (None, 1);
-    };
-    match serde_json::from_str::<serde_json::Value>(text) {
-        Ok(serde_json::Value::Object(map)) => match map.get("state") {
-            None => (None, 0),
-            Some(serde_json::Value::String(word)) => (Some(word.clone()), 0),
-            Some(_) => (None, 1),
-        },
-        _ => (None, 1),
-    }
 }
 
 /// What the full-text tables and `names` hold of one file.

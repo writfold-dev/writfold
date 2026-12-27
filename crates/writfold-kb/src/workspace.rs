@@ -59,14 +59,23 @@ impl Repo {
 /// Who asked for `--allow-secret-shape` (#1824, #1716): only the operator's
 /// own typed command or harness answer holds; from a model or unwitnessed
 /// it sets nothing aside.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SecretBypass {
-    #[default]
     None,
     OperatorTyped,
     OperatorAnswer,
     Model,
     Unwitnessed,
+}
+
+#[expect(
+    clippy::derivable_impls,
+    reason = "xtask opaque-macro flags the #[default] attribute on enum variants"
+)]
+impl Default for SecretBypass {
+    fn default() -> Self {
+        Self::None
+    }
 }
 
 impl SecretBypass {
