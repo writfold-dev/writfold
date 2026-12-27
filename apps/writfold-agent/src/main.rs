@@ -44,6 +44,7 @@ mod load;
 mod login;
 mod look;
 mod mcp;
+mod moved;
 mod names;
 mod pager;
 mod pin;

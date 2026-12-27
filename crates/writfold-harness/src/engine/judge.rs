@@ -69,6 +69,7 @@ impl Held {
             session: Vec::new(),
             yes: approvals::Yes::default(),
             wants: want.wants,
+            unread: want.unread,
             deadline: None,
         }
     }

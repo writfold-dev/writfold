@@ -213,6 +213,7 @@ pub(crate) fn configure(
         requests: Some(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL)),
         standings,
         own_trees: set.trees.can(),
+        former_addresses: false,
         no_operator,
     })));
     Ok(())

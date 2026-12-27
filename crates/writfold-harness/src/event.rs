@@ -56,6 +56,8 @@ pub struct Setup {
     pub standings: crate::standings::Standings,
     /// The host can give a child a tree of its own (#526).
     pub own_trees: bool,
+    /// Only while replaying a sitting recorded before plain addresses (#1822).
+    pub former_addresses: bool,
     /// No operator is at the terminal: a call that would ask is refused.
     pub no_operator: bool,
     pub requests: Option<u64>, // a turn's model requests (#1581)
@@ -477,6 +479,8 @@ pub enum View {
     AgentAdded {
         agent: AgentId,
         parent: Option<AgentId>,
+        /// The name its spawn asked for: the profile's, where it has one.
+        /// A screen shows it plain (`spawn_args::plain`).
         name: String,
     },
     AgentStatus {

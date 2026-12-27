@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="388" viewBox="0 0 1044 388" role="img" aria-label="What the goal says over a plan: The goal frames the plan and has no number. Today nothing joins the two. A skip closes a step too, so the page never says that a goal is reached when every step is closed.">
+<title>What the goal says over a plan: The goal frames the plan and has no number. Today nothing joins the two. A skip closes a step too, so the page never says that a goal is reached when every step is closed.</title>
+<rect width="1044" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M782 29.0H1026" stroke="#3B3935"/>
+<path d="M18 95.0h17M136 95.0H1026" stroke="#3B3935"/>
+<path d="M18 183.0h17M211 183.0H1026" stroke="#3B3935"/>
+<path d="M18 271.0h17M623 271.0H1026" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">a goal in words: its row, as over the status line, and nothing that joins it to the plan</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#918D84">requests</tspan><tspan x="933.6" fill="#E8E4DA"> 212</tspan><tspan x="967.2" fill="#918D84"> left</tspan></text>
+<text x="43.2" y="99" fill="#918D84" font-style="italic">/goal gates</text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#918D84">requests</tspan><tspan x="933.6" fill="#E8E4DA"> 212</tspan><tspan x="967.2" fill="#918D84"> left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="85.2" fill="#918D84">reads this plan’s gates, not its steps</tspan></text>
+<text x="43.2" y="187" fill="#918D84" font-style="italic">proposed, /goal plan</text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#918D84">requests</tspan><tspan x="933.6" fill="#E8E4DA"> 212</tspan><tspan x="967.2" fill="#918D84"> left</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="85.2" fill="#918D84">reached when every step is done by a passing check and none is skipped</tspan></text>
+<text x="43.2" y="275" fill="#918D84" font-style="italic">proposed, /goal plan with a step that was skipped, attested or waived</text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">retry gives up after a budget, with its docs</tspan><tspan x="866.4" fill="#918D84">requests</tspan><tspan x="933.6" fill="#E8E4DA"> 212</tspan><tspan x="967.2" fill="#918D84"> left</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="85.2" fill="#918D84">the agent asks you when every step is closed</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">–</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="85.2" fill="#918D84">design</tspan><tspan x="270.0" fill="#918D84">skipped</tspan><tspan x="387.6" fill="#918D84">“no interface changes” · by you</tspan><tspan x="673.2" fill="#E5B454">so you are asked</tspan></text>
+</g>
+</svg>

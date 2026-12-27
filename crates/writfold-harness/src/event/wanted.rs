@@ -30,6 +30,9 @@ pub struct Wanted {
     /// The effects its tool said it has, or why it could not say (#1350);
     /// journaled with the call. `None` for a call the engine runs itself.
     pub wants: Option<Said>,
+    /// Its arguments did not read (#1836): `args` is what came, `wants`
+    /// why, and it is refused.
+    pub unread: bool,
 }
 
 /// What a tool said of a call's effects.
@@ -51,6 +54,7 @@ pub struct Recorded {
     pub shows: Vec<Shown>,
     pub commit: Option<Box<PlannedCommit>>,
     pub wants: Option<Said>,
+    pub unread: bool,
 }
 
 impl Wanted {
@@ -62,6 +66,7 @@ impl Wanted {
             shows,
             commit,
             wants,
+            unread,
         } = recorded;
         Self {
             net,
@@ -72,6 +77,7 @@ impl Wanted {
             kind: call.kind,
             subject: call.subject,
             args: call.args,
+            unread,
         }
     }
 
@@ -103,6 +109,7 @@ impl Wanted {
             shows: Vec::new(),
             commit: None,
             wants: None,
+            unread: false,
             tool,
             kind,
             subject,

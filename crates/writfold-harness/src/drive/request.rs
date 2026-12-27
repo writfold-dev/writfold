@@ -113,3 +113,78 @@ fn a_request_the_site_does_not_pass_is_never_sent_and_its_turn_fails() {
         "{said}"
     );
 }
+
+/// Both children finish together. One owes another request at stop; the
+/// other's report is refused before the driver sends that request (#1850).
+#[test]
+fn a_refused_report_stops_a_siblings_queued_request() {
+    use crate::{tool::Kind, turn::Ended};
+
+    struct Refuse;
+    impl Policy for Refuse {
+        fn consult(&mut self, asked: Asked<'_>) -> Verdict {
+            match asked.site {
+                Site::Stop if asked.agent == AgentId(1) => Verdict::deny("no tests", "run them"),
+                Site::SubagentReturn => Verdict::deny("no sources", "cite them"),
+                _ => Verdict::pass(),
+            }
+        }
+    }
+
+    struct Fleet(Vec<AgentId>);
+    impl Model for Fleet {
+        fn next(&mut self, agent: AgentId, _: &[Released]) -> Vec<ModelStep> {
+            self.0.push(agent);
+            if agent != AgentId::MAIN {
+                return vec![ModelStep::Done];
+            }
+            let spawn = |name: &str| ModelStep::Call {
+                tool: "spawn".into(),
+                kind: Kind::Spawn,
+                subject: name.into(),
+                args: "look".into(),
+            };
+            vec![spawn("one"), spawn("two")]
+        }
+    }
+
+    let mut model = Fleet(Vec::new());
+    let (mut engine, _) = Engine::new();
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".into(),
+    });
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut Refuse,
+        tools: &demo::tools(),
+        journal: None,
+    };
+    let shown = driver.settle(&mut engine, &mut ports, 100);
+    assert!(driver.idle());
+    assert!(
+        shown.iter().any(|view| matches!(view,
+            View::Usage { agent: AgentId(1), spent, .. } if spent.requests == 2
+        )),
+        "no continuation queued: {shown:?}"
+    );
+    assert!(shown.iter().any(|view| matches!(
+        view,
+        View::Refused {
+            site: Site::SubagentReturn,
+            ..
+        }
+    )));
+    assert!(
+        shown.iter().any(|view| matches!(
+            view,
+            View::TurnEnded {
+                agent: AgentId(1),
+                how: Ended::Interrupted
+            }
+        )),
+        "the sibling did not stop: {shown:?}"
+    );
+    assert_eq!(model.0, [AgentId::MAIN, AgentId(1), AgentId(2)]);
+}

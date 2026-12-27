@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="366" viewBox="0 0 1019 366" role="img" aria-label="Out of requests: The goal stays open; it just has nothing left to spend. The closing row and the row of the goal both name the one command that takes it up again. A prompt alone does not, so the words `a prompt goes on` of a plain turn are not said here.">
+<title>Out of requests: The goal stays open; it just has nothing left to spend. The closing row and the row of the goal both name the one command that takes it up again. A prompt alone does not, so the words `a prompt goes on` of a plain turn are not said here.</title>
+<rect width="1019" height="366" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M211 29.0H1001" stroke="#3B3935"/>
+<rect x="18.0" y="40" width="142.8" height="22" fill="#262420"/>
+<path d="M18 95.0h17M127 95.0H1001" stroke="#3B3935"/>
+<path d="M18 205.0h983" stroke="#3B3935"/>
+<path d="M18 249.0h983" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">the terminal’s title</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#FAF8F2" font-weight="700">  harbor · held  </tspan></text>
+<text x="43.2" y="99" fill="#918D84" font-style="italic">the screen</text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> 43 is merged. 44 has a conflict in src/retry.rs; I have resolved two of its three places.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ </tspan><tspan x="34.8" fill="#E5B454">ended: out of requests</tspan><tspan x="219.6" fill="#918D84"> (300) · /goal more 100 goes on · after 48m 10s</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="68.4" fill="#E8E4DA">  merge all four pull requests                                                </tspan><tspan x="723.6" fill="#918D84">requests </tspan><tspan x="799.2" fill="#FF6B80">!   0</tspan><tspan x="841.2" fill="#FF6B80"> /goal more 100</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  chore/open-prs</tspan><tspan x="152.4" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">out of requests</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
