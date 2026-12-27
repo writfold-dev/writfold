@@ -159,7 +159,7 @@ ran = subprocess.run([WRITFOLD, 'kb', 'checkpoint', '--note', 'as json', '--json
                      cwd=KB, env=ENV, capture_output=True, text=True)
 if ran.returncode or TAKEN not in ran.stderr or 'selected by' in ran.stdout:
     fail(f'--json: {ran.returncode}\n{ran.stdout}\n{ran.stderr}')
-if TAKEN not in made(0, 'propose', 'ticket', 'WR-9', '--title', 'nine', '--status', 'open', session=None):
+if TAKEN not in made(0, 'propose', 'ticket', 'WR-9', '--title', 'nine', '--status', 'todo', session=None):
     fail('propose does not say whose pointer chose the run')
 if 'selected by' in made(0, 'checkpoint', '--note', 'its own', session='one'):
     fail('a session is told of the shared pointer')
