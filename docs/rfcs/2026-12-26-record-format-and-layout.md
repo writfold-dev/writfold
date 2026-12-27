@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-26-record-format-and-layout"
 title: "The record format and the layout: one model for every record, the files kept as they are, and what a clean slate would cost in evidence"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
 created: 2026-12-26
 updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1733
-milestone: null
+milestone: "v0.6.0-dev.92.1"
 supersedes: []
 superseded_by: []
 blocked_on:
@@ -412,3 +412,8 @@ For the owner.
 - 2026-12-27: Ruled: every family gets its ID from its path; the row for
   families whose ID stood only in the file is gone. A file under another
   name is renamed by one command, told beforehand.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: no folder is renamed, so no citation, receipt or old run changes
+  its standing; a file's path gives its identity. First release:
+  v0.6.0-dev.92.1; the order is in `docs/writfold/release-plan.md`.
