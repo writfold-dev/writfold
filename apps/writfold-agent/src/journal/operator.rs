@@ -4,8 +4,20 @@ use super::decode::{agent, number, optional, text};
 use serde_json::Value;
 use writfold_harness::{
     event::{Answer, Count, Event, ModelChoice},
-    id::RequestId,
+    id::{AgentId, CallId, RequestId},
 };
+
+fn of_call(v: &Value) -> Result<(AgentId, CallId), String> {
+    let agent = v["agent"].as_u64().and_then(|n| u32::try_from(n).ok());
+    Ok((
+        AgentId(agent.ok_or("a row of a call without its agent")?),
+        CallId(
+            v["call"]
+                .as_u64()
+                .ok_or("a row of a call without its call")?,
+        ),
+    ))
+}
 
 /// The operator's decisions (#546), and the host's counts and seals.
 pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
@@ -59,6 +71,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         "revoke" => Event::Revoke {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
+        "starting" => of_call(v).map(|(agent, call)| Event::Starting { agent, call })?,
         "list_approvals" => Event::ListApprovals,
         "show_modes" => Event::ShowModes,
         "work" => Event::Work(super::work::decode(v)?),

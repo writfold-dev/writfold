@@ -27,7 +27,10 @@ fn handled(apart: Duration, held: Duration) -> Vec<Unit> {
     let mut hand = Hand::default();
     let mut taken = Vec::new();
     for input in inputs {
-        if let Input::Click { column, row, at } = input {
+        if let Input::Click {
+            column, row, at, ..
+        } = input
+        {
             taken.push(hand.press((column, row), at));
         }
         std::thread::sleep(held);

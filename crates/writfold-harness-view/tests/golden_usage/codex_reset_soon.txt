@@ -11,7 +11,7 @@
     saved         2 resets  the first expires Thu 24 Dec 14:02
     credits       12.50 left
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
   no request yet this session                  Dec
@@ -30,7 +30,7 @@
     saved         2 resets  the first expires Thu 24 Dec 14:02
     credits       12.50 left
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
@@ -49,7 +49,7 @@
     saved     2 resets  the first expires Thu 24 Dec 14:02
     credits   12.50 left
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -68,7 +68,7 @@
     saved         2 resets  the first expires Thu 24 Dec 14:02
     credits       12.50 left
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
   no request yet this session                  Dec

@@ -40,7 +40,6 @@ against = [
   { from = "plan", to = "guard", sites = 2 },
   { from = "plan", to = "request", sites = 7 },
   { from = "proposal", to = "request", sites = 3 },
-  { from = "proposal", to = "runs", sites = 1 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
   { from = "stale", to = "gate", sites = 5 },
@@ -165,11 +164,11 @@ order = ["ids", "text", "units", "plan_view", "crate"]
 against = []
 
 [crate.writfold-runtime]
-order = ["contain", "fs", "own_home", "process", "git", "testdir", "crate"]
+order = ["gitconfig", "contain", "fs", "own_home", "process", "git", "testdir", "crate"]
 against = []
 
 [crate.writfold-records]
-order = ["hex", "cursor", "layout", "model", "parse", "crate"]
+order = ["repo_url", "hex", "cursor", "layout", "model", "parse", "crate"]
 against = []
 
 [crate.writfold-sources]

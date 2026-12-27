@@ -26,6 +26,48 @@ fn escaped(name: &str) -> String {
     written(Rule::Whole, &plain)
 }
 
+/// The words of one verb line: split at blanks, except inside single or
+/// double quotes, which are removed. No escapes and no expansion.
+pub(crate) fn words(line: &str) -> Result<Vec<String>, String> {
+    let (mut out, mut word, mut open, mut quote) = (Vec::new(), String::new(), false, None);
+    for ch in line.chars() {
+        match quote {
+            Some(mark) if ch == mark => quote = None,
+            Some(_) => word.push(ch),
+            None if ch == '"' || ch == '\'' => {
+                quote = Some(ch);
+                open = true;
+            }
+            None if ch.is_whitespace() => {
+                if open {
+                    out.push(std::mem::take(&mut word));
+                }
+                open = false;
+            }
+            None => {
+                word.push(ch);
+                open = true;
+            }
+        }
+    }
+    if quote.is_some() {
+        return Err("kb: a quote is left open; close it and send the line again".into());
+    }
+    if open {
+        out.push(word);
+    }
+    Ok(out)
+}
+
+/// A word as a shell reads it back: as written where that is plain.
+pub(crate) fn shell_word(word: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_-./:=,@+".contains(c);
+    match !word.is_empty() && word.chars().all(plain) {
+        true => word.to_owned(),
+        false => format!("'{}'", word.replace('\'', "'\\''")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{cut, quoted};

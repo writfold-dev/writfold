@@ -38,5 +38,7 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     }
     // No test reaches a provider by oversight: one with a server names it.
     command.env("OPENAI_BASE_URL", NOWHERE);
+    // Nor the KB of the session the tests are run in (#1676).
+    command.env_remove("WRITFOLD_KB");
     command
 }

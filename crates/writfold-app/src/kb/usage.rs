@@ -255,8 +255,8 @@ harness:
                                    and the delivery guard (.writfold/deliveries/guard.toml);
                                    with neither, they open nothing; post-tool-use names deliver posted
 
-The KB root is --kb, else $WRITFOLD_KB, else the nearest directory above the
-working directory holding inventory/assets/. Git is $WRITFOLD_GIT or git on PATH.
+The KB root: --kb, $WRITFOLD_KB, the project's .writfold/kb.toml, the nearest
+directory above the working one holding inventory/assets/, then ~/kb. Git is $WRITFOLD_GIT or git on PATH.
 --at COMMIT (brief context why find status impact path uses, and required by plan compare): the KB's files at that commit,
 from Git's objects; no citation verdicts; exit 3 if COMMIT names none or predates the KB.
 Without --run, the current run is the session's ($WRITFOLD_SESSION; the session-start

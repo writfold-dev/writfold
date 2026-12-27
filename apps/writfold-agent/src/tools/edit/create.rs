@@ -79,6 +79,9 @@ impl Edit {
             ));
         }
         let target = tree.join(relative);
+        if crate::work::evidence(&target, &kb) {
+            return Err(crate::work::evidence_refusal(subject));
+        }
         let mut ancestor = target.parent();
         while let Some(dir) = ancestor.filter(|dir| !dir.exists()) {
             ancestor = dir.parent();
@@ -102,8 +105,11 @@ impl Edit {
         real: &Path,
     ) -> Result<std::path::PathBuf, String> {
         let kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
-        match crate::work::reserved(real, &self.tree, &kb) || super::written_by_no_tool(real) {
-            true => Err(super::reserved(subject)),
+        if crate::work::reserved(real, &self.tree, &kb) || super::written_by_no_tool(real) {
+            return Err(super::reserved(subject));
+        }
+        match crate::work::evidence(real, &kb) {
+            true => Err(crate::work::evidence_refusal(subject)),
             false => Ok(real.to_owned()),
         }
     }

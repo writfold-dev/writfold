@@ -12,18 +12,27 @@ use writfold_harness_view::list;
 const ANSWER: Duration = Duration::from_secs(2);
 
 impl Shared {
-    /// The reader sends a key the loop may answer by writing the prompt.
-    pub(super) fn ask_menu(&self) {
-        self.menu.store(true, Ordering::SeqCst);
+    /// The reader sends `inputs`: the loop may answer some of them by writing
+    /// the prompt, or by opening or closing what has the keys.
+    pub(super) fn ask_menu(&self, inputs: &[Input]) {
+        let waited = inputs.iter().filter(|input| super::board::waited(input));
+        let count = u64::try_from(waited.count()).unwrap_or(u64::MAX);
+        self.asked.fetch_add(count, Ordering::SeqCst);
     }
 
-    /// The loop has done all such a key asks for.
+    /// The loop has done all that one of them asks for. One it was never sent
+    /// is not counted: the reader would wait for one too few ever after.
     pub(crate) fn menu_done(&self) {
-        self.menu.store(false, Ordering::SeqCst);
+        let asked = self.asked.load(Ordering::SeqCst);
+        let next = |done: u64| (done < asked).then(|| done.saturating_add(1));
+        let order = Ordering::SeqCst;
+        if self.done.fetch_update(order, order, next).is_err() {}
     }
 
+    /// Whether one is still with the loop: each is counted, so one that is
+    /// done late does not pass for a newer one.
     pub(crate) fn menu_out(&self) -> bool {
-        self.menu.load(Ordering::SeqCst)
+        self.done.load(Ordering::SeqCst) < self.asked.load(Ordering::SeqCst)
     }
 
     /// Read no further key until the loop has answered the one it has: what
@@ -96,7 +105,7 @@ impl Reader {
         {
             return Some(vec![Input::Menu(Slash::Allow)]);
         }
-        let out = match key.code {
+        match key.code {
             KeyCode::Esc => {
                 self.menu_closed = true;
                 Some(vec![Input::Menu(Slash::Esc)])
@@ -122,12 +131,6 @@ impl Reader {
                 }
                 Some(out)
             }
-        };
-        // These can write the prompt: the next key waits for them.
-        let writes = [KeyCode::Tab, KeyCode::Enter, KeyCode::Left, KeyCode::Right];
-        if out.is_some() && writes.contains(&key.code) {
-            self.shared.ask_menu();
         }
-        out
     }
 }

@@ -1,0 +1,80 @@
+-- The harbor estate of the guides, as one page.
+
+abstract kind workload "Anything that runs" {
+  owner: team via owned-by
+  env: "prod" | "staging"
+}
+
+abstract kind audited "Holds personal data" {
+  retention_days: int 1..3650
+}
+
+kind team "People who own things" { }
+
+kind service is workload "A deployed process with an API" {
+  lifecycle service
+  locator: text
+  exposure?: "public" | "internal"
+  criticality?: "low" | "medium" | "high"
+  latency_budget_ms?: int 0..60000
+}
+
+kind database is workload, audited "A store with a schema" {
+  lifecycle service
+  classification?: "open" | "restricted"
+}
+
+kind gateway is service "The one way in from outside" { }
+
+lifecycle service {
+  planned -> active
+  active -> deprecated
+  deprecated -> active
+  deprecated -> retired needs gate decommission
+  active -> retired on record
+  final retired
+  never retired -> active
+  through deprecated: planned -> retired
+  all reach final
+}
+
+relation owned-by: workload -> team "Who answers for it" {
+  one target per source
+}
+
+relation depends-on: workload -> workload "What a workload needs to work" {
+  acyclic
+}
+
+relation writes: service -> database "A service that writes a database" {
+  at most one source per target
+}
+
+extend kind decision {
+  risk?: "low" | "high"
+}
+
+rule no-live-use-of-retired "Nothing still in service depends on a retired workload" {
+  no a: workload, b: a.depends-on | a.state != "retired" and b.state = "retired"
+}
+
+rule same-env "A service and a database it depends on share an environment" {
+  all s: service, d: s.depends-on & database | s.env = d.env
+}
+
+rule same-team "A service does not depend on a database another team owns" {
+  all s: service, d: s.depends-on & database | s.owner = d.owner
+}
+
+rule no-accepted-on-retired "No accepted decision references a retired asset" {
+  no d: decision, a: d.references | d.state = "accepted" and a.state = "retired"
+}
+
+rule public-through-gateway "A public service that is no gateway reaches a restricted database only through one" {
+  no s: service, d: s.^depends-on not through gateway |
+    s not in gateway and s.exposure = "public" and d in database and d.classification = "restricted"
+}
+
+rule one-name-per-env "No two services of one environment share a locator" {
+  no disj a, b: service | a.env = b.env and a.locator = b.locator
+}

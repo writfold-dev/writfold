@@ -23,6 +23,7 @@ use crate::workspace::{Workspace, find_repo};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use writfold_core::pointer::{self, Level, Pointer};
+use writfold_runtime::fs::{Keep, replace};
 
 /// The directory of the session and work-tree pointers.
 pub const DIR: &str = "current-run.d";
@@ -200,15 +201,11 @@ pub fn current_following(
     Some((Found { id: id?, level }, open))
 }
 
-fn write(state: &Path, file: &Path, text: &str) -> Result<()> {
+fn write(file: &Path, text: &str) -> Result<()> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let name = file.file_name().unwrap_or_default().to_string_lossy();
-    let temporary = state.join(format!(".{name}-{}.tmp", std::process::id()));
-    std::fs::write(&temporary, text)?;
-    std::fs::rename(temporary, file)?;
-    Ok(())
+    Ok(replace(file, text.as_bytes(), Keep::Durable)?)
 }
 
 /// Make `id` the seat's current run: its session's pointer, its work
@@ -222,15 +219,15 @@ pub fn make_current(state: &Path, seat: &Seat, id: &str) -> Result<()> {
     if which.session
         && let Some(file) = seat.session_file(state)
     {
-        write(state, &file, &line)?;
+        write(&file, &line)?;
     }
     if which.tree
         && let (Some(file), Some(tree)) = (seat.tree_file(state), &seat.tree)
     {
-        write(state, &file, &format!("{line}{}\n", tree.display()))?;
+        write(&file, &format!("{line}{}\n", tree.display()))?;
     }
     if which.shared {
-        write(state, &state.join(SHARED), &line)?;
+        write(&state.join(SHARED), &line)?;
     }
     Ok(())
 }
