@@ -2,9 +2,10 @@
 //! each day and model, through a temporary file and a rename. No session
 //! writes to such a month, so no line can arrive while it is rewritten; two
 //! sessions that fold it at once write the same file.
-use super::{HEADER, line::Line, written};
+use super::{HEADER, line::Line};
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, io, path::Path};
+use writfold_runtime::fs::{Keep, replace};
 
 /// The months of the record in `dir`, as `YYYY-MM`, the oldest first.
 pub fn months(dir: &Path) -> io::Result<Vec<String>> {
@@ -102,7 +103,7 @@ fn month(dir: &Path, name: &str) -> io::Result<()> {
     if cut > 0 {
         out.push_str(&format!("{{\"torn\":{cut}}}\n"));
     }
-    fs::rename(written(dir, &out)?, path)
+    replace(&path, out.as_bytes(), Keep::Durable)
 }
 
 /// Fold every month before the one previous to `today`'s. A month that
