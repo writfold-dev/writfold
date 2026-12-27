@@ -191,6 +191,11 @@ impl Surface {
         self.boxed.is_some() && self.waits
     }
 
+    /// Whether a box has the prompt's place, and the keyboard with it.
+    pub fn boxed(&self) -> bool {
+        self.boxed.is_some() && !self.waits
+    }
+
     /// The rows the prompt and its list take under a box that waits.
     pub fn band(&self, room: Room, to: Option<&str>) -> usize {
         self.prompt(room, &[], to).0.len()

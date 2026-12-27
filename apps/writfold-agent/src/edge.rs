@@ -379,6 +379,9 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
+    if let Ok(size) = crossterm::terminal::size() {
+        shared.begins_at(size);
+    }
     let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {

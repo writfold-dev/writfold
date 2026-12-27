@@ -100,6 +100,8 @@ impl Shared {
     /// Take the terminal from the reader; false when it did not let go.
     pub fn take_terminal(&self) -> bool {
         self.lent.store(true, Ordering::SeqCst);
+        // One that sleeps lets go only when it wakes.
+        self.rouse();
         for _ in 0..100 {
             if self.parked.load(Ordering::SeqCst) {
                 return true;

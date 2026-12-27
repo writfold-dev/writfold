@@ -3,9 +3,11 @@
 //! ([`Looked`]). So while a box stands the reader looks in short turns, and
 //! with none it sleeps in one read, with no timer, until a key comes.
 //!
-//! The first frame of a box wakes a sleeping reader. Nothing rests on that: a
-//! key that a sleeping read brings is as old as the sleep, so a reader that
-//! was not woken only makes the box refuse a key.
+//! The first frame of a box wakes the reader, and so does the frame that gives
+//! it the keyboard: a look between the two frames and the key that follows
+//! shows that the key is new. Nothing rests on that: a key that a sleeping
+//! read brings is as old as the sleep, so a reader that was not woken only
+//! makes the box refuse a key.
 use super::{board::Looked, pick::Shared};
 use crossterm::event::{Event, poll, read};
 use std::{
@@ -15,36 +17,39 @@ use std::{
 };
 
 /// Long enough that the terminal is looked at: with no time at all the
-/// library answers from what it has already read.
+/// library answers from what it has already read. The limit of it: a thread
+/// held up for this long between two lines of the library gets the answer
+/// "nothing" with no look, and a key that lay ready then counts as new. What
+/// the library has read and not given out yet cannot be asked for otherwise.
 const LOOK: Duration = Duration::from_millis(1);
-/// One turn, while a box may take the next key and while it only stands.
+/// One turn while a box's second runs, and while it stands with the keyboard
+/// or without: a look after it took the keyboard is enough then.
 const NEAR: Duration = Duration::from_millis(20);
 const TURN: Duration = Duration::from_millis(100);
 
 /// What the loop and a sleeping reader know of each other.
 #[derive(Debug, Default)]
 pub(super) struct Wakes {
-    /// The reader waits longer than one short turn, or is about to: in a read
-    /// with no timer, or in a long turn.
+    /// The reader rests, or is about to: in a read with no timer or in a turn.
     asleep: AtomicBool,
     /// A box is about to be shown.
     pub due: AtomicBool,
     /// The loop has woken the reader, and its event has not come yet.
     sent: AtomicBool,
-    /// The columns and rows of the last frame.
+    /// The columns and rows the loop was last told of.
     size: AtomicU64,
 }
 
-fn packed((columns, rows): (usize, usize)) -> u64 {
-    let half = |cells: usize| u64::from(u32::try_from(cells).unwrap_or(u32::MAX));
-    (half(columns) << 32) | half(rows)
+fn packed(columns: u16, rows: u16) -> u64 {
+    (u64::from(columns) << 32) | u64::from(rows)
 }
 
 impl Shared {
-    /// The size the frames are painted for.
-    pub fn painted_for(&self, columns: usize, rows: usize) {
-        let size = packed((columns, rows));
-        self.wakes.size.store(size, Ordering::SeqCst);
+    /// The size the terminal has as the reader begins.
+    pub(super) fn begins_at(&self, (columns, rows): (u16, u16)) {
+        self.wakes
+            .size
+            .store(packed(columns, rows), Ordering::SeqCst);
     }
 
     /// How long the next turn is; none to sleep until a key comes.
@@ -60,18 +65,29 @@ impl Shared {
     /// rests: one of the two sees the other.
     fn rests(&self) -> Option<Duration> {
         self.wakes.asleep.store(true, Ordering::SeqCst);
-        let turn = self.turn();
-        let long = turn != Some(NEAR);
-        self.wakes.asleep.store(long, Ordering::SeqCst);
-        turn
+        self.turn()
     }
 
     /// Another box is about to be shown: a reader that rests is woken, by the
     /// signal that a changed window sends. It goes to this process alone.
     pub(super) fn wake(&self) {
         self.wakes.due.store(true, Ordering::SeqCst);
-        let lent = self.is_lent();
-        if self.wakes.asleep.swap(false, Ordering::SeqCst) && !lent {
+        if !self.is_lent() {
+            self.rouse();
+        }
+    }
+
+    /// The next frame says that the box has the keyboard: the reader looks
+    /// now, so that a key pressed on seeing the frame is not older than it.
+    pub fn gives(&self) {
+        if !self.is_lent() {
+            self.rouse();
+        }
+    }
+
+    /// End the reader's rest.
+    pub(super) fn rouse(&self) {
+        if self.wakes.asleep.swap(false, Ordering::SeqCst) {
             self.wakes.sent.store(true, Ordering::SeqCst);
             if signal_hook::low_level::raise(signal_hook::consts::SIGWINCH).is_err() {
                 self.wakes.sent.store(false, Ordering::SeqCst);
@@ -85,14 +101,25 @@ impl Shared {
     }
 
     /// Whether `event` is the loop's own wake. A window that did change is
-    /// told, for the frame on the screen is of another size.
+    /// told, whatever size the loop has read for itself by now.
     fn woken(&self, event: &Event) -> bool {
         let Event::Resize(columns, rows) = event else {
             return false;
         };
-        let size = (crate::terminal::fit(*columns), usize::from(*rows));
-        self.wakes.sent.swap(false, Ordering::SeqCst)
-            && self.wakes.size.load(Ordering::SeqCst) == packed(size)
+        let size = packed(*columns, *rows);
+        let same = self.wakes.size.swap(size, Ordering::SeqCst) == size;
+        same && self.wakes.sent.swap(false, Ordering::SeqCst)
+    }
+
+    /// The reader rests, as [`Shared::next_event`] would have it.
+    #[cfg(test)]
+    pub fn rested(&self) {
+        self.rests();
+    }
+
+    #[cfg(test)]
+    pub fn resting(&self) -> bool {
+        self.wakes.asleep.load(Ordering::SeqCst)
     }
 
     /// The terminal's next event.
@@ -128,10 +155,6 @@ mod tests {
 
     const A: Front = Front { nth: 1, turn: 0 };
 
-    fn asleep(shared: &Shared) -> bool {
-        shared.wakes.asleep.load(Ordering::SeqCst)
-    }
-
     fn sent(shared: &Shared) -> bool {
         shared.wakes.sent.load(Ordering::SeqCst)
     }
@@ -142,15 +165,19 @@ mod tests {
         shared.clock(0);
         assert!(shared.rests().is_none() && !sent(&shared));
         shared.stands(Some(A), None);
-        assert!(sent(&shared) && !asleep(&shared), "it is woken");
+        assert!(sent(&shared) && !shared.resting(), "it is woken");
         assert_eq!(shared.rests(), Some(NEAR), "its second runs");
+        // The frame that gives it the keyboard: one more look, then long turns.
+        shared.wakes.sent.store(false, Ordering::SeqCst);
+        shared.gives();
+        assert!(sent(&shared) && !shared.resting(), "it looks");
         // It only stands, for the prompt holds a draft: a long turn, which
         // its next frames do not end.
         shared.board_at(Instant::now(), |keys, _| keys.prompt(true, false));
         assert_eq!(shared.rests(), Some(TURN));
         shared.wakes.sent.store(false, Ordering::SeqCst);
         shared.stands(Some(A), None);
-        assert!(!sent(&shared) && asleep(&shared));
+        assert!(!sent(&shared) && shared.resting());
         // The next question does.
         shared.stands(Some(Front { nth: 1, turn: 1 }), None);
         assert!(sent(&shared));
@@ -203,16 +230,17 @@ mod tests {
         assert!(!sent(&shared), "lent");
     }
 
+    /// Whatever the loop has read of the size by then, and in either order of
+    /// the two events.
     #[test]
     fn a_window_that_changed_at_the_same_moment_is_told() {
         let shared = Shared::default();
-        shared.painted_for(crate::terminal::fit(100), 30);
+        shared.begins_at((100, 30));
         let size = |columns, rows| Event::Resize(columns, rows);
         assert!(!shared.woken(&size(100, 30)), "nobody was woken");
-        for (event, own) in [(size(100, 30), true), (size(90, 30), false)] {
-            shared.wakes.sent.store(true, Ordering::SeqCst);
-            assert_eq!(shared.woken(&event), own, "{event:?}");
-            assert!(!shared.woken(&event), "one event for one wake");
-        }
+        shared.wakes.sent.store(true, Ordering::SeqCst);
+        assert!(!shared.woken(&size(90, 30)), "the window changed");
+        assert!(shared.woken(&size(90, 30)), "and this is the wake");
+        assert!(!shared.woken(&size(90, 30)), "one event for one wake");
     }
 }

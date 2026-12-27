@@ -373,3 +373,22 @@ fn the_keyboard_hears_of_a_list_at_the_end_of_the_input() -> io::Result<()> {
     }
     Ok(())
 }
+
+/// The frame that says that the box has the keyboard ends the reader's rest,
+/// once: a key pressed on seeing it is then no older than it.
+#[test]
+fn the_frame_that_gives_the_keyboard_lets_the_reader_look() -> io::Result<()> {
+    let mut table = session()?;
+    table.does(Hears(asked))?;
+    table.paint(300)?;
+    let looks = |table: &mut Table, now| -> io::Result<bool> {
+        table.shared.rested();
+        table.paint(now)?;
+        Ok(!table.shared.resting())
+    };
+    assert!(!looks(&mut table, 900)?, "its second runs");
+    assert!(looks(&mut table, 2_000)?, "it has the keyboard now");
+    assert!(!looks(&mut table, 2_100)?, "and has it still");
+    crate::terminal::overlay(false);
+    Ok(())
+}

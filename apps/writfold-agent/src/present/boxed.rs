@@ -261,6 +261,9 @@ impl Present {
         holds: bool,
     ) -> usize {
         self.ask.drawn = self.front(scene);
+        if holds && !self.surface.boxed() {
+            self.shared.gives();
+        }
         if !holds {
             lines = keyboard::cut(lines, place.most());
         }
