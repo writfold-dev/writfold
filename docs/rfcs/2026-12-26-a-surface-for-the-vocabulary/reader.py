@@ -578,8 +578,10 @@ def unparse(t) -> list[str]:
 
 def meaning(t):
     """The tree with the author's spelling taken out: brackets dropped, a
-    symbol for its word, members, parents and declarations in one order.
-    Two files with one meaning are one vocabulary."""
+    symbol for its word, and one order for what is a set: declarations,
+    members, parents, the ends and properties of a relation, the lines of a
+    lifecycle. A formula keeps its order. Two files with one meaning are
+    one vocabulary."""
     if isinstance(t, list):
         return [meaning(x) for x in t]
     if not isinstance(t, tuple):
@@ -593,6 +595,20 @@ def meaning(t):
         return ("kind", t[1], t[2], parents, t[4], sorted((meaning(m) for m in t[5]), key=repr))
     if t[0] == "extend":
         return ("extend", t[1], sorted((meaning(m) for m in t[2]), key=repr))
+    if t[0] == "relation":
+        ends = sorted({(a, b) for p in t[2] for a in p[1][0::2] for b in p[2][0::2]})
+        return ("relation", t[1], ends, t[3], None if t[4] is None else sorted(t[4]))
+    if t[0] == "lifecycle":
+        changes, final, marks = [], set(), []
+        for line in t[2]:
+            if line[0] == "final" and line[1:2] != ["->"]:
+                final |= set(line[1::2])
+            elif (line[0] in ("never", "through") and line[1:2] != ["->"]) or line[:2] == ["all", "reach"]:
+                marks.append(line)
+            else:
+                i = line.index("gate") + 1 if "gate" in line[3:] else len(line)
+                changes.append(line[:i] + sorted(x for x in line[i:] if x != ","))
+        return ("lifecycle", t[1], sorted(changes), sorted(final), sorted(marks))
     return tuple(meaning(x) for x in t)
 
 
@@ -818,6 +834,12 @@ SAME_MEANING = [
     ('kind k is a, b { }', 'kind k is b, a { }', True),
     ('rule r { all a: k | some a.x implies some a.y implies some a.z }', 'rule r { all a: k | some a.x => (some a.y => some a.z) }', True),
     ('rule r { all a: k | some a.x implies some a.y implies some a.z }', 'rule r { all a: k | (some a.x => some a.y) => some a.z }', False),
+    ('lifecycle l { a -> b  b -> c needs gate g, h  final c, d  never c -> a }',
+     'lifecycle l { never c -> a  final d  b -> c needs gate h, g  final c  a -> b }', True),
+    ('lifecycle l { a -> b  b -> c }', 'lifecycle l { a -> b  b -> c on record }', False),
+    ('relation r: a | b -> c { acyclic  one target per source }',
+     'relation r: b -> c, a -> c { one target per source  acyclic }', True),
+    ('relation r: a -> b', 'relation r: b -> a', False),
 ]
 
 

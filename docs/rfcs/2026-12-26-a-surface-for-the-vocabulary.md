@@ -246,8 +246,10 @@ models write. The check is kept and the refusal is dropped, by one change:
    holds. If its tokens are not the file's tokens, the file is not read,
    and the message names the first token that differs.
 6. **Take the meaning** (`meaning`): brackets go, a symbol becomes its
-   word, members, parents and declarations are sorted. This is the
-   vocabulary's normal form, and its digest is `identity=`.
+   word, and what is a set gets one order: declarations, members, parents,
+   the ends and properties of a relation, the lines of a lifecycle. A
+   formula keeps its order. This is the vocabulary's normal form, and its
+   digest is `identity=`.
 
 Steps 4 and 5 together say: this is a tree of the grammar whose tokens are
 the file's. The grammar has one tree for a list of tokens
@@ -290,7 +292,7 @@ lines of Python, tests included. Its self-test:
 - reads the two example vocabularies, the reference page's example and
   the eight cases, and checks that each is in the one form;
 - has the five ambiguities among twenty-five texts that must be read or
-  refused, and seven pairs with one or another meaning;
+  refused, and eleven pairs with one or another meaning;
 - on 3,000 generated formulas, with the brackets their shape needs and
   some it does not: the tree is a tree of the grammar, the reader gives
   exactly that tree back from its tokens, and the one form reads with the
