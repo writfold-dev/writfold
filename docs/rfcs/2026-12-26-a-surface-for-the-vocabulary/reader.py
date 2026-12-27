@@ -1,0 +1,686 @@
+#!/usr/bin/env python3
+"""A prototype reader for the vocabulary language (a design draft, not the product).
+
+It shows on text what the RFC claims:
+
+1. the grammar is read by recursive descent with three tokens of lookahead
+   and no backtracking (`Parser`);
+2. reading is forgiving and still checked: the tree keeps what the author
+   wrote (brackets, the order of members, `&&` for `and`), printing the tree
+   gives the file's own tokens (`unparse`), and a file is read only when it
+   does (`read`); `meaning` then drops the spelling;
+3. what the lexer drops cannot hold a declaration (`tiles`);
+4. the formatter writes one form, and what it writes reads back with the
+   same meaning (`fmt`);
+5. the words the reader reserves and the words an editor colours come from
+   one table (`WORDS`, `tmlanguage`).
+
+    python3 reader.py                 # the self-test
+    python3 reader.py FILE.vocab      # read one file; prints its declarations
+    python3 reader.py --fmt FILE      # the file in the one form (comments are not kept here)
+    python3 reader.py --tmlanguage    # the TextMate grammar, from the table
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+NAME = r"[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*"
+TOKEN = re.compile(rf"""
+    (?P<ws>[ \t\r\n]+)
+  | (?P<comment>(--|//)[^\n]*)
+  | (?P<text>"(?:[^"\\\n]|\\.)*")
+  | (?P<int>[0-9]+)
+  | (?P<name>{NAME}(?:/{NAME})*)
+  | (?P<sym><=>|\|\||&&|->|\.\.|<=|=<|>=|=>|!=|[{{}}():,|.+&^~=<>!?])
+""", re.X)
+
+# One table of words. `formula` words stand between names in a rule and are
+# never a name; they are Alloy's own, with the ones Alloy reserves and this
+# language does not use yet. The others are words only where they stand.
+WORDS = {
+    "formula": ["all", "some", "no", "lone", "one", "and", "or", "not", "implies", "iff", "in",
+                "disj", "else", "let", "set", "sum", "none", "univ", "iden"],
+    "declaration": ["abstract", "kind", "extend", "is", "relation", "lifecycle", "rule"],
+    "inside": ["via", "list", "of", "acyclic", "source", "target", "per", "at", "most",
+               "final", "never", "through", "reach", "on", "record", "needs", "gate"],
+    "type": ["text", "int", "bool", "null"],
+    "value": ["true", "false"],
+}
+RESERVED = set(WORDS["formula"]) | set(WORDS["value"])
+QUANT = {"all", "some", "no", "lone", "one"}
+SAME = {"&&": "and", "||": "or", "!": "not", "=>": "implies", "<=>": "iff", "=<": "<="}
+
+
+class Refused(Exception):
+    pass
+
+
+def lex(src: str):
+    """Tokens with their spans. Raises on a byte that starts no token."""
+    out, pos = [], 0
+    while pos < len(src):
+        m = TOKEN.match(src, pos)
+        if not m:
+            raise Refused(f"line {src.count(chr(10), 0, pos) + 1}: no token starts with {src[pos]!r}")
+        out.append((m.lastgroup, m.group(), pos, m.end()))
+        pos = m.end()
+    return out
+
+
+def tiles(src: str, toks) -> None:
+    """Independent of `lex`: the spans cover the file, and what is dropped is
+    blank or one line of comment, so no declaration is lost in it."""
+    pos = 0
+    for kind, text, a, b in toks:
+        if a != pos or src[a:b] != text or a == b:
+            raise Refused("the tokens do not cover the file")
+        if kind == "ws" and text.strip(" \t\r\n"):
+            raise Refused("a blank that is not blank")
+        if kind == "comment" and (text[:2] not in ("--", "//") or "\n" in text):
+            raise Refused("a comment that is more than its line")
+        if kind == "text" and ("\n" in text or len(text) < 2 or text[0] != '"' or text[-1] != '"'):
+            raise Refused("a text that is more than its line")
+        pos = b
+    if pos != len(src):
+        raise Refused("the tokens do not cover the file")
+
+
+class Parser:
+    def __init__(self, toks):
+        self.t = [(k, s) for k, s, _, _ in toks if k not in ("ws", "comment")]
+        self.i = 0
+
+    def peek(self, n=0):
+        return self.t[self.i + n][1] if self.i + n < len(self.t) else None
+
+    def kind(self, n=0):
+        return self.t[self.i + n][0] if self.i + n < len(self.t) else None
+
+    def take(self, want=None):
+        if self.i >= len(self.t):
+            raise Refused(f"the file ends where {want or 'more'} is expected")
+        s = self.t[self.i][1]
+        if want is not None and s != want:
+            raise Refused(f"token {self.i + 1}: {s!r} where {want!r} is expected")
+        self.i += 1
+        return s
+
+    def name(self, what="a name"):
+        k, s = self.t[self.i] if self.i < len(self.t) else (None, None)
+        if k != "name" or s in RESERVED:
+            raise Refused(f"token {self.i + 1}: {s!r} where {what} is expected")
+        self.i += 1
+        return s
+
+    def names(self, sep, what):
+        out = [self.name(what)]
+        while self.peek() == sep:
+            out += [self.take(), self.name(what)]
+        return out
+
+    # --- declarations -------------------------------------------------
+    def module(self):
+        out = []
+        while self.peek() is not None:
+            out.append(self.decl())
+        return ("module", out)
+
+    def desc(self):
+        return [self.take()] if self.kind() == "text" else []
+
+    def decl(self):
+        w = self.peek()
+        if w in ("abstract", "kind"):
+            head = [self.take()] if w == "abstract" else []
+            head.append(self.take("kind"))
+            n = self.name("a kind")
+            par = [self.take()] + self.names(",", "a kind") if self.peek() == "is" else []
+            return ("kind", head, n, par, self.desc(), self.members())
+        if w == "extend":
+            self.take(); self.take("kind")
+            return ("extend", self.name("a kind"), self.members())
+        if w == "relation":
+            self.take(); n = self.name("a relation"); self.take(":")
+            pairs = [self.pair()]
+            while self.peek() == ",":
+                self.take(); pairs.append(self.pair())
+            d = self.desc()
+            props = None
+            if self.peek() == "{":
+                self.take(); props = []
+                while self.peek() != "}":
+                    props.append(self.rel_prop())
+                self.take("}")
+            return ("relation", n, pairs, d, props)
+        if w == "lifecycle":
+            self.take(); n = self.name("a lifecycle"); self.take("{")
+            lines = []
+            while self.peek() != "}":
+                lines.append(self.life_line())
+            self.take("}")
+            return ("lifecycle", n, lines)
+        if w == "rule":
+            self.take(); n = self.name("a rule"); d = self.desc(); self.take("{")
+            f = self.formula(); self.take("}")
+            return ("rule", n, d, f)
+        raise Refused(f"token {self.i + 1}: {w!r} where a declaration is expected "
+                      "(kind, abstract kind, extend kind, relation, lifecycle, rule)")
+
+    def members(self):
+        self.take("{"); out = []
+        while self.peek() != "}":
+            if self.peek() == "lifecycle" and self.peek(1) not in (":", "?"):
+                self.take(); out.append(("uses", self.name("a lifecycle")))
+            else:
+                key = self.name("a field")
+                opt = [self.take()] if self.peek() == "?" else []
+                self.take(":")
+                lst = [self.take(), self.take("of")] if self.peek() == "list" and self.peek(1) == "of" else []
+                alts = self.alt()
+                while self.peek() == "|":
+                    alts += [self.take()] + self.alt()
+                via = [self.take(), self.name("a relation")] if self.peek() == "via" else []
+                out.append(("field", key, opt, lst, alts, via))
+        self.take("}")
+        return out
+
+    def alt(self):
+        if self.kind() == "text":
+            return [self.take()]
+        w = self.name("a type")
+        if w == "int" and self.kind() == "int":
+            return [w, self.take(), self.take(".."), self.take()]
+        if w == "text" and self.peek() == "(":
+            return [w, self.take(), self.name("a format"), self.take(")")]
+        return [w]
+
+    def pair(self):
+        a = self.names("|", "a kind"); self.take("->")
+        return ("pair", a, self.names("|", "a kind"))
+
+    def rel_prop(self):
+        w = self.peek()
+        if w == "acyclic":
+            return [self.take()]
+        if w == "lifecycle":
+            return [self.take(), self.name("a lifecycle")]
+        if w == "at":
+            n = [self.take(), self.take("most"), self.take("one")]
+        elif w in ("one", "some"):
+            n = [self.take()]
+        else:
+            raise Refused(f"token {self.i + 1}: {w!r} where acyclic, lifecycle, or a count "
+                          "(one, some, at most one) is expected")
+        if self.peek() == "source":
+            return n + [self.take(), self.take("per"), self.take("target")]
+        return n + [self.take("target"), self.take("per"), self.take("source")]
+
+    def life_line(self):
+        w, nxt = self.peek(), self.peek(1)
+        if w == "final" and nxt != "->":
+            return [self.take()] + self.names(",", "a state")
+        if w == "never" and nxt != "->":
+            return [self.take(), self.name("a state"), self.take("->"), self.name("a state")]
+        if w == "through" and nxt != "->":
+            return [self.take(), self.name("a state"), self.take(":"),
+                    self.name("a state"), self.take("->"), self.name("a state")]
+        if w == "all" and nxt == "reach":
+            return [self.take(), self.take(), self.take("final")]
+        if self.kind() != "name" or self.kind(2) != "name":
+            raise Refused(f"token {self.i + 1}: {w!r} where a change (a -> b) or a mark "
+                          "(final, never, through, all reach final) is expected")
+        out = [self.take(), self.take("->"), self.take()]
+        if self.peek() == "on" and self.peek(1) == "record":
+            out += [self.take(), self.take()]
+        if self.peek() == "needs" and self.peek(1) == "gate":
+            out += [self.take(), self.take()] + self.names(",", "a gate")
+        return out
+
+    # --- formulas, loosest first, as in Alloy --------------------------
+    def chain(self, sub, ops):
+        left = sub()
+        while self.peek() in ops:
+            op = self.take(); left = ("bin", op, left, sub())
+        return left
+
+    def formula(self):
+        return self.chain(self.iff, ("or", "||"))
+
+    def iff(self):
+        return self.chain(self.implies, ("iff", "<=>"))
+
+    def implies(self):
+        left = self.conj()
+        if self.peek() in ("implies", "=>"):
+            op = self.take(); return ("bin", op, left, self.implies())
+        return left
+
+    def conj(self):
+        return self.chain(self.neg, ("and", "&&"))
+
+    def neg(self):
+        w = self.peek()
+        if w in ("not", "!"):
+            return ("not", self.take(), self.neg())
+        if w in QUANT and (self.peek(1) == "disj" or
+                           (self.kind(1) == "name" and self.peek(2) in (":", ","))):
+            return self.quant()
+        return self.atom()
+
+    def quant(self):
+        q = self.take()
+        disj = [self.take()] if self.peek() == "disj" else []
+        decls = [self.vdecl()]
+        while self.peek() == ",":
+            self.take(); decls.append(self.vdecl())
+        self.take("|")
+        return ("quant", q, disj, decls, self.formula())
+
+    def vdecl(self):
+        vs = self.names(",", "a variable"); self.take(":")
+        return (vs, self.set())
+
+    def atom(self):
+        w = self.peek()
+        if w == "(":
+            self.take(); f = self.formula(); self.take(")"); return ("paren", f)
+        if w in ("some", "no", "lone", "one"):
+            return ("count", self.take(), self.set())
+        left = self.operand()
+        op = self.peek()
+        if op == "in":
+            self.take(); return ("in", [op], left, self.set())
+        if op == "not" and self.peek(1) == "in":
+            self.take(); self.take(); return ("in", ["not", "in"], left, self.set())
+        if op in ("=", "!=", "<", "<=", "=<", ">", ">="):
+            self.take(); return ("cmp", op, left, self.operand())
+        raise Refused(f"token {self.i + 1}: {op!r} where in, =, !=, <, <=, > or >= is expected")
+
+    def operand(self):
+        if self.kind() == "int" or self.peek() in ("true", "false"):
+            return ("lit", self.take())
+        return self.set()
+
+    def set(self):
+        left = self.inter()
+        while self.peek() == "+":
+            self.take(); left = ("union", left, self.inter())
+        return left
+
+    def inter(self):
+        left = self.join()
+        while self.peek() == "&":
+            self.take(); left = ("inter", left, self.join())
+        return left
+
+    def join(self):
+        left = ("prim", self.take() if self.kind() == "text"
+                else self.name("a record, a kind or a variable"))
+        while self.peek() == ".":
+            self.take()
+            pre = [self.take()] if self.peek() == "^" else []
+            pre += [self.take()] if self.peek() == "~" else []
+            n = self.name("a relation or a field")
+            avoid = []
+            if self.peek() == "not" and self.peek(1) == "through":
+                avoid = [self.take(), self.take(), self.name("a kind")]
+            left = ("step", left, pre, n, avoid)
+        return left
+
+
+def unparse(t) -> list[str]:
+    """The tokens of a tree, in order: only what the tree holds."""
+    if isinstance(t, list):
+        return [x for part in t for x in (unparse(part) if isinstance(part, (tuple, list)) else [part])]
+    k = t[0]
+    if k == "module":
+        return unparse(t[1])
+    if k == "kind":
+        return t[1] + [t[2]] + t[3] + t[4] + ["{"] + unparse(t[5]) + ["}"]
+    if k == "extend":
+        return ["extend", "kind", t[1], "{"] + unparse(t[2]) + ["}"]
+    if k == "uses":
+        return ["lifecycle", t[1]]
+    if k == "field":
+        return [t[1]] + t[2] + [":"] + t[3] + t[4] + t[5]
+    if k == "relation":
+        out = ["relation", t[1], ":"]
+        for i, p in enumerate(t[2]):
+            out += ([","] if i else []) + p[1] + ["->"] + p[2]
+        return out + t[3] + ((["{"] + unparse(t[4]) + ["}"]) if t[4] is not None else [])
+    if k == "lifecycle":
+        return ["lifecycle", t[1], "{"] + unparse(t[2]) + ["}"]
+    if k == "rule":
+        return ["rule", t[1]] + t[2] + ["{"] + unparse(t[3]) + ["}"]
+    if k == "bin":
+        return unparse(t[2]) + [t[1]] + unparse(t[3])
+    if k == "not":
+        return [t[1]] + unparse(t[2])
+    if k == "quant":
+        out = [t[1]] + t[2]
+        for i, (vs, s) in enumerate(t[3]):
+            out += ([","] if i else []) + vs + [":"] + unparse(s)
+        return out + ["|"] + unparse(t[4])
+    if k == "paren":
+        return ["("] + unparse(t[1]) + [")"]
+    if k == "count":
+        return [t[1]] + unparse(t[2])
+    if k == "in":
+        return unparse(t[2]) + t[1] + unparse(t[3])
+    if k == "cmp":
+        return unparse(t[2]) + [t[1]] + unparse(t[3])
+    if k in ("lit", "prim"):
+        return [t[1]]
+    if k == "union":
+        return unparse(t[1]) + ["+"] + unparse(t[2])
+    if k == "inter":
+        return unparse(t[1]) + ["&"] + unparse(t[2])
+    if k == "step":
+        return unparse(t[1]) + ["."] + t[2] + [t[3]] + t[4]
+    raise AssertionError(k)
+
+
+def meaning(t):
+    """The tree with the author's spelling taken out: brackets dropped, a
+    symbol for its word, members, parents and declarations in one order.
+    Two files with one meaning are one vocabulary."""
+    if isinstance(t, list):
+        return [meaning(x) for x in t]
+    if not isinstance(t, tuple):
+        return SAME.get(t, t)
+    if t[0] == "paren":
+        return meaning(t[1])
+    if t[0] == "module":
+        return ("module", sorted((meaning(d) for d in t[1]), key=repr))
+    if t[0] == "kind":
+        parents = sorted(x for x in t[3] if x not in ("is", ","))
+        return ("kind", t[1], t[2], parents, t[4], sorted((meaning(m) for m in t[5]), key=repr))
+    if t[0] == "extend":
+        return ("extend", t[1], sorted((meaning(m) for m in t[2]), key=repr))
+    return tuple(meaning(x) for x in t)
+
+
+def read(src: str):
+    """A file is read only when the tree printed back is the file's tokens."""
+    toks = lex(src)
+    tiles(src, toks)
+    tree = Parser(toks).module()
+    want = [s for k, s, _, _ in toks if k not in ("ws", "comment")]
+    got = unparse(tree)
+    if got != want:
+        n = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+        raise Refused(f"token {n + 1}: read as {got[n:n + 1]} where the file has {want[n:n + 1]}")
+    return tree
+
+
+# --- the one form ---------------------------------------------------------
+# Spelling and layout are normalised; the order of declarations and of
+# members is the author's. The product's formatter also keeps comments.
+
+WIDTH = 100
+LEVEL = {"or": 1, "iff": 2, "implies": 3, "and": 4}
+
+
+def strip(t):
+    """The tree without brackets and with a word for each symbol, order kept."""
+    if isinstance(t, list):
+        return [strip(x) for x in t]
+    if not isinstance(t, tuple):
+        return SAME.get(t, t)
+    if t[0] == "paren":
+        return strip(t[1])
+    return tuple(strip(x) for x in t)
+
+
+def open_end(f) -> bool:
+    """Does the formula end in a quantifier, which would take what follows?"""
+    if f[0] == "quant":
+        return True
+    if f[0] == "bin":
+        return open_end(f[3])
+    return f[0] == "not" and open_end(f[2])
+
+
+def level(f) -> int:
+    return LEVEL[f[1]] if f[0] == "bin" else 6 if f[0] == "quant" else 5
+
+
+def show_set(t) -> str:
+    if t[0] == "prim":
+        return t[1]
+    if t[0] == "union":
+        return f"{show_set(t[1])} + {show_set(t[2])}"
+    if t[0] == "inter":
+        return f"{show_set(t[1])} & {show_set(t[2])}"
+    avoid = f" not through {t[4][2]}" if t[4] else ""
+    return f"{show_set(t[1])}.{''.join(t[2])}{t[3]}{avoid}"
+
+
+def show(f, top=False) -> str:
+    k = f[0]
+    if k == "bin":
+        lv = LEVEL[f[1]]
+        right_assoc = f[1] == "implies"
+        left, right = show(f[2]), show(f[3])
+        if level(f[2]) < lv or (right_assoc and level(f[2]) == lv) or open_end(f[2]):
+            left = f"({left})"
+        if f[3][0] == "bin" and (level(f[3]) < lv or (not right_assoc and level(f[3]) == lv)):
+            right = f"({right})"
+        return f"{left} {f[1]} {right}"
+    if k == "not":
+        inner = show(f[2])
+        return f"not ({inner})" if f[2][0] == "bin" else f"not {inner}"
+    if k == "quant":
+        decls = ", ".join(f"{spaced(vs)}: {show_set(s)}" for vs, s in f[3])
+        head = f"{f[1]} {'disj ' if f[2] else ''}{decls} |"
+        body = show(f[4])
+        if top and len(head) + len(body) + 3 > WIDTH:
+            return f"{head}\n    {body}"
+        return f"{head} {body}"
+    if k == "count":
+        return f"{f[1]} {show_set(f[2])}"
+    if k == "in":
+        return f"{show_operand(f[2])} {' '.join(f[1])} {show_set(f[3])}"
+    if k == "cmp":
+        return f"{show_operand(f[2])} {f[1]} {show_operand(f[3])}"
+    raise AssertionError(k)
+
+
+def show_operand(t) -> str:
+    return t[1] if t[0] == "lit" else show_set(t)
+
+
+def spaced(tokens) -> str:
+    out = ""
+    for tok in tokens:
+        tight = tok in (",", ")", "?", ":", "..") or out.endswith(("(", ".."))
+        out += tok if not out or tight else " " + tok
+    return out
+
+
+def show_decl(d) -> str:
+    k = d[0]
+    if k in ("kind", "extend"):
+        if k == "kind":
+            head = spaced(d[1] + [d[2]] + d[3] + d[4])
+            members = d[5]
+        else:
+            head, members = f"extend kind {d[1]}", d[2]
+        if not members:
+            return head + " { }"
+        lines = [f"  lifecycle {m[1]}" if m[0] == "uses" else
+                 "  " + spaced([m[1]] + m[2] + [":"] + m[3] + m[4] + m[5]) for m in members]
+        return "\n".join([head + " {"] + lines + ["}"])
+    if k == "relation":
+        pairs = ", ".join(f"{' | '.join(x for x in p[1] if x != '|')} -> "
+                          f"{' | '.join(x for x in p[2] if x != '|')}" for p in d[2])
+        head = f"relation {d[1]}: {pairs}" + "".join(f" {x}" for x in d[3])
+        if d[4] is None:
+            return head
+        if not d[4]:
+            return head + " { }"
+        return "\n".join([head + " {"] + ["  " + " ".join(p) for p in d[4]] + ["}"])
+    if k == "lifecycle":
+        return "\n".join([f"lifecycle {d[1]} {{"] + ["  " + spaced(line) for line in d[2]] + ["}"])
+    head = f"rule {d[1]}" + "".join(f" {x}" for x in d[2])
+    return f"{head} {{\n  {show(d[3], top=True)}\n}}"
+
+
+def fmt(src: str) -> str:
+    """The file in the one form. Refuses to give a text that reads otherwise."""
+    tree = read(src)
+    out = "\n\n".join(show_decl(d) for d in strip(tree)[1]) + "\n"
+    if meaning(read(out)) != meaning(tree):
+        raise AssertionError("the one form reads with another meaning: a bug of the formatter")
+    return out
+
+
+def without_comments(src: str) -> str:
+    """The file's text with its comments taken out, for comparing layouts."""
+    lines, cur, only_comment = [], "", False
+    for kind, text, _, _ in lex(src):
+        if kind == "comment":
+            only_comment = not cur.strip()
+            continue
+        for ch in text:
+            if ch == "\n":
+                if not (only_comment and not cur.strip()):
+                    lines.append(cur.rstrip())
+                cur, only_comment = "", False
+            else:
+                cur += ch
+    if cur.strip():
+        lines.append(cur.rstrip())
+    while lines and not lines[0]:
+        lines.pop(0)
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def tmlanguage() -> str:
+    """The TextMate grammar, from the table of words and the token rules."""
+    def words(*groups):
+        ws = sorted(w for g in groups for w in WORDS[g])
+        return r"\b(" + "|".join(ws) + r")\b(?![-/])"
+    return json.dumps({
+        "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+        "name": "Writfold vocabulary",
+        "scopeName": "source.writfold-vocab",
+        "fileTypes": ["vocab"],
+        "patterns": [
+            {"name": "comment.line.double-dash.writfold-vocab", "match": r"(--|//).*$"},
+            {"name": "string.quoted.double.writfold-vocab", "match": r'"(?:[^"\\]|\\.)*"'},
+            {"name": "keyword.control.writfold-vocab", "match": words("declaration")},
+            {"name": "keyword.operator.word.writfold-vocab", "match": words("formula")},
+            {"name": "keyword.other.writfold-vocab", "match": words("inside")},
+            {"name": "support.type.writfold-vocab", "match": words("type")},
+            {"name": "constant.language.writfold-vocab", "match": words("value")},
+            {"name": "constant.numeric.writfold-vocab", "match": r"\b[0-9]+\b"},
+            {"name": "keyword.operator.writfold-vocab",
+             "match": r"<=>|\|\||&&|->|\.\.|<=|=<|>=|=>|!=|[|.+&^~=<>!?]"},
+        ],
+    }, indent=2) + "\n"
+
+
+TESTS = [
+    # the places the review found two readings, each now with one
+    ("record equality", 'rule r { no disj a, b: service | a.name = b.name and a != b }', True),
+    ("or is looser than and", 'rule r { all a: k | a.x = 1 and a.y = 2 or a.z = 3 }', True),
+    ("implies is right associative", 'rule r { all a: k | some a.x implies some a.y implies some a.z }', True),
+    ("final takes a list, then a change follows", 'lifecycle l { a -> b final b, c  b -> c }', True),
+    ("a mark begins with its word", 'lifecycle l { a -> b  b -> c  through b: a -> c }', True),
+    ("a state named like a mark word", 'lifecycle l { final -> never  never -> final  final never }', True),
+    ("a field named lifecycle", 'kind k { lifecycle: text  lifecycle l }', True),
+    ("a list of a union", 'kind k { owners: list of team | person  note: text | null }', True),
+    ("several parents", 'kind k is a, b "two parents" { }', True),
+    ("a relation named like a formula word", 'relation in: a -> b', False),
+    ("a quantifier as the last operand", 'rule r { all a: k | some a.x and no b: a.r | b.state = "retired" }', True),
+    ("some of a set, and some as a quantifier", 'rule r { all a: k | some a.runbook or some b: a.r | b in k }', True),
+    ("a kind named like a declaration word", 'kind rule { }  relation relation: rule -> rule  kind kind is rule { }', True),
+    # spellings with one meaning
+    ("Alloy's symbols", 'rule r { all a: k | !(a.x = 1 && a.y =< 2) => a.z != 3 }', True),
+    ("spare brackets", 'rule r { all a: k | ((a.x = 1)) and (a.y = 2) }', True),
+    # what must be refused
+    ("a rule cut short", 'rule r { all a: k | a.x = 1', False),
+    ("a word where a declaration starts", 'kind k { } rules r { }', False),
+    ("a text over two lines", 'kind k "one\ntwo" { }', False),
+    ("a block comment", 'kind k { } /* kind j { } */', False),
+    ("brackets round a set", 'rule r { all a: k | (a.r + a.s) in k }', False),
+]
+
+SAME_MEANING = [
+    ('rule r { all a: k | a.x = 1 and a.y = 2 or a.z = 3 }', 'rule r { all a: k | ((a.x = 1 && a.y = 2)) || a.z = 3 }', True),
+    ('rule r { all a: k | a.x = 1 and a.y = 2 or a.z = 3 }', 'rule r { all a: k | a.x = 1 and (a.y = 2 or a.z = 3) }', False),
+    ('kind k { a: text  b?: int }', 'kind k {\n  b?: int -- second\n  a: text\n}', True),
+    ('kind k { a: text }  kind j { }', 'kind j { }  kind k { a: text }', True),
+    ('kind k is a, b { }', 'kind k is b, a { }', True),
+    ('rule r { all a: k | some a.x implies some a.y implies some a.z }', 'rule r { all a: k | some a.x => (some a.y => some a.z) }', True),
+    ('rule r { all a: k | some a.x implies some a.y implies some a.z }', 'rule r { all a: k | (some a.x => some a.y) => some a.z }', False),
+]
+
+
+def selftest() -> int:
+    bad = 0
+    here = Path(__file__).resolve().parent
+    for f in sorted(here.glob("*.vocab")):
+        tree = read(f.read_text())
+        kinds = {}
+        for d in tree[1]:
+            kinds[d[0]] = kinds.get(d[0], 0) + 1
+        print(f"ok: {f.name}: " + " ".join(f"{k}={v}" for k, v in sorted(kinds.items())))
+        if fmt(f.read_text()) != without_comments(f.read_text()):
+            bad += 1; print(f"WRONG: {f.name} is not in the one form")
+        short = ("module", tree[1][:-1])
+        want = [s for k, s, _, _ in lex(f.read_text()) if k not in ("ws", "comment")]
+        if unparse(short) == want:
+            bad += 1; print(f"WRONG: {f.name}: a tree without its last declaration prints the file")
+    for label, src, ok in TESTS:
+        try:
+            read(src); got = True; why = ""
+        except Refused as e:
+            got = False; why = f" ({e})"
+        bad += got != ok
+        print(f"{'ok' if got == ok else 'WRONG'}: {label}: {'read' if got else 'refused'}{why}")
+    for a, b, eq in SAME_MEANING:
+        got = meaning(read(a)) == meaning(read(b))
+        bad += got != eq
+        print(f"{'ok' if got == eq else 'WRONG'}: {'one' if got else 'another'} meaning: {b!r}")
+    texts = [src for _, src, ok in TESTS if ok] + [x for a, b, _ in SAME_MEANING for x in (a, b)]
+    texts += [f.read_text() for f in sorted(here.glob("*.vocab"))]
+    for src in texts:
+        once = fmt(src)
+        if fmt(once) != once or meaning(read(once)) != meaning(read(src)):
+            bad += 1; print(f"WRONG: the one form of {src[:50]!r} is not stable")
+    print(f"ok: {len(texts)} texts: the one form reads with the same meaning, and is its own one form")
+    pages = [here / "reference.md", here.parent / "2026-12-26-rules-over-records.md"]
+    for page in pages:
+        if not page.exists():
+            continue
+        block = re.search(r"```text\n(.*?)```", page.read_text(), re.S).group(1)
+        good = fmt(block) == without_comments(block)
+        bad += not good
+        print(f"{'ok' if good else 'WRONG'}: the first example of {page.name} reads and is in the one form")
+    tm = here / "vocab.tmLanguage.json"
+    if tm.exists() and tm.read_text() != tmlanguage():
+        bad += 1; print("WRONG: vocab.tmLanguage.json is not what the table of words gives")
+    else:
+        print("ok: vocab.tmLanguage.json is what the table of words gives")
+    print("READER ok" if not bad else f"READER: {bad} wrong")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--tmlanguage"]:
+        sys.stdout.write(tmlanguage())
+    elif len(sys.argv) == 3 and sys.argv[1] == "--fmt":
+        sys.stdout.write(fmt(open(sys.argv[2]).read()))
+    elif len(sys.argv) == 2:
+        try:
+            for d in read(open(sys.argv[1]).read())[1]:
+                print(d[0], d[2] if d[0] == "kind" else d[1])
+        except Refused as e:
+            print(f"refused: {e}"); sys.exit(1)
+    else:
+        sys.exit(selftest())
