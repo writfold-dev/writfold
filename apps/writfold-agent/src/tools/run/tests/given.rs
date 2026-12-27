@@ -101,6 +101,7 @@ fn in_open(run: &Run, call: &Call) -> Allowed {
             shows: call.shows.clone(),
             commit: call.commit.clone(),
             wants: Some(wants.map(Box::new)),
+            unread: false,
         },
     );
     let first = engine.step(Event::ModelCalls {

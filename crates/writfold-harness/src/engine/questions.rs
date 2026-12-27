@@ -312,7 +312,7 @@ impl Engine {
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
         // Nothing of a call that did not read is looked at (#1836).
-        if call.subject == crate::tool::UNREAD
+        if self.record(call).is_some_and(|held| held.unread)
             && let Err(why) = self.wants(call)
         {
             let (why, next) = why.split_once("; next: ").unwrap_or((&why, ""));

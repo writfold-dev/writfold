@@ -11,9 +11,6 @@ use crate::wants::{Act, At, Places, Want, Wants};
 use claim::{Claims, Judge};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
-/// The subject of a call whose arguments did not read.
-pub const UNREAD: &str = "(unread)";
-
 /// The kind of effect a call has. Guard rules are written against kinds,
 /// so one policy covers every tool of a kind and both hosts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

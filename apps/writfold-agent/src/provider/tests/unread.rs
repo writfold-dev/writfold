@@ -1,6 +1,12 @@
 //! Arguments that do not read refuse their own call (#1836).
+use crate::provider::history::History;
 use crate::provider::tools::{decode, unread};
-use writfold_harness::port::ModelStep;
+use writfold_harness::{
+    event::{Named, Recorded, Wanted},
+    id::AgentId,
+    port::{ModelStep, Past},
+    tool::Kind,
+};
 
 #[test]
 fn every_way_arguments_fail_to_read_names_the_argument_and_what_the_tool_takes() {
@@ -25,4 +31,38 @@ fn every_way_arguments_fail_to_read_names_the_argument_and_what_the_tool_takes()
         assert!(why.contains(&format!("; next: {name} takes ")), "{why}");
     }
     assert_eq!(unread("nothing", "{}", "why"), None);
+}
+
+/// On a resume an unread call is shown as it came; a call that reads is
+/// encoded from what it named, whatever that name is.
+#[test]
+fn a_resume_tells_an_unread_call_from_a_call_by_its_record_not_its_words() {
+    let call = |unread, subject: &str, args: &str| {
+        let named = Named {
+            tool: "read".into(),
+            kind: Kind::Read,
+            subject: subject.into(),
+            args: args.into(),
+        };
+        let recorded = Recorded {
+            unread,
+            ..Recorded::default()
+        };
+        Wanted::recorded(named, recorded)
+    };
+    let calls = [
+        call(false, "(unread)", ""),
+        call(true, "", r#"{"paht":"a"}"#),
+    ];
+    let mut history = History::default();
+    let past = Past::Said {
+        text: "",
+        calls: &calls,
+        items: None,
+    };
+    history.recall(AgentId::MAIN, past);
+    let sent: Vec<String> = (history.wire(AgentId::MAIN).iter())
+        .filter_map(|item| item["arguments"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(sent, [r#"{"path":"(unread)"}"#, r#"{"paht":"a"}"#]);
 }

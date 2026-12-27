@@ -145,6 +145,7 @@ pub(super) fn asked_of(agent: AgentId, call: Named, tools: &dyn Tools) -> Wanted
         shows: tools.shows(agent, &tool, (&subject, &args)),
         commit: tools.plans(agent, &tool, &args).map(Box::new),
         wants: None,
+        unread: false,
         tool,
         kind,
         subject,

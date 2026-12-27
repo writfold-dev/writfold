@@ -136,8 +136,8 @@ impl Driver {
                     why,
                 } if !failed => {
                     at.get_or_insert(self.queue.len());
-                    let unread = crate::tool::UNREAD.into();
-                    let mut call = crate::event::Wanted::plain(tool, kind, unread, args);
+                    let mut call = crate::event::Wanted::plain(tool, kind, String::new(), args);
+                    call.unread = true;
                     call.wants = Some(Err(why));
                     wanted.push(call);
                 }

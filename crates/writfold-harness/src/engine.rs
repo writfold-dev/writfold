@@ -261,6 +261,8 @@ pub(crate) struct Held {
     pub answers: Vec<writfold_core::native::authority::Effect>,
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
+    /// The call's arguments did not read (#1836).
+    pub unread: bool,
 }
 
 /// A session's state.

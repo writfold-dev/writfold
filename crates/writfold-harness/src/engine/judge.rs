@@ -66,6 +66,7 @@ impl Held {
             asked: Vec::new(),
             answers: Vec::new(),
             wants: want.wants,
+            unread: want.unread,
             deadline: None,
         }
     }

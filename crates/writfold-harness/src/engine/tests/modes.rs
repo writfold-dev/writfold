@@ -28,6 +28,7 @@ const MAIN: AgentId = AgentId::MAIN;
 pub(super) fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     Wanted {
         wants: None,
+        unread: false,
         net: false,
         shows: Vec::new(),
         commit: None,
