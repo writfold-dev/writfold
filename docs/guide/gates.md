@@ -140,7 +140,7 @@ The keys are additive: the digest is taken over the whole object, and a reader p
 
 | Key | What it says | Written by | Read by |
 |---|---|---|---|
-| `saw` | the names of the receipts (of the statements, on a statement) of the gate about the same bytes that no other such one named, when this one was written ([#1818](https://github.com/writfold-dev/writfold/issues/1818)) | v0.6.0-dev.91.7.7 | v0.6.0-dev.91.8, planned: nothing reads it yet |
+| `saw` | the names of the receipts (of the statements, on a statement) of the gate about the same bytes that no other such one named, when this one was written ([#1818](https://github.com/writfold-dev/writfold/issues/1818)) | v0.6.0-dev.91.7.7 | v0.6.0-dev.91.8, planned: nothing reads it yet. A checklist's cover rows do not carry it |
 | `author` | who wrote it ([#1716](https://github.com/writfold-dev/writfold/issues/1716)) | planned | planned |
 | the declarations a query read | the digests of the declarations behind the verdict ([#1667](https://github.com/writfold-dev/writfold/issues/1667)) | planned | planned |
 | `about` | what a receipt is about ([#1215](https://github.com/writfold-dev/writfold/issues/1215)) | planned | planned |
