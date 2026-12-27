@@ -27,10 +27,9 @@ pub const UNCHECKED: &str =
 #[derive(Debug)]
 pub(crate) struct Unchecked {
     call: CallId,
-    /// The wait of the site that was asked, if it was.
-    consult: Option<Consult>,
-    /// The result as it is if the site passes it.
-    outcome: Option<Outcome>,
+    /// The wait of the site that was asked and has not answered, with the
+    /// result as it is if it passes.
+    asked: Option<(Consult, Outcome)>,
     /// The site's words, if it refused it after the stop.
     refused: Option<String>,
 }
@@ -50,8 +49,7 @@ struct Left {
 /// The report of a child that had ended.
 struct Ended {
     words: String,
-    consult: Option<Consult>,
-    outcome: Option<Outcome>,
+    asked: Option<(Consult, Outcome)>,
     /// The refusal of a site that had already denied it: why, and the fix.
     denied: Option<(String, Option<String>)>,
 }
@@ -142,8 +140,7 @@ impl Engine {
         if let Some(state) = self.agents.get_mut(&child.agent) {
             state.unchecked = Some(Box::new(Unchecked {
                 call,
-                consult: ended.consult,
-                outcome: ended.outcome.clone(),
+                asked: ended.asked.clone(),
                 refused: ended.denied.as_ref().map(|(reason, _)| reason.clone()),
             }));
         }
@@ -184,7 +181,9 @@ impl Engine {
         }
         let asked = |state: &super::Agent| {
             state.parent.is_some_and(|(of, _)| of == parent)
-                && (state.unchecked.as_ref()).is_some_and(|held| held.consult == Some(consult))
+                && (state.unchecked.as_ref())
+                    .and_then(|held| held.asked.as_ref())
+                    .is_some_and(|(wait, _)| *wait == consult)
         };
         let Some(child) = (self.agents.values_mut()).find(|state| asked(state)) else {
             return false;
@@ -193,20 +192,20 @@ impl Engine {
             return false;
         };
         let call = held.call;
-        held.consult = None;
-        let row = match held.outcome.take() {
-            Some(mut outcome) if verdict.decision == Decision::Pass => {
-                outcome.receipt.record = verdict.record.clone();
-                Released::Result { call, outcome }
-            }
-            _ => {
-                held.refused = Some(verdict.reason.clone());
-                child.unchecked = Some(held);
-                Released::Refusal {
-                    call,
-                    reason: verdict.reason.clone(),
-                    fix: verdict.fix.clone(),
-                }
+        let Some((_, mut outcome)) = held.asked.take() else {
+            child.unchecked = Some(held);
+            return false;
+        };
+        let row = if verdict.decision == Decision::Pass {
+            outcome.receipt.record = verdict.record.clone();
+            Released::Result { call, outcome }
+        } else {
+            held.refused = Some(verdict.reason.clone());
+            child.unchecked = Some(held);
+            Released::Refusal {
+                call,
+                reason: verdict.reason.clone(),
+                fix: verdict.fix.clone(),
             }
         };
         let unsent = self.agents.get_mut(&parent).and_then(|state| {
@@ -237,8 +236,7 @@ impl Engine {
     fn ended_report(&self, agent: AgentId, id: AgentId, call: CallId) -> Option<Ended> {
         let unjudged = |words: String| Ended {
             words,
-            consult: None,
-            outcome: None,
+            asked: None,
             denied: None,
         };
         let child = self.agents.get(&id)?;
@@ -266,8 +264,7 @@ impl Engine {
         let denied = held.refusal.clone();
         Some(Ended {
             words: outcome.text.clone(),
-            consult: denied.is_none().then_some(*wait),
-            outcome: Some(outcome),
+            asked: denied.is_none().then_some((*wait, outcome)),
             denied,
         })
     }
