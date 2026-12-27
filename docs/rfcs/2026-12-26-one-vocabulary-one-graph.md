@@ -6,9 +6,9 @@ implementation: not-started
 authors:
   - fable
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1725
-milestone: null
+milestone: "v0.6.0-dev.92.1"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -257,3 +257,10 @@ budgets as tests on the synthetic KB.
 - 2026-12-26: Accepted by the owner as the direction. A study of the ontology
   itself is under way and may extend or supersede parts of this design; nothing
   is built before the two are one.
+- 2026-12-27: placed at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards). The
+  laws of the instance widen with the ontology's kernels in the second
+  proof run (#1763 among them); the anchored atom is #1726 and waits for
+  nothing. Its other parts are cut as issues when that proof run's fixed
+  part is frozen. First release: v0.6.0-dev.92.1; the order is in
+  `docs/writfold/release-plan.md`.
