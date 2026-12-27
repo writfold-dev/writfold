@@ -15,6 +15,14 @@ use std::collections::VecDeque;
 mod aside;
 mod journaled;
 mod replies;
+/// What the host is told of a view before the operator sees it. Every way a
+/// view reaches them passes here.
+fn hosted(view: &View, tools: &dyn Tools) {
+    if let View::Mode(mode) = view {
+        tools.mode(mode);
+    }
+}
+
 /// The journal's line of a turn that had no model request left (#1581).
 fn journal_end(view: &View, ports: &mut Ports<'_>) {
     if let View::OutOfRequests(allowance) = view
@@ -290,9 +298,7 @@ impl Driver {
                 if let View::AgentAdded { agent, name, .. } = &view {
                     ports.policy.started(*agent, name);
                 }
-                if let View::Mode(mode) = &view {
-                    ports.tools.mode(mode);
-                }
+                hosted(&view, ports.tools);
                 journal_end(&view, ports);
                 shown.push(view);
             }
