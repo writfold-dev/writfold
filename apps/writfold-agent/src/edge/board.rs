@@ -222,16 +222,23 @@ impl Reader {
 /// it was read: the box it opens is asked for as long as none follows. The
 /// loop may come to it late, when more were read.
 pub(super) fn stamped(inputs: Vec<Input>, shared: &Shared) -> Vec<Input> {
-    let command = |input: &Input| waited(input) || matches!(input, Input::Menu(_));
+    let command = |input: &Input| asks(input) || matches!(input, Input::Menu(_));
     let keys = inputs.iter().any(command).then(|| shared.counted());
     (keys.map(Input::Commanded).into_iter())
         .chain(inputs)
         .collect()
 }
 
-/// Whether the reader waits for the loop after this input: it answers a box,
-/// or it may ask for one, and the next key is judged by what then stands.
+/// Whether the reader waits for the loop after this input: the next key is
+/// judged by what then stands. It answers a box, it may ask for one, or it is
+/// a key of a list that the loop opens and closes: the prompts to rewind to
+/// (#1769), the agents (#1770).
 pub(crate) fn waited(input: &Input) -> bool {
+    matches!(input, Input::Pick(_) | Input::Rewind(_)) || asks(input)
+}
+
+/// Whether this input answers a box or may ask for one.
+fn asks(input: &Input) -> bool {
     match input {
         Input::Box(..) | Input::Mode | Input::Screen(super::ScreenKey::Take) => true,
         Input::Submit(line) => line.starts_with('/'),

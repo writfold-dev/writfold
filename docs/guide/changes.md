@@ -16,6 +16,10 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: an Enter pressed twice on a decision box sends no draft** ([the decision box](harness.md#the-decision-box)). One in the second after your answer, with no other key between, is dropped.
 
+- **fix: Esc Esc and the keys after it no longer send the last prompt again** ([#1769](https://github.com/writfold-dev/writfold/issues/1769)). When the keys came in one burst, as over SSH, Up and Enter could reach the prompt before the list of prompts was open.
+
+- **fix: the prompt takes your letters when the last subagent ends as you press ↓ or ctrl+t** ([#1770](https://github.com/writfold-dev/writfold/issues/1770)). Before, they reached nothing until you pressed Esc.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**
