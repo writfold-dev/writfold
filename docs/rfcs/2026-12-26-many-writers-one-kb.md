@@ -263,7 +263,11 @@ repository each make the whole plan `written, not committed`, said once
 with the reason, named by `kb lint` and `brief`, never forced and never
 tried again. Nothing is committed during a merge, a rebase, a cherry-pick,
 a revert or a bisect (the markers are read in the work tree's own Git
-directory), or on a detached HEAD.
+directory), or on a detached HEAD. That is judged at the look. A person
+who detaches between the look and the transaction gets the commit on
+the detached HEAD, where no branch moves; so after the transaction the
+verb looks whether `HEAD` is still a branch, and if not it keeps the
+commit under a ref of Writfold's own and says so.
 
 **The whole and the part.** The records store owes each record whole: a
 reader, or a process stopped at any step, sees a file's old bytes or its
@@ -332,15 +336,24 @@ draft of this section (the worst among the receipts with the highest
   receipt's number is one more than the highest among the receipts of
   its gate that its writer had (same run, same repository, any bytes:
   `next_seq`), so the writer of number n had a receipt numbered n - 1.
-  Where the series holds exactly one receipt with that number, it had
-  that one (`old_saw_is_true`). So a series written in one place reads
-  as it does today, the last decides, and a gate that failed once and
-  then passed stays green, in a closed run and under `--at COMMIT` too.
-  Where a number occurs twice, two writers did not see each other: both
-  decide, the one that withholds most, until one more run names them. A
-  lower number alone is not sight (`lower_number_is_not_sight`: numbers
-  1, 2, 2, 3, where the writer of 3 never had the second 2). The field
-  is written one release before the kernel reads it.
+  The series is therefore every readable receipt of that gate,
+  repository and run, whatever bytes it is about. Where that series
+  holds exactly one receipt with a number, the writer of the next number
+  had that one (`old_saw_is_true`). The heads are found on the whole
+  series and only then asked about the present bytes: on the series cut
+  to the present bytes a number looks alone that is not
+  (`cut_series_is_not_sight`: a failure about bytes X, beside it an edit,
+  a pass, the edit taken back and a pass about X whose writer never had
+  the failure). A receipt of the gate that does not read leaves no
+  number alone: its writer's number is not known. So a series written in
+  one place reads as it does today, the last decides, and a gate that
+  failed once and then passed stays green, in a closed run and under
+  `--at COMMIT` too. Where a number occurs twice, two writers did not
+  see each other: both decide, the one that withholds most, until one
+  more run names them. A lower number alone is not sight
+  (`lower_number_is_not_sight`: numbers 1, 2, 2, 3, where the writer of
+  3 never had the second 2). The field is written one release before the
+  kernel reads it.
 
 What a user sees:
 
@@ -473,6 +486,20 @@ without a branch that a plain clone has to know about. Writers that
 share one clone still share its fate: one conflict holds them all. Not
 built, and not in a model.
 
+**A remote that somebody rewound.** When the fetched tip does not hold
+what this clone last saw the remote take, somebody took commits away on
+purpose, perhaps a secret. A sync that started by itself stops and says
+so (`sync=stopped:rewound`; the child reads the old state before its
+fetch replaces it); nothing is merged back or pushed by itself, the
+held branch included.
+
+**Another branch.** The commit of a write goes where `HEAD` is (section
+1), so after a person's `git switch -c` Writfold's commits are on a
+branch the word does not name. No child starts there, and the last line
+says `N commits of Writfold on BRANCH are not sent`. When a person
+merges that branch into the named one, the refs alone say that a sync is
+owed, which no mark did.
+
 **A sync that was not asked for changes no rule.** `kb sync` typed by a
 person merges whatever the remote has and says what it brought:
 `pulled 4 commits; policy changed: .writfold/gates/unit.toml`. A sync
@@ -507,9 +534,23 @@ asks for a push after each write; allow it with writfold kb sync
 --allow-push`.
 
 **When a sync starts by itself.** Whether a sync is owed is not a mark
-of Writfold's beside the commits. It is read from what Git holds: the
-branch's tip against the commit this clone last saw the remote take, a
-local ref that the child moves after a push was taken. So nothing can be
+of Writfold's beside the commits. It is read from what Git holds: a sync
+is owed when the branch's tip has a commit that the last seen state of
+the allowed address lacks. That state is the ref Git itself keeps for
+the remote's branch where the push goes to that remote's address, and
+else a ref of Writfold's own that the child moves after a push was
+taken. "Has a commit it lacks", not "differs":
+
+| | owed |
+|---|---|
+| a write of Writfold's, a commit by hand, a merge that made a commit | yes |
+| a pull that only moved the branch forward; a fetch by hand without a merge | no |
+| a push by hand; a fresh clone; a second clone that pushed | no |
+| a reset by hand to an older commit | no |
+
+A sync starts by itself only after a write of Writfold's own, or at a
+hook while one is owed, never because of a fetch or a reset by hand, and
+`sync=owed:N` counts this clone's commits only. So nothing can be
 cleared too early or written too late. Three forms with a mark were
 modelled and each lost a commit: a flag set after the commit (the writer
 is ended between the two), a flag the child takes away before it pushes
@@ -525,7 +566,9 @@ it does not end with the caller's process group:
    seconds), so that a burst is one push and the last write before a
    pause is pushed without a further trigger;
 2. reads the branch's tip and syncs;
-3. writes down that the remote has that tip;
+3. the ref that says what the remote has moves, only after the remote
+   took the tip (so a lost update of either ref leaves "owed" or "the
+   remote has it", never the reverse);
 4. looks again: if the tip is not the one it pushed, it goes round;
 5. releases the lock, and then looks once more, since a writer that found
    the lock held a moment ago has committed and gone.
@@ -774,9 +817,11 @@ For records written before `saw`: `old_saw_is_true` (the record numbered
 just below, where it is alone with its number, was seen, given how
 `next_seq` gives a number), `old_series_last_decides`,
 `old_twice_both_decide`, and `lower_number_is_not_sight` (a
-counterexample to reading every lower number as seen).
+counterexample to reading every lower number as seen), and
+`cut_series_is_not_sight` (the series must be whole, not cut to the
+present bytes).
 `union_comm`, `union_idem` and `union_grows` say what a merge is and claim
-nothing about a fold. Nine mutants of the definitions each break the
+nothing about a fold. Ten mutants of the definitions each break the
 theorem they name (`check.sh lean`). Only a record without `saw` has a
 `seq` in this file.
 
@@ -1223,3 +1268,8 @@ touch one file on different days).
   a commit in the model; the held branch is the whole tip and is looked
   at for secrets; the word for a push names an address that is compared
   at every sync; the check for secrets gets a table of its own.
+- 2026-12-27, last: the referee on the difference. The series of old
+  receipts is the whole one, with the cut series as a planted mistake;
+  owed means "has a commit the remote's last seen state lacks"; a
+  rewound remote stops a sync; another branch and a detached HEAD are
+  said.

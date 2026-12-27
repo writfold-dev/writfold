@@ -57,6 +57,10 @@ MUTANTS = [
      "def OldSaw (all : List Old) (r q : Old) : Prop := q.seq + 1 = r.seq ∧ Alone all q",
      "def OldSaw (all : List Old) (r q : Old) : Prop := q.seq < r.seq ∧ Alone all r",
      "old_saw_is_true"),
+    ("series-cut-to-present-bytes", "the series is the receipts about the present bytes only",
+     "def Series (all : List Old) (about : Old → Bool) : List Old := all",
+     "def Series (all : List Old) (about : Old → Bool) : List Old := all.filter about",
+     "old_saw_is_true"),
 ]
 
 

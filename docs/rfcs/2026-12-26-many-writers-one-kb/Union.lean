@@ -254,9 +254,15 @@ def Alone (all : List Old) (q : Old) : Prop := ∀ p ∈ all, p.seq = q.seq → 
 numbered just below it, where that record is alone with its number. -/
 def OldSaw (all : List Old) (r q : Old) : Prop := q.seq + 1 = r.seq ∧ Alone all q
 
+/-- The series a reader asks: every readable receipt of the gate, the
+repository and the run, whatever bytes it is about (`about` says which
+are about the present bytes, and does not enter). -/
+def Series (all : List Old) (about : Old → Bool) : List Old := all
+
 /-- What the reader takes as seen was seen. -/
-theorem old_saw_is_true (all : List Old) (r q : Old) (hr : Numbered all r) (h0 : 0 < q.seq)
-    (h : OldSaw all r q) : q.id ∈ r.had := by
+theorem old_saw_is_true (all : List Old) (about : Old → Bool) (r q : Old)
+    (hr : Numbered all r) (h0 : 0 < q.seq)
+    (h : OldSaw (Series all about) r q) : q.id ∈ r.had := by
   obtain ⟨hs, ha⟩ := h
   obtain ⟨p, hp, hh, hn⟩ := hr.2 q.seq hs h0
   have hid := ha p hp hn
@@ -290,6 +296,14 @@ theorem lower_number_is_not_sight :
   have := h [⟨1, 1, []⟩, ⟨2, 2, [1]⟩, ⟨3, 2, [1]⟩, ⟨4, 3, [1, 2]⟩] ⟨4, 3, [1, 2]⟩ ⟨3, 2, [1]⟩ hd
     (by simp) (by simp)
   simp at this
+
+/-- The series cut to the present bytes is not enough: with the second
+record (other bytes, id 3) left out, the first failure looks alone and
+seen by the last record, whose writer had records 1 and 3 only. -/
+theorem cut_series_is_not_sight :
+    OldSaw [⟨1, 1, []⟩, ⟨2, 2, [1]⟩, ⟨4, 3, [1, 3]⟩] ⟨4, 3, [1, 3]⟩ ⟨2, 2, [1]⟩
+      ∧ 2 ∉ ([1, 3] : List Nat) := by
+  simp [OldSaw, Alone]
 
 /-! ## Claims: a call has a record or has none -/
 

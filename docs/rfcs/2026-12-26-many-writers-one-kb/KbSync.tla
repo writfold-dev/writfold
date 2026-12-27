@@ -8,7 +8,10 @@ nothing in the crates is cited yet.
 
 One clone and its remote. Whether a sync is owed is not a file of
 Writfold's: it is what Git already holds, the branch's tip against the
-tip this clone last saw the remote take (its remote-tracking ref). No
+tip this clone last saw the remote take (the ref Git keeps for the
+remote's branch, or one of Writfold's own where the push goes to another
+address). Owed means that the tip has a commit which that state lacks;
+on this model's one line of commits that is `head /= known`. No
 mark can be lost, cleared too early or written too late, because there is
 none. Two earlier forms of this model had a mark, first a flag and then a
 count; each lost a commit when a writer or a child died at the wrong
