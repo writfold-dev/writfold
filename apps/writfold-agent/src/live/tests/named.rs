@@ -2,6 +2,7 @@
 //! loaded before the request they go with, and only when they are not held.
 use super::rows::{SLOW, Sitting, TestResult, sit, skill, world};
 use super::*;
+use std::time::Instant;
 
 impl Sitting {
     /// Send `text` with the skills it names; the words said over it, and the

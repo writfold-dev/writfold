@@ -159,8 +159,8 @@ pub(super) struct Ear<'a> {
     pub goal: &'a super::goal::Held,
     /// Puts [`Msg::Wake`] in `from`, for what the driver's threads send.
     pub wake: &'a Arc<dyn Fn() + Send + Sync>,
-    /// When the session began: the engine's clock (#1828).
-    pub began: std::time::Instant,
+    /// The engine's clock (#1828).
+    pub clock: super::Clock,
 }
 
 impl Ear<'_> {
@@ -176,12 +176,12 @@ impl Ear<'_> {
         let mut stops = Vec::new();
         let Waiting { later, named } = &mut *self.waiting;
         let (goal, seen) = (self.goal, self.seen);
-        let began = self.began;
+        let clock = self.clock;
         let mut next = |due: Option<u64>| {
             // The worker holds a sender of its own, so this does not end.
             let msg = match due {
                 Some(at) => {
-                    let wait = at.saturating_sub(super::millis(began));
+                    let wait = at.saturating_sub(clock.now());
                     self.from.recv_timeout(Duration::from_millis(wait))
                 }
                 None => self.from.recv().map_err(RecvTimeoutError::from),
@@ -196,7 +196,7 @@ impl Ear<'_> {
                 Some(msg) => heard(msg, later, named, &mut stops),
             }
         };
-        let mut now = || super::millis(began);
+        let mut now = || clock.now();
         let mut show = |views| drop(self.seen.send(views));
         let mut aside = Aside {
             heard: &mut next,

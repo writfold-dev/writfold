@@ -17,7 +17,7 @@ use std::sync::{
     mpsc::{self, Receiver, RecvTimeoutError, Sender},
 };
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -55,7 +55,9 @@ pub enum Msg {
     Wake,
 }
 
+mod clock;
 mod goal;
+use clock::Clock;
 pub use goal::Op as GoalOp;
 use hear::{Ear, Waiting, main_ended};
 use report::Facts;
@@ -198,7 +200,8 @@ fn work(
     let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
     (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
-    let began = Instant::now();
+    // After the replay, which set the engine's time.
+    let clock = Clock::from(engine.now_ms());
     let (mut ended, mut closing, mut waiting) = (None, false, Waiting::default());
     loop {
         while let Ok(msg) = from.try_recv() {
@@ -221,7 +224,7 @@ fn work(
             waiting: &mut waiting,
             goal: &held,
             wake: &wake,
-            began,
+            clock,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
@@ -248,7 +251,7 @@ fn work(
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
-            Next::Tick => driver.beat(millis(began), &engine),
+            Next::Tick => driver.beat(clock.now(), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -256,11 +259,6 @@ fn work(
         }
     }
     Ok(ended)
-}
-
-/// How long the session has run, for the engine's clock.
-fn millis(began: Instant) -> u64 {
-    u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// What a quiet worker does next.
