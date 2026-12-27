@@ -137,4 +137,13 @@ if f'run {run} {TAKEN}' not in said:
     fail(f'plan advance does not say whose pointer chose the run\n{said}')
 if 'selected by' in made(0, 'checkpoint', '--run', run, '--note', 'named', session=None):
     fail('a named run is said to be selected')
+# The note is stderr's alone, so no form of the answer changes.
+ran = subprocess.run([WRITFOLD, 'kb', 'checkpoint', '--note', 'as json', '--json', '--kb', KB],
+                     cwd=KB, env=ENV, capture_output=True, text=True)
+if ran.returncode or TAKEN not in ran.stderr or 'selected by' in ran.stdout:
+    fail(f'--json: {ran.returncode}\n{ran.stdout}\n{ran.stderr}')
+if TAKEN not in made(0, 'propose', 'ticket', 'WR-9', '--title', 'nine', '--status', 'open', session=None):
+    fail('propose does not say whose pointer chose the run')
+if 'selected by' in made(0, 'checkpoint', '--note', 'its own', session='one'):
+    fail('a session is told of the shared pointer')
 print('made: ok')

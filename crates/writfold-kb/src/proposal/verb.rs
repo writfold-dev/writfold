@@ -157,8 +157,15 @@ fn propose(
     }
     let run = match &p.run {
         Some(named) => Some(write::run::target(session, Some(named))?.id),
-        None => runs::current_of(session)
-            .filter(|id| crate::index::query::record(&session.conn, id).is_ok_and(|r| r.is_some())),
+        None => crate::workspace::seat::current(session.ws, &session.ws.seat)
+            .map(|(found, _)| found)
+            .filter(|found| {
+                crate::index::query::record(&session.conn, &found.id).is_ok_and(|r| r.is_some())
+            })
+            .map(|found| {
+                session.ws.trace().chose = Some((found.id.clone(), found.level));
+                found.id
+            }),
     };
     let proposal = Proposal {
         id: super::digest(kind, &args),
@@ -191,6 +198,9 @@ fn propose(
         )));
     }
     let (saved, file) = stores.save(store, &proposal, probe)?;
+    if matches!(saved, Saved::New) {
+        session.ws.trace().written.push(file.display().to_string());
+    }
     if let Some(found) = stores.find(&proposal.id)? {
         answer.rows.push(inbox::row(&found));
     }
