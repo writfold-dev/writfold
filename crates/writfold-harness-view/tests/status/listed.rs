@@ -34,6 +34,7 @@ pub(crate) fn long() -> Vec<writfold_harness_view::list::Row> {
     let row = |n: usize| writfold_harness_view::list::Row {
         id: n.to_string(),
         label: format!("{n:>3}"),
+        marks: Vec::new(),
         middle: "Restore the 5 ms default in src/config.rs".into(),
         right: "21 Dec 14:02".into(),
         off: (n == 1).then(|| "open in another terminal".to_owned()),

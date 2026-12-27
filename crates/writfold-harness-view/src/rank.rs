@@ -21,6 +21,42 @@ pub enum Class {
     PathOrder,
 }
 
+/// What a list matches and how it breaks ties inside a class (#1685).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Source {
+    Commands,
+    Skills,
+    Files,
+    Models,
+    Sessions,
+    Reports,
+    Agents,
+}
+
+impl Source {
+    /// The classes this source accepts.
+    pub fn classes(self) -> RangeInclusive<Class> {
+        match self {
+            Source::Files => Class::Exact..=Class::PathOrder,
+            Source::Commands
+            | Source::Skills
+            | Source::Models
+            | Source::Sessions
+            | Source::Reports
+            | Source::Agents => Class::Exact..=Class::PathRun,
+        }
+    }
+
+    /// Whether a shorter candidate stands first inside a class when letters
+    /// are typed.
+    pub fn shorter_first(self) -> bool {
+        match self {
+            Source::Commands | Source::Sessions | Source::Reports => false,
+            Source::Skills | Source::Files | Source::Models | Source::Agents => true,
+        }
+    }
+}
+
 /// Whether two letters are the same, whatever the case.
 fn same(one: char, other: char) -> bool {
     one.eq_ignore_ascii_case(&other)
@@ -152,6 +188,15 @@ pub fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
     }
 }
 
+/// The bytes of `path` that matched `letters`, shifted by `offset` bytes
+/// (e.g. for a leading `/` in a label).
+pub fn shifted_marks(path: &str, letters: &str, offset: usize) -> Vec<(usize, usize)> {
+    marks(path, letters)
+        .into_iter()
+        .map(|(a, b)| (a.saturating_add(offset), b.saturating_add(offset)))
+        .collect()
+}
+
 /// The best of `items` for `letters`, in order, and how many match in all.
 /// Each is its words, its place in the source's own order and what stands
 /// for it; the order they come in changes nothing. `classes` are those the
@@ -168,6 +213,46 @@ pub fn rank<'a, O: Copy + Ord, T>(
             let class = class(hay, letters)?.max(best);
             let length = if letters.is_empty() { 0 } else { hay.len() };
             (class <= worst).then_some(((class, length, order), item))
+        })
+        .collect();
+    let all = found.len();
+    if all > KEPT {
+        found.select_nth_unstable_by_key(KEPT, |(key, _)| *key);
+        found.truncate(KEPT);
+    }
+    found.sort_unstable_by_key(|(key, _)| *key);
+    (found.into_iter().map(|(_, item)| item).collect(), all)
+}
+
+/// The best of `items` for `letters` under `source`'s class and tie rules
+/// (#1685). Each item gives one or more fields to match against; its class is
+/// the best (lowest) class across its fields. With no letters, every item
+/// stands strictly in its source's own order (`order`).
+pub fn rank_fields<'a, O: Copy + Ord, T, F>(
+    items: impl Iterator<Item = (F, O, T)>,
+    letters: &str,
+    source: Source,
+) -> (Vec<T>, usize)
+where
+    F: AsRef<[&'a str]>,
+{
+    let (best_floor, worst) = source.classes().into_inner();
+    let shorter = source.shorter_first() && !letters.is_empty();
+    let mut found: Vec<((Class, usize, O), T)> = items
+        .filter_map(|(fields, order, item)| {
+            let fields = fields.as_ref();
+            if letters.is_empty() {
+                return Some(((Class::Exact, 0, order), item));
+            }
+            let (matched_class, matched_len) = fields
+                .iter()
+                .filter_map(|hay| {
+                    let c = class(hay, letters)?.max(best_floor);
+                    (c <= worst).then_some((c, hay.len()))
+                })
+                .min()?;
+            let length = if shorter { matched_len } else { 0 };
+            Some(((matched_class, length, order), item))
         })
         .collect();
     let all = found.len();

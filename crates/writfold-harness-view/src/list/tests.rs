@@ -4,6 +4,7 @@ fn row(id: &str, off: Option<&str>) -> Row {
     Row {
         id: id.into(),
         label: id.into(),
+        marks: Vec::new(),
         middle: format!("what {id} is"),
         right: "in use".into(),
         off: off.map(str::to_owned),
@@ -140,4 +141,59 @@ fn the_right_cell_goes_first_and_a_row_that_is_off_still_says_why() {
         ["  a  defined twice".to_owned(), "❯ b  what b is".to_owned()]
     );
     assert_eq!(at(12)[2], "❯ b  what b…");
+}
+
+#[test]
+fn matched_letters_are_accented_on_whole_characters_at_60_and_120_columns() {
+    let rows = [
+        Row {
+            id: "/show-plan".into(),
+            label: "/show-plan".into(),
+            marks: vec![(6, 10)],
+            middle: "the run's plan and its gates".into(),
+            right: String::new(),
+            off: None,
+        },
+        Row {
+            id: "/skills café".into(),
+            label: "café".into(),
+            marks: vec![(3, 5)],
+            middle: "non-ascii".into(),
+            right: String::new(),
+            off: None,
+        },
+    ];
+    for width in [60, 120] {
+        let drawn = List::default().lines(&rows, AROUND, room(width));
+        assert_eq!(drawn.len(), 3);
+        let first = &drawn[1];
+        assert!(first.text.starts_with("❯ /show-plan"), "{}", first.text);
+        // `❯ ` is 4 UTF-8 bytes (`❯` = 3 bytes + ` ` = 1 byte).
+        let lane = "❯ ".len();
+        assert!(
+            first.marks.contains(&(lane + 6, Tone::Accent)),
+            "{:?}",
+            first.marks
+        );
+        assert!(
+            first.marks.contains(&(lane + 10, Tone::Plain)),
+            "{:?}",
+            first.marks
+        );
+        let second = &drawn[2];
+        assert!(second.text.starts_with("  café"), "{}", second.text);
+        for &(at, _) in &second.marks {
+            assert!(second.text.is_char_boundary(at), "width={width} at={at}");
+        }
+        assert!(
+            second.marks.contains(&(2 + 3, Tone::Accent)),
+            "{:?}",
+            second.marks
+        );
+        assert!(
+            second.marks.contains(&(2 + 5, Tone::Plain)),
+            "{:?}",
+            second.marks
+        );
+    }
 }

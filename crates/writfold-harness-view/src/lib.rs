@@ -48,6 +48,7 @@ pub mod paths;
 pub mod picker;
 pub mod plan;
 pub mod presence;
+pub mod rank;
 pub mod refusal;
 pub mod report;
 pub mod result;

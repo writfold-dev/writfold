@@ -25,6 +25,9 @@ pub struct Row {
     /// What a pick gives back: the row's identity.
     pub id: String,
     pub label: String,
+    /// Byte ranges inside `label` that matched what was typed (#1685), in
+    /// order and on char boundaries. Empty when nothing is highlighted.
+    pub marks: Vec<(usize, usize)>,
     pub middle: String,
     pub right: String,
     /// Why the row cannot be picked; shown in the right cell's place.
@@ -245,7 +248,11 @@ impl Columns {
         let off = row.off.is_some();
         let tone = |on: Tone| if off { Tone::Dim } else { on };
         let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
-        line.push(tone(Tone::Accent), &row.label);
+        if off || row.marks.is_empty() {
+            line.push(tone(Tone::Accent), &row.label);
+        } else {
+            marked(&mut line, &row.label, &row.marks);
+        }
         let right = row.off.as_ref().unwrap_or(&row.right);
         // With no room for the right cell, a row that is off says why
         // where its middle would be.
@@ -270,6 +277,27 @@ impl Columns {
         };
         fit_line(line, room)
     }
+}
+
+/// Paint `label` with `marks` in [`Tone::Accent`] and the rest in
+/// [`Tone::Plain`], matching `paths/files.rs`. Ranges must be in order and on
+/// char boundaries; out-of-bounds or misaligned ranges are skipped safely.
+fn marked(line: &mut Line, label: &str, marks: &[(usize, usize)]) {
+    let mut done = 0;
+    for &(from, to) in marks {
+        if from < done
+            || from > to
+            || to > label.len()
+            || !label.is_char_boundary(from)
+            || !label.is_char_boundary(to)
+        {
+            continue;
+        }
+        line.push(Tone::Plain, label.get(done..from).unwrap_or_default());
+        line.push(Tone::Accent, label.get(from..to).unwrap_or_default());
+        done = to;
+    }
+    line.push(Tone::Plain, label.get(done..).unwrap_or_default());
 }
 
 #[cfg(test)]

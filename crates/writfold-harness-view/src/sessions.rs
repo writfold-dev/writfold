@@ -1,7 +1,10 @@
 //! The rows of `/resume` (#849): the earlier sessions of this work tree, as
 //! their journals say. A session that cannot be opened is an off row with
 //! the reason. A date is the journal's last write, never "2 h ago".
-use crate::list::Row;
+use crate::{
+    list::Row,
+    rank::{self, Source},
+};
 
 /// The command word and the space the list of sessions follows.
 pub const WORD: &str = "/resume ";
@@ -52,7 +55,7 @@ fn one_line(text: &str) -> String {
 /// The rows for what is typed after the command word, and their header. What
 /// is typed is looked for in the ID and in the first prompt.
 pub fn rows(sessions: &Sessions, typed: &str) -> Option<(String, Vec<Row>)> {
-    let wanted = typed.strip_prefix(WORD)?.trim().to_lowercase();
+    let wanted = typed.strip_prefix(WORD)?.trim();
     // Columns that line up; the prompt is last, so it is what a narrow
     // terminal cuts, never how the session ended.
     let widest = |cells: &dyn Fn(&Session) -> usize| {
@@ -65,17 +68,19 @@ pub fn rows(sessions: &Sessions, typed: &str) -> Option<(String, Vec<Row>)> {
     let digits = widest(&|session| session.prompts.to_string().len());
     let end = widest(&|session| session.end.chars().count());
     let version = widest(&|session| session.version.chars().count());
-    let rows = (sessions.all.iter())
-        .filter(|session| {
-            let first = session.first.as_deref().unwrap_or_default();
-            session.id.contains(&wanted) || first.to_lowercase().contains(&wanted)
-        })
-        .map(|session| row(session, (digits, end, version)))
+    let items = (sessions.all.iter().enumerate()).map(|(order, session)| {
+        let first = session.first.as_deref().unwrap_or_default();
+        ([session.id.as_str(), first], order, session)
+    });
+    let (found, _) = rank::rank_fields(items, wanted, Source::Sessions);
+    let rows = found
+        .into_iter()
+        .map(|session| row(session, wanted, (digits, end, version)))
         .collect();
     Some((sessions.header.clone(), rows))
 }
 
-fn row(session: &Session, (digits, ends, versions): (usize, usize, usize)) -> Row {
+fn row(session: &Session, letters: &str, (digits, ends, versions): (usize, usize, usize)) -> Row {
     let prompts = match &session.first {
         Some(first) => {
             let s = if session.prompts == 1 { " " } else { "s" };
@@ -94,6 +99,7 @@ fn row(session: &Session, (digits, ends, versions): (usize, usize, usize)) -> Ro
     Row {
         id: format!("{WORD}{}", session.id),
         label: session.id.clone(),
+        marks: rank::marks(&session.id, letters),
         middle: format!("{}{prompts}", session.when),
         right: String::new(),
         off: session.off.clone(),
