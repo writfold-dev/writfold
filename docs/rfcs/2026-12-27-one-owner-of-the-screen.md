@@ -140,6 +140,10 @@ frames, which one owner makes possible:
    step that opens it. `ctrl+g` over an open list closes the list: the
    two never both have the keys.
 
+6. The answer that goes to the engine names the box and the digest of
+   what was shown. A yes is for what the person saw: if the box's facts
+   moved since, the engine holds the answer void.
+
 What no order of events can cover is a key pressed after the frame was
 written and before a person can have read it. The quiet second before
 the frame is for that.
@@ -229,9 +233,10 @@ nothing. The check that a linked kernel is reached covers
 owner's thread calls the proved function and nothing else decides where
 a key goes. In the table of owners
 ([RFC](2026-12-26-one-owner-per-concept.md)) it is one row with
-`callers`: owner the step; parts "the draft", "each list's focus", "the
-picker", "the box in front", "who gets a key"; the reader's thread and
-the loop are callers that own nothing. The owner thread holds values of
+`callers`: owner the step; parts "the draft", "whether a list is open",
+"each list's focus", "the picker", "the box in front", "who gets a key";
+the reader's thread and the loop are callers that own nothing. Each part
+has one writer. The owner thread holds values of
 `keys-that-move` and `words-that-act` and owns neither concept.
 
 **6. Tested, not proved.** Decoding the terminal's bytes into keys, the
@@ -253,7 +258,13 @@ time it can have been pressed and the time it was read (the 15 lines
 that do this today move with it). It decides nothing and holds nothing.
 
 **The queue** is the one that exists (`queue.rs`: many senders, nothing
-lost, checked with loom). An item wakes the owner.
+lost, checked with loom). An item wakes the owner; looking and going to
+sleep are one step under its lock, which is what the model assumes. It
+is bounded, and a sender waits while it is full. That is safe because
+the owner waits for nobody: it sends to the engine and to workers
+through places that never make it wait, and it replaces the writer's
+frame. So no cycle of waits can close. A resize and a bare wake are
+merged with one that already waits.
 
 **The owner** takes all that is queued, runs the step on each item in
 order, asks the state for its deadline, makes a frame if something
