@@ -1,11 +1,13 @@
 //! A stopped turn says what became of its children (#1064).
-use super::batch::{started, waits, want};
+use super::batch::{released, started, waits, want};
 use super::children::pass;
 use super::fleet::settle;
-use crate::engine::Engine;
+use crate::engine::{Engine, cut::UNCHECKED};
 use crate::event::{Command, Event, Released};
-use crate::id::AgentId;
+use crate::id::{AgentId, CallId, Consult};
+use crate::site::{Site, Verdict};
 use crate::tool::Kind;
+use writfold_core::guard::Decision;
 
 /// `main` asks for two children in one response; both are working.
 fn two_at_work(engine: &mut Engine) -> Vec<AgentId> {
@@ -211,4 +213,163 @@ fn a_child_that_failed_before_the_stop_is_listed_as_failed() {
             .any(|r| r.starts_with("[stopped]") && r.contains(&listed)),
         "{rows:?}"
     );
+}
+
+/// The second child says "found it" and its turn ends: what follows the
+/// pass of its stop, with the journal's counts not yet given.
+fn ends(engine: &mut Engine, kid: AgentId) -> Vec<Command> {
+    engine.step(Event::ModelText {
+        agent: kid,
+        text: "found it".into(),
+    });
+    let done = engine.step(Event::ModelDone { agent: kid });
+    let (agent, site, wait, call) = waits(&done)[0];
+    engine.step_raw(pass(agent, site, wait, call))
+}
+
+/// The same, on to the question `subagent-return` is asked.
+fn judged(engine: &mut Engine, kid: AgentId) -> (Consult, Option<CallId>) {
+    let ended = ends(engine, kid);
+    assert!(ended.iter().any(|c| matches!(c, Command::Count { .. })));
+    let asked = engine.step_raw(Event::Counted {
+        agent: kid,
+        tally: Default::default(),
+    });
+    let found = waits(&asked)
+        .into_iter()
+        .find(|(_, site, ..)| *site == Site::SubagentReturn);
+    assert!(found.is_some(), "not asked: {asked:?}");
+    let (_, _, wait, call) = found.unwrap_or_else(|| waits(&asked)[0]);
+    (wait, call)
+}
+
+fn second_of(rows: &[Released]) -> String {
+    words(&rows[1])
+}
+
+fn unchecked(row: &str) {
+    assert!(row.starts_with(UNCHECKED), "{row}");
+    assert!(row.contains("found it"), "{row}");
+    assert!(!row.contains("made no report"), "{row}");
+}
+
+#[test]
+fn a_report_waiting_for_its_counts_is_given_and_marked() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    ends(&mut engine, kids[1]);
+    let rows = heard(&mut engine);
+    assert!(rows[0].starts_with("stopped: "), "{rows:?}");
+    unchecked(&rows[1]);
+    assert!(
+        rows.iter().any(|r| r.starts_with("[stopped]")
+            && r.contains(&format!("(agent {}) reported", kids[1].0))),
+        "{rows:?}"
+    );
+    assert_eq!(engine.report_note(kids[1]).as_deref(), Some(UNCHECKED));
+    assert_eq!(engine.report_note(kids[0]), None);
+}
+
+#[test]
+fn a_report_the_site_had_not_answered_for_is_given_and_marked() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    judged(&mut engine, kids[1]);
+    let rows = heard(&mut engine);
+    unchecked(&rows[1]);
+}
+
+/// Stop the main turn and have the site answer after it, before the next
+/// prompt.
+fn answered_late(verdict: Verdict) -> (Engine, AgentId, Vec<Released>) {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    let (consult, call) = judged(&mut engine, kids[1]);
+    let stop = engine.step(Event::Interrupt {
+        agent: AgentId::MAIN,
+    });
+    assert!(!stop.is_empty());
+    engine.step(Event::Verdict {
+        agent: AgentId::MAIN,
+        site: Site::SubagentReturn,
+        consult,
+        call,
+        verdict,
+    });
+    let asked = engine.step(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go on".into(),
+    });
+    let (agent, site, wait, call) = waits(&asked)[0];
+    let out = engine.step(pass(agent, site, wait, call));
+    let rows = released(&out).cloned().unwrap_or_default();
+    let rows = (rows.into_iter())
+        .filter(|row| !words(row).starts_with("[spawn]"))
+        .collect();
+    (engine, kids[1], rows)
+}
+
+#[test]
+fn a_report_passed_after_the_stop_is_the_ordinary_result() {
+    let (engine, kid, rows) = answered_late(Verdict::pass());
+    let row = second_of(&rows);
+    assert!(row.contains("found it"), "{row}");
+    assert!(!row.contains(UNCHECKED), "{row}");
+    assert_eq!(engine.report_note(kid), None);
+}
+
+#[test]
+fn a_report_refused_after_the_stop_is_told_as_refused() {
+    let mut deny = Verdict::pass();
+    deny.decision = Decision::Deny.into();
+    deny.reason = "the report cites nothing".into();
+    let (engine, kid, rows) = answered_late(deny);
+    let row = second_of(&rows);
+    assert!(row.contains("the report cites nothing"), "{row}");
+    assert!(!row.contains(UNCHECKED), "{row}");
+    assert!(!row.contains("found it"), "{row}");
+    assert!(
+        engine
+            .report_note(kid)
+            .is_some_and(|note| note.contains("refused")),
+    );
+}
+
+#[test]
+fn a_report_refused_before_the_stop_stays_refused() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    let (consult, call) = judged(&mut engine, kids[1]);
+    let mut deny = Verdict::pass();
+    deny.decision = Decision::Deny.into();
+    deny.reason = "the report cites nothing".into();
+    engine.step(Event::Verdict {
+        agent: AgentId::MAIN,
+        site: Site::SubagentReturn,
+        consult,
+        call,
+        verdict: deny,
+    });
+    let rows = heard(&mut engine);
+    let row = &rows[1];
+    assert!(row.contains("the report cites nothing"), "{rows:?}");
+    assert!(!row.contains(UNCHECKED), "{row}");
+    assert!(
+        engine
+            .report_note(kids[1])
+            .is_some_and(|note| note.contains("refused")),
+    );
+}
+
+/// A journal that stops while the site is being asked: resume closes the
+/// turn, and the report is given as a stop gives it.
+#[test]
+fn a_resume_gives_the_report_nothing_had_judged() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    judged(&mut engine, kids[1]);
+    for event in crate::replay::close(&engine) {
+        engine.step(event);
+    }
+    assert_eq!(engine.report_note(kids[1]).as_deref(), Some(UNCHECKED));
 }

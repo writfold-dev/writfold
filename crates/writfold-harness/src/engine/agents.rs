@@ -103,6 +103,7 @@ impl Engine {
                 finished: false,
                 sealing: None,
                 sealed: None,
+                unchecked: None,
                 hold: None,
                 parent,
                 turn: crate::turn::IDLE,
