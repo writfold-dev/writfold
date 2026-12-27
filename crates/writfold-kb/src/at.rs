@@ -44,6 +44,7 @@ pub fn run(
     let (commit, scratch, unreadable) = files(ws, spec, comparison)?;
     let short: String = commit.as_str().chars().take(12).collect();
     let at_ws = Workspace {
+        made: ws.made.clone(),
         root: scratch.root.clone(),
         repo: None,
         seat: crate::workspace::seat::Seat::default(),

@@ -339,3 +339,110 @@ fn idle_beats_are_given_only_when_they_count() {
         "it expired"
     );
 }
+
+/// Every order of up to five arrivals, a stop, an event that goes first (put
+/// ahead or pushed) and an ordinary one, leaves the queue by the law of `place`:
+/// nothing lost or doubled, ordinary ones in their order, the others in
+/// theirs, a stop before what waited, and no first one behind anything that
+/// was given after it. An ordinary one pushed before a first one is passed.
+#[test]
+fn what_goes_first_keeps_the_order_it_was_given_in() {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Arrives {
+        Stop,
+        First,
+        /// One that goes first, pushed by the host as it came.
+        Pushed,
+        Ordinary,
+        /// The host's, that opens the session or configures it.
+        Opens,
+    }
+    let kinds = [
+        Arrives::Stop,
+        Arrives::First,
+        Arrives::Pushed,
+        Arrives::Ordinary,
+        Arrives::Opens,
+    ];
+    for length in 0..=5_u32 {
+        for code in 0..5_usize.pow(length) {
+            let mut driver = Driver::default();
+            let mut digits = code;
+            // What the law says the queue is.
+            let mut model: Vec<Event> = Vec::new();
+            for at in 0..length {
+                let kind = kinds[digits % 5];
+                digits /= 5;
+                let id = u64::from(at);
+                match kind {
+                    Arrives::Stop => {
+                        let agent = AgentId(at);
+                        driver.interrupt(agent);
+                        model.insert(0, Event::Interrupt { agent });
+                    }
+                    Arrives::First => {
+                        let event = Event::Revoke { approval: id };
+                        driver.ahead(event.clone());
+                        let behind = model.iter().rposition(Event::goes_first);
+                        let opening = |e: &Event| e.goes_first() || *e == Event::SessionStart;
+                        let behind = behind.max(model.iter().rposition(opening));
+                        model.insert(behind.map_or(0, |last| last + 1), event);
+                    }
+                    Arrives::Pushed => {
+                        let event = Event::Revoke { approval: id };
+                        driver.push(event.clone());
+                        model.push(event);
+                    }
+                    Arrives::Opens => {
+                        driver.push(Event::SessionStart);
+                        model.push(Event::SessionStart);
+                    }
+                    Arrives::Ordinary => {
+                        let event = Event::Tick { now_ms: id };
+                        driver.push(event.clone());
+                        model.push(event);
+                    }
+                }
+            }
+            let queue: Vec<Event> = driver.queue.iter().cloned().collect();
+            assert_eq!(queue, model, "{code} of {length}");
+            let revoked: Vec<u64> = (queue.iter())
+                .filter_map(|event| match event {
+                    Event::Revoke { approval } => Some(*approval),
+                    _ => None,
+                })
+                .collect();
+            assert!(revoked.is_sorted(), "{code} of {length}: {queue:?}");
+            assert_eq!(queue.len(), length as usize);
+        }
+    }
+}
+
+/// A yes pushed behind a tick is not overtaken by what was given after it:
+/// the permission for open comes before the switch to it.
+#[test]
+fn the_yes_to_open_comes_before_the_switch() {
+    let mut driver = Driver::default();
+    driver.push_time(5);
+    let allow = Event::AllowOpen { keep: false };
+    driver.push(allow.clone());
+    let switch = Event::Mode(crate::event::Mode::Open);
+    driver.ahead(switch.clone());
+    let order: Vec<Event> = driver.queue.iter().cloned().collect();
+    assert_eq!(order, [Event::Tick { now_ms: 5 }, allow, switch]);
+}
+
+/// What the operator says as a session opens does not pass what opens it: a
+/// mode set then is the mode after the host's configuration, not before it.
+#[test]
+fn what_goes_first_stays_behind_what_opens_the_session() {
+    let mode = Event::Mode(crate::event::Mode::Confirm);
+    for opening in [Event::SessionStart, Event::Resumed] {
+        let mut driver = Driver::default();
+        driver.push(opening.clone());
+        driver.push_time(5);
+        driver.ahead(mode.clone());
+        let order: Vec<Event> = driver.queue.iter().cloned().collect();
+        assert_eq!(order, [opening, mode.clone(), Event::Tick { now_ms: 5 }]);
+    }
+}

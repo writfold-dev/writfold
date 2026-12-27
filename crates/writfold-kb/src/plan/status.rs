@@ -7,17 +7,7 @@ use crate::session::Session;
 
 /// The `plan status` answer.
 pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Result<Answer> {
-    let mut answer = Answer::default();
     let graph = &loaded.graph;
-    if !graph.planned() {
-        answer.unknown = Some("no-plan");
-        answer.notes.push(format!(
-            "run {} has no plan: writfold kb plan set <template> {} (templates in {}/)",
-            loaded.rec.id,
-            crate::emit::run_arg(&loaded.rec.id),
-            template::DIR
-        ));
-    }
     let judged = match &loaded.subject {
         Some(subject) if gates => Some(judge::steps_detailed(
             session,
@@ -29,6 +19,28 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
         )?),
         _ => loaded.judged(session)?,
     };
+    Ok(shaped(session, loaded, judged.as_deref(), gates))
+}
+
+/// The answer over gates that were judged, or `None`: also what a screen
+/// takes its rows' standings and flags from ([`super::view`]).
+pub(super) fn shaped(
+    session: &Session<'_>,
+    loaded: &Loaded,
+    judged: Option<&[Vec<judge::Gate>]>,
+    gates: bool,
+) -> Answer {
+    let mut answer = Answer::default();
+    let graph = &loaded.graph;
+    if !graph.planned() {
+        answer.unknown = Some("no-plan");
+        answer.notes.push(format!(
+            "run {} has no plan: writfold kb plan set <template> {} (templates in {}/)",
+            loaded.rec.id,
+            crate::emit::run_arg(&loaded.rec.id),
+            template::DIR
+        ));
+    }
     if graph.tip.is_some() && !graph.pinned {
         answer.notes.push("an interrupted splice is pending; retry the same plan use or plan again before closing this step".into());
     }
@@ -37,7 +49,7 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
             .notes
             .push("no subject repository here: gates are not judged; pass --repo DIR".into());
     }
-    answer.rows = show::rows(graph, judged.as_deref(), &loaded.moved, &loaded.rec.id);
+    answer.rows = show::rows(graph, judged, &loaded.moved, &loaded.rec.id);
     let disorder = disorder::find(graph);
     disorder.mark(&mut answer.rows);
     let count = |status: &str| {
@@ -71,9 +83,9 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
     if graph.planned() {
         history(&mut answer, graph);
     }
-    policy(&mut answer, session, loaded, judged.as_deref());
+    policy(&mut answer, session, loaded, judged);
     if gates {
-        detail::add(&mut answer, graph, judged.as_deref());
+        detail::add(&mut answer, graph, judged);
     }
     if disorder.count() > 0 {
         answer.counts.push(("disorder", disorder.count()));
@@ -81,7 +93,7 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
     super::show_loop::counts(&mut answer, graph);
     notes(&mut answer, loaded);
     answer.notes.extend(disorder.notes);
-    Ok(answer)
+    answer
 }
 
 /// A revision describes the open paths at its own cut, not today's suffix.

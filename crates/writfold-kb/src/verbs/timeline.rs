@@ -154,7 +154,10 @@ pub fn timeline(session: &Session<'_>, target: &str) -> Result<Answer> {
         own.as_ref().map(|(path, _)| path.as_str()),
     )?);
     let mut answer = Answer::default();
-    if let Some((_, entries)) = own {
+    if let Some((path, entries)) = own {
+        if let Some(unread) = runs::unmerged_row(session, &rec) {
+            answer.notes.push(format!("{path}: {}", unread.text));
+        }
         events.extend(entries);
         let graph = crate::plan::fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);
         match graph.resolved() {

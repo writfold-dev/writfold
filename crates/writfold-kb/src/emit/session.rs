@@ -3,6 +3,7 @@
 //! the session is given the two methods here.
 use super::{Answer, Frame, Output, Scope};
 use crate::error::Result;
+use crate::index::IndexState;
 use crate::index::{self, query};
 use crate::session::Session;
 
@@ -65,6 +66,23 @@ impl Answers for Session<'_> {
                 &faulted
             }
         };
+        let written = self.ws.written();
+        let made;
+        let answer = match written.is_empty() {
+            true => answer,
+            false => {
+                let mut copy = answer.clone();
+                copy.made = true;
+                if matches!(self.index, IndexState::Behind(_)) {
+                    copy.notes.push(format!(
+                        "the write was made ({}); the index is behind and a later command brings it up to date",
+                        written.join(", ")
+                    ));
+                }
+                made = copy;
+                &made
+            }
+        };
         let (examined, total, unreadable) = match answer.pinned_scope {
             Some(scope) => scope,
             None => query::scope(&self.conn)?,
@@ -76,6 +94,24 @@ impl Answers for Session<'_> {
             total,
             unreadable,
         };
-        super::emit(answer, frame, &scope)
+        let mut output = super::emit(answer, frame, &scope)?;
+        // On stderr, so that no form of the answer changes (#1718).
+        if let Some(said) = taken(&self.ws.trace()) {
+            output.drawn = Some(output.drawn.unwrap_or_default() + &said);
+        }
+        Ok(output)
     }
+}
+
+/// What a write says when the run it takes came from the shared pointer
+/// (#1718): a caller without a session or a work tree of its own reads it,
+/// and the last caller on the clone set it.
+fn taken(trace: &crate::workspace::Trace) -> Option<String> {
+    let (run, level) = trace.chose.as_ref()?;
+    if *level != "shared" || trace.written.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "writfold kb: note: no --run: run {run} was selected by the shared pointer, which any caller on this clone sets; to write elsewhere pass --run ID, or give this caller a current run of its own with WRITFOLD_SESSION\n"
+    ))
 }

@@ -222,7 +222,7 @@ names and which are owed by code and checked by a model:
 
 1. **The verdict fed to a start is the judge's for the state it starts
    in.** This is the stamp ("The judge and the state it read";
-   `JudgeStamp.tla`).
+   `JudgeStamp.tla` (planned)).
 2. **Nothing the performer reads moved between its own compare and its
    act.** This is the view compared at the write, per store ("What a
    store owes"; `ChangeCrash.tla`, `spec/HarnessEdit.tla`).
@@ -235,7 +235,7 @@ Not in the Lean, and said so in its header: the judge's third word. The
 judge says hold, no or ask. `ask` is the driver putting a question to the
 person in front of the operation and judging again with the answer among
 the cells. The laws of a yes (what it covers, when it is void) are
-`Authority.lean`'s and `JudgeStamp.tla`'s. And a line has a third fate
+`Authority.lean`'s and `JudgeStamp.tla` (planned)'s. And a line has a third fate
 that the rules do not have: **not known**, when the host stopped after a
 start. The journal opens a line before a performer starts and closes it
 after; an open line is never replayed. For an operation that cannot be
@@ -418,7 +418,7 @@ act), and not every performer can give it.
 | Refs | one step: Git's ref transaction takes the old value | refused, never wrong, against anybody who moves refs through Git |
 | Records | one step among writers that take Core's write lock | refused, never wrong, among Core's verbs of any session. A hand edit takes no lock and is seen at the next index |
 | A file expected absent (a create, a move's target) | one step: the call that fails if the name exists | refused, never wrong, against anybody |
-| A file that exists | **two steps**: the digest again, then the rename | one step against the lines of agents that one engine performs one at a time. Against a writer that takes no lock of ours (an editor, Git, a process that a sibling's `run` started) a write between the two is written over and not seen: `spec/HarnessEdit.tla` shows it (probe `WindowLoss`), and `ChangeCrash.tla` does not model it. The law is not claimed there; "What a store owes" says what can be had in its place |
+| A file that exists | **two steps**: the digest again, then the rename | one step against the lines of agents that one engine performs one at a time. Against a writer that takes no lock of ours (an editor, Git, a process that a sibling's `run` started) a write between the two is written over and not seen: `spec/HarnessEdit.tla` shows it (probe `WindowLoss`), and `ChangeCrash.tla` (planned) does not model it. The law is not claimed there; "What a store owes" says what can be had in its place |
 
 **Who meets a rely.** A law with a rely is worth what holds the others
 to it. For each kind of cell, who else writes it, and what holds them:
@@ -525,9 +525,9 @@ of each configuration and no further:
 
 | Model | Says | Planted mistakes, each violating what is named |
 |---|---|---|
-| [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) | A change of three cells with another program writing (its own value, the very value the change would write, or a commit on top) and the host stopping. The journal holds it before the first write; a cell is only ever old or new; what is written is a prefix. A store with an atomic commit is whole at every moment, and its commit and the journal's closing line are two steps with a stop between. **After a stop the next start writes nothing**: it looks, and says what the cells hold | `NoIntent` (`LoggedFirst`), `NoRecheck` (`NeverOver`), `InPlace` (`NoThird`), `NoLook`, **`Redecide`**, **`TipOnly`** (`ToldTrue`), **`FinishForward`** (`NeverLate`) |
-| [ExchangeWindow.tla](2026-12-26-harness-calculus/ExchangeWindow.tla) | One edit of a file that exists, beside a writer that takes no lock: it replaces the file or writes it in place. The new file is put in place by an exchange and the file that came back is compared; if it is not the preimage the two are exchanged back and the call is refused. The performer removes nothing another writer wrote, and after a refusal the new file is not under the name. A proposal ([#1832](https://github.com/writfold-dev/writfold/issues/1832)), not the design | none; three probes |
-| [JudgeStamp.tla](2026-12-26-harness-calculus/JudgeStamp.tla) | What a verdict read moves between the pass and the start. The performer starts only if it is as it was, else the call is judged again and started in one step. A person's yes is void only when what they were shown moved or they took it back. Siblings that never rest cannot hold a call for ever (a liveness property, with fairness, where what is shown moves finitely often) | `NoCompare`, `SilentMove`, **`BackIgnored`** (`StartedAsJudged`), **`OneStamp`** (`NoSecondBox`), **`Requeue`** (`Starts`) |
+| [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) (planned) | A change of three cells with another program writing (its own value, the very value the change would write, or a commit on top) and the host stopping. The journal holds it before the first write; a cell is only ever old or new; what is written is a prefix. A store with an atomic commit is whole at every moment, and its commit and the journal's closing line are two steps with a stop between. **After a stop the next start writes nothing**: it looks, and says what the cells hold | `NoIntent` (`LoggedFirst`), `NoRecheck` (`NeverOver`), `InPlace` (`NoThird`), `NoLook`, **`Redecide`**, **`TipOnly`** (`ToldTrue`), **`FinishForward`** (`NeverLate`) |
+| [ExchangeWindow.tla](2026-12-26-harness-calculus/ExchangeWindow.tla) (planned) | One edit of a file that exists, beside a writer that takes no lock: it replaces the file or writes it in place. The new file is put in place by an exchange and the file that came back is compared; if it is not the preimage the two are exchanged back and the call is refused. The performer removes nothing another writer wrote, and after a refusal the new file is not under the name. A proposal ([#1832](https://github.com/writfold-dev/writfold/issues/1832)), not the design | none; three probes |
+| [JudgeStamp.tla](2026-12-26-harness-calculus/JudgeStamp.tla) (planned) | What a verdict read moves between the pass and the start. The performer starts only if it is as it was, else the call is judged again and started in one step. A person's yes is void only when what they were shown moved or they took it back. Siblings that never rest cannot hold a call for ever (a liveness property, with fairness, where what is shown moves finitely often) | `NoCompare`, `SilentMove`, **`BackIgnored`** (`StartedAsJudged`), **`OneStamp`** (`NoSecondBox`), **`Requeue`** (`Starts`) |
 
 Probes, each showing what is not promised: `Torn` (a file tree is no
 transaction), `Happened` (a look after a stop says what stands, not what
@@ -658,7 +658,7 @@ between: the two are exchanged back, the change is refused as if the
 compare had caught it, and nothing of theirs is lost. This is proposed
 ([#1832](https://github.com/writfold-dev/writfold/issues/1832)) and
 checked in a small model
-([ExchangeWindow.tla](2026-12-26-harness-calculus/ExchangeWindow.tla),
+([ExchangeWindow.tla](2026-12-26-harness-calculus/ExchangeWindow.tla) (planned),
 bounded). It turns "written over" into "found and kept", and it is not
 the one step of the law. Between the two exchanges the new bytes are
 under the name, and a reader sees bytes of a change that is then refused
@@ -954,7 +954,7 @@ What is compared, by kind of thing a verdict reads:
 A batch with a compare at each start is a prefix in start order: call 1
 runs, call 2 is judged again and may ask.
 
-`JudgeStamp.tla` is this, with five ways to get it wrong and two probes
+`JudgeStamp.tla` (planned) is this, with five ways to get it wrong and two probes
 of what is not promised. A reviewer showed that the first form of the
 Core row, one generation for the whole KB, repeated inside Core the
 fault of one stamp for everything, and missed a hand edit; the row above

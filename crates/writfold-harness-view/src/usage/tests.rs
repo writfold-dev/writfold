@@ -61,8 +61,11 @@ fn session(dice: &mut Dice) -> (Scene, Vec<Spent>) {
             parent: (at > 0).then_some(AgentId::MAIN),
             name: name.into(),
         });
+        let requests = dice.roll(2_000);
         let spent = Spent {
-            requests: dice.roll(2_000),
+            requests,
+            answered: requests,
+            failed: 0,
             granted: (at > 0 && dice.roll(2) == 0).then(|| dice.roll(2_000)),
             used: Used {
                 total: None,
@@ -204,6 +207,8 @@ fn table(rows: &[Line]) -> Vec<&Line> {
         .skip_while(|line| !line.text.starts_with("  agent"))
         .take_while(|line| !line.text.is_empty())
         .filter(|line| line.text.trim() != "not reported")
+        // The row under an agent: what its budget was spent by.
+        .filter(|line| !line.text.ends_with(" sent") && !line.text.ends_with(" failed"))
         .collect()
 }
 
@@ -246,7 +251,7 @@ fn the_columns_line_up() {
                 .unwrap_or_default();
             // Each column ends where the last word of its heading ends.
             let columns: Vec<usize> = (head.iter())
-                .filter(|(_, word)| ["requests", "in", "cached", "out"].contains(&word.as_str()))
+                .filter(|(_, word)| ["answered", "in", "cached", "out"].contains(&word.as_str()))
                 .map(|(at, _)| *at)
                 .collect();
             assert_eq!(columns.len(), if width >= 80 { 4 } else { 3 });
@@ -408,6 +413,7 @@ fn the_context_meter_is_honest_at_its_ends() {
     for used in 0..=1_100 {
         let spent = Spent {
             requests: 1,
+            answered: 1,
             ..Spent::default()
         };
         scene.apply(&View::Usage {

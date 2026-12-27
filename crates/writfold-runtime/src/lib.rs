@@ -7,6 +7,7 @@ compile_error!("writfold-runtime supports Linux/WSL x86_64 only");
 pub mod contain;
 pub mod fs;
 pub mod git;
+pub mod gitconfig;
 mod own_home;
 pub mod process;
 pub mod testdir;

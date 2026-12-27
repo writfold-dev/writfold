@@ -157,6 +157,28 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
     Ok(out)
 }
 
+/// The row for a checkpoint file that gives no entry, and why.
+fn unread(rec: &Rec, path: String, why: String) -> Row {
+    Row {
+        kind: "checkpoint",
+        id: rec.id.clone(),
+        status: Some("unreadable".into()),
+        text: why,
+        path: Some(path),
+        flags: vec!["unreadable".into()],
+        ..Row::default()
+    }
+}
+
+/// [`unread`] for a run whose `checkpoint.md` is unmerged: the views that
+/// show entries name the file where they would have shown none.
+pub fn unmerged_row(session: &Session<'_>, rec: &Rec) -> Option<Row> {
+    let path = format!("{}/checkpoint.md", dir(rec));
+    let text = crate::files::text(session.ws.root.join(&path)).ok()?;
+    let line = crate::parse::unmerged(&text)?;
+    Some(unread(rec, path, crate::parse::unmerged_reason(line)))
+}
+
 /// Parse and gather from the same bytes. The packet cut and the ordinary
 /// pager both need the cost of the *whole* newest entry (#418).
 fn checkpoint(session: &Session<'_>, rec: &Rec) -> Option<Row> {
@@ -165,18 +187,11 @@ fn checkpoint(session: &Session<'_>, rec: &Rec) -> Option<Row> {
     let text = match writfold_runtime::fs::read_file_to_string(&file) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !file.is_symlink() => return None,
-        Err(e) => {
-            return Some(Row {
-                kind: "checkpoint",
-                id: rec.id.clone(),
-                status: Some("unreadable".into()),
-                text: format!("cannot read checkpoint ({e})"),
-                path: Some(path),
-                flags: vec!["unreadable".into()],
-                ..Row::default()
-            });
-        }
+        Err(e) => return Some(unread(rec, path, format!("cannot read checkpoint ({e})"))),
     };
+    if let Some(line) = crate::parse::unmerged(&text) {
+        return Some(unread(rec, path, crate::parse::unmerged_reason(line)));
+    }
     let found = crate::parse::sections(&text);
     let entry = found.last()?;
     let mut row = Row {

@@ -215,7 +215,7 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
     };
     let four = [
         (short(sum(|day| day.tokens)), "tokens".to_owned()),
-        (grouped(sum(|day| day.requests)), "requests".to_owned()),
+        (grouped(sum(|day| day.requests)), "answered".to_owned()),
         (format!("{used} of {recorded}"), "days with use".to_owned()),
         (most, format!("busiest day{when}")),
     ];

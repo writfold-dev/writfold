@@ -110,7 +110,7 @@ plan repin | plan repin --reason r --by w";
 /// The forms a session held by its attempts may still run. A verb added to
 /// the CLI is not here until somebody has asked whether it writes to the
 /// KB, opens a run or an attempt, or runs a command (#1556).
-const HELD_MAY_RUN: &str = "brief, context, why, status, find, find --where, find --each, find --eval, path, impact, uses, timeline, stale, check, lint, runs, runs --idle, delta --since-mark, delta --since, delta --since --where, resume, resume --packet, gate status, gate lines, plan status, plan compare";
+const HELD_MAY_RUN: &str = "brief, context, why, status, find, find --where, find --each, path, impact, uses, timeline, stale, index status, check, policy, policy --paths, policy --use, vocab, vocab check, vocab check --since, vocab next, lint, agent inspect, runs, runs --idle, delta --since-mark, delta --since, delta --since --where, resume, resume --packet, guard status, cite make, checker list, proposals list, proposals show, gate status, gate lines, deliver modes, deliver payload, deliver match, deliver status, plan status, plan compare";
 
 #[test]
 fn a_held_session_runs_only_the_forms_that_read() -> TestResult {
@@ -195,8 +195,9 @@ fn the_read_grant_covers_no_form_that_writes_or_runs_a_gate() -> TestResult {
         if act(line) == Act::Kb {
             covered.push(effect.form);
             assert!(effect.tracked == "never", "{line} writes");
-            // `delta --since-mark` reads the mark its row names.
-            let local = effect.local == "yes" && effect.form != "delta --since-mark";
+            // These read the mark, or the queue, their row names.
+            let read = ["delta --since-mark", "proposals list", "proposals show"];
+            let local = effect.local == "yes" && !read.contains(&effect.form);
             assert!(!local, "{line} writes local state");
         }
     }
