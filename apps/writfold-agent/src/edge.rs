@@ -5,8 +5,8 @@
 //! bounded queue that never drops: a full queue makes the reader wait, it
 //! does not lose a key. The loop does at most [`PASS_EVENTS`] events or
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
-//! until something is due. The input thread looks for keys in short turns
-//! (`board`), so that it knows since when one can have been there.
+//! with no timer when nothing is due, and the input thread sleeps in a read
+//! while no box stands (`look`), so an idle session wakes for nothing.
 use crate::editor::{Draft, Pastes, Refused};
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};
@@ -405,7 +405,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
 
 /// The loop's end of the input queue; dropping it closes the queue, which
 /// ends the reader's next send.
-pub struct Keys(Queue<Input>, Option<Pending>);
+pub struct Keys(Queue<Input>, Option<Pending>, Arc<Shared>);
 
 /// How long leaving waits for the history to be written.
 const KEPT: Duration = Duration::from_secs(2);
@@ -413,6 +413,7 @@ const KEPT: Duration = Duration::from_secs(2);
 impl Drop for Keys {
     fn drop(&mut self) {
         self.0.close();
+        self.2.wakes_nobody();
         if let Some(history) = &self.1 {
             history.wait(KEPT);
         }
@@ -430,8 +431,14 @@ pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
     let queue = Queue::new(QUEUE);
     let (to, history) = (queue.clone(), recall.pending());
     gone::watch(queue.clone());
-    std::thread::spawn(move || reader(&to, shared, recall));
-    Keys(queue, history)
+    let keys = Keys(queue, history, shared.clone());
+    let read = move || reader(&to, shared, recall);
+    let named = std::thread::Builder::new().name("keys".to_owned());
+    if named.spawn(read).is_err() {
+        // With no reader nothing can be typed: the closed queue ends the loop.
+        keys.0.close();
+    }
+    keys
 }
 
 /// Wait for input until `timeout`, or with no timer at all when `None`.
@@ -454,6 +461,7 @@ mod early;
 mod gone;
 mod input;
 mod lists;
+mod look;
 mod mouse;
 pub mod pick;
 mod screen;

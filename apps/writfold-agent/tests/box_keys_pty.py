@@ -12,6 +12,7 @@ no key over an empty prompt, or ctrl+g. Exits 1 on the first failure.
 import http.server
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -214,9 +215,7 @@ def raised(case, draft, name):
         tmux('send-keys', '-l', draft)
     time.sleep(1.4)
     GO.set()
-    until(lambda: case.box in screen(), 'the box')
-    # A person sees it before a key for it: `ctrl+g` in the same moment is not.
-    time.sleep(0.2)
+    until(lambda: case.box in screen() and waits(), 'the box, which says how to answer')
 
 
 def stands(case, what):
@@ -295,6 +294,50 @@ press('Enter')
 until(lambda: any('half a' in body for body in REQUESTS), 'a later Enter sends it')
 over()
 print('ok   an Enter pressed twice on a box sends no draft')
+
+# The reader of keys sleeps while no box stands, also once one was answered;
+# the session beside it goes on.
+def reads(session_pid):
+    for task in os.listdir(f'/proc/{session_pid}/task'):
+        with open(f'/proc/{session_pid}/task/{task}/status') as status:
+            rows = status.read().splitlines()
+        if rows[0].split()[1] == 'keys':
+            return sum(int(row.split()[1]) for row in rows if 'ctxt_switches' in row)
+    fail('no thread reads the keys')
+
+
+def agent():
+    return int(subprocess.check_output(['pgrep', '-n', '-f', f'^{AGENT} --kb {KB}'], text=True))
+
+
+case = Permission()
+raised(case, '', 's-sleeps')
+own_home.box_takes_keys(screen)
+case.yes()
+until(case.said_yes, 'the box is answered')
+time.sleep(1.5)
+before = reads(agent())
+time.sleep(3)
+woke = reads(agent()) - before
+check(woke == 0, f'the reader of keys woke {woke} times in 3 s with no box')
+over()
+print('ok   the reader of keys sleeps again once the box is answered')
+
+# The program is stopped, a key is pressed, and it goes on: nobody saw the box
+# for its second, by whichever clock.
+for held in ('Enter', '1'):
+    case = Permission()
+    raised(case, '', 's-stopped')
+    pid = agent()
+    os.kill(pid, signal.SIGSTOP)
+    press(held)
+    time.sleep(3)
+    os.kill(pid, signal.SIGCONT)
+    time.sleep(0.3)
+    check(waits(), f'{held}: the box takes no key right after a pause')
+    stands(case, f'{held} pressed while the program stood still')
+    over()
+print('ok   a key pressed while the program stood still answers nothing')
 
 # Two boxes, one after the other: a yes pressed twice says one.
 put(SRC, OLD)

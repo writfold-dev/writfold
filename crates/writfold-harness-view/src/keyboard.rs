@@ -252,6 +252,22 @@ impl Keyboard {
         self.opened = open;
     }
 
+    /// The box in front, whoever has the keyboard.
+    pub fn front(&self) -> Option<Front> {
+        self.front.map(|front| front.front)
+    }
+
+    /// Whether a box stands in front, seen or not, or one has just gone and an
+    /// Enter may still be meant for it: how old a key is matters then.
+    pub fn stands(&self, now: u64) -> bool {
+        self.front.is_some() || now < self.boxed
+    }
+
+    /// The session's last word on its lists.
+    pub fn opened(&self) -> bool {
+        self.opened
+    }
+
     /// Whether `ctrl+g` gave the box in front the keyboard.
     pub fn given(&self) -> bool {
         self.front.is_some_and(|front| front.held)

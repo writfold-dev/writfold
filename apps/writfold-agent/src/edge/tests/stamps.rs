@@ -260,3 +260,50 @@ fn each_input_that_is_waited_for_has_its_own_answer() {
     shared.ask_menu(&[Input::Copy]);
     assert!(!shared.menu_out(), "nothing waits for this one");
 }
+
+/// The program stopped inside the frame of a box that stood long: its second
+/// runs again, though the frame came after the stop.
+#[test]
+fn a_box_that_stood_before_a_pause_inside_its_frame_waits_again() {
+    let mut at = at();
+    let shared = at.reader.shared.clone();
+    at.draws(A, 100);
+    at.reads(KeyCode::Up, 200, false);
+    // The turn began two seconds ago, and its frame ends now.
+    let now = Instant::now();
+    at.base = now.checked_sub(Duration::from_secs(9)).unwrap_or(now);
+    at.turns(7_000);
+    shared.stands(Some(A), None);
+    let read = at.press(key(KeyCode::Enter), 9_010, false);
+    assert_eq!(to(&read), None, "right after the frame");
+    at.turns(10_900);
+    let read = at.press(key(KeyCode::Enter), 11_000, false);
+    assert_eq!(to(&read), Some(A), "a second later");
+}
+
+/// A box came while the reader slept, and the wake is lost: what the sleeping
+/// read brings is as old as the sleep, so the box refuses it.
+#[test]
+fn a_reader_that_was_not_woken_answers_no_box() {
+    for code in [KeyCode::Enter, KeyCode::Char('1')] {
+        let mut at = at();
+        at.reads(KeyCode::Up, 10, false);
+        at.draws(A, 5_000);
+        at.turns(59_900);
+        assert_eq!(to(&at.press(key(code), 60_000, true)), None, "{code:?}");
+    }
+    let mut at = at();
+    at.draws(A, 5_000);
+    at.turns(59_900);
+    let read = at.press(ctrl_key('g'), 60_000, true);
+    assert!(read.contains(&Input::File(at::Said::Late)), "{read:?}");
+}
+
+/// One said to be done that was never sent takes nothing from the next.
+#[test]
+fn an_answer_too_many_does_not_end_a_later_wait() {
+    let shared = Shared::default();
+    shared.menu_done();
+    shared.ask_menu(&[Input::Release]);
+    assert!(shared.menu_out());
+}

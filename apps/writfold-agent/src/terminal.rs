@@ -141,7 +141,7 @@ impl Drop for Terminal {
 
 /// The columns to lay out for in a terminal `columns` wide: all of it
 /// but the last column, which a full row would wrap on.
-fn fit(columns: u16) -> usize {
+pub fn fit(columns: u16) -> usize {
     usize::from(columns).saturating_sub(1).max(20)
 }
 

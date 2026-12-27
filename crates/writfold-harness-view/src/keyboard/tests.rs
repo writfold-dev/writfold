@@ -419,7 +419,7 @@ fn an_enter_pressed_for_the_box_sends_no_draft() {
 #[test]
 fn a_ctrl_g_from_before_the_first_frame_gives_nothing() {
     for (from, goes, then) in [
-        (4_999, Goes::Prompt, Goes::Dropped),
+        (4_999, Goes::Late, Goes::Dropped),
         (5_000, Goes::Taken, Goes::Box(Front::default())),
     ] {
         let mut board = Keyboard::default();

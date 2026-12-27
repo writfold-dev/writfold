@@ -51,6 +51,7 @@ pub struct Shared {
     /// has sent, and how many the loop has done (#1500, #1769).
     pub(super) asked: AtomicU64,
     pub(super) done: AtomicU64,
+    pub(super) wakes: super::look::Wakes,
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,
@@ -87,9 +88,9 @@ impl Shared {
         self.editable.store(open, Ordering::SeqCst);
     }
 
-    /// The reader's turn between two keys: whether it may block for the next
-    /// one (`None`), must look in again soon (`Some(false)`), or has let go
-    /// of the terminal (`Some(true)`).
+    /// The reader's turn between two keys: whether nobody asks for the
+    /// terminal (`None`), an editor may (`Some(false)`), or the reader has let
+    /// go of it (`Some(true)`).
     pub fn waits(&self) -> Option<bool> {
         let lent = self.lent.load(Ordering::SeqCst);
         self.parked.store(lent, Ordering::SeqCst);
@@ -107,6 +108,16 @@ impl Shared {
         }
         self.return_terminal();
         false
+    }
+
+    /// Whether an editor has the terminal, or is to have it.
+    pub fn is_lent(&self) -> bool {
+        self.lent.load(Ordering::SeqCst)
+    }
+
+    #[cfg(test)]
+    pub fn lend(&self) {
+        self.lent.store(true, Ordering::SeqCst);
     }
 
     pub fn return_terminal(&self) {

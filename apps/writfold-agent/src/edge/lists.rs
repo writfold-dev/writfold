@@ -20,9 +20,13 @@ impl Shared {
         self.asked.fetch_add(count, Ordering::SeqCst);
     }
 
-    /// The loop has done all that one of them asks for.
+    /// The loop has done all that one of them asks for. One it was never sent
+    /// is not counted: the reader would wait for one too few ever after.
     pub(crate) fn menu_done(&self) {
-        self.done.fetch_add(1, Ordering::SeqCst);
+        let asked = self.asked.load(Ordering::SeqCst);
+        let next = |done: u64| (done < asked).then(|| done.saturating_add(1));
+        let order = Ordering::SeqCst;
+        if self.done.fetch_update(order, order, next).is_err() {}
     }
 
     /// Whether one is still with the loop: each is counted, so one that is

@@ -3,6 +3,7 @@
 //! at each key, for it alone knows the prompt and the last key as they are.
 use super::{Input, Reader, ctrl, pick::Shared};
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use writfold_harness_view::{
     keyboard::{Front, Goes, Keyboard, Press},
@@ -57,7 +58,11 @@ impl Shared {
         self.board_at(Instant::now(), work)
     }
 
-    fn board_at<T>(&self, when: Instant, work: impl FnOnce(&mut Keyboard, u64) -> T) -> T {
+    pub(super) fn board_at<T>(
+        &self,
+        when: Instant,
+        work: impl FnOnce(&mut Keyboard, u64) -> T,
+    ) -> T {
         let mut board = match self.board.lock() {
             Ok(board) => board,
             Err(poisoned) => poisoned.into_inner(),
@@ -98,16 +103,34 @@ impl Shared {
         self.board(|_, now| now)
     }
 
-    /// A frame with this box is on the screen, or one with no box.
+    /// A frame with this box is on the screen, or one with no box. A reader
+    /// that sleeps is woken before the box counts as shown.
     pub fn stands(&self, front: Option<Front>, asked: Option<u64>) {
-        self.board(|keys, now| match front {
-            Some(front) => keys.shows(front, asked, now),
-            None => keys.clears(),
-        });
-        // The frame may have taken long: the time after it counts anew.
-        if let Ok(mut board) = self.board.lock() {
-            board.alive = Some(Instant::now());
+        if front.is_some() && self.board(|keys, _| keys.front() != front) {
+            self.wake();
         }
+        let mut board = match self.board.lock() {
+            Ok(board) => board,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        let when = Instant::now();
+        // In this order: a pause inside the frame makes a box that stood
+        // before it unseen, the frame's end gives it a new time, and only
+        // then the pause is over.
+        board.follow(when);
+        let now = board.at(when);
+        match front {
+            Some(front) => board.keys.shows(front, asked, now),
+            None => board.keys.clears(),
+        }
+        board.alive = Some(when);
+        drop(board);
+        self.wakes.due.store(false, Ordering::SeqCst);
+    }
+
+    /// Whether a box stands, or an Enter may still be meant for the last.
+    pub(super) fn stood(&self) -> bool {
+        self.board(|keys, now| keys.stands(now))
     }
 
     /// A screen covers whatever box there is.
@@ -161,6 +184,12 @@ impl Shared {
         self.board(|keys, now| keys.lists(open, now));
     }
 
+    /// The loop's last word on its lists.
+    #[cfg(test)]
+    pub fn opened(&self) -> bool {
+        self.board(|keys, _| keys.opened())
+    }
+
     /// Whether `ctrl+g` gave the box the keyboard.
     pub fn given(&self) -> bool {
         self.board(|keys, _| keys.given())
@@ -203,34 +232,6 @@ impl Looked {
     /// The earliest a key read at `at` can have been pressed.
     pub fn from(&self, at: Instant) -> Instant {
         self.0.min(at)
-    }
-}
-
-/// How long the reader waits in one turn, and while a box may take the key.
-const TURN: Duration = Duration::from_millis(100);
-const NEAR: Duration = Duration::from_millis(20);
-
-impl Shared {
-    /// The terminal's next event. The reader waits in short turns: it knows
-    /// then since when an event can have been there, and an editor can have
-    /// the terminal while a report's box is open.
-    pub(super) fn next_event(&self, looked: &mut Looked) -> std::io::Result<Event> {
-        use crossterm::event::{poll, read};
-        loop {
-            if self.waits() == Some(true) {
-                std::thread::sleep(Duration::from_millis(10));
-                continue;
-            }
-            let at = Instant::now();
-            if poll(Duration::ZERO)? {
-                return read();
-            }
-            looked.nothing(at);
-            let near = self.soon() || self.holder().is_some();
-            if poll(if near { NEAR } else { TURN })? {
-                return read();
-            }
-        }
     }
 }
 
@@ -340,6 +341,10 @@ pub(super) fn stamped(inputs: Vec<Input>, shared: &Shared) -> Vec<Input> {
 /// loop alone knows what it opens or closes: a press, a key of the agent list
 /// (#1770), of the prompts to rewind to (#1769) or of the sign-in, the end of
 /// a selection.
+///
+/// The wait is a count, so it is exact only in pairs: the reader counts each
+/// of these as it sends it ([`Shared::ask_menu`]), and `Present::input` alone
+/// says that one is done, once for each it is given.
 pub(crate) fn waited(input: &Input) -> bool {
     match input {
         Input::Click { .. } | Input::Pick(_) | Input::Rewind(_) => true,

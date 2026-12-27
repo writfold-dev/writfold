@@ -349,3 +349,27 @@ fn a_box_key_is_taken_over_a_list_only_after_ctrl_g() -> io::Result<()> {
     }
     Ok(())
 }
+
+/// The keyboard hears of a list as soon as the input that opened or closed it
+/// is taken, before the next frame.
+#[test]
+fn the_keyboard_hears_of_a_list_at_the_end_of_the_input() -> io::Result<()> {
+    let ways: [(&[Do], Do); 4] = [
+        (&[DOWN], ESC),
+        (&[Press(0)], Press(1)),
+        (&[Ctrl('t')], ESC),
+        (&[ESC, ESC], ESC),
+    ];
+    for (way, out) in ways {
+        let mut table = session()?;
+        assert!(!table.shared.opened(), "{way:?}");
+        for what in way {
+            table.does(*what)?;
+        }
+        assert!(table.shared.opened(), "{way:?}: open");
+        table.does(out)?;
+        crate::terminal::overlay(false);
+        assert!(!table.shared.opened(), "{way:?}: closed");
+    }
+    Ok(())
+}
