@@ -209,7 +209,8 @@ fn answers_kept_at_once_are_all_in_the_file() -> Result<(), String> {
                 })
             })
             .collect();
-        (kept.into_iter()).try_for_each(|one| one.join().map_err(|_panic| "a writer died".to_owned())?)
+        (kept.into_iter())
+            .try_for_each(|one| one.join().map_err(|_panic| "a writer died".to_owned())?)
     })?;
     let text = std::fs::read_to_string(&file).map_err(|why| why.to_string())?;
     for id in &ids {
