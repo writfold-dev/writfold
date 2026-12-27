@@ -4,6 +4,9 @@ use crate::{
 };
 use std::path::PathBuf;
 
+mod offer;
+pub use offer::{Author, Hold, Named, Offer, SHELL, Withheld, withheld_line};
+
 /// One verb with its arguments.
 #[derive(Clone, Debug)]
 pub enum Verb {

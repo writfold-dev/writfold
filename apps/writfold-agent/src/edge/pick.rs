@@ -8,7 +8,7 @@
 //! nothing is left to show.
 use super::Page;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use writfold_harness_view::decide;
 use writfold_harness_view::picker::Key;
 use writfold_harness_view::picker::Mode;
@@ -47,9 +47,11 @@ pub struct Shared {
     typing: AtomicBool,
     /// The rewind list is open: it has the keys (#454).
     rewinding: AtomicBool,
-    /// A key of the command list is with the loop, which may answer it by
-    /// writing the prompt (#1500).
-    pub(super) menu: AtomicBool,
+    /// The inputs the reader waits for ([`super::board::waited`]): how many it
+    /// has sent, and how many the loop has done (#1500, #1769).
+    pub(super) asked: AtomicU64,
+    pub(super) done: AtomicU64,
+    pub(super) wakes: super::look::Wakes,
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,
@@ -86,36 +88,20 @@ impl Shared {
         self.editable.store(open, Ordering::SeqCst);
     }
 
-    /// The reader's turn between two keys: whether it may block for the next
-    /// one (`None`), must look in again soon (`Some(false)`), or has let go
-    /// of the terminal (`Some(true)`).
+    /// The reader's turn between two keys: whether nobody asks for the
+    /// terminal (`None`), an editor may (`Some(false)`), or the reader has let
+    /// go of it (`Some(true)`).
     pub fn waits(&self) -> Option<bool> {
         let lent = self.lent.load(Ordering::SeqCst);
         self.parked.store(lent, Ordering::SeqCst);
         (lent || self.editable.load(Ordering::SeqCst)).then_some(lent)
     }
 
-    /// The terminal's next event. While a report's box is open it waits in
-    /// short turns, so that an editor can have the terminal.
-    pub(super) fn next_event(&self) -> std::io::Result<crossterm::event::Event> {
-        use crossterm::event::{poll, read};
-        use std::time::Duration;
-        loop {
-            match self.waits() {
-                None => return read(),
-                Some(true) => std::thread::sleep(Duration::from_millis(10)),
-                Some(false) => {
-                    if poll(Duration::from_millis(50))? {
-                        return read();
-                    }
-                }
-            }
-        }
-    }
-
     /// Take the terminal from the reader; false when it did not let go.
     pub fn take_terminal(&self) -> bool {
         self.lent.store(true, Ordering::SeqCst);
+        // One that sleeps lets go only when it wakes.
+        self.rouse();
         for _ in 0..100 {
             if self.parked.load(Ordering::SeqCst) {
                 return true;
@@ -124,6 +110,16 @@ impl Shared {
         }
         self.return_terminal();
         false
+    }
+
+    /// Whether an editor has the terminal, or is to have it.
+    pub fn is_lent(&self) -> bool {
+        self.lent.load(Ordering::SeqCst)
+    }
+
+    #[cfg(test)]
+    pub fn lend(&self) {
+        self.lent.store(true, Ordering::SeqCst);
     }
 
     pub fn return_terminal(&self) {

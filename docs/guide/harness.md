@@ -21,7 +21,7 @@ If an agent needs your answer while the screen is open, the screen gives way to 
 
 `writfold` with no options opens the interactive session on a KB and a run it chooses, and says so in one dim line before the session starts (`KB ... (~/kb), run run-... (current)`).
 
-- **KB**: `--kb DIR`, else the project's `.writfold/kb.toml` (`kb = "path"`, relative to the Git top-level of the working directory, absolute, or starting with `~/`), else `~/kb`. A missing `~/kb` is created on first start (`git init`, then Core's own `kb init`). A path from a project setting is never created: if it is not a KB the start is refused and says so.
+- **KB**: `--kb DIR`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb` (`kb = "path"` in the setting, relative to the Git top-level of the working directory, absolute, or starting with `~/`). This is the order of every `writfold` command ([KB layout](kb-layout.md)). A missing `~/kb` is created on first start (`git init`, then Core's own `kb init`). A named path is never created: if it is not a KB the start is refused and says so. A command the session runs has `$WRITFOLD_KB` set to this KB.
 - **Run**: `--run ID`, else the open run Core marks current here (`writfold kb runs --open` shows it as `!current`), else the only open run, else a new run (project: the Git directory's name, task "Harness session"). With several open runs and none current it lists them and exits 2: pick one with `--run`.
 - **Model**: `openai` unless `--demo`, `--script` or `--once` is given.
 - **Width**: the terminal's, read at start and on resize; without a terminal (`--once`, pipes) 80 columns.
@@ -127,6 +127,32 @@ One goal is open at a time. The words and the command are at most 300 characters
 The goal is in the journal. A resumed session shows it in the row over the status lines and starts nothing. That row needs 60 columns and 14 rows. A run with no operator (`--prompt`) holds no goal. This first step has no allowance of requests of its own, no `/goal gates` and no waiting for outside jobs.
 
 Where the run has a [plan](#the-plan-screen), the goal's note and the note of a refused end also carry where the plan stands, as `writfold kb resume` says it: `plan: step 3/7, change#1/implement, owes: quality [open], unit [failed]`, marked as the run's plan and not this goal's check. A refused end adds the plan's own next command. The line is read from the run's files each time it is sent, and no request is added for it.
+
+## The `kb` tool
+
+`kb` runs one `writfold kb` line in the session's own process, over the session's KB ([#1713](https://github.com/writfold-dev/writfold/issues/1713)). A KB apart from the work tree, `.git` and `.writfold/` stay read-only to `edit` and `run`, and in a project that is its own KB so do the runs' records under `runs/` ([below](#a-runs-records)); this tool is how a session writes its records. Which verbs it offers is one table in Core, over every verb Core has, so a new verb is offered to nobody until it has a row.
+
+| Offered | Judged as |
+|---|---|
+| `brief`, `context`, `why`, `status`, `find`, `impact`, `path`, `uses`, `timeline`, `stale`, `check`, `lint`, `runs`, `resume`, `delta`; `vocab`, `vocab check`, `vocab next`; `policy`, `flow show`, `agent inspect`, `guard status`, `checker list`, `index status`; `proposals list`, `proposals show`; `deliver modes`, `deliver status`, `deliver match`, `deliver payload` | the `kb` read grant |
+| `checkpoint`, `status --set`; `record ticket`, `record decision`, `record link`, `record investigation`, `record asset`; `observe`; `propose`; `deliver prepare`, `deliver attest`, `deliver waive`, `deliver withdraw`, `deliver posted` | the plan's grant: a write into the KB |
+| `cite make` | the `kb` read grant, and a read of the cited path where it lies; with `--kind`, the checker it starts, as `stale` does |
+| `gate run`, `gate verify`, `gate status`, `gate lines`, `gate attest`, `gate waive`, `gate cover`, `gate set-aside`; `plan set`, `plan use`, `plan status`, `plan again`, `plan advance`, `plan skip`, `plan repin`, `plan revise` | the gate's and the plan's grants |
+
+A file a line names (`deliver prepare --from` and `--part`, `deliver match --from`, `plan set --from`, `gate cover --from`, `observe --snapshot`, `lint PATH`, `flow show --check`, the path of `cite make`) is a read of that file, asked for where it lies as `read` asks for it. A line never writes a file it names and has no standard input.
+
+Not offered, each with its reason and the step to take in the refusal: `hook`, `guard check`, `guard record`, `guard selftest`, `guard log`; `init`, `index rebuild`, `index verify`, `export`, `handoff receive`; `agent prepare` (use `spawn`); `report` and `reports` (use `report`); `deliver check` (use `deliver`); `proposals accept` and `proposals drop` (a person's review); `catalog`, `repos`, `handoff check`, `index check`, `find --eval`; and `impact --manifest`, `deliver payload --to`, `propose --tracked`. In a KB that queues proposals in its tree, a proposal through the tool is queued in the clone, and the result says so: a new file under `.writfold/` would stop the session, whose policy is pinned at its start.
+
+**Who did it** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). A statement, waiver, cover row, set-aside, skip, repin, revision or status change through this tool is the model's. The host writes `--by`: `model:<model id>`, and for a child ` agent:<profile>` when it was spawned from a declared profile, else ` agent:agent-<n>` (a name the spawning model made up is not recorded). A line that names anybody else is refused and nothing is written, and so is `--by` on a line that records nobody. The other writes record no author: `record`, `propose`, `checkpoint`, `observe`, `cite make`, `plan set|use|again|advance`, `deliver prepare`, `gate run`, and a status change that takes no note. A person's statement is the person's to make: the session asks the operator. On a record written through the harness, `by` is the host's word that a model wrote it; anywhere else it is what the caller typed, which proves nothing. A project that wants to be asked first writes a rule on those commands with `action = "ask"` (`kb init --example strict` has two: `no-self-waiver`, and `no-self-not-applicable` for a checklist item said not to apply, for a batch of rows, and for any `gate cover` line that holds the word `not-applicable`, a note among them).
+
+## A run's records
+
+In a project that is its own KB the decisions, guides and notes are yours and a session's to edit, but not `runs/`: its statements, receipts, plans and attempts say who did what, and only Core and the host write them.
+
+- `edit` refuses to change or make a file under `runs/`, in every mode, and names the `kb` tool.
+- A `run` command in the sandbox reads them and cannot write them: `Read-only file system`, and `runs` itself cannot be moved or removed.
+- This holds for commands in the sandbox; a command you let run outside it (`outside`, or open) is not held by this.
+- The `commit` tool commits them as any file. In the sandbox `git add`, `commit`, `checkout` and `stash` fail as before (`.git` is read-only). A `checkout`, `merge` or `pull` outside it changes them as it changes any file.
 
 ## Searching
 
@@ -545,6 +571,8 @@ take full paths in it. A command reads it, writes it when the command may
 write, and is asked no `why` for it; what changed there is listed by full path
 and attributed like a change in the tree. Its `.git`, `.writfold/` and, for a
 linked worktree, its Git directories are read-only.
+
+At session start a remote whose address holds a credential is named, from the repository's configuration and the files it includes. Folders you approved beyond the work tree and its Git directories are not looked at for this warning.
 
 The same holds for every repository inside the folder: its `.git`, `.writfold/`
 and a bare repository are read-only, since their hooks and configuration name
@@ -1243,11 +1271,11 @@ When an agent needs you, a box opens over the prompt, and takes its place once i
 
 With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
 
-**Who has the keyboard.** A box takes the keyboard by itself only while the prompt is empty, no list is open, and one second has passed both since the box was first shown and since your last key. Until then every key goes to the prompt and its lists, which stay under the box, and Enter does there what it does without a box. Once the prompt has held anything (a draft from before, a paste, or what you typed under the box) that box waits for `ctrl+g`, however long you pause and also after you sent the prompt. Its last row says `ctrl+g to answer` as long as it waits. `ctrl+g` again gives the keyboard back and leaves the draft untouched. The next request is a box of its own: it waits its own second, or for `ctrl+g`. A box you asked for yourself, such as the one of `/goal`, takes the keyboard 300 ms after it is shown if you pressed no key since the command; the one of `/mode open` waits the full second, since its yes takes the sandbox away. The same rule holds for every box: requests, questions, the goal's, the first start's, the one of open and a report's.
+**Who has the keyboard.** A box takes the keyboard by itself only while the prompt is empty, no list is open, and one second has passed both since the box was first shown and since your last key. Until then every key goes to the prompt and its lists, which stay under the box, and Enter does there what it does without a box. Once the prompt has held anything (a draft from before, a paste, or what you typed under the box) that box waits for `ctrl+g`, however long you pause and also after you sent the prompt. Its last row says `ctrl+g to answer` as long as it waits. `ctrl+g` again gives the keyboard back and leaves the draft untouched. The next request is a box of its own: it waits its own second, or for `ctrl+g`. A `ctrl+g` pressed in the same moment the box appears gives it nothing, and a line under the prompt says so: press it again. If the program stood still for more than half a second (stopped, or a busy machine), the box's second starts again with the next frame. So a `1` and Enter typed in that second go to the prompt and are sent as one, and answer nothing. A box you gave the keyboard with `ctrl+g` keeps it through such a pause. A box you asked for yourself, such as the one of `/goal`, takes the keyboard 300 ms after it is shown if you pressed no key since the command; the one of `/mode open` waits the full second, since its yes takes the sandbox away. The same rule holds for every box: requests, questions, the goal's, the first start's, the one of open and a report's.
 
 While a box waits, a click on it does nothing, `Esc` and `Ctrl+C` are the prompt's, and `Ctrl+O` shows the whole request. On a short screen a waiting box shows its first rows and its last one; a command that was cut that way does not count as read.
 
-Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)); an Enter after one waits for an arrow or a key of the box. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
+Once the box has the keyboard, a letter that is none of its keys is dropped, never sent to the prompt behind it, and the box's last row counts the dropped letters ([#1504](https://github.com/writfold-dev/writfold/issues/1504)); an Enter after one waits for an arrow or a key of the box. An Enter in the second after you answered a box, with no other key between, is dropped, so that one pressed twice does not send your draft; a line says so. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
@@ -1275,6 +1303,14 @@ Down move, Enter or Tab puts the file in the prompt and never sends it, and
 Esc closes the list, keeps the text and stops no turn. A name typed out in
 full and followed by a space, or sent, counts as picked when it names
 exactly one file of the work tree.
+
+A file found late goes in above the row in focus, and the focus stays on that
+row until you move it or type another letter. While the tree is still being
+listed and no file holds your letters yet, Enter and Tab wait up to 200 ms for
+one. Then they do nothing: the prompt stays, and a line says that the files
+are still being listed. Press the key again, or Esc and then Enter to
+send the word as text. When the file in focus is gone, no row has the focus
+until you move to one.
 
 When the prompt goes to the model the harness reads each picked file with
 `read`, in the prompt's order, before the request. It is a call like any
@@ -1396,7 +1432,7 @@ exist is not sent; the harness says so and names `/help`.
 It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
 
 - **Overview**, where it opens: what is left (below) and today's use across the top; then a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns those stand in two columns; narrower, in one that scrolls.
-- **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
+- **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's answered requests and tokens as the provider reported them, with their sums (a row says how many of its requests failed, when any did), and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
 - **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
 
 Beside the tokens read from the provider's cache, the Session tab says their share of the tokens in, for each agent and for their sum, where the provider reported the count. Where it also reports tokens written to the cache, a row under the table says them. The session's journal holds both, and for each response the seconds since that agent's previous request.
@@ -1411,7 +1447,7 @@ Beside the tokens read from the provider's cache, the Session tab says their sha
 - **On a ChatGPT plan** its responses state no limit, so the numbers are Codex's (`as Codex said`, [below](#what-is-left-on-a-plan)). Without them the section says why and what to do: Codex is not installed (install it, then run `codex login`), is not signed in (`codex login`, then `r` here), did not answer, or is only found inside the project, where it is not run; the page where OpenAI shows your limits is named each time. A question that fails keeps the numbers of the last one that answered, with their time and the failure under them; the status line keeps its share until that window's reset time has passed. If Codex is signed in to another account than Writfold, the section says so, with both addresses shortened (`b…@example.com`), and the status line shows no share from Codex, since it is not this session's; addresses are compared without regard to case and written nowhere.
 - A request refused for a limit is quoted there. Under 80 columns the word `resets` goes, and limits for single models are left out.
 
-`r` on the screen asks Codex again. Under the section, `Today` counts today's requests and tokens from the record of use.
+`r` on the screen asks Codex again. Under the section, `Today` counts today's answered requests and tokens from the record of use. **What is counted** ([#1693](https://github.com/writfold-dev/writfold/issues/1693)): a request is *answered* when its counts arrived, a cut's summary like any other. The session's table, the record of use and [`sessions count`](#counting-sessions) count answered requests, so for one session they agree; a request that was refused or failed is in the session's table as `failed` and in neither of the others, and one you stopped is in none. A child's budget is spent by requests sent, so its row says those too, under the counts: `5 of 20 sent · 2 failed`.
 
 **The calendar** counts the input and output tokens the provider reported for each day, for every agent of every session on this machine since the record began (below). A column is a week, Monday first, the newest at the right, 52 at most. A day's level is the quarter of the busiest day in view that it reached, and the legend says each quarter's bound in tokens. With colours it is a small or large square in four tones; in sixteen colours or with `NO_COLOR`, a bar of four heights; without UTF-8, a digit. `·` is a day with no use, and a blank is a day before the record began or one to come.
 
@@ -1467,7 +1503,7 @@ What you can act on comes first:
 - **Calls by tool.** Failures by class. A command that ran and ended non-zero, such as a failing test, is counted apart: it is what the command said, not a failure of the call. So are calls you stopped.
 - **Questions**, by right: how often asked and how each was answered, beside the calls a mode held that right for without asking. The two together show what a mode saves.
 
-`written by` names the versions that wrote the journals counted, with the number of sessions each where there are several. Then requests and tokens for each agent, result sizes by tool, and how turns ended. A turn is what one prompt started: a message you type while it runs opens no other. A turn that had no model request left is `out of requests`; in a journal from before v0.6.0-dev.91.7, which has no line for it, one that was answered with its last request is `answered, at the allowance`. A command ended non-zero by its exit, whatever it printed. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
+`written by` names the versions that wrote the journals counted, with the number of sessions each where there are several. Then answered requests and tokens for each agent, the summaries of cuts among them and said apart (`of them, 1 is a cut's summary`; `summaries` with `--json`), result sizes by tool, and how turns ended. A turn is what one prompt started: a message you type while it runs opens no other. A turn that had no model request left is `out of requests`; in a journal from before v0.6.0-dev.91.7, which has no line for it, one that was answered with its last request is `answered, at the allowance`. A command ended non-zero by its exit, whatever it printed. What the journal does not hold is `not recorded`, never zero and never guessed: that the sandbox said no, the time (only the seconds between the main agent's requests are kept, your own waiting included), and what a mode held, in a journal where no line names it. A call that no line says the end of is counted as such, not left out.
 
 A journal that cannot be read is named first, by its file, with why and the versions it names, the totals say how many journals they are from, and the command exits 1.
 

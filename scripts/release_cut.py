@@ -11,8 +11,9 @@ Steps, in order (a lane of `side by side` runs in its own thread):
                    gate binds the checkout, so the record is written outside it);
                    at the ship level it stops at a plan of more than 200 mutants,
                    naming the inputs that moved, unless the cut has --many-mutants
-    build, unit    the musl release build of R, then the unit gate run by that
-                   binary from main (its scope leaves proofs/claims.json out)
+    build, unit,   the musl release build of R, then the unit gate run by that
+    replay         binary from main (its scope leaves proofs/claims.json out),
+                   then that binary against the model (instance-replay, #1670)
   timing           the latency budget, after the others end (load-sensitive)
   claims-commit    "proofs: claims for vX"                             -> commit C
   laws-page        regenerated and committed only if it moved
@@ -866,6 +867,28 @@ def do_build(cut: Cut) -> str:
     return str(cut.build_dir(head) / cut.asset)
 
 
+def replay_passed(cut: Cut) -> Path:
+    return cut.build_dir(cut.head()) / "replay" / "passed"
+
+
+def replay_done(cut: Cut) -> str | None:
+    marker = replay_passed(cut)
+    return f"{marker} held" if marker.is_file() else None
+
+
+def do_replay(cut: Cut) -> str:
+    """The program against `proofs/Calculus` over 1,500 generated KBs
+    (#1670): passes when the differences are exactly the recorded ones."""
+    marker = replay_passed(cut)
+    cut.sh("replay", sys.executable, "scripts/instance-replay", "run",
+           "--writfold", str(cut.build_dir(cut.head()) / cut.asset),
+           "--image", os.environ.get("WRITFOLD_PROOFS_IMAGE", "writfold-proofs:tauten"),
+           "--jobs", "4", "--out", str(marker.parent),
+           "--known", "fixtures/instance-replay/known.json")
+    marker.write_text("passed\n")
+    return "the differences are the recorded ones"
+
+
 def gate_done(gate: str):
     def done(cut: Cut) -> str | None:
         state = cut.gate_status().get(gate)
@@ -1091,7 +1114,8 @@ def plan() -> list:
         Lanes("claims beside the build and the unit gate", [
             [step("claims", "the proofs gate in a worktree at this commit", do_claims, claims_done)],
             [step("build", "the musl release build of this commit", do_build, build_done),
-             step("unit", "the unit gate, run by that build, from main", do_gate("unit"), gate_done("unit"))],
+             step("unit", "the unit gate, run by that build, from main", do_gate("unit"), gate_done("unit")),
+             step("replay", "that build against the model over 1,500 KBs", do_replay, replay_done)],
         ]),
         step("timing", "the latency budget, on a host the others have left", do_timing, timing_done),
         step("claims-commit", "commit proofs/claims.json", do_claims_commit, claims_commit_done),

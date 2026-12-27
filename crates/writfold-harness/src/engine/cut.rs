@@ -29,8 +29,8 @@ impl Engine {
         let Some(state) = self.agents.get(&agent) else {
             return;
         };
-        // With no child and no result waiting, the adapter's own words for
-        // the calls left open say all there is.
+        // Every call not yet released gets its row, so none is left to
+        // the adapter to close.
         let open: Vec<(usize, CallId, Kind)> = (state.batch.released..state.batch.size)
             .filter_map(|at| {
                 let held = state.calls.get(at)?;
@@ -39,9 +39,6 @@ impl Engine {
             .collect();
         let slots = state.batch.slots;
         let answered = |at: usize| matches!(slots.get(at), Some(Slot::Answered(_)));
-        if left.is_empty() && !open.iter().any(|(at, ..)| answered(*at)) {
-            return;
-        }
         for (at, call, kind) in open {
             if answered(at) {
                 self.release(agent, call, out);

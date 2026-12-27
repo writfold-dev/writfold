@@ -163,9 +163,12 @@ impl<'a> Session<'a> {
         Ok(same.then_some(self))
     }
 
-    /// The current text of a KB file (the snapshot the pin names).
+    /// The current text of a KB file (the snapshot the pin names). None for
+    /// a Markdown record Git left unmerged: none of it is a record's text.
     pub fn text(&self, path: &str) -> Option<String> {
-        writfold_runtime::fs::read_file_to_string(&self.ws.root.join(path)).ok()
+        let text = writfold_runtime::fs::read_file_to_string(&self.ws.root.join(path)).ok()?;
+        let unmerged = path.ends_with(".md") && crate::parse::unmerged(&text).is_some();
+        (!unmerged).then_some(text)
     }
 
     /// The text of a KB file a write adds to: none when there is no file. One
