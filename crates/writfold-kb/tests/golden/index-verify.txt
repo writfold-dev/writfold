@@ -1,4 +1,5 @@
 table files [equal] rows=28 sha256=578ddc404544
+table run_sidecars [equal] rows=0 sha256=e3b0c44298fc
 table claims [equal] rows=24 sha256=9e7242a3d117
 table claim_aliases [equal] rows=13 sha256=221b1b1bc4a3
 table records [equal] rows=25 sha256=264f70f25459
@@ -18,5 +19,5 @@ check fts-integrity [ok]
 check sqlite-integrity [ok]
 check trigram-index [equal] documents=28 entries=5894
 check substring-probes [equal] texts=32
-# coverage=complete records=28/28 shown=20 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
+# coverage=complete records=28/28 shown=21 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
 # exit=0

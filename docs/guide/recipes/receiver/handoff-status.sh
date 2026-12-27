@@ -33,7 +33,8 @@ git init -q -b main --template= "$kb"
     cd "$kb"
     wf kb init >/dev/null
     git add -A
-    git -c user.name=receiver -c user.email=receiver@example.invalid commit -qm 'receiver KB'
+    git diff --cached --quiet ||
+        git -c user.name=receiver -c user.email=receiver@example.invalid commit -qm 'receiver KB'
 )
 printf 'PR #%s policy=%s candidate=%s\n' "$pr" "$base" "$candidate"
 wf kb handoff receive --kb "$kb" --repo "$repo" --project service \

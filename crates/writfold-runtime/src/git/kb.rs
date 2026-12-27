@@ -128,7 +128,8 @@ pub fn kb_status(
         budgets,
         cancelled,
     )?;
-    let (mut status, untracked_dirs) = untracked::parse_status_split(&output)?;
+    let (mut status, mut untracked_dirs) = untracked::parse_status_split(&output)?;
+    untracked::append_replaced_dirs(repository.work_tree, &status.dirty, &mut untracked_dirs);
     if !untracked_dirs.is_empty() {
         let expanded = untracked::expand_untracked_dirs(
             executable,

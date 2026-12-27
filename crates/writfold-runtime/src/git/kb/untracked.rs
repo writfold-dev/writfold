@@ -63,6 +63,36 @@ pub(super) fn parse_status_split(output: &[u8]) -> Result<(KbStatus, Vec<String>
     Ok((status, untracked_dirs))
 }
 
+/// Git's `--untracked-files=normal` omits untracked files inside a directory
+/// that replaces a tracked file of the same name (`1 .D ... 000000 path`);
+/// `--untracked-files=all` reports them. Collect such directories so they
+/// expand with exact parity (#1781).
+pub(super) fn append_replaced_dirs(
+    work_tree: Option<&Path>,
+    dirty: &[KbDirty],
+    untracked_dirs: &mut Vec<String>,
+) {
+    let Some(work_tree) = work_tree else {
+        return;
+    };
+    for entry in dirty {
+        if entry.mode != Some(0) {
+            continue;
+        }
+        let abs = work_tree.join(&entry.path);
+        if abs
+            .symlink_metadata()
+            .is_ok_and(|meta| meta.file_type().is_dir())
+            && !abs.join(".git").exists()
+        {
+            let dir = format!("{}/", entry.path);
+            if !untracked_dirs.contains(&dir) {
+                untracked_dirs.push(dir);
+            }
+        }
+    }
+}
+
 /// When the repository has no ignore or sparse-checkout files, walk in-process
 /// with zero extra Git starts; if any `.gitignore`, `.git/info/exclude` rule,
 /// or sparse-checkout file is present, delegate to one `git ls-files --others
