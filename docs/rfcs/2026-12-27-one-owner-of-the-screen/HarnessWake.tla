@@ -67,9 +67,10 @@ Send(s) ==
     /\ wake' = IF s \in Wakes /\ (Mutant # "LostWake" \/ pc = "asleep") THEN TRUE ELSE wake
     /\ UNCHANGED <<pc, now, timer, deadlines, dirty, handed, slot, written, heard, causes, stalled>>
 
-(* The owner takes all that is queued and steps. What it took may give it a
-   deadline of its own (a frame held back, a box's quiet second, the turn's
-   next second); deadlines that have passed are served by this step.       *)
+(* The owner takes all that is queued and steps. What it took, or a
+   deadline that was due, may give it a deadline of its own (a frame held
+   back, a box's quiet second, the turn's next second: one follows
+   another); deadlines that have passed are served by this step.           *)
 Came == \E i \in 1..Len(queue) : queue[i][1] # "writer"
 Told == {queue[i][3] : i \in 1..Len(queue)}
 Max(S) == CHOOSE x \in S : \A y \in S : y <= x
@@ -84,7 +85,7 @@ Take ==
     /\ heard' = Max(Told \cup {heard})
     /\ \E more \in {{}, {now + 1}, {now + 2}} :
          deadlines' = {d \in deadlines : d > now} \cup
-                      (IF Came /\ now + 2 <= MaxTime THEN more ELSE {})
+                      (IF Caused THEN {d \in more : d <= MaxTime} ELSE {})
     /\ pc' = "hand"
     /\ UNCHANGED <<now, timer, sent, handed, slot, written, stalled>>
 
@@ -101,8 +102,9 @@ Hand ==
                    ELSE slot' = handed + 1 /\ written' = written
          ELSE UNCHANGED <<handed, slot, written>>
     /\ dirty' = FALSE
+    /\ causes' = IF dirty /\ causes > handed THEN handed + 1 ELSE causes
     /\ pc' = "rest"
-    /\ UNCHANGED <<queue, wake, now, timer, deadlines, sent, heard, causes, stalled>>
+    /\ UNCHANGED <<queue, wake, now, timer, deadlines, sent, heard, stalled>>
 
 Nearest == IF deadlines = {} THEN 0 ELSE Min(deadlines)
 Kept == IF Safety = 0 THEN Nearest
@@ -183,8 +185,10 @@ OwnerNeverBlocks == pc # "asleep" => ENABLED Owner
 (* The writer goes forward only, and never writes what was not handed.     *)
 InOrder == written <= handed /\ (slot # 0 => slot > written /\ slot <= handed)
 
-(* A frame has a cause: the word that a frame is written makes no frame.
-   So a session at rest writes nothing.                                    *)
+(* A frame has a cause of its own, something that came or was due since
+   the frame before it (a frame that is handed uses up what came before
+   it): the word that a frame is written makes no frame. So a session at
+   rest writes nothing.                                                    *)
 FramesHaveCauses == handed <= causes
 
 (* The owner knows of a frame only what the writer told it.                *)

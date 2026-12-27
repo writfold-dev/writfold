@@ -29,8 +29,8 @@ asked for in look and use).
 
 The interface has two threads that each hold a part of its state. The
 reader's thread decides where a key goes; the loop's thread draws and
-hears the engine. Each tells the other through 19 atomic flags, two locks
-and six kinds of wait. The loop looks for news on a timer.
+hears the engine. Each tells the other through 18 atomic flags, three
+locks and six kinds of wait. The loop looks for news on a timer.
 
 Three changes, each shipped alone, in this order:
 
@@ -48,7 +48,7 @@ Three changes, each shipped alone, in this order:
    terminal, so the owner never waits for it.
 
 The read was right about the kind of change and wrong about its size.
-Counted, the one owner removes about 850 lines and adds about 350, of
+Counted, the one owner removes about 850 lines and adds about 450, of
 31,200. The reasons are others: two faults that are open cannot be
 written in it (#1769, #1770), a word from the provider reaches the
 terminal without waiting for a timer, a session at rest does not wake,
@@ -100,13 +100,28 @@ made by reading the loop, not from the read's list, which missed the
 clipboard's answer, the first look at the work folder, the worker's
 "ready" flag, the `/usage` screen's worker, the notices that go by
 themselves, the bell and the title, and the report drafts, which the loop
-reads from disk every 500 ms at rest. A source that is forgotten would
+reads from disk every 500 ms at rest. An outside review of this draft
+read the loop again and added six: the worker that colours code and its
+hold of 150 ms; the worker that asks the provider for the plan's limits,
+which writes into a lock and tells nobody; the workers of `/diff`, `/kb`
+and `/resume`; three values that other threads write and the loop reads
+through a lock; the short deadlines of the pager, the sent line and the
+starting line; and the reader's own turn of 50 ms while a box with a
+text field is open. A source that is forgotten would
 hang the screen until a key is pressed, which is worse than 120 ms. So
 the first version keeps a timeout of 2 s in every sleep and counts each
 wake that found something only because of it. The model says what that
 buys: the wait is bounded by the timeout (`BoundedWait`), and the rule
 itself is still broken (`safety-rule`), so the count must be 0 before
 the timeout goes.
+
+Until the one queue exists a source keeps its channel and wakes the loop
+beside it. The order is part of the rule: a source puts its item first
+and wakes second, and the loop takes the wake first and looks at every
+channel after it. The wake is an item in the loop's queue, kept until it
+is taken, which is the model's `wake`. A sleep is given the moment it
+ends at, not a length, so that a pause between the two cannot stretch
+it.
 
 **The engine's worker.** It wakes every 250 ms and calls `Driver::beat`,
 which only samples the time: a tick reaches the engine when
@@ -116,6 +131,16 @@ before the next event (#876). So the worker can sleep until
 clock when a message arrives. The time before an event is then the
 event's own and not up to 250 ms old.
 
+Two things the tick hid, found by reading in the outside review and not
+run yet ([#1828](https://github.com/writfold-dev/writfold/issues/1828)):
+the worker must sample the clock when it wakes and before each event it
+gives the engine, also during a long step, or a deadline set after a
+model's answer counts from before the request; and after a resume its
+clock must go on from the journal's last time. While work is out the
+worker waits in turns of 5 ms, which is 200 wakeups a second for as long
+as a request runs
+([#1829](https://github.com/writfold-dev/writfold/issues/1829)).
+
 ### The box
 
 The rule of v0.6.0-dev.91.7.2 stays in substance and is stated over
@@ -123,30 +148,73 @@ frames, which one owner makes possible:
 
 1. A box in front is in one of two states on the screen: it waits (its
    last row says `ctrl+g to answer`) or it has the keyboard. The state
-   changes only when a frame that draws the new state is written, never
-   because time passed. A quiet second (300 ms for a box that was asked
-   for), an empty prompt and no open list are the conditions for that
+   changes only when a frame that draws the new state is on the
+   terminal, never because time passed. A quiet second on the terminal
+   and after the last key (300 ms for a box that was asked for), an
+   empty prompt and no open list are the conditions for making that
    frame. They do not give the keyboard themselves.
-2. A key answers the box only if it was pressed after that frame was
-   written. When a key was pressed is not known, only a bound: no
-   earlier than the last moment the reader looked and nothing lay ready.
-   A key whose bound is older than the frame counts as older and goes to
-   the prompt.
-3. `ctrl+g` is judged the same way against the box's first frame, and
-   the keyboard is the box's from the next frame.
-4. The next question, a box that a screen covered, and a pause of the
-   program each start again with a new frame.
+2. Making a frame and hearing that it is on the terminal are two events,
+   and others come between them. The owner notes for each frame it makes
+   whether it drew the box as having the keyboard. The writer's word
+   "frame n is on the terminal at t" gives the keyboard only if frame n
+   drew it so, and every frame made since the first that did. A frame
+   that the writer skipped gives through the word of a later one. What
+   holds when the word arrives gives nothing.
+3. A key answers the box only if it came after that word's time. When a
+   key came is not known, only a bound, its stamp: the last moment the
+   reader looked and nothing lay ready. A key whose stamp is older than
+   the frame counts as older and goes to the prompt.
+4. `ctrl+g` is judged the same way against the box's first frame, and
+   the keyboard is the box's from the word of a frame made after it. A
+   second `ctrl+g` gives the keyboard back.
 5. A list or a screen that opens takes the keyboard from the box in the
    step that opens it. `ctrl+g` over an open list closes the list: the
-   two never both have the keys.
-
-6. The answer that goes to the engine names the box and the digest of
+   two never both have the keys. A key that goes to the prompt takes the
+   keyboard back from a box that came by itself, and its quiet second
+   starts again; a box that `ctrl+g` asked for keeps it.
+6. The next question has nothing of the one before it. A terminal that
+   was lent (to an editor) and given back starts again with a new frame.
+7. A box that had the keyboard and goes (answered, timed out, replaced
+   by the next) keeps its keys until a frame without it is on the
+   terminal: a key that came before that frame is dropped. It was
+   pressed at a box and must not become an Enter in the prompt.
+8. The answer that goes to the engine names the box and the digest of
    what was shown. A yes is for what the person saw: if the box's facts
    moved since, the engine holds the answer void.
 
-What no order of events can cover is a key pressed after the frame was
+**The reader and the stamp.** A reader that only waits for a key cannot
+give a stamp younger than the start of its wait: it does not know how
+long the key lay unread. So ([HarnessStamp](#proof-obligations)):
+
+- While no question stands the reader waits for the terminal with no
+  timer.
+- The owner wakes it when a question comes and at each word of the
+  writer that a key is judged against: a box's first frame, the frame
+  that gives, the frame without a box that is gone. The reader looks,
+  and if nothing lies ready that look is the new stamp.
+- While a question stands it looks again in short turns.
+- The stamp of a key is always the last look that found nothing, never
+  the time the key was read and never the time the key before it was
+  read. So a key that a wait with no timer returns counts as old: it
+  answers no box.
+- A wake may be lost. Then the question does not get the keyboard from
+  that key, and a key after a box that is gone is dropped once: the safe
+  side both times.
+
+Which budget holds in which state: at rest, which is no question
+standing and nothing due, no thread of the interface wakes, the reader
+included. While a question stands the reader's turns come, at most 50 a
+second, and the one deadline of the box; nothing else.
+
+**What the rule does not promise.** The stamp says when a key came to
+this end, and the word's time is when the frame's bytes were handed to
+the terminal's device. Over SSH or inside a multiplexer a person may see
+the frame later than that, and a key may come later than it was pressed.
+No order of events covers this, nor a key pressed after the frame was
 written and before a person can have read it. The quiet second before
-the frame is for that.
+the frame is for both. A stop of the program needs no rule of its own:
+a key that came during it is judged like any other, against the frames
+that were on the terminal when it came.
 
 ### Keys while a list waits for its rows
 
@@ -167,30 +235,39 @@ not lengthened.
 
 **1. Lean:
 [`Owner.lean`](2026-12-27-one-owner-of-the-screen/Owner.lean)**, core
-Lean 4.35, 23 theorems, checked. 16 planted mistakes
+Lean 4.35, 45 theorems (33 laws, and the 12 equations and lemmas they use), checked. 25 planted mistakes
 ([`owner_mutants.py`](2026-12-27-one-owner-of-the-screen/owner_mutants.py)),
-each refused at the law it names and at a ground case.
+each refused at the law it names and at a ground case. The cases of a
+key are written once more as equations (`route_*`), which the laws use;
+a mistake planted in a case changes its equation with it, so that it is
+the law that refuses it.
 
 | Law | Says |
 |---|---|
-| `box_seen_first` | A key answers a box only when a frame gave the box the keyboard no later than the key's earliest press. The key is the one pressed; the prompt is untouched. |
-| `only_a_frame_gives`, `frame_when_ripe`, `ripe_is_quiet` | Only a frame gives, only with no list open, and by itself only after the quiet time over an empty prompt. |
+| `box_seen_first`, `older_never_answers` | A key answers a box only when a frame that drew the box as having the keyboard was on the terminal no later than the key's stamp. The key is the one pressed; the prompt is untouched. |
+| `only_a_word_gives`, `word_gives_what_was_drawn`, `stale_word_gives_nothing` | Only the writer's word gives, and only for a frame that drew it so, with none since that did not. No key, no time and no making of a frame gives. |
+| `said_when_ripe`, `ripe_is_quiet` | A frame draws the box as having the keyboard only with no list open, and by itself only after a second on the terminal and a second after the last key, over an empty prompt. |
 | `sound_step`, `sound_run`, `box_leaves_a_draft` | In every reachable state a box with the keyboard has no list over it and, unless `ctrl+g` gave it, an empty prompt. |
-| `list_takes_the_keyboard` | A list that opens takes the keyboard in the step that opens it. |
-| `waits_sticks`, `typed_text_locks`, `shown_over_a_draft_waits` | Once the prompt has held text, only `ctrl+g` gives: no pause in typing and no frame does. |
-| `ctrl_g_gives`, `old_ctrl_g_gives_nothing` | `ctrl+g` after the box's first frame gives from the next frame; an older one gives nothing. |
-| `still_before_due`, `ripe_at_due`, `nothing_due_nothing_changes`, `locked_has_no_timer`, `rest_has_no_timer` | The deadline is exact: before it no frame says anything new, from it one does, and with none due no time changes what a frame may say. |
-| `run_append` | The same events give the same session. |
+| `list_takes_the_keyboard`, `down_takes_the_keyboard`, `prompt_takes_back` | A list that a press or a key opens takes the keyboard in the step that opens it. A key that goes to the prompt takes it back from a box that came by itself. |
+| `waits_sticks`, `typed_text_locks`, `asked_over_a_draft_waits` | Once the prompt has held text, only `ctrl+g` gives: no pause in typing and no frame does. |
+| `ctrl_g_gives`, `ctrl_g_gives_back`, `ctrl_g_was_seen`, `old_ctrl_g_gives_nothing` | `ctrl+g` after the box's first frame gives from the word of a frame made after it, and a second one gives back; one that may be older than the first frame does nothing. |
+| `next_box_starts_again`, `back_starts_again` | The next box has nothing of the one before it; after the terminal was given back no key answers before a new frame. |
+| `gone_drops`, `gone_box_keeps_its_keys` | When a box that had the keyboard goes, a key reaches the prompt, a list or the next box only if it came after a frame without that box was on the terminal. |
+| `still_before_due`, `ripe_at_due`, `alone_has_a_timer`, `nothing_due_nothing_changes`, `locked_has_no_timer`, `rest_has_no_timer` | The deadline is exact: before it no frame draws anything new, from it one does, a box alone over an empty prompt has one, and with none due no time changes what a frame may draw. |
+| `run_append` | A session is its events in order. With the step a function, the same events give the same session. |
 
 Left out of the draft and owed when it is built: the shorter wait of a
-box that was asked for, a screen over the box, text that a paste or the
-session puts in the prompt, a key that was dropped. They are in
-`keyboard.rs` and its tests today.
+box that was asked for; text that a paste or the session puts in the
+prompt (it takes the keyboard back as a key does); a screen over the
+session that closes for a box (its keys in flight are dropped by the
+rule of the box that is gone); the keys kept while a list waits. They
+are in `keyboard.rs` and its tests today.
 
-**2. TLA+:
-[`HarnessWake.tla`](2026-12-27-one-owner-of-the-screen/HarnessWake.tla)**,
-checked with TLC: 193,822 states for the design, 202,572 with the
-timeout kept.
+**2. TLA+**, two models, checked with TLC.
+
+[`HarnessWake.tla`](2026-12-27-one-owner-of-the-screen/HarnessWake.tla),
+the loop's sleep: 420,454 states for the design, 432,420 with the timeout
+kept.
 
 | Invariant | Says | The mistake that breaks it |
 |---|---|---|
@@ -198,14 +275,31 @@ timeout kept.
 | `DeadlineKept`, `NotPast` | A sleep ends by itself no later than the nearest deadline. | A sleep with no timer. |
 | `OwnerNeverBlocks` | An owner that is not asleep can always step, whatever the terminal does. | The owner writes to the terminal itself. |
 | `InOrder`, `HeardIsWritten` | The writer never goes back, and the owner counts a frame as written only after it was. | |
-| `FramesHaveCauses` | A frame is made for something that came or was due. The word that a frame is written makes none, so a session at rest writes nothing. | The writer's word makes a frame. |
+| `FramesHaveCauses` | A frame is made for something that came or was due since the frame before it. The word that a frame is written makes none, so a session at rest writes nothing. | The writer's word makes a frame. |
 
 Five probes show that the states the invariants speak of are reached: a
 sleep with a timer, one with none, a frame the writer skipped, a step
 while the terminal is stalled, a frame the owner heard of. The model has
 one sleeper; it is used twice, for the owner and for the engine's
 worker. It does not model what a step computes (that is `Owner.lean`)
-nor fairness: that a woken owner runs is the scheduler's.
+nor fairness: that a woken owner runs is the scheduler's. A deadline may
+follow a deadline. The wake is kept until it is taken, as an item under
+the queue's lock is; a wake that only a sleeper hears is the planted
+mistake. The bound of the timeout shows only as far as the model's clock
+runs.
+
+[`HarnessStamp.tla`](2026-12-27-one-owner-of-the-screen/HarnessStamp.tla),
+the reader's stamp: 3,283,500 states.
+
+| Invariant | Says | The mistake that breaks it |
+|---|---|---|
+| `StampSound` | A stamp is never later than the key's coming. | The stamp is the time the key before it was read. |
+| `AnsweredWasSeen` | A key that answers came after the frame that gave, also when a wake was lost. | The first key after a wait is stamped when it is read. |
+| `RestHasNoTimer` | With no question standing the reader's wait has no timer. | Short turns at rest. |
+
+Three probes: a wait with no timer, a key that answers, and a key that
+came after the frame and still counts as old, which is the price of the
+safe side.
 
 **3. What happens to `HarnessList`** (the model of the lists, in the
 words machinery). The input thread and the loop become one process. The
@@ -253,9 +347,11 @@ writer ──"frame n is on the terminal at t"───────┘          
                                                                    └─▶ newest frame ──▶ writer ──▶ terminal
 ```
 
-**The reader** reads terminal events and stamps each with the earliest
-time it can have been pressed and the time it was read (the 15 lines
-that do this today move with it). It decides nothing and holds nothing.
+**The reader** reads terminal events and stamps each with the last time
+it looked and nothing lay ready, and with the time it was read. It
+decides nothing and holds nothing. It waits for the terminal and for a
+wake of the owner's, by the rule above; the same wake parks it while the
+terminal is lent.
 
 **The queue** is the one that exists (`queue.rs`: many senders, nothing
 lost, checked with loom). An item wakes the owner; looking and going to
@@ -268,16 +364,27 @@ merged with one that already waits.
 
 **The owner** takes all that is queued, runs the step on each item in
 order, asks the state for its deadline, makes a frame if something
-changed and the frame clock allows, hands it to the writer and sleeps.
+changed and the frame clock allows, steps that it made it, hands it to
+the writer and sleeps.
 A step matches at most 1,024 candidates and reads no file; the walk of
 the work tree and a large match stay on the names thread.
 
 **The writer** has one place for the newest frame. A frame it has not
 taken is replaced by the newer one, so a slow terminal skips frames and
-the owner does not wait. When a frame is written it says so through the
-queue, with the frame's number and the time; this is the time a key is
-judged against. Without it a stalled terminal (flow control, a slow link
-over SSH) stops Esc from reaching the engine.
+the owner does not wait. The place holds a whole description of the
+screen, and what happens once is joined to it, never replaced: rows that
+leave the live region for the scrollback, the bell, a copy to the
+clipboard. What is a state (the title, the pointer mode, which screen)
+is replaced. Every byte to the terminal goes through the writer, and it
+alone keeps what is on the terminal: the rows it last wrote and where
+the cursor is. When a frame is written it says so through the queue,
+with the frame's number, the time, and what a pointer press needs (where
+the live region begins); this is the time a key is judged against.
+Lending the terminal is a word to the writer, which answers when it has
+stopped. Without the writer a stalled terminal (flow control, a slow
+link over SSH) stops Esc from reaching the engine. Until it is built the
+owner writes the frames itself and steps `made` and `wrote` one after
+the other: the rule of the box is the same.
 
 **The border with the engine**, agreed with the calculus of effects
 ([#1750](https://github.com/writfold-dev/writfold/issues/1750)), whose
@@ -293,14 +400,21 @@ driver is the engine's step:
    "ready" flag, facts about the work folder) becomes views or answers.
 3. Interface to engine: only the operator's events, as an effect. An
    answer to a box names the box it answers and the digest of what was
-   shown, so a yes for a box whose facts moved is void in the engine. A
-   stop is one effect: the event is sent first, then the cancel handles
-   are set, so the journal holds the stop before the performer is cut.
+   shown, so a yes for a box whose facts moved is void in the engine.
+   The calculus' model of the judge says the same from its side: a yes
+   is for what was shown, void when that moved, and it has the case of a
+   yes taken back before the start. A stop is one effect: the event is
+   sent first, then the cancel handles are set. The stop and the
+   performer's end reach the engine through one inbox, in order, which
+   the driver owes; so the journal holds the stop before the performer's
+   end.
 4. Deadlines are stated, not polled: the worker sleeps until
    `expires_at()`, the interface until its own deadline.
 
 **A recording.** With one queue in front of one pure step, the events in
-the order they were taken are all that decided the frames. Written to a
+the order they were taken, with the frames the owner made among them,
+are all that decided what was drawn. Making a frame is an event of the
+step because the state a frame is made from depends on the frame clock. Written to a
 file on request, they are a test, and a fault seen once can be run again
 (#1797).
 
@@ -310,12 +424,15 @@ Counted on `origin/main` at `707844390`, lines of production code:
 
 | | Lines |
 |---|---|
-| The mirrored flags (`Shared` in `edge/pick.rs` and `edge/lists.rs`: 19 atomics, two locks) | about 285 |
+| The mirrored flags (`Shared` in `edge/pick.rs` and `edge/lists.rs`: 18 atomics, three locks), less the reader's park, which stays | about 230 |
 | The 64 places where the loop tells them | about 100 |
-| `edge/board.rs`: a clock estimated across two threads, and the wait after a command | 224 |
+| `edge/board.rs`: a clock estimated across two threads, and the wait after a command; the stamp's 15 lines move | about 210 |
 | The waits of one thread for the other, in 15 places (`waited`, `await_menu`, the pick's answer, `take_loaded`, `filled`, `take_closed`, `take_moved`, `take_paged`) | 250 to 350 |
-| **goes** | **about 850 to 950** |
-| **comes**: the event type, the stamps, the kept keys, the writer, the recording, the deadline function | **about 350 to 450** |
+| **goes** | **about 800 to 900** |
+| **comes**: the event type, the stamps, the frames made and heard of, the kept keys, the writer, the recording, the deadline function | **about 400 to 500** |
+
+Moved and not counted: the prompt's editor and its recall, about 1,500
+lines, go to the crate the step lives in.
 
 The pure machine in `keyboard.rs` stays and moves into the step.
 v0.6.0-dev.91.7.2 shows the cost of the other way: to make one rule
@@ -361,7 +478,9 @@ Every step has a budget and a counted gate
 
 | | Today | Budget | Step |
 |---|---|---|---|
-| wakeups at rest | 12.3 a second | 0.6 with the timeout, then 0 | #1793 |
+| wakeups at rest, every thread of the interface (rest: no question stands, nothing is due) | 12.3 a second | 0.6 with the timeout, then 0 | #1793 |
+| wakeups while a question stands | not measured | the reader's turns, at most 50 a second, and the box's one deadline | #1793 |
+| wakeups of the engine's worker by a timer while a request is out | 200 a second, by reading | 0 | #1829 |
 | an event that waited for a timer | every event of the engine | 0 | #1793 |
 | a word to its bytes | max 30.6 ms, p50 15.6 ms | max 19 ms, p50 under 9 ms | #1793 |
 | Enter at rest to the turn's first frame | 121 ms | under 10 ms | #1793 |
@@ -383,10 +502,16 @@ the gate).
 | 0 | #1769, #1770, the prompt's part of #1771 | v0.6.0-dev.91.7.4, being built |
 | 1 | The counted gate (#1806), then the loop that sleeps (#1793) | a release of its own, soon after |
 | 2 | The pure step and its laws (#1795) | beside any release; before W4's wiring |
-| 3 | The writer (#1794) | after step 1 |
-| 4 | One queue, one owner (#1796); the recording (#1797) | after 2 and 3 |
+| 3 | One queue, one owner (#1796); the owner writes the frames itself | after 1 and 2 |
+| 4 | The writer (#1794); the recording (#1797) | after 3 |
 
 What it changes in planned work, and what would be built twice:
+
+- **By this order** the wake beside each channel (step 1, a line a
+  source, about a dozen) becomes the send itself in step 3. The other
+  order, the queue first, puts the large change before the measured
+  gain. The writer comes after the one owner: before it, the reader
+  would need the writer's word across two threads, built and removed.
 
 - **W4 of the words machinery (#1687, v0.6.0-dev.92)** splits. Its pure
   `focus` and `enter`, their laws, and one function that picks the frame
@@ -419,6 +544,17 @@ Each with the default that is taken if nobody decides otherwise.
 5. Whether W4 is split as above: **yes**; the placement of #1687 is the
    groomer's.
 6. The recording: **off unless asked for**, a file the operator names.
+7. A key read while a frame that gives is made and its word has not
+   come: **it counts as older and goes to the prompt**. The other way
+   keeps the key until the word comes. A count in the terminal tests
+   decides.
+8. The reader's turn while a question stands: **20 ms**.
+9. After `ctrl+g`, keys typed before the frame that gives go to the
+   prompt (question 3), and the frame still gives, because the operator
+   asked. The outside reviewer holds that typing should take the request
+   back. **It stays**; a second `ctrl+g` takes it back.
+10. Where the prompt's editor lives when the step is in the view crate:
+    **it moves with it**.
 
 ## Decision log
 
@@ -433,3 +569,18 @@ Each with the default that is taken if nobody decides otherwise.
   more.
 - 2026-12-27: the box rule is stated over frames ("a box has the
   keyboard only from a frame that says so").
+- 2026-12-27: the reader's rule. It waits with no timer while no
+  question stands, is woken when one comes, looks in short turns while
+  one stands, and a key from a wait with no timer counts as old. The
+  budget of 0 wakeups is for rest.
+- 2026-12-27: a review inside the project and the first round of an
+  outside review. Taken: making a frame and its word are two events, and
+  the word gives only what its frame drew; a key to the prompt takes the
+  keyboard back; a box that is gone keeps its keys until a frame without
+  it; the stamp has a model of its own; the writer joins what happens
+  once and owns every byte; the writer comes after the one owner; ten
+  more planted mistakes and seven more laws; six more sources in the
+  closed list; #1828 and #1829. Not taken: one queue for the workers
+  already in step 1; a wake that is not kept; typing after `ctrl+g` that
+  takes the request back (question 9). A stop of the program gets no
+  rule of its own.

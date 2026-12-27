@@ -23,47 +23,77 @@ HERE = Path(__file__).resolve().parent
 LEAN = os.environ.get("LEAN", "lean").split()
 
 RIPE = "  !s.list && (b.held || (!b.waits && s.draft.isEmpty && quiet s b t))"
-DUE = "    if b.gave.isSome || b.held || b.waits || !s.draft.isEmpty || s.list then none"
+DUE = "    if b.gave.isSome || b.said.isSome || b.held || b.waits || !s.draft.isEmpty || s.list then none"
+TAKE = "(count { s with list := false, box := some { b with held := true, waits := true } } read,"
+QUIET = "  | some sh => decide (sh + QUIET ≤ t) && past s.typed t"
 
-# name, the text as it stands, the text with the mistake, the laws that must fail
+# name, the text as it stands, the text with the mistake, the laws that must
+# fail, and how often the text stands when not once: a case of `route` is
+# written a second time in the equation that names it, and both change.
 MUTANTS = [
     # Who gets a key.
-    ("a-key-older-than-the-frame-answers", "  | some g => decide (g ≤ pressed)", "  | some _ => true",
+    ("a-key-older-than-the-frame-answers", "  | some g => decide (g ≤ came)", "  | some _ => true",
      ["box_seen_first"]),
-    ("time-gives-the-keyboard-with-no-frame", "      else if has b pressed then (s, .box b.id k)",
-     "      else if has b pressed || ripe s b pressed then (s, .box b.id k)", ["box_seen_first"]),
-    ("a-frame-gives-what-it-does-not-say", "      if b.gave.isNone && ripe s b now then",
-     "      if b.gave.isNone then", ["frame_when_ripe", "sound_step"]),
+    ("time-gives-the-keyboard-with-no-frame",
+     "  match b.gave with\n  | none => false\n  | some g => decide (g ≤ came)",
+     "  match b.gave with\n  | none => true\n  | some g => decide (g ≤ came)", ["box_seen_first"]),
+    ("a-frame-draws-the-keyboard-before-it-may", "    said := if ripe s b now then",
+     "    said := if true then", ["said_when_ripe", "sound_step"]),
+    ("the-word-gives-what-its-frame-did-not-draw",
+     "        | some m => if m ≤ n then some now else none) }", "        | some _ => some now) }",
+     ["word_gives_what_was_drawn"]),
+    ("ctrl-g-gives-before-its-frame", "box := some { b with held := true, waits := true } } read,",
+     "box := some { b with held := true, waits := true, gave := some read } } read,",
+     ["route_gave"], 2),
+    ("a-key-to-the-prompt-leaves-the-box-the-keyboard",
+     "    gave := if keeps s b then b.gave else none }", "    gave := b.gave }",
+     ["prompt_takes_back", "sound_settle"]),
     ("a-list-does-not-count", RIPE, RIPE.replace("!s.list && ", ""), ["sound_step"]),
     ("a-press-that-opens-no-list",
      "  | .press read => (settle { count s read with list := true }, .prompt)",
      "  | .press read => (settle (count s read), .prompt)", ["list_takes_the_keyboard"]),
     ("a-list-opens-and-the-box-keeps-the-keyboard",
-     "  (b.held && !s.list) || (!(b.waits || !s.draft.isEmpty) && !s.list)",
-     "  b.held || !(b.waits || !s.draft.isEmpty)", ["sound_settle", "list_takes_the_keyboard"]),
-    ("ctrl-g-over-a-list-leaves-it-open",
-     "          (count { s with list := false, box := some { b with held := true, waits := true } } read,",
-     "          (count { s with box := some { b with held := true, waits := true } } read,", ["sound_step"]),
-    ("a-box-before-its-quiet-time", "  decide (b.shown + QUIET ≤ t) && past s.typed t",
-     "  decide (b.shown ≤ t) && past s.typed t", ["ripe_is_quiet", "still_before_due"]),
+     "def keeps (s : Ui) (b : Box) : Bool := b.held && !s.list",
+     "def keeps (s : Ui) (b : Box) : Bool := b.held", ["sound_settle", "list_takes_the_keyboard"]),
+    ("ctrl-g-over-a-list-leaves-it-open", TAKE, TAKE.replace("list := false, ", ""),
+     ["sound_route"], 2),
+    ("a-box-before-its-quiet-time", QUIET, QUIET.replace("sh + QUIET ≤ t", "sh ≤ t"),
+     ["ripe_is_quiet", "ripe_at_due"]),
+    ("the-last-key-does-not-count", QUIET, QUIET.replace(" && past s.typed t", ""),
+     ["ripe_is_quiet"]),
     ("a-pause-in-typing-gives-the-box", "    waits := b.waits || !s.draft.isEmpty\n    held",
      "    waits := b.waits\n    held", ["typed_text_locks"]),
-    ("a-box-over-a-draft-does-not-wait", "⟨id, now, false, !s.draft.isEmpty, none⟩",
-     "⟨id, now, false, false, none⟩", ["shown_over_a_draft_waits"]),
-    ("another-key-than-the-one-pressed", "      else if has b pressed then (s, .box b.id k)",
-     "      else if has b pressed then (s, .box b.id .down)", ["box_seen_first"]),
-    ("ctrl-g-is-forgotten",
-     "          (count { s with list := false, box := some { b with held := true, waits := true } } read,",
-     "          (count { s with list := false, box := some { b with held := false, waits := true } } read,",
-     ["ctrl_g_gives"]),
-    ("a-ctrl-g-older-than-the-box-gives", "        if pressed < b.shown then (count s read, .nothing)",
-     "        if false then (count s read, .nothing)", ["old_ctrl_g_gives_nothing"]),
+    ("a-box-over-a-draft-does-not-wait", "⟨id, none, none, false, !s.draft.isEmpty, none, none⟩",
+     "⟨id, none, none, false, false, none, none⟩", ["asked_over_a_draft_waits"], 2),
+    ("the-next-box-is-the-one-before-it",
+     "(fresh { s with veil := leave s } id, .nothing)", "({ s with veil := leave s }, .nothing)",
+     ["next_box_starts_again"]),
+    ("another-key-than-the-one-pressed", "(s, .box b.id k)", "(s, .box b.id .down)",
+     ["box_seen_first"], 2),
+    ("ctrl-g-is-forgotten", TAKE, TAKE.replace("held := true", "held := false"),
+     ["ctrl_g_gives"], 2),
+    ("a-ctrl-g-older-than-the-box-gives",
+     "  match b.shown with\n  | none => false\n  | some sh => decide (sh ≤ came)",
+     "  match b.shown with\n  | none => false\n  | some _ => true", ["ctrl_g_was_seen"]),
+    ("the-terminal-given-back-keeps-the-keyboard",
+     "{ b with drew := none, shown := none, said := none, gave := none }",
+     "{ b with drew := none, shown := none }", ["back_starts_again"]),
+    # A box that is gone.
+    ("a-box-that-is-gone-gives-its-keys-to-the-prompt",
+     "  | some b => if b.gave.isSome then .left else s.veil", "  | some _ => s.veil",
+     ["gone_drops"]),
+    ("a-key-older-than-the-frame-without-the-box", "  | .since t => decide (came < t)",
+     "  | .since _ => false", ["gone_box_keeps_its_keys"]),
     # When a state changes by time alone.
-    ("due-a-moment-late", "      | none => b.shown + QUIET", "      | none => b.shown + QUIET + 1",
+    ("due-a-moment-late", "        | none => sh + QUIET", "        | none => sh + QUIET + 1",
      ["still_before_due"]),
-    ("due-before-the-last-key-is-old", "      | some a => max (b.shown + QUIET) (a + QUIET))",
-     "      | some a => min (b.shown + QUIET) (a + QUIET))", ["ripe_at_due"]),
+    ("due-before-the-last-key-is-old", "        | some a => max (sh + QUIET) (a + QUIET))",
+     "        | some a => min (sh + QUIET) (a + QUIET))", ["ripe_at_due"]),
     ("a-timer-for-a-box-that-waits", DUE, DUE.replace("b.waits || ", ""), ["locked_has_no_timer"]),
+    ("no-timer-when-one-is-due",
+     "      | some sh => some (match s.typed with\n        | none => sh + QUIET\n"
+     "        | some a => max (sh + QUIET) (a + QUIET))", "      | some _ => none",
+     ["alone_has_a_timer"]),
 ]
 
 
@@ -100,8 +130,8 @@ def main() -> int:
     source = (HERE / "Owner.lean").read_text(encoding="utf-8")
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for name, before, after, laws in MUTANTS:
-            if source.count(before) != 1:
+        for name, before, after, laws, *times in MUTANTS:
+            if source.count(before) != (times[0] if times else 1):
                 print(f"FAIL {name}: the text to change occurs {source.count(before)} times")
                 bad = 1
                 continue
