@@ -271,6 +271,7 @@ impl Engine {
         out.push(Command::Show(View::TurnEnded { agent, how }));
         self.drop_brought(agent);
         self.keep_owed(agent, how);
+        self.end_owned(agent, out);
         // A child with a tree of its own is sealed first: what it wrote
         // there becomes a commit its report names (#526).
         let own = self
@@ -283,6 +284,15 @@ impl Engine {
             return;
         }
         self.report_end(agent, how, out);
+    }
+
+    /// Whatever ended the turn, what it owned ends with it (#1850): a
+    /// request held for its mail, and the children still working, at any
+    /// depth. Its own end first, so what they return reaches it before it
+    /// returns its own to its parent.
+    fn end_owned(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        self.drop_hold(agent, out);
+        self.interrupt_children(agent, out);
     }
 
     /// The edge sealed a child's tree: its report can be made.
@@ -354,13 +364,8 @@ impl Engine {
         if parent.is_some() {
             self.close_box(agent, out);
         }
-        // Its own children end first, so what they return reaches it
-        // before it returns its own to its parent.
-        if how == Ended::Interrupted {
-            self.interrupt_children(agent, out);
-            if agent == AgentId::MAIN {
-                self.give_waiting_back(out);
-            }
+        if how == Ended::Interrupted && agent == AgentId::MAIN {
+            self.give_waiting_back(out);
         }
         if let Some((parent_id, _)) = parent {
             self.give_back(agent, parent_id);

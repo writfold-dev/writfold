@@ -10,6 +10,7 @@
 use super::calls::running;
 use super::report::{How, REPORT_LIMIT, Release};
 use super::{Command, Engine, Released, Tree, View};
+use crate::turn::Ended as TurnEnded;
 use crate::turn::Phase;
 use crate::{
     id::{AgentId, CallId, Consult},
@@ -58,7 +59,12 @@ impl Engine {
     /// `agent`'s step is being cut short: say what each of its open calls
     /// came to. Called while the batch still holds them. The calls it gave
     /// a result here.
-    pub(super) fn leave(&mut self, agent: AgentId, out: &mut Vec<Command>) -> Vec<CallId> {
+    pub(super) fn leave(
+        &mut self,
+        agent: AgentId,
+        how: TurnEnded,
+        out: &mut Vec<Command>,
+    ) -> Vec<CallId> {
         let mut given = Vec::new();
         let left = self.children_of_step(agent);
         let Some(state) = self.agents.get(&agent) else {
@@ -82,12 +88,12 @@ impl Engine {
             let row = match left.iter().find(|child| child.call == call) {
                 Some(child) if kind == Kind::Spawn && child.ended.is_some() => {
                     given.push(call);
-                    self.give_ended(agent, child, out);
+                    self.give_ended(agent, (child, how), out);
                     continue;
                 }
                 Some(child) if kind == Kind::Spawn => Released::Result {
                     call,
-                    outcome: super::agents::report(Status::Error, child.stopped()),
+                    outcome: super::agents::report(Status::Error, child.stopped(how)),
                 },
                 _ => Released::Interrupted { call },
             };
@@ -95,7 +101,7 @@ impl Engine {
                 state.released.push(row);
             }
         }
-        self.note_children(agent, &left);
+        self.note_children(agent, how, &left);
         given
     }
 
@@ -117,12 +123,17 @@ impl Engine {
 
     /// The result of a spawn whose child had ended: its report, marked,
     /// or the refusal a site had already given it.
-    fn give_ended(&mut self, agent: AgentId, child: &Left, out: &mut Vec<Command>) {
+    fn give_ended(
+        &mut self,
+        agent: AgentId,
+        (child, how): (&Left, TurnEnded),
+        out: &mut Vec<Command>,
+    ) {
         let Some(ended) = &child.ended else {
             return;
         };
         let call = child.call;
-        let (row, how, trailer) = match ended.denied.clone() {
+        let (row, released, trailer) = match ended.denied.clone() {
             Some((reason, fix)) => (
                 Released::Refusal { call, reason, fix },
                 How::Refused,
@@ -131,7 +142,10 @@ impl Engine {
             None => (
                 Released::Result {
                     call,
-                    outcome: super::agents::report(Status::Error, child.unchecked(&ended.words)),
+                    outcome: super::agents::report(
+                        Status::Error,
+                        child.unchecked(how, &ended.words),
+                    ),
                 },
                 How::Result(Status::Error),
                 "not checked",
@@ -147,7 +161,7 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        match how {
+        match released {
             How::Result(status) => state.tally.result(Kind::Spawn, status),
             How::Refused | How::Stopped | How::Cut => state.tally.refuse(),
         }
@@ -156,7 +170,7 @@ impl Engine {
             agent,
             call,
             kind: Kind::Spawn,
-            how,
+            how: released,
         }));
         out.push(Command::Show(View::CallFinished {
             call,
@@ -298,7 +312,7 @@ impl Engine {
     }
 
     /// One note for all of them, after their calls' rows.
-    fn note_children(&mut self, agent: AgentId, left: &[Left]) {
+    fn note_children(&mut self, agent: AgentId, how: TurnEnded, left: &[Left]) {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -324,19 +338,30 @@ impl Engine {
         state.released.push(Released::Note {
             source: "stopped".to_owned(),
             text: format!(
-                "the last turn was stopped; its children: {}",
+                "the last turn {}; its children: {}",
+                ending(how),
                 each.join("; ")
             ),
         });
     }
 }
 
+/// What happened to the turn, as its rows say it.
+fn ending(how: TurnEnded) -> &'static str {
+    if how == TurnEnded::Interrupted {
+        "was stopped"
+    } else {
+        "ended"
+    }
+}
+
 impl Left {
     /// The result of its spawn call when it had ended and nothing judged it.
-    fn unchecked(&self, words: &str) -> String {
+    fn unchecked(&self, how: TurnEnded, words: &str) -> String {
         let (name, number) = (&self.address, self.agent.0);
         let mut text = format!(
-            "{UNCHECKED}. {name} (agent {number}) had ended before the turn was stopped; read agent:{number}."
+            "{UNCHECKED}. {name} (agent {number}) had ended before the turn {}; read agent:{number}.",
+            ending(how)
         );
         if self.own_tree {
             text.push_str(&format!(" Its tree is kept: adopt {name}, or spawn again."));
@@ -351,10 +376,15 @@ impl Left {
     }
 
     /// The result of its spawn call: it was stopped with the turn.
-    fn stopped(&self) -> String {
+    fn stopped(&self, how: TurnEnded) -> String {
         let (name, number) = (&self.address, self.agent.0);
         let mut text = format!(
-            "stopped: the turn was interrupted while {name} (agent {number}) worked; it was stopped with the turn and made no report. It had made {} {}. What it did: read agent:{number}.",
+            "stopped: the turn {} while {name} (agent {number}) worked; it was stopped with the turn and made no report. It had made {} {}. What it did: read agent:{number}.",
+            if how == TurnEnded::Interrupted {
+                "was interrupted"
+            } else {
+                "ended"
+            },
             self.calls,
             if self.calls == 1 { "call" } else { "calls" }
         );
