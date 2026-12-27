@@ -37,6 +37,8 @@ def claims : List Name := [
   ``Calculus.Look.keeps,
   ``Calculus.SkillTool.lookup_exact,
   ``Calculus.SkillTool.keeps_plan,
+  ``Calculus.KbReadTool.kb_exact,
+  ``Calculus.KbReadTool.keeps_records,
   -- Terms, machines and interleaved runs (#1735)
   ``Calculus.Term.apart_indep,
   ``Calculus.Term.apart_symm,

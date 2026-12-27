@@ -87,6 +87,7 @@ import Calculus.Term
 import Calculus.ReadTool
 import Calculus.SearchTool
 import Calculus.SkillTool
+import Calculus.KbReadTool
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)
