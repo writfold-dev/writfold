@@ -22,6 +22,8 @@ the kernel will be written:
 2. `classOf`: what each act that carries an author does to an obligation,
    in one closed table.
 3. `takes`, `defaultTakes`: whether a policy takes an author's word.
+   `hasKey`: which acts a project's file can speak for; an act without a
+   key is judged by the default. `closed`: what no key opens.
 4. `counted`: the filter. A filed record takes part in a fold only when the
    policy of its class takes its author. It is applied once, to the list a
    fold is given, before any flag or standing is made.
@@ -180,7 +182,7 @@ def defaultTakes : Class → Takes
   | .setsAside => ⟨false, true, false⟩
   | .reopens => ⟨true, true, true⟩
   | .decides => ⟨false, true, false⟩
-  | .settles => ⟨true, true, true⟩
+  | .settles => ⟨true, true, false⟩
 
 /-- Whether the policy takes this author's word. -/
 def takes (a : Author) (t : Takes) : Bool :=
@@ -211,22 +213,106 @@ theorem default_takes_the_operator (c : Class) : takes .operator (defaultTakes c
 
 /-- By default an unwitnessed word counts exactly where a model's does:
 nobody vouches for it, so it is worth no more than the least author who
-could have filed it. -/
-theorem default_unwitnessed_as_model (c : Class) :
+could have filed it. A settlement is the one exception, by the same
+reason: there the least author is the session that proposed the claim,
+whose own settlement settles nothing. -/
+theorem default_unwitnessed_as_model (c : Class) (h : c ≠ .settles) :
     takes .unwitnessed (defaultTakes c) = takes .model (defaultTakes c) := by
-  cases c <;> decide
+  cases c <;> first | decide | exact absurd rfl h
+
+/-- By default nobody's unwitnessed word settles a claim. -/
+theorem default_settles_not_unwitnessed : takes .unwitnessed (defaultTakes .settles) = false := by
+  decide
 
 /-- By default a model's statement on an attested gate counts. -/
 theorem default_model_statement_counts : takes .model (defaultTakes .meets) = true := by
   decide
 
+/-- Whether a project's file can say whose word an act takes: the acts
+that have a key. A match with no wildcard. An act without a key is judged
+by `defaultTakes`, whatever the project wrote for its class. -/
+def hasKey : Act → Bool
+  | .attest | .coverSupported | .coverNoneFound => true   -- attested_from
+  | .waive | .coverNotApplicable => true                  -- waived_from
+  | .skip => true                                         -- skipped_from
+  | .reopen | .lifecycleBack => true                      -- reopened_from
+  | .accept => true                                       -- accepted_from
+  | .settle => true                                       -- settled_from
+  | .posted | .prepared => false
+  | .setAside | .repin | .adopt | .withdraw | .void => false
+  | .allowSecretShape | .publish | .allowPush => false
+  | .coverUnsupported | .revise | .report | .lifecycleOn | .decideOther => false
+  | .propose | .dropOwn | .close => false
+
+/-- What no key can open. A settlement that carries no session cannot be
+told from the proposer's own, and a session's own settlement settles
+nothing: so no policy takes an unwitnessed settlement. -/
+def closed (c : Class) (t : Takes) : Takes :=
+  match c with
+  | .settles => { t with unwitnessed := false }
+  | .meets | .setsAside | .reopens | .decides => t
+
+/-- The `Takes` in force for an act of a class: the project's, where the
+act has a key; the default, where it has none. -/
+def inForce (pol : Class → Takes) (act : Act) (c : Class) : Takes :=
+  closed c (if hasKey act then pol c else defaultTakes c)
+
 /-- Whether a filed record counts: an act with no class always does; any
-other when the policy of its class takes its author. `policy` gives the
-`Takes` in force for a class (the file's key, else `defaultTakes`). -/
+other when the policy in force for it takes its author. `pol` gives what
+the project's files say for a class (the key, else `defaultTakes`). -/
 def counts (pol : Class → Takes) (act : Act) (w : Witness) : Bool :=
   match classOf act with
   | none => true
-  | some c => takes (author w) (pol c)
+  | some c => takes (author w) (inForce pol act c)
+
+/-- The acts with a key, all of them. -/
+theorem keyed_iff (a : Act) :
+    hasKey a = true ↔
+      a = .attest ∨ a = .coverSupported ∨ a = .coverNoneFound ∨ a = .waive ∨
+      a = .coverNotApplicable ∨ a = .skip ∨ a = .reopen ∨ a = .lifecycleBack ∨
+      a = .accept ∨ a = .settle := by
+  cases a <;> decide
+
+/-- An act without a key is opened by no policy: it counts exactly as
+under the defaults, whatever the project wrote. -/
+theorem no_key_no_policy (pol : Class → Takes) (act : Act) (w : Witness)
+    (h : hasKey act = false) : counts pol act w = counts defaultTakes act w := by
+  cases act <;> first | rfl | exact absurd h (by decide)
+
+/-- So an act without a key that sets aside or decides is the operator's
+alone under every policy: the consent to push, publishing a held commit,
+letting a write past the secret finder, a repin, an adoption, a set-aside,
+a withdrawal and a void. -/
+theorem keyless_needs_operator (pol : Class → Takes) (act : Act) (w : Witness)
+    (hk : hasKey act = false)
+    (hc : classOf act = some .setsAside ∨ classOf act = some .decides) :
+    counts pol act w = true ↔ (w = .answer ∨ w = .typed) := by
+  rw [no_key_no_policy pol act w hk]
+  cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes, inForce, closed, hasKey]
+
+/-- The consent to push, by name, under every policy. -/
+theorem no_policy_opens_push_consent (pol : Class → Takes) (w : Witness) :
+    counts pol .allowPush w = true ↔ (w = .answer ∨ w = .typed) :=
+  keyless_needs_operator pol .allowPush w rfl (Or.inr rfl)
+
+/-- Publishing a held commit, by name, under every policy. -/
+theorem no_policy_opens_publish (pol : Class → Takes) (w : Witness) :
+    counts pol .publish w = true ↔ (w = .answer ∨ w = .typed) :=
+  keyless_needs_operator pol .publish w rfl (Or.inl rfl)
+
+/-- Letting a write past the secret finder, by name, under every policy. -/
+theorem no_policy_opens_secret_shape (pol : Class → Takes) (w : Witness) :
+    counts pol .allowSecretShape w = true ↔ (w = .answer ∨ w = .typed) :=
+  keyless_needs_operator pol .allowSecretShape w rfl (Or.inl rfl)
+
+/-- A settlement with no session settles nothing, under every policy. -/
+theorem no_session_settles_nothing (pol : Class → Takes) : counts pol .settle .none = false := by
+  rfl
+
+/-- With a session, a settlement follows the project's key. -/
+theorem witnessed_settlement_follows_key (pol : Class → Takes) (w : Witness) (h : w ≠ .none) :
+    counts pol .settle w = takes (author w) (pol .settles) := by
+  cases w <;> first | rfl | exact absurd rfl h
 
 /-- A word that can only lower counts whoever filed it. -/
 theorem lowering_always_counts (pol : Class → Takes) (w : Witness) :
@@ -238,7 +324,7 @@ operator: every row of the table, none forgotten. -/
 theorem default_sets_aside_needs_operator (act : Act) (w : Witness)
     (h : classOf act = some .setsAside) :
     counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed) := by
-  cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes]
+  cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes, inForce, closed, hasKey]
 
 /-- Under the defaults a word that decides counts from the operator alone:
 one nobody vouches for, or a model's, accepts nothing and consents to
@@ -246,7 +332,7 @@ nothing. Every row of the class. -/
 theorem default_decides_needs_operator (act : Act) (w : Witness)
     (h : classOf act = some .decides) :
     counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed) := by
-  cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes]
+  cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes, inForce, closed, hasKey]
 
 /-- An acceptance, by name: by default the operator's alone. -/
 theorem default_acceptance_needs_operator (w : Witness) :
@@ -258,9 +344,11 @@ theorem default_push_consent_needs_operator (w : Witness) :
     counts defaultTakes .allowPush w = true ↔ (w = .answer ∨ w = .typed) :=
   default_decides_needs_operator .allowPush w rfl
 
-/-- By default another session's claim is settled by anyone. -/
-theorem default_settles_from_anyone (w : Witness) : counts defaultTakes .settle w = true := by
-  cases w <;> rfl
+/-- By default another session's claim is settled by a model or by the
+operator: by anyone a host vouches for. -/
+theorem default_settles_needs_a_witness (w : Witness) :
+    counts defaultTakes .settle w = true ↔ w ≠ .none := by
+  cases w <;> decide
 
 /-! ## 4. The filter -/
 
@@ -307,11 +395,11 @@ def counted (pol : Class → Takes) (l : List Filed) : List gate.Said :=
 
 theorem countsS_attested (pol : Class → Takes) (f : Filed) (h : f.said.attested = true) :
     countsS pol f = takes (author f.witness) (pol .meets) := by
-  simp [countsS, actOf, h, counts, classOf]
+  simp [countsS, actOf, h, counts, classOf, inForce, closed, hasKey]
 
 theorem countsS_waived (pol : Class → Takes) (f : Filed) (h : f.said.attested = false) :
     countsS pol f = takes (author f.witness) (pol .setsAside) := by
-  simp [countsS, actOf, h, counts, classOf]
+  simp [countsS, actOf, h, counts, classOf, inForce, closed, hasKey]
 
 theorem mem_counted (pol : Class → Takes) (l : List Filed) (s : gate.Said) :
     s ∈ counted pol l ↔ ∃ f ∈ l, countsS pol f = true ∧ f.said = s := by
@@ -482,7 +570,7 @@ theorem untaken_skip_closes_nothing (pol : Class → Takes) (skips : List Witnes
   apply WP.spec_mono (Writfold.Core.Plan.skipped_spec _ locked)
   intro b hb
   have : kept (counts pol .skip) skips = [] :=
-    none_taken_is_empty _ _ (fun w hw => by simpa [counts, classOf] using h w hw)
+    none_taken_is_empty _ _ (fun w hw => by simpa [counts, classOf, inForce, closed, hasKey] using h w hw)
   simp [hb, skipRecorded, this]
 
 /-- The author closes no step that its record alone did not close, and
@@ -517,11 +605,27 @@ moment, and nothing else. -/
 def keep (ds : List Decision) : Kept :=
   (ds.filter (·.accepted)).map (fun d => (d.id, d.digest))
 
-/-- The keeping of a KB, from the keepings it holds in the order they were
-filed: the first, alone. -/
-def keptOf : List Kept → Kept
-  | [] => []
-  | k :: _ => k
+/-- The one place of a KB's keeping: a path that can only be created.
+Empty, it takes the keeping; holding one, it keeps the one it holds. -/
+def create (place : Option Kept) (k : Kept) : Option Kept :=
+  match place with
+  | none => some k
+  | some held => some held
+
+/-- The keeping of a KB, from the keepings that were written to its one
+place, in any number: what the place holds, and nothing where it is
+empty. -/
+def keptOf (written : List Kept) : Kept := (written.foldl create none).getD []
+
+/-- A keeping is never replaced. -/
+theorem keeping_never_replaced (held k : Kept) : create (some held) k = some held := by
+  rfl
+
+theorem held_stays (held : Kept) (later : List Kept) :
+    later.foldl create (some held) = some held := by
+  induction later with
+  | nil => rfl
+  | cons k ks ih => simpa [List.foldl, create] using ih
 
 /-- Whether a decision is kept: its ID is listed with the digest of the
 bytes it has now. -/
@@ -549,7 +653,9 @@ theorem mem_of_lookup {l : Kept} {a b : Nat} (h : l.lookup a = some b) : (a, b) 
 changes nothing of what the first kept. -/
 theorem later_keeping_adds_nothing (pol : Class → Takes) (k : Kept) (later : List Kept)
     (d : Decision) : accepts pol (keptOf (k :: later)) d = accepts pol (keptOf [k]) d := by
-  rfl
+  have h : keptOf (k :: later) = keptOf [k] := by
+    simp [keptOf, List.foldl, create, held_stays]
+  rw [h]
 
 /-- A changed record falls out: a decision kept with one digest is not kept
 with another. -/
@@ -602,6 +708,8 @@ def optedIn : Class → Takes
 def settledByOperator : Class → Takes
   | .settles => ⟨false, true, false⟩
   | c => defaultTakes c
+/-- A project that wrote every key open to everyone. -/
+def openEverything : Class → Takes := fun _ => ⟨true, true, true⟩
 /-- A gate that asks for a person. -/
 def person : Class → Takes
   | .meets => ⟨false, true, false⟩
@@ -633,7 +741,17 @@ example : counts strict .allowSecretShape .marker = false := by decide
 example : counts strict .publish .none = false := by decide
 example : counts strict .publish .answer = true := by decide
 example : counts strict .settle .harness = true := by decide
-example : counts strict .settle .none = true := by decide
+example : counts strict .settle .none = false := by decide
+example : counts openEverything .settle .none = false := by decide
+example : counts openEverything .settle .harness = true := by decide
+example : counts openEverything .allowPush .none = false := by decide
+example : counts openEverything .allowPush .harness = false := by decide
+example : counts openEverything .allowPush .typed = true := by decide
+example : counts openEverything .publish .none = false := by decide
+example : counts openEverything .allowSecretShape .marker = false := by decide
+example : counts openEverything .repin .none = false := by decide
+example : counts openEverything .accept .none = true := by decide
+example : counts openEverything .waive .none = true := by decide
 example : counts settledByOperator .settle .harness = false := by decide
 example : counts settledByOperator .settle .none = false := by decide
 example : counts settledByOperator .settle .answer = true := by decide

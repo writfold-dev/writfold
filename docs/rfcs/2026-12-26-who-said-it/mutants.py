@@ -73,6 +73,27 @@ MUTANTS = [
     # Closing a run is classed as setting aside.
     ("close-sets-aside", "  | .propose | .dropOwn | .close => none", "  | .propose | .dropOwn => none\n  | .close => some .setsAside",
      ["sets_aside_iff", "unclassed_iff", "instance"]),
+    # The consent to push has a key, so a project's line can open it.
+    ("push-consent-has-a-key", "  | .allowSecretShape | .publish | .allowPush => false",
+     "  | .allowSecretShape | .publish => false\n  | .allowPush => true",
+     ["keyed_iff", "no_policy_opens_push_consent", "instance"]),
+    # Publishing a held commit has a key.
+    ("publish-has-a-key", "  | .allowSecretShape | .publish | .allowPush => false",
+     "  | .allowSecretShape | .allowPush => false\n  | .publish => true",
+     ["keyed_iff", "no_policy_opens_publish", "instance"]),
+    # Every act reads the project's policy, key or none.
+    ("key-ignored", "  closed c (if hasKey act then pol c else defaultTakes c)", "  closed c (pol c)",
+     ["no_key_no_policy", "instance"]),
+    # A key can open a settlement that carries no session.
+    ("unwitnessed-settles", "  | .settles => { t with unwitnessed := false }", "  | .settles => t",
+     ["no_session_settles_nothing", "instance"]),
+    # The default takes an unwitnessed settlement.
+    ("default-settles-unwitnessed", "  | .settles => ⟨true, true, false⟩", "  | .settles => ⟨true, true, true⟩",
+     ["default_settles_not_unwitnessed"]),
+    # A settlement has no key, so no project can ask for a person.
+    ("settle-has-no-key", "  | .settle => true                                       -- settled_from",
+     "  | .settle => false",
+     ["keyed_iff", "witnessed_settlement_follows_key", "instance"]),
     # The ledger's void has no class, so it counts whoever wrote it.
     ("void-unclassed",
      " | .withdraw | .void =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .coverUnsupported",
@@ -104,7 +125,7 @@ MUTANTS = [
     ("lowering-filtered", "  | none => true", "  | none => false",
      ["lowering_always_counts", "instance"]),
     # Every record counts whoever filed it: today's behaviour.
-    ("author-unread", "  | some c => takes (author w) (pol c)", "  | some _ => true",
+    ("author-unread", "  | some c => takes (author w) (inForce pol act c)", "  | some _ => true",
      ["default_sets_aside_needs_operator", "countsS_waived", "untaken_skip_closes_nothing", "instance"]),
     # The filter keeps everything.
     ("filter-keeps-all", "(l : List α) : List α := l.filter keep", "(l : List α) : List α := l",
@@ -124,8 +145,8 @@ MUTANTS = [
     ("skip-as-statement", "  !(kept (counts pol .skip) skips).isEmpty", "  !(kept (counts pol .attest) skips).isEmpty",
      ["untaken_skip_closes_nothing", "instance"]),
     # A later keeping adds to the first: acceptances are kept after the rule began.
-    ("later-keeping-adds", "  | k :: _ => k", "  | k :: ks => k ++ keptOf ks",
-     ["later_keeping_adds_nothing", "instance"]),
+    ("later-keeping-adds", "  | some held => some held", "  | some held => some (held ++ k)",
+     ["keeping_never_replaced", "held_stays", "instance"]),
     # A decision is kept by its ID alone, whatever its bytes are now.
     ("kept-by-id-alone", "Bool := k.lookup d.id == some d.digest", "Bool := (k.lookup d.id).isSome",
      ["changed_falls_out", "keeping_keeps_what_stood", "instance"]),

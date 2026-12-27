@@ -47,9 +47,13 @@ Three things, in the order they can be built.
    the operator.**
 
 What does not change: `gate::statements`, `gate::standing`, `policy::met`,
-`plan::skipped` and every present law keep their statements. They are given
-fewer records. The laws of this RFC are stated over those functions as they
-are extracted, not over a copy.
+`plan::skipped` and every present law keep their statements, and
+`gate::Said` keeps its fields. They are given fewer records, by one
+function that stands in front of every reader: before each fold's list,
+and before each reader of a decision's `accepted` (the live answer set of
+`why`, which `context` and `status` read too; the two ends of a declared
+dispute; the lifecycle's step out of `accepted`). The laws of this RFC are
+stated over the present functions as they are extracted, not over a copy.
 
 ## Motivation
 
@@ -100,39 +104,70 @@ offered step is not a policy.
   /// `None`: the act can only lower, or decides nothing, and counts whoever filed it.
   pub fn class(act: Act) -> Option<Class>     // a match with no wildcard
   pub struct Takes { pub model: bool, pub operator: bool, pub unwitnessed: bool }
-  pub fn default_takes(class: Class) -> Takes // Meets, Reopens, Settles: all three; SetsAside, Decides: the operator alone
+  pub fn default_takes(class: Class) -> Takes // Meets, Reopens: all three; Settles: model and operator; SetsAside, Decides: the operator alone
+  /// Whether a project's file can say whose word this act takes. A match with no wildcard.
+  pub fn has_key(act: Act) -> bool
   pub fn takes(author: Author, takes: &Takes) -> bool
-  /// Whether a filed record takes part in its fold.
+  /// Whether a filed record takes part in its fold. The policy is read only
+  /// for an act that has a key; any other is judged by `default_takes`. No
+  /// policy takes an unwitnessed settlement.
   pub fn counts(act: Act, witness: Witness, policy: &Policy) -> bool
+  /// Whether a decision's acceptance counts: its author is taken, or the
+  /// decision is in the keeping with the bytes it has now.
+  pub fn accepts(policy: &Policy, kept: &Kept, decision: &Accepted) -> bool
   ```
 
-- **The one place.** `gate::Said` gains a field `counts`, with no default,
-  and `gate::stands` and `gate::attests` are false without it. So
-  `gate::statements` raises no flag for a statement that does not count, and
-  every reader of a standing gets the counted one: `policy::met`,
-  `Standing::met`, `delivery::refused` and `delivery::fact`, the plan's
-  judge, the goal. None of them composes anything, so none can forget to.
-  The same holds for the other folds: a skip that does not count is not
-  `recorded` for `plan::skipped`; a cover row that does not count is not a
-  row when `checklist::item` takes the newest. The standing over every
-  recorded statement is kept beside the counted one, for the row a reader
-  sees and for nothing else.
+- **The one place.** The present kernels are not changed. `gate::Said`
+  keeps its fields; `gate::statements`, `gate::standing`, `policy::met`,
+  `plan::skipped` and `checklist::item` keep their types and their laws.
+  They are given fewer records. One function of `writfold-kb`,
+  `author::taken`, turns the records of a fold as they were read into the
+  list the fold is given, and leaves out each record for which `counts` is
+  false. Its result has a type of its own, `Taken<T>`, which nothing else
+  builds, and the functions of `writfold-kb` that call a fold take that
+  type and no other. So `gate::statements` raises no flag for a statement
+  that does not count, and every reader of a standing gets the counted
+  one: `policy::met`, `Standing::met`, `delivery::refused` and
+  `delivery::fact`, the plan's judge, the goal. None of them composes
+  anything, so none can forget to. The same holds for the other folds: a
+  skip that does not count is not among the skips `plan::skipped` is
+  given; a cover row that does not count is not a row when
+  `checklist::item` takes the newest. The standing over every recorded
+  statement is made beside the counted one, by the same kernel on the
+  whole list, for the row a reader sees and for nothing else.
+
+  An acceptance has no fold, so the same function stands before each
+  reader of a decision's `accepted`. There are three: the live answer set
+  of `why` (`conflict::live`, which `context` and `status` read too); the
+  two ends of a declared dispute; and the lifecycle's step out of
+  `accepted` (`decision::step`). Each is given the decision's state
+  through `author::accepts`. Where the acceptance does not count it is
+  given `proposed`, the state before the acceptance, and the row says why.
+  Every other place shows the state as it is written.
 
   The first draft of this RFC put a function `counted(said, before, author,
   takes)` in front of `policy::met` and asked each caller to compose it.
   A second reading found that no caller could: a standing is made from all
   of a gate's statements at once and has no single author and no "before",
   and four sites read a standing without `policy::met`. That function and
-  its laws are withdrawn.
+  its laws are withdrawn. A later text gave `gate::Said` a field that
+  `gate::stands` and `gate::attests` would read; that is a second kernel,
+  with other laws than the ones the draft proves, and it is withdrawn too.
+  The draft proves the filter: the present `gate.statements` on the list
+  of what counts.
 
 - **The boundary check that holds it.** Three, each mechanical:
-  1. The compiler: `Said { .. }` does not build without `counts`, and
-     `class` has no wildcard, so a new `Act` does not build without a row.
+  1. The compiler: a fold is called with a `Taken<T>`, which only
+     `author::taken` builds, and `class` and `has_key` have no wildcard,
+     so a new `Act` does not build without a row in each.
   2. A row of `owners.toml`
      ([one owner per concept](2026-12-26-one-owner-per-concept.md)): the
      concept `whose-word-counts` is owned by `writfold_core::author`; its
-     marks are a `Said {` literal outside `writfold-kb`'s statement fold, a
-     read of a record's `by` or `author` key outside `writfold_kb::author`,
+     marks are a call of `gate::statements`, `plan::skipped` or
+     `checklist::item` outside `writfold_kb::author` and the one recorded
+     standing, a call of `conflict::live` or `decision::step` outside the
+     one module that calls `author::accepts`, a read of a record's `by` or
+     `author` key outside `writfold_kb::author`,
      and `Witness::Answer` or `Witness::Typed` outside the constructor of
      Core's in-process request.
   3. A test that lists every record schema with a `by` key and fails when
@@ -141,50 +176,85 @@ offered step is not a policy.
 - **The acts, closed.** Every verb that files a record with a `by` today,
   and what it does to an obligation:
 
-  | Act | Filed by | Class |
-  |---|---|---|
-  | attest | `gate attest`, `deliver attest` | meets |
-  | cover, `supported` or `none-found` | `gate cover` | meets |
-  | posted | `deliver posted` | meets |
-  | prepared | `agent prepare` (the invocation record) | meets |
-  | waive | `gate waive`, `deliver waive` | sets aside |
-  | cover, `not-applicable` | `gate cover` | sets aside |
-  | skip | `plan skip` | sets aside |
-  | set-aside | `gate set-aside` | sets aside |
-  | repin | `plan repin` | sets aside |
-  | adopt | `plan repin --premise` | sets aside |
-  | withdraw | `deliver withdraw` | sets aside |
-  | void | the attempts ledger's `void` line | sets aside |
-  | allow-secret-shape | a write verb with `--allow-secret-shape` (#1824) | sets aside |
-  | publish | `kb sync --publish COMMIT` (#1824) | sets aside |
-  | reopen | a closed run opened again: a state change to `open` (#1776) | reopens |
-  | lifecycle, back | `status --set` along a `past` edge | reopens |
-  | accept | a decision's change to `accepted` (`decided_by`) | decides |
-  | allow-push | `kb sync --allow-push` (#1779) | decides |
-  | settle | accepting or dropping another session's claim (#1780) | settles |
-  | propose | `propose`: a claim is filed (#1780) | none: it decides nothing |
-  | drop own | dropping one's own claim (#1780) | none: it can only lower |
-  | close | a run's state change to `closed` (#1776) | none: it closes what it saw, and law U holds what it did not |
-  | cover, `unsupported` | `gate cover` | none: it can only lower |
-  | revise | `plan revise` | none: a permutation of open steps (`reroute::admit`) |
-  | lifecycle, on | `status --set` along a declared edge | none: law T holds it |
-  | any other change of a decision | `status --set` on a decision | none: it meets nothing |
-  | report | a fault report's draft | none: it decides nothing |
+  | Act | Filed by | Class | Key |
+  |---|---|---|---|
+  | attest | `gate attest`, `deliver attest` | meets | `attested_from` |
+  | cover, `supported` or `none-found` | `gate cover` | meets | `attested_from` |
+  | posted | `deliver posted` | meets | none |
+  | prepared | `agent prepare` (the invocation record) | meets | none |
+  | waive | `gate waive`, `deliver waive` | sets aside | `waived_from` |
+  | cover, `not-applicable` | `gate cover` | sets aside | `waived_from` |
+  | skip | `plan skip` | sets aside | `skipped_from` |
+  | set-aside | `gate set-aside` | sets aside | none |
+  | repin | `plan repin` | sets aside | none |
+  | adopt | `plan repin --premise` | sets aside | none |
+  | withdraw | `deliver withdraw` | sets aside | none |
+  | void | the attempts ledger's `void` line | sets aside | none |
+  | allow-secret-shape | a write verb with `--allow-secret-shape` (#1824) | sets aside | none |
+  | publish | `kb sync --publish COMMIT` (#1824) | sets aside | none |
+  | reopen | a closed run opened again: a state change to `open` (#1776) | reopens | `reopened_from` |
+  | lifecycle, back | `status --set` along a `past` edge | reopens | `reopened_from` |
+  | accept | a decision's change to `accepted` (`decided_by`) | decides | `accepted_from` |
+  | allow-push | `kb sync --allow-push` (#1779) | decides | none |
+  | settle | accepting or dropping another session's claim (#1780) | settles | `settled_from` |
+  | cover, `unsupported` | `gate cover` | none: it can only lower |  |
+  | revise | `plan revise` | none: a permutation of open steps (`reroute::admit`) |  |
+  | lifecycle, on | `status --set` along a declared edge | none: law T holds it |  |
+  | any other change of a decision | `status --set` on a decision | none: it accepts nothing |  |
+  | report | a fault report's draft | none: it decides nothing |  |
+  | propose | `propose`: a claim is filed (#1780) | none: it decides nothing |  |
+  | drop own | dropping one's own claim (#1780) | none: it can only lower |  |
+  | close | a run's state change to `closed` (#1776) | none, on purpose: see below |  |
 
   One verb can be two acts: a cover row is classed by its outcome, because
   a row that says an item does not apply sets the item aside as a waiver
   does.
 
+  **A key belongs to an act, and the kernel holds which acts have one.**
+  A project's file can say whose word an act takes only where the last
+  column names a key. An act of a class with no key is judged by the
+  default, whatever the project wrote for another act of its class: the
+  line that opens waivers to a person's own shell does not open a repin,
+  a publication or a write past the secret finder, and the line that
+  opens acceptances does not open the consent to push. That is the
+  kernel's (`has_key`, and the law `no_key_no_policy`), not a matter of
+  each site handing in the right policy.
+
   The rows that name another issue are the acts of the designs accepted
-  beside this one
-  ([many writers, one knowledge base](2026-12-26-many-writers-one-kb.md)).
-  Settling another session's claim has a class of its own because its
-  default is its own: anyone settles, and a project that wants a person
-  says `settled_from = "operator"`. That a session never accepts its own
-  claim is that design's rule and not a matter of the author. The consent
-  to push decides, so it is the operator's alone; it has no key that opens
-  it to others, because the line it writes in the person's own
-  configuration is that key, and under hooks the person writes the line.
+  beside this one, many writers and one knowledge base (its text is in
+  `docs/rfcs/2026-12-26-many-writers-one-kb.md` on main).
+
+  *Settling.* Settling another session's claim has a class of its own
+  because its default and its key are its own: a model or the operator
+  settles, and a project that wants a person says `settled_from =
+  "operator"`. That design's rule, that a claim is never accepted by the
+  session that made it unless the acceptor is the operator, reads both
+  the author and the session of the settlement. A settlement nobody
+  vouches for carries no session, so it cannot be told from the
+  proposer's own: it is read as the proposer's own, and settles nothing,
+  under every policy (`no_session_settles_nothing`). Under hooks, then, a
+  claim is settled by a session that did not propose it, or in the
+  harness. And settling never makes an acceptance: accepting a claim
+  replays its call through `record` with the settler's author, and a call
+  that is itself an act of this table is judged by its own class.
+
+  *The consent to push* decides, so it is the operator's alone, and it
+  has no key: the line it writes in the person's own configuration is the
+  consent, and under hooks the person writes that line
+  (`no_policy_opens_push_consent`).
+
+  *A close* has no class on purpose. A close meets
+  `run.closed-when-done`, so it is a word that meets; with no class it is
+  taken from anyone and no project can ask for a person to close a run.
+  That is meant: a close covers only what its writer saw, law U holds
+  what it did not see, and what a run owes is held by its gates and its
+  plan, which a close does not meet.
+
+  *A step back and a supersession* take an acceptance out of force and
+  are taken from anyone: nothing is accepted by either, what leaned on
+  the decision is owed again (more owed, never less), and what replaces
+  it binds only by an acceptance of its own. A project that wants a
+  person for the step back has `reopened_from`.
 
 - **Theorems** (law **W**, "who"). They are checked, with Lean 4.35 inside
   the proof project: the draft
@@ -206,20 +276,32 @@ offered step is not a policy.
   - `takes_reads_policy`; `default_only_operator_sets_aside`;
     `default_takes_the_operator`; `default_model_statement_counts`;
     `default_unwitnessed_as_model`: by default an unwitnessed word counts
-    exactly where a model's does.
+    exactly where a model's does, in every class but `settles`
+    (`default_settles_not_unwitnessed`).
+  - The keys: `keyed_iff` (the acts with a key, all of them);
+    `no_key_no_policy`: an act without a key is opened by no policy, it
+    counts exactly as under the defaults whatever the project wrote.
+    `keyless_needs_operator`: so an act without a key that sets aside or
+    decides is the operator's alone under every policy, and by name
+    `no_policy_opens_push_consent`, `no_policy_opens_publish`,
+    `no_policy_opens_secret_shape`.
+  - A settlement: `no_session_settles_nothing` (under every policy),
+    `witnessed_settlement_follows_key`, `default_settles_needs_a_witness`.
   - `default_sets_aside_needs_operator`: under the defaults, for every act
     of the class, `counts` holds exactly for the witnesses `Answer` and
     `Typed`. `default_only_operator_decides` and
     `default_decides_needs_operator`: the same for every word that
     decides, and by name for an acceptance and for the consent to push
     (`default_acceptance_needs_operator`,
-    `default_push_consent_needs_operator`). `default_settles_from_anyone`.
-    `lowering_always_counts`.
-  - Acceptances from before the rule: `later_keeping_adds_nothing` (the
-    first keeping alone is the KB's), `changed_falls_out` (a kept decision
+    `default_push_consent_needs_operator`). `lowering_always_counts`.
+  - Acceptances from before the rule: `keeping_never_replaced` (the
+    keeping's one place takes a keeping when it is empty and keeps the one
+    it holds), `later_keeping_adds_nothing` (so whatever is written there
+    afterwards changes nothing), `changed_falls_out` (a kept decision
     with other bytes is not kept), `keeping_keeps_what_stood` (every kept
-    decision read accepted, with these bytes, at the keeping; so a keeping
-    is worth the same whoever filed it), `empty_keeping_keeps_none`,
+    decision read accepted, with these bytes, at the keeping: a law about
+    `keep`, Core's function, so it holds of a keeping that Core's update
+    wrote, whoever ran the update), `empty_keeping_keeps_none`,
     `unkept_unwitnessed_accepts_nothing` (under the defaults a decision
     that is not kept is accepted by the operator alone),
     `accepts_only_accepted`.
@@ -245,12 +327,23 @@ offered step is not a policy.
   no longer hides a waiver that does. That is the standing the taken
   statements give alone, which is what non-interference means.
 
-- **Not yet proved:** the composed laws for a checklist's rows, a
-  delivery's statements, a repin, an adoption, a set-aside, a void and a
-  reopen. Each is the filter in front of a fold that exists; the filter's
-  four laws cover every one of them, the composition is owed with the
-  kernel.
-- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): thirty
+- **Not yet proved:** the table less what is proved. Proved over the
+  extracted kernels: a gate's attestation and waiver, and a plan's skip.
+  Owed with the kernel, each as the filter in front of a fold that exists,
+  which the filter's four laws cover: a checklist's rows (the three cover
+  outcomes), a delivery's statements (`posted`, the delivery's attestation
+  and waiver, `withdraw`), `prepared`, a repin, an adoption, a set-aside,
+  a void, a reopen and the lifecycle's step back. Owed with the readers of
+  `accepted`: that `conflict::live` and `decision::step` on the state
+  `author::accepts` gives are today's on a decision whose acceptance
+  counts, and today's on `proposed` where it does not. Owed with the
+  designs that bring them: the composed laws of `allow-secret-shape`,
+  `publish`, `allow-push` and `settle`; this draft proves their class,
+  their key and who is taken, and no fold of theirs exists yet. The link
+  theorems (`author_implements`, `class_implements`, `has_key_implements`,
+  `counts_implements`, `accepts_implements`) can only be written with the
+  Rust.
+- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): thirty-six
   planted mistakes, each refused by Lean at the laws it names. Among them:
   no witness is the operator; a harness's own call is the operator; a
   marker proves nothing; the operator's own line is a model's; a cover row
@@ -258,11 +351,14 @@ offered step is not a policy.
   no class; the default takes a model's waiver (today's behaviour); the
   default takes an unwitnessed one (the first draft's); an acceptance is
   classed as a word that meets; the default takes a model's acceptance, or
-  one nobody vouches for; a later keeping adds to the first; a decision is
+  one nobody vouches for; a keeping written later adds to the one held; a decision is
   kept by its ID whatever its bytes; the keeping lists what was not
   accepted; an acceptance counts whether or not it was kept; the consent to push is
   a word that meets; letting a write past the secret finder has no class;
-  settling a claim has no class; a close is classed as setting aside; `takes` ignores its
+  settling a claim has no class; a close is classed as setting aside; the
+  consent to push, or a publication, has a key; every act reads the
+  project's policy, key or none; a key opens a settlement that carries no
+  session; the default takes one; a settlement has no key; `takes` ignores its
   policy; every record counts whoever filed it (today's behaviour); the
   filter keeps everything; a waiver, and a skip, judged by the policy for a
   word that meets; an attestation never filtered.
@@ -298,8 +394,10 @@ offered step is not a policy.
   secret, so it vouches for the bytes and for nobody. The author's fact
   therefore rests on two other things, and on nothing in the record.
   Where a host keeps a run's records from every writer but Core, as the
-  harness does for `run` and `edit`, the record is Core's and its author
-  is what Core was told. Where no host does (a session with no sandbox, a
+  harness does for `edit` and for every command it runs inside its
+  sandbox, the record is Core's and its author is what Core was told. A
+  command the person lets run outside the sandbox is outside that place,
+  in a harness session too. Where no host does (a session with no sandbox, a
   host that has only hooks, a person's own shell), a record is worth what
   the place is worth, whatever author it names. The strict default narrows
   that and does not close it: Core witnesses no operator in such a place,
@@ -336,7 +434,11 @@ gate unit [fail] mechanical exit=1 … !not-counted
 
 **Policy.** A gate file may say `attested_from` and `waived_from`, lists of
 `model`, `operator`, `unwitnessed`; `plans/required.toml` may say
-`skipped_from`. Absent, the defaults of `default_takes` hold.
+`skipped_from`. The other keys are `reopened_from`, `accepted_from` and
+`settled_from`; where each lives is the wiring's to say. Absent, the
+defaults of `default_takes` hold. A key speaks for the acts the table
+names beside it and for no other: an act with no key is judged by the
+default whatever a key of its class says, and `kb policy` shows it so.
 
 **The default for a word nobody vouches for** (the owner's ruling of
 2026-12-26). An unwitnessed waiver, skip or other setting aside sets
@@ -376,9 +478,12 @@ decision that is neither accepts nothing. A kept decision is shown as
 it.
 
 Three things hold the keeping, and the law covers each. It adds none
-later: a KB has one keeping, written by its update, and a second one, or a
-keeping in a KB that was updated without one, changes nothing (a project
-that declines it starts strict, with a keeping that lists nothing). A
+later: a KB has one keeping, at one fixed path that can only be created
+and is never replaced. The update creates it; whatever is written
+afterwards, there or elsewhere, changes nothing, and which keeping is the
+KB's is read from that path alone, not from a time or a name inside a
+file (a project that declines the keeping starts strict, with one that
+lists nothing). A
 changed record falls out of it: a kept decision whose bytes are no longer
 those listed is not kept, and is accepted again by a verb with a witness
 or not at all. And it keeps what stood and nothing else: every decision it
@@ -386,9 +491,10 @@ lists read `accepted` under the rule before, when anybody's acceptance
 counted.
 
 That last law is the answer to what a keeping is worth when nobody vouches
-for it, as under hooks, where the update runs in a person's own shell. It
-is worth the same whoever filed it. It grants nothing that did not already
-stand: an author could matter only if the act could add an acceptance, and
+for it, as under hooks, where the update runs in a person's own shell. A
+keeping that Core's update wrote is worth the same whoever ran the update:
+the law is about `keep`, the function that makes it. It grants nothing
+that did not already stand: an author could matter only if the act could add an acceptance, and
 it cannot, neither at the update nor after. Its author is recorded and
 shown all the same, and `kb policy` lists the keeping under `left-open`
 with its count and its digest, so that a review sees it and sees when it
@@ -484,6 +590,10 @@ bytes it already parses.
 - `gate status`, `plan status`, `gates.met`: no file is read that is not
   read now; the filter is one comparison a record, before a fold that is
   already linear. Budget: within 2% of today on a run with 200 statements.
+- `why`, `context`, `status`, `disputes`: the author of an acceptance is
+  in the bytes of the decision they already parse, and the keeping is one
+  file, read once in a look. Budget: within 2% of today on a KB of 20,000
+  records.
 - `find`, a refresh, a turn's start: untouched.
 - Better than now: the goal's own filter goes, and `kb policy`'s new rows
   come from the fold it already makes.
@@ -550,7 +660,8 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
 
 1. **Owner:** `repin`, `adopt`, `set-aside`, `withdraw` and `void` follow
    the set-aside default with no key of their own. Default: yes, until a
-   project asks for one.
+   project asks for one. The kernel holds it: they are rows without a key,
+   so no line written for a waiver or a skip opens them.
 2. **Owner:** should `open` raise the box for a set-aside? Default: no;
    `open` asks nothing, and the statement does not count.
 3. **Owner:** a reopen and a lifecycle's step back are taken from anyone by
@@ -622,3 +733,17 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
   class of its own for settling another session's claim, and proposing,
   dropping one's own and closing a run with none (#1780, #1776). Checked
   with the rest: 44 theorems, thirty mutants.
+- 2026-12-27: A second look at the rework found three things in the rows
+  just added, and the text was changed again. A key was a class's, so a
+  line written for one act opened every act of its class: now the kernel
+  holds which acts have a key and reads the policy only for those
+  (`no_key_no_policy`); the consent to push, a publication and a write
+  past the secret finder have none. A settlement with no session could
+  not be told from the proposer's own: it is read as the proposer's own
+  and settles nothing, under every policy (`no_session_settles_nothing`).
+  And the text named two kernels, the filter and a field on `gate::Said`:
+  it is the filter, in front of every fold and of every reader of a
+  decision's `accepted`, and the present kernels are not changed. The
+  keeping's place is one path that can only be created
+  (`keeping_never_replaced`). Checked with the rest: 55 theorems,
+  thirty-six mutants.
