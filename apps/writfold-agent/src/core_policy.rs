@@ -121,10 +121,9 @@ impl CorePolicy {
         }
         let pin = Pin::take(roots)?;
         let (_, problems) = writfold_kb::guard::rules::all(&ws.root, cwd);
-        let readable = if problems.is_empty() {
-            Fact::Met
-        } else {
-            Fact::Unmet
+        let readable = match problems.is_empty() {
+            true => Fact::Met,
+            false => Fact::Unmet,
         };
         if judge(readable, Posture::Deny, Basis::NoRules) != Decision::Pass {
             let files: Vec<&str> = problems.iter().map(|p| p.path.as_str()).collect();
