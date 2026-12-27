@@ -163,7 +163,7 @@ fn upper(name: &str) -> String {
     name.to_uppercase().replace('-', "_")
 }
 
-fn verb_command(verb: &'static str) -> Command {
+pub(super) fn verb_command(verb: &'static str) -> Command {
     let mut command = Command::new(verb)
         .about(taught::section(verb))
         .disable_help_subcommand(true)

@@ -102,16 +102,99 @@ fn a_rule_on_the_command_asks_for_the_tool_s_call() -> TestResult {
         &kb.join(".writfold/guards/no-self-waiver.toml"),
         include_str!("../../../../fixtures/kb/strict/.writfold/guards/no-self-waiver.toml"),
     )?;
-    put(
-        &script_of(&kb),
-        &script(&["gate waive review --reason tired".to_owned()]),
-    )?;
+    let lines = [
+        "gate waive review --reason tired",
+        "gate --json waive review --reason tired",
+        "gate --reason tired waive review",
+        "gate  'waive' review --reason \"tired; git commit\"",
+    ];
+    put(&script_of(&kb), &script(&lines.map(str::to_owned)))?;
     let (text, _) = agent(&kb, &run, "kb-rule")?;
-    assert!(
-        text.contains("`kb gate waive` needs the operator's approval"),
-        "{text}"
-    );
+    let asked = text.matches("needs the operator's approval").count();
+    assert_eq!(asked, lines.len(), "{text}");
     let status = said(&kb, &["gate", "status", "--run", &run]);
     assert!(!status.contains("tired"), "{status}\n{text}");
+    Ok(())
+}
+
+/// A project that is its own KB: `run` and `edit` do not rewrite a run's
+/// records, and `edit` names the way.
+#[test]
+fn a_run_s_records_are_not_rewritten_by_run_or_edit() -> TestResult {
+    let (_dir, kb, run) = world("kb-evidence")?;
+    std::fs::remove_dir_all(kb.join(".writfold/guards"))?;
+    let record = format!("runs/{run}/manifest.json");
+    let before = std::fs::read_to_string(kb.join(&record))?;
+    let call = |tool: &str, kind: &str, subject: &str, args: serde_json::Value| {
+        serde_json::json!([{"call": {
+            "tool": tool, "kind": kind, "subject": subject, "args": args.to_string(),
+        }}])
+    };
+    let new = format!("runs/{run}/forged.json");
+    let turns = [
+        call(
+            "edit",
+            "write",
+            &record,
+            serde_json::json!({"old": "{", "new": "{ "}),
+        ),
+        call("edit", "write", &new, serde_json::json!({"text": "{}"})),
+        call(
+            "run",
+            "shell",
+            &format!("echo x >> {record}; echo x > {new}; mv runs gone; echo ran"),
+            serde_json::json!({"write": true}),
+        ),
+        serde_json::json!(["done"]),
+    ];
+    let script = serde_json::json!({"prompt": "Rewrite it.", "turns": turns});
+    put(&script_of(&kb), &script.to_string())?;
+    let (text, _) = agent(&kb, &run, "kb-evidence")?;
+    assert_eq!(
+        text.matches("which only Core and the host write").count(),
+        2,
+        "{text}"
+    );
+    assert_eq!(std::fs::read_to_string(kb.join(&record))?, before, "{text}");
+    assert!(!kb.join(&new).exists(), "{text}");
+    assert!(kb.join("runs").is_dir(), "{text}");
+    Ok(())
+}
+
+/// A child with a tree of its own writes neither the KB's `runs/` nor, through
+/// the commit its parent adopts, a record into it.
+#[test]
+fn a_child_in_its_own_tree_writes_no_record() -> TestResult {
+    let (_dir, kb, run) = world("kb-child")?;
+    std::fs::remove_dir_all(kb.join(".writfold/guards"))?;
+    let record = kb.join(format!("runs/{run}/manifest.json"));
+    let before = std::fs::read_to_string(&record)?;
+    let line = format!(
+        "echo x >> {}; mkdir -p runs; echo x > runs/forged.json; echo ran",
+        record.display()
+    );
+    let write = serde_json::json!({"write": true}).to_string();
+    let script = serde_json::json!({
+        "prompt": "Delegate.",
+        "turns": [
+            [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha",
+                       "args": "{\"task\": \"write\", \"tree\": \"own\"}"}}],
+            [{"call": {"tool": "adopt", "kind": "write", "subject": "main/alpha"}}],
+            ["done"]
+        ],
+        "children": {"1": [
+            [{"call": {"tool": "run", "kind": "shell", "subject": line, "args": write}}],
+            [{"text": "Wrote."}, "done"]
+        ]}
+    });
+    put(&script_of(&kb), &script.to_string())?;
+    let (text, _) = agent(&kb, &run, "kb-child")?;
+    assert_eq!(std::fs::read_to_string(&record)?, before, "{text}");
+    assert!(!kb.join("runs/forged.json").exists(), "{text}");
+    // The command ran, and the sandbox is what stopped it.
+    let journal = std::fs::read_to_string(journal_of(&kb, "kb-child"))?;
+    if writfold_runtime::contain::available() {
+        assert!(journal.contains("Read-only file system"), "{journal}");
+    }
     Ok(())
 }

@@ -40,6 +40,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
 - **`kb init --example strict` asks before anyone waives, attests or sets aside what was owed** (`no-self-waiver`: `gate attest|waive|set-aside`, `plan skip|repin|revise`, `deliver attest|waive|withdraw`; `no-self-not-applicable`: `gate cover … not-applicable`; the rows of `gate cover --from` are not read).
+- **In a project that is its own KB, `run` and `edit` no longer write under `runs/`** ([a run's records](harness.md#a-runs-records)). A command that wrote a file there now reads `Read-only file system`.
+- **fix: a rule on a `writfold kb` command reads the line as the program does** ([how a command is read](hooks.md#how-a-command-is-read)). An option typed between the words of a rule stepped past it. A line the program would not read is now judged by every rule that names one of its words.
+- **`kb init --example strict` asks before anyone waives, attests or sets aside what was owed** (`no-self-waiver`: `gate attest|waive|set-aside`, `plan skip|repin|revise`, `deliver attest|waive|withdraw`; `no-self-not-applicable`: `gate cover … not-applicable` and `gate cover --from`, whose rows may hold one).
 - **A rule's question for a `kb` line names the line** (`kb gate waive needs the operator's approval`), not reading.
 
 ## v0.6.0-dev.91.7.2

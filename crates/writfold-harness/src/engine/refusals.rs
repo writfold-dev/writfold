@@ -44,16 +44,30 @@ fn unasked(what: &str) -> (String, String) {
     )
 }
 
+/// The verb of a `kb` line, by its two leading words; where an option or a
+/// quote stands there, which words are the verb is the program's parser's to
+/// say, so the line is shown.
+fn asked_line(line: &str) -> String {
+    let lead: Vec<&str> = line.split_whitespace().take(2).collect();
+    let plain = |word: &&str| !word.starts_with('-') && !word.contains(['"', '\'']);
+    if lead.iter().all(plain) {
+        return lead.join(" ");
+    }
+    let row: String = line.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut short: String = row.chars().take(60).collect();
+    if short.len() < row.len() {
+        short.push('…');
+    }
+    short
+}
+
 /// What `of` reaches for, in words. A `kb` line that reaches for nothing is
 /// asked about by a rule on its verb, and is named: a waiver is recorded,
 /// not read.
 fn asked_words(call: &Call, of: &[Want]) -> String {
     let reaches = crate::standings::reaches_in(of);
     if call.kind == crate::tool::Kind::Kb && reaches == [Reach::Observe] {
-        let verb: Vec<&str> = (call.subject.split_whitespace().take(2))
-            .take_while(|word| !word.starts_with('-'))
-            .collect();
-        return format!("`kb {}`", verb.join(" "));
+        return format!("`kb {}`", asked_line(&call.subject));
     }
     let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
     named.join(" and ")

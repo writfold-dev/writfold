@@ -28,6 +28,7 @@ pub use reports::{secrets as private_values, who};
 mod selftest;
 mod set;
 mod shown;
+mod split;
 mod taught;
 mod usage;
 mod verbs;
@@ -61,9 +62,16 @@ pub struct Styles {
     pub stderr: Style,
 }
 
+/// Let guard rules read `writfold kb` lines with this program's parser. A
+/// host that asks the guards without running a verb here calls it first.
+pub fn judge_own_lines() {
+    writfold_kb::shell::read_by(split::tail);
+}
+
 /// Run `writfold kb <args>` in `cwd`, diagnostics drawn in `styles`
 /// (`--color always|never` overrides the caller's choice).
 pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) -> Outcome {
+    judge_own_lines();
     let home = from_home(args, &cwd);
     let mut outcome = routed(args, cwd, styles);
     if let Some(kb) = home {

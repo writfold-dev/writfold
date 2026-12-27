@@ -108,6 +108,7 @@ fn repositories(ws: &Workspace, cwd: &Path, id: &str) -> Result<(), String> {
 impl CorePolicy {
     /// Bind the KB, the session and the policy as it is now.
     pub fn open(kb: &Path, cwd: &Path, session: &str, clock: Option<i64>) -> Result<Self, String> {
+        writfold_app::kb::judge_own_lines();
         let id = writfold_kb::seat::session_id(Some(session))
             .ok_or_else(|| format!("{session:?} is not a session ID"))?;
         let mut ws = writfold_kb::workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
@@ -120,10 +121,9 @@ impl CorePolicy {
         }
         let pin = Pin::take(roots)?;
         let (_, problems) = writfold_kb::guard::rules::all(&ws.root, cwd);
-        let readable = if problems.is_empty() {
-            Fact::Met
-        } else {
-            Fact::Unmet
+        let readable = match problems.is_empty() {
+            true => Fact::Met,
+            false => Fact::Unmet,
         };
         if judge(readable, Posture::Deny, Basis::NoRules) != Decision::Pass {
             let files: Vec<&str> = problems.iter().map(|p| p.path.as_str()).collect();

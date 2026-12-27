@@ -13,12 +13,11 @@ mod note;
 mod ran;
 pub(crate) mod reads;
 mod undeclared;
-mod words;
 
 use super::failed;
+pub(crate) use crate::quoted::words;
 pub use author::Names;
 use std::path::PathBuf;
-pub use words::words;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Tool};
 use writfold_harness::wants::{Act, At, Places, Want, Wants};
 use writfold_harness::{claim::Claims, id::AgentId};

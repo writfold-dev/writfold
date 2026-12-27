@@ -257,11 +257,9 @@ pub struct Rule {
 }
 
 impl Rule {
-    /// Whether one invocation's words are a command this rule names
-    /// ([`shell::matches`]: a whole-word prefix, not before a lone
-    /// `--help`).
-    pub fn names(&self, words: &[String]) -> bool {
-        self.commands.iter().any(|c| shell::matches(c, words))
+    /// Whether `inv` is a command this rule names ([`shell::names`]).
+    pub fn names(&self, inv: &shell::Invocation) -> bool {
+        shell::names(&self.commands, inv)
     }
 }
 
