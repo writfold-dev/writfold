@@ -16,6 +16,8 @@ fn used(id: u32, requests: u64, granted: Option<u64>, total: u64) -> Step {
         agent: AgentId(id),
         spent: Spent {
             requests,
+            answered: requests,
+            failed: 0,
             granted,
             used: Used::of(total),
         },

@@ -74,20 +74,28 @@ impl Exchange {
 }
 
 /// Send `describe` and one `op` request per (id, fields) to the checker
-/// `name`, run in `root`. `None` when the checker is not on `PATH`.
-pub fn exchange(
-    root: &Path,
-    name: &str,
-    kind: &str,
-    op: &str,
+/// `name`, run in `root`, as the caller's call holds it: in the sandbox, or
+/// not at all, with why. `Ok(None)` when the checker is not on `PATH`.
+fn held_exchange(
+    how: &Checkers,
+    (root, kinds): (&Path, &kinds::Kinds),
+    (name, kind, op): (&str, &str, &str),
     requests: &[(String, Value)],
-) -> Option<Exchange> {
-    let program = spawn::find(name)?;
+) -> std::result::Result<Option<Exchange>, &'static str> {
+    let boxed = match held::start(how, (root, &held::probe()), kinds, kind) {
+        held::Start::Free => None,
+        held::Start::Sandbox(boxed) => Some(boxed),
+        held::Start::Stored(why) => return Err(why),
+    };
+    let Some(program) = spawn::find(name) else {
+        return Ok(None);
+    };
     let deadline = spawn::Deadline::own();
-    Some(speak(&program, (root, None), kind, op, requests, &deadline))
+    let at = (root, boxed.as_ref());
+    Ok(Some(speak(&program, at, kind, op, requests, &deadline)))
 }
 
-/// [`exchange`] with a checker already found, within `deadline`.
+/// One exchange with a checker already found, within `deadline`.
 fn speak(
     program: &Path,
     (root, boxed): (&Path, Option<&held::Boxed>),

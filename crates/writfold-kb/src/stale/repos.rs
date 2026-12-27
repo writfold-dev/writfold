@@ -8,6 +8,7 @@
 use crate::session::Session;
 use crate::workspace::Workspace;
 use std::path::{Path, PathBuf};
+use writfold_runtime::gitconfig;
 
 /// Which rule found a repository's clone.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -158,7 +159,7 @@ pub(crate) fn common_dir(git_dir: &Path) -> PathBuf {
 /// `extensions.partialClone` or marks a remote `promisor`. Its missing
 /// blobs would need a fetch, which KB reads never make.
 pub fn partial(git_dir: &Path) -> bool {
-    let config = common_dir(git_dir).join("config");
+    let config = gitconfig::file(&common_dir(git_dir));
     promisor(&crate::files::text(config).unwrap_or_default())
 }
 
@@ -172,28 +173,18 @@ pub fn shallow(git_dir: &Path) -> bool {
 /// [`partial`] on the text of a Git config file. `include` directives are
 /// not followed.
 pub fn promisor(config: &str) -> bool {
-    let mut section = String::new();
-    for line in config.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with(['#', ';']) {
-            continue;
+    let config = gitconfig::read(config);
+    let mut variables = config.variables();
+    variables.any(|(at, key, value)| {
+        match (at.name.as_str(), &at.sub, key) {
+            ("extensions", None, "partialclone") => value.is_none_or(|v| !v.is_empty()),
+            // A key written alone is true, as Git reads it.
+            ("remote", Some(_), "promisor") => value.is_none_or(|v| {
+                matches!(v.to_ascii_lowercase().as_str(), "true" | "yes" | "on" | "1")
+            }),
+            _ => false,
         }
-        if let Some(header) = line.strip_prefix('[') {
-            let name = header.split([']', ' ', '\t', '"', '.']).next();
-            section = name.unwrap_or_default().to_ascii_lowercase();
-            continue;
-        }
-        let (key, value) = line.split_once('=').unwrap_or((line, "true"));
-        let key = key.trim().to_ascii_lowercase();
-        let value = value.split(['#', ';']).next().unwrap_or_default();
-        let value = value.trim().trim_matches('"').to_ascii_lowercase();
-        let on = matches!(value.as_str(), "true" | "yes" | "on" | "1");
-        match (section.as_str(), key.as_str()) {
-            ("extensions", "partialclone") if !value.is_empty() => return true,
-            ("remote", "promisor") if on => return true,
-            _ => {}
-        }
-    }
-    false
+    })
 }
 
 /// When the clone last fetched: the modification time of its `FETCH_HEAD`

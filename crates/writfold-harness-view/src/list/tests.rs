@@ -56,6 +56,32 @@ fn the_focus_is_a_row_and_not_a_place() {
     assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("new".into())));
 }
 
+/// #1703: rows that arrive late move no focus; a key does.
+#[test]
+fn a_focus_once_shown_is_held_until_a_key_moves_it() {
+    let mut all = rows(3);
+    let mut list = List::default();
+    list.drawn(&all);
+    all.insert(0, row("new", None));
+    assert_eq!(list.at(&all), Some(1), "still r0");
+    list.drawn(&all);
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("r0".into())));
+    list.key(Key::Up, &all);
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("new".into())));
+    all.remove(0);
+    assert_eq!(
+        list.at(&all),
+        Some(0),
+        "the row moved to is gone: the one shown"
+    );
+    all.remove(0);
+    list.drawn(&all);
+    assert_eq!(list.at(&all), None, "both are gone: no row takes the focus");
+    assert_eq!(list.key(Key::Enter, &all), None);
+    list.key(Key::Down, &all);
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("r1".into())));
+}
+
 #[test]
 fn a_page_moves_by_what_is_shown_and_stops_at_the_ends() {
     let all = rows(20);

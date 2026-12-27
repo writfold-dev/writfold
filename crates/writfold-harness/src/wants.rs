@@ -93,6 +93,12 @@ pub trait Places: Sync {
         let _ = (agent, path);
         None
     }
+
+    /// Why no file tool changes `path` in any mode, though it may be read.
+    fn unwritten(&self, agent: AgentId, path: &str) -> Option<String> {
+        let _ = (agent, path);
+        None
+    }
 }
 
 /// A host that classifies nothing: what it cannot read is the farthest it

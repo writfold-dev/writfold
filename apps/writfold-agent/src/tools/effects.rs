@@ -156,28 +156,24 @@ fn checked(act: Act, checkers: &[(String, bool)]) -> Wants {
     }
 }
 
-/// Whether the verb line starts the checkers.
-pub(crate) fn asks_checkers(words: &[String]) -> bool {
-    let first = words.first().map(String::as_str);
-    let cached = words
-        .iter()
-        .any(|word| word == "--offline" || word == "--cached");
-    first == Some("check") || (first == Some("stale") && !cached)
+/// What a `kb` verb line does, with `checkers` those its KB would start.
+#[cfg(test)]
+pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, String> {
+    kb_doing(want, crate::tools::kb::reads::does(&want.subject), checkers)
 }
 
-/// What a `kb` verb line does, with `checkers` those its KB would start.
-pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, String> {
+/// [`kb`] for a line already read.
+pub(crate) fn kb_doing(
+    want: &Call,
+    does: crate::tools::kb::reads::Does,
+    checkers: &[(String, bool)],
+) -> Result<Wants, String> {
     let words = crate::tools::kb_words(&want.subject)?;
     let word = |at: usize| words.get(at).map(String::as_str);
     Ok(match (word(0), word(1)) {
         (Some("gate"), Some("run" | "verify")) => gate(want, word(2).unwrap_or("").to_owned()),
-        _ => {
-            let act = crate::tools::kb::reads::act(&want.subject);
-            match asks_checkers(&words) {
-                true => checked(act, checkers),
-                false => Wants::one(act),
-            }
-        }
+        _ if does.checks => checked(does.act, checkers),
+        _ => Wants::one(does.act),
     })
 }
 
@@ -199,6 +195,7 @@ fn open_to(agent: AgentId, path: &str, places: &dyn Places) -> Result<(), String
 
 pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     open_to(agent, &want.subject, places)?;
+    places.unwritten(agent, &want.subject).map_or(Ok(()), Err)?;
     Ok(on_path(Act::Write, places.path(agent, &want.subject)))
 }
 

@@ -120,6 +120,7 @@ fn use_splices_before_the_current_step_once() -> TestResult {
     let at = before.current().ok_or("a current step")?;
     let (text, exit) = plan(&w, "use", "review")?;
     golden("plan-use.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     let after = graph(&w);
     let kernel = writfold_core::plan::splice(&before.nodes(), at, 2);
     let kernel: Vec<(bool, bool)> = kernel.iter().map(|n| (n.done, n.skipped)).collect();
@@ -139,6 +140,7 @@ fn use_splices_before_the_current_step_once() -> TestResult {
     let written = events(&w);
     let (text, exit) = plan(&w, "use", "review")?;
     golden("plan-use-repeat.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     assert_eq!(events(&w), written);
     // Walk the children; at implement again, a repeat is still a no-op,
     // and --again splices review#2.
@@ -167,6 +169,7 @@ fn includes_expand_with_their_closure() -> TestResult {
     template(&w, "notes", &["note:"])?;
     let (text, exit) = plan(&w, "set", "ship")?;
     golden("plan-set-includes.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     let snapshots = std::fs::read_dir(w.kb.join(format!("runs/{RUN}/plan/templates")))?;
     assert_eq!(snapshots.count(), 3, "one snapshot per template");
     assert_eq!(plan(&w, "advance", "")?.1, 0);
@@ -250,6 +253,7 @@ fn an_edited_template_is_flagged_and_changes_nothing() -> TestResult {
     template(&w, "fix", &["reproduce:", "implement:", "deliver:"])?;
     let (text, exit) = plan(&w, "status", "")?;
     golden("plan-status-moved.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     assert_eq!(events(&w), written);
     let unflagged: Vec<String> = text
         .lines()

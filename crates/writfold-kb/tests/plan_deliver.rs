@@ -21,6 +21,7 @@ fn advance_is_refused_until_a_candidate_is_ready() -> TestResult {
     let before = events(&w);
     let (text, exit) = advance(&w)?;
     golden("plan-advance-deliver-refused.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     assert_eq!(events(&w), before, "a refused advance writes nothing");
     let id = prepare(&w, "pr-comment", LEAKY, NOW + 60)?;
     let (text, exit) = status(&w, false)?;
@@ -187,6 +188,7 @@ fn gates_projection_and_session_start() -> TestResult {
     request.json = true;
     let (text, exit) = w.run(&request)?;
     golden("plan-status-gates-deliver.json", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     let value: serde_json::Value = serde_json::from_str(&text)?;
     let more = value["rows"][0]["more"]
         .as_array()

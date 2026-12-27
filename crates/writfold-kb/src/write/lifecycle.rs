@@ -163,7 +163,7 @@ fn settle<'a>(
     let noted = ask.note.is_some();
     let on_record = match change(way, pass_named(names, facts, noted, noted)) {
         Passage::Clean if ask.by.is_some() => {
-            return Err(KbError::Usage("--by goes with --note".into()));
+            return Err(KbError::ByWithoutNote);
         }
         Passage::Clean => false,
         Passage::OnRecord => true,
