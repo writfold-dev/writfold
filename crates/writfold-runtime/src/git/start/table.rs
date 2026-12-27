@@ -57,7 +57,7 @@ impl Does {
     }
 }
 
-const READS: [&str; 13] = [
+const READS: [&str; 14] = [
     "cat-file",
     "check-ref-format",
     "config",
@@ -71,6 +71,7 @@ const READS: [&str; 13] = [
     "rev-parse",
     "show-ref",
     "symbolic-ref",
+    "var",
 ];
 
 const TREE: [&str; 6] = [
@@ -82,7 +83,7 @@ const TREE: [&str; 6] = [
     "check-attr",
 ];
 
-const WRITES: [&str; 13] = [
+const WRITES: [&str; 15] = [
     "add",
     "apply",
     "checkout",
@@ -90,6 +91,8 @@ const WRITES: [&str; 13] = [
     "reset",
     "commit",
     "commit-tree",
+    "fast-import",
+    "hash-object",
     "read-tree",
     "switch",
     "update-index",
@@ -160,6 +163,11 @@ fn new_branch(args: &[OsString]) -> bool {
         if name.as_encoded_bytes().starts_with(b"refs/heads/") && old.is_empty())
 }
 
+/// `-m MESSAGE --stdin`: the transaction Writfold itself writes.
+fn from_input(args: &[OsString]) -> bool {
+    matches!(args, [flag, _, stdin] if flag == "-m" && stdin == "--stdin")
+}
+
 /// What the subcommand's name alone does not say.
 pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
     let has = |one: &str| args.iter().any(|arg| arg == one);
@@ -178,10 +186,11 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
     {
         return Err(Refused::Call(format!("{does:?} does not pass {one}")));
     }
-    // Only a branch that is not there yet is made with it.
-    if subcommand == "update-ref" && !new_branch(args) {
+    // Only a branch that is not there yet is made with it, or one
+    // transaction is read from standard input (the KB's commit, #1724).
+    if subcommand == "update-ref" && !new_branch(args) && !from_input(args) {
         return Err(Refused::Call(
-            "update-ref only makes a new branch".to_owned(),
+            "update-ref only makes a new branch or reads a transaction".to_owned(),
         ));
     }
     let writes = match (does, subcommand) {
@@ -217,9 +226,9 @@ mod tests {
         for does in kinds {
             for subcommand in list(does) {
                 for other in kinds {
-                    // `hash-object` hashes handed bytes or a file's.
-                    let listed = other == does
-                        || (*subcommand == "hash-object" && !matches!(other, Does::Writes(_)));
+                    // `hash-object` hashes handed bytes or a file's, and
+                    // stores them.
+                    let listed = other == does || *subcommand == "hash-object";
                     assert_eq!(
                         allowed(other, subcommand).is_ok(),
                         listed,

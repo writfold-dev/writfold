@@ -177,7 +177,7 @@ fn routed(ws: &workspace::Workspace, request: &Request, now: i64) -> Option<Resu
         }
         Verb::Delta(v) => delta::execute(ws, request, v, now),
         Verb::Agent(v) => agents::execute(ws, request, v, now),
-        Verb::Lint { .. } => defs::lint::run(&ws.root, request),
+        Verb::Lint { .. } => defs::lint::run(&ws.root, request, write::commit::said::standing(ws)),
         Verb::Catalog(v) => catalog::execute(ws, request, v, now),
         Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
         Verb::HandoffReceive(r) => handoff::receive::execute(ws, request, r, now),
@@ -217,6 +217,9 @@ fn read(
     }
     recover::counted(&session, &request.verb)?;
     let (mut answer, name, args) = answer(&session, request)?;
+    if matches!(request.verb, Verb::Brief { .. }) {
+        answer.notes.extend(write::commit::said::unfinished(ws));
+    }
     answer
         .notes
         .extend(recovered.map(|(why, _)| why.to_owned()));

@@ -55,7 +55,7 @@ pub(super) fn record(
         DeliverVerb::Posted { reference, by, .. } => posted(session, c, &rec.id, (reference, by))?,
         _ => return Err(KbError::Usage("not a record".into())),
     };
-    session.ws.apply(state, &ops, probe)?;
+    session.ws.apply(state, "deliver", &ops, probe)?;
     let verb_name = match name {
         "deliver withdraw" => "deliver-withdraw",
         _ => "deliver-posted",

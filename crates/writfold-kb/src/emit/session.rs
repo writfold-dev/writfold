@@ -66,6 +66,20 @@ impl Answers for Session<'_> {
                 &faulted
             }
         };
+        let committed;
+        let commits = self.ws.trace().commits.clone();
+        let answer = match commits.is_empty() {
+            true => answer,
+            false => {
+                let mut copy = answer.clone();
+                // Nobody commits by hand what Writfold commits.
+                copy.notes
+                    .retain(|note| !note.to_lowercase().ends_with("commit it to share it"));
+                copy.notes.extend(commits);
+                committed = copy;
+                &committed
+            }
+        };
         let written = self.ws.written();
         let made;
         let answer = match written.is_empty() {

@@ -171,6 +171,36 @@ fn plan(example: Option<&str>) -> Result<Vec<(&'static str, &'static str)>> {
     Ok(files)
 }
 
+/// What a KB made new in a repository of its own says (#1724).
+const EACH_WRITE: &str = "schema = \"writfold-kb/1\"\ncommit = \"each-write\"\nsign = false\n";
+
+/// Whether `dir` is the top of a repository with no commit and no file: the
+/// KB made there has the repository to itself.
+fn fresh_repository(dir: &Path) -> bool {
+    let git = dir.join(".git");
+    let alone = std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries
+            .filter_map(std::result::Result::ok)
+            .all(|entry| entry.file_name() == ".git")
+    });
+    let commits = git.join("packed-refs").exists()
+        || std::fs::read_dir(git.join("refs/heads")).is_ok_and(|mut refs| refs.next().is_some());
+    git.is_dir() && alone && !commits
+}
+
+/// Commit what `init` made, and what to say of it.
+fn commit(root: &Path, cwd: &Path, files: &[(&str, &str)]) -> Result<Vec<String>> {
+    let ws = crate::workspace::discover(Some(root), cwd)?;
+    let ops: Vec<crate::write::Op> = (files.iter())
+        .map(|(path, text)| crate::write::Op::Create {
+            path: (*path).to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        })
+        .collect();
+    crate::write::commit::made(&ws, "init", &ops)?;
+    Ok(ws.trace().commits.clone())
+}
+
 /// The nearest KB strictly above `dir`, if any.
 fn enclosing(dir: &Path) -> Option<PathBuf> {
     dir.ancestors()
@@ -204,7 +234,7 @@ fn create_new(path: &Path, text: &str) -> Result<bool> {
 
 /// Run `init` in `cwd`.
 pub fn execute(init: &Init, cwd: &Path, json: bool) -> Result<Output> {
-    let files = plan(init.example.as_deref())?;
+    let mut files = plan(init.example.as_deref())?;
     let dir = match &init.dir {
         Some(d) => cwd.join(d),
         None => cwd.to_path_buf(),
@@ -216,6 +246,10 @@ pub fn execute(init: &Init, cwd: &Path, json: bool) -> Result<Output> {
     if let Some(root) = enclosing(&real) {
         return Ok(refused(&real, &root, json));
     }
+    let fresh = fresh_repository(&real);
+    if fresh {
+        files.push((crate::write::commit::SETTING, EACH_WRITE));
+    }
     let mut rows: Vec<(&str, bool)> = Vec::new();
     for (path, text) in &files {
         let target = real.join(path);
@@ -225,7 +259,11 @@ pub fn execute(init: &Init, cwd: &Path, json: bool) -> Result<Output> {
         };
         rows.push((path, wrote));
     }
-    Ok(render(&rows, init, json))
+    let commits = match fresh && !init.dry_run {
+        true => commit(&real, cwd, &files)?,
+        false => Vec::new(),
+    };
+    Ok(render(&rows, init, json, commits))
 }
 
 fn refused(dir: &Path, root: &Path, json: bool) -> Output {
@@ -251,7 +289,7 @@ fn refused(dir: &Path, root: &Path, json: bool) -> Output {
     }
 }
 
-fn notes(init: &Init) -> Vec<String> {
+fn notes(init: &Init, commits: Vec<String>) -> Vec<String> {
     let mut notes = Vec::new();
     match init.example.as_deref() {
         Some("delivery") => notes.push("the delivery modes, deny lists, guard routes and plan are an example: these files are yours to edit or delete, and the built-in modes are unchanged".to_owned()),
@@ -265,14 +303,17 @@ fn notes(init: &Init) -> Vec<String> {
     notes.push(
         "next: writfold kb checkpoint --new-run --project NAME --task TEXT --note TEXT".to_owned(),
     );
-    notes.push("written to the work tree; commit it to share it".to_owned());
+    match commits.is_empty() {
+        true => notes.push("written to the work tree; commit it to share it".to_owned()),
+        false => notes.extend(commits),
+    }
     notes
 }
 
-fn render(rows: &[(&str, bool)], init: &Init, json: bool) -> Output {
+fn render(rows: &[(&str, bool)], init: &Init, json: bool, commits: Vec<String>) -> Output {
     let wrote = rows.iter().filter(|(_, w)| *w).count();
     let kept = rows.len() - wrote;
-    let notes = notes(init);
+    let notes = notes(init, commits);
     let text = if json {
         let rows: Vec<serde_json::Value> = (rows.iter())
             .map(|(path, w)| {

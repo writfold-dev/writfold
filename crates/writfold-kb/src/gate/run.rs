@@ -194,7 +194,7 @@ pub(super) fn publish(
         path: path.to_owned(),
         bytes,
     });
-    ws.apply(&state, &ops, request.probe)
+    ws.apply(&state, "gate run", &ops, request.probe)
 }
 
 struct Done<'a> {

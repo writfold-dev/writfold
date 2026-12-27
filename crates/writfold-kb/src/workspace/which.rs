@@ -89,6 +89,9 @@ fn project(cwd: &Path, home: Option<&Path>) -> Result<Option<PathBuf>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(refused(format!("does not read: {e}"))),
     };
+    if crate::write::commit::is_kb_setting(&text) {
+        return Ok(None);
+    }
     let mut sink = Sink::new(SETTING, &text);
     let doc = toml::read(&text, &mut sink);
     let named = match doc.get("kb").map(|entry| &entry.value) {

@@ -86,11 +86,12 @@ pub enum At<'a> {
 
 /// The settings a caller may add, in lower case. Everything else a Git
 /// reads from `-c` is this module's or the operator's.
-const SETTINGS: [&str; 7] = [
+const SETTINGS: [&str; 8] = [
     "checkout.workers",
     "commit.gpgsign",
     "core.excludesfile",
     "core.ignorecase",
+    "core.logallrefupdates",
     "core.quotepath",
     "user.email",
     "user.name",
