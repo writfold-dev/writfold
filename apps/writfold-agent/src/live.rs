@@ -204,8 +204,7 @@ fn work(
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
     let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
-    let profiles = crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
-    policy.names.declare(profiles);
+    (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
     let began = Instant::now();
     let (mut ended, mut closing) = (None, false);

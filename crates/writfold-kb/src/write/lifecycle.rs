@@ -25,10 +25,6 @@ use crate::vocab::{Lifecycle, Need, Vocabulary};
 use writfold_core::life::{Way, change, way_of};
 use writfold_core::passage::{Passage, pass_named};
 
-/// What a change that records nothing answers a `--by`
-/// ([`KbError::ByWithoutNote`]).
-pub const BY_WITHOUT_NOTE: &str = "--by goes with --note";
-
 fn refused(text: String) -> KbError {
     KbError::Refused(text)
 }

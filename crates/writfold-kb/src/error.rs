@@ -10,7 +10,7 @@ pub enum KbError {
     Usage(String),
     /// A usage fault a host that writes the author itself acts on: it asks
     /// again without `--by` (#1714).
-    #[error("{}", crate::write::lifecycle::BY_WITHOUT_NOTE)]
+    #[error("--by goes with --note")]
     ByWithoutNote,
     #[error("refused: {0}")]
     Refused(String),
