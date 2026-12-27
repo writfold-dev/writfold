@@ -91,7 +91,8 @@ pub struct Keyboard {
     typed: Option<u64>,
     keys: u64,
     /// The last key went to a box, or was dropped after one: an Enter before
-    /// this time is no key for the prompt.
+    /// this time is no key for the prompt. A click that answers sets nothing:
+    /// the hand is on the mouse, so an Enter after it is meant.
     boxed: u64,
     /// The prompt holds something. A list is open, by the prompt's side and
     /// by the session's: each says only its own.
