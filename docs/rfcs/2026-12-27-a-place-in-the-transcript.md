@@ -26,13 +26,15 @@ against `origin/main` at `707844390` (v0.6.0-dev.91.7.2).
 
 ## Summary
 
-1. **A place is a block and an offset in the block's text.** The top of
+1. **A place is a block, a part of it, and an offset in that part's
+   text.** The top of
    the window and both ends of a selection are places. Rows are found
    from a place for the width at hand and are never kept across a width.
    So a resize, a block that grows, a fold and a replaced block each
    have a stated answer.
-2. **A copy takes text, never rows or cells.** This is a law: the
-   function that copies is not given rows.
+2. **A copy takes the laid lines, never cells or painted rows.** This is
+   a law: the function that copies is given lines with their joins and
+   their gutters marked, as today, and its two ends are places.
 3. **The painter cuts every row at the width**, by whole glyphs, and the
    last column is used (step C5 of the layout kernel).
 4. **A transcript that moves is scrolled**, not written again.
@@ -77,33 +79,54 @@ blocks; #1800), and that frames are kilobytes (only those that scroll).
 
 ### A place
 
-`(block, offset)`: the block's id and a count of bytes into the text the
-block was laid from. The window has one place (its top row's first
+`(block, part, offset)`: the block's id, which of its texts (its head,
+its body, its answer, its result), and a count of bytes into that text
+as the session holds it. The window has one place (its top row's first
 byte), or it follows the end, which is a state and not a place. A
 selection has two.
 
+Three things this asks of the text and its rows:
+
+- **The text is only added to while it streams.** A place counts in the
+  text the session holds, not in a drawn form of it: a tab is one byte
+  in it at any time, and the end of a stream does not replace the text
+  by one of another length.
+- **A row says which bytes it shows.** Rows of prose, code and output
+  are a cut of the text: in order, apart, and with what stood between
+  them they are the text. The join between two rows says how many bytes
+  stood there, not only that it was a space.
+- **A unit that is laid as a whole is one step.** The rows of a table
+  are not a cut of its text: a cell that wraps puts later bytes above
+  earlier ones. Every row of such a unit carries the unit's bytes, and a
+  place inside it is the unit's start.
+
 | What happens | The place |
 |---|---|
-| The width changes | Unchanged. The row that holds it is found again for the new width, and that row is the window's top. |
-| The block grows while it streams | Unchanged: text is added after it. What a selection copies is the same bytes. |
-| The block is folded (a call's head, a running call's last four rows) | Unchanged: it is a place in the text, not in the rows. It is drawn on the row that says how much is folded. |
-| The block's text is replaced by a longer one or one as long | The same offset. |
-| It is replaced by a shorter one (a running call by its result) | The end of the block, if the offset is past it. |
-| The block is gone (a rewind, a cut of the context) | The start of the next block that is left. A selection that lost an end is dropped, and the status line says so once. |
+| The width changes | Unchanged. The first row that shows it is found again for the new width, and that row is the window's top. |
+| The block grows while it streams | Unchanged: text is added after it. What a selection copies is the same bytes for as long as they are shown. |
+| The block is folded (a call's head, a running call's last four rows) | Unchanged: it is a place in the text, not in the rows. It is drawn on the row that says how much is folded. A selection is drawn only where its text is shown. |
+| The part's text is replaced by one that begins with it | Unchanged. |
+| It is replaced by another text (a running call by its result) | The window's place stays if it still fits, else it is the end of the part. A selection is dropped, and the status line says so once: the same offsets would be other words. |
+| The block is gone (a rewind, a cut of the context) | The start of the next block that is left. A selection that lost an end is dropped, with the same notice. |
 | The height changes | Unchanged, as today. |
 
 Following the end is kept through all of these: a window that followed
-the end before a resize follows it after.
+the end before a resize follows it after. The pager's transcript opens
+at the window's place; where that is a folded block, at the block's
+start. Its other pages (help, a request, a text) have no blocks and keep
+a row, as today.
 
 ### A copy
 
-A selection copies the text between its two places, as far as it is
-shown: text that a fold hides is not copied, and the row that says how
-much is folded is never part of a copy, as today. Gutters, the padding
-of a fill and the cut of a wrap cannot be in a copy, because the copy is
-made from the block's text and its `Join`s and not from what was
-painted. A tab is copied as a tab. This is what `select.rs` does today
-for one width; the change is that its ends are places and survive.
+A selection copies what is shown between its two places: the laid lines
+with their joins, without gutters, without the padding of a fill and
+without the rows the layout added, as `select.rs` does today for one
+width. It is never made from cells or from what was painted. Text that a
+fold hides is not copied, and a tab is copied as a tab. Where rows are a
+cut of the text this is the text between the two offsets, byte for byte,
+at every width (`cut_joins`); where marks were taken out for the screen
+(`**`, a link's address) it is what the screen shows. The change is that
+the two ends are places and survive.
 
 ### The painter
 
@@ -115,13 +138,21 @@ reach the last column.
 
 When the window's rows moved up or down by `k`, the painter scrolls the
 transcript's region by `k` and writes the rows that came into view.
+The scroll is written inside the frame, with four things kept: the
+margins are set and cleared in it; the cursor is placed again after
+them, because setting them moves it; the style is reset before the
+scroll, because the rows that come in take the background that is set;
+and what scrolls out must not reach the terminal's own scrollback, which
+is tested in the terminals of the gate before the scroll is on.
 
 ### Styles
 
 A style is a span over the block's text: two offsets and a tone. Syntax
 colours, a search match and a link are spans. The wrap cuts spans as it
 cuts text. Colours that arrive late replace a block's spans and lay it
-again; the window does not move, because its place is in the text.
+again; the window does not move, because its place is in the text. A
+selection is a span too: it is drawn with its row, so the colours under
+it stay, and its cells begin and end at the borders of glyphs.
 
 ## The grid, and why not
 
@@ -136,6 +167,7 @@ What it would give, and where this RFC takes it without a grid:
 | Nothing is drawn outside its rectangle | The painter's cut (`clip_cells`, `drawn_inside`). Parts are bands of whole rows today; side-by-side parts come with the layout kernel's rows (`row::place`), which answer cells and not strings. |
 | A difference by cell | By row, plus the scroll. A changed row is 85 to 118 bytes; a difference by cell inside it would save tens of bytes on a few rows. Not worth a second representation; counted again after the scroll. |
 | The last column | The cut. |
+| A style over a style (a selection that keeps the colours under it) | The selection is a span like the others and is drawn with its row (#1801). Today it is drawn again over the row, without colour. |
 | One place where width is decided | The layout kernel's `Measure` (#1397), with the probe of #1771. |
 
 What it would lose or cost:
@@ -145,8 +177,9 @@ What it would lose or cost:
   taken by a wrap by word (`Join::Space`), that a row was added by the
   layout and is never copied (`Join::Added`), that four cells are one
   tab, or which cells are gutter. A copy from cells gets all five wrong.
-  A program that keeps a grid must keep the rows beside it for the copy,
-  and then has two things that must agree.
+  A program that keeps a grid must keep the laid lines beside it for the
+  copy, as the row painter does. The grid is one more thing that must
+  agree with them, not a replacement for one.
 - **Inline.** What scrolls out of the live region is the terminal's. A
   grid can only be the live region there, so the two modes would share
   less than they do now.
@@ -154,10 +187,11 @@ What it would lose or cost:
   over half of one is undefined across terminals, so a difference by
   cell must widen every change to whole glyphs, and a library that
   forgets leaves debris (the grid libraries carry special cases for
-  this).
-- **Work a frame.** A grid frame compares `width × height` cells
-  whatever changed: 6,000 at 120 by 50. That is cheap, but it is not
-  less than today's unchanged frame, which compares 50 rows.
+  this). The row painter has the same duty wherever it writes less than
+  a row, which today is the selection.
+- **Work a frame** is not a reason either way: comparing 6,000 cells is
+  cheap and allocates nothing, and today's unchanged frame of 50 rows
+  makes 155 allocations that it does not need.
 
 Others, from their documents and source, not run. ratatui redraws a
 buffer of cells every frame and writes the difference; a copy of text is
@@ -181,7 +215,7 @@ The decisions here are arithmetic over rows and offsets, so they follow
 the layout kernel: proved in its proof project, not in Core's.
 
 **Lean: [`Place.lean`](2026-12-27-a-place-in-the-transcript/Place.lean)**,
-core Lean 4.35, 17 theorems, checked; 11 planted mistakes
+core Lean 4.35, 19 theorems, checked; 14 planted mistakes
 ([`place_mutants.py`](2026-12-27-a-place-in-the-transcript/place_mutants.py)),
 each refused at the law it names and at a ground case.
 
@@ -193,18 +227,24 @@ each refused at the law it names and at a ground case.
 | `drawn_inside`, `paint_outside` | A part's rows change no cell outside its rectangle, whatever rows it gives. |
 | `patch_diff`, `diff_same`, `diff_is_a_change` | The frame before with the changes put is the frame; an unchanged frame writes nothing; every cell written differs in glyph or style. |
 | `locate_some`, `locate_sums` | The heights sum: every row of the transcript is in exactly one block, and the rows before the block and the row in it give the row back. The same function finds the row of an offset from the lengths of a block's rows. |
-| `place_survives_the_width` | A place in a block's text is in a row of it however the text is cut into rows. |
-| `place_survives_growth`, `copy_survives_growth` | Text added after a place changes neither the place nor what a selection before it copies. |
+| `place_survives_the_width` | A place in a part's text is in a row of it however the text is cut into rows; with `locate_sums` the rows before it and the bytes into it give the offset back, so it is the same byte. |
+| `place_survives_growth`, `copy_survives_growth` | Text added after a place changes neither the byte at the place nor what a selection before it copies. These are laws of the text; that the rows already laid stay is #1800's. |
+| `kept_selection_copies_the_same`, `changed_text_drops_the_selection` | A selection is kept only when the new text begins with the old, and then it copies the same; any other change of the text drops it. |
 | `settle_in`, `settle_same` | A place in a replaced block is inside it, and unchanged if it still fits. |
 | `copy_length`, `cut_joins` | A copy is the text between the places; rows joined are the text, at every width. |
 
 Owed by the layout kernel's wrap (C6 of #1397): the lengths of its rows
-sum to the text, with what each `Join` stands for. Until the wrap is
-proved, a property test over random text and widths.
+and of what stood between them sum to the text. In the model a row's
+length counts what the wrap took after it. The present wrap does not
+meet this where two spaces stand at a wrap: its join says a space, and
+the text had two (found by reading in an outside review of this draft;
+a test first, #1798). Until the wrap is proved, a property test over
+random text and widths.
 
 Still to draft: the scroll (`the frame before, moved by k and patched,
-is the frame`), and the difference over a terminal in which writing half
-of a wide glyph clears the other half. The second is the reason the
+is the frame`), the rows of a unit that is laid as a whole, and the
+difference over a terminal in which writing half of a wide glyph clears
+the other half. The second is the reason the
 difference stays by row until it is.
 
 **Kani**: `locate` and `before` over lists of up to 4 parts with heights
@@ -217,12 +257,12 @@ finished frames (#1399).
 
 ## Design
 
-- `Place { block, offset }` in the view crate, beside `cells`. The
+- `Place { block, part, offset }` in the view crate, beside `cells`. The
   composer is asked for the rows from a place for a height, and takes
   them from each block's cache by index (#1800).
 - The cache of laid rows is by width, as today; a block's rows carry the
-  offset of their first byte, which is what `locate` needs and what
-  `Join` already implies.
+  bytes they show (the offset of the first, and how many), which is what
+  `locate` needs; the join carries how many bytes stood before the row.
 - `Selection` holds two places. `Selection::text` is unchanged in what
   it produces.
 - The painter's `clip` and the scroll are in the app's `surface`, where
@@ -289,9 +329,15 @@ Each with the default that is taken if nobody decides otherwise.
 2. A selection whose block is gone: **dropped, with one notice**.
 3. The difference by cell inside a changed row: **not built**; counted
    again after the scroll.
-4. The scroll in a terminal that is not known to keep a region inside a
-   synchronized update: **rows as today**; the list of terminals is the
-   one the probe of #1771 makes.
+4. When the scroll is on: **when the terminal answers the query for
+   synchronized updates**, else rows as today. A terminal's name is not
+   a ground: it does not reach a session over SSH or inside a
+   multiplexer. A setting turns it off.
+5. A place inside a unit whose rows are not a cut of its text (a table):
+   **the unit's start**. A selection that ends inside one holds the
+   whole unit after a resize.
+6. The pager opened where the window's top is a folded block: **at the
+   block's start**, though the block is longer there.
 
 ## Decision log
 
@@ -300,3 +346,13 @@ Each with the default that is taken if nobody decides otherwise.
   Not taken: the grid.
 - 2026-12-27: "a copy takes text, never cells" is a law, on the
   coordinator's word and the read's own second thoughts.
+- 2026-12-27: the first round of an outside review. Taken: a place names
+  the part of the block; the text is only added to while it streams; a
+  row says which bytes it shows and a join how many stood between; a
+  table is one step; a selection over replaced text is dropped; a copy
+  is the laid lines, so marks that the screen does not show are not in
+  it; four conditions for the scroll, and a query in place of a
+  terminal's name; the selection as a span; three planted mistakes. Two
+  of the reasons against the grid are withdrawn (work a frame, and the
+  rows beside it). Not taken: the grid itself, which the review also
+  leaves out.

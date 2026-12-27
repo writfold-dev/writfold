@@ -239,6 +239,30 @@ theorem copy_survives_growth {α : Type} (text more : List α) (a b : Nat) (hab 
   rw [List.drop_append_of_le_length (by omega)]
   rw [List.take_append_of_le_length (by simp only [List.length_drop]; omega)]
 
+/-- A selection after its part's text changed: kept when the new text
+begins with the old, else dropped. The same offsets in another text would
+be other words. -/
+def keepSel {α : Type} [DecidableEq α] (old new : List α) (a b : Nat) : Option (Nat × Nat) :=
+  if new.take old.length = old then some (a, b) else none
+
+/-- A selection that is kept copies what it copied. -/
+theorem kept_selection_copies_the_same {α : Type} [DecidableEq α] (old new : List α)
+    (a b a' b' : Nat) (hab : a ≤ b) (hb : b ≤ old.length)
+    (h : keepSel old new a b = some (a', b')) : copy new a' b' = copy old a b := by
+  unfold keepSel at h
+  by_cases hp : new.take old.length = old
+  · simp only [hp, ite_true, Option.some.injEq, Prod.mk.injEq] at h
+    have hn := List.take_append_drop old.length new
+    rw [hp] at hn
+    rw [← h.1, ← h.2, ← hn]
+    exact copy_survives_growth old _ a b hab hb
+  · simp [hp] at h
+
+/-- Any other change of the text drops it. -/
+theorem changed_text_drops_the_selection {α : Type} [DecidableEq α] (old new : List α)
+    (a b : Nat) (h : new.take old.length ≠ old) : keepSel old new a b = none := by
+  simp [keepSel, h]
+
 /-- The rows of a text cut at the given lengths. -/
 def cut {α : Type} : List Nat → List α → List (List α)
   | [], _ => []
@@ -275,5 +299,8 @@ example : locate [3, 1, 4] 7 = some (2, 3) := by decide
 example : locate [3, 1, 4] 8 = none := by decide
 example : copy [1, 2, 3, 4, 5] 1 3 = [2, 3] := by decide
 example : cut [2, 2, 1] [1, 2, 3, 4, 5] = [[1, 2], [3, 4], [5]] := by decide
+example : keepSel [1, 2] [1, 2, 3] 0 2 = some (0, 2) := by decide
+example : keepSel [1, 2, 3] [9, 2, 3] 0 2 = none := by decide
+example : settleOff 9 3 = 3 := by decide
 
 end Calculus.Place
