@@ -6,7 +6,7 @@
   no request yet this session
 
   This session                                  requests and tokens, as the provider reported them
-  agent       requests    tokens in    of them cached    tokens out
+  agent       answered    tokens in    of them cached    tokens out
   no request yet this session
 
   Sign-in
@@ -31,7 +31,7 @@
   no request yet this session
 
   This session                 as the provider reported it
-  agent       requests    in    out
+  agent       answered    in    out
   no request yet this session
 
   Sign-in

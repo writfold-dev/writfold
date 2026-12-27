@@ -35,6 +35,7 @@ impl Skill {
                 trees: trees.clone(),
                 roots: Default::default(),
                 stops: Default::default(),
+                names: Default::default(),
             },
         }
     }

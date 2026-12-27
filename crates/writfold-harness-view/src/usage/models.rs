@@ -71,7 +71,7 @@ fn columns(width: usize) -> Vec<Column> {
     }
     let mut all = vec![
         column("tokens", |m| short(m.tokens())),
-        column("requests", |m| grouped(m.requests)),
+        column("answered", |m| grouped(m.requests)),
         column("days", |m| m.days.to_string()),
         column("in", |m| short(m.input)),
         column("cached", |m| short(m.cached)),

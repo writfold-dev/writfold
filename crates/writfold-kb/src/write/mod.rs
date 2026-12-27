@@ -33,6 +33,8 @@ pub mod status;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};
+use crate::index::IndexState;
+use crate::index::wait;
 use crate::session::Session;
 use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
@@ -82,6 +84,18 @@ pub type Probe = fn(Step);
 
 pub fn no_probe(_: Step) {}
 
+impl Op {
+    /// The file or directory the op writes; a check writes none.
+    pub fn path(&self) -> Option<&str> {
+        match self {
+            Op::Create { path, .. } | Op::Replace { path, .. } | Op::CreateDir { path, .. } => {
+                Some(path)
+            }
+            Op::Check(_) | Op::AbsentPrefix { .. } => None,
+        }
+    }
+}
+
 /// One planned change to the KB, with paths relative to the root.
 #[derive(Clone, Debug)]
 pub enum Op {
@@ -108,6 +122,18 @@ pub enum Op {
         prefix: String,
         what: String,
     },
+}
+
+impl Op {
+    /// The path this op writes, when it writes one.
+    fn written(&self) -> Option<&str> {
+        match self {
+            Self::Create { path, .. }
+            | Self::Replace { path, .. }
+            | Self::CreateDir { path, .. } => Some(path),
+            Self::Check(_) | Self::AbsentPrefix { .. } => None,
+        }
+    }
 }
 
 /// What a caller looks at again under the write lock, given the KB root:
@@ -169,8 +195,20 @@ pub enum Write {
     CloseIdle(close_idle::CloseIdle),
 }
 
+impl Workspace {
+    /// Carry out a write and remember that it was made: a made write is
+    /// exit 0 whatever the index can say of it afterwards (#1720).
+    pub fn apply(&self, state: &Path, ops: &[Op], probe: Probe) -> Result<()> {
+        atomic::apply(&self.root, state, ops, probe)?;
+        let paths = ops.iter().filter_map(Op::path).map(str::to_owned);
+        self.trace().written.extend(paths);
+        Ok(())
+    }
+}
+
 /// Plan, apply and answer one write.
 pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Result<Output> {
+    let _one = wait::Writing::begin();
     let tool = GitTool::locate()?;
     if let Write::CiteMake(make) = write {
         return cite::make(ws, &tool, request, make, now);
@@ -204,7 +242,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
             }
         }
     };
-    atomic::apply(&ws.root, &state, &plan.ops, request.probe)?;
+    ws.apply(&state, &plan.ops, request.probe)?;
     if let Some(id) = &plan.current {
         crate::workspace::seat::make_current(&state, &ws.seat, id)?;
     }
@@ -214,11 +252,16 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
         notes.push(format!("draft {} confirmed and removed", f.session));
     }
     let session = Session::open(ws, Some(&tool), false, now)?;
+    // No judgment is asked of these writes: one that was made is exit 0.
     let mut answer = Answer {
         notes,
+        expected: (!plan.ops.is_empty()).then_some(true),
         ..Answer::default()
     };
-    if let Some(id) = &plan.show {
+    // An index that is behind would show what the write replaced: the files
+    // written are named instead.
+    let behind = matches!(session.index, IndexState::Behind(_));
+    if let Some(id) = plan.show.as_ref().filter(|_| !behind) {
         match query::record(&session.conn, id)? {
             Some(rec) if rec.kind == "run" => {
                 answer.rows.extend(crate::runs::rows(&session, &rec)?)
@@ -229,6 +272,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
                 .push(format!("{id} was written but is not in the index")),
         }
     }
+    answer.notes.extend(unshown(&session, &plan.ops));
     if !plan.ops.is_empty() {
         answer
             .notes
@@ -242,6 +286,16 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
         json: request.json,
     };
     session.emit(&answer, &frame)
+}
+
+/// While the index is behind no row can show what was written: the files
+/// are named instead.
+fn unshown(session: &Session<'_>, ops: &[Op]) -> Vec<String> {
+    if !matches!(session.index, IndexState::Behind(_)) {
+        return Vec::new();
+    }
+    let said = |path| format!("wrote {path}; the index is busy and does not show it yet");
+    ops.iter().filter_map(Op::written).map(said).collect()
 }
 
 /// A new file or directory name for a log entry: `<UTC compact time>-<6

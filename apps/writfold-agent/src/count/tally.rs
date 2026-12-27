@@ -7,7 +7,7 @@ use writfold_core::guard::Decision;
 use writfold_harness::{
     did::Did,
     engine::report::How,
-    event::{Command, Event, View},
+    event::{Command, Event, Reply, View},
     id::{AgentId, CallId, RequestId},
     mock::ScriptedModel,
     site::Site,
@@ -31,6 +31,8 @@ pub struct Request {
     pub input: Option<u64>,
     pub cached: Option<u64>,
     pub output: Option<u64>,
+    /// A cut's summary.
+    pub summary: bool,
 }
 
 #[derive(Default)]
@@ -302,16 +304,16 @@ impl Tally {
 
     fn requests(&mut self, read: &Read) {
         let mut first = true;
-        for event in &read.events {
-            let Event::ModelUsage { agent, used, .. } = event else {
+        for (agent, reply) in read.events.iter().filter_map(Reply::of) {
+            let Reply::Answered { used, summary } = reply else {
                 continue;
             };
             // Children of two sessions share their numbers.
             let number = match self.sessions {
                 1 => agent.0,
-                _ => u32::from(*agent != AgentId::MAIN),
+                _ => u32::from(agent != AgentId::MAIN),
             };
-            if *agent == AgentId::MAIN {
+            if agent == AgentId::MAIN && !summary {
                 if std::mem::take(&mut first) {
                     self.first.extend(used.input);
                 }
@@ -324,6 +326,7 @@ impl Tally {
                 input: used.input,
                 cached: used.cached,
                 output: used.output,
+                summary,
             });
         }
     }

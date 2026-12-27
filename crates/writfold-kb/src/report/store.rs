@@ -3,8 +3,8 @@
 use super::record::Record;
 use crate::error::{KbError, Result};
 use crate::write::atomic::Lock;
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use writfold_runtime::fs::{Keep, replace};
 
 /// Hex digits of a fingerprint.
 const ID_LEN: usize = 16;
@@ -93,11 +93,7 @@ impl Drafts {
         let file = self.file(&record.id)?;
         let dir = self.state.join("reports");
         std::fs::create_dir_all(&dir)?;
-        let temporary = dir.join(format!(".{}-{}.tmp", record.id, std::process::id()));
-        let mut handle = std::fs::File::create(&temporary)?;
-        handle.write_all(format!("{:#}\n", record.to_json()).as_bytes())?;
-        handle.sync_all()?;
-        std::fs::rename(&temporary, &file)?;
-        crate::write::atomic::sync_dir(&dir)
+        let text = format!("{:#}\n", record.to_json());
+        Ok(replace(&file, text.as_bytes(), Keep::Durable)?)
     }
 }

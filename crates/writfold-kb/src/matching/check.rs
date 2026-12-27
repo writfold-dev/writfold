@@ -40,7 +40,7 @@ fn need<'v>(v: Option<&'v Vocabulary>, col: usize, what: &str) -> Result<&'v Voc
 
 fn kind(v: &Vocabulary, col: usize, name: &str) -> Result<(), Fault> {
     match v.kinds.find("", name) {
-        Found::One(_) => Ok(()),
+        Found::One(_) | Found::Unlisted => Ok(()),
         Found::Many(_) => refuse(
             col,
             format!("kind {name:?} is ambiguous: write its full name"),
@@ -58,7 +58,7 @@ fn relation(v: Option<&Vocabulary>, col: usize, name: &str) -> Result<(), Fault>
     let mut names: Vec<String> = LINK_TYPES.iter().map(|t| (*t).to_owned()).collect();
     if let Some(v) = v {
         match v.relations.find("", name) {
-            Found::One(_) | Found::Many(_) => return Ok(()),
+            Found::One(_) | Found::Many(_) | Found::Unlisted => return Ok(()),
             Found::Missing if v.relations.unlisted.is_some() => return Ok(()),
             Found::Missing => names.extend(v.relations.files.iter().map(|f| f.qname())),
         }

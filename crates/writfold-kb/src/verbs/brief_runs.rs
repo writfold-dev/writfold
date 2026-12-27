@@ -62,6 +62,11 @@ fn open_row(session: &Session<'_>, rec: &Rec) -> Row {
         row.path = Some(path);
         row.line = Some(entry.first);
     }
+    if let Some(unread) = runs::unmerged_row(session, rec) {
+        row.text = format!("{} ({})", rec.label(), unread.text);
+        row.path = unread.path;
+        row.flags.extend(unread.flags);
+    }
     row
 }
 
@@ -106,5 +111,7 @@ fn checkpoint(
             }
         }
     }
-    Ok((vec![row], since, Some(run.id)))
+    let mut rows = vec![row];
+    rows.extend(runs::unmerged_row(session, &run));
+    Ok((rows, since, Some(run.id)))
 }

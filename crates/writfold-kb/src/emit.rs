@@ -131,6 +131,9 @@ pub struct Answer {
     /// holds (exit 0 even when the scope is partial, since a witness holds in
     /// any universe), `Some(false)` is violated or unknown (exit 2).
     pub expected: Option<bool>,
+    /// This command wrote: what the index could not say of it afterwards is
+    /// told and is no exit 2 (#1720). Set where the answer is emitted.
+    pub made: bool,
     /// The diagnostics of the files a person wrote that this verb read:
     /// `diagnostics` in JSON (present, maybe empty, when `Some`), and
     /// drawn on stderr by the application.
@@ -325,6 +328,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
         || answer.unknown.is_some()
         || scope.unreadable > 0
         || matches!(scope.index, IndexState::Behind(_));
+    let uneasy = partial && !answer.made;
     let flagged = answer.counts.iter().any(|(name, n)| {
         *n > 0
             && matches!(
@@ -343,7 +347,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
                     | "not-accepted"
             )
     });
-    let exit = exit_code(answer, partial || flagged);
+    let exit = exit_code(answer, uneasy || flagged);
     let trailer = Trailer {
         answer,
         counts: &delivered.counts,

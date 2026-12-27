@@ -8,7 +8,7 @@
 //! its own write plan. The selection is `runs --idle`'s (`idle::idle`).
 use super::close::Verdict;
 use super::status::{SetStatus, plan};
-use super::{atomic, close, one_line};
+use super::{close, one_line};
 use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output, Row};
@@ -116,7 +116,7 @@ fn one(
                     0,
                     crate::plan::recheck::epoch_guard(&crate::runs::dir(rec), &rec.id, tip),
                 );
-                atomic::apply(&session.ws.root, state, &one.ops, request.probe)?;
+                session.ws.apply(state, &one.ops, request.probe)?;
             }
             let word = if dry_run { "would close" } else { "closed" };
             Ok((word, idle.clone()))

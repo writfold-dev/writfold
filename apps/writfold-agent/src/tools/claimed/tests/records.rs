@@ -95,6 +95,7 @@ pub(super) fn a_plan_recorded() -> TestResult {
         trees: Default::default(),
         roots: Default::default(),
         stops: Default::default(),
+        names: Default::default(),
     };
     let line = "checkpoint --new-run --project demo --task t --note start";
     let row = Row {
