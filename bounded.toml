@@ -49,6 +49,7 @@ planned = [
     "AgentInvocation.tla",
     "ChangeCrash.tla",
     "ExchangeWindow.tla",
+    "HarnessChange.tla",
     "HarnessCutInTurn.tla",
     "HarnessGoalPlan.tla",
     "HarnessInbox.tla",
