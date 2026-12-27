@@ -34,8 +34,11 @@ such a measure and a core that is proved against it.
    every term over every signature of operations that meets stated
    conditions. A draft that checks is beside this file:
    [Term.lean](2026-12-26-harness-calculus/Term.lean). A dozen of its laws
-   carry the weight (the table under "Proof obligations"); 22 planted
-   mistakes are each refused.
+   carry the weight (the table under "Proof obligations"); 28 planted
+   mistakes are each refused. The laws are stated twice: for a run
+   alone, and for a run beside others, where between any two lines
+   somebody else moves (a child, a person, another session) and each
+   law names what it needs of them.
 3. **Two sorts of thing and four acts.** A world has *cells*, which are
    looked at and changed, and *workers*, which are started and told, and
    then waited for or stopped. A store (files, refs, records) and a kind
@@ -195,10 +198,15 @@ Three things in these rules matter later.
   what was spent are cells. What the world answers is not determined (a
   process, a page and a person answer as they please); everything else
   is.
-- **The rules are atomic and alone.** Judge and performer act in one step
-  in one world, and nobody else writes between two lines. The machine
-  that runs has neither property. What bridges each gap is named below
-  ("Sound", "What a store owes") and is not a consequence of the Lean.
+- **The rules are atomic.** Judge and performer act in one step in one
+  world. The machine that runs does not; what bridges the gap is the
+  stamp ("Sound", "The judge and the state it read") and is not a
+  consequence of the Lean.
+- **Nobody is alone.** A child works while its parent runs, a person
+  edits a file, another session writes the memory. The first form of the
+  rules has nobody else between two lines; the second ("Beside others")
+  has any step of the surroundings there, and says which law needs what
+  of them.
 
 ### Sound
 
@@ -258,9 +266,12 @@ What is proved of it:
   (`store`), which also shows that the conditions asked of a signature can
   be met.
 - **Its limit.** That theorem is "when nobody writes between". Beside
-  another writer the change is refused and the term is run again, and a
-  retry without bound is no term. So "definable" is *up to a refusal by
-  somebody else's write*.
+  others it holds where they keep the cells the tool reads and writes
+  (`tool_defined_beside`), and with that premise dropped it does not
+  check. Where they do not, the change is refused (`compared_beside`:
+  an admitted change found every preimage where it ran) and the term is
+  run again, and a retry without bound is no term. So "definable" is
+  *up to a refusal by somebody else's write*.
 - **A change may carry a rule.** A write whose value must be taken under
   the store's own lock (the next ordinal, the next line of a ledger, a
   splice into bytes as they then are) is not a value in the call. Such a
@@ -279,6 +290,8 @@ What is proved of it:
   same term is shown the same and ends the same. So **no term decides a
   question about every cell** of a store that has more cells than a run
   touches (`complete_undefinable`).
+- **The conditions can be met twice**: by a store whose changes carry
+  values (`store`) and by one whose changes carry rules (`rstore`).
 - **It can be refuted** (`cannot_tell`): take any relation between worlds
   under which the judge says the same and whatever one world answers the
   other can answer with something shown alike that keeps the relation. A
@@ -292,7 +305,7 @@ Three tools that know more than the terms of a smaller signature:
 |---|---|---|---|
 | that nobody wrote the file since the agent saw it | digests alone: a file with the same bytes written in between | a **view**: the digest and the write generation. The preimage of a change is a view, not a hash ([#1584](https://github.com/writfold-dev/writfold/issues/1584) has this; "compare-and-swap on SHA-256" does not) | yes, a ground case: `digest_cannot_tell_writer`, with a planted mistake |
 | which call changed a file | a process's word: a file changed by the command or by another program | `change`, which names its cells before it writes | as `opaque_is_no_change` |
-| that nothing else matches (`search` with `coverage=complete`) | single looks: a finite run touched finitely many cells, so two trees that differ in a file never touched are shown alike | `look` at a set of cells, with its remainder: a listing is a cell, and "complete" is of what the listing named | yes, without another writer: `complete_undefinable`. Beside another writer a file can be moved from a folder not yet listed into one already listed and is never seen; that needs a step of somebody else between two lines, and is argued |
+| that nothing else matches (`search` with `coverage=complete`) | single looks: a finite run touched finitely many cells, so two trees that differ in a file never touched are shown alike | `look` at a set of cells, with its remainder: a listing is a cell, and "complete" is of what the listing named | yes, without another writer: `complete_undefinable`. Beside another writer a file can be moved from a folder not yet listed into one already listed and is never seen; the run with a step of somebody else between two lines is now in the file ("Beside others"), this lemma on it is not, and it is argued |
 
 The first was nearly missed by this design, and is why the measure has
 content: "compare the hash" sounds complete and is not.
@@ -334,7 +347,7 @@ touched. It is the person's own shell
 The draft is [Term.lean](2026-12-26-harness-calculus/Term.lean): plain
 Lean, core only, checked with Lean 4.35, no `sorry`. `sh check.sh lean`
 runs it and [mutants.py](2026-12-26-harness-calculus/mutants.py). It has
-71 theorems; many are lemmas and corollaries. The laws that carry the
+92 theorems; many are lemmas and corollaries. The laws that carry the
 weight:
 
 | Law | Statement | Planted mistake that must break it |
@@ -352,6 +365,7 @@ weight:
 | `rewrite_cas`, `rewrite_exact`, `rewrite_frame`, `rewrite_sound`, `rewrite_determined`, `changes_iff_rewrites` | **A change that carries a rule** (append, the next ordinal, a splice): what was wanted held of every value found; every named cell holds its rule of the value found there; nothing else moved; the world after is fixed by the world before and the call. A change with values is the constant case | the rule is not applied; nothing is wanted of the value found |
 | `cannot_tell`, `digest_cannot_tell_writer` | See "Complete" | **a look that shows the write generation** |
 | `tool_defined`, `footprint`, `complete_undefinable` | See "Complete" | a refusal's note depends on cells it did not declare |
+| `sound_beside`, `left_is_resume`, `steps_keep`, `frame_beside`, `compared_beside`, `tool_defined_beside`, `pool_projects`, `line_guarantee` | See "Beside others" | see there |
 | `drives_iff_runs`, `one_op_bound`, `tool_bound` | **The machine runs the term.** A tool is a function `next` of what it was shown so far, and there is no other notion of a tool; the machine that holds no term and asks `next` does exactly a run of the term `next` unfolds to. A tool of one operation stays within any bound that holds that operation; a tool of several stays within what each of its requests is within | **what was shown is not fed to the tool** |
 | `observed_never_whole`, `whole_needs_whole_view` | A digest shown after a command renews a view for a splice that names its bytes, and is never a view of the whole file | **a digest read as a whole view** |
 
@@ -370,13 +384,59 @@ term. What a valid journal does carry is `sound` and `nothing_beyond`,
 which are laws of journals: so the link to the code has two parts, and
 the first is cheap (see "What remains trusted").
 
+### Beside others
+
+Between two lines of a run the world moves: a child's line, a person's
+edit, a process that ends. So the run is stated a second time
+(`StepsE`), with steps of the surroundings before any line and after the
+last. The surroundings are as weak as the truth: **any** step of a stated
+relation, the *rely*. And the run may be cut off (an interrupt, a stop
+of the host), so it ends with the term that is left. The first form is
+the case of no surroundings and a term that is done (`runs_steps`,
+`steps_runs`); nothing proved of it changed. This is rely and guarantee
+in Jones's sense [15], and only the part that is needed.
+
+| Law, beside others | What it needs of the surroundings | Planted mistake |
+|---|---|---|
+| `sound_beside`: every line that ran was passed in the world it ran in, with an answer that world gave | **nothing** | the judge is not asked |
+| `left_is_resume`, `shown_fixes_left`: the term that is left is `resume` of what was shown. The journal fixes the term left; it never fixes the world | **nothing** | |
+| `within_beside`: a term within a bound asks for nothing outside it, and what is left is within it | **nothing** | |
+| `compared_beside`: a change that was answered "admitted" found every preimage in the world where it ran. Whatever others wrote, it wrote over no value that was not there; what others wrote makes it refused, not wrong | **nothing** | |
+| `steps_keep`: a relation between worlds that composes holds from the first world to the last, if every step of the surroundings is in it (the rely) and every line that scope and judge pass is in it (the guarantee) | that relation | |
+| `frame_beside`, `nothing_beyond_beside`: a cell that no line wrote and no refusal marked is as it was | they **keep that cell** | **the law stated as if nobody else moved** |
+| `cannot_tell_beside`: two related worlds are shown alike | they can do in the related world what they did in this one | **the same** |
+| `tool_defined_beside`: every run of "look at each, then one change" ends admitted | they **keep the cells the tool reads and writes** | **the same** |
+| `drives_steps`: the machine beside others runs the term beside others, to where it was cut off | nothing | the machine has no step for the surroundings |
+
+**Several agents.** A pool (`Pool`) is who has which term left, and the
+world. One step is the world moving by itself, an agent appearing, or
+one line of one agent, judged in the world as it then is and labelled
+with the agent. `pool_projects`: seen from one agent, a pool is a run
+beside others, whose surroundings are the world's moves and the lines of
+everybody else. So each law of the table holds of every agent in every
+interleaving, with the others as its rely. `line_guarantee` says what a
+line gives the others: it changes only cells that an operation of its
+scope writes, or that a refusal marks. Together (`others_keep`): a child
+whose scope writes nothing of its parent's leaves the parent's cells as
+they were, whatever the order of their lines. The laws of the tree of
+agents and of their queues (a child's scope is below its starter's, a
+handle ends once and is told once, a queue grows at its tail) are built
+on this pool in the study of agents, as relations given to `steps_keep`;
+they are not proved a second time here.
+
+What still has no surroundings: the diamond (`swap_ran`), and
+`footprint` with its consequence. And judge and performer are one step
+here too.
+
 Open, and in the file's header: grades as one ordered monoid (sets and
-numbers are proved, each by itself); the verbs on what was started;
-journals of more than two independent calls in any order (`commute_all`
-is about worlds; the statement for n calls, with each call's identity
-and the journal as a permutation, was written in review and is not yet
-proved); a step for somebody else's write between two lines; the third
-fate of a line.
+numbers are proved, each by itself); the verbs on what was started
+(their laws are the study of agents'); journals of more than two
+independent calls in any order (`commute_all` is about worlds; the
+statement for n calls, with each call's identity and the journal as a
+permutation, was written in review and is not yet proved); the diamond
+beside others; that complete coverage beside another writer is not
+definable (the run now exists, the lemma does not); the third fate of a
+line.
 
 ### Proved already, under another name
 
@@ -756,9 +816,9 @@ Its hypotheses, named so that code and models owe them:
   give, its effect is `apply` of it, within the declared cells;
 - `state` is taken once, when the call starts; a tool of several
   operations is shown results and never a newer `state`;
-- between two operations of one tool nobody else writes the cells it
-  named, or the tool's second operation carries its own preimages (it
-  does: it is a `change`);
+- between two operations of one tool others may write: the tool's second
+  operation carries its own preimages (it is a `change`), so their write
+  makes it refused and never wrong (`compared_beside`);
 - what the engine records after a tool ran (the ledger line, the view) is
   part of the operation's effect, not a second write.
 
@@ -804,7 +864,8 @@ What is compared, by kind of thing a verdict reads:
 |---|---|---|---|
 | The engine's statements, answers, mode, allowance | a generation number per thing read | a few comparisons of numbers | |
 | A policy or settings file statements were read from | size, time and inode as taken when it was read; the digest if they differ | a `stat` per file the verdict read | a write that keeps all three |
-| Core's site decision (a requirement's standing, a record) | size, times and inode of exactly the files and folders the decision read (the matched rules, the session's ledger where a `saw:` or a freshness was evaluated, the run's pointer and plan, the index), returned with the decision; Core has this already for its index (`index/stat.rs`) | two to six `stat` calls; nothing on Core's write path | a write that keeps size, both times and inode |
+| Core's site decision (a requirement's standing, a record) | size, times and inode of exactly the files and folders the decision read (the matched rules, the session's ledger where a `saw:` or a freshness was evaluated, the run's pointer and plan, the index), returned with the decision; Core has this already for its index (`index/stat.rs`) | one `stat` for each file and folder the decision read, two to six for a rule; nothing on Core's write path | a write that keeps size, both times and inode |
+| A decision of Core whose scope is every record (the vocabulary gate) | the KB's generation: one number that every writer bumps under the write lock and that stands for all records and their listings ([rules over records](https://github.com/writfold-dev/writfold/pull/1766) defines it), with the metadata of the receipt and of the vocabulary's files | one read of the generation in place of a `stat` for each record | a hand edit of a record outside Core, until the next index |
 | What the person was shown | the views of the cells the call names | already taken by the performer's own compare | |
 
 A batch with a compare at each start is a prefix in start order: call 1
@@ -845,8 +906,9 @@ call needed), and it is withdrawn. What is true of it is kept in the
 definition: independence asks only that a pass stays a pass, so a look
 that makes a later call pass is independent of it. Fuel is reserved at
 admission, as `Budget.lean` does, so that no call's verdict reads what a
-sibling spends. The ledger's size cap is one cell that every line
-writes: near it calls run in order.
+sibling spends. The ledger's room is reserved at admission in the same
+way: were its size one cell that every line writes, no two calls could
+ever run together.
 
 | Together with | `look` | `change` | `exec`, tree read-only | `exec` that may write | `judge` | `spawn` | `ask`, `emit` |
 |---|---|---|---|---|---|---|---|
@@ -951,8 +1013,11 @@ said, and the calculus does not grow to hide it.
   results, and only bounded otherwise. Taken as `Plan` and `Within`.
 - **Batching independent requests** [14]: taken as `commute`.
 - **Rely and guarantee** [15]: other writers act between our steps.
-  Taken: laws are stated of the journal, not of the state alone, and
-  every change compares.
+  Taken: the run beside others, with the surroundings as any step of a
+  stated relation and each law naming the relation it needs; laws are
+  stated of the journal, not of the state alone; every change compares.
+  Not taken: a program logic with rely and guarantee in every triple.
+  Four of the laws need no rely, and the rest need one sentence each.
 - **Session types** [12]: not taken.
 
 The client is a model. It is untyped, it cannot be made to write typed
@@ -1012,9 +1077,9 @@ parent.
 
 ## Evidence and tests
 
-- `sh check.sh lean` in the proofs image: `Term.lean` checks (71
-  theorems, 24 ground cases, no `sorry`); 22 of 22 planted mistakes are
-  refused, 17 of them at a ground case too.
+- `sh check.sh lean` in the proofs image: `Term.lean` checks (92
+  theorems, 29 ground cases, no `sorry`); 28 of 28 planted mistakes are
+  refused, 20 of them at a ground case too.
 - `sh check.sh tlc`: both models hold in their configurations (586 and
   524 distinct states; 722, with a liveness property), ten planted
   mistakes violate what they name, four probes show what is not
@@ -1180,3 +1245,17 @@ documentation; for Codex, community references to its source.
   checked-out branch as a compared prefix; coarse marks now. Open: the
   diamond's journals for n calls (statement written); a step of somebody
   else between two lines; the two parts of the link.
+- 2026-12-27, last: the foundation closed on three more things, asked by
+  the coordinator after the referee read the heads. A run beside others:
+  steps of the surroundings between two lines, any step of a stated
+  rely, the run possibly cut off; each law again with the rely it needs
+  (soundness, replay, the bound and a compared change need none; the
+  frame, `cannot_tell` and `tool_defined` need one, and each has a
+  planted mistake that states it as if nobody else moved); the machine
+  beside others; a pool of agents, of which each sees the others as its
+  surroundings. The statement was agreed with the study of agents
+  first, which builds its tree and its queues on the pool. Nothing
+  proved before had to change. The store also with rule-carrying
+  changes. The ledger's room is reserved at admission, not a cell every
+  line writes. And one row for a decision of Core whose scope is every
+  record, in the words agreed with the ontology's RFC.
