@@ -66,6 +66,7 @@ impl Held {
             asked: Vec::new(),
             answers: Vec::new(),
             session: Vec::new(),
+            lapsed: false,
             wants: want.wants,
             deadline: None,
         }
@@ -174,27 +175,39 @@ impl Engine {
         self.permitted(call, &wants).1.word == Decision::Pass
     }
 
-    /// Whether `call` passed by a session approval, which may have ended
-    /// since: what it was given is dropped and read again from the approvals
-    /// in force. One that ended takes its yes with it.
-    pub(super) fn read_again(&mut self, call: &Call) -> bool {
-        let at = self
-            .agents
-            .get(&call.agent)
-            .and_then(|state| state.calls.iter().position(|held| held.call.id == call.id));
-        let Some(pos) = at else {
-            return false;
+    fn held_at(&self, call: &Call) -> Option<usize> {
+        let state = self.agents.get(&call.agent)?;
+        state.calls.iter().position(|held| held.call.id == call.id)
+    }
+
+    /// Whether `call` passed by a session approval, which may have ended.
+    pub(crate) fn passed_by_session(&self, call: &Call) -> bool {
+        let state = self.agents.get(&call.agent);
+        (self.held_at(call).zip(state))
+            .and_then(|(pos, state)| state.calls.get(pos))
+            .is_some_and(|held| !held.session.is_empty())
+    }
+
+    /// What a session approval gave `id` is dropped and read again from the
+    /// approvals in force. One that ended takes its yes with it.
+    pub(super) fn starting(&mut self, agent: AgentId, id: CallId) {
+        let held = self.agents.get(&agent).and_then(|state| {
+            let pos = state.calls.iter().position(|held| held.call.id == id)?;
+            Some((pos, state.calls.get(pos)?.call.clone()))
+        });
+        let Some((pos, call)) = held else {
+            return;
         };
-        let Some(record) = self.record_at(call.agent, pos) else {
-            return false;
+        let Some(record) = self.record_at(agent, pos) else {
+            return;
         };
         if std::mem::take(&mut record.session).is_empty() {
-            return false;
+            return;
         }
-        if self.covered(call) {
-            self.answered_by_words(call.agent, pos, call);
+        let kept = self.covered(&call) && self.answered_by_words(agent, pos, &call);
+        if let Some(record) = self.record_at(agent, pos) {
+            record.lapsed = !kept;
         }
-        true
     }
 
     /// Every right the box of the call at `pos` asks about that its agent

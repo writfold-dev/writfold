@@ -90,6 +90,14 @@ impl Driver {
         self.queue.push_front(Event::Interrupt { agent });
     }
 
+    /// An event that goes first: after those of its kind that already wait,
+    /// and before everything else.
+    pub fn ahead(&mut self, event: Event) {
+        let at = (self.queue.iter()).take_while(|waiting| waiting.goes_first());
+        let at = at.count();
+        self.queue.insert(at, event);
+    }
+
     /// Queue the time the edge sampled. Time only moves forward, so a tick
     /// still waiting at the back of the queue is replaced by the newer one
     /// instead of piling up behind slow work.
@@ -144,13 +152,23 @@ impl Driver {
             shown.push(View::Notice { agent, text });
         }
         for path in ports.tools.lost_work() {
-            self.push(Event::Work(crate::event::WorkAsk::Gone { path }));
+            self.ahead(Event::Work(crate::event::WorkAsk::Gone { path }));
         }
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }
-        let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
-        if !stopped && let Some(call) = self.runs.pop_front() {
+        let first = self.queue.front().is_some_and(Event::goes_first);
+        if !first && let Some(call) = self.runs.pop_front() {
+            if engine.passed_by_session(&call) {
+                let starting = Event::Starting {
+                    agent: call.agent,
+                    call: call.id,
+                };
+                self.note(&starting, ports.journal.as_deref_mut(), &mut shown);
+                for command in engine.step(starting) {
+                    self.carry_out(command, ports, &mut shown);
+                }
+            }
             match engine.at_start(&call) {
                 Ok(allowed) => self.run((&call, &allowed), engine, ports, aside),
                 Err(why) => self.push(Event::ToolReturned {

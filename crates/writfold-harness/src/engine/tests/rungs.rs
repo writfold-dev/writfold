@@ -102,7 +102,16 @@ fn a_call_that_waits_starts_only_by_an_approval_still_in_force() {
                 if when == 1 {
                     engine.step(event());
                 }
-                let started = call.map(|call| engine.at_start(&call).is_ok());
+                let started = call.map(|call| {
+                    // As the driver starts one.
+                    if engine.passed_by_session(&call) {
+                        engine.step(Event::Starting {
+                            agent: call.agent,
+                            call: call.id,
+                        });
+                    }
+                    engine.at_start(&call).is_ok()
+                });
                 let in_force = !engine.approvals().is_empty();
                 let at = format!("{args} revoke {revoke} {when}: {started:?} {out:?}");
                 match started {

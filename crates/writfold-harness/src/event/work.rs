@@ -20,3 +20,19 @@ pub enum WorkAsk {
     /// `/work`.
     List,
 }
+
+impl super::Event {
+    /// Whether this is applied before a call that waits is started, and as
+    /// soon as it is heard: an event of a person's that may take something
+    /// away, or that another such one comes after.
+    pub fn goes_first(&self) -> bool {
+        matches!(
+            self,
+            Self::Interrupt { .. }
+                | Self::Revoke { .. }
+                | Self::Mode(_)
+                | Self::AllowOpen { .. }
+                | Self::Work(WorkAsk::Drop { .. } | WorkAsk::Gone { .. })
+        )
+    }
+}

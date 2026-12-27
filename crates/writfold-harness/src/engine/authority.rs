@@ -2,7 +2,7 @@
 //! Core's statements, and what each thing a call reaches for is under them.
 //! A file's word is that file's statement; what a session approval covers
 //! is an answer, said while it is in force ([`super::judge`]).
-use super::Engine;
+use super::{Engine, Tree};
 use crate::id::AgentId;
 use crate::standings::{DECLARED, Reach, Standings, done, reach_of};
 use crate::tool::claim::Judge;
@@ -12,6 +12,7 @@ use writfold_core::guard::Decision;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Act, By, Effect, Said};
+use writfold_core::native::fleet;
 use writfold_core::native::grants;
 
 fn effect(reach: Reach) -> Effect {
@@ -42,6 +43,18 @@ impl Standings {
 }
 
 impl Engine {
+    /// Whether an agent may write now: granted, and in the shared tree
+    /// only while it holds that tree's write (`fleet::writes`).
+    pub fn may_write(&self, agent: AgentId) -> bool {
+        self.agents.get(&agent).is_some_and(|state| {
+            fleet::writes(
+                state.grants.write,
+                state.tree != Tree::Shared,
+                self.writer == Some(agent),
+            )
+        })
+    }
+
     /// [`Standings::may_contain`] as the session stands.
     pub fn may_contain(&self) -> bool {
         self.standings.may_contain(self.mode())
@@ -226,8 +239,7 @@ impl Engine {
     /// What a dispatched call holds as it starts: it is judged again in the
     /// mode it starts in, by the approvals in force then. One that now needs
     /// the operator's answer, or is refused, does not start.
-    pub(crate) fn at_start(&mut self, call: &Call) -> Result<Allowed, String> {
-        let by_session = self.read_again(call);
+    pub(crate) fn at_start(&self, call: &Call) -> Result<Allowed, String> {
         let Some(held) = self.record(call) else {
             return Err("not run: the call is no longer held".into());
         };
@@ -235,7 +247,7 @@ impl Engine {
         let (musts, permitted) = self.permitted(call, &wants);
         match permitted.word {
             Decision::Pass => Ok(self.allowed_for(call, held.answered)),
-            Decision::Ask if by_session => Err(
+            Decision::Ask if held.lapsed => Err(
                 "not run: the session approval that passed it ended before it started; ask for it again".into(),
             ),
             Decision::Ask => Err(
