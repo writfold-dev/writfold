@@ -182,6 +182,7 @@ impl Scene {
             | View::Abandoned(_)
             | View::OutOfRequests(_)
             | View::Ran(..)
+            | View::Cleared(_)
             | View::Model(_)
             | View::Uncertain(_)
             | View::Injected { .. }

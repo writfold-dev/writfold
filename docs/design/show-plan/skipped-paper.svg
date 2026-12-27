@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="234" viewBox="0 0 1044 234" role="img" aria-label="A skipped step, on a light terminal with the light table">
+<title>A skipped step, on a light terminal with the light table</title>
+<rect width="1044" height="234" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M94 29.0H1026" stroke="#D8D3C7"/>
+<path d="M18 95.0h17M77 95.0H1026" stroke="#D8D3C7"/>
+<rect x="12.0" y="106" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">closed</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#77736B">–</tspan><tspan x="51.6" fill="#77736B"> 2</tspan><tspan x="85.2" fill="#77736B">design</tspan><tspan x="270.0" fill="#77736B">skipped</tspan><tspan x="387.6" fill="#77736B">“no interface changes” · by you</tspan></text>
+<text x="43.2" y="99" fill="#77736B" font-style="italic">open</text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#918D84">–</tspan><tspan x="51.6" fill="#918D84"> 2</tspan><tspan x="85.2" fill="#918D84">design</tspan><tspan x="270.0" fill="#918D84">skipped</tspan><tspan x="328.8" fill="#FAF8F2">       not done</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan><tspan x="85.2" fill="#77736B">why</tspan><tspan x="110.4" fill="#1D2320">         no interface changes, so there is nothing to decide</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan><tspan x="85.2" fill="#77736B">by</tspan><tspan x="102.0" fill="#1D2320">          you · 11:20</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan><tspan x="85.2" fill="#77736B">gates</tspan><tspan x="186.0" fill="#A39E94">·</tspan><tspan x="202.8" fill="#77736B">design-review · not judged</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+</g>
+</svg>

@@ -153,7 +153,7 @@ tmux('send-keys', '-l', 'run the script')
 tmux('send-keys', 'Enter')
 # Confirm asks for the call that may write, and not for the one that may not.
 wait_for('first-of-denied')
-time.sleep(0.8)
+own_home.box_takes_keys(screen)
 tmux('send-keys', 'n')
 wait_for('open.')
 shown = '\n'.join(screen())

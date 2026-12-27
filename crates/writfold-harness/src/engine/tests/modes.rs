@@ -235,7 +235,7 @@ fn a_command_a_project_says_never_runs_outside_is_refused_not_asked() {
 fn a_site_that_asks_still_asks_and_a_pass_is_not_softened_into_one() {
     let mut engine = asking();
     let ask = Verdict {
-        decision: Decision::Ask,
+        decision: Decision::Ask.into(),
         ..Verdict::pass()
     };
     let out = judged(&mut engine, read(), ask);

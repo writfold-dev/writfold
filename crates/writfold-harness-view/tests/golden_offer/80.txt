@@ -16,7 +16,7 @@
 │              settings stay hidden.
 │  left out    ~/tools/lib, which may hold a sign-in. Programs in ~/tools/bin
 │              may not start.
-│  to undo     delete the folder's line in ~/.config/writfold/added-tool-roots
+│  to undo     delete the path's line in ~/.config/writfold/added-tool-roots
 │
 │    1. Yes, show these 5 folders
 │  ❯ 2. No, show nothing

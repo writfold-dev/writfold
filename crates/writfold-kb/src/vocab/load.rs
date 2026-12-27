@@ -37,6 +37,9 @@ pub struct Group<T> {
     pub schema: &'static str,
     /// Why the directory could not be listed in full.
     pub unlisted: Option<Problem>,
+    /// Every namespace that could not be listed in full; `""` is the
+    /// directory itself.
+    pub unlisted_namespaces: Vec<String>,
     pub files: Vec<Parsed<T>>,
 }
 
@@ -53,6 +56,14 @@ impl<T> Group<T> {
         self.unlisted.is_none() && self.files.iter().all(|f| f.value.is_ok())
     }
 
+    /// The files that did not read, and `dir` when it did not list.
+    pub fn unread_files(&self, dir: &str) -> Vec<String> {
+        let files = (self.files.iter()).filter(|f| f.value.is_err());
+        let mut out: Vec<String> = files.map(|f| f.shown.clone()).collect();
+        out.extend(self.unlisted.as_ref().map(|_| dir.to_owned()));
+        out
+    }
+
     /// A file is there, read or not.
     pub fn found(&self) -> bool {
         !self.files.is_empty()
@@ -62,7 +73,8 @@ impl<T> Group<T> {
     /// files, read or not ([`super::names::find`]).
     pub fn find(&self, from: &str, name: &str) -> Found {
         let known: Vec<String> = self.files.iter().map(Parsed::qname).collect();
-        names::find(known.iter().map(String::as_str), from, name)
+        let known = known.iter().map(String::as_str);
+        names::find(known, &self.unlisted_namespaces, (from, name))
     }
 
     /// The declaration a record's `name` finds (a record is in the root
@@ -97,6 +109,21 @@ pub struct Vocabulary {
 }
 
 impl Vocabulary {
+    /// The definition files that did not read, of the directories asked.
+    pub fn unread_files(&self, kinds: bool, relations: bool, lifecycles: bool) -> Vec<String> {
+        let mut out = Vec::new();
+        if kinds {
+            out.extend(self.kinds.unread_files(KINDS));
+        }
+        if relations {
+            out.extend(self.relations.unread_files(RELATIONS));
+        }
+        if lifecycles {
+            out.extend(self.lifecycles.unread_files(LIFECYCLES));
+        }
+        out
+    }
+
     /// Every problem, kinds first.
     pub fn problems(&self) -> Vec<&Problem> {
         let mut all = self.kinds.problems();
@@ -159,6 +186,12 @@ fn group<T>(
         .unlisted
         .first()
         .map(|(path, why)| unlisted(path, path, why));
+    let unlisted_namespaces = (found.unlisted.iter())
+        .map(|(path, _)| {
+            let below = path.strip_prefix(dir).unwrap_or(path);
+            below.trim_start_matches('/').to_owned()
+        })
+        .collect();
     let mut files = Vec::new();
     for entry in found.files {
         let (ns, name) = (entry.ns, entry.name);
@@ -192,6 +225,7 @@ fn group<T>(
         dir,
         schema,
         unlisted,
+        unlisted_namespaces,
         files,
     }
 }

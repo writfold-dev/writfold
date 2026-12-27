@@ -6,7 +6,7 @@
 //! read and nothing undecided. Tested IO: the counts are the kernel's.
 use super::check::validate;
 use super::eval::Evaluator;
-use super::expr::{Expr, parse};
+use super::expr::{Atom, Expr, parse};
 use crate::emit::{Answer, Row};
 use crate::error::{KbError, Result};
 use crate::index::query;
@@ -66,8 +66,10 @@ pub fn args(text: &str, want: Option<Expect>) -> Vec<String> {
 /// `find --where EXPR [--expect none|some]`.
 pub fn find_where(session: &Session<'_>, text: &str, want: Option<Expect>) -> Result<Answer> {
     let expr = read(session, text)?;
-    let whole = whole(session)?;
-    let eval = Evaluator::new(session, &expr.clauses, whole)?;
+    let records = whole(session)?;
+    let unread = unread(session, &expr);
+    let whole = records && unread.is_empty();
+    let eval = Evaluator::new(session, &expr.clauses, records)?;
     let mut rows = Vec::new();
     let mut undecided = 0;
     for rec in query::records(&session.conn, "kind = 'asset' ORDER BY id", &[])? {
@@ -83,6 +85,7 @@ pub fn find_where(session: &Session<'_>, text: &str, want: Option<Expect>) -> Re
         }
     }
     let mut found = answer(rows, undecided, whole);
+    doubt(&mut found, &unread, records);
     if let Some(wanted) = want {
         settle(&mut found, wanted, (undecided, whole));
     }
@@ -100,6 +103,46 @@ fn settle(found: &mut Answer, wanted: Expect, (undecided, whole): (usize, bool))
     };
     found.words.push(("expect", word.to_owned()));
     found.expected = Some(holds);
+}
+
+const RECORDS_UNREAD: &str =
+    "a record file did not read or the index is behind, so none is not told";
+
+/// The definition files an expression's verdicts could rest on that did
+/// not read: `fit:` rests on all three directories, `is:` and `has:` on
+/// the kinds, `out:` and `in:` on the relations and their lifecycles.
+fn unread(session: &Session<'_>, expr: &Expr) -> Vec<String> {
+    let Some(v) = session.vocabulary() else {
+        return Vec::new();
+    };
+    let rests = |atom: &Atom| match atom {
+        Atom::Fit(_) => (true, true, true),
+        Atom::Is(_) | Atom::Has(_) => (true, false, false),
+        Atom::Out(..) | Atom::In(..) => (false, true, true),
+        _ => (false, false, false),
+    };
+    let (mut kinds, mut relations, mut lifecycles) = (false, false, false);
+    for clause in &expr.clauses {
+        let (k, r, l) = rests(&clause.atom);
+        (kinds, relations, lifecycles) = (kinds || k, relations || r, lifecycles || l);
+    }
+    v.unread_files(kinds, relations, lifecycles)
+}
+
+/// An answer that rests on definitions that did not read is partial and
+/// names them, and no absence is told from it (#1659).
+fn doubt(answer: &mut Answer, unread: &[String], records_whole: bool) {
+    if unread.is_empty() {
+        return;
+    }
+    answer.partial = true;
+    if records_whole {
+        answer.notes.retain(|n| n != RECORDS_UNREAD);
+    }
+    answer.notes.push(format!(
+        "{} did not read: what it declares cannot be told, so none is not told",
+        unread.join(", ")
+    ));
 }
 
 /// The counts and the word of a listing: `matched=` and `undecided=`, and
@@ -121,9 +164,7 @@ pub fn answer(rows: Vec<Row>, undecided: usize, whole: bool) -> Answer {
         }
         Fact::Unknown => {
             answer.unknown = Some("incomplete");
-            answer.notes.push(
-                "a record file did not read or the index is behind, so none is not told".into(),
-            );
+            answer.notes.push(RECORDS_UNREAD.into());
         }
         Fact::Met if undecided > 0 => {
             answer.partial = true;
@@ -139,8 +180,10 @@ pub fn answer(rows: Vec<Row>, undecided: usize, whole: bool) -> Answer {
 /// `delta --where EXPR`: the changed records that match now. A changed
 /// path that is not an asset record (or no longer is one) is not judged.
 pub fn narrow(session: &Session<'_>, expr: &Expr, changed: Vec<Row>) -> Result<Answer> {
-    let whole = whole(session)?;
-    let eval = Evaluator::new(session, &expr.clauses, whole)?;
+    let records = whole(session)?;
+    let unread = unread(session, expr);
+    let whole = records && unread.is_empty();
+    let eval = Evaluator::new(session, &expr.clauses, records)?;
     let (mut rows, mut undecided, mut skipped) = (Vec::new(), 0, 0);
     for row in changed {
         let rec = match row.section {
@@ -162,6 +205,7 @@ pub fn narrow(session: &Session<'_>, expr: &Expr, changed: Vec<Row>) -> Result<A
         }
     }
     let mut answer = answer(rows, undecided, whole);
+    doubt(&mut answer, &unread, records);
     if skipped > 0 {
         answer.notes.push(format!(
             "{skipped} changed path(s) are not asset records now and were not judged"

@@ -45,10 +45,6 @@ impl Box {
         if !self.armed {
             return Vec::new();
         }
-        if key == Key::Back {
-            (self.armed, self.given_back, self.dropped) = (false, true, 0);
-            return Vec::new();
-        }
         // A key that is no character was meant for the box.
         if !matches!(key, Key::Char(_) | Key::Digit(_) | Key::Wheel(_)) {
             self.dropped = 0;
@@ -99,8 +95,7 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_)
-            | Key::Back => {}
+            | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -253,8 +248,7 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_)
-            | Key::Back => {}
+            | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -364,8 +358,7 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_)
-            | Key::Back => {}
+            | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -421,8 +414,7 @@ impl Box {
             | Key::Backspace
             | Key::Shorter
             | Key::Longer
-            | Key::Click(_)
-            | Key::Back => {}
+            | Key::Click(_) => {}
         }
         Vec::new()
     }

@@ -95,7 +95,7 @@ fn a_result_that_waits_and_was_not_recorded_is_not_shown_as_ended() {
     let (_, site, wait, call) = waits(&back)[0];
     let mut judged = pass(main, site, wait, call);
     if let Event::Verdict { verdict, .. } = &mut judged {
-        verdict.decision = writfold_core::guard::Decision::Deny;
+        verdict.decision = writfold_core::guard::Decision::Deny.into();
     }
     let out = engine.step(judged);
     // The turn is held and the running call is cut; the withheld one says

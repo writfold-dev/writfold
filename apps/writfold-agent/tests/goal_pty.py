@@ -162,7 +162,7 @@ def start(session, width=110):
 
 def box(what):
     until(lambda: what in shown(), f'the box: {what}')
-    time.sleep(1.5)
+    own_home.box_takes_keys(shown)
 
 
 def goal_row():
@@ -207,12 +207,16 @@ tmux('set-buffer', '1\n')
 tmux('paste-buffer', '-p', '-t', 'u')
 time.sleep(1.5)
 check('Goal reached' not in screen() and goal_row(), 'a paste ends nothing')
+check(own_home.WAITS in shown(), 'and gives the keyboard to the prompt')
+keys('C-g')
 ANSWERS.append(claim())
 keys('-l', '3')
 keys('-l', 'yes')
 until(lambda: 'yes█' in shown(), 'the typed row holds the words')
 keys('Enter')
-box('Is the goal reached?')
+until(lambda: 'Is the goal reached?' in shown() and own_home.WAITS in shown(), 'the next claim waits')
+keys('C-g')
+until(lambda: own_home.WAITS not in shown(), 'ctrl+g gives it the keyboard')
 until(lambda: any('no, and wrote: yes' in body for body in ASKED), 'the model reads a no')
 check('Goal reached' not in screen(), 'a typed yes ends nothing')
 keys('Escape')

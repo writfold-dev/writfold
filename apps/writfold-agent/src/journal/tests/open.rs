@@ -63,7 +63,7 @@ fn a_held_journal_is_refused_until_it_is_let_go() -> TestResult {
 fn a_copy_of_the_open_file_does_not_keep_the_lock() -> TestResult {
     let (_dir, at) = scratch("copy")?;
     let (first, _) = opened(&at)?;
-    let copy = first.file.0.try_clone().map_err(|e| e.to_string())?;
+    let copy = first.log.file().map_err(|e| e.to_string())?;
     drop(first);
     assert!(peek(&at).is_ok());
     let again = opened(&at).map(|_| ());

@@ -33,7 +33,7 @@ impl CorePolicy {
             (Site::PostCompact, _) => self.leave_site("post-compact"),
             (Site::SessionStart | Site::SessionEnd, _) => {}
             (_, Some(call)) => {
-                let decided = match verdict.decision {
+                let decided = match verdict.decision.word() {
                     Decision::Pass => "pass",
                     Decision::Deny => "deny",
                     Decision::Ask => "ask",

@@ -5,7 +5,7 @@
 use super::batch::{waits, want};
 use super::gate_reach::{Live, said};
 use crate::engine::Engine;
-use crate::event::{Answer, Event, Setup, Wanted};
+use crate::event::{Answer, Count, Event, Setup, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::replay;
 use crate::site::Verdict;
@@ -173,4 +173,19 @@ fn a_resume_is_said_once_before_what_is_new_and_again_after_a_rewind() {
         done: true,
     });
     assert_eq!(turn(&mut live), [RESUMED_SOURCE, "prompt"]);
+}
+
+/// What a resume found about an uncertain gate call is a row of its own in
+/// the next request, once (#1541).
+#[test]
+fn a_filed_receipt_is_told_with_the_next_request_and_not_again() {
+    let mut live = Live::new(setup());
+    assert_eq!(turn(&mut live), ["prompt"]);
+    live.feed(Event::Uncertain(Count::Filed {
+        call: CallId(1),
+        what: "gate quick".to_owned(),
+        receipt: "gates/receipts/quick-1.toml".to_owned(),
+    }));
+    assert_eq!(turn(&mut live), [RESUMED_SOURCE, "prompt"]);
+    assert_eq!(turn(&mut live), ["prompt"]);
 }

@@ -129,6 +129,24 @@ impl<'a> Session<'a> {
         }))
     }
 
+    /// The KB over the stored index as it is, for a screen (#1654): no
+    /// refresh and no write. `None` when there is no index to read.
+    pub(crate) fn stored(
+        ws: &'a Workspace,
+        tool: &'a GitTool,
+        now: i64,
+        counted: Option<&index::Counted>,
+    ) -> Result<Option<Self>> {
+        let Some(repo) = &ws.repo else {
+            return Ok(None);
+        };
+        let git = tool.admit()?;
+        let Some(opened) = index::stored(ws, repo, &git, counted)? else {
+            return Ok(None);
+        };
+        Self::over(ws, Some(git), opened, now).held()
+    }
+
     /// Begin the read transaction of [`Self::for_decision`]: `None` when
     /// the index no longer has the pin this session was opened at.
     pub fn held(self) -> Result<Option<Self>> {
@@ -145,9 +163,12 @@ impl<'a> Session<'a> {
         Ok(same.then_some(self))
     }
 
-    /// The current text of a KB file (the snapshot the pin names).
+    /// The current text of a KB file (the snapshot the pin names). None for
+    /// a Markdown record Git left unmerged: none of it is a record's text.
     pub fn text(&self, path: &str) -> Option<String> {
-        writfold_runtime::fs::read_file_to_string(&self.ws.root.join(path)).ok()
+        let text = writfold_runtime::fs::read_file_to_string(&self.ws.root.join(path)).ok()?;
+        let unmerged = path.ends_with(".md") && crate::parse::unmerged(&text).is_some();
+        (!unmerged).then_some(text)
     }
 
     /// The text of a KB file a write adds to: none when there is no file. One

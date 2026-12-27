@@ -4,6 +4,7 @@
 use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{Key, Painted},
+    keyboard,
     line::{Fill, Line, Tone},
     scene::mode::{open_head, open_means},
 };
@@ -60,12 +61,6 @@ impl OpenBox {
         ANSWERS.get(self.at()).map(|(answer, _)| *answer)
     }
 
-    /// The prompt got text while the box stood, or held some when it
-    /// opened: Enter does not take the default (#1608).
-    pub fn stray(&mut self) {
-        (self.typing, self.focus) = (true, Some(NO));
-    }
-
     /// Take one key.
     pub fn key(&mut self, key: &Key) -> Option<Opened> {
         match key {
@@ -102,7 +97,6 @@ impl OpenBox {
             | Key::Other
             | Key::Shorter
             | Key::Longer
-            | Key::Back
             | Key::PageUp
             | Key::PageDown
             | Key::Wheel(_) => {}
@@ -111,7 +105,8 @@ impl OpenBox {
     }
 
     /// The box in `room`.
-    pub fn paint(&self, room: Room) -> Painted {
+    /// `holds`: it has the keyboard.
+    pub fn paint(&self, room: Room, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         let push = |out: &mut Painted, line: Line| out.lines.push(fit_line(line, room));
@@ -138,6 +133,10 @@ impl OpenBox {
                     line
                 },
             );
+        }
+        if !holds {
+            push(&mut out, keyboard::row(room));
+            return out;
         }
         push(&mut out, Line::new(Tone::Faint, "╰─"));
         let hint = match self.typing {
@@ -166,18 +165,6 @@ mod tests {
         assert_eq!(open.key(&Key::Enter), Some(Opened::Keep));
         assert_eq!(open.key(&Key::Up), None);
         assert_eq!(open.key(&Key::Enter), Some(Opened::Session));
-        assert_eq!(open.key(&Key::Esc), Some(Opened::No));
-    }
-
-    #[test]
-    fn enter_after_text_meant_for_the_prompt_answers_nothing() {
-        let mut open = OpenBox::default();
-        open.key(&Key::Up);
-        open.stray();
-        assert_eq!(open.key(&Key::Enter), None);
-        assert_eq!(open.key(&Key::Up), None);
-        assert_eq!(open.key(&Key::Enter), Some(Opened::Keep));
-        open.stray();
         assert_eq!(open.key(&Key::Esc), Some(Opened::No));
     }
 }

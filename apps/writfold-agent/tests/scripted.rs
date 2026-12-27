@@ -364,6 +364,8 @@ mod held_end;
 mod instructions;
 #[path = "scripted/irregular.rs"]
 mod irregular;
+#[path = "scripted/kb_writes.rs"]
+mod kb_writes;
 #[path = "scripted/modes.rs"]
 mod modes;
 #[path = "scripted/profiles.rs"]
@@ -379,5 +381,7 @@ mod skills;
 mod attempts;
 #[path = "scripted/start.rs"]
 mod start;
+#[path = "scripted/transcripts.rs"]
+mod transcripts;
 #[path = "scripted/trees.rs"]
 mod trees;

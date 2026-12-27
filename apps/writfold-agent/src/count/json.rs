@@ -10,6 +10,7 @@ fn requests(list: &[&Request]) -> Value {
     sizes.sort_unstable();
     json!({
         "requests": list.len(),
+        "summaries": list.iter().filter(|one| one.summary).count(),
         "tokens_in": sum(list, |one| one.input),
         "cached_per_mille": cached(list),
         "tokens_out": sum(list, |one| one.output),

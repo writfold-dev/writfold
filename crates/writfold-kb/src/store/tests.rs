@@ -1,23 +1,4 @@
-use super::{Freshness, check::check, normalise};
-
-#[test]
-fn urls_compare_by_host_and_path() {
-    let same = [
-        "git@Example.org:me/scratch.git",
-        "ssh://git@example.org/me/scratch",
-        "https://example.org/me/scratch.git/",
-        "https://user@EXAMPLE.org/me/scratch",
-    ];
-    for url in same {
-        assert_eq!(normalise(url), "example.org/me/scratch", "{url}");
-    }
-    assert_ne!(
-        normalise("git@example.org:me/other.git"),
-        normalise("git@example.org:me/scratch.git")
-    );
-    assert_eq!(normalise("/srv/git/scratch.git"), "/srv/git/scratch");
-    assert_eq!(normalise("file:///srv/git/scratch"), "/srv/git/scratch");
-}
+use super::{Freshness, check::check};
 
 const GOOD: &str = "schema = \"writfold-store/1\"\nname = \"scratch\"\nurl = \"git@example.org:me/scratch.git\"\nrole = \"attached\"\n";
 

@@ -298,3 +298,31 @@ fn an_output_that_holds_a_kept_place_leaves_it_read_only() -> Result<(), Box<dyn
     );
     Ok(())
 }
+
+/// An output is bound as it was judged: one that leads elsewhere by the
+/// time the command starts is not mounted, and nothing runs (#1518).
+#[test]
+fn an_output_swapped_for_a_link_is_not_bound() -> Result<(), Box<dyn std::error::Error>> {
+    if !available() || !by_descriptor() {
+        return Ok(());
+    }
+    let held = crate::testdir::Dir::new("sandbox-output-swapped")?;
+    let tree = std::fs::canonicalize(&held)?;
+    let (out, other) = (tree.join("out"), tree.join("other"));
+    std::fs::create_dir_all(&out)?;
+    std::fs::create_dir_all(&other)?;
+    let argv = ["sh", "-c", "echo x > out/made"].map(str::to_owned);
+    let (more, tools) = (Folders::default(), Tools::default());
+    let outputs = [out.clone()];
+    let mut spec = spec_of(&tree, &more, &tools, &argv);
+    spec.outputs = &outputs;
+    let mut command = command(&spec);
+    std::fs::remove_dir(&out)?;
+    std::os::unix::fs::symlink(&other, &out)?;
+    let done = command.output()?;
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert_eq!(done.status.code(), Some(126), "{said}");
+    assert!(said.contains("does not lead where it did"), "{said}");
+    assert!(!other.join("made").exists());
+    Ok(())
+}

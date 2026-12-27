@@ -4,6 +4,7 @@
 use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{self, Key, Painted},
+    keyboard,
     line::{Fill, Line, Tone},
 };
 
@@ -28,16 +29,60 @@ pub enum Choice {
 pub struct Offer {
     /// The programs of one folder, and that folder.
     pub programs: Vec<(String, String)>,
-    /// What a yes shows.
-    pub folders: Vec<String>,
+    /// What a yes shows: each folder once, and what of it.
+    pub folders: Vec<Group>,
+    /// The words of the answer that shows them, with their count.
+    pub yes: String,
     /// How many folders are shown already.
     pub already: usize,
     /// What the registry brings, when it is among the folders.
     pub also: Option<String>,
     /// What may not be shown, a sentence each.
     pub left_out: Vec<String>,
+    /// Single library files are among what a yes shows.
+    pub libraries: bool,
     /// Where the reader is.
     pub reading: Reading,
+}
+
+/// One folder of what a yes shows.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Group {
+    pub folder: String,
+    /// The only things of it that are shown; none when all of it is.
+    pub parts: Vec<Part>,
+}
+
+/// Some of a folder: what they are, and each by name.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Part {
+    pub says: String,
+    pub names: Vec<String>,
+}
+
+impl Part {
+    /// The part's rows in `width` cells: what it is, then every name, with
+    /// later rows indented.
+    fn rows(&self, width: usize, measure: fn(char) -> usize) -> Vec<(String, String)> {
+        let cells = |text: &str| text.chars().map(measure).sum::<usize>();
+        let mut rows = vec![(format!("  {}", decide::escape(&self.says)), String::new())];
+        for name in &self.names {
+            let name = decide::escape(name);
+            let fits = rows.last().is_some_and(|(head, names)| {
+                let used = cells(head).saturating_add(cells(names));
+                used.saturating_add(cells(&name)).saturating_add(2) <= width
+            });
+            if !fits {
+                rows.push(("   ".to_owned(), String::new()));
+            }
+            if let Some((_, names)) = rows.last_mut() {
+                names.push(' ');
+                names.push(' ');
+                names.push_str(&name);
+            }
+        }
+        rows
+    }
 }
 
 /// How far the rows were read, and the focused answer.
@@ -91,12 +136,6 @@ impl Offer {
         }
     }
 
-    /// The prompt got text while the box stood, or held some when it
-    /// opened: Enter does not take the default (#1608).
-    pub fn stray(&mut self) {
-        (self.reading.typing, self.reading.focus) = (true, Some(1));
-    }
-
     /// Take one key. No letter or digit answers by itself.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
         match key {
@@ -128,8 +167,7 @@ impl Offer {
             | Key::PageUp
             | Key::Wheel(_)
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         match key {
             Key::Enter => return self.chosen(self.at()),
@@ -154,62 +192,50 @@ impl Offer {
             | Key::Char(_)
             | Key::Backspace
             | Key::Shorter
-            | Key::Longer
-            | Key::Back => {}
+            | Key::Longer => {}
         }
         None
     }
 
     /// The rows between the question and the answers.
     fn rows(&self, width: usize, room: Room) -> Vec<Line> {
-        let named = width.saturating_sub(NAME).max(1);
-        let mut rows = Vec::new();
-        let mut put = |name: &str, value: &str, path: bool| {
-            let parts: Vec<(bool, String)> = if path {
-                (decide::command_lines(value, named, room.measure).into_iter())
-                    .map(|row| (row.wrapped, row.text))
-                    .collect()
-            } else {
-                let wrapped = wrap(&decide::escape(value), named, room.measure);
-                wrapped.into_iter().map(|row| (false, row)).collect()
-            };
-            for (index, (wrapped, text)) in parts.into_iter().enumerate() {
-                let name = match (index, wrapped) {
-                    (0, _) => format!("{name:<NAME$}"),
-                    (_, true) => format!("{:>NAME$}", "┆ "),
-                    (_, false) => " ".repeat(NAME),
-                };
-                rows.push(gutter(&[(Tone::Dim, &name), (Tone::Plain, &text)]));
-            }
+        let mut rows = Rows {
+            named: width.saturating_sub(NAME).max(1),
+            measure: room.measure,
+            all: Vec::new(),
         };
         for (at, (names, folder)) in self.programs.iter().enumerate() {
             let head = if at == 0 { "programs" } else { "" };
-            put(head, &format!("{names}   {folder}"), true);
+            rows.put(head, &format!("{names}   {folder}"), true);
         }
-        for (at, folder) in self.folders.iter().enumerate() {
-            put(if at == 0 { "folders" } else { "" }, folder, true);
+        for (at, group) in self.folders.iter().enumerate() {
+            rows.put(if at == 0 { "folders" } else { "" }, &group.folder, true);
+            for part in &group.parts {
+                rows.part(part);
+            }
         }
         match self.already {
             0 => {}
-            1 => put("already", "1 folder is shown already", false),
-            n => put("already", &format!("{n} folders are shown already"), false),
+            1 => rows.put("already", "1 folder is shown already", false),
+            n => rows.put("already", &format!("{n} folders are shown already"), false),
         }
         if let Some(also) = &self.also {
-            put("also", also, false);
+            rows.put("also", also, false);
         }
         for (at, says) in self.left_out.iter().enumerate() {
-            put(if at == 0 { "left out" } else { "" }, says, false);
+            rows.put(if at == 0 { "left out" } else { "" }, says, false);
         }
-        put(
+        rows.put(
             "to undo",
-            "delete the folder's line in ~/.config/writfold/added-tool-roots",
+            "delete the path's line in ~/.config/writfold/added-tool-roots",
             false,
         );
-        rows
+        rows.all
     }
 
-    /// The box in `room` on a screen `height` rows high.
-    pub fn paint(&mut self, room: Room, height: usize) -> Painted {
+    /// The box in `room` on a screen `height` rows high. `holds`: it has the
+    /// keyboard.
+    pub fn paint(&mut self, room: Room, height: usize, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         let mut head = Line::new(Tone::Accent, "● ");
@@ -218,7 +244,10 @@ impl Offer {
         let asked = [
             (
                 Tone::Strong,
-                "Let commands in this project read these folders?",
+                match self.libraries {
+                    true => "Let commands in this project read these folders and library files?",
+                    false => "Let commands in this project read these folders?",
+                },
             ),
             (
                 Tone::Dim,
@@ -253,11 +282,10 @@ impl Offer {
             }
         }
         push(&mut out, room, Line::new(Tone::Faint, "│"));
-        let yes = match self.folders.len() {
-            1 => "Yes, show this folder".to_owned(),
-            n => format!("Yes, show these {n} folders"),
-        };
-        for (at, label) in [yes.as_str(), "No, show nothing"].into_iter().enumerate() {
+        for (at, label) in [self.yes.as_str(), "No, show nothing"]
+            .into_iter()
+            .enumerate()
+        {
             let focused = at == self.at();
             let mark = if focused { "❯ " } else { "  " };
             let text = format!("{}. {label}", at.saturating_add(1));
@@ -269,6 +297,10 @@ impl Offer {
             out.hits.push((out.lines.len(), at));
             push(&mut out, room, line);
         }
+        if !holds {
+            push(&mut out, room, keyboard::row(room));
+            return out;
+        }
         push(&mut out, room, Line::new(Tone::Faint, "╰─"));
         let hint = match self.reading.typing {
             true => "typing does not answer: ↑ or ↓ first · esc asks again next time",
@@ -278,6 +310,46 @@ impl Offer {
             push(&mut out, room, Line::new(Tone::Dim, format!("   {row}")));
         }
         out
+    }
+}
+
+/// The rows of the box as they are written: a name, then what it says.
+struct Rows {
+    /// The cells left beside the name.
+    named: usize,
+    measure: fn(char) -> usize,
+    all: Vec<Line>,
+}
+
+impl Rows {
+    fn put(&mut self, name: &str, value: &str, path: bool) {
+        let parts: Vec<(bool, String)> = if path {
+            (decide::command_lines(value, self.named, self.measure).into_iter())
+                .map(|row| (row.wrapped, row.text))
+                .collect()
+        } else {
+            let wrapped = wrap(&decide::escape(value), self.named, self.measure);
+            wrapped.into_iter().map(|row| (false, row)).collect()
+        };
+        for (index, (wrapped, text)) in parts.into_iter().enumerate() {
+            let name = match (index, wrapped) {
+                (0, _) => format!("{name:<NAME$}"),
+                (_, true) => format!("{:>NAME$}", "┆ "),
+                (_, false) => " ".repeat(NAME),
+            };
+            let row = gutter(&[(Tone::Dim, &name), (Tone::Plain, &text)]);
+            self.all.push(row);
+        }
+    }
+
+    /// One part of a folder, its names fainter than what says which they are.
+    fn part(&mut self, part: &Part) {
+        let indent = " ".repeat(NAME);
+        for (says, names) in part.rows(self.named, self.measure) {
+            let mut row = gutter(&[(Tone::Dim, &indent), (Tone::Plain, &says)]);
+            row.push(Tone::Faint, &names);
+            self.all.push(row);
+        }
     }
 }
 
@@ -298,13 +370,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn enter_after_text_meant_for_the_prompt_answers_nothing() {
+    fn enter_after_letters_that_are_no_keys_answers_nothing() {
         let mut offer = Offer::default();
-        offer.stray();
+        offer.key(&Key::Char('w'));
         assert_eq!(offer.key(&Key::Enter), None);
         assert_eq!(offer.key(&Key::Down), None);
         assert_eq!(offer.key(&Key::Enter), Some(Choice::No));
-        offer.stray();
+        offer.key(&Key::Char('w'));
         assert_eq!(offer.key(&Key::Esc), Some(Choice::Later));
+    }
+
+    #[test]
+    fn a_box_that_waits_says_how_to_answer_in_its_last_row() {
+        let room = Room {
+            draw: crate::cells::Draw::Full,
+            width: 60,
+            measure: |_| 1,
+        };
+        let rows = |holds| Offer::default().paint(room, 40, holds).lines;
+        let last = |holds| rows(holds).last().map(|line| line.text.clone());
+        assert_eq!(last(false), Some(keyboard::row(room).text));
+        assert_ne!(last(true), last(false));
     }
 }

@@ -38,9 +38,13 @@ impl Reader {
         );
         match mouse.kind {
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
-                if !paging && self.shared.long() =>
+                if !paging && self.shared.long().is_some() =>
             {
-                vec![Input::Box(writfold_harness_view::decide::Key::Wheel(!up))]
+                let wheel = writfold_harness_view::decide::Key::Wheel(!up);
+                let front = self.shared.long().into_iter();
+                front
+                    .map(|front| Input::Box(front, wheel.clone()))
+                    .collect()
             }
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if paging => {
                 vec![Input::Page(if up { Page::Up } else { Page::Down }); WHEEL]

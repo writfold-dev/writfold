@@ -30,10 +30,13 @@ pub enum Command {
     Help,
     /// Say how the session is signed in: never a secret.
     Status,
-    /// `/status clear`: the uncertain calls were looked at (#972).
-    Dismiss,
+    /// `/settle`: the box for what holds the session, or for the oldest
+    /// uncertain call (#1555).
+    Settle,
     /// What the session used, as the provider reported it.
     Usage,
+    /// The run's plan on a screen of its own (#1654).
+    ShowPlan,
     /// Cut the context now, with words for the summary.
     Compact(String),
     /// The work tree against `HEAD`, in the pager.
@@ -88,7 +91,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 20] = [
+const COMMANDS: [(&str, &str); 22] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -97,6 +100,7 @@ const COMMANDS: [(&str, &str); 20] = [
     ("/compact", "cut the context now, with a summary"),
     ("/approvals", "the approvals given, with their digests"),
     ("/mode", "how much you are asked: confirm, auto, flow, open"),
+    ("/show-plan", "the run's plan and its gates, on one screen"),
     (
         "/goal",
         "hold the session to a goal: /goal WORDS, done, drop",
@@ -106,6 +110,7 @@ const COMMANDS: [(&str, &str); 20] = [
         "/effort",
         "how hard the model thinks: a slider, or /effort WORD",
     ),
+    ("/settle", "answer what holds the session, the oldest first"),
     (
         "/work",
         "work folders: /work DIR adds one, /work drop N ends one",
@@ -186,8 +191,9 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
-        ["/status", "clear"] => Ok(Command::Dismiss),
+        ["/settle"] => Ok(Command::Settle),
         ["/usage" | "/cost"] => Ok(Command::Usage),
+        ["/show-plan"] => Ok(Command::ShowPlan),
         ["/approvals"] => Ok(Command::Approvals),
         ["/work", ..] => Ok(Command::Work(rest(line, "/work"))),
         ["/goal", ..] => Ok(Command::Goal(rest(line, "/goal"))),
@@ -286,7 +292,17 @@ pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
             )
         })
         .filter(|row| row.id.starts_with(typed));
-    let rows: Vec<Row> = commands.chain(revokes).collect();
+    // A skill whose name begins so stands after them (#1669): its row puts
+    // it in the prompt.
+    let skills = (known.declared.skills.iter())
+        .filter(|def| (typed.strip_prefix('/')).is_some_and(|word| def.id.starts_with(word)))
+        .filter(|def| !names().any(|name| name.strip_prefix('/') == Some(def.id.as_str())))
+        .map(|def| Row {
+            id: format!("/{} ", def.id),
+            label: format!("/{}", def.id),
+            ..declared::row("", def, known.loaded.contains(&def.id))
+        });
+    let rows: Vec<Row> = commands.chain(revokes).chain(skills).collect();
     // A list of its own says so when it is empty; no command begins with
     // this, and there is no list.
     let header = if rows.is_empty() {
@@ -378,6 +394,7 @@ impl Menu {
                 listed.then(|| Did::Allow(id.to_owned()))
             }
             Key::List(key) => match self.list.key(key, rows) {
+                Some(Pick::Row(run)) if skill_row(&run) => Some(Did::Fill(run)),
                 Some(Pick::Row(run)) => Some(Did::Run(run.trim_end().to_owned())),
                 Some(Pick::Off(why)) => Some(Did::Say(why)),
                 None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),
@@ -439,6 +456,12 @@ impl Menu {
         };
         self.list.lines(rows, around, room)
     }
+}
+
+/// Whether a row is a skill's: `/ID `, and no command's word.
+fn skill_row(run: &str) -> bool {
+    let word = run.strip_suffix(' ').unwrap_or_default();
+    word.starts_with('/') && !word.contains(' ') && !names().any(|name| name == word)
 }
 
 fn rest(line: &str, command: &str) -> String {

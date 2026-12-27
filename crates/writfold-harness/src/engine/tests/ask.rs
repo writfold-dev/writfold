@@ -20,7 +20,7 @@ const MAIN: AgentId = AgentId::MAIN;
 /// A site that itself says `ask`: something is owed and was refused twice.
 pub(super) fn asking() -> Verdict {
     Verdict {
-        decision: Decision::Ask,
+        decision: Decision::Ask.into(),
         ..Verdict::pass()
     }
 }

@@ -344,6 +344,7 @@ fn a_bad_or_taken_branch_name_is_found() -> TestResult {
 
 #[cfg(test)]
 mod host;
+mod stopped;
 
 /// A submodule `sub` of the fixture that a plain status looks into, with a
 /// filter in it that marks each time.

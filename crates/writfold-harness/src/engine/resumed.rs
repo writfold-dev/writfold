@@ -1,8 +1,11 @@
 //! What an agent is told of a resume (#849), after its conversation and
 //! before what is new in its next request. A row of its own, so that what
 //! was sent before is sent again byte for byte (#990).
-use super::Agent;
-use crate::event::Released;
+use super::{Agent, Engine};
+use crate::{
+    event::Released,
+    id::{AgentId, CallId},
+};
 
 /// The source of the row that says a session was resumed.
 pub const RESUMED_SOURCE: &str = "harness";
@@ -33,4 +36,25 @@ pub(super) fn say(state: &mut Agent, released: &mut Vec<Released>) {
             text: RESUMED.to_owned(),
         },
     );
+}
+
+impl Engine {
+    /// A call the model was told is uncertain did file its receipt
+    /// (#1541). What it was told then stays as sent; this is a new row,
+    /// for the agent that made the call and for the main one.
+    pub(super) fn told_filed(&mut self, call: CallId, what: &str, receipt: &str) {
+        let owner = self.owners.get(&call).copied().unwrap_or(AgentId::MAIN);
+        let child = (owner != AgentId::MAIN).then_some(AgentId::MAIN);
+        let text = format!(
+            "The `{what}` call of an earlier sitting, told as interrupted, did take effect: its gate filed {receipt}. Do not run the gate again to find out whether it ran."
+        );
+        for agent in std::iter::once(owner).chain(child) {
+            if let Some(state) = self.agents.get_mut(&agent) {
+                state.released.push(Released::Note {
+                    source: RESUMED_SOURCE.to_owned(),
+                    text: text.clone(),
+                });
+            }
+        }
+    }
 }
