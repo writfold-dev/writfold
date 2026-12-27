@@ -83,6 +83,25 @@ class LawCoverage(unittest.TestCase):
         laws = FILES["laws.toml"].replace('why = "a fixture helper"', 'why = " "')
         self.refused("declared out without a reason", **{"laws.toml": laws})
 
+    def test_named_arguments_are_not_the_end_of_a_statement(self) -> None:
+        text = "theorem look : f (σ := Store κ ν) x = g (α := κ) x := by rfl"
+        self.assertEqual(law_coverage.statement_of([text], 0).strip(),
+                         "look : f (σ := Store κ ν) x = g (α := κ) x")
+
+    def test_an_unlinked_law_is_not_a_function_exemption(self) -> None:
+        row = '\n[[out]]\nlaw = "Calculus.admit_law"\nscope = "model only"\nwhy = "link pending"\n'
+        audit = FILES["Audit.lean"].replace("\n]", "\n  ``Calculus.admit_law,\n]")
+        linked = FILES["laws.toml"] + row
+        unlinked = linked.replace('laws = ["Calculus.admit_law"]', 'laws = []')
+        changes = {"laws.toml": unlinked, "Audit.lean": audit}
+        self.assertEqual(law_coverage.check(self.project(**changes)), law_coverage.check(self.project()))
+        self.refused("already linked", **{**changes, "laws.toml": linked})
+        self.refused("not a required calculus theorem", **{"laws.toml": unlinked})
+        self.refused("needs a scope", **{**changes, "laws.toml": unlinked.replace("model only", " ")})
+        self.refused("exactly one", **{**changes, "laws.toml": unlinked + 'function = "k.helper"\n'})
+        self.refused("neither linked", **{**changes, "laws.toml": unlinked.replace(
+            '[[out]]\nfunction = "k.helper"\nwhy = "a fixture helper"\n', '')})
+
     def test_a_word_result_may_not_be_out(self) -> None:
         laws = FILES["laws.toml"] + '\n[[out]]\nfunction = "k.decide"\nwhy = "no"\n'
         self.refused("may not be declared out", **{"laws.toml": laws})

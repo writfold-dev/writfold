@@ -5539,3 +5539,245 @@ why = "the main agent's stop under a rule without agents is judged as an unscope
 [[default_out]]
 theorem = "Calculus.StopScope.unscoped_stop_unchanged"
 why = "a stop rule without scope keys is judged at every stop as it was: the unchanged side of stop scope, not a key's default"
+
+# Harness terms (#1735): statements about the model, not the Rust driver.
+
+[[out]]
+law = "Calculus.Term.sound"
+scope = "Each performed line passed scope and judgment in its recorded world; this does not show a host rechecked a stale verdict."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.runs_bind"
+scope = "A composed run splits into two judged runs under the same scope, not a transfer of authority."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.bind_runs"
+scope = "Two runs compose when the first result and final world feed the second; independent starting worlds do not suffice."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.within_sound"
+scope = "A bound covers every request, including a refusal; it does not grant permission."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.within_never_refused"
+scope = "No bounded request is refused if both scope and judge pass the entire bound in every world; an earlier approval alone is insufficient."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.plan_exact"
+scope = "An exact plan fixes the operation list, not the answers or effects."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.costs_sound"
+scope = "The declared natural-number costs bound journal spend, not elapsed time."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.resume_runs"
+scope = "A prefix leaves precisely the remaining requests of that run, not a reconstructed external world."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.shown_determines"
+scope = "Equal observations of a fixed term determine its result, not the final store."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.nothing_beyond"
+scope = "A judge confined to held writes protects unheld cells outside its marks, not the judge’s own records."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.commute"
+scope = "Separated operations commute for fixed answers; this is not a claim about journal order."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.apart_indep"
+scope = "Separation includes cells read by verdicts; disjoint writes alone do not establish independence."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.swap_ran"
+scope = "Two calls that pass independently can exchange order with the same observations and world; no batch journal theorem is claimed."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.drives_iff_runs"
+scope = "For fixed fuel, history and fallback, the machine and the unfolding have exactly the same runs; no host refinement is assumed."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.one_op_bound"
+scope = "A tool done after one answer stays within the bound of its single request; the answer is unrestricted."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.tool_bound"
+scope = "Every finite unfolding respects the bound if every possible request does; sampling a single path is insufficient."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.move_two_cells"
+scope = "A completed move consumes its source and fills a distinct absent target, not an existing target."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.move_keeps_bytes"
+scope = "Every prefix of an admitted destination-first move preserves the bytes somewhere; it need not be atomic."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.rewrite_cas"
+scope = "Each rule’s predicate held on its input, not necessarily on the new value."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.rewrite_exact"
+scope = "Each named value is its rule applied to the old value of that cell, not an arbitrary value from another cell."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.rewrite_determined"
+scope = "A fixed world and rule list determine a successful result, not whether it will be admitted."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.changes_iff_rewrites"
+scope = "A value change equals its constant-rule encoding; general rules need not be constant."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.observed_never_whole"
+scope = "A command observation never grants whole-view credit, even at the same generation."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.tool_defined"
+scope = "Finite looks and one admitted change realize a function of those values in isolation, not arbitrary effects."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.footprint"
+scope = "Agreement on touched cells permits the same observations and result, not equality everywhere."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.complete_undefinable"
+scope = "A finite run cannot decide whether some cell contains a value when every finite list misses a cell; finite stores are not ruled out."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.change_cas"
+scope = "Each admitted value change found every expected old value in the model; this does not provide an atomic file primitive."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.change_frame"
+scope = "A successful change fixes unlisted cells, not the values of listed cells."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.change_complete"
+scope = "Any difference confined to a finite list of distinct held cells is expressible, not necessarily a single atomic host write."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.prefix_admitted"
+scope = "Every prefix is admitted against the original world; this is not crash recovery or rollback."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.exec_sound"
+scope = "A boxed process cannot change unheld cells if its box is held; confinement is a tested premise, not proved here."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.exec_is_some_change"
+scope = "A process confined to finitely many held cells has an equivalent change after the fact, not necessarily one predictable before it runs."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.opaque_is_no_change"
+scope = "Two possible outcomes from one start exclude a single predetermined change, not an explanation of each outcome separately."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.cannot_tell"
+scope = "Related worlds with matching judgments, answers and refusal notes can show the same trace; arbitrary worlds need not agree."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.steps_runs"
+scope = "A finished trace with no environmental steps is an isolated run; unfinished traces are excluded."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.sound_beside"
+scope = "Every performed line passed in its own world without a rely; the verdict need not persist."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.left_is_resume"
+scope = "Observations fix the remaining term even after interference, not the remaining world."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.within_beside"
+scope = "Every prefix and residual term respect the bound without a rely, not the other agents’ bounds."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.steps_keep"
+scope = "A reflexive transitive relation survives a run provided external steps, allowed actions and notes all preserve it; no such property follows for arbitrary interference."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.frame_beside"
+scope = "An unwritten, unmarked cell stays fixed provided every external step preserves it; otherwise it can change."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.nothing_beyond_beside"
+scope = "Unheld cells outside the judge’s marks are protected only where every external step preserves them and the judge permits only held writes."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.cannot_tell_beside"
+scope = "Indistinguishability requires matching external steps preserving the relation as well as matching judgments, answers and notes; unrelated interference can distinguish worlds."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.compared_beside"
+scope = "Success compares in the world of the atomic change, without a rely: refs, records under Core’s lock and a file expected absent; not an existing file beside an unlocked writer."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.tool_defined_beside"
+scope = "A completed finite tool succeeds if external steps preserve its read and write cells and its initial change is admitted; arbitrary interference may cause refusal."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.drives_steps"
+scope = "Every interleaved machine prefix projects to its unfolded term under the same external steps; the converse is not claimed."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.line_guarantee"
+scope = "One line preserves cells outside its scope’s writes and all refusal marks; it gives no guarantee for later external steps."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.pool_projects"
+scope = "One agent sees its own lines with all other lines as surroundings, not a run in isolation."
+why = "The driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.Term.others_keep"
+scope = "A cell survives other agents’ lines if their scopes exclude its writes, no refusal marks it and external steps preserve it; overlapping authority is excluded."
+why = "The driver refinement is separate work (#1744)."
