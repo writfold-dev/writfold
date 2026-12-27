@@ -446,3 +446,74 @@ fn what_goes_first_stays_behind_what_opens_the_session() {
         assert_eq!(order, [opening, mode.clone(), Event::Tick { now_ms: 5 }]);
     }
 }
+
+/// A call whose arguments did not read is refused alone (#1836): the call
+/// beside it runs, nothing of the unread one does, and the turn goes on.
+#[test]
+fn a_call_that_did_not_read_is_refused_alone() {
+    let kinds = [
+        ("read", Kind::Read),
+        ("run", Kind::Shell),
+        ("commit", Kind::Commit),
+        ("worktree", Kind::Worktree),
+        ("kb", Kind::Kb),
+        ("spawn", Kind::Spawn),
+        ("mail", Kind::Mail),
+        ("ask", Kind::Ask),
+        ("edit", Kind::Write),
+    ];
+    for (tool, kind) in kinds {
+        let (mut engine, _) = Engine::new();
+        let mut model = ScriptedModel::default();
+        let unread = ModelStep::Unread {
+            tool: tool.to_owned(),
+            kind,
+            args: "{\"x\":1}".to_owned(),
+            why: format!("{tool}: unknown argument \"x\"; next: {tool} takes path"),
+        };
+        let good = ModelStep::Call {
+            tool: "read".to_owned(),
+            kind: Kind::Read,
+            subject: "src/config.rs".to_owned(),
+            args: String::new(),
+        };
+        model.script(
+            AgentId::MAIN,
+            vec![vec![unread, good], vec![ModelStep::Done]],
+        );
+        let (mut policy, tools) = (MockPolicy::default(), demo::tools());
+        let mut driver = Driver::default();
+        driver.push(Event::Prompt {
+            agent: AgentId::MAIN,
+            text: "go".to_owned(),
+        });
+        let mut ports = Ports {
+            model: &mut model,
+            policy: &mut policy,
+            tools: &tools,
+            journal: None,
+        };
+        let shown = driver.settle(&mut engine, &mut ports, 1_000);
+        let said = "unknown argument \"x\"";
+        let refused = shown.iter().any(|view| {
+            matches!(view, View::Refused { reason, fix: Some(fix), .. }
+                if reason.contains(said) && fix.contains("takes path"))
+        });
+        assert!(refused, "{tool}: {shown:?}");
+        let ran = shown
+            .iter()
+            .any(|view| matches!(view, View::CallFinished { status, .. } if *status == Status::Ok));
+        assert!(ran, "{tool}: {shown:?}");
+        assert!(
+            !shown
+                .iter()
+                .any(|view| matches!(view, View::AgentAdded { .. })),
+            "{tool}"
+        );
+        assert_eq!(
+            engine.phase(AgentId::MAIN),
+            Some(crate::turn::Phase::Idle),
+            "{tool}: {shown:?}"
+        );
+    }
+}

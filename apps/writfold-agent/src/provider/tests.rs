@@ -18,6 +18,7 @@ mod resume;
 mod schema;
 mod stopped;
 mod tape;
+mod unread;
 mod wire;
 
 pub(crate) const TEXT: &str = include_str!("fixtures/text.sse");

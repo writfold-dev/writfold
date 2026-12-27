@@ -13,6 +13,7 @@ const BIG: usize = 100 * 1024;
 fn read(path: &str) -> Wanted {
     Wanted {
         wants: None,
+        unread: false,
         tool: "read".to_owned(),
         kind: Kind::Read,
         subject: path.to_owned(),

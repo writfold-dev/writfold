@@ -32,6 +32,7 @@ rustix = { version = "=1.1.4", features = ["event", "fs", "pipe", "process", "st
 signal-hook = "=0.3.18"
 clap.workspace = true
 crossterm.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 regex.workspace = true
 ring.workspace = true

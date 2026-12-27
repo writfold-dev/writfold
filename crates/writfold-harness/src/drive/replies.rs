@@ -129,7 +129,19 @@ impl Driver {
                     };
                     wanted.push(asked_of(agent, call, tools));
                 }
-                ModelStep::Call { .. } => {}
+                ModelStep::Unread {
+                    tool,
+                    kind,
+                    args,
+                    why,
+                } if !failed => {
+                    at.get_or_insert(self.queue.len());
+                    let mut call = crate::event::Wanted::plain(tool, kind, String::new(), args);
+                    call.unread = true;
+                    call.wants = Some(Err(why));
+                    wanted.push(call);
+                }
+                ModelStep::Call { .. } | ModelStep::Unread { .. } => {}
                 ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
                 ModelStep::Stated(stated) => said = Some(stated),
                 ModelStep::Usage(used) => self.push(Event::ModelUsage {
