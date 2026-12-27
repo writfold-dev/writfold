@@ -21,6 +21,8 @@
 (* between, and the parent may be stopped before it has. A report nothing  *)
 (* judged is still given, as `unchecked`, and the site's answer, if it     *)
 (* comes before the parent's next request, takes its place.                *)
+(* Denying the report while its parent waits ends that parent's turn and  *)
+(* the work it owns (#1850). A late refusal changes only the result.       *)
 (*                                                                         *)
 (* Mutants (constants; each must fail the property named): JoinMode =      *)
 (* "arrival" (JoinOrder), InterruptEnds = FALSE (NoOrphan), LendOnce =     *)
@@ -185,18 +187,32 @@ Resume ==
         /\ disp' = [y \in Agents |-> IF ResumeKids /\ y \in open THEN disp[y] + 1 ELSE disp[y]]
   /\ UNCHANGED <<how, req, reqSent, fuelR, resv, pend, bounced, gr, stopped, intDone, crashDone, box, verdict>>
 
+(* If the root was waiting, end its turn and every live descendant. If a  *)
+(* was waiting for g, a itself ends with a report to the root. As in      *)
+(* Finish, a report outside Sited is passed at the end.                   *)
+DeniedWhileWaiting(x) ==
+  LET p == Par[x] IN
+  /\ IF p = "r"
+     THEN Ending(Live \ {"r"}, [y \in Agents |-> "denial"], FALSE)
+     ELSE Ending(LiveBelow(p), [y \in Agents |-> IF y = p THEN "report" ELSE "cascade"], TRUE)
+  /\ verdict' = [y \in Agents |-> CASE y = x -> "deny"
+                                  [] y = p /\ p # "r" /\ p \notin Sited -> "pass"
+                                  [] OTHER -> verdict[y]]
+
 (* `subagent-return` answers for an ended child: while the parent waits,  *)
 (* or late, before the next request, over an `unchecked` result.           *)
 Judge(x) ==
   /\ x # "r" /\ st[x] = "ended" /\ how[x] = "report" /\ verdict[x] = "none" /\ phase = "run"
   /\ (ParentRuns(x) /\ res[x] = "none") \/ (res[x] = "unchecked" /\ ~reqSent)
   /\ \E v \in {"pass", "deny"} :
-       /\ verdict' = [verdict EXCEPT ![x] = v]
+       /\ IF v = "deny" /\ res[x] = "none"
+          THEN DeniedWhileWaiting(x)
+          ELSE /\ verdict' = [verdict EXCEPT ![x] = v]
+               /\ UNCHANGED <<st, how, rootLive, W, pend, bounced, box>>
        /\ res' = IF res[x] = "unchecked"
                  THEN [res EXCEPT ![x] = IF v = "pass" THEN "report" ELSE "denied"]
                  ELSE res
-  /\ UNCHANGED <<st, how, nres, rootLive, phase, req, reqSent, fuelR, resv, W, pend,
-                 bounced, disp, gr, stopped, intDone, crashDone, box>>
+  /\ UNCHANGED <<nres, phase, req, reqSent, fuelR, resv, disp, gr, stopped, intDone, crashDone>>
 
 (* The host gives an ended child's spawn call its result, once. *)
 Resolve(x) ==
@@ -311,6 +327,9 @@ CountsJudged == \A x \in Agents : res[x] = "report" => verdict[x] = "pass"
 \* A report the site denied is told as denied.
 DeniedToldDenied == \A x \in Agents : (verdict[x] = "deny" /\ res[x] # "none") => res[x] = "denied"
 
+\* Before Resolve, a denial has already ended the waiting parent's turn.
+DenialEndsParent == \A x \in Agents : (verdict[x] = "deny" /\ res[x] = "none") => ~ParentRuns(x)
+
 \* After a crash no child is live, every open spawn call is uncertain, nobody was started twice.
 AfterCrash ==
   /\ phase # "run" => \A x \in Agents \ {"r"} : st[x] # "live"
@@ -329,6 +348,7 @@ NoMailToEnded == \A p \in pend : st[p[2]] = "live" /\ st[p[1]] = "live"
 CallsEnd == \A x \in Agents \ {"r"} : [](st[x] = "live" => <>(res[x] # "none"))
 
 \* Probes (each is reachable, so these must be violated): a bounced mail; a child that finishes while the root is interrupted.
+ProbeDenialCascade == ~(verdict["b"] = "deny" /\ how["a"] = "denial" /\ how["g"] = "denial")
 ProbeBounce == bounced = {}
 ProbeUnchecked == \A x \in Agents : res[x] # "unchecked"
 ProbeFinishWhileInterrupt == ~(intDone /\ \E x \in Kids : how[x] = "report" /\ res[x] = "none")

@@ -6,7 +6,7 @@
 //!
 //! A child that had ended before the stop keeps its report (#1821). One the
 //! `subagent-return` site had not judged is given marked, as nothing the
-//! parent may count: it is judged if the site's answer still comes.
+//! parent may count: it is judged if the site answers before the next request.
 use super::calls::running;
 use super::report::{How, REPORT_LIMIT, Release};
 use super::{Command, Engine, Released, Tree, View};
@@ -27,7 +27,6 @@ pub const UNCHECKED: &str =
 /// A report given without its verdict, kept on the child that made it.
 #[derive(Debug)]
 pub(crate) struct Unchecked {
-    call: CallId,
     /// The wait of the site that was asked and has not answered, with the
     /// result as it is if it passes.
     asked: Option<(Consult, Outcome)>,
@@ -49,6 +48,7 @@ struct Left {
 
 /// The report of a child that had ended.
 struct Ended {
+    status: Status,
     words: String,
     asked: Option<(Consult, Outcome)>,
     /// The refusal of a site that had already denied it: why, and the fix.
@@ -153,7 +153,6 @@ impl Engine {
         };
         if let Some(state) = self.agents.get_mut(&child.agent) {
             state.unchecked = Some(Box::new(Unchecked {
-                call,
                 asked: ended.asked.clone(),
                 refused: ended.denied.as_ref().map(|(reason, _)| reason.clone()),
             }));
@@ -187,49 +186,56 @@ impl Engine {
         parent: AgentId,
         site: Site,
         consult: Consult,
+        call: Option<CallId>,
         verdict: &Verdict,
         out: &mut Vec<Command>,
     ) -> bool {
-        if site != Site::SubagentReturn {
-            return false;
-        }
-        let asked = |state: &super::Agent| {
-            state.parent.is_some_and(|(of, _)| of == parent)
-                && (state.unchecked.as_ref())
-                    .and_then(|held| held.asked.as_ref())
-                    .is_some_and(|(wait, _)| *wait == consult)
-        };
-        let Some(child) = (self.agents.values_mut()).find(|state| asked(state)) else {
+        let (Site::SubagentReturn, Some(call)) = (site, call) else {
             return false;
         };
-        let Some(mut held) = child.unchecked.take() else {
+        // A request held for mail has already taken the parent's rows.
+        // Once sent, neither the row nor the child's transcript may change.
+        let Some(at) = self.agents.get_mut(&parent).and_then(|state| {
+            state
+                .unsent()
+                .iter()
+                .position(|row| matches!(row, Released::Result { call: of, .. } if *of == call))
+        }) else {
             return false;
         };
-        let call = held.call;
-        let Some((_, mut outcome)) = held.asked.take() else {
-            child.unchecked = Some(held);
+        let Some(child) = self
+            .agents
+            .values_mut()
+            .find(|state| state.parent == Some((parent, call)))
+        else {
+            return false;
+        };
+        let Some(held) = child.unchecked.as_mut() else {
+            return false;
+        };
+        let Some((_, mut outcome)) = held.asked.take_if(|(wait, _)| *wait == consult) else {
             return false;
         };
         let row = if verdict.decision == Decision::Pass {
+            child.unchecked = None;
             outcome.receipt.record = verdict.record.clone();
             Released::Result { call, outcome }
         } else {
             held.refused = Some(verdict.reason.clone());
-            child.unchecked = Some(held);
             Released::Refusal {
                 call,
                 reason: verdict.reason.clone(),
                 fix: verdict.fix.clone(),
             }
         };
-        let unsent = self.agents.get_mut(&parent).and_then(|state| {
-            (state.released.iter_mut())
-                .find(|sent| matches!(sent, Released::Result { call: of, .. } if *of == call))
-        });
-        if let Some(sent) = unsent {
+        let Some(parent_state) = self.agents.get_mut(&parent) else {
+            return false;
+        };
+        let rows = parent_state.unsent();
+        if let Some(sent) = rows.get_mut(at) {
             *sent = row;
         }
-        self.inject(parent, verdict, out);
+        Self::inject_into(parent, rows, verdict, out);
         true
     }
 
@@ -248,27 +254,28 @@ impl Engine {
     /// while its tree is sealed, while its counts are read, or while
     /// `subagent-return` judges it.
     fn ended_report(&self, agent: AgentId, id: AgentId, call: CallId) -> Option<Ended> {
-        let unjudged = |words: String| Ended {
+        let unjudged = |how, words: String| Ended {
+            status: super::agents::child_status(how),
             words,
             asked: None,
             denied: None,
         };
         let child = self.agents.get(&id)?;
-        if child.sealing.is_some() {
+        if let Some(how) = child.sealing {
             let said = if child.tail.is_empty() {
                 &child.said_before
             } else {
                 &child.tail
             };
-            return Some(unjudged(said.clone()));
+            return Some(unjudged(how, said.clone()));
         }
         if let Some(waiting) = self.counting.get(&id) {
-            return Some(unjudged(waiting.message.clone()));
+            return Some(unjudged(waiting.how, waiting.message.clone()));
         }
         let state = self.agents.get(&agent)?;
         let at = state.calls.iter().position(|held| held.call.id == call)?;
         let held = state.calls.get(at)?;
-        held.child_status?;
+        let status = held.child_status?;
         let outcome = held.outcome.clone()?;
         let Some(Slot::Live(Phase::Settling(_, wait))) = state.batch.slots.get(at) else {
             return None;
@@ -277,6 +284,7 @@ impl Engine {
         // waiting for anything.
         let denied = held.refusal.clone();
         Some(Ended {
+            status,
             words: outcome.text.clone(),
             asked: denied.is_none().then_some((*wait, outcome)),
             denied,
@@ -324,9 +332,9 @@ impl Engine {
             .map(|child| {
                 let status = (state.calls.iter())
                     .find(|held| held.call.id == child.call)
-                    .and_then(|held| held.child_status);
+                    .and_then(|held| held.child_status)
+                    .or_else(|| child.ended.as_ref().map(|ended| ended.status));
                 let ended = match status {
-                    _ if child.ended.is_some() => "reported".to_owned(),
                     Some(Status::Ok) => "reported".to_owned(),
                     Some(Status::Error | Status::Lost) => "failed".to_owned(),
                     None => format!("stopped after {} calls", child.calls),
@@ -343,6 +351,14 @@ impl Engine {
                 each.join("; ")
             ),
         });
+    }
+}
+
+impl super::Agent {
+    fn unsent(&mut self) -> &mut Vec<Released> {
+        self.hold
+            .as_mut()
+            .map_or(&mut self.released, |hold| &mut hold.released)
     }
 }
 

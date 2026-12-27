@@ -73,6 +73,33 @@ fn two_coordinators_each_start_two_readers() {
 }
 
 #[test]
+fn an_unread_spawn_takes_no_share_from_its_sibling() {
+    let mut engine = started();
+    let mut unread = want("spawn", Kind::Spawn, "");
+    unread.unread = true;
+    unread.wants = Some(Err("spawn: missing task".into()));
+    let good = spawn_wanted("big", r#"{"task":"go","requests":298}"#);
+    let (_, kids) = step(&mut engine, AgentId::MAIN, vec![unread, good]);
+    assert_eq!(granted(&engine, &kids), [ROOT_FUEL - 2]);
+}
+
+#[test]
+fn even_without_a_reason_an_unread_spawn_is_refused_before_a_site_is_asked() {
+    let mut engine = started();
+    let mut unread = want("spawn", Kind::Spawn, "child");
+    unread.unread = true;
+    let out = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![unread],
+    });
+    assert!(waits(&out).is_empty(), "{out:?}");
+    assert!(matches!(
+        super::batch::released(&out).map(Vec::as_slice),
+        Some([Released::Refusal { .. }])
+    ));
+}
+
+#[test]
 fn a_number_the_model_names_may_take_the_parents_part_of_the_share() {
     let mut engine = started();
     // More than that is not quietly given less (#1581).

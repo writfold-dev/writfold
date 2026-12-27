@@ -177,6 +177,14 @@ fn site(name: &str) -> Result<Site, String> {
         .ok_or_else(|| format!("unknown site {name:?}"))
 }
 
+fn unread(v: &Value) -> Result<bool, String> {
+    match v.get("unread") {
+        None => Ok(false),
+        Some(Value::Bool(mark)) => Ok(*mark),
+        Some(_) => Err("a call's unread marker is not boolean".into()),
+    }
+}
+
 pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
     let call = Named {
         tool: text(v, "tool")?,
@@ -184,9 +192,14 @@ pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
         subject: text(v, "subject")?,
         args: text(v, "args")?,
     };
+    let wants = super::wants::decode(v)?;
+    let unread = unread(v)?;
+    if unread && !matches!(&wants, Some(Err(why)) if !why.trim().is_empty()) {
+        return Err("an unread call without a reason".into());
+    }
     let recorded = Recorded {
-        wants: super::wants::decode(v)?,
-        unread: v.get("unread").and_then(Value::as_bool).unwrap_or(false),
+        wants,
+        unread,
         net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         shows: super::shows::decode(v)?,
         commit: super::planned::decode(v)?,
@@ -218,6 +231,8 @@ fn event(body: &Value) -> Result<Event, String> {
             agent: agent(v, "agent")?,
             text: text(v, "text")?,
         },
+        // A single ModelCall has no place to keep a refusal.
+        "call" if unread(v)? => return Err("an unread call outside a batch".into()),
         "call" => Event::ModelCall {
             agent: agent(v, "agent")?,
             tool: text(v, "tool")?,

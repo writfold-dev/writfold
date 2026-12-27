@@ -10,6 +10,9 @@ fn a_call_that_did_not_read_is_refused_alone() {
         ("commit", Kind::Commit),
         ("worktree", Kind::Worktree),
         ("kb", Kind::Kb),
+        ("skill", Kind::Skill),
+        ("deliver", Kind::Deliver),
+        ("publish", Kind::Publish),
         ("spawn", Kind::Spawn),
         ("mail", Kind::Mail),
         ("ask", Kind::Ask),
@@ -47,6 +50,11 @@ fn a_call_that_did_not_read_is_refused_alone() {
             journal: None,
         };
         let shown = driver.settle(&mut engine, &mut ports, 1_000);
+        // Even a consultation can load a skill, inject text or record a rule hit.
+        let consulted: Vec<_> = (policy.asked.iter())
+            .filter_map(|(_, name)| name.as_deref())
+            .collect();
+        assert_eq!(consulted, ["read src/config.rs"; 2], "{tool}");
         let said = "unknown argument \"x\"";
         let refused = shown.iter().any(|view| {
             matches!(view, View::Refused { reason, fix: Some(fix), .. }

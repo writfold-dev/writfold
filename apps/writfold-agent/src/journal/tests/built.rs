@@ -3,6 +3,21 @@ use super::*;
 use writfold_harness::event::{Event, Released};
 use writfold_harness::id::{AgentId, CallId};
 
+#[test]
+fn a_configure_line_identifies_its_address_rule() -> TestResult {
+    let Event::Configure(current) = configured() else {
+        return Err("no configuration".into());
+    };
+    let mut line = setup::encode(&current);
+    assert!(!setup::decode(&line)?.former_addresses);
+    let map = line.as_object_mut().ok_or("not an object")?;
+    map.remove("plain_addresses");
+    assert!(setup::decode(&line)?.former_addresses);
+    line["plain_addresses"] = serde_json::json!("yes");
+    assert!(setup::decode(&line).is_err());
+    Ok(())
+}
+
 /// What ends an approval, and what reads it again as a call starts.
 pub(super) fn approvals() -> [Event; 2] {
     let starting = Event::Starting {
@@ -60,6 +75,40 @@ fn a_start_and_a_resume_say_their_builds_and_the_engine_reads_neither() -> Resul
     )?;
     assert_eq!(old.events, events);
     assert_eq!(stamp::said(&old.builds), [stamp::NOT_RECORDED]);
+    Ok(())
+}
+
+#[test]
+fn an_unread_marker_must_be_boolean_and_when_set_needs_a_reason() -> TestResult {
+    use serde_json::json;
+    let mut call = json!({"tool":"spawn", "kind":"spawn", "subject":"child", "args":"go"});
+    let read = |call: &serde_json::Value| {
+        let line = json!({"applied":{"calls":{"agent":0, "calls":[call]}}});
+        decode::line(&line.to_string())
+    };
+    let single = |call: &serde_json::Value| {
+        let mut one = call.clone();
+        one["agent"] = json!(0);
+        decode::line(&json!({"applied":{"call":one}}).to_string())
+    };
+    assert!(read(&call).is_ok() && single(&call).is_ok());
+    call["unread"] = json!(false);
+    assert!(read(&call).is_ok() && single(&call).is_ok());
+    for marker in [json!(null), json!("true"), json!(1), json!(true)] {
+        call["unread"] = marker;
+        assert!(read(&call).is_err(), "{call}");
+        assert!(single(&call).is_err(), "{call}");
+    }
+    call["unread"] = json!(true);
+    call["wants"] = json!({"must":[], "would":[]});
+    assert!(read(&call).is_err());
+    call["wants"] = json!({"unread":"  "});
+    assert!(read(&call).is_err());
+    call["wants"] = json!({"unread":"spawn: missing task"});
+    let Line::Applied(event) = read(&call)? else {
+        return Err("the call was not read back".into());
+    };
+    assert_eq!(codec::applied(&event)["applied"]["calls"]["calls"][0], call);
     Ok(())
 }
 

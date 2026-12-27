@@ -39,21 +39,21 @@ impl Engine {
         }
     }
 
-    /// The agents `address` names: the one that has it, else those that had
-    /// it by the former rule.
-    pub(crate) fn at_address(&self, address: &str) -> Vec<(AgentId, &Agent)> {
-        let by = |old: bool| {
-            (self.agents.iter())
-                .filter(move |(_, state)| {
-                    let held = if old { &state.former } else { &state.address };
-                    held == address
-                })
-                .map(|(id, state)| (*id, state))
-                .collect::<Vec<_>>()
-        };
-        match by(false) {
-            now if now.is_empty() => by(true),
-            now => now,
+    /// Use exactly one namespace per sitting. A former name can be another
+    /// child's address under the current rule, including one not born yet.
+    pub(super) fn sitting_address<'a>(&self, state: &'a Agent) -> &'a str {
+        if self.former_addresses {
+            &state.former
+        } else {
+            &state.address
         }
+    }
+
+    pub(crate) fn at_address(&self, address: &str) -> Vec<(AgentId, &Agent)> {
+        self.agents
+            .iter()
+            .filter(|(_, state)| self.sitting_address(state) == address)
+            .map(|(id, state)| (*id, state))
+            .collect()
     }
 }
