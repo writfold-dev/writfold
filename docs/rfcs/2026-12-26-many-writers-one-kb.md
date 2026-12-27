@@ -230,7 +230,9 @@ at 49,980 files, against 71 ms for the three steps above).
 The author is the operator's Git identity. The subject is `kb: <verb>
 <id>`, with the trailers `Writfold-Verb`, `Writfold-Run`,
 `Writfold-Session` and, once the author's fact exists (#1713),
-`Writfold-Author` with its kind; no word of a note or a prompt. The commit is not signed unless the KB says
+`Writfold-Author` with its kind, a copy for readers that is never read
+back as the author (anybody can write a trailer); no word of a note or a
+prompt. The commit is not signed unless the KB says
 `sign = true`: a signature made unattended over a model's words says more
 than is true.
 
@@ -428,16 +430,20 @@ does not find its gates changed under it by a process nobody started.
 
 **Who allows a push.** `push = "after-write"` in the tracked file is what
 the KB wishes. It arrives by a pull, so by itself it allows nothing: a
-clone pushes by itself only after its operator said so once, for this
-remote, on this machine (`writfold kb sync --allow-push`, an act of
-`operator` and `typed` in the table of
-[who said it](https://github.com/writfold-dev/writfold/issues/1713), never
-a model's). The word is kept in the user's configuration under the
-remote's URL, so a new clone of the same remote by the same person needs
-no second word, and a clone of another remote, or the same file pulled by
-somebody else, pushes nothing. Without it every verb says
-`sync=off: this KB asks for a push after each write; allow it with
-writfold kb sync --allow-push`.
+clone pushes by itself only where its operator's own configuration names
+this remote. That is a line in the user's configuration file, outside
+every KB (`[push] allow = ["<the remote's URL>"]`), which a person writes:
+a setting, not a statement, so there is no author to judge and it works
+under hooks, where no witness of an operator exists. `writfold kb sync
+--allow-push` writes the line for the person; as an act it decides for the
+operator, so it is taken from the operator alone (typed, or the answer in
+the harness's box, which shows the verb and the remote as the host
+computed them), never from a model, and under hooks it is refused and
+says which line to write. Kept under the remote's URL, the word serves a
+new clone of the same remote by the same person, and no clone of another
+remote and nobody else's. Without it every verb says `sync=off: this KB
+asks for a push after each write; allow it with writfold kb sync
+--allow-push`.
 
 **When a sync starts by itself.** With the wish and the word, every write
 verb marks a sync as owed (a file under the Git directory) and then takes
