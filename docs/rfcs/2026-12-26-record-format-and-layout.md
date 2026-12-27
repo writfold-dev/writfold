@@ -190,9 +190,12 @@ What v0.6.0-dev.91.7.2 does, on a throwaway KB:
 **The law** (ruled on 27 December 2026). For every family of records,
 `id_of(path)` is a function of the path alone. What a file says of its own
 ID, or of its triple, must agree with its path; a file that disagrees is a
-defect that is named, and it is a record of neither. Two listed paths that
-give one ID are both defects, seen in the listing without reading either.
-So a file that does not read can be in doubt only about its own ID.
+defect that is named, and it is a record of neither. Where two listed
+paths give one ID, the lowest path holds it, as today, and the other is a
+named defect; a file claims the ID its path gives whether or not it
+reads, so which one holds it is seen in the listing and never depends on
+which file read. So a file that does not read can be in doubt only about
+its own ID.
 
 | Family | Its ID from the path | Today |
 |---|---|---|
@@ -206,8 +209,8 @@ So a file that does not read can be in doubt only about its own ID.
 The keys `id` and `ticket` stay in the front matter as what the file says
 of itself, and are compared. A ticket's year and slug are free, so two
 paths can give one ticket; while a year folder of `ktlo/` cannot be
-listed, whether a ticket of another year is a record is in doubt, and
-nothing else is.
+listed, a lower path could be in it, so who holds a ticket's ID is in
+doubt, and nothing else is.
 
 Aliases are the one way a record claims a name that is not its path's.
 They are a family of their own with its own `whole`
@@ -222,16 +225,20 @@ file is renamed to what it says, since that is the ID other records cite.
 Until then such a file is a named defect and its record is not read,
 which every answer about it shows as `unknown` with the file's name.
 
-**Names that split one way.** A part of a relationship file's name may
-hold `/` and `_` once any record can be an end. Each part is written with
-`%` as `%25`, `/` as `%2F`, a leading `.` as `%2E`, and `_` as `%5F` where
-it stands at an end of the part or beside another `_`; the parts are joined
-by `__`. A name is read back only if writing its triple gives the same
-name. Today's names are unchanged by this. A
+**Names that split one way.** Once any record can be an end, a part of a
+relationship file's name may be `proposal/decision/x`, `HBR-101` or
+`inv:2026/x`. Each part is written byte by byte: lower-case letters,
+digits and `-` as they are; `.` as it is except at the start; `_` as it
+is except at an end of the part or beside another `_`; every other byte
+as `%XX`. That covers `/`, `:`, `%` and capitals, so two IDs that differ
+only by case are two files also where a file system ignores case. The
+parts are joined by `__`, and a name is read back only if writing its
+triple gives the same name. Today's names are unchanged by this. A
 [prototype](2026-12-26-record-format-and-layout/names.py) checks on
-274,109 generated triples that each gets a name of its own that gives it
-back, and that ten malformed names are refused; the proof is owed by the
-kernel.
+323,713 generated triples that each gets a name of its own that gives it
+back, also when case is ignored, and that thirteen malformed names are
+refused; the proof is owed by the kernel. A ticket's ID reads badly in
+such a name (`%48%42%52-101`); it is the price of one rule for every byte.
 
 ## What a migration does to evidence
 
@@ -288,10 +295,12 @@ run its record gates again once.
 - `records::id_of(path) -> Option<Id>` for each family of the table, with
   `id_of_is_path` (the ID depends on nothing but the path),
   `disagreeing_claims_nothing` (a file that states another ID is no
-  record, of either ID) and `twice_is_neither` (two listed paths with one
-  ID are both defects). Mutants: a file in a folder below the family's
-  read with its stem; the ID taken from the front matter; the first of two
-  paths with one ID read as the record.
+  record, of either ID) and `holder_by_path` (of two listed paths with one
+  ID the lowest holds it, read or not). These are one definition with the
+  law for names under unread files (#1789), which owns "who holds this
+  ID". Mutants: a file in a folder below the family's read with its stem;
+  the ID taken from the front matter; of two paths with one ID, the one
+  that read taken as the holder.
 - **Tested and unproved:** the front matter reader and its page; the lint
   finding.
 - **Universe:** unchanged; a misnamed relationship file is a remainder
@@ -351,6 +360,10 @@ For the owner.
   prototype. "A name is its triple" widened to "a path gives an identity"
   for every family that can have it, because the rule core's soundness
   stands on it.
+- 2026-12-27: After a second outside reading: the parts of a name are now
+  any text (capitals and `:` are in the IDs there are), written byte by
+  byte, and distinct also where case does not count. Of two paths with
+  one ID the lowest holds it, as the law for names (#1789) has it.
 - 2026-12-27: Ruled: every family gets its ID from its path; the row for
   families whose ID stood only in the file is gone. A file under another
   name is renamed by one command, told beforehand.
