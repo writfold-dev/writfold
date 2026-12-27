@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-26-many-writers-one-kb"
 title: "Many writers, one knowledge base: Writfold commits what it wrote, a run's records are written once, and two machines can hold one run"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1732"
-milestone: null
+milestone: "v0.6.0-dev.91.7.7"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -1273,3 +1273,8 @@ touch one file on different days).
   owed means "has a commit the remote's last seen state lacks"; a
   rewound remote stops a sync; another branch and a detached HEAD are
   said.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: the referee's verdict is accept; every claim was measured, and
+  the first slice (#1724) needs no kernel. First release:
+  v0.6.0-dev.91.7.7; the order is in `docs/writfold/release-plan.md`.
