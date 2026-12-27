@@ -136,7 +136,10 @@ impl Engine {
         out: &mut Vec<Command>,
     ) {
         match output {
-            BatchOutput::Call(turn::Output::Judge(_, wait) | turn::Output::Record(_, wait)) => {
+            BatchOutput::Call(turn::Output::Judge(id, wait)) => {
+                self.judge_call(agent, pos, id, wait, out);
+            }
+            BatchOutput::Call(turn::Output::Record(_, wait)) => {
                 if let Some(site) = self.call_site(agent, pos) {
                     self.consult(agent, Some(pos), site, wait, out);
                 }
@@ -430,7 +433,7 @@ impl Engine {
 
 /// How many of a step's calls start a child: they share what is left (#525).
 fn spawns(wanted: &[Wanted]) -> u64 {
-    let spawns = wanted.iter().filter(|want| want.kind == Kind::Spawn);
+    let spawns = (wanted.iter()).filter(|want| !want.unread && want.kind == Kind::Spawn);
     u64::try_from(spawns.count()).unwrap_or(u64::MAX)
 }
 

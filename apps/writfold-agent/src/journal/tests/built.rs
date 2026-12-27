@@ -79,6 +79,40 @@ fn a_start_and_a_resume_say_their_builds_and_the_engine_reads_neither() -> Resul
 }
 
 #[test]
+fn an_unread_marker_must_be_boolean_and_when_set_needs_a_reason() -> TestResult {
+    use serde_json::json;
+    let mut call = json!({"tool":"spawn", "kind":"spawn", "subject":"child", "args":"go"});
+    let read = |call: &serde_json::Value| {
+        let line = json!({"applied":{"calls":{"agent":0, "calls":[call]}}});
+        decode::line(&line.to_string())
+    };
+    let single = |call: &serde_json::Value| {
+        let mut one = call.clone();
+        one["agent"] = json!(0);
+        decode::line(&json!({"applied":{"call":one}}).to_string())
+    };
+    assert!(read(&call).is_ok() && single(&call).is_ok());
+    call["unread"] = json!(false);
+    assert!(read(&call).is_ok() && single(&call).is_ok());
+    for marker in [json!(null), json!("true"), json!(1), json!(true)] {
+        call["unread"] = marker;
+        assert!(read(&call).is_err(), "{call}");
+        assert!(single(&call).is_err(), "{call}");
+    }
+    call["unread"] = json!(true);
+    call["wants"] = json!({"must":[], "would":[]});
+    assert!(read(&call).is_err());
+    call["wants"] = json!({"unread":"  "});
+    assert!(read(&call).is_err());
+    call["wants"] = json!({"unread":"spawn: missing task"});
+    let Line::Applied(event) = read(&call)? else {
+        return Err("the call was not read back".into());
+    };
+    assert_eq!(codec::applied(&event)["applied"]["calls"]["calls"][0], call);
+    Ok(())
+}
+
+#[test]
 fn what_was_given_is_written_once() -> Result<(), String> {
     let (_dir, at) = scratch("given")?;
     let (mut journal, _) = opened(&at)?;
