@@ -6,8 +6,9 @@ use writfold_harness_view::{
     status::Fields,
 };
 
-fn say(present: &mut Present, said: Said) {
-    assert!(present.files_input(Input::File(said)).is_none());
+/// Taken here: no input is left for the loop.
+fn say(present: &mut Present, said: Said) -> bool {
+    present.files_input(Input::File(said)).is_none()
 }
 
 fn found(paths: &[&str], listing: bool) -> Said {
@@ -27,17 +28,17 @@ fn that_the_files_are_listed_is_said_until_the_walk_ends() {
         at: 0,
         letters: "a".to_owned(),
     };
-    say(&mut present, Said::Word(Some(word)));
+    assert!(say(&mut present, Said::Word(Some(word))));
     for rows in [found(&[], false), found(&["a.rs"], false)] {
-        say(&mut present, Said::Still);
+        assert!(say(&mut present, Said::Still));
         assert_eq!(present.note.as_deref(), Some(STILL));
-        say(&mut present, found(&[], true));
+        assert!(say(&mut present, found(&[], true)));
         assert_eq!(present.note.as_deref(), Some(STILL), "the walk still runs");
-        say(&mut present, rows);
+        assert!(say(&mut present, rows));
         assert_eq!(present.note, None);
     }
     // Another note is not the walk's to end.
-    say(&mut present, Said::Doubled);
-    say(&mut present, found(&["a.rs"], false));
+    assert!(say(&mut present, Said::Doubled));
+    assert!(say(&mut present, found(&["a.rs"], false)));
     assert_eq!(present.note.as_deref(), Some(DOUBLED));
 }
