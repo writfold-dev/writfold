@@ -215,6 +215,45 @@ fn a_child_that_failed_before_the_stop_is_listed_as_failed() {
     );
 }
 
+#[test]
+fn a_failed_child_is_listed_as_failed_while_its_report_waits() {
+    for stage in ["seal", "count", "judge"] {
+        let mut engine = started().with_own_trees();
+        let spawn = super::fleet::spawn_wanted("one", r#"{"task":"go","tree":"own"}"#);
+        let first = engine.step(Event::ModelCalls {
+            agent: AgentId::MAIN,
+            calls: vec![spawn],
+        });
+        let kid = settle(&mut engine, first).1[0];
+        let failed = engine.step_raw(Event::ModelFailed {
+            agent: kid,
+            reason: "the model is away".into(),
+        });
+        assert!(failed.iter().any(|c| matches!(c, Command::Seal { .. })));
+        if stage != "seal" {
+            let sealed = engine.step_raw(Event::Sealed {
+                agent: kid,
+                note: String::new(),
+            });
+            assert!(sealed.iter().any(|c| matches!(c, Command::Count { .. })));
+        }
+        if stage == "judge" {
+            let asked = engine.step_raw(Event::Counted {
+                agent: kid,
+                tally: Default::default(),
+            });
+            assert_eq!(waits(&asked)[0].1, Site::SubagentReturn);
+        }
+        let rows = heard(&mut engine);
+        let listed = format!("(agent {}) failed, read agent:{}", kid.0, kid.0);
+        assert!(
+            rows.iter()
+                .any(|r| r.starts_with("[stopped]") && r.contains(&listed)),
+            "{stage}: {rows:?}"
+        );
+    }
+}
+
 /// The second child says "found it" and its turn ends: what follows the
 /// pass of its stop, with the journal's counts not yet given.
 fn ends(engine: &mut Engine, kid: AgentId) -> Vec<Command> {
@@ -277,6 +316,19 @@ fn a_report_the_site_had_not_answered_for_is_given_and_marked() {
     judged(&mut engine, kids[1]);
     let rows = heard(&mut engine);
     unchecked(&rows[1]);
+}
+
+#[test]
+fn a_late_verdict_for_another_call_leaves_the_report_waiting() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    let (consult, call) = judged(&mut engine, kids[1]);
+    let main = AgentId::MAIN;
+    engine.step(Event::Interrupt { agent: main });
+    engine.step(pass(main, Site::SubagentReturn, consult, Some(CallId(1))));
+    assert_eq!(engine.report_note(kids[1]).as_deref(), Some(UNCHECKED));
+    engine.step(pass(main, Site::SubagentReturn, consult, call));
+    assert_eq!(engine.report_note(kids[1]), None);
 }
 
 /// Stop the main turn and have the site answer after it, before the next

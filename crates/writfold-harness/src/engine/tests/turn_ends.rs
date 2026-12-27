@@ -1,12 +1,14 @@
 //! Whatever ends a turn, what it owns ends with it (#1850, #1835).
-use super::batch::waits;
+use super::batch::{released, started, waits};
 use super::children::pass;
 use super::cut::{judged, stop_and_go_on, two_at_work};
 use super::mail::{consult_for, round_trip, send, session, views};
-use crate::engine::Engine;
+use super::{must, prompted};
+use crate::bus::Sender;
+use crate::engine::{Engine, cut::UNCHECKED};
 use crate::event::{Command, Event, Released, View};
-use crate::id::{AgentId, Consult};
-use crate::site::{Site, Verdict};
+use crate::id::{AgentId, CallId, Consult};
+use crate::site::{Injection, Site, Verdict};
 use crate::turn::Phase;
 use writfold_core::guard::Decision;
 
@@ -97,6 +99,74 @@ fn a_refused_report_ends_the_parents_turn_and_every_child_of_it() {
     );
     assert!(all.contains("the last turn ended; its children"), "{all}");
     assert!(!all.contains("interrupted"), "{all}");
+}
+
+fn report_passed(consult: Consult, call: Option<CallId>) -> Event {
+    let mut verdict = Verdict::recorded("ledger:spawn");
+    verdict.injected.push(Injection {
+        source: "subagent-return".into(),
+        text: "attestation owed".into(),
+        required: false,
+    });
+    Event::Verdict {
+        agent: AgentId::MAIN,
+        site: Site::SubagentReturn,
+        consult,
+        call,
+        verdict,
+    }
+}
+
+#[test]
+fn a_late_report_and_its_note_reach_the_request_held_for_mail() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    let (consult, call) = judged(&mut engine, kids[1]);
+    let main = AgentId::MAIN;
+    assert!(
+        engine
+            .queue(Sender::Agent(kids[0]), "main", "also this".into())
+            .is_ok()
+    );
+    engine.step(Event::Interrupt { agent: main });
+    let prompt = must(prompted(&mut engine), "prompt was not judged");
+    let held = engine.step(pass(main, Site::PromptSubmit, prompt, None));
+    let delivery = must(consult_for(&held, Site::MailDeliver), "mail was not judged");
+    assert!(released(&held).is_none());
+    engine.step(report_passed(consult, call));
+    let sent = engine.step(pass(main, Site::MailDeliver, delivery, None));
+    let rows = released(&sent).map(Vec::as_slice).unwrap_or_default();
+    assert!(
+        rows.iter()
+            .any(|row| matches!(row, Released::Result { call: id, outcome }
+        if Some(*id) == call && outcome.receipt.record.as_deref() == Some("ledger:spawn")
+        && outcome.text.contains("found it") && !outcome.text.contains(UNCHECKED))),
+        "{rows:?}"
+    );
+    assert!(
+        rows.iter()
+            .any(|row| matches!(row, Released::Note { text, .. }
+        if text == "attestation owed")),
+        "{rows:?}"
+    );
+    assert_eq!(engine.report_note(kids[1]), None);
+}
+
+#[test]
+fn a_verdict_after_dispatch_neither_changes_the_transcript_nor_injects() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    let (consult, call) = judged(&mut engine, kids[1]);
+    let rows = stop_and_go_on(&mut engine);
+    assert!(
+        rows.iter()
+            .any(|row| matches!(row, Released::Result { outcome, .. }
+        if outcome.text.starts_with(UNCHECKED)))
+    );
+    let late = engine.step(report_passed(consult, call));
+    assert!(late.is_empty(), "{late:?}");
+    assert_eq!(engine.report_note(kids[1]).as_deref(), Some(UNCHECKED));
+    assert!(engine.agents[&AgentId::MAIN].released.is_empty());
 }
 
 /// A child's own turn, ended by its response, by its provider or a held

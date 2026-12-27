@@ -50,6 +50,14 @@ pub(super) fn report(status: Status, text: String) -> Outcome {
     reported(status, text, None)
 }
 
+/// The child's status is known before its report is sealed, counted or judged.
+pub(super) fn child_status(how: Ended) -> Status {
+    match how {
+        Ended::Settled => Status::Ok,
+        Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
+    }
+}
+
 /// A report, with the agent it came from as the receipt's source.
 fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
     Outcome {
@@ -426,10 +434,7 @@ impl Engine {
         if !self.is_running(parent, call) {
             return;
         }
-        let status = match how {
-            Ended::Settled => Status::Ok,
-            Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
-        };
+        let status = child_status(how);
         if let Some(held) = (self.agents.get_mut(&parent))
             .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
         {
