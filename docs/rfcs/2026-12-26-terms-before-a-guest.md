@@ -1,18 +1,17 @@
 ---
 rfc: "2026-12-26-terms-before-a-guest"
 title: "Terms before a guest: a bound shown beforehand, a tree of its own, and what a command did; scripts stay parked"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1746"
-milestone: null
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on:
   - "2026-12-26-harness-calculus"
-  - "owner: accepted together with the other studies of 26 December 2026, then placed in milestones"
 ---
 
 # RFC: Terms before a guest
@@ -367,3 +366,8 @@ For the owner; a default is taken for each.
   that it is judged with its exact cells. `emit_never_inside` is about
   operations asked for and says what it leaves out. Added: what only a
   guest would add (terms as data).
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: it decides not now and names the count that would change that
+  (#1746), so it costs nothing to hold. First release: Harness: backlog;
+  the order is in `docs/writfold/release-plan.md`.
