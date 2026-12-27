@@ -23,7 +23,8 @@ for every interleaving of their lines and for a run that was cut off.
    writes it.
 4. `pool_local`: what an agent is left with is fixed by what it was shown
    on its own lines; the worlds, the surroundings, the other agents and
-   their speed do not enter.
+   their speed do not enter. `born_projects`: an agent born in the middle
+   of a run has its projection from where it was born.
 5. `handle_moves_forward`: a handle that is a cell of the world, moved only
    by the acts of `Lifetime.lean`, keeps the lifecycle through any pool
    run, and its result once it ended.
@@ -155,6 +156,44 @@ theorem pool_local {W₁ W₂ : Type} {m₁ : Model σ W₁} {m₂ : Model σ W�
   have ⟨t₁, a₁, s₁⟩ := pool_projects i h₁ t e₁
   have ⟨t₂, a₂, s₂⟩ := pool_projects i h₂ t e₂
   rw [a₁, a₂, left_is_resume s₁, left_is_resume s₂, same]
+
+/-- **An agent born in the middle of a run.** `pool_projects` speaks of an
+agent that has a term when the run starts. An agent that has none then and
+has one at the end was born in between; the lines labelled with it are a
+run beside others of the term it was born with, from the world it was
+born in. So every law of a run beside others holds of a child from its
+first line on. -/
+theorem born_projects {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (j : ι)
+    {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') :
+    ts j = none → ∀ t', ts' j = some t' →
+      ∃ t w₀, StepsE m (g j) (Others m g E j) t w₀ (mine j ls) t' w' := by
+  induction h with
+  | here ts w => intro e t' e'; rw [e] at e'; cases e'
+  | world _ _ ih => exact ih
+  | @born ts w ls ts' w' k t hk rest ih =>
+    intro e t' e'
+    by_cases c : j = k
+    · have ⟨t'', a, s⟩ := pool_projects j rest t (by simp [setAt, c])
+      rw [a] at e'
+      cases e'
+      exact ⟨t, w, s⟩
+    · exact ih (by simp [setAt, c, e]) t' e'
+  | @ran ts w ls ts' w' i o k a hi _ _ _ _ ih =>
+    intro e t' e'
+    have c : i ≠ j := by intro c; rw [c, e] at hi; cases hi
+    have c' : j ≠ i := fun x => c x.symm
+    have em : mine j ((i, (⟨o, m.shows o a, true, w⟩ : Did σ W)) :: ls) = mine j ls := by
+      simp [mine, c]
+    rw [em]
+    exact ih (by simp [setAt, c', e]) t' e'
+  | @refused ts w ls ts' w' i o k hi _ _ ih =>
+    intro e t' e'
+    have c : i ≠ j := by intro c; rw [c, e] at hi; cases hi
+    have c' : j ≠ i := fun x => c x.symm
+    have em : mine j ((i, (⟨o, m.no o, false, w⟩ : Did σ W)) :: ls) = mine j ls := by
+      simp [mine, c]
+    rw [em]
+    exact ih (by simp [setAt, c', e]) t' e'
 
 /-! ## 5. A handle is a cell that only moves forward -/
 

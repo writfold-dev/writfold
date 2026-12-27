@@ -23,7 +23,7 @@ to build on. Everything in it was measured on the published
 v0.6.0-dev.91.7.2 or checked before it was written down. Nothing is built.
 The drafts beside this file
 ([`2026-12-27-agents-and-messages/`](2026-12-27-agents-and-messages/)) were
-run: two Lean files with 30 planted mistakes and one TLA+ model with six,
+run: two Lean files with 31 planted mistakes and one TLA+ model with six,
 each refused. The second Lean file is built on the pool of agents of the
 harness calculus and adds no relation of steps of its own.
 
@@ -101,7 +101,7 @@ busy machine.
 | A stop of a tree | `SIGINT` ends the session in 0.2 to 0.5 s and `SIGTERM` in 0.7 s; all six processes below it are gone; a child's own tree is sealed and kept; the next prompt names each child and where to read what it did. |
 | A crash of the host | `SIGKILL`: the commands die with the host. A resume replays 42 events, says of the running command that it could not write and is not run again, and starts no child again. |
 | Two children changing one file | The second child that asks for the shared tree is refused before it starts. Two children with a tree each: the first `adopt` applies, the second is refused whole. |
-| The kernels | `fleet` (five functions), `mail` (two), `budget` (three), `grants` (four) each have exactly one caller in the harness. `grants::child`, which the guide names, has none: `grants::lend` does its work. |
+| The kernels | Each function of `fleet` (five), `mail` (two), `budget` (three) and `grants` (four) has one caller in the harness, and `fleet::adopt` two. `grants::child`, which the guide names, has none: `grants::lend` does its work. |
 
 ### What does not hold
 
@@ -258,7 +258,7 @@ In Lean, for any number of agents and any length of run:
 | Where an agent waits only for what it owns, some live agent waits for no live agent (`someone_free`) | same |
 | **Rights only narrow.** Where each scope is below its owner's, every line that ran, in every interleaving, was within the scope of every ancestor and was passed by the judge in the world it ran in (`within_every_ancestor`) | [`OnPool.lean`](2026-12-27-agents-and-messages/OnPool.lean), on the calculus's `Pool` |
 | **No message raises a right.** A verdict that asks only cells which no agent's scope writes and no refusal marks is the same after any run of the pool (`pool_frame`, `verdict_fixed`) | same |
-| **Locality.** An agent that starts with the same term and is shown the same on its own lines is left with the same term, in two pools with other worlds, other agents and another interleaving (`pool_local`) | same |
+| **Locality.** An agent that starts with the same term and is shown the same on its own lines is left with the same term, in two pools with other worlds, other agents and another interleaving (`pool_local`). An agent born in the middle of a run has its projection from where it was born, so every law of a run beside others holds of a child from its first line (`born_projects`) | same |
 | A handle that is a cell of the world and is moved only by acts of the lifecycle keeps the lifecycle and its result through any run of the pool (`handle_moves_forward`) | same |
 
 In TLA+, with bounds (two children, two turns, one message, one crash):
@@ -483,6 +483,13 @@ session or reach another machine is written as a record.
 
 - **Applied on arrival.** A model's answer, a call's result, a line of the
   inbox, a key: each is one event, journalled and applied when it comes.
+- **Judged one at a time.** The engine is still one function over one
+  state. A verdict, its note in the judge's books and the start of what it
+  passed are one step, in the journal's order, for every agent of the
+  session. Only the performing overlaps: a command is a start, then moves
+  of the world inside its box, then an answer that is one more event. The
+  harness calculus names this as what an event loop owes ("Who meets a
+  rely"), and the loop keeps it: no two verdicts are ever in progress.
 - **What runs together.** The calculus's table decides, from what each
   call declares: reads together; a command that may write runs alone in
   its tree; calls in different trees together. So children with a tree
@@ -638,7 +645,7 @@ Requirements, each a counted gate over a scripted session.
 
 | What | Today | Gate |
 |---|---|---|
-| Work to start a child with no tree of its own | 0 processes; first request 28 to 34 ms after the parent's answer | 0 processes started, 0 model requests before its own first |
+| Work to start a child with no tree of its own | first request 28 to 34 ms after the parent's answer; processes were not counted | 0 processes started, 0 model requests before its own first |
 | A read-only child's first request | 15,111 bytes | at most 4,500 bytes without a profile |
 | A child beside a slow sibling | its next step waits for the sibling's answer (5.05 s late in the measurement) | its next request leaves before the sibling's answer arrives |
 | Two readers beside a command | both wait for the command (6 s) | both are done before the command ends |
@@ -818,5 +825,5 @@ standing in the field and were not read again for this RFC; 16 to 19 were.
 - 2026-12-27: drafted from the study of agents and messages. Measured on
   v0.6.0-dev.91.7.2. `Lifetime.lean` checks with 19 planted mistakes
   refused; `OnPool.lean`, on the pool of the harness calculus (its
-  `Term.lean` as of PR #1750), with 11; `AgentLoop.tla` with six planted
+  `Term.lean` as of PR #1750), with 12; `AgentLoop.tla` with six planted
   mistakes and one probe.
