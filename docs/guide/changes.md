@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.5
+
+**In the harness**
+
+- **An answer writes about a sixth of the bytes to your terminal** ([#1807](https://github.com/writfold-dev/writfold/issues/1807), [the terminal](harness.md#the-terminal)). Rows that only moved are moved by the terminal, and a row that grew gets its new end; before, one new line rewrote every row over the prompt. You notice it over SSH. `[screen] moves = false` or `WRITFOLD_MOVES=0` brings the old way back.
+
 ## v0.6.0-dev.91.7.4
 
 - **One order for which KB, everywhere** ([#1676](https://github.com/writfold-dev/writfold/issues/1676), [where the KB is](kb-layout.md)): `--kb`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`.

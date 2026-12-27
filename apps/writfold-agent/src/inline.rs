@@ -10,6 +10,7 @@
 //! [`crate::terminal::Terminal`] owns the terminal's mode. The Ctrl+O
 //! pager is the one overlay drawn on the alternate screen
 //! ([`crate::pager`]); leaving it brings this surface back as it was.
+use crate::moved;
 use crate::theme::{Depth, Theme};
 use std::io::{self, Write};
 use writfold_harness_view::{
@@ -29,9 +30,37 @@ pub(crate) use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 /// row reads on any terminal background.
 pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str(CLEAR_ROW);
+    end_of(out, line, 0, theme);
+}
+
+/// Paint the new end of a row that shows `was`, when that is all that
+/// changed (#1807). False when the whole row is to be written.
+pub(crate) fn grown(out: &mut String, was: Option<&Line>, line: &Line, theme: &Theme) -> bool {
+    let Some((cut, cells)) = was
+        .filter(|_| !theme.ascii)
+        .and_then(|was| moved::grew(was, line))
+    else {
+        return false;
+    };
+    // With nothing new, only what a copy of the row takes has changed.
+    if cut < line.text.len() {
+        moved::to_column(out, cells);
+        end_of(out, line, cut, theme);
+    }
+    true
+}
+
+/// Paint the row from byte `cut` on, where the cursor is.
+fn end_of(out: &mut String, line: &Line, cut: usize, theme: &Theme) {
     let (ground, _) = theme.fill(line.fill);
     out.push_str(ground);
+    let mut at = 0_usize;
     for (tone, text) in line.runs() {
+        let skip = cut.saturating_sub(at);
+        at = at.saturating_add(text.len());
+        let Some(text) = text.get(skip..).filter(|text| !text.is_empty()) else {
+            continue;
+        };
         let text = &*crate::theme::painted(text);
         let (own, over) = theme.run(tone, line.fill);
         out.push_str(own);
@@ -86,17 +115,23 @@ pub struct Inline<W: Write> {
     painted: Vec<Line>,
     /// The cursor's row below the live region's first row.
     at: usize,
-    /// Rows written to the scrollback and the most the live region held:
-    /// once they fill the screen, the region ends at its last row.
+    /// How many of the painted rows are the prompt and what is under it.
+    fixed: usize,
     /// The screen row the live region starts on, when it is known: asked
     /// of the terminal once at the start, then followed from what is
     /// written. A press on a row means nothing where it is not known.
     top: Option<usize>,
     height: usize,
+    /// Something else wrote on the screen, or its size changed: `top` may be
+    /// wrong until this many rows more went to the scrollback. By then the
+    /// region ends on the last row, wherever it was.
+    unsure: usize,
     /// The full screen's state, when the session has it (#873).
     pub(crate) full: Option<crate::full::Page>,
     /// Bytes written by the last frame, for the frame-size budget.
     pub last_bytes: usize,
+    /// Whether rows are moved, and a row that grew written from there.
+    pub moves: bool,
 }
 
 impl<W: Write> Inline<W> {
@@ -112,10 +147,13 @@ impl<W: Write> Inline<W> {
             theme,
             painted: Vec::new(),
             at: 0,
+            fixed: 0,
             top: None,
             height: 0,
+            unsure: 0,
             full: None,
             last_bytes: 0,
+            moves: true,
         }
     }
 
@@ -144,6 +182,7 @@ impl<W: Write> Inline<W> {
         out.push_str(CLEAR_ROW);
         out.push_str(CLEAR_BELOW);
         self.painted.clear();
+        self.unsure = self.height;
         self.sink.write_all(out.as_bytes())?;
         self.sink.flush()
     }
@@ -151,7 +190,7 @@ impl<W: Write> Inline<W> {
     /// Write one frame: committed rows first, then the changed live rows.
     pub fn paint(&mut self, frame: Frame) -> io::Result<()> {
         if let Some(full) = self.full.as_mut() {
-            let out = full.paint(frame, &self.theme);
+            let out = full.paint(frame, &self.theme, self.moves);
             self.last_bytes = out.len();
             return self.raw(&out);
         }
@@ -166,13 +205,25 @@ impl<W: Write> Inline<W> {
             out.push_str(CLEAR_BELOW);
             self.painted.clear();
         }
-        self.top = self.top.map(|top| top.saturating_add(frame.commit.len()));
+        let rows = frame.commit.len();
+        self.top = self.top.map(|top| top.saturating_add(rows));
+        if self.unsure > 0 {
+            self.unsure = self.unsure.saturating_sub(rows);
+            if self.unsure == 0 {
+                // `follow` puts it where the region ends on the last row.
+                self.top = Some(self.height);
+            }
+        }
+        self.shift(&mut out, &frame);
         let patches = damage::diff(&self.painted, &frame.live);
         for patch in &patches {
             match patch {
                 Patch::Set { row: index, line } => {
                     self.seek(&mut out, *index);
-                    row(&mut out, line, &self.theme);
+                    let was = self.painted.get(*index).filter(|_| self.moves);
+                    if !grown(&mut out, was, line, &self.theme) {
+                        row(&mut out, line, &self.theme);
+                    }
                 }
                 Patch::Truncate { rows } => {
                     self.seek(&mut out, *rows);
@@ -182,6 +233,7 @@ impl<W: Write> Inline<W> {
             }
         }
         damage::apply(&mut self.painted, &patches);
+        self.fixed = frame.fixed;
         self.follow();
         match frame.cursor {
             Some((row, column)) if row < self.painted.len() => {
@@ -203,58 +255,43 @@ impl<W: Write> Inline<W> {
         self.sink.flush()
     }
 
-    /// The region starts on this screen row (the cursor's, asked of the
-    /// terminal before the keys are read).
-    pub fn starts_at(&mut self, row: usize, height: usize) {
-        self.top = Some(row);
-        self.height = height;
-    }
-
-    /// The screen is `height` rows tall now. A region that ended on the
-    /// last row still does; otherwise where it starts is no longer known.
-    pub fn sized(&mut self, height: usize) {
-        if let Some(full) = self.full.as_mut() {
-            full.sized(height);
+    /// Let the terminal move the rows that only changed place (#1807). Not
+    /// where the region's place is not known, nor from the screen's first
+    /// row, where some terminals keep a deleted line as history.
+    fn shift(&mut self, out: &mut String, frame: &Frame) {
+        let placed = self.unsure == 0 && self.top.is_some_and(|top| top > 0);
+        if !self.moves || !placed || self.painted.is_empty() {
+            return;
         }
-        let at_bottom = self
-            .top
-            .is_some_and(|top| top.saturating_add(self.painted.len()) >= self.height);
-        self.top = self
-            .top
-            .filter(|_| at_bottom)
-            .map(|_| height.saturating_sub(self.painted.len()));
-        self.height = height;
-    }
-
-    /// A region that does not fit below its top scrolls the screen: it
-    /// then ends on the last row.
-    fn follow(&mut self) {
-        let len = self.painted.len();
-        let height = self.height;
-        if let Some(top) = self
-            .top
-            .as_mut()
-            .filter(|top| top.saturating_add(len) > height)
-        {
-            *top = height.saturating_sub(len);
+        let blank = Line::new(Tone::Plain, "");
+        let was = self.painted.len().saturating_sub(self.fixed);
+        let open = frame.live.len().saturating_sub(frame.fixed);
+        let more = open.saturating_sub(was);
+        let under = self.painted.get(was..).unwrap_or_default();
+        if more > 0 && frame.fixed == self.fixed && moved::worth(under) {
+            // The rows are made under the region first: there the screen
+            // scrolls if it has to, as it does for any row that is added.
+            let last = frame.live.len().saturating_sub(1);
+            self.seek(out, last);
+            self.seek(out, was);
+            out.push_str(&format!("\x1b[0m\x1b[{more}L"));
+            self.painted
+                .splice(was..was, std::iter::repeat_n(blank, more));
+        } else if open == was {
+            let now = frame.live.get(..open).unwrap_or_default();
+            let Some(rows) = self.painted.get_mut(..open) else {
+                return;
+            };
+            let Some(moved) = moved::between(rows, now, |row| row.text.len()) else {
+                return;
+            };
+            moved::apply(rows, moved, &blank);
+            out.push_str("\x1b[0m");
+            for (row, step) in moved::steps(moved, open) {
+                self.seek(out, row);
+                out.push_str(&step);
+            }
         }
-    }
-
-    /// Which row of the live region a screen row is, if that is known.
-    pub fn region_row(&self, screen_row: usize) -> Option<usize> {
-        if let Some(full) = &self.full {
-            return full.region_row(screen_row);
-        }
-        let row = screen_row.checked_sub(self.top?)?;
-        (row < self.painted.len()).then_some(row)
-    }
-
-    /// How many rows the live region has.
-    pub fn region_len(&self) -> usize {
-        if let Some(full) = &self.full {
-            return full.region_len();
-        }
-        self.painted.len()
     }
 
     pub fn theme(&self) -> &Theme {
@@ -279,13 +316,26 @@ impl<W: Write> Inline<W> {
                 crate::terminal::LEAVE_OVERLAY
             })?;
         }
-        if open { Ok(()) } else { self.resized() }
+        if open {
+            return Ok(());
+        }
+        // The terminal puts the screen back as it was: the place holds.
+        let unsure = self.unsure;
+        self.resized()?;
+        self.unsure = unsure;
+        Ok(())
     }
 
     /// Write bytes that are not a frame (the pager's overlay), flushed.
     pub fn raw(&mut self, bytes: &str) -> io::Result<()> {
         self.sink.write_all(bytes.as_bytes())?;
         self.sink.flush()
+    }
+
+    /// What was written so far.
+    #[cfg(test)]
+    pub fn wrote(&self) -> &W {
+        &self.sink
     }
 
     /// Leave the live region as it is, with the cursor below it.
@@ -304,66 +354,6 @@ impl<W: Write> Inline<W> {
     }
 }
 
+mod place;
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn frame(commit: &[&str], live: &[&str]) -> Frame {
-        let lines = |rows: &[&str]| rows.iter().map(|r| Line::new(Tone::Plain, *r)).collect();
-        Frame {
-            commit: lines(commit),
-            live: lines(live),
-            fixed: 0,
-            cursor: None,
-        }
-    }
-
-    #[test]
-    fn an_unchanged_frame_writes_only_its_markers() -> io::Result<()> {
-        let mut screen = Inline::new(Vec::new());
-        screen.paint(frame(&[], &["a", "b"]))?;
-        let first = screen.last_bytes;
-        screen.paint(frame(&[], &["a", "b"]))?;
-        assert!(screen.last_bytes < first);
-        let markers = BEGIN.len() + 2 * HIDE_CURSOR.len() + 1 + END.len();
-        assert_eq!(screen.last_bytes, markers);
-        Ok(())
-    }
-
-    #[test]
-    fn the_region_top_is_followed_and_a_press_names_a_row_of_it() -> io::Result<()> {
-        let mut screen = Inline::new(Vec::new());
-        assert_eq!(screen.region_row(3), None, "unknown until asked");
-        screen.starts_at(10, 20);
-        screen.paint(frame(&[], &["a", "b", "c"]))?;
-        assert_eq!(screen.region_row(9), None);
-        assert_eq!(screen.region_row(10), Some(0));
-        assert_eq!(screen.region_row(12), Some(2));
-        assert_eq!(screen.region_row(13), None);
-        // Two rows committed push the region down; a region that no
-        // longer fits scrolls the screen and ends on its last row.
-        screen.paint(frame(&["x"; 9], &["a", "b", "c"]))?;
-        assert_eq!(screen.region_row(17), Some(0));
-        assert_eq!(screen.region_row(19), Some(2));
-        // A resize keeps a region that ended on the last row there.
-        screen.sized(30);
-        assert_eq!(screen.region_row(27), Some(0));
-        Ok(())
-    }
-
-    #[test]
-    fn a_resize_repaints_the_live_region_whole() -> io::Result<()> {
-        let mut screen = Inline::new(Vec::new());
-        screen.paint(frame(&["kept"], &["a", "b"]))?;
-        screen.resized()?;
-        screen.paint(frame(&[], &["a", "b"]))?;
-        let out = String::from_utf8_lossy(&screen.finish()?).into_owned();
-        assert_eq!(
-            out.matches("kept").count(),
-            1,
-            "the scrollback is written once"
-        );
-        assert_eq!(out.matches('a').count(), 2, "the live row is painted again");
-        Ok(())
-    }
-}
+mod tests;

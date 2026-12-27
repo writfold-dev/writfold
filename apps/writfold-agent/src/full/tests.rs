@@ -227,6 +227,7 @@ fn a_selection_without_colour_is_reversed() {
             cursor: None,
         },
         &Theme::new(crate::theme::Depth::None, true),
+        true,
     );
     page.text.press((1, 0), Unit::Line);
     let out = page.paint(
@@ -237,6 +238,7 @@ fn a_selection_without_colour_is_reversed() {
             cursor: None,
         },
         &Theme::new(crate::theme::Depth::None, true),
+        true,
     );
     assert!(out.contains("\x1b[1G\x1b[7m| one\x1b[0m"), "{out:?}");
 }
