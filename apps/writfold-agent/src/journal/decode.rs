@@ -207,6 +207,18 @@ pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
     Ok(Wanted::recorded(call, recorded))
 }
 
+fn beside(v: &Value) -> Result<Event, String> {
+    let ids = v["unasked"].as_array().ok_or("missing unasked sites")?;
+    let unasked = ids
+        .iter()
+        .map(|id| id.as_u64().map(Consult).ok_or("bad consultation id"))
+        .collect::<Result<_, _>>()?;
+    Ok(Event::TickBeside {
+        now_ms: number(v, "now_ms")?,
+        unasked,
+    })
+}
+
 fn event(body: &Value) -> Result<Event, String> {
     let (key, v) = (body.as_object())
         .and_then(|map| map.iter().next())
@@ -215,6 +227,7 @@ fn event(body: &Value) -> Result<Event, String> {
         "tick" => Event::Tick {
             now_ms: v.as_u64().ok_or("a tick without time")?,
         },
+        "tick_beside" => beside(v)?,
         "prompt" => Event::Prompt {
             agent: agent(v, "agent")?,
             text: text(v, "text")?,

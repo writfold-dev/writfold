@@ -192,6 +192,13 @@ fn resume(
             "network still on for this session, as approved · /forget N drops an approval (/status lists them)"
         )?;
     }
+    let asking = |agent| engine.phase(agent) == Some(writfold_harness::turn::Phase::Model);
+    if engine.agents().into_iter().any(asking) {
+        writeln!(
+            out,
+            "a request was out when the session stopped; it may have been charged, and its answer is lost"
+        )?;
+    }
     let left_open = |(call, ..): &&(_, _, _)| open.contains(call) && !cleared.contains(call);
     for (call, tool, subject) in read.intents.iter().filter(left_open) {
         let (word, left) = if engine.may_have_changed(*call) {

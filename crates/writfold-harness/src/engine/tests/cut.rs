@@ -9,6 +9,8 @@ use crate::site::{Site, Verdict};
 use crate::tool::Kind;
 use writfold_core::guard::Decision;
 
+mod unjudged;
+
 /// `main` asks for two children in one response; both are working.
 pub(super) fn two_at_work(engine: &mut Engine) -> Vec<AgentId> {
     let first = engine.step(Event::ModelCalls {

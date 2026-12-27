@@ -56,5 +56,65 @@ fn a_stop_reaches_the_agent_and_everything_below_it_and_nothing_else() {
     assert_eq!(subtree(&scene, AgentId(3)), [AgentId(3)]);
 }
 
+/// Break the standings after `open` has read them but before `report::facts`
+/// reads them again. Only the test project's own file is changed.
+struct ChangedStandings(std::path::PathBuf, Sender<std::io::Result<()>>);
+
+impl Model for ChangedStandings {
+    fn allowance(&mut self, _: u64) {
+        let invalid = "schema = \"writfold-harness/1\"\n[effects]\nread = \"ask\"\n";
+        drop(self.1.send(std::fs::write(&self.0, invalid)));
+    }
+
+    fn next(
+        &mut self,
+        _: AgentId,
+        _: &[writfold_harness::event::Released],
+    ) -> Vec<writfold_harness::port::ModelStep> {
+        Vec::new()
+    }
+}
+
+/// Keep the worker's own wake sender alive, with a quit already queued so
+/// even a worker that wrongly enters the loop can return from this test.
+fn startup(at: Where, make: Make, ready: Sender<Started>) -> rows::TestResult {
+    let (to, from) = mpsc::channel();
+    let (seen, views) = mpsc::channel();
+    to.send(Msg::Quit)?;
+    let wake: Wake = Arc::new(move || drop(to.send(Msg::Wake)));
+    let up = Arc::new(AtomicBool::new(false));
+    work(at, make, 0, (from, seen, wake), (ready, up.clone()))?;
+    views.try_recv()?; // the journal opened
+    if up.load(Ordering::SeqCst) {
+        return Err("entered the session loop".into());
+    }
+    Ok(())
+}
+
+#[test]
+fn a_facts_error_is_reported_without_entering_the_session_loop() -> rows::TestResult {
+    let world = rows::world("facts-error")?;
+    let (written, result) = mpsc::channel();
+    let model = ChangedStandings(world.at.join(".writfold/harness.toml"), written);
+    let make: Make = Box::new(move |_| Ok((Box::new(model), Arc::default())));
+    let (ready, started) = mpsc::channel();
+    startup(rows::session(&world), make, ready)?;
+    result.try_recv()??;
+    let why = started.try_recv()?.err().ok_or("the session started")?;
+    assert!(why.contains("reading is always held"), "{why}");
+    Ok(())
+}
+
+#[test]
+fn a_lost_startup_receiver_leaves_no_worker_running() -> rows::TestResult {
+    let world = rows::world("lost-startup")?;
+    let model = writfold_harness::mock::ScriptedModel::default();
+    let make: Make = Box::new(move |_| Ok((Box::new(model), Arc::default())));
+    let (ready, started) = mpsc::channel();
+    drop(started);
+    startup(rows::session(&world), make, ready)
+}
+
+mod clock;
 mod named;
 mod rows;

@@ -10,9 +10,13 @@ use super::{
 };
 use crate::providers::key::{self, Held};
 use std::io::Read;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
+
+#[cfg(test)]
+mod tests;
 
 /// How often a waiting request looks at the interrupt and the clock.
 const POLL: Duration = Duration::from_millis(50);
@@ -177,7 +181,7 @@ impl Endpoint {
         clippy::let_underscore_must_use,
         reason = "a closed channel means the receiver has gone, and a body that cannot be read is reported by what was read"
     )]
-    fn send(&self, body: &str, tx: &mpsc::Sender<Msg>) {
+    fn send(&self, body: &str, tx: &mpsc::Sender<Msg>, cancel: &AtomicBool) {
         let agent = ureq::AgentBuilder::new()
             .user_agent(crate::AGENT)
             .timeout_connect(Duration::from_secs(10))
@@ -193,11 +197,14 @@ impl Endpoint {
                 return;
             }
         };
-        let sent = request
+        let request = request
             .set("Content-Type", "application/json")
-            .set("Accept", "text/event-stream")
-            .send_string(body);
-        let response = match sent {
+            .set("Accept", "text/event-stream");
+        // The flight may have been withdrawn while this sender was queued.
+        if let Err(why) = check_cancel(cancel) {
+            return drop(tx.send(Msg::Failed(Failure::Other, why)));
+        }
+        let response = match request.send_string(body) {
             Ok(response) if response.status() == 200 => response,
             Ok(response) => {
                 let code = response.status();
@@ -254,7 +261,7 @@ impl Endpoint {
 
     /// Send `body`; wait for the whole response, noticing `cancel`.
     #[cfg(test)]
-    pub fn post(&self, body: &str, cancel: &AtomicBool) -> Result<Got, Lost> {
+    pub fn post(&self, body: &str, cancel: &Arc<AtomicBool>) -> Result<Got, Lost> {
         self.post_tapped(body, cancel, &mut |_| {})
     }
 
@@ -264,26 +271,19 @@ impl Endpoint {
     pub fn post_tapped(
         &self,
         body: &str,
-        cancel: &AtomicBool,
+        cancel: &Arc<AtomicBool>,
         tap: &mut dyn FnMut(&[u8]),
     ) -> Result<Got, Lost> {
         self.check()?;
-        let mut made = 0u8;
-        loop {
-            made += 1;
+        attempts(cancel, || {
             let (tx, rx) = mpsc::channel();
-            let (me, text) = (self.clone(), body.to_owned());
-            std::thread::spawn(move || me.send(&text, &tx));
-            match self.collect(&rx, cancel, tap)? {
-                Ok(got) => return Ok(got),
-                Err((how, lost)) => {
-                    let Some(wait) = retry::admit(made, how, false) else {
-                        return Err(lost);
-                    };
-                    nap(wait, cancel)?;
-                }
-            }
-        }
+            let (me, text, flag) = (self.clone(), body.to_owned(), cancel.clone());
+            std::thread::Builder::new()
+                .name("transport".to_owned())
+                .spawn(move || me.send(&text, &tx, &flag))
+                .ok();
+            self.collect(&rx, cancel, tap)
+        })
     }
 
     /// The bytes of one attempt. `Ok(Err(..))` is a failure before any
@@ -293,7 +293,7 @@ impl Endpoint {
         rx: &mpsc::Receiver<Msg>,
         cancel: &AtomicBool,
         tap: &mut dyn FnMut(&[u8]),
-    ) -> Result<Result<Got, (Failure, Lost)>, String> {
+    ) -> Attempt {
         let (begun, mut last) = (Instant::now(), Instant::now());
         let mut got = Got {
             body: Vec::new(),
@@ -301,9 +301,7 @@ impl Endpoint {
             head: Vec::new(),
         };
         loop {
-            if cancel.load(Ordering::Relaxed) {
-                return Err("interrupted".into());
-            }
+            check_cancel(cancel)?;
             if begun.elapsed() > self.limits.total || last.elapsed() > self.limits.idle {
                 return Err("the provider took too long".into());
             }
@@ -352,12 +350,36 @@ fn kept(response: &ureq::Response) -> limits::Head {
         .collect()
 }
 
+pub(super) fn check_cancel(cancel: &AtomicBool) -> Result<(), String> {
+    if cancel.load(Ordering::Relaxed) {
+        return Err("interrupted".into());
+    }
+    Ok(())
+}
+
+type Attempt = Result<Result<Got, (Failure, Lost)>, String>;
+
+fn attempts(cancel: &AtomicBool, mut send: impl FnMut() -> Attempt) -> Result<Got, Lost> {
+    let mut made = 0u8;
+    loop {
+        check_cancel(cancel)?;
+        made += 1;
+        match send()? {
+            Ok(got) => return Ok(got),
+            Err((how, lost)) => {
+                let Some(wait) = retry::admit(made, how, false) else {
+                    return Err(lost);
+                };
+                nap(wait, cancel)?;
+            }
+        }
+    }
+}
+
 fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {
     let until = Instant::now() + wait;
     while Instant::now() < until {
-        if cancel.load(Ordering::Relaxed) {
-            return Err("interrupted".into());
-        }
+        check_cancel(cancel)?;
         std::thread::sleep(POLL);
     }
     Ok(())

@@ -7,7 +7,25 @@ use crate::{
     tool::{Coverage, Kind, Receipt, Status},
     wants::{Places, Wants},
 };
-use std::sync::{Mutex, mpsc::RecvTimeoutError};
+use std::sync::{
+    Arc, Mutex,
+    mpsc::{self, RecvTimeoutError},
+};
+use std::time::Duration;
+
+/// The edge's channel: what wakes it, and its blocking wait.
+fn bell() -> (crate::drive::flights::Wake, mpsc::Receiver<()>) {
+    let (ring, rung) = mpsc::channel();
+    let wake: crate::drive::flights::Wake = Arc::new(move || {
+        ring.send(()).ok();
+    });
+    (wake, rung)
+}
+
+fn waited(rung: &mpsc::Receiver<()>) -> Heard {
+    rung.recv_timeout(Duration::from_secs(20)).ok();
+    Heard::Woken
+}
 
 /// Prints one row, and returns only when it was told that both the row and
 /// the operator's message were seen.
@@ -85,8 +103,11 @@ fn a_calls_rows_and_the_operators_words_are_seen_while_it_runs() {
     let (printed, typed) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
     let mut finished = None;
     for _ in 0..200 {
-        let mut heard =
-            |_| (printed.get() && !typed.replace(printed.get())).then(|| prompt("and the docs"));
+        let (wake, rung) = bell();
+        let mut heard = |_| match printed.get() && !typed.replace(printed.get()) {
+            true => Heard::Event(prompt("and the docs")),
+            false => waited(&rung),
+        };
         let mut show = |views: Vec<View>| {
             for view in &views {
                 match view {
@@ -101,6 +122,8 @@ fn a_calls_rows_and_the_operators_words_are_seen_while_it_runs() {
         let mut aside = Aside {
             heard: &mut heard,
             show: &mut show,
+            wake,
+            now: &mut || 0,
         };
         let Some(views) = driver.pump_beside(&mut engine, &mut ports, Some(&mut aside)) else {
             break;
@@ -209,8 +232,11 @@ fn a_mode_changed_while_a_call_runs_reaches_the_host_then() {
     let (printed, typed) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
     let mut finished = None;
     for _ in 0..200 {
-        let mut heard =
-            |_| (printed.get() && !typed.replace(printed.get())).then_some(Event::Mode(Mode::Auto));
+        let (wake, rung) = bell();
+        let mut heard = |_| match printed.get() && !typed.replace(printed.get()) {
+            true => Heard::Event(Event::Mode(Mode::Auto)),
+            false => waited(&rung),
+        };
         let mut show = |views: Vec<View>| {
             for view in &views {
                 match view {
@@ -225,6 +251,8 @@ fn a_mode_changed_while_a_call_runs_reaches_the_host_then() {
         let mut aside = Aside {
             heard: &mut heard,
             show: &mut show,
+            wake,
+            now: &mut || 0,
         };
         let Some(views) = driver.pump_beside(&mut engine, &mut ports, Some(&mut aside)) else {
             break;

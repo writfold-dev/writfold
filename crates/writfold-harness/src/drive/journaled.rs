@@ -38,7 +38,7 @@ impl Driver {
             let text = format!("the session journal is incomplete: {why}");
             shown.push(View::Notice { agent, text });
         }
-        self.requests.push((agent, released));
+        self.flights.ask(agent, released);
     }
 
     /// A skill was put in a child's context: the policy records it as the

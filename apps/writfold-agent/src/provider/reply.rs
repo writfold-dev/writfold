@@ -1,35 +1,59 @@
 //! A completed response, as the engine's steps.
-use super::{OpenAi, stream, tools};
+use super::{OpenAi, sse, stream, tools, transport};
 use writfold_harness::{event::Used, id::AgentId, port::ModelStep};
+
+/// The same stream and call readers serve both inspection and landing.
+pub(super) fn parse(got: &transport::Got) -> (stream::Reader, Option<String>) {
+    let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
+    for frame in parser.feed(&got.body) {
+        reader.frame(&frame);
+    }
+    let cut = got.cut.clone().or_else(|| {
+        parser
+            .unfinished()
+            .then(|| "the stream stopped inside a frame".into())
+    });
+    (reader, cut)
+}
+
+pub(super) fn calls(reply: &stream::Reply, model: &str) -> Result<Vec<ModelStep>, String> {
+    let mut taken = Vec::new();
+    for one in &reply.calls {
+        if one.id.is_empty() {
+            return Err("a tool call came without an ID".into());
+        }
+        match tools::decode(&one.name, &one.arguments) {
+            Ok(mut wire) => {
+                // The model that reports, and the one a `kb` statement is
+                // by (#1714), are the host's to say.
+                use writfold_harness::tool::Kind;
+                if matches!(wire.kind, Kind::Report | Kind::Kb) {
+                    wire.args = tools::signed(&wire.args, model);
+                }
+                taken.push(ModelStep::from(wire));
+            }
+            Err(why) => match tools::unread(&one.name, &one.arguments, &why) {
+                Some(step) => taken.push(step),
+                None => return Err(why),
+            },
+        }
+    }
+    Ok(taken)
+}
 
 impl OpenAi {
     /// A completed response as steps. A call the engine cannot take fails
     /// the whole response: nothing partial is run. The calls of one response
     /// are one step, started together and answered in the order written.
-    pub(super) fn steps(&mut self, agent: AgentId, reply: stream::Reply) -> Vec<ModelStep> {
-        let mut taken = Vec::new();
-        for one in &reply.calls {
-            if one.id.is_empty() {
-                return self.failed(agent, reply.text, "a tool call came without an ID");
-            }
-            match tools::decode(&one.name, &one.arguments) {
-                Ok(mut wire) => {
-                    // The model that reports, and the one a `kb` statement is
-                    // by (#1714), are the host's to say.
-                    use writfold_harness::tool::Kind;
-                    if matches!(wire.kind, Kind::Report | Kind::Kb) {
-                        wire.args = tools::signed(&wire.args, self.named(agent).0);
-                    }
-                    taken.push((one, ModelStep::from(wire)));
-                }
-                Err(why) => match tools::unread(&one.name, &one.arguments, &why) {
-                    Some(step) => taken.push((one, step)),
-                    None => return self.failed(agent, reply.text, &why),
-                },
-            }
-        }
-        let said = (taken.iter())
-            .map(|(one, _)| (one.id.clone(), one.name.clone(), one.arguments.clone()))
+    fn steps(&mut self, agent: AgentId, reply: stream::Reply) -> Vec<ModelStep> {
+        let taken = match calls(&reply, self.responding(agent).0) {
+            Ok(taken) => taken,
+            Err(why) => return self.failed(agent, reply.text, &why),
+        };
+        let said = reply
+            .calls
+            .into_iter()
+            .map(|one| (one.id, one.name, one.arguments))
             .collect();
         self.history.said(agent, &reply.text, said);
         let mut steps = Vec::new();
@@ -45,7 +69,50 @@ impl OpenAi {
         if taken.is_empty() {
             steps.push(ModelStep::Done);
         }
-        steps.extend(taken.into_iter().map(|(_, step)| step));
+        steps.extend(taken);
         steps
+    }
+
+    /// A response, or why there is none, as steps.
+    pub(super) fn finish(
+        &mut self,
+        agent: AgentId,
+        got: Result<transport::Got, transport::Lost>,
+    ) -> Vec<ModelStep> {
+        let steps = self.read(agent, got);
+        self.after(agent, steps)
+    }
+
+    fn read(
+        &mut self,
+        agent: AgentId,
+        got: Result<transport::Got, transport::Lost>,
+    ) -> Vec<ModelStep> {
+        let got = match got {
+            Ok(got) => got,
+            Err(lost) => {
+                // A refusal for a limit is when its headers matter most.
+                let mut steps = self.failed(agent, String::new(), &lost.why);
+                if let Some(stated) = self.stated(agent, &lost.head, None) {
+                    let used = ModelStep::Usage(Used::default());
+                    steps.splice(0..0, [ModelStep::Stated(Box::new(stated)), used]);
+                }
+                return steps;
+            }
+        };
+        let (reader, cut) = parse(&got);
+        self.hear_effort(agent, reader.last());
+        let stated = self.stated(agent, &got.head, reader.last());
+        self.note(agent, reader.arrived(), stated.as_ref());
+        match reader.finish(cut) {
+            Ok(reply) => {
+                let mut steps = self.steps(agent, reply);
+                if let Some(stated) = stated {
+                    steps.insert(0, ModelStep::Stated(Box::new(stated)));
+                }
+                steps
+            }
+            Err(cut) => self.failed(agent, cut.text, &cut.reason),
+        }
     }
 }

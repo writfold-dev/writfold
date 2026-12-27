@@ -190,6 +190,7 @@ impl Engine {
                 text,
             })),
             Event::Tick { .. }
+            | Event::TickBeside { .. }
             | Event::Prompt { .. }
             | Event::Attach(..)
             | Event::Verdict { .. }

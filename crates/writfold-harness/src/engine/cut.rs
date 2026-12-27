@@ -42,6 +42,8 @@ struct Left {
     /// The calls it had made, the running ones among them.
     calls: u64,
     own_tree: bool,
+    /// Last words still waiting on the stop site, not an ended report.
+    stopped_words: Option<String>,
     /// Its report, when it had ended before the stop.
     ended: Option<Ended>,
 }
@@ -304,6 +306,16 @@ impl Engine {
                     return None;
                 }
                 let busy = running(child.batch, &child.calls).len();
+                let stopped_words = if matches!(child.turn.phase, Phase::Stopping(_)) {
+                    let end = child.tail.floor_char_boundary(REPORT_LIMIT);
+                    child
+                        .tail
+                        .get(..end)
+                        .filter(|s| !s.trim().is_empty())
+                        .map(str::to_owned)
+                } else {
+                    None
+                };
                 Some(Left {
                     call,
                     agent: *id,
@@ -311,6 +323,7 @@ impl Engine {
                     calls: (child.tally.calls)
                         .saturating_add(u64::try_from(busy).unwrap_or(u64::MAX)),
                     own_tree: matches!(child.tree, Tree::Own(_)),
+                    stopped_words,
                     ended: self.ended_report(agent, *id, call),
                 })
             })
@@ -394,8 +407,13 @@ impl Left {
     /// The result of its spawn call: it was stopped with the turn.
     fn stopped(&self, how: TurnEnded) -> String {
         let (name, number) = (&self.address, self.agent.0);
+        let end = if self.stopped_words.is_some() {
+            "its stop had not been judged"
+        } else {
+            "it was stopped with the turn and made no report"
+        };
         let mut text = format!(
-            "stopped: the turn {} while {name} (agent {number}) worked; it was stopped with the turn and made no report. It had made {} {}. What it did: read agent:{number}.",
+            "stopped: the turn {} while {name} (agent {number}) worked; {end}. It had made {} {}. What it did: read agent:{number}.",
             if how == TurnEnded::Interrupted {
                 "was interrupted"
             } else {
@@ -406,6 +424,11 @@ impl Left {
         );
         if self.own_tree {
             text.push_str(&format!(" Its tree is kept: adopt {name}, or spawn again."));
+        }
+        if let Some(words) = &self.stopped_words {
+            text.push_str(&format!(
+                "\n\nIts unsettled words (not a report; they count for nothing):\n{words}"
+            ));
         }
         text
     }

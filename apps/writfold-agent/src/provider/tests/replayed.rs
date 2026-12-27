@@ -178,3 +178,88 @@ fn a_reply_says_how_long_after_the_one_before_it_was_asked() -> TestResult {
     assert_eq!(after(child), Some(None));
     Ok(())
 }
+
+#[test]
+fn a_model_switch_in_flight_does_not_relabel_calls_items_or_usage() -> TestResult {
+    use writfold_harness::{event::ModelChoice, port::Flight};
+    let reply = response(1, true, 1)
+        .replace(r#""name":"read""#, r#""name":"kb""#)
+        .replace(
+            r#"{\"path\":\"src/config.rs\"}"#,
+            r#"{\"line\":\"status\"}"#,
+        );
+    let (mut model, asked) = model(vec![ok(&reply), ok(TEXT)])?;
+    let dir = writfold_runtime::testdir::Dir::new("usage-in-flight").map_err(|e| e.to_string())?;
+    let path = dir.path().join("usage");
+    model.set_record(crate::usage::Record::at(path.clone()));
+    let Flight::Away(perform) = model.start(MAIN, &say("one")) else {
+        return Err("the request did not leave".into());
+    };
+    model.choose(
+        MAIN,
+        &ModelChoice {
+            id: "next-model".into(),
+            effort: None,
+        },
+    );
+    let steps = model.land(MAIN, perform());
+    assert!(
+        matches!(steps.last(), Some(ModelStep::Call { tool, args, .. })
+        if tool == "kb" && args == r#"{"model":"test-model"}"#),
+        "{steps:?}"
+    );
+    let usage = crate::usage::read::read(&path, "2026-12-22").unwrap_or_default();
+    assert!(usage.models.contains_key("test-model") && !usage.models.contains_key("next-model"));
+    let next = model.next(MAIN, &say("two"));
+    assert!(
+        matches!(next.first(), Some(ModelStep::Dropped(_))),
+        "{next:?}"
+    );
+    assert!(
+        !Value::from(asked.input(1)?)
+            .to_string()
+            .contains("opaque-1")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_wire_answer_inspected_then_withdrawn_leaves_no_history_or_usage() -> TestResult {
+    use writfold_harness::{
+        port::{Flight, Landed},
+        tool::Kind,
+    };
+    let reply = response(1, true, 1)
+        .replace(r#""name":"read""#, r#""name":"commit""#)
+        .replace(
+            r#"{\"path\":\"src/config.rs\"}"#,
+            r#"{\"message\":\"fix\",\"paths\":[\"x\"]}"#,
+        );
+    let (mut model, asked) = model(vec![ok(&reply), ok(TEXT)])?;
+    let dir = writfold_runtime::testdir::Dir::new("usage-withdrawn").map_err(|e| e.to_string())?;
+    let path = dir.path().join("usage");
+    model.set_record(crate::usage::Record::at(path.clone()));
+    let Flight::Away(perform) = model.start(MAIN, &say("one")) else {
+        return Err("the request did not leave".into());
+    };
+    let Landed::Wire(wire) = perform() else {
+        return Err("no wire answer".into());
+    };
+    let calls = model.preview_wire(MAIN, wire.as_ref());
+    assert!(
+        matches!(
+            calls.as_deref(),
+            Some([ModelStep::Call {
+                kind: Kind::Commit,
+                ..
+            }])
+        ),
+        "{calls:?}"
+    );
+    model.withdraw(MAIN);
+    assert!(model.land(MAIN, Landed::Wire(wire)).is_empty());
+    assert!(!path.exists());
+    model.next(MAIN, &say("two"));
+    assert_eq!(kinds(&asked.input(1)?), ["user", "user"]);
+    Ok(())
+}

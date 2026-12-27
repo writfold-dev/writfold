@@ -56,6 +56,11 @@
       "kind": "count",
       "budget": 0
     },
+    "full session wakes in two seconds awaiting a provider": {
+      "kind": "count",
+      "before_91_7_6": 381,
+      "budget": 0
+    },
     "full ms from Enter to the turn": {
       "kind": "time",
       "budget": 121
@@ -94,6 +99,11 @@
     },
     "inline bytes at rest": {
       "kind": "count",
+      "budget": 0
+    },
+    "inline session wakes in two seconds awaiting a provider": {
+      "kind": "count",
+      "before_91_7_6": 390,
       "budget": 0
     },
     "inline ms from Enter to the turn": {

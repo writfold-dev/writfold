@@ -47,7 +47,6 @@ other = ["Invocation.probe-MergeAfterDone.trace.txt"]
 # "planned" where it cites one.
 planned = [
     "AgentInvocation.tla",
-    "AgentLoop.tla",
     "ChangeCrash.tla",
     "ExchangeWindow.tla",
     "HarnessChange.tla",
@@ -110,6 +109,35 @@ sources = [
   "crates/writfold-harness/src/intake/bounded.rs",
   "rust-toolchain.toml",
 ]
+
+[[model]]
+name = "AgentLoop"
+pass = ["AgentLoop.cfg"]
+no_code = "a design model of the agents' event loop (#1826), not a refinement of the program: #1837 builds its first step and most of the rest is not built yet"
+[model.violates]
+"AgentLoop.mutant-AskUp.cfg" = "NotStuck"
+"AgentLoop.mutant-Barrier.cfg" = "Unheld"
+"AgentLoop.mutant-ContinueUntold.cfg" = "NoneBuried"
+"AgentLoop.mutant-CutFinished.cfg" = "ReportKept"
+"AgentLoop.mutant-DropForgotten.cfg" = "Remembered"
+"AgentLoop.mutant-DropWords.cfg" = "WordsKept"
+"AgentLoop.mutant-EndLeaves.cfg" = "NoOrphan"
+"AgentLoop.mutant-NoKey.cfg" = "NoDouble"
+"AgentLoop.mutant-QueueFirst.cfg" = "NoDouble"
+"AgentLoop.mutant-ResumeForgets.cfg" = "Remembered"
+"AgentLoop.mutant-ResumeFrees.cfg" = "PersonFirst"
+"AgentLoop.mutant-SettleEarly.cfg" = "NoFalseSettle"
+"AgentLoop.mutant-TwoResults.cfg" = "OneResult"
+"AgentLoop.mutant-Unnoted.cfg" = "Replays"
+"AgentLoop.probe-LostInFlight.cfg" = "NeverLost"
+[model.idle]
+"AgentLoop.cfg" = { actions = ["AnswerChild", "AskParent", "Note"], because = "AskParent and AnswerChild are the shape of the mutant AskUp, and Note is the second half of the mutant QueueFirst; both constants are FALSE in AgentLoop.cfg" }
+[model.unreached]
+"only the mutant EndLeaves leaves the children open when the owner's turn ends; EndLeaves is FALSE in AgentLoop.cfg" = [
+  "Interrupt: UNCHANGED <<st, res, nres>>",
+]
+[model.premise]
+"Apply: Barrier => \\A d \\in Kids : st[d] # \"asking\"" = "the premise is a mutant's constant and never holds in the unbroken model; AgentLoop.mutant-Barrier.cfg has it"
 
 [[model]]
 name = "ExitBinding"

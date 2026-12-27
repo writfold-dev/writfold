@@ -9,6 +9,7 @@ a provider on this machine that notes when it sends each word. Counted:
   and what it writes then;
 - how often the thread that reads the keys wakes while a question stands,
   and how many frames are drawn then;
+- how often the session thread wakes while the provider holds a request;
 - the bytes and the frames of an answer of 600 words, 5 ms apart.
 
 A count over its budget in `screen_budget.json` fails. What a busy machine
@@ -47,6 +48,7 @@ FRAME = b'\x1b[?2026h'
 ANSI = re.compile(rb'\x1b(\[[0-9;?]*[a-zA-Z]|\][^\x07]*\x07)')
 SENT = {}
 ANSWERS = []
+HELD, RELEASE = threading.Event(), threading.Event()
 
 
 def delta(word):
@@ -77,10 +79,14 @@ def edit():
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers.get('Content-Length', '0')))
+        answer = ANSWERS.pop(0) if ANSWERS else 'text'
+        if answer == 'words':
+            HELD.set()
+            if not RELEASE.wait(30):
+                return
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
         self.end_headers()
-        answer = ANSWERS.pop(0) if ANSWERS else 'text'
         if answer == 'edit':
             self.wfile.write(edit())
             return
@@ -186,6 +192,8 @@ class Session:
         while time.monotonic() < begun + seconds:
             self.take(begun + seconds - time.monotonic())
         after = count()
+        if only and (len(before) != 1 or before.keys() != after.keys()):
+            sys.exit(f'FAIL: expected one continuing thread named {only}: {before}, {after}')
         if not after:
             sys.exit(f'FAIL: no thread is named {only}')
         woke = sum(n - before.get(task, 0) for task, n in after.items())
@@ -204,6 +212,8 @@ def middle(values, part):
 
 def streamed(session, rows):
     """An answer of many words: what it wrote, and when each word came."""
+    HELD.clear()
+    RELEASE.clear()
     ANSWERS.append('words')
     SENT.clear()
     os.write(session.fd, b'go on')
@@ -212,6 +222,13 @@ def streamed(session, rows):
     os.write(session.fd, b'\r')
     session.until(lambda: '… (' in session.text(at), 'the turn runs')
     rows['ms from Enter to the turn'] = (session.read[-1][0] - pressed) * 1000
+    # No deadline, input or answer. Count the engine's thread alone, not
+    # the HTTP transport or the thread drawing the turn (#1829).
+    session.until(HELD.is_set, 'the provider has the request')
+    session.wakes(0.5)
+    rate, _ = session.wakes(2, 'session')
+    rows['session wakes in two seconds awaiting a provider'] = rate * 2
+    RELEASE.set()
     session.until(lambda: len(SENT) == WORDS, 'every word is sent')
     done = time.monotonic()
     session.until(lambda: f'w{WORDS - 1:03}' in session.text(at), 'the last word is shown')

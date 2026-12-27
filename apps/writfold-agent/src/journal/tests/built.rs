@@ -4,6 +4,46 @@ use writfold_harness::event::{Event, Released};
 use writfold_harness::id::{AgentId, CallId};
 
 #[test]
+fn earlier_journals_keep_each_childs_result_and_only_words_it_actually_said() -> TestResult {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/old-journals");
+    for version in 1..=4 {
+        for end in ["cut", "whole"] {
+            let name = format!("v91.7.{version}-{end}.jsonl");
+            let raw = std::fs::read_to_string(fixtures.join(&name)).map_err(|e| e.to_string())?;
+            let lines = raw
+                .lines()
+                .map(decode::line)
+                .collect::<Result<Vec<_>, _>>()?;
+            for (id, child, got, other) in [
+                (1, "alpha", "three apples", "two pears"),
+                (2, "beta", "two pears", "three apples"),
+            ] {
+                let text = transcript::of(&lines, AgentId(id)).ok_or("missing transcript")?;
+                assert!(text.contains(&format!("task-{child}:")), "{name}: {text}");
+                assert!(text.contains(&format!("1│{got}")), "{name}: {text}");
+                assert!(!text.contains(other), "{name}: {text}");
+                let said = format!("said: {child} found {got}.");
+                assert_eq!(text.contains(&said), end == "whole", "{name}: {text}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_tick_beside_a_command_records_exactly_the_unasked_sites() -> TestResult {
+    let event = Event::TickBeside {
+        now_ms: 23,
+        unasked: vec![Consult(8), Consult(13)],
+    };
+    let mut line = codec::applied(&event);
+    assert_eq!(decode::line(&line.to_string())?, Line::Applied(event));
+    line["applied"]["tick_beside"]["unasked"][1] = serde_json::json!("13");
+    assert!(decode::line(&line.to_string()).is_err());
+    Ok(())
+}
+
+#[test]
 fn a_configure_line_identifies_its_address_rule() -> TestResult {
     let Event::Configure(current) = configured() else {
         return Err("no configuration".into());

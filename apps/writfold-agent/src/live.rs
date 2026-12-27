@@ -17,7 +17,7 @@ use std::sync::{
     mpsc::{self, Receiver, RecvTimeoutError, Sender},
 };
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -32,7 +32,7 @@ use writfold_harness::{
 const IDLE: Duration = Duration::from_millis(250);
 
 /// A job on a report draft, and where its answer goes.
-pub type Asked = (reports::Job, Sender<reports::Said>);
+pub type ReportRequest = (reports::Job, Sender<reports::Said>);
 
 /// What the terminal tells the worker.
 pub enum Msg {
@@ -48,12 +48,16 @@ pub enum Msg {
     /// `/settle`, with the calls the view holds as uncertain (#1555).
     Settle(Vec<(writfold_harness::id::CallId, String)>),
     /// Send or settle a report draft, and say what came of it (#890).
-    Report(Asked),
+    Report(ReportRequest),
     /// The session is over: close it through its own site.
     Quit,
+    /// A thread of the driver's sent it something: look (#1829).
+    Wake,
 }
 
+mod clock;
 mod goal;
+use clock::{Clock, Wake};
 pub use goal::Op as GoalOp;
 use hear::{Ear, Waiting, main_ended};
 use report::Facts;
@@ -91,8 +95,11 @@ impl Live {
         let (ready, started) = mpsc::channel();
         let up = Arc::new(AtomicBool::new(false));
         let quiet = up.clone();
-        let worker =
-            std::thread::spawn(move || work(at, make, limit, (from, seen), (ready, quiet)));
+        let bell = to.clone();
+        let wake: Wake = Arc::new(move || drop(bell.send(Msg::Wake)));
+        let worker = std::thread::Builder::new()
+            .name("session".to_owned())
+            .spawn(move || work(at, make, limit, (from, seen, wake), (ready, quiet)))?;
         let (cancel, stops, facts) = started
             .recv()
             .map_err(|why| {
@@ -165,54 +172,50 @@ fn work(
     at: Where,
     make: Make,
     limit: u64,
-    (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
+    (from, seen, wake): (Receiver<Msg>, Sender<Vec<View>>, Wake),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
-    let (mut model, cancel) = match make(made::sink(&seen)) {
+    let (mut model, cancel, opened) = match made::start(&at, make, &seen) {
         Ok(made) => made,
         Err(why) => {
-            let _ = ready.send(Err(format!("cannot start the model: {why}")));
+            let _ = ready.send(Err(why));
             return Ok(None);
         }
     };
-    let opened = open(&at, &mut *model);
-    let (mut policy, set, mut driver, mut engine, mut file, first) = match opened {
-        Ok(opened) => opened,
-        Err(why) => {
-            let _ = ready.send(Err(why.to_string()));
-            return Ok(None);
-        }
-    };
+    let (mut policy, set, mut driver, mut engine, mut file, first) = opened;
     let mut held = goal::Held::new(policy.goal.clone(), file.log());
-    let _ = seen.send(held.opening(first));
-    let mut tree = tree::Watch::over(&at.cwd, seen.clone());
+    let mut waiting = Waiting::opened(held.opening(first), &seen);
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
-    let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
+    let started = facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts));
+    // With no Live to send Quit, our own wake sender would keep us here forever.
+    let failed = started.is_err();
+    if ready.send(started).is_err() || failed {
+        return Ok(None);
+    }
+    let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
-    let began = Instant::now();
-    let (mut ended, mut closing, mut waiting) = (None, false, Waiting::default());
+    let pulse = (Clock::from(engine.now_ms()), wake);
+    let (mut ended, mut closing) = (None, false);
     loop {
-        while let Ok(msg) = from.try_recv() {
-            held.hear(msg, &seen, (&mut driver, &cancel, &mut waiting));
-        }
-        loads::load_named(&mut policy, &mut waiting.named, &mut driver);
-        held.outlived(&engine, &mut driver);
-        // The policy is told the mode: in `open` it says what holds (#1542).
+        let mut ear = Ear {
+            from: &from,
+            seen: &seen,
+            cancel: &cancel,
+            waiting: &mut waiting,
+            goal: &held,
+            pulse: &pulse,
+        };
+        ear.drain(&mut driver);
+        loads::load_named(&mut policy, &mut ear.waiting.named, &mut driver);
+        held.outlived(&engine, &mut driver, pulse.0);
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
             model: &mut *model,
             policy: &mut policy,
             tools: &set,
             journal: Some(&mut file),
-        };
-        let ear = Ear {
-            from: &from,
-            seen: &seen,
-            cancel: &cancel,
-            waiting: &mut waiting,
-            goal: &held,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
@@ -235,11 +238,11 @@ fn work(
         }
         up.store(true, Ordering::SeqCst);
         match waited(&mut waiting, &from, (&mut policy, &cancel)) {
-            Next::Event(event) => driver.push(event),
+            Next::Event(event) => hear::push(event, &mut driver, pulse.0),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
-            Next::Tick => driver.beat(millis(began), &engine),
+            Next::Tick => driver.beat(pulse.0.now(), &engine),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -249,15 +252,10 @@ fn work(
     Ok(ended)
 }
 
-/// How long the session has run, for the engine's clock.
-fn millis(began: Instant) -> u64 {
-    u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX)
-}
-
 /// What a quiet worker does next.
 enum Next {
     Event(Event),
-    Report(Asked),
+    Report(ReportRequest),
     Work(String),
     Goal(goal::Op),
     Tick,
@@ -292,7 +290,8 @@ fn waited(
             waiting.named.extend(skills);
             Next::Tick
         }
-        Err(RecvTimeoutError::Timeout) => Next::Tick,
+        // Left over from a step that has returned.
+        Ok(Msg::Wake) | Err(RecvTimeoutError::Timeout) => Next::Tick,
     }
 }
 
@@ -343,7 +342,7 @@ fn stand(policy: &CorePolicy, file: &mut crate::journal::FileJournal) {
     let _ = file.stand(policy.stands());
 }
 
-type Opened = (
+type OpenedSession = (
     CorePolicy,
     crate::tools::CoreTools,
     Driver,
@@ -355,7 +354,7 @@ type Opened = (
 /// What a session owns: its policy and tools, and its engine resumed from
 /// its journal, the model's conversation with it. What the resume found is
 /// said after the transcript.
-fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
+fn open(at: &Where, model: &mut dyn Model) -> io::Result<OpenedSession> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());

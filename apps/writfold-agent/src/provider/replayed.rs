@@ -50,9 +50,9 @@ pub fn calls(items: &[String], count: usize) -> Option<Vec<(String, String, Stri
 
 /// Who made `items`: a digest over them and `owner`, so no two marks of one
 /// account are alike and none says which account it is.
-fn mark(owner: &str, items: &[String]) -> String {
-    let mut hash = Sha256::new();
-    for part in std::iter::once(owner).chain(items.iter().map(String::as_str)) {
+fn mark(owner: &Sha256, items: &[String]) -> String {
+    let mut hash = owner.clone();
+    for part in items {
         hash.update(part.len().to_le_bytes());
         hash.update(part.as_bytes());
     }
@@ -95,11 +95,12 @@ impl OpenAi {
     }
 
     /// Before a request: items that someone else made are not sent to this
-    /// one.
-    pub(super) fn drop_foreign(&mut self, agent: AgentId) {
-        let Some(owner) = self.owner(agent) else {
-            return;
-        };
+    /// one. Save the same hash prefix for marking its reply.
+    pub(super) fn drop_foreign(&mut self, agent: AgentId) -> Option<Sha256> {
+        let account = self.owner(agent)?;
+        let owner = Sha256::new()
+            .chain_update(account.len().to_le_bytes())
+            .chain_update(account.as_bytes());
         let count = self
             .history
             .drop_kept(agent, |kept| kept.mark != mark(&owner, &kept.items));
@@ -109,6 +110,7 @@ impl OpenAi {
                 format!("cache break: {count} output items another account or model made are not sent again"),
             );
         }
+        Some(owner)
     }
 
     /// Keep a completed response's items, and the step that journals them.
@@ -116,7 +118,7 @@ impl OpenAi {
         if items.is_empty() {
             return None;
         }
-        let mark = mark(&self.owner(agent)?, &items);
+        let mark = mark(self.sent.get(&agent)?.owner.as_ref()?, &items);
         self.history.keep(agent, &items, &mark);
         Some(ModelStep::Items { items, mark })
     }

@@ -1,8 +1,8 @@
 //! Cancellation, one flag per agent (#529). A stop sets the flags of the
 //! agents it names and only those: another agent's request in flight, in a
 //! sibling's subtree, goes on untouched. A flag is read by the request that
-//! agent has in flight; the engine's interrupt for the agent settles it
-//! again, with every flag the same stop set.
+//! agent has in flight; the engine's interrupt for the agent drops it, with
+//! every flag the same stop set, and the next request gets a new one.
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -65,8 +65,17 @@ impl Cancels {
             .insert(root.0, agents.iter().map(|agent| agent.0).collect());
     }
 
+    /// The turn that asked for `agent`'s request has ended: end it. The
+    /// next request of `agent` gets a flag of its own.
+    pub fn withdraw(&self, agent: AgentId) {
+        if let Some(flag) = self.locked().flags.remove(&agent.0) {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+
     /// The engine took `root`'s interrupt, or `root` has a new prompt: the
-    /// flags its stop set, and its own, are down again.
+    /// flags its stop set, and its own, are dropped. A request still out
+    /// keeps the one it watches, which stays up.
     pub fn settle(&self, root: AgentId) {
         let mut inner = self.locked();
         if inner.ended {
@@ -75,8 +84,9 @@ impl Cancels {
         let mut down = inner.groups.remove(&root.0).unwrap_or_default();
         down.push(root.0);
         for agent in down {
-            if let Some(flag) = inner.flags.get(&agent) {
-                flag.store(false, Ordering::Relaxed);
+            let up = |flag: &Arc<AtomicBool>| flag.load(Ordering::Relaxed);
+            if inner.flags.get(&agent).is_some_and(up) {
+                inner.flags.remove(&agent);
             }
         }
     }

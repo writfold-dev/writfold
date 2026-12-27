@@ -2,10 +2,7 @@
 //! arrive here, and what happened is written to the journal and shown.
 //! Approved with no turn running it starts one, whose prompt is the
 //! operator's; approved in a turn it holds that turn and adds none.
-use super::{
-    Msg,
-    hear::{Waiting, hear},
-};
+use super::{Clock, Msg, hear};
 use crate::{
     cancels::Cancels,
     goal::{Happened, How, Shared},
@@ -63,18 +60,6 @@ impl Held {
         shown.chain(resumed).collect()
     }
 
-    /// Hear `msg` between two steps of the loop.
-    pub fn hear(
-        &self,
-        msg: Msg,
-        seen: &Sender<Vec<View>>,
-        (driver, cancel, waiting): (&mut Driver, &Cancels, &mut Waiting),
-    ) {
-        if let Some(msg) = self.heard(msg, seen) {
-            hear(msg, driver, cancel, waiting);
-        }
-    }
-
     /// Take `msg` here when it speaks of the goal while a turn runs, else
     /// give it back.
     pub fn heard(&self, msg: Msg, seen: &Sender<Vec<View>>) -> Option<Msg> {
@@ -89,12 +74,13 @@ impl Held {
 
     /// A claim's box belongs to its goal: once the goal has ended, the box
     /// is closed unanswered, and the turn goes on.
-    pub fn outlived(&self, engine: &Engine, driver: &mut Driver) {
+    pub fn outlived(&self, engine: &Engine, driver: &mut Driver, clock: Clock) {
         if let Some(request) = engine.claiming().filter(|_| self.goal.open().is_none()) {
-            driver.push(Event::OperatorChose {
+            let event = Event::OperatorChose {
                 request,
                 choice: Choice::Dismissed,
-            });
+            };
+            hear::push(event, driver, clock);
         }
     }
 

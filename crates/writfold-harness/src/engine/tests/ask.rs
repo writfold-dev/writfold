@@ -15,6 +15,8 @@ use crate::tool::Kind;
 use crate::turn::Phase;
 use writfold_core::guard::Decision;
 
+mod clocks;
+
 const MAIN: AgentId = AgentId::MAIN;
 
 /// A site that itself says `ask`: something is owed and was refused twice.

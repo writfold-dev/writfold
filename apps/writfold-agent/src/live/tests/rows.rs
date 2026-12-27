@@ -63,7 +63,7 @@ impl Model for Cuttable {
 
 pub(super) struct World {
     _dir: writfold_runtime::testdir::Dir,
-    at: PathBuf,
+    pub(super) at: PathBuf,
     run: String,
 }
 
@@ -117,8 +117,8 @@ pub(super) struct Sitting {
     notes: Notes,
 }
 
-pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
-    let at = Where {
+pub(super) fn session(world: &World) -> Where {
+    Where {
         kb: world.at.clone(),
         run: world.run.clone(),
         cwd: world.at.clone(),
@@ -127,7 +127,11 @@ pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> Te
         instructions: false,
         work: Vec::new(),
         mode: None,
-    };
+    }
+}
+
+pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
+    let at = session(world);
     let notes = Notes::default();
     let mut model = ScriptedModel::default();
     for (agent, script) in scripts {
@@ -161,7 +165,7 @@ impl Sitting {
         }
     }
 
-    fn prompt(&self, text: &str) -> TestResult {
+    pub(super) fn prompt(&self, text: &str) -> TestResult {
         let event = Event::Prompt {
             agent: AgentId::MAIN,
             text: text.into(),
@@ -218,7 +222,7 @@ impl Sitting {
     }
 }
 
-fn call(tool: &str, kind: Kind, subject: &str, args: &str) -> Vec<ModelStep> {
+pub(super) fn call(tool: &str, kind: Kind, subject: &str, args: &str) -> Vec<ModelStep> {
     vec![
         ModelStep::Call {
             tool: tool.into(),
@@ -230,7 +234,7 @@ fn call(tool: &str, kind: Kind, subject: &str, args: &str) -> Vec<ModelStep> {
     ]
 }
 
-fn said(text: &str) -> Vec<ModelStep> {
+pub(super) fn said(text: &str) -> Vec<ModelStep> {
     vec![ModelStep::Text(text.into()), ModelStep::Done]
 }
 

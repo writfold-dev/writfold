@@ -93,7 +93,7 @@ impl OpenAi {
         let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
         let read = got.map_err(|lost| lost.why).and_then(|got| {
             let (read, arrived) = read(&got);
-            let stated = self.stated(&got.head, None);
+            let stated = self.stated(agent, &got.head, None);
             self.note(agent, arrived, stated.as_ref());
             read
         });
