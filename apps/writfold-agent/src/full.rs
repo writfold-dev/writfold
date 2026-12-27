@@ -8,6 +8,7 @@
 use crate::{
     cursor::{HIDE_CURSOR, SHOW_CURSOR},
     inline::{self, BEGIN, CLEAR_ROW, END},
+    moved,
     select::{Picking, Selection, Spot, Unit},
     theme::Theme,
 };
@@ -273,13 +274,16 @@ impl Page {
     }
 
     /// The bytes of one frame: the rows that changed, then the cursor.
-    pub fn paint(&mut self, mut frame: Frame, theme: &Theme) -> String {
+    pub fn paint(&mut self, mut frame: Frame, theme: &Theme, moves: bool) -> String {
         self.open = frame.live.len().saturating_sub(frame.fixed);
         self.fixed = frame.fixed;
         let chrome = frame.live.split_off(self.open);
         self.text.set(frame.commit, frame.live, chrome, self.height);
         let view = self.text.view(self.measure);
         let mut out = format!("{BEGIN}{HIDE_CURSOR}");
+        if moves {
+            self.shift(&mut out, &view);
+        }
         for (at, row) in view.iter().enumerate() {
             if self.painted.get(at) == Some(row) {
                 continue;
@@ -289,6 +293,12 @@ impl Page {
                 out.push_str(CLEAR_ROW);
                 continue;
             };
+            let plain = |row: &&Shown| moves && row.picked.is_none();
+            let was = self.painted.get(at).filter(plain);
+            let was = was.and_then(|was| was.line.as_ref());
+            if plain(&row) && inline::grown(&mut out, was, line, theme) {
+                continue;
+            }
             inline::row(&mut out, line, theme);
             if let Some(cells) = &row.picked {
                 inline::reverse(&mut out, line, cells, (theme, self.measure));
@@ -305,6 +315,27 @@ impl Page {
         }
         out.push_str(END);
         out
+    }
+
+    /// Let the terminal move the transcript's rows that only changed place
+    /// (#1807). Nothing is known of the screen when none are painted.
+    fn shift(&mut self, out: &mut String, view: &[Shown]) {
+        let page = self.text.page();
+        if self.painted.len() != view.len() {
+            return;
+        }
+        let (Some(rows), Some(now)) = (self.painted.get_mut(..page), view.get(..page)) else {
+            return;
+        };
+        let weight = |row: &Shown| row.line.as_ref().map_or(0, |line| line.text.len());
+        let Some(moved) = moved::between(rows, now, weight) else {
+            return;
+        };
+        moved::apply(rows, moved, &Shown::default());
+        out.push_str("\x1b[0m");
+        for (row, step) in moved::steps(moved, page) {
+            out.push_str(&format!("\x1b[{};1H{step}", row.saturating_add(1)));
+        }
     }
 }
 
