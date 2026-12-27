@@ -27,21 +27,20 @@ fn count(items: usize) -> u32 {
 impl Engine {
     /// The address the host gives a new agent: its parent's address, a
     /// slash and its name; a second agent of the same name under the same
-    /// parent is `name#2`, a third `name#3`. An address is never reused,
-    /// not after its agent has ended.
+    /// parent is `name#2`, a third `name#3`. It is one no agent of the
+    /// session has, ended ones included (`tests/names.rs`).
     pub(crate) fn address_for(&self, parent: Option<AgentId>, name: &str) -> String {
         let base = match parent.and_then(|id| self.agents.get(&id)) {
             Some(parent) => format!("{}/{name}", parent.address),
             None => name.to_owned(),
         };
-        let tagged = format!("{base}#");
-        let taken = (self.agents.values())
-            .filter(|state| state.address == base || state.address.starts_with(&tagged))
-            .count();
-        match taken {
-            0 => base,
-            more => format!("{base}#{}", more.saturating_add(1)),
+        let mut address = base.clone();
+        let mut number = 1_u32;
+        while self.agents.values().any(|state| state.address == address) {
+            number = number.saturating_add(1);
+            address = format!("{base}#{number}");
         }
+        address
     }
 
     /// Who an address names, and what the kernel answers about it.

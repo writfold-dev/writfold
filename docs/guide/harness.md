@@ -1715,7 +1715,7 @@ The other rows of keys look the same, `esc` first: under a pager, under `/usage`
 
 ### The agent rows
 
-While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.
+While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. The name a `spawn` asks for is made a plain word first: lower-case letters, digits, `-` and `_`, at most 32, with anything else turned into `-`, and `agent` where nothing is left or it was `main`. The model is told the name and address its child got. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.
 
 ## Spawning by profile
 

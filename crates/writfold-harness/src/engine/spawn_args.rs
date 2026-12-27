@@ -180,6 +180,27 @@ pub(super) fn refusal(
     }
 }
 
+/// The longest name a child keeps.
+const NAME: usize = 32;
+
+/// The name a child is given for the one asked for: lower-case letters,
+/// digits, `-` and `_`, so no name holds the `/` or `#` an address is made
+/// with. Nothing left, or `main`, is `agent`. A profile's ID stays as it is.
+pub(super) fn plain(name: &str) -> String {
+    let kept: String = (name.chars())
+        .map(|c| match c.to_ascii_lowercase() {
+            c @ ('a'..='z' | '0'..='9' | '_') => c,
+            _ => '-',
+        })
+        .collect();
+    let words: Vec<&str> = kept.split('-').filter(|word| !word.is_empty()).collect();
+    let short: String = words.join("-").chars().take(NAME).collect();
+    match short.trim_end_matches('-') {
+        "" | "main" => "agent".to_owned(),
+        word => word.to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

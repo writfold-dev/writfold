@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+**In the harness**
+
+- **fix: an address names one agent** ([#1822](https://github.com/writfold-dev/writfold/issues/1822)). A child's name is made a plain word when its `spawn` is taken, so `x#2`, `a/b`, `main`, `..` or an empty name no longer give an address that two agents hold or that reads as another agent's child.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**

@@ -75,7 +75,11 @@ impl Engine {
             | BatchOutput::Request => return,
         }
         let mut ids = Vec::new();
-        for want in wanted {
+        for mut want in wanted {
+            // Named here, once, so every site and record sees one name.
+            if want.kind == Kind::Spawn {
+                want.subject = super::spawn_args::plain(&want.subject);
+            }
             self.next_call = self.next_call.saturating_add(1);
             let id = CallId(self.next_call);
             self.owners.insert(id, agent);
