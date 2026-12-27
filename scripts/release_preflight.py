@@ -636,6 +636,8 @@ CHECKS = [
     ("amends", check_amends),
     ("laws-page", command_check("laws-page", [sys.executable, "laws/laws_page.py"],
                                 "laws page, entities page and assurance table current")),
+    ("bounded-check", command_check("bounded-check", [sys.executable, "scripts/bounded", "check"],
+                                    "bounded records and planned-model citations current")),
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
                                       "every required theorem claimed")),
     ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("claim-subsumes", check_subsumes),
