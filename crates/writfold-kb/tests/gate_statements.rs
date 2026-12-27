@@ -242,3 +242,16 @@ fn every_record_names_the_one_before_it() -> TestResult {
     assert_eq!(statements[1].1, [statements[0].0.clone()]);
     Ok(())
 }
+
+/// A receipt with `saw`, as written. v0.6.0-dev.91.7.4 answers `gate status`
+/// over it as this build does: the digest is over the whole object and a
+/// reader picks the keys it knows (#1845).
+#[test]
+fn a_receipt_that_carries_saw_reads_as_written() -> TestResult {
+    let text = include_str!("receipts/saw.json");
+    let name = "unit-20261227T061926Z-dcd73d.json";
+    let receipt = writfold_kb::gate::receipt::parse(text, RUN, name)?;
+    assert_eq!(receipt.saw, ["unit-20261227T061926Z-e37226.json"]);
+    assert_eq!((receipt.gate.as_str(), receipt.seq), ("unit", 2));
+    Ok(())
+}

@@ -1,0 +1,60 @@
+{
+  "class": "mechanical",
+  "command": {
+    "argv": [
+      "true"
+    ],
+    "contained": false,
+    "timeout_seconds": 30,
+    "workdir": "."
+  },
+  "definition": {
+    "digest": "sha256:74df74342afaeaaef3821777b18917251447a74daf774540dc0326ab3d6d8d8d",
+    "origin": "kb",
+    "path": ".writfold/gates/unit.toml",
+    "scope": [
+      "a.txt"
+    ]
+  },
+  "digest": "sha256:103b17799ccdf67271d1576c557f5a74c2c793ab4b3d2aafe18c16ac246e58c7",
+  "evaluator": "writfold 0.6.0-dev.91.7.4",
+  "gate": "unit",
+  "output": {
+    "stderr": {
+      "bytes": 0,
+      "tail": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail_bytes": 0
+    },
+    "stdout": {
+      "bytes": 0,
+      "tail": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail_bytes": 0
+    }
+  },
+  "recorded": "2026-12-27T06:19:26Z",
+  "result": {
+    "duration_ms": 5,
+    "error": null,
+    "exit_code": 0,
+    "outcome": "pass",
+    "signal": null,
+    "subject_moved": false,
+    "timed_out": false
+  },
+  "run": "run-20261101T090000Z-a1b2c3",
+  "saw": [
+    "unit-20261227T061926Z-e37226.json"
+  ],
+  "schema": "writfold-gate-receipt/1",
+  "seq": 2,
+  "subject": {
+    "commit": "0bdf5358b5cef336c8129cde47e517d6236532d7",
+    "dirty": 0,
+    "dirty_digest": null,
+    "form": 2,
+    "paths": 1,
+    "repo": "code",
+    "scope": "sha256:3f35525c8c65ed4839ec56eb7a9e6cf05d6a4c9579c2704e8e5973b1f7719209"
+  },
+  "version": 1
+}
