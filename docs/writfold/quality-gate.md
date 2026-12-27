@@ -23,10 +23,12 @@ path is gone (`docker compose` without the gate uses `manual`). The registry
 and Git caches are shared. So the first gate in a checkout builds from cold.
 Gate builds keep no incremental cache and no debug info.
 
-The two whole-workspace Tauten checks run in sequence to fit the 12 GiB
-container (#1874). Quality records the workspace result, then runs the
-committed copy and the three planted cases in parallel, even if the first
-check reported a finding. A stale proof record still stops the lint checks.
+Quality runs whole-workspace Tauten once, records the workspace result, and
+then runs the four calibrations in parallel scoped by `--package` (`writfold`
+for the clean committed copy and outward-layer check, `writfold-sources` for
+the unchecked-add and stale-record checks) so they fit comfortably inside the
+12 GiB container (#1874, #1890). A stale proof record still stops the lint
+checks.
 
 or, recording KB receipts, `writfold kb gate run quality|unit` with the
 definitions in `.writfold/gates/`; `writfold kb gate lines` prints the lines

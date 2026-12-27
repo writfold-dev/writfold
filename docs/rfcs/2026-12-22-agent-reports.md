@@ -5,9 +5,9 @@ status: accepted
 implementation: partial
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/878"
-milestone: "v0.6.0-dev.94"
+milestone: "v0.6.0-dev.95"
 supersedes: []
 superseded_by: []
 blocked_on: []
