@@ -61,9 +61,16 @@ pub struct Styles {
     pub stderr: Style,
 }
 
+/// Let guard rules read `writfold kb` lines with this program's parser. A
+/// host that asks the guards without running a verb here calls it first.
+pub fn judge_own_lines() {
+    writfold_kb::shell::read_by(cli::tail);
+}
+
 /// Run `writfold kb <args>` in `cwd`, diagnostics drawn in `styles`
 /// (`--color always|never` overrides the caller's choice).
 pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) -> Outcome {
+    judge_own_lines();
     if let Some((first, rest)) = args.split_first()
         && first == "hook"
     {

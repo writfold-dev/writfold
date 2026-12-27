@@ -195,6 +195,7 @@ fn open_to(agent: AgentId, path: &str, places: &dyn Places) -> Result<(), String
 
 pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     open_to(agent, &want.subject, places)?;
+    places.unwritten(agent, &want.subject).map_or(Ok(()), Err)?;
     Ok(on_path(Act::Write, places.path(agent, &want.subject)))
 }
 

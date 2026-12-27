@@ -108,6 +108,7 @@ fn repositories(ws: &Workspace, cwd: &Path, id: &str) -> Result<(), String> {
 impl CorePolicy {
     /// Bind the KB, the session and the policy as it is now.
     pub fn open(kb: &Path, cwd: &Path, session: &str, clock: Option<i64>) -> Result<Self, String> {
+        writfold_app::kb::judge_own_lines();
         let id = writfold_kb::seat::session_id(Some(session))
             .ok_or_else(|| format!("{session:?} is not a session ID"))?;
         let mut ws = writfold_kb::workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;

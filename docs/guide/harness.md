@@ -128,7 +128,7 @@ The goal is in the journal. A resumed session shows it in the row over the statu
 
 ## The `kb` tool
 
-`kb` runs one `writfold kb` line in the session's own process, over the session's KB ([#1713](https://github.com/writfold-dev/writfold/issues/1713)). The KB, `.git` and `.writfold/` stay read-only to `edit` and `run`; this tool is how a session writes its records. Which verbs it offers is one table in Core, over every verb Core has, so a new verb is offered to nobody until it has a row.
+`kb` runs one `writfold kb` line in the session's own process, over the session's KB ([#1713](https://github.com/writfold-dev/writfold/issues/1713)). A KB apart from the work tree, `.git` and `.writfold/` stay read-only to `edit` and `run`, and in a project that is its own KB so do the runs' records under `runs/` ([below](#a-runs-records)); this tool is how a session writes its records. Which verbs it offers is one table in Core, over every verb Core has, so a new verb is offered to nobody until it has a row.
 
 | Offered | Judged as |
 |---|---|
@@ -141,7 +141,16 @@ A file a line names (`deliver prepare --from` and `--part`, `deliver match --fro
 
 Not offered, each with its reason and the step to take in the refusal: `hook`, `guard check`, `guard record`, `guard selftest`, `guard log`; `init`, `index rebuild`, `index verify`, `export`, `handoff receive`; `agent prepare` (use `spawn`); `report` and `reports` (use `report`); `deliver check` (use `deliver`); `proposals accept` and `proposals drop` (a person's review); `catalog`, `repos`, `handoff check`, `index check`, `find --eval`; and `impact --manifest`, `deliver payload --to`, `propose --tracked`. In a KB that queues proposals in its tree, a proposal through the tool is queued in the clone, and the result says so: a new file under `.writfold/` would stop the session, whose policy is pinned at its start.
 
-**Who did it** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). A statement, waiver, cover row, set-aside, skip, repin, revision or status change through this tool is the model's. The host writes `--by`: `model:<model id>`, and for a child ` agent:<profile>` when it was spawned from a declared profile, else ` agent:agent-<n>` (a name the spawning model made up is not recorded). A line that names anybody else is refused and nothing is written, and so is `--by` on a line that records nobody. The other writes record no author: `record`, `propose`, `checkpoint`, `observe`, `cite make`, `plan set|use|again|advance`, `deliver prepare`, `gate run`, and a status change that takes no note. A person's statement is made by the person, in a shell. On a record written through the harness, `by` is the host's word that a model wrote it; anywhere else it is what the caller typed, which proves nothing. A project that wants to be asked first writes a rule on those commands with `action = "ask"` (`kb init --example strict` has two: `no-self-waiver`, and `no-self-not-applicable` for a checklist item said not to apply).
+**Who did it** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). A statement, waiver, cover row, set-aside, skip, repin, revision or status change through this tool is the model's. The host writes `--by`: `model:<model id>`, and for a child ` agent:<profile>` when it was spawned from a declared profile, else ` agent:agent-<n>` (a name the spawning model made up is not recorded). A line that names anybody else is refused and nothing is written, and so is `--by` on a line that records nobody. The other writes record no author: `record`, `propose`, `checkpoint`, `observe`, `cite make`, `plan set|use|again|advance`, `deliver prepare`, `gate run`, and a status change that takes no note. A person's statement is the person's to make: the session asks the operator. On a record written through the harness, `by` is the host's word that a model wrote it; anywhere else it is what the caller typed, which proves nothing. A project that wants to be asked first writes a rule on those commands with `action = "ask"` (`kb init --example strict` has two: `no-self-waiver`, and `no-self-not-applicable` for a checklist item said not to apply).
+
+## A run's records
+
+In a project that is its own KB the decisions, guides and notes are yours and a session's to edit, but not `runs/`: its statements, receipts, plans and attempts say who did what, and only Core and the host write them.
+
+- `edit` refuses to change or make a file under `runs/`, in every mode, and names the `kb` tool.
+- A `run` command in the sandbox reads them and cannot write them: `Read-only file system`, and `runs` itself cannot be moved or removed.
+- A command outside the sandbox is not held: one asked with `outside`, and every command in open. It can rewrite them, and nothing reports it.
+- The `commit` tool commits them as any file. In the sandbox `git add`, `commit`, `checkout` and `stash` fail as before (`.git` is read-only). A `checkout`, `merge` or `pull` outside it changes them as it changes any file.
 
 ## Searching
 

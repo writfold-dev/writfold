@@ -50,7 +50,7 @@ fn refusal(words: &[String], withheld: Withheld) -> Unread {
 
 fn not_yours(by: &str) -> Unread {
     Unread::Not(format!(
-        "kb: a statement through this tool is the model's and is recorded as by {by}; leave `--by` out. A person's statement is made by the person, in a shell."
+        "kb: a statement through this tool is the model's and is recorded as by {by}; leave `--by` out. If it is a person's statement you need, ask the operator to make it."
     ))
 }
 
