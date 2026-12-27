@@ -1,17 +1,16 @@
 ---
 rfc: "2026-12-27-agents-and-messages"
 title: "Agents and messages: a tree of lifetimes, one queue for each agent, and an event loop in place of rounds"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-27
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1826"
-milestone: null
+milestone: "v0.6.0-dev.91.7.6"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "owner: accepted together with the other studies of 26 and 27 December 2026, then placed in milestones"
+blocked_on: []
 ---
 
 # RFC: Agents and messages
@@ -1204,3 +1203,11 @@ outside reviewer corrected it, and named 20.
 
   After it: `Lifetime.lean` with 27 planted mistakes, `OnPool.lean` with
   13, the model unchanged.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: the referee's reading found it acceptable after one correction,
+  which is in (a result keeps what a stopped turn had said); nothing in it
+  opens the calculus. Owed before step 4: a lent tree in the model, the
+  property that a replay gives the same state, and two rows in the table
+  of shared cells. First release: v0.6.0-dev.91.7.6; the order is in
+  `docs/writfold/release-plan.md`.
