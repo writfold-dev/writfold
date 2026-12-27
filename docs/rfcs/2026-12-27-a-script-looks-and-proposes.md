@@ -34,8 +34,8 @@ What follows from that one rule:
 
 1. **The person sees an exact diff before anything happens**, not a
    bound and not a program. A script that branches on answers has no
-   list of effects before it runs. It has one after it ran, if running
-   it did nothing. So the whole script is its own dry run.
+   list of effects before it runs. It has one after it ran, and running
+   it did nothing: the script is its own dry run.
 2. **A script changes nothing** (`compose_changes_nothing`). Ended,
    failed or cut off, there is nothing to take back and nothing to
    resume.
@@ -52,27 +52,22 @@ What follows from that one rule:
    review of the first draft showed that each of them breaks the exact
    list or moves bytes nobody reads.
 
-The guest: a known language, never ours. Starlark first; a Python
-subset takes its place only if a trial shows that models write it right
-clearly more often. The place proposed: the counter with any release of
-dev.92, the tool after dev.93.3 and only if the count asks for it.
+The guest: a known language, never ours; Starlark, unless a trial shows
+that models write a Python subset right clearly more often. The place
+proposed: the counter with any release of dev.92, the tool after
+dev.93.3 and only if the count asks for it.
 
 ## Motivation
 
-The accepted RFC answers "not now" and gives three properties to any
-term: a bound shown beforehand, a tree of its own, what a command did.
-It leaves open what a guest would look like. Three wishes were stated
-for this study:
-
-- No language of our own. Two were built here and removed
-  ([#54](https://github.com/writfold-dev/writfold/issues/54)).
-- A person is walked through what a script will do before it does it,
-  and what it does is taken whole or not at all, where that is possible.
-- The core is closed once it is proved. A script adds no operation and
-  no authority.
-
-The published designs elsewhere run a script's effects as it goes: a no
-in the middle leaves what was done, and the person sees calls, not a plan.
+The accepted RFC answers "not now", gives three properties to any term
+and leaves open what a guest would look like. Three wishes were stated
+for this study: no language of our own (two were built here and removed,
+[#54](https://github.com/writfold-dev/writfold/issues/54)); a person is
+walked through what a script will do before it does it, and it is taken
+whole or not at all where that is possible; the core is closed once it
+is proved, so a script adds no operation and no authority. The published
+designs elsewhere run a script's effects as it goes: a no in the middle
+leaves what was done, and the person sees calls, not a plan.
 
 ## Behaviour
 
@@ -168,13 +163,11 @@ takes the proposal, the box of `merge`:
 In a mode that asks nothing for edits in the tree, no box opens, as for
 an `edit` of fourteen files.
 
-**What is honest to say about "before".** Three things could be
-offered: an upper bound from a static pass over the script, a bound the
-model declares, or a dry run. A static pass over a script that builds
-paths from answers gives "any file". A declared bound is the accepted
-RFC's `Within` and stays the way for a child and a step of a plan. For
-a script that cannot do anything but look, the dry run is the whole run
-and its list is exact.
+**What is honest to say about "before".** A static pass over a script
+that builds paths from answers gives "any file". A declared bound is the
+accepted RFC's `Within`, and stays the way for a child and a step of a
+plan. A script that can only look is its own dry run, and its list is
+exact.
 
 ### Taken whole, as far as the store allows
 
@@ -187,16 +180,14 @@ No second mechanism:
   by the script or not. The files the script read and did not change
   are compared too. One that moved refuses the whole and names it; the
   script costs nothing to run again.
-- **Cut off between two files**: that RFC's report ("hold the new text:
-  ...; as before: ..."), and `/undo` takes back what was written. This
-  is not a transaction over files, and no text says so.
-- **Everything else is the model's next call**: a command after the
-  change, a message, a record. The model has seen the proposal by then.
+- **Cut off between two files**: that RFC's report, and `/undo` takes
+  back what was written. It is no transaction, and no text says so.
+- **Everything else is the model's next call**: a command, a message, a
+  record. The model has seen the proposal by then.
 
-What a script cannot do, said plainly: run anything; send anything;
-write a record; branch on what an edit did; edit one file in two passes;
-see its own edits in a later look. A chain of "run, read the failure,
-edit, run again" goes through the model.
+What a script cannot do: run or send anything; write a record; branch
+on what an edit did; edit one file in two passes; see its own edits. A
+chain of "run, read the failure, edit" goes through the model.
 
 ## How it stays a derived form
 
@@ -208,9 +199,8 @@ edit, run again" goes through the model.
 - **Fuel.** `looks` bounds operations (`costs_sound`); bytes answered,
   steps and memory are the guest's bounds and are tested.
 - **Journal and replay.** The journal holds the script, each look with
-  its digest, the proposal's digests. A replay reads it and starts no
-  guest. The record of what was read is whole, which it is not for
-  `python3 -c`.
+  its digest, the proposal's digests. A replay starts no guest. The
+  record of what was read is whole, which it is not for `python3 -c`.
 - **A stop** falls between two looks. One script for each agent at a
   time; its looks are lines of its agent beside the other agents.
 - **What a broken guest can do**: ask for looks, which are judged, and
@@ -285,9 +275,8 @@ kept and made narrower:
   after the three properties and the larger surface shipped, and two
   tasks are named.
 
-No number can be given today: the counter is not built, the scripted
-sessions here are tests of the engine, and no session of real work was
-read for this study.
+No number can be given today: the counter is not built, and no session
+of real work was read for this study.
 
 ## Where it belongs
 
@@ -330,9 +319,6 @@ kernel of its own is needed.
 - **Commands and messages in the proposal.** Refused: a command means
   what the tree then holds, and a message could carry megabytes that no
   person and no model read.
-- **A command prints a plan and the host takes it.** The door the
-  accepted RFC refused: authority would pass to whoever wrote the
-  repository.
 - **`read` of several paths.** The surface RFC's to decide; with it and
   32 calls, less is left for a script.
 
@@ -348,9 +334,9 @@ kernel of its own is needed.
 3. **A script's own edits are invisible to its later looks.** Default:
    so; an overlay would be a second store.
 4. **Taking in the same call**, where the mode asks nothing. Default:
-   no: the second call is short, and the model sees the proposal first.
-5. **The refusal count.** A script that repeats a refused look counts as
-   repeats do. Default: so, as for calls.
+   no: the model sees the proposal first.
+5. **A script that repeats a refused look** counts as repeats do.
+   Default: so, as for calls.
 
 ## Decision log
 
@@ -360,26 +346,23 @@ kernel of its own is needed.
 - 2026-12-27: one round of second opinion (Gemini Carbon, reading tools
   only); no second round. Each point was tested against the files it
   named or by a run.
-  **Taken:** a refused entry did not end the plan in the Lean file, and
-  a planted mistake (a look's answer not given to the script) survived
-  it, confirmed by a run: the file is rewritten around `Kept`, and the
-  plan of several entries is gone. `skill` splices a plan and is no
-  look. The approved list was not exact after a wait: the proposal now
-  holds bytes with a digest for every file, and files only read are
-  compared. Commands, messages and records are left out. The example
-  was wrong three times (`search` takes `pattern` or `paths`; `read`
-  numbers lines and cuts; no `return` at the top) and is repaired. The
-  counter reads `kb`'s verb, counts added tokens and keeps the filter.
-  "No proof run" is withdrawn. The guest's bounds are listed, and the
-  recommendation turned to Starlark.
-  **Refused:** `None` in place of a marker (`if edit(...)` would then
-  take the false branch in silence); a preimage for every file a
-  planned command depends on (not knowable; commands are out instead);
-  that a marker leaks its number (it is the script's own count); that a
-  dropped premise is no planted mistake (it is this repository's
-  convention); the ledger's size and the goal's witness as faults of a
-  script (the same calls do the same).
-  **Open:** questions 1, 2 and 5 above, and whether a tool of several
+  **Taken:** in the first Lean file a refused entry did not end the
+  plan, and a planted mistake (a look's answer not given to the script)
+  survived, confirmed by a run: the file is rewritten around `Kept` and
+  the plan of several entries is gone. `skill` splices a plan and is no
+  look. The approved list was not exact after a wait: a proposal holds
+  bytes with a digest for every file, and files only read are compared.
+  Commands, messages and records are out. The example was wrong three
+  times and is repaired. The counter reads `kb`'s verb, counts added
+  tokens and keeps the filter. "No proof run" is withdrawn. The guest's
+  bounds are listed and the recommendation turned to Starlark.
+  **Refused:** `None` in place of a marker (`if edit(...)` would take
+  the false branch in silence); a preimage for every file a command
+  depends on (not knowable; commands are out instead); that a marker
+  leaks its number; that a dropped premise is no planted mistake (it is
+  this repository's convention); the ledger's size and the goal's
+  witness as faults of a script (the same calls do the same).
+  **Open:** questions 1, 2 and 5, and whether a tool of several
   operations can ask in the middle without a change to the core. Two
-  models that agree prove nothing: what was checked by a run is the
-  Lean file and its six mistakes; the rest is argued.
+  models that agree prove nothing: checked by a run are the Lean file
+  and its six mistakes; the rest is argued.
