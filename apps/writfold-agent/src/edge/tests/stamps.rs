@@ -82,6 +82,13 @@ fn a_key_that_lay_ready_may_have_been_pressed_before_the_box() {
     assert_eq!(to(&at.reads(KeyCode::Enter, 4_000, false)), Some(A));
 }
 
+#[test]
+fn the_first_key_of_a_session_is_no_newer_for_being_the_first() {
+    let mut at = at();
+    at.draws(A, 100);
+    assert_eq!(to(&at.reads(KeyCode::Enter, 2_000, true)), None);
+}
+
 /// `ctrl+g` and Enter for one box, read when another stands there.
 #[test]
 fn a_ctrl_g_from_before_the_box_does_not_give_it_the_keyboard() {

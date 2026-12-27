@@ -158,13 +158,20 @@ impl Shared {
 
 /// The time a key was pressed is not known, only when it was read. One that
 /// lay ready when the reader came back was pressed since it last looked.
-#[derive(Debug, Default)]
-pub(super) struct Looked(Option<Instant>);
+#[derive(Debug)]
+pub(super) struct Looked(Instant);
+
+impl Default for Looked {
+    /// It has not looked yet: the first key was pressed no earlier than now.
+    fn default() -> Self {
+        Looked(Instant::now())
+    }
+}
 
 impl Looked {
     /// The earliest a key read at `at` can have been pressed.
     fn from(&self, at: Instant, ready: bool) -> Instant {
-        self.0.filter(|_| ready).unwrap_or(at).min(at)
+        if ready { self.0.min(at) } else { at }
     }
 }
 
@@ -223,7 +230,7 @@ impl Reader {
             _ => return None,
         };
         let from = self.looked.from(at, self.ready);
-        self.looked = Looked(Some(at));
+        self.looked = Looked(at);
         let (toggles, over) = (ctrl(&key, 'g'), self.covered(&key));
         let from = self.shared.board_at(from, |_, now| now);
         let goes = self.shared.board_at(at, |keys, to| {
