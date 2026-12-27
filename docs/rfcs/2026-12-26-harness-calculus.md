@@ -470,8 +470,9 @@ Three limits of the pool, in words:
 - **`born` has no cause here.** The study of agents ties it to a passed
   start of its owner. And `pool_projects` speaks of an agent that has a
   term when the stretch begins: an agent born in the middle has no
-  projection without a lemma that cuts a pool's run at its birth, which
-  is owed.
+  projection without a lemma that cuts a pool's run at its birth. The
+  study of agents has that lemma on this pool (`born_projects` in its
+  `OnPool.lean`); it is not in this file.
 
 What still has no surroundings: the diamond (`swap_ran`); `footprint`
 with its consequence; fuel (`costs_sound`); the list shown beforehand
