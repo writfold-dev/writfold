@@ -496,6 +496,14 @@ rule public-through-gateway "A public service reaches a restricted store only th
 }
 ```
 
+"Through" is about the records between the two ends. A service that is
+itself a gateway is judged like any other start, so a public gateway that
+reads a restricted store directly breaks the rule as written; where that
+is meant to be allowed, the rule says so (`s not in gateway and …`, as the
+[harbor example](2026-12-26-a-surface-for-the-vocabulary/harbor.vocab)
+does). The Alloy text above differs there: it drops every link out of a
+gateway, the start's too.
+
 ### What the page shows
 
 Lines that are not blank, comments included, for the eight cases together:
