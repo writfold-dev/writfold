@@ -1,11 +1,11 @@
 ---
 rfc: "2026-12-26-the-surface-a-model-sees"
-title: "The surface a model sees: known names over seven operations, one table of definitions, and a gate that refuses a tool without a row"
+title: "The surface a model sees: known names over four acts, one table of definitions, and a gate that refuses a tool without a line in it"
 status: draft
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1742"
 milestone: null
 supersedes: []
@@ -19,22 +19,25 @@ blocked_on:
 
 ## Summary
 
-The [harness calculus](2026-12-26-harness-calculus.md) has seven
-operations. A model is the user of that instruction set, and a model is
-not a compiler: it calls well what it has seen before. So the model does
-not see the seven operations.
+The [harness calculus](2026-12-26-harness-calculus.md) has four acts on
+two sorts of thing (cells are looked at and changed; workers are started
+and told) and seven performers that do them. A model is the user of that
+instruction set, and a model is not a compiler: it calls well what it has
+seen before. So the model does not see the calculus's words.
 
 1. **The model sees tools with names it knows** (`read`, `edit`, `run`),
-   and each tool is a definition: a way of reading its arguments into
-   operations. The seven operations are the kernel's words, not the
-   model's.
-2. **One table of definitions.** Each row: a tool, a form of its
-   arguments, the operations it may ask for and on which cells. The table
+   and each tool is a definition: a pure function from its arguments to
+   the operation it asks for. For nearly every tool that is one
+   operation.
+2. **One table of definitions.** Each line: a tool, a form of its
+   arguments, the operation it asks for and on which cells. The table
    is printed and held against a golden file, as the authority table is.
    Its diff is the review of a change to the surface.
-3. **A gate refuses a tool without a row**, and at run time an operation
-   outside the row is a fault. That is how "every tool is surface" is
-   kept true, not only said.
+3. **A gate refuses a tool without a line.** For a tool of one operation
+   the line is computed from the same function that makes the operation,
+   so the tool cannot leave it. The few tools that ask for more declare a
+   bound, and an operation outside it is a fault as it runs. That is how
+   "every tool is surface" is kept true, not only said.
 4. **Addresses, not verbs.** What can be read grows by addresses of
    `read` (`git:REV:PATH`, `kb:ID`, `task:N` beside today's `agent:N`),
    not by tools.
@@ -78,19 +81,19 @@ without a new name.
 |---|---|---|---|
 | `read` | a file, `agent:N` | and `git:REV:PATH`, `kb:ID`, `task:N` | `look` |
 | `search` | text or paths in the tree | unchanged | `look` |
-| `web` | a page | unchanged | `look` beyond the tree |
+| `web` | a page | unchanged | `tell` the outside an address, with an answer |
 | `skill` | a declared skill | unchanged | `look` |
 | `edit` | replace, several in one file, create | and write whole, delete, move, several files, undo | `change` of files |
 | `commit` | named paths, a new branch | unchanged | `change` of a ref |
 | `worktree` | make | and remove | `change` of refs and a tree |
-| `merge` | `adopt` only | forward, merge, from a child | `change` of a ref or of files |
-| `run` | a command | and what it changed; `tree: own`; in the background | `exec` |
+| `merge` | `adopt` only | forward, merge, from a child, from a command's own tree | `change` of a ref or of files |
+| `run` | a command | and what changed while it ran; `tree: own`; in the background | `exec`; with `outside`, a process without a box |
 | `task` | | wait, stop ([#989](https://github.com/writfold-dev/writfold/issues/989)) | `wait`, `stop` |
 | `kb` | 18 reading verbs | and the writes of [#1713](https://github.com/writfold-dev/writfold/issues/1713) | `look`; `change` of records; `judge` |
-| `deliver` | prepare a draft | unchanged | `judge`; `change` of a record |
-| `publish` | a route | unchanged | `emit` |
+| `deliver` | check a candidate that exists | unchanged. Preparing one is the `kb` tool's, with [#1713](https://github.com/writfold-dev/writfold/issues/1713): without it a model cannot make a candidate | `judge` |
+| `publish` | a route | unchanged | `emit`: `tell` the outside |
 | `report` | a record here | unchanged | `change` of a record |
-| `spawn` | a child | shows its bound | `spawn` |
+| `spawn` | a child | shows its bound | `spawn`; with a tree of its own, a `change` first |
 | `mail` | to a child or parent | unchanged | `tell` |
 | `ask` | the person | unchanged | `ask` |
 
@@ -127,7 +130,7 @@ hold; and ends with `next:` and one thing to do. The words `look`,
 
 ### What a person sees
 
-- `/tools` lists each tool with the operations of its row: "`edit`:
+- `/tools` lists each tool with the operations of its line: "`edit`:
   changes files it names; never runs a program; never leaves the
   machine". These lines are printed from the table, not written by hand.
 - A question in the box names the tool and what the operation would do,
@@ -137,12 +140,12 @@ hold; and ends with `next:` and one thing to do. The words `look`,
 
 ### Per provider
 
-The rule of #1424 is kept: every provider's row holds today's words until
+The rule of #1424 is kept: every provider's entry holds today's words until
 a count shows why it should not. What this RFC adds is that a second
 format is safe by construction:
 
 - A patch format (`*** Update File`, `*** Delete File`, `*** Move to`) is
-  a second way of reading arguments into the same `change`. It is a row
+  a second way of reading arguments into the same `change`. It is a line
   of the table; the kernel is not touched, and `surface_sound` says it
   adds no law.
 - A provider whose models were trained on a whole-file write gets `write`
@@ -155,18 +158,27 @@ format is safe by construction:
 
 ### Kernel
 
-None new for deciding. `crates/writfold-harness/src/tool.rs` gains, for
-each tool, `row(call) -> Row`: the form the arguments are, and for each
-operation the tool may then ask for, its act and its cells. It replaces
-`effects()`; the judge reads the row.
+None new for deciding. `crates/writfold-harness/src/tool.rs` changes
+shape: a tool is
+
+```text
+next(call, state, shown so far) -> one operation | done(result)
+```
+
+pure and total, with no IO. `state` is what the engine holds and
+journals (views, what a child changed, kept preimages). It replaces
+`effects()` and `run()`. For a tool of one operation the judge reads the
+operation itself; there is no second declaration that could say less.
 
 ### Theorems
 
 | Law | Where | Statement | Planted mistake |
 |---|---|---|---|
-| `expand_within`, `surface_sound` | [Term.lean](2026-12-26-harness-calculus/Term.lean), checked | a surface term whose every tool keeps to its row expands to a term within the union of the rows; whatever runs was judged | |
-| `outside_row_is_fault` | `proofs/Calculus/Turn.lean` | an operation that a tool asks for outside its row is refused and ends the call with a fault; it is never performed | performed and reported afterwards |
-| `conservative` | `proofs/Calculus/Term.lean` | the laws of the core are stated over operations only; adding a row to a surface changes no judgement of a term that does not use it | |
+| `drives_iff_runs` | [Term.lean](2026-12-26-harness-calculus/Term.lean), checked | the machine that asks a tool's `next` does exactly a run of the term `next` unfolds to | what was shown is not fed to the tool |
+| `one_op_bound` | Term.lean, checked | a tool that asks for one operation and is done with what it is shown stays within any bound that holds that operation | |
+| `expand_within`, `surface_sound` | Term.lean, checked | terms over tools that keep to what they declare expand to terms within the union of it; whatever runs was judged | |
+| `outside_bound_is_fault` | `proofs/Calculus/Turn.lean`, to write | for a tool of more than one operation: one outside its declared bound is refused and ends the call with a fault; it is never performed | performed and reported afterwards |
+| `conservative` | `proofs/Calculus/Term.lean`, to write | the laws of the core are stated over operations only; adding a tool changes no judgement of a term that does not use it | |
 
 `conservative` is short, and it is the statement the owner asked for: a
 tool is a definition, and a definition cannot break a law.
@@ -175,27 +187,27 @@ tool is a definition, and a definition cannot break a law.
 
 `xtask quality` refuses:
 
-1. a tool the model can be offered that has no row in the table;
-2. a row whose form no scripted session exercises;
-3. a tool module that names file, process or network IO (with the
-   driver, calculus RFC);
-4. a difference between the printed table and
+1. a tool the model can be offered that has no line in the table;
+2. a line whose form no scripted session exercises;
+3. a tool module that names file, process or network IO;
+4. a tool of more than one operation that declares no bound;
+5. a difference between the printed table and
    `tests/golden/definitions.txt`.
 
 ### Tested and unproved
 
-That a tool's reading of its arguments is the row it claims: by the
-fault at run time, by a property test that feeds each tool arbitrary
-arguments and holds every operation it asks for against its row, and by
-the scripted session of each form.
+That a tool's `next` does what its name says. For safety it need not be
+trusted: whatever it asks for is judged. It is tested by a property test
+that feeds each tool arbitrary arguments and holds the operation it asks
+for against its line, and by the scripted session of each form.
 
 ## Design
 
 - `apps/writfold-agent/src/definitions/`: the table, its printer and the
   golden test, shaped as `authority_table` is.
 - `apps/writfold-agent/src/provider/tools.rs`: definitions are rendered
-  from the table's rows and the provider's words, so that a form cannot
-  be offered that has no row.
+  from the table's lines and the provider's words, so that a form cannot
+  be offered that has no line.
 - `read`'s addresses are resolved in one function that returns a store
   and a cell; the performer of `look` for that store reads it.
 
@@ -232,8 +244,8 @@ on it. `writfold count` already has the rows for the first two.
 
 ## Performance
 
-Rendering definitions from the table happens once per session. A row is
-built from a call's arguments, as `effects()` is today: no IO. The
+Rendering definitions from the table happens once per session. A tool's
+operation is built from a call's arguments, as `effects()` is today: no IO. The
 definitions grow by at most a third, in the cached prefix.
 
 ## Compatibility and reversibility
@@ -244,7 +256,7 @@ arguments. Nothing else changes for a model that uses today's forms.
 
 ## Alternatives
 
-- **Show the seven operations.** Correct and unfamiliar. Rejected on the
+- **Show the calculus's own words** (`look`, `change`, `tell`). Correct and unfamiliar. Rejected on the
   evidence above.
 - **Four tools, as pi has.** Then everything else is a shell command,
   and the knowledge is lost that this project exists to keep.
@@ -258,14 +270,15 @@ arguments. Nothing else changes for a model that uses today's forms.
 
 - `expand_within` and `surface_sound` check.
 - Accepted when the table is printed and held; when a tool planted
-  without a row fails `xtask quality`; when a tool planted to ask for an
-  operation outside its row is refused at run time with a fault; and when
+  without a line fails `xtask quality`; when a tool of two operations
+  planted to ask for one outside its bound is refused as it runs with a
+  fault; and when
   each form has its scripted session.
 
 ## Rollout
 
 1. The table and its gate, over today's sixteen tools. No behaviour
-   changes; rows are written from each tool's `effects()`
+   changes; lines are written from each tool's `effects()`
    ([#1742](https://github.com/writfold-dev/writfold/issues/1742)).
 2. `read`'s addresses
    ([#1743](https://github.com/writfold-dev/writfold/issues/1743)).
@@ -288,3 +301,8 @@ For the owner; a default is taken for each.
 
 - 2026-12-26: drafted beside the harness calculus. A draft until the
   owner accepts it with the other studies of the day.
+- 2026-12-27: revised after two reviews. A tool is a pure function to
+  the operation it asks for, so for a tool of one operation the table's
+  line cannot say less than the tool does. `deliver` checks a candidate
+  and prepares none; preparing is #1713's. `web` is a `tell` to the
+  outside with an answer.
