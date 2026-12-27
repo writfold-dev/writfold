@@ -38,15 +38,21 @@ Sections:
    and no others, so no term decides a question about all cells of a
    store that has more than a run touches.
 
+10. Beside others: a run with steps of its surroundings (a rely), which
+   may be cut off; every law again with the rely it needs; the machine
+   beside others; a pool of agents, of which each sees the others as its
+   surroundings.
+
 What the Lean does not say, and the RFC does:
 - The judge and the performer act in one rule here, in one world. The
   machine that runs has a state between a pass and a start; that the
   verdict fed to it is the judge's for the state it starts in is the
   stamp (JudgeStamp.tla), a hypothesis of the link theorem and not a
   consequence of `sound`.
-- Nobody else writes between two lines of a run. `tool_defined` and the
-  laws of `change` are "when nobody writes between"; what holds beside
-  another writer is in ChangeCrash.tla.
+- In sections 1 to 9 nobody else writes between two lines of a run.
+  Section 10 says what holds when somebody does. A change of several
+  files written one after the other beside another writer is in
+  ChangeCrash.tla.
 - The judge has two words here. Its third, ask, is the driver putting an
   `ask` in front of the operation and judging again; the laws of a yes
   are in Authority.lean and JudgeStamp.tla.
@@ -57,8 +63,9 @@ Open: grades as an ordered monoid in general (sets and fuel are proved,
 each by itself); the verbs on what was started (wait, stop, tell) and
 what interleaves there; journals of independent calls in any order
 (`commute_all` is about worlds, `swap_ran` about two calls; the statement
-for n is in the RFC); a step of somebody else between two lines of a run,
-which is what "complete coverage beside another writer" needs.
+for n is in the RFC); the diamond beside others; that complete coverage
+is not definable beside another writer (the run is in section 10, the
+lemma is not).
 
 `some_term_iff_valid` and `commute_all` are the referee's, from the review
 of the first draft.
@@ -1461,6 +1468,601 @@ theorem complete_undefinable (held : κ → Prop) (g : κ ⊕ List (Write κ ν)
     exact hne hc.symm
   exact no ((H _ _ _ _ hr').mpr ⟨cs, by simp⟩)
 
+/-- The same store with changes that carry rules: one more instance of
+the conditions of section 2. A rule reads the value it finds, so what a
+change writes depends on the cells it names and on no others. -/
+abbrev RStoreSig (κ ν : Type) : Sig := ⟨κ ⊕ List (Rewrite κ ν), ν ⊕ Bool, ν ⊕ Bool⟩
+
+theorem foldl_rput_congr (c : κ) :
+    ∀ (xs : List (Rewrite κ ν)) (w v : κ → ν), w c = v c →
+      xs.foldl rput w c = xs.foldl rput v c := by
+  intro xs
+  induction xs with
+  | nil => intro w v h; exact h
+  | cons y ys ih =>
+    intro w v h
+    simp only [List.foldl]
+    apply ih
+    simp [rput, h]
+
+def rstoreApply : κ ⊕ List (Rewrite κ ν) → ν ⊕ Bool → (κ → ν) → (κ → ν)
+  | .inr xs, .inr true, w => xs.foldl rput w
+  | _, _, w => w
+
+def rstoreTouches : κ ⊕ List (Rewrite κ ν) → κ → Prop
+  | .inl c', c => c = c'
+  | .inr xs, c => ∃ x ∈ xs, x.cell = c
+
+def rstoreWrites : κ ⊕ List (Rewrite κ ν) → κ → Prop
+  | .inl _, _ => False
+  | .inr xs, c => ∃ x ∈ xs, x.cell = c
+
+def rstoreCan (held : κ → Prop) : κ ⊕ List (Rewrite κ ν) → (κ → ν) → ν ⊕ Bool → Prop
+  | .inl c, w, a => a = .inl (w c)
+  | .inr xs, w, a => ∃ b, a = .inr b ∧ (b = true ↔ RAdmits held w xs)
+
+def rstore (held : κ → Prop) : Cells (RStoreSig κ ν) κ ν where
+  may := fun _ _ => true
+  can := rstoreCan held
+  apply := rstoreApply
+  shows := fun _ a => a
+  no := fun _ => .inr false
+  note := fun _ w => w
+  reads := rstoreTouches
+  writes := rstoreWrites
+  asks := fun _ _ => False
+  marks := fun _ _ => False
+  frame := by
+    intro o a w c h
+    match o, a with
+    | .inr xs, .inr true => exact foldl_rput_other c xs w (fun x hx e => h ⟨x, hx, e⟩)
+    | .inl _, _ => rfl
+    | .inr _, .inl _ => rfl
+    | .inr _, .inr false => rfl
+  locally := by
+    intro o a w v h c hc
+    match o, a with
+    | .inr xs, .inr true => exact foldl_rput_congr c xs w v (h c (Or.inr hc))
+    | .inl _, _ => exact absurd hc (fun h => h)
+    | .inr _, .inl _ => exact h c (Or.inr hc)
+    | .inr _, .inr false => exact h c (Or.inr hc)
+  can_locally := by
+    intro o a w v h
+    match o with
+    | .inl c =>
+      show a = .inl (w c) ↔ a = .inl (v c)
+      rw [h c (Or.inl rfl)]
+    | .inr xs =>
+      have e : RAdmits held w xs ↔ RAdmits held v xs := by
+        constructor
+        · intro ad
+          exact ⟨fun x hx => ⟨(ad.1 x hx).1, (h x.cell (Or.inl ⟨x, hx, rfl⟩)) ▸ (ad.1 x hx).2⟩, ad.2⟩
+        · intro ad
+          exact ⟨fun x hx => ⟨(ad.1 x hx).1, (h x.cell (Or.inl ⟨x, hx, rfl⟩)).symm ▸ (ad.1 x hx).2⟩, ad.2⟩
+      show (∃ b, a = .inr b ∧ (b = true ↔ RAdmits held w xs)) ↔
+        (∃ b, a = .inr b ∧ (b = true ↔ RAdmits held v xs))
+      rw [e]
+  may_locally := fun _ _ _ _ => rfl
+  note_frame := fun _ _ _ _ => rfl
+  note_locally := fun _ _ _ h c hc => h c hc
+
+/-! ## 10. Beside others
+
+Everything above is a run with nobody else: between two lines the world
+is as the last line left it. That is false of a harness. A child works
+while its parent runs, a person edits a file, another session writes the
+memory. Here a run has steps of its surroundings: any step of a stated
+relation `E` (the rely), before any line and after the last. And it may
+be cut off, so it ends with the term that is left. `Runs` is the case of
+no surroundings and a term that is done. Each law is stated again with
+the rely it needs; most need none. What the judge and the performer do
+is still one step: that the verdict is of the world at the start is the
+stamp, as before. -/
+
+/-- A run beside others, possibly cut off. -/
+inductive StepsE (m : Model σ W) (g : σ.Op → Bool) (E : W → W → Prop) :
+    Term σ → W → List (Did σ W) → Term σ → W → Prop
+  | here (t : Term σ) (w : W) : StepsE m g E t w [] t w
+  | env {t w v ds t' w'} : E w v → StepsE m g E t v ds t' w' → StepsE m g E t w ds t' w'
+  | ran {o k w a ds t' w'} : g o = true → m.may w o = true → m.can o w a →
+      StepsE m g E (k (m.shows o a)) (m.apply o a w) ds t' w' →
+      StepsE m g E (.call o k) w (⟨o, m.shows o a, true, w⟩ :: ds) t' w'
+  | refused {o k w ds t' w'} : (g o && m.may w o) = false →
+      StepsE m g E (k (m.no o)) (m.note o w) ds t' w' →
+      StepsE m g E (.call o k) w (⟨o, m.no o, false, w⟩ :: ds) t' w'
+
+omit [DecidableEq κ] in
+/-- A run with nobody else is a run beside any surroundings that did not
+move. -/
+theorem runs_steps {m : Model σ W} {g : σ.Op → Bool} (E : W → W → Prop) {t w ds r w'}
+    (h : Runs m g t w ds r w') : StepsE m g E t w ds (.ret r) w' := by
+  induction h with
+  | ret a w => exact .here _ _
+  | ran hg hm hc _ ih => exact .ran hg hm hc ih
+  | refused hno _ ih => exact .refused hno ih
+
+omit [DecidableEq κ] in
+/-- **Today's runs are the case with no surroundings.** -/
+theorem steps_runs {m : Model σ W} {g : σ.Op → Bool} {t w ds t' w'}
+    (h : StepsE m g (fun _ _ => False) t w ds t' w') :
+    ∀ r, t' = .ret r → Runs m g t w ds r w' := by
+  induction h with
+  | here t w => intro r e; subst e; exact .ret r w
+  | env e _ _ => exact e.elim
+  | ran hg hm hc _ ih => intro r e; exact .ran hg hm hc (ih r e)
+  | refused hno _ ih => intro r e; exact .refused hno (ih r e)
+
+omit [DecidableEq κ] in
+/-- **Soundness, beside anybody.** Whatever the surroundings do, and
+wherever the run was cut off, every line that ran was passed by the scope
+and the judge in the world it ran in, and was shown of an answer that
+world gave. No rely is needed. -/
+theorem sound_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'}
+    (h : StepsE m g E t w ds t' w') :
+    ∀ d ∈ ds, d.ran = true →
+      g d.op = true ∧ m.may d.before d.op = true ∧
+        ∃ a, m.can d.op d.before a ∧ d.shown = m.shows d.op a := by
+  induction h with
+  | here => intro d hd; cases hd
+  | env _ _ ih => exact ih
+  | ran hg hm hc _ ih =>
+    intro d hd hr
+    cases hd with
+    | head => exact ⟨hg, hm, _, hc, rfl⟩
+    | tail _ hd => exact ih d hd hr
+  | refused _ _ ih =>
+    intro d hd hr
+    cases hd with
+    | head => cases hr
+    | tail _ hd => exact ih d hd hr
+
+omit [DecidableEq κ] in
+/-- **What the journal fixes when the world moved on.** The term that is
+left is `resume` of what was shown: it does not depend on the world, on
+the surroundings, or on where the host stopped. No rely is needed. -/
+theorem left_is_resume {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'}
+    (h : StepsE m g E t w ds t' w') : t' = resume t (ds.map Did.said) := by
+  induction h with
+  | here t w => exact (resume_nil t).symm
+  | env _ _ ih => exact ih
+  | ran _ _ _ _ ih => exact ih
+  | refused _ _ ih => exact ih
+
+omit [DecidableEq κ] in
+/-- Two runs of one term that were shown alike have the same term left,
+whatever their worlds and their surroundings were. The world is not
+fixed by what was shown. -/
+theorem shown_fixes_left {m : Model σ W} {g : σ.Op → Bool} {E E' : W → W → Prop}
+    {t w v ds ds' t₁ t₂ w₁ w₂}
+    (h₁ : StepsE m g E t w ds t₁ w₁) (h₂ : StepsE m g E' t v ds' t₂ w₂)
+    (same : ds.map Did.said = ds'.map Did.said) : t₁ = t₂ := by
+  rw [left_is_resume h₁, left_is_resume h₂, same]
+
+omit [DecidableEq κ] in
+/-- **The bound, beside anybody.** A term within a bound asks for nothing
+outside it, and what is left is within it. No rely is needed. -/
+theorem within_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {p : σ.Op → Prop}
+    {t w ds t' w'} (h : StepsE m g E t w ds t' w') :
+    Within p t → (∀ d ∈ ds, p d.op) ∧ Within p t' := by
+  induction h with
+  | here => intro hw; exact ⟨(fun d hd => by cases hd), hw⟩
+  | env _ _ ih => exact ih
+  | ran _ _ _ _ ih =>
+    intro hw
+    have ⟨h₁, h₂⟩ := ih (hw.2 _)
+    refine ⟨fun d hd => ?_, h₂⟩
+    cases hd with
+    | head => exact hw.1
+    | tail _ hd => exact h₁ d hd
+  | refused _ _ ih =>
+    intro hw
+    have ⟨h₁, h₂⟩ := ih (hw.2 _)
+    refine ⟨fun d hd => ?_, h₂⟩
+    cases hd with
+    | head => exact hw.1
+    | tail _ hd => exact h₁ d hd
+
+omit [DecidableEq κ] in
+/-- **Rely and guarantee.** Take any relation between worlds that holds
+of a world and itself and composes. If every step of the surroundings is
+in it (the rely), and every line that the scope and the judge pass, and
+every refusal's note, is in it (the guarantee), then it holds from the
+first world of a run to its last. Every end-to-end law below is this
+with a relation named. -/
+theorem steps_keep {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} (Q : W → W → Prop)
+    (refl : ∀ w, Q w w) (trans : ∀ u v w, Q u v → Q v w → Q u w)
+    (rely : ∀ w v, E w v → Q w v)
+    (ours : ∀ o a w, g o = true → m.may w o = true → m.can o w a → Q w (m.apply o a w))
+    (notes : ∀ o w, Q w (m.note o w))
+    {t w ds t' w'} (h : StepsE m g E t w ds t' w') : Q w w' := by
+  induction h with
+  | here t w => exact refl w
+  | env e _ ih => exact trans _ _ _ (rely _ _ e) ih
+  | ran hg hm hc _ ih => exact trans _ _ _ (ours _ _ _ hg hm hc) ih
+  | refused _ _ ih => exact trans _ _ _ (notes _ _) ih
+
+omit [DecidableEq κ] in
+/-- **The frame, beside surroundings that keep the cell.** A cell that no
+line wrote, no refusal marked, and the surroundings keep, is as it was.
+Without the rely this is false: somebody else wrote it. -/
+theorem frame_beside (M : Cells σ κ ν) {g : σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop}
+    {t w ds t' w'} (h : StepsE M.toModel g E t w ds t' w') (c : κ)
+    (quiet : ∀ w v, E w v → v c = w c) :
+    (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) →
+      (∀ d ∈ ds, d.ran = false → ¬ M.marks d.op c) → w' c = w c := by
+  induction h with
+  | here => intro _ _; rfl
+  | env e _ ih => intro hc hn; exact (ih hc hn).trans (quiet _ _ e)
+  | @ran o k w a ds t' w' _ _ _ _ ih =>
+    intro hc hn
+    have h₁ := ih (fun d hd => hc d (List.mem_cons_of_mem _ hd))
+      (fun d hd => hn d (List.mem_cons_of_mem _ hd))
+    have h₂ := M.frame o a w c (hc ⟨o, M.shows o a, true, w⟩ (List.mem_cons_self ..) rfl)
+    exact h₁.trans h₂
+  | @refused o k w ds t' w' _ _ ih =>
+    intro hc hn
+    have h₁ := ih (fun d hd => hc d (List.mem_cons_of_mem _ hd))
+      (fun d hd => hn d (List.mem_cons_of_mem _ hd))
+    have h₂ := M.note_frame o w c (hn ⟨o, M.no o, false, w⟩ (List.mem_cons_self ..) rfl)
+    exact h₁.trans h₂
+
+omit [DecidableEq κ] in
+/-- **Nothing beyond the permit, beside others.** A cell that is not held
+and that the surroundings keep is as it was, the judge's books apart. -/
+theorem nothing_beyond_beside (M : Cells σ κ ν) (held : κ → Prop)
+    (judged : ∀ w o, M.may w o = true → ∀ c, M.writes o c → held c)
+    {g : σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'}
+    (h : StepsE M.toModel g E t w ds t' w') :
+    ∀ c, ¬ held c → (∀ o, ¬ M.marks o c) → (∀ w v, E w v → v c = w c) → w' c = w c := by
+  intro c hc hm rely
+  apply frame_beside M h c rely
+  · intro d hd hran hw
+    exact hc (judged _ _ (sound_beside h d hd hran).2.1 c hw)
+  · intro d _ _
+    exact hm d.op
+
+omit [DecidableEq κ] in
+/-- **What no term can tell, beside others.** As `cannot_tell`, where the
+surroundings can do in the related world what they did in this one. -/
+theorem cannot_tell_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop}
+    (R : W → W → Prop)
+    (judge : ∀ w v o, R w v → m.may w o = m.may v o)
+    (answer : ∀ w v o a, R w v → m.can o w a →
+      ∃ a', m.can o v a' ∧ m.shows o a' = m.shows o a ∧ R (m.apply o a w) (m.apply o a' v))
+    (noted : ∀ w v o, R w v → R (m.note o w) (m.note o v))
+    (matched : ∀ w v w₁, R w v → E w w₁ → ∃ v₁, E v v₁ ∧ R w₁ v₁)
+    {t w ds t' w'} (h : StepsE m g E t w ds t' w') :
+    ∀ v, R w v → ∃ ds' v', StepsE m g E t v ds' t' v' ∧
+      ds'.map Did.said = ds.map Did.said ∧ R w' v' := by
+  induction h with
+  | here t w => intro v hv; exact ⟨[], v, .here t v, rfl, hv⟩
+  | env e _ ih =>
+    intro v hv
+    have ⟨v₁, e', hR⟩ := matched _ _ _ hv e
+    have ⟨ds', v', hr, hs, hR'⟩ := ih v₁ hR
+    exact ⟨ds', v', .env e' hr, hs, hR'⟩
+  | @ran o k w a ds t' w' hg hm hc _ ih =>
+    intro v hv
+    have ⟨a', hc', hs', hR'⟩ := answer w v o a hv hc
+    have ⟨ds', v', hr, hs, hR⟩ := ih _ hR'
+    rw [← hs'] at hr
+    refine ⟨_, v', .ran hg (by rw [← judge w v o hv]; exact hm) hc' hr, ?_, hR⟩
+    simp [Did.said, hs, hs']
+  | @refused o k w ds t' w' hno _ ih =>
+    intro v hv
+    have ⟨ds', v', hr, hs, hR⟩ := ih _ (noted w v o hv)
+    refine ⟨_, v', .refused (by rw [← judge w v o hv]; exact hno) hr, ?_, hR⟩
+    simp [Did.said, hs]
+
+/-- **A compared change, beside anybody.** In a store, a change that was
+answered "admitted" found every preimage in the world where it ran:
+whatever others wrote before it, it wrote over no value that was not
+there. No rely is needed. What others wrote makes it refused, not
+wrong. -/
+theorem compared_beside {held : κ → Prop} {g : κ ⊕ List (Write κ ν) → Bool}
+    {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'}
+    (h : StepsE (store held).toModel g E t w ds t' w') :
+    ∀ d ∈ ds, d.ran = true → ∀ xs, d.op = .inr xs → d.shown = .inr true →
+      Admits held d.before xs := by
+  intro d hd hr xs ho hs
+  have ⟨_, _, a, hc, hsh⟩ := sound_beside h d hd hr
+  rw [ho] at hc
+  have ea : a = Sum.inr true := hsh.symm.trans hs
+  have ⟨b, ha, hb⟩ : ∃ b, a = .inr b ∧ (b = true ↔ Admits held d.before xs) := hc
+  exact hb.mp (Sum.inr.inj (ea.symm.trans ha)).symm
+
+/-- Any number of steps of the surroundings. -/
+inductive Star (E : W → W → Prop) : W → W → Prop
+  | refl (w : W) : Star E w w
+  | step {w v u} : E w v → Star E v u → Star E w u
+
+omit [DecidableEq κ] in
+theorem star_keeps {E : (κ → ν) → (κ → ν) → Prop} {P : κ → Prop}
+    (rely : ∀ w v, E w v → ∀ c, P c → v c = w c) {w v : κ → ν} (h : Star E w v) :
+    ∀ c, P c → v c = w c := by
+  induction h with
+  | refl => intro _ _; rfl
+  | step e _ ih => intro c hc; exact (ih c hc).trans (rely _ _ e c hc)
+
+omit [DecidableEq κ] in
+/-- A whole run of a term that asks: the surroundings move, then the line
+runs or is refused where they left the world, then the rest. -/
+theorem steps_call {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'}
+    (h : StepsE m g E t w ds t' w') :
+    ∀ o k r, t = .call o k → t' = .ret r →
+      ∃ v, Star E w v ∧
+        ((∃ a ds₁, g o = true ∧ m.may v o = true ∧ m.can o v a ∧
+            ds = ⟨o, m.shows o a, true, v⟩ :: ds₁ ∧
+            StepsE m g E (k (m.shows o a)) (m.apply o a v) ds₁ (.ret r) w') ∨
+         (∃ ds₁, (g o && m.may v o) = false ∧ ds = ⟨o, m.no o, false, v⟩ :: ds₁ ∧
+            StepsE m g E (k (m.no o)) (m.note o v) ds₁ (.ret r) w')) := by
+  induction h with
+  | here t w => intro o k r e₁ e₂; subst e₁; cases e₂
+  | env e _ ih =>
+    intro o k r e₁ e₂
+    have ⟨v, hs, hv⟩ := ih o k r e₁ e₂
+    exact ⟨v, .step e hs, hv⟩
+  | @ran o' k' w a ds t' w' hg hm hc hrest _ =>
+    intro o k r e₁ e₂
+    cases e₁
+    subst e₂
+    exact ⟨w, .refl w, Or.inl ⟨a, ds, hg, hm, hc, rfl, hrest⟩⟩
+  | @refused o' k' w ds t' w' hno hrest _ =>
+    intro o k r e₁ e₂
+    cases e₁
+    subst e₂
+    exact ⟨w, .refl w, Or.inr ⟨ds, hno, rfl, hrest⟩⟩
+
+omit [DecidableEq κ] in
+theorem steps_ret {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'}
+    (h : StepsE m g E t w ds t' w') : ∀ a, t = .ret a → t' = .ret a ∧ ds = [] := by
+  induction h with
+  | here t w => intro a e; exact ⟨e, rfl⟩
+  | env _ _ ih => exact ih
+  | ran _ _ _ _ _ => intro a e; cases e
+  | refused _ _ _ => intro a e; cases e
+
+/-- Looks beside surroundings that keep the cells `P`: each look is shown
+what stood at the start. -/
+theorem looks_beside (held : κ → Prop) (dflt : ν) {g : κ ⊕ List (Write κ ν) → Bool}
+    (hg : ∀ o, g o = true) {E : (κ → ν) → (κ → ν) → Prop} (P : κ → Prop)
+    (rely : ∀ w v, E w v → ∀ c, P c → v c = w c) :
+    ∀ (cs : List κ), (∀ c ∈ cs, P c) → ∀ (k : List ν → Term (StoreSig κ ν)) (w : κ → ν)
+      {ds r w'}, StepsE (store held).toModel g E (looks dflt cs k) w ds (.ret r) w' →
+      ∃ v ds₂, (∀ c, P c → v c = w c) ∧
+        StepsE (store held).toModel g E (k (cs.map w)) v ds₂ (.ret r) w' := by
+  intro cs
+  induction cs with
+  | nil => intro _ k w ds r w' h; exact ⟨w, ds, fun _ _ => rfl, h⟩
+  | cons c cs ih =>
+    intro hP k w ds r w' h
+    have ⟨v₁, hs, hv⟩ := steps_call h _ _ r rfl rfl
+    have keep₁ := star_keeps rely hs
+    cases hv with
+    | inl hran =>
+      have ⟨a, ds₁, _, _, hc, _, hrest⟩ := hran
+      have ea : a = Sum.inl (v₁ c) := hc
+      subst ea
+      have ⟨v₂, ds₂, keep₂, h₂⟩ :=
+        ih (fun c' hc' => hP c' (List.mem_cons_of_mem _ hc')) _ _ hrest
+      have h₃ : StepsE (store held).toModel g E (k (v₁ c :: cs.map v₁)) v₂ ds₂ (.ret r) w' := h₂
+      have e₁ : v₁ c = w c := keep₁ c (hP c (List.mem_cons_self ..))
+      have e₂ : cs.map v₁ = cs.map w :=
+        List.map_congr_left (fun c' hc' => keep₁ c' (hP c' (List.mem_cons_of_mem _ hc')))
+      rw [e₁, e₂] at h₃
+      exact ⟨v₂, ds₂, fun c' hc' => (keep₂ c' hc').trans (keep₁ c' hc'), h₃⟩
+    | inr href =>
+      have ⟨_, hno, _, _⟩ := href
+      have hno' : (g (Sum.inl c) && true) = false := hno
+      rw [hg] at hno'
+      exact absurd hno' (by decide)
+
+/-- **A tool over finitely many cells is defined beside others, where
+they keep its cells.** Take the tool of `tool_defined`, and surroundings
+that keep the cells it reads and the cells it writes. Then every run of
+"look at each, then one change" ends admitted, whatever else the
+surroundings did meanwhile. Without the rely it is false: the change is
+refused, as `compared_beside` says it must be. -/
+theorem tool_defined_beside (held : κ → Prop) (dflt : ν)
+    {E : (κ → ν) → (κ → ν) → Prop} (P : κ → Prop)
+    (still : ∀ w v, E w v → ∀ c, P c → v c = w c)
+    (cs : List κ) (hcs : ∀ c ∈ cs, P c)
+    (f : List ν → List (Write κ ν)) (w : κ → ν)
+    (named : ∀ x ∈ f (cs.map w), P x.cell) (ad : Admits held w (f (cs.map w)))
+    {ds r w'}
+    (h : StepsE (store held).toModel (fun _ => true) E
+      (looks dflt cs (fun vs => Term.call (σ := StoreSig κ ν) (Sum.inr (f vs)) Term.ret))
+      w ds (.ret r) w') :
+    r = Sum.inr true := by
+  have ⟨v, ds₂, keep, h₂⟩ := looks_beside held dflt (fun _ => rfl) P still cs hcs _ w h
+  have ⟨v₁, hs, hv⟩ := steps_call h₂ _ _ r rfl rfl
+  have keep₁ : ∀ c, P c → v₁ c = w c :=
+    fun c hc => (star_keeps still hs c hc).trans (keep c hc)
+  have ad₁ : Admits held v₁ (f (cs.map w)) :=
+    ⟨fun x hx => ⟨(ad.1 x hx).1, (keep₁ x.cell (named x hx)).trans (ad.1 x hx).2⟩, ad.2⟩
+  cases hv with
+  | inl hran =>
+    have ⟨a, ds₁, _, _, hc, _, hrest⟩ := hran
+    have ⟨b, ha, hb⟩ : ∃ b, a = .inr b ∧ (b = true ↔ Admits held v₁ (f (cs.map w))) := hc
+    have eb : b = true := hb.mpr ad₁
+    subst eb
+    subst ha
+    exact Term.ret.inj (steps_ret hrest _ rfl).1
+  | inr href =>
+    have ⟨_, hno, _, _⟩ := href
+    have hno' : (true && true) = false := hno
+    exact absurd hno' (by decide)
+
+/-- The machine beside others: it holds what the tool was shown, and the
+world may move between two of its steps. -/
+inductive DrivesE (m : Model σ W) (g : σ.Op → Bool) (E : W → W → Prop)
+    (next : List σ.Obs → Step σ) (dflt : σ.Obs) :
+    Nat → List σ.Obs → W → List (Did σ W) → Nat → List σ.Obs → W → Prop
+  | here (n : Nat) (seen : List σ.Obs) (w : W) : DrivesE m g E next dflt n seen w [] n seen w
+  | env {n seen w v ds n' seen' w'} : E w v → DrivesE m g E next dflt n seen v ds n' seen' w' → DrivesE m g E next dflt n seen w ds n' seen' w'
+  | ran {n seen w o a ds n' seen' w'} : next seen = .ask o → g o = true → m.may w o = true →
+      m.can o w a →
+      DrivesE m g E next dflt n (seen ++ [m.shows o a]) (m.apply o a w) ds n' seen' w' →
+      DrivesE m g E next dflt (n + 1) seen w (⟨o, m.shows o a, true, w⟩ :: ds) n' seen' w'
+  | refused {n seen w o ds n' seen' w'} : next seen = .ask o → (g o && m.may w o) = false →
+      DrivesE m g E next dflt n (seen ++ [m.no o]) (m.note o w) ds n' seen' w' →
+      DrivesE m g E next dflt (n + 1) seen w (⟨o, m.no o, false, w⟩ :: ds) n' seen' w'
+
+omit [DecidableEq κ] in
+/-- **The machine beside others runs the term beside others**, to where
+it was cut off. So every law of this section holds of the machine. -/
+theorem drives_steps {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop}
+    {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds n' seen' w'}
+    (h : DrivesE m g E next dflt n seen w ds n' seen' w') :
+    StepsE m g E (unfold next dflt n seen) w ds (unfold next dflt n' seen') w' := by
+  induction h with
+  | here n seen w => exact .here _ _
+  | env e _ ih => exact .env e ih
+  | ran hn hg hm hc _ ih =>
+    show StepsE m g E ((next _).term _) _ _ _ _
+    rw [hn]; exact .ran hg hm hc ih
+  | refused hn hno _ ih =>
+    show StepsE m g E ((next _).term _) _ _ _ _
+    rw [hn]; exact .refused hno ih
+
+/-! ### Several agents
+
+A pool of agents, each with the term it has left and a scope of its own.
+One step is the world moving by itself, an agent appearing, or one line
+of one agent, judged and performed in the world as it then is. Seen from
+one agent, the lines of the others are its surroundings: so every law
+above holds of every agent in every interleaving, with the others as its
+rely. -/
+
+/-- One line by anybody under a scope: what was asked, what was shown,
+whether it ran, and the world after. -/
+inductive Line (m : Model σ W) (g : σ.Op → Bool) : W → σ.Op → σ.Obs → Bool → W → Prop
+  | ran {o w a} : g o = true → m.may w o = true → m.can o w a →
+      Line m g w o (m.shows o a) true (m.apply o a w)
+  | refused {o w} : (g o && m.may w o) = false → Line m g w o (m.no o) false (m.note o w)
+
+omit [DecidableEq κ] in
+/-- **What a line guarantees to everybody else.** A line under a scope
+changes only cells that some operation of that scope writes, or that a
+refusal marks. -/
+theorem line_guarantee (M : Cells σ κ ν) {g : σ.Op → Bool} {w v : κ → ν} {o x b}
+    (h : Line M.toModel g w o x b v) (c : κ)
+    (unwritten : ∀ o, g o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) :
+    v c = w c := by
+  cases h with
+  | ran hg _ _ => exact M.frame _ _ _ c (unwritten _ hg)
+  | refused _ => exact M.note_frame _ _ c (unmarked _)
+
+variable {ι : Type} [DecidableEq ι]
+
+def setAt (ts : ι → Option (Term σ)) (i : ι) (t : Term σ) : ι → Option (Term σ) :=
+  fun j => if j = i then some t else ts j
+
+/-- The lines of one agent in a pool's journal. -/
+def mine (i : ι) : List (ι × Did σ W) → List (Did σ W)
+  | [] => []
+  | (j, d) :: ls => if j = i then d :: mine i ls else mine i ls
+
+/-- A pool: who has which term left, and the world. Each line is labelled
+with its agent. -/
+inductive Pool (m : Model σ W) (g : ι → σ.Op → Bool) (E : W → W → Prop) :
+    (ι → Option (Term σ)) → W → List (ι × Did σ W) → (ι → Option (Term σ)) → W → Prop
+  | here (ts : ι → Option (Term σ)) (w : W) : Pool m g E ts w [] ts w
+  | world {ts w v ls ts' w'} : E w v → Pool m g E ts v ls ts' w' → Pool m g E ts w ls ts' w'
+  | born {ts w ls ts' w'} (j : ι) (t : Term σ) : ts j = none →
+      Pool m g E (setAt ts j t) w ls ts' w' → Pool m g E ts w ls ts' w'
+  | ran {ts w ls ts' w'} (i : ι) {o k a} : ts i = some (.call o k) → g i o = true → m.may w o = true →
+      m.can o w a →
+      Pool m g E (setAt ts i (k (m.shows o a))) (m.apply o a w) ls ts' w' →
+      Pool m g E ts w ((i, ⟨o, m.shows o a, true, w⟩) :: ls) ts' w'
+  | refused {ts w ls ts' w'} (i : ι) {o k} : ts i = some (.call o k) →
+      (g i o && m.may w o) = false →
+      Pool m g E (setAt ts i (k (m.no o))) (m.note o w) ls ts' w' →
+      Pool m g E ts w ((i, ⟨o, m.no o, false, w⟩) :: ls) ts' w'
+
+/-- The surroundings of one agent in a pool: the world's own moves, and
+the lines of everybody else. -/
+def Others (m : Model σ W) (g : ι → σ.Op → Bool) (E : W → W → Prop) (i : ι) (w v : W) : Prop :=
+  E w v ∨ ∃ j, j ≠ i ∧ ∃ o x b, Line m (g j) w o x b v
+
+omit [DecidableEq κ] in
+/-- **A pool, seen from one agent, is a run beside others.** Its journal
+is the lines labelled with it; its surroundings are the world's moves and
+the lines of the others. -/
+theorem pool_projects {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (i : ι)
+    {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') :
+    ∀ t, ts i = some t →
+      ∃ t', ts' i = some t' ∧ StepsE m (g i) (Others m g E i) t w (mine i ls) t' w' := by
+  induction h with
+  | here ts w => intro t e; exact ⟨t, e, .here t w⟩
+  | world e _ ih =>
+    intro t et
+    have ⟨t', e', hs⟩ := ih t et
+    exact ⟨t', e', .env (Or.inl e) hs⟩
+  | @born ts w ls ts' w' j tj hj _ ih =>
+    intro t et
+    have hne : i ≠ j := by
+      intro e
+      rw [e, hj] at et
+      cases et
+    exact ih t (by simp [setAt, hne, et])
+  | @ran ts w ls ts' w' j o k a hj hg hm hc _ ih =>
+    intro t et
+    by_cases e : j = i
+    · have hj' : ts i = some (.call o k) := e ▸ hj
+      have hg' : g i o = true := e ▸ hg
+      have et' : t = .call o k := Option.some.inj (et.symm.trans hj')
+      have ⟨t', e', hs⟩ := ih (k (m.shows o a)) (by simp [setAt, e])
+      have em : mine i ((j, (⟨o, m.shows o a, true, w⟩ : Did σ W)) :: ls) =
+          ⟨o, m.shows o a, true, w⟩ :: mine i ls := by simp [mine, e]
+      refine ⟨t', e', ?_⟩
+      rw [et', em]
+      exact .ran hg' hm hc hs
+    · have hne : i ≠ j := fun h => e h.symm
+      have ⟨t', e', hs⟩ := ih t (by simp [setAt, hne, et])
+      have ho : Others m g E i w (m.apply o a w) := Or.inr ⟨j, e, o, _, true, .ran hg hm hc⟩
+      have em : mine i ((j, (⟨o, m.shows o a, true, w⟩ : Did σ W)) :: ls) = mine i ls := by
+        simp [mine, e]
+      refine ⟨t', e', ?_⟩
+      rw [em]
+      exact .env ho hs
+  | @refused ts w ls ts' w' j o k hj hno _ ih =>
+    intro t et
+    by_cases e : j = i
+    · have hj' : ts i = some (.call o k) := e ▸ hj
+      have hno' : (g i o && m.may w o) = false := e ▸ hno
+      have et' : t = .call o k := Option.some.inj (et.symm.trans hj')
+      have ⟨t', e', hs⟩ := ih (k (m.no o)) (by simp [setAt, e])
+      have em : mine i ((j, (⟨o, m.no o, false, w⟩ : Did σ W)) :: ls) =
+          ⟨o, m.no o, false, w⟩ :: mine i ls := by simp [mine, e]
+      refine ⟨t', e', ?_⟩
+      rw [et', em]
+      exact .refused hno' hs
+    · have hne : i ≠ j := fun h => e h.symm
+      have ⟨t', e', hs⟩ := ih t (by simp [setAt, hne, et])
+      have ho : Others m g E i w (m.note o w) := Or.inr ⟨j, e, o, _, false, .refused hno⟩
+      have em : mine i ((j, (⟨o, m.no o, false, w⟩ : Did σ W)) :: ls) = mine i ls := by
+        simp [mine, e]
+      refine ⟨t', e', ?_⟩
+      rw [em]
+      exact .env ho hs
+
+omit [DecidableEq κ] [DecidableEq ι] in
+/-- **Others whose scopes do not write a cell keep it.** With
+`pool_projects` and `frame_beside`: a child whose scope writes nothing of
+its parent's leaves the parent's cells as they were, in every
+interleaving. -/
+theorem others_keep (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop}
+    (i : ι) (c : κ) (rely : ∀ w v, E w v → v c = w c)
+    (apart : ∀ j, j ≠ i → ∀ o, g j o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) :
+    ∀ w v, Others M.toModel g E i w v → v c = w c := by
+  intro w v h
+  cases h with
+  | inl e => exact rely w v e
+  | inr h =>
+    have ⟨j, hj, o, x, b, hl⟩ := h
+    exact line_guarantee M hl c (apart j hj) unmarked
+
 /-! ## Instances
 
 Ground cases, so that a definition cannot change while every law still
@@ -1600,5 +2202,32 @@ example : ¬ ∃ w', Changes (fun _ => True) (fun _ : Bool => (0 : Nat))
   intro ⟨w', h⟩
   have := h.1.2
   simp [Distinct] at this
+
+/-- A store with rules computes: the next ordinal. -/
+example : (rstore (fun _ : Bool => True)).apply (.inr [⟨true, fun _ => True, (· + 1)⟩])
+    (.inr true) (fun _ => (4 : Nat)) true = 5 := rfl
+
+/-- Beside others: the world counts one up by itself, then the line runs
+in the world as it then is. -/
+example : StepsE toy (fun _ => true) (fun w v => v = w + 1) (.call true fun a => .ret a) 5
+    [⟨true, 6, true, 6⟩] (.ret 6) 7 :=
+  .env rfl (.ran rfl rfl rfl (.here _ _))
+
+/-- Cut off: the term that is left is in the result. -/
+example : StepsE toy (fun _ => true) (fun _ _ => False)
+    (.call true fun a => .call true fun b => .ret (a + b)) 5
+    [⟨true, 5, true, 5⟩] (.call true fun b => .ret (5 + b)) 6 :=
+  .ran rfl rfl rfl (.here _ _)
+
+example : DrivesE toy (fun _ => true) (fun w v => v = w + 1) once 0 2 [] 5
+    [⟨true, 6, true, 6⟩] 1 [6] 7 :=
+  .env rfl (.ran rfl rfl rfl rfl (.here _ _ _))
+
+/-- A pool of two: the second agent's line is the first one's surroundings. -/
+example : Pool toy (fun (_ : Bool) _ => true) (fun _ _ => False)
+    (fun i => if i then some (.call true fun a => .ret a) else some (.ret 0)) 5
+    [(true, ⟨true, 5, true, 5⟩)]
+    (setAt (fun i => if i then some (.call true fun a => .ret a) else some (.ret 0)) true (.ret 5)) 6 :=
+  .ran true rfl rfl rfl rfl (.here _ _)
 
 end Calculus.Term
