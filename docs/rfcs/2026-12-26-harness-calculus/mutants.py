@@ -87,13 +87,31 @@ MUTANTS = [
     ("answer-not-fed", "      Drives m g next dflt n (seen ++ [m.shows o a]) (m.apply o a w) ds r w' →",
      "      Drives m g next dflt n seen (m.apply o a w) ds r w' →",
      ["drives_runs"]),
+    # Beside others: laws that silently assume that nobody else moves.
+    ("frame-assumes-nobody-moves", "    (quiet : ∀ w v, E w v → v c = w c) :", "    (quiet : True) :",
+     ["frame_beside"]),
+    ("defined-assumes-nobody-moves", "    (still : ∀ w v, E w v → ∀ c, P c → v c = w c)", "    (still : True)",
+     ["tool_defined_beside"]),
+    ("alike-assumes-nobody-moves", "    (matched : ∀ w v w₁, R w v → E w w₁ → ∃ v₁, E v v₁ ∧ R w₁ v₁)", "    (matched : True)",
+     ["cannot_tell_beside"]),
+    ("beside-unjudged", "  | ran {o k w a ds t' w'} : g o = true → m.may w o = true → m.can o w a →",
+     "  | ran {o k w a ds t' w'} : g o = true → True → m.can o w a →",
+     ["sound_beside"]),
+    ("machine-without-surroundings",
+     "  | env {n seen w v ds n' seen' w'} : E w v → DrivesE m g E next dflt n seen v ds n' seen' w' → DrivesE m g E next dflt n seen w ds n' seen' w'\n",
+     "",
+     ["drives_steps"]),
+    ("pool-line-out-of-scope", "  | ran {ts w ls ts' w'} (i : ι) {o k a} : ts i = some (.call o k) → g i o = true → m.may w o = true →",
+     "  | ran {ts w ls ts' w'} (i : ι) {o k a} : ts i = some (.call o k) → True → m.may w o = true →",
+     ["pool_projects"]),
     # Found in review: a digest from a command is no whole view.
     ("digest-is-whole", "def observed (gen : Nat) : Held := .named gen", "def observed (gen : Nat) : Held := .whole gen",
      ["observed_never_whole"]),
 ]
 
 # Mutants whose definition has no ground case of its own.
-NO_INSTANCE = {"no-frame", "no-note-frame", "no-note-locally", "one-sided", "verdict-reads-ignored"}
+NO_INSTANCE = {"no-frame", "no-note-frame", "no-note-locally", "one-sided", "verdict-reads-ignored",
+               "frame-assumes-nobody-moves", "defined-assumes-nobody-moves", "alike-assumes-nobody-moves"}
 
 
 def owners(text: str) -> list[tuple[int, str]]:
