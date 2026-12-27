@@ -6,7 +6,7 @@ implementation: not-started
 authors:
   - fable
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1733
 milestone: null
 supersedes: []
@@ -41,10 +41,16 @@ The clean slate is right about the **model** and wrong about the **files**.
   record's facts go stale when a sentence changes.
 
 **Chosen:** the present tree and the present three forms, one model over
-them, and three changes: a relationship file's name is its triple; a
-single-valued `ref` field may make its link (#1725); the front matter gets
-a specified, strict reader. No folder is renamed, so no citation, receipt
-or old run changes its standing.
+them, and three changes: **a file's path gives its identity** (a record's
+ID, a relationship file's triple); a single-valued `ref` field may make its
+link (#1725); the front matter gets a specified, strict reader. No folder
+is renamed, so no citation, receipt or old run changes its standing.
+
+The first change carries more than the first draft said. The
+[rule core](2026-12-26-rules-over-records.md#the-view-the-reader-builds)
+is sound only if a file that did not read is still a known name: then two
+files cannot claim one record, and what an unread file could change is
+bounded by its path.
 
 ## The three layouts
 
@@ -163,16 +169,57 @@ reads every other top-level folder as a project. One root folder would be
 cleaner there. It is a rename of every record, and its price is the next
 section; nothing but tidiness asks for it today.
 
+## A path gives an identity
+
+What v0.6.0-dev.91.7.2 does, on a throwaway KB:
+
+- A relationship file renamed to `whatever.json` is read as the link its
+  content says, and `kb lint` is clean. So the name is a convention of
+  `record link`, not a law.
+- An asset's ID is its file's stem by construction (`record asset` writes
+  it so, and refuses an ID that is not lower-case letters, digits and
+  `-`). A second file in the folder with the same `id` inside is counted
+  as not read; the lint does not say why.
+- A file in a folder below `inventory/assets/` is read as a document, not
+  as an asset: the folder is flat.
+- `record link` joins assets only, and an asset's ID has no `/` and no
+  `_`, so today's names split at `__` in one way. That ends with #1727,
+  which lets every record be an end: a decision's ID is
+  `proposal/decision/<slug>`.
+
+**The law.** For every family of records, `id_of(path)` is a function of
+the path alone, and a file whose content says another ID, or another
+triple, is invalid: it is a record of neither.
+
+| Family | Its ID from the path |
+|---|---|
+| Asset | the stem of `inventory/assets/<id>.json` |
+| Relationship | the triple of `inventory/relationships/<type>__<from>__<to>.json`, parts written as below |
+| Decision and every proposal | `proposal/<kind>/<slug>` from its folder `proposals/<kind>/<slug>/` |
+| Investigation, checkpoint | from its folder |
+| Ticket, signature and the like, where the ID stands in the file | none: an unread file of such a family leaves that family's list not whole, as today, and no other family's |
+
+**Names that split one way.** A part of a relationship file's name may
+hold `/` and `_` once any record can be an end. Each part is written with
+`%` as `%25`, `/` as `%2F`, a leading `.` as `%2E`, and `_` as `%5F` where
+it stands at an end of the part or beside another `_`; the parts are joined
+by `__`. A name is read back only if writing its triple gives the same
+name. Today's names are unchanged by this. A
+[prototype](2026-12-26-record-format-and-layout/names.py) checks on
+274,109 generated triples that each gets a name of its own that gives it
+back, and that ten malformed names are refused; the proof is owed by the
+kernel.
+
 ## What a migration does to evidence
 
 Evidence must stay valid or say honestly that it does not. For the chosen
 layout the answer is short; for the clean slate it is the table.
 
 **Chosen.** One command, `writfold kb lint --records`, already lists
-records that do not read; it gains one finding: a relationship file whose
-name is not the triple of its content (`<type>__<from>__<to>.json`; the form of a
-namespaced type in a file name is to be fixed with it). `record link` has always written that
-name, so the finding is about hand-written files. Renaming one changes its
+records that do not read; it gains two findings: a relationship file whose
+name is not the written form of its content's triple, and a record file
+whose content says another ID than its path. `record link` has always
+written that name, so the first is about hand-written files. Renaming one changes its
 ID (`rel:<stem>`), so the command prints the `git mv` and the records that
 name the old ID; nothing is written. No citation, receipt, digest or run
 is touched.
@@ -199,16 +246,24 @@ run its record gates again once.
 
 ## Proof obligations
 
-- `named_file_bounds_doubt` and its mutant are stated in
-  [rules over records](2026-12-26-rules-over-records.md#the-doubt-one-unread-file-makes):
-  a relationship file's name is its triple, so an unread one is one pair in
-  doubt.
+- What an unread file leaves in doubt is proved in the draft beside
+  [rules over records](2026-12-26-rules-over-records.md#the-view-the-reader-builds)
+  (`unread_link_is_one_term`, `unread_record_never_no`,
+  `alias_needs_settled`), over a model in which a record file is a slot
+  under its ID and a relationship file a slot under its triple. This RFC
+  owes that the files are such slots.
 - **Kernel:** `records::link_name(type, from, to) -> Name` and
   `records::names(name) -> Option<Triple>`, new and small, in
-  `writfold-core`, with `name_round_trip`
-  (the triple of a written name is the triple written) and
-  `misnamed_is_invalid` (a file whose content is another triple is no link
-  of either). Mutant: a misnamed file read as the link of its content.
+  `writfold-core`, with `name_round_trip` (the triple of a written name is
+  the triple written), `name_is_canonical` (a name is read only if it is
+  the written form of its triple, so two names never give one triple) and
+  `misnamed_is_invalid` (a file whose content says another triple or
+  another ID is no record of either). Mutants: a misnamed file read as
+  the link of its content; an `_` at the end of a part written as itself;
+  a name read back without writing it again.
+- `records::id_of(path) -> Option<Id>` for each family of the table, with
+  `id_of_injective` (two paths never give one ID). Mutant: a file in a
+  folder below the family's, read with its stem.
 - **Tested and unproved:** the front matter reader and its page; the lint
   finding.
 - **Universe:** unchanged; a misnamed relationship file is a remainder
@@ -242,8 +297,8 @@ today's, as a test.
 
 ## Rollout
 
-1. The lint finding for a misnamed relationship file, with the doubt of
-   an unread file bounded by its name
+1. A path gives an identity: the two functions over a name, `id_of`, the
+   two lint findings, and the doubt of an unread file bounded by its path
    ([#1757](https://github.com/writfold-dev/writfold/issues/1757)).
 2. The front matter's grammar on the reference page and its strict
    diagnostics ([#1765](https://github.com/writfold-dev/writfold/issues/1765)).
@@ -262,3 +317,9 @@ For the owner.
 
 - 2026-12-26: Drafted beside rules over records, with the merges measured
   for the many-writers design. Left a draft.
+- 2026-12-27: After an outside review: the name of a relationship file
+  did not turn back into its triple once an ID holds `/` or `__`, which
+  #1727 makes possible; the parts are now written so that it does, with a
+  prototype. "A name is its triple" widened to "a path gives an identity"
+  for every family that can have it, because the rule core's soundness
+  stands on it.
