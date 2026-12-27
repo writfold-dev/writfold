@@ -251,7 +251,7 @@ Budgets, held by [#1806](https://github.com/writfold-dev/writfold/issues/1806):
 |---|---|---|---|
 | the place after a change of width | lost | kept; the selection copies the same bytes | #1798 |
 | allocations for a change of width at 5,000 blocks | 241,526 | no more | #1798 |
-| bytes for 600 streamed words | 115,649 full, 61,306 inline | 25,000 | #1807 |
+| bytes a word, 600 streamed words | 193 full screen, 102 inline | 42 | #1807 |
 | a row at any width from 20 to 300 moves no row under it | not held | held | #1799 |
 | allocations a key, open answer of 4,000 paragraphs | 4,156 | 250 | #1800 |
 | bytes and allocations for a key and a token | 85 and 167; 118 and 195 | no more | every step |
@@ -263,7 +263,7 @@ Budgets, held by [#1806](https://github.com/writfold-dev/writfold/issues/1806):
 | 1 | The painter's cut and the last column (#1799) | after the checker of frames (#1399) |
 | 2 | An open block laid for the window (#1800) | any time |
 | 3 | Places: the window and the selection (#1798) | after 2; before search (#1802) |
-| 4 | The scroll (#1807) | after 1 |
+| 4 | The scroll (#1807) | any release, alone: it is in the painter and waits for nothing here; it is what a person over SSH feels first |
 | 5 | Styles as spans (#1801) | with the kernel's wrap (C6), so that it is not built twice |
 
 What it changes in planned work:
