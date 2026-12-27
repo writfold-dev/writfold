@@ -81,7 +81,9 @@ impl Engine {
         if self.mail_verdict(agent, site, consult, &verdict, out) {
             return;
         }
-        if self.verdict_call(agent, site, consult, call, &verdict, out) {
+        if self.verdict_call(agent, site, consult, call, &verdict, out)
+            || self.late_report(agent, site, consult, &verdict, out)
+        {
             return;
         }
         if self.waiting_site(agent) != Some(site) {

@@ -82,6 +82,8 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     if !said.is_empty() {
         rows(&mut out, "said: ", &said);
     }
+    // What the parent was told of a report nothing judged (#1821).
+    out.extend(parents.engine.report_note(agent));
     if out.is_empty() {
         return None;
     }
