@@ -14,13 +14,16 @@ of its own, a world, and the world's own moves `E`. Everything here holds
 for every interleaving of their lines and for a run that was cut off.
 
 1. `pool_keep`: rely and guarantee for a whole pool.
-2. `within_every_ancestor`: where each agent's scope is below its owner's,
-   every line that ran was within the scope of every ancestor.
+2. `within_every_ancestor`: where each agent's scope is below its
+   starter's, every line that ran was within the scope of every ancestor.
+   A scope here is what an agent was granted when it started and does not
+   change; a right that is lent (the plan, the one write of a shared tree)
+   is narrowed further by the judge, who reads who holds it now.
 3. `pool_frame`, `verdict_fixed`: a cell that no agent's scope writes and
    no refusal marks is as it was, so a verdict that asks only such cells
-   is the same after any run. No line of any agent, a `tell` among them,
-   changes what the judge reads unless a scope holds an operation that
-   writes it.
+   is the same after any run. Few verdicts of a real harness ask only
+   such cells; `tell_keeps_verdict` is the law for a message: one line
+   that writes no cell a verdict asks leaves that verdict as it was.
 4. `pool_local`: what an agent is left with is fixed by what it was shown
    on its own lines; the worlds, the surroundings, the other agents and
    their speed do not enter. `born_projects`: an agent born in the middle
@@ -138,6 +141,17 @@ theorem verdict_fixed (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ 
     {ts w ls ts' w'} (h : Pool M.toModel g E ts w ls ts' w') : M.may w' o = M.may w o :=
   M.may_locally o w' w
     (fun c hc => pool_frame M c (rely c hc) (unwritten c hc) (unmarked c hc) h)
+
+/-- **A message that was sent changes no verdict.** One line, of any
+agent: if the operation writes no cell that the verdict on `o` asks, the
+verdict on `o` is the same after it. For `tell` this is the whole
+statement that a message raises no right, and its weight is on one
+declaration: that `tell` writes the tail of a queue and nothing the judge
+asks. -/
+theorem tell_keeps_verdict (M : Cells σ κ ν) (t o : σ.Op)
+    (apart : ∀ c, M.asks o c → ¬ M.writes t c) (a : σ.Ans) (w : κ → ν) :
+    M.may (M.apply t a w) o = M.may w o :=
+  M.may_locally o _ w (fun c hc => M.frame t a w c (apart c hc))
 
 /-! ## 4. An agent's history depends on the others only through what it was shown -/
 

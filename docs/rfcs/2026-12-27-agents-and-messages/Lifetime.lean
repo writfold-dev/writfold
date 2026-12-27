@@ -13,10 +13,12 @@ for any number of them:
    and its result never changes once it has one. The kind is a field that no
    law reads, so the law is one law for every kind (#1745).
 2. `Purse`: model requests summed over every agent of a tree, plus what was
-   spent, never change, whatever is started, spent and given back.
-3. `Box`: an agent's queue. Every message that was accepted is delivered
-   once, in the order accepted, or returned once; none is dropped and the
-   queue is bounded.
+   spent, are what the person granted, whatever is started, spent, given
+   back and granted anew.
+3. `Box`: an agent's queue, with the two steps the program has (a request
+   takes what waits; the delivery site's verdict delivers or returns each).
+   Every message that was accepted is delivered once or returned once;
+   what is delivered is in the order accepted; the queue is bounded.
 4. `Client`: with a `wait` that names one handle, "whichever ends first" is
    defined by no client; with a `wait` on a set it is.
 5. `someone_free`: where an agent waits only for what it owns, some live
@@ -209,28 +211,37 @@ theorem sumTo_set (n : Nat) (f : Nat → Nat) (i v : Nat) (h : i < n) :
       simp [sumTo, set, hm]
       omega
 
-/-- Every agent's requests left, and what the tree has spent. Agents are
-numbered as they start; `next` is how many there are. -/
+/-- Every agent's requests left, what the tree has spent, and what the
+person has granted it in all. Agents are numbered as they start; `next` is
+how many there are. -/
 structure Purse where
   next : Nat
   fuel : Nat → Nat
   spent : Nat
+  granted : Nat
 
 def total (p : Purse) : Nat := sumTo p.next p.fuel + p.spent
 
 inductive Move : Purse → Purse → Prop where
-  /-- A child is started with `g` of its parent's requests. -/
+  /-- A turn of a child is started, or continued, with `g` of the requests
+  of the agent that starts it. -/
   | start (p : Purse) (parent g : Nat) (hp : parent < p.next) (hg : g ≤ p.fuel parent) :
-      Move p ⟨p.next + 1, set (set p.fuel parent (p.fuel parent - g)) p.next g, p.spent⟩
+      Move p ⟨p.next + 1, set (set p.fuel parent (p.fuel parent - g)) p.next g, p.spent, p.granted⟩
   /-- One model request. -/
   | spend (p : Purse) (a : Nat) (ha : a < p.next) (hf : 0 < p.fuel a) :
-      Move p ⟨p.next, set p.fuel a (p.fuel a - 1), p.spent + 1⟩
-  /-- A child that ended gives back what it did not use. -/
+      Move p ⟨p.next, set p.fuel a (p.fuel a - 1), p.spent + 1, p.granted⟩
+  /-- A turn that ended gives back what it did not use, to whoever owns it
+  then: its starter, or after a hand-over its new owner. -/
   | back (p : Purse) (child parent : Nat) (hc : child < p.next) (hp : parent < p.next)
       (ne : child ≠ parent) :
-      Move p ⟨p.next, set (set p.fuel child 0) parent (p.fuel parent + p.fuel child), p.spent⟩
+      Move p ⟨p.next, set (set p.fuel child 0) parent (p.fuel parent + p.fuel child), p.spent,
+        p.granted⟩
+  /-- The person's word grants the root `n` more. What its children hold
+  stays theirs. -/
+  | grant (p : Purse) (n : Nat) (h : 0 < p.next) :
+      Move p ⟨p.next, set p.fuel 0 (p.fuel 0 + n), p.spent, p.granted + n⟩
 
-theorem move_total (p q : Purse) (m : Move p q) : total q = total p := by
+theorem move_total (p q : Purse) (m : Move p q) : total q + p.granted = total p + q.granted := by
   cases m with
   | start parent g hp hg =>
     have h1 := sumTo_set p.next p.fuel parent (p.fuel parent - g) hp
@@ -249,127 +260,182 @@ theorem move_total (p q : Purse) (m : Move p q) : total q = total p := by
       simp [set]; intro h; exact absurd h.symm ne
     simp only [total]
     omega
+  | grant n h =>
+    have h1 := sumTo_set p.next p.fuel 0 (p.fuel 0 + n) h
+    simp only [total]
+    omega
 
 inductive Moves : Purse → Purse → Prop where
   | none (p : Purse) : Moves p p
   | more (p q r : Purse) : Moves p q → Move q r → Moves p r
 
 /-- **Fuel is conserved** over a tree with any number of agents, at any
-depth, through any number of starts, requests and returns: no child's
-start makes a request, and none is lost when a child ends. -/
-theorem fuel_conserved (p q : Purse) (ms : Moves p q) : total q = total p := by
+depth, through any number of starts, requests, returns and grants: what
+the agents hold and what was spent is what the person granted. No start
+makes a request, none is lost when a turn ends or changes its owner, and
+a new grant takes nothing from a child that still works. -/
+theorem fuel_conserved (p q : Purse) (ms : Moves p q) (even : total p = p.granted) :
+    total q = q.granted := by
   induction ms with
-  | none => rfl
-  | more q r _ m ih => rw [move_total q r m, ih]
+  | none => exact even
+  | more q r _ m ih =>
+    have h := move_total q r m
+    omega
 
-/-- So a tree never makes more requests than its root was given. -/
-theorem never_more (root : Nat) (q : Purse) (ms : Moves ⟨1, set (fun _ => 0) 0 root, 0⟩ q) :
-    q.spent ≤ root := by
-  have h := fuel_conserved _ q ms
-  simp [total, sumTo, set] at h
+/-- So a tree never makes more requests than the person granted. -/
+theorem never_more (root : Nat) (q : Purse) (ms : Moves ⟨1, set (fun _ => 0) 0 root, 0, root⟩ q) :
+    q.spent ≤ q.granted := by
+  have h := fuel_conserved _ q ms (by simp [total, sumTo, set])
+  simp [total] at h
   omega
 
-/-! ## 3. A queue: once, in order, bounded -/
+/-! ## 3. A queue: once, in order, bounded
+
+The program has two steps where a first draft had one: a request *takes*
+what waits and holds it for the delivery site, and the site's verdict on
+each held message then *delivers* it or returns it. A stop may fall
+between the two. -/
 
 structure Box (M : Type) where
   accepted : List M
   waiting : List M
+  held : List M
   delivered : List M
   returned : List M
   isOpen : Bool
 
-def Box.empty (M : Type) : Box M := ⟨[], [], [], [], true⟩
+def Box.empty (M : Type) : Box M := ⟨[], [], [], [], [], true⟩
 
 inductive Post (M : Type) where
-  | send (m : M)   -- somebody tells this agent something
-  | take           -- the agent's next request takes what waits
-  | close          -- the agent has ended for good
+  | send (m : M)              -- somebody tells this agent something
+  | take                      -- the agent's next request takes what waits
+  | judge (pass : M → Bool)   -- the delivery site's verdict on each held message
+  | drop                      -- a stop drops the held request; the agent lives on
+  | close                     -- the agent has ended for good
 
 def post {M : Type} (bound : Nat) (b : Box M) : Post M → Box M
   | .send m =>
     if b.isOpen = true ∧ b.waiting.length < bound then
       { b with accepted := b.accepted ++ [m], waiting := b.waiting ++ [m] }
     else b                                   -- refused: the sender is told
-  | .take => { b with delivered := b.delivered ++ b.waiting, waiting := [] }
+  | .take => if b.held = [] then { b with held := b.waiting, waiting := [] } else b
+  | .judge pass =>
+    { b with delivered := b.delivered ++ b.held.filter pass,
+             returned := b.returned ++ b.held.filter (fun m => !pass m), held := [] }
+  | .drop => { b with returned := b.returned ++ b.held, held := [] }
   | .close =>
-    if b.isOpen = true then { b with returned := b.waiting, waiting := [], isOpen := false }
+    if b.isOpen = true then
+      { b with returned := b.returned ++ (b.held ++ b.waiting), held := [], waiting := [],
+               isOpen := false }
     else b
 
 def posts {M : Type} (bound : Nat) (b : Box M) (ps : List (Post M)) : Box M :=
   ps.foldl (post bound) b
 
+/-- `pre` is what was accepted and has met its fate. It is exactly what was
+delivered and what was returned, each once; what was delivered is in the
+order accepted; what was accepted after it is held or waits. -/
 def Sound {M : Type} (bound : Nat) (b : Box M) : Prop :=
-  b.accepted = b.delivered ++ b.waiting ++ b.returned ∧
-  (b.isOpen = false → b.waiting = []) ∧ (b.isOpen = true → b.returned = []) ∧
-  b.waiting.length ≤ bound
+  ∃ pre, b.accepted = pre ++ (b.held ++ b.waiting) ∧ b.delivered.Sublist pre ∧
+    pre.Perm (b.delivered ++ b.returned) ∧
+    (b.isOpen = false → b.held = [] ∧ b.waiting = []) ∧ b.waiting.length ≤ bound
+
+theorem perm_mid {M : Type} (d r f g : List M) :
+    ((d ++ r) ++ (f ++ g)).Perm ((d ++ f) ++ (r ++ g)) := by
+  rw [List.append_assoc, List.append_assoc]
+  apply List.Perm.append_left
+  rw [← List.append_assoc, ← List.append_assoc]
+  exact List.Perm.append_right _ List.perm_append_comm
 
 theorem post_sound {M : Type} (bound : Nat) (b : Box M) (p : Post M) (s : Sound bound b) :
     Sound bound (post bound b p) := by
-  obtain ⟨acc, w, d, r, o⟩ := b
-  obtain ⟨h1, h2, h3, h4⟩ := s
-  simp only at h1 h2 h3 h4
+  obtain ⟨acc, w, h, d, r, o⟩ := b
+  obtain ⟨pre, h1, h2, h3, h4, h5⟩ := s
+  simp only at h1 h2 h3 h4 h5
   cases p with
   | send m =>
     by_cases c : o = true ∧ w.length < bound
-    · have hr : r = [] := h3 c.1
-      subst hr
-      have ho := c.1
-      subst ho
-      simp [post, c.2, Sound, h1]
-      omega
+    · refine ⟨pre, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [post, c]
+      · simp [h1]
+      · exact h2
+      · exact h3
+      · omega
     · simp only [post, c, ite_false]
-      exact ⟨h1, h2, h3, h4⟩
+      exact ⟨pre, h1, h2, h3, h4, h5⟩
   | take =>
-    cases o with
-    | true =>
-      have hr : r = [] := h3 rfl
-      subst hr
-      simp [post, Sound, h1]
-    | false =>
-      have hw : w = [] := h2 rfl
-      subst hw
-      simp [post, Sound, h1]
+    by_cases c : h = []
+    · subst c
+      refine ⟨pre, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [post]
+      · simpa using h1
+      · exact h2
+      · exact h3
+      · intro e; exact (h4 e).2
+    · simp only [post, c, ite_false]
+      exact ⟨pre, h1, h2, h3, h4, h5⟩
+  | judge pass =>
+    refine ⟨pre ++ h, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [post]
+    · simp [h1]
+    · exact List.Sublist.append h2 List.filter_sublist
+    · exact ((h3.append (List.filter_append_perm pass h).symm).trans (perm_mid ..))
+    · intro e; simpa using (h4 e).2
+    · exact h5
+  | drop =>
+    refine ⟨pre ++ h, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [post]
+    · simp [h1]
+    · exact h2.trans (List.sublist_append_left pre h)
+    · have := h3.append (List.Perm.refl h)
+      simpa [List.append_assoc] using this
+    · intro e; simpa using (h4 e).2
+    · exact h5
   | close =>
     cases o with
     | true =>
-      have hr : r = [] := h3 rfl
-      subst hr
-      simp [post, Sound, h1]
+      refine ⟨pre ++ (h ++ w), ?_, ?_, ?_, ?_, ?_⟩ <;> simp [post]
+      · exact h1
+      · exact h2.trans (List.sublist_append_left pre (h ++ w))
+      · have := h3.append (List.Perm.refl (h ++ w))
+        simpa [List.append_assoc] using this
     | false =>
-      have hw : w = [] := h2 rfl
-      subst hw
-      simp [post, Sound, h1]
+      simp only [post]
+      exact ⟨pre, h1, h2, h3, h4, h5⟩
 
-/-- **Nothing is lost, doubled or reordered.** After any sequence of sends,
-requests and an end, the messages that were accepted are exactly those
-delivered, then those still waiting, then those returned, in the order they
-were accepted; at most `bound` wait. -/
+/-- **Nothing is lost or doubled, and what is delivered is in order.** After
+any sequence of sends, requests, verdicts, stops and an end. -/
 theorem box_sound {M : Type} (bound : Nat) (ps : List (Post M)) :
     Sound bound (posts bound (Box.empty M) ps) := by
   suffices h : ∀ b : Box M, Sound bound b → Sound bound (posts bound b ps) from
-    h _ (by simp [Sound, Box.empty])
+    h _ ⟨[], by simp [Box.empty]⟩
   induction ps with
   | nil => intro b s; exact s
   | cons p rest ih => intro b s; exact ih _ (post_sound bound b p s)
 
-/-- What was delivered is a prefix of what was accepted: the order between
-any two senders' messages to one agent is the order they were accepted in. -/
-theorem delivered_prefix {M : Type} (bound : Nat) (ps : List (Post M)) :
-    ∃ rest, (posts bound (Box.empty M) ps).accepted =
-      (posts bound (Box.empty M) ps).delivered ++ rest := by
-  have h := (box_sound bound ps).1
-  exact ⟨_, by rw [h, List.append_assoc]⟩
+/-- What was delivered is in the order accepted: between any two senders'
+messages to one agent, the order is the order they were accepted in. -/
+theorem delivered_in_order {M : Type} (bound : Nat) (ps : List (Post M)) :
+    (posts bound (Box.empty M) ps).delivered.Sublist (posts bound (Box.empty M) ps).accepted := by
+  have ⟨pre, h1, h2, _⟩ := box_sound bound ps
+  rw [h1]
+  exact h2.trans (List.sublist_append_left pre _)
 
-/-- After the agent ended nothing waits: what was not read was returned. -/
-theorem ended_keeps_nothing {M : Type} (bound : Nat) (ps : List (Post M)) :
+/-- After the agent ended, every message that was accepted was delivered
+once or returned once, and none waits or is held. -/
+theorem ended_accounts_for_all {M : Type} (bound : Nat) (ps : List (Post M)) :
     (posts bound (Box.empty M) ps).isOpen = false →
-    (posts bound (Box.empty M) ps).waiting = [] :=
-  (box_sound bound ps).2.1
+    (posts bound (Box.empty M) ps).accepted.Perm
+      ((posts bound (Box.empty M) ps).delivered ++ (posts bound (Box.empty M) ps).returned) := by
+  intro e
+  have ⟨pre, h1, _, h3, h4, _⟩ := box_sound bound ps
+  have ⟨a, b⟩ := h4 e
+  rw [h1, a, b]
+  simpa using h3
 
-/-- The ground case: three sends into a queue of two, a request, an end. -/
+/-- The ground case: a full queue refuses, a verdict returns one of two
+held messages, an end returns what waits, a send after the end is refused. -/
 theorem box_ground :
-    let b := posts 2 (Box.empty Nat) [.send 1, .send 2, .send 3, .take, .send 4, .close, .send 5]
-    b.accepted = [1, 2, 4] ∧ b.delivered = [1, 2] ∧ b.returned = [4] ∧ b.waiting = [] := by
+    let b := posts 2 (Box.empty Nat)
+      [.send 1, .send 2, .send 3, .take, .send 4, .judge (fun m => m != 2), .close, .send 5]
+    b.accepted = [1, 2, 4] ∧ b.delivered = [1] ∧ b.returned = [2, 4] ∧ b.waiting = [] ∧
+      b.held = [] := by
   decide
 
 /-! ## 4. Why `wait` names a set -/
@@ -447,16 +513,16 @@ theorem someone_free {ι : Type} (depth : ι → Nat) (waits : ι → ι → Pro
   have h₂ := top j hj
   omega
 
-/-- The tree gives `down`: an owner is one less deep than its member, and
-a wait names a member. -/
+/-- The tree gives `down`: an owner is less deep than its member (by one
+at a start, by more after a hand-over to an owner further up), and a wait
+names a member. -/
 theorem owner_waits_down {ι : Type} (owner : ι → Option ι) (depth : ι → Nat)
     (waits : ι → ι → Prop)
-    (tree : ∀ j p, owner j = some p → depth j = depth p + 1)
+    (tree : ∀ j p, owner j = some p → depth p < depth j)
     (owned : ∀ i j, waits i j → owner j = some i) :
     ∀ i j, waits i j → depth i < depth j := by
   intro i j hw
-  have h := tree j i (owned i j hw)
-  omega
+  exact tree j i (owned i j hw)
 
 /-- What the law forbids, as a ground case: a child that waits for its
 parent while its parent waits for it. Nobody is free. -/
