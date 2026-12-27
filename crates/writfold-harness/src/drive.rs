@@ -55,12 +55,14 @@ pub struct Ports<'a> {
 }
 
 /// Where an event that goes first enters the queue: behind the last such one
-/// that waits. The law: those that go first keep the order they were given
-/// among themselves, so do the others, and a new first one passes only others.
+/// that waits, and behind what opens the session. The law: those that go first
+/// keep the order they were given among themselves, so do the others, and a
+/// new first one passes only others that do not open the session.
 /// A stop alone goes before everything ([`Driver::interrupt`]): it only takes
 /// away.
 fn place(waiting: &VecDeque<Event>) -> usize {
-    let last = waiting.iter().rposition(Event::goes_first);
+    let kept = |event: &Event| event.goes_first() || event.opens();
+    let last = waiting.iter().rposition(kept);
     last.map_or(0, |at| at + 1)
 }
 

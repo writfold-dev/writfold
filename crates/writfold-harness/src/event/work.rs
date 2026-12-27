@@ -22,6 +22,15 @@ pub enum WorkAsk {
 }
 
 impl super::Event {
+    /// Whether this opens a session or gives it the host's configuration:
+    /// what a person says is read against what it set, so none passes it.
+    pub(crate) fn opens(&self) -> bool {
+        matches!(
+            self,
+            Self::SessionStart | Self::Resumed | Self::Configure(_)
+        )
+    }
+
     /// Whether this is applied before a call that waits is started, and as
     /// soon as it is heard: an event of a person's that may take something
     /// away, or that another such one comes after.

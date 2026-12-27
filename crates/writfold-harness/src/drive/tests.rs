@@ -354,22 +354,25 @@ fn what_goes_first_keeps_the_order_it_was_given_in() {
         /// One that goes first, pushed by the host as it came.
         Pushed,
         Ordinary,
+        /// The host's, that opens the session or configures it.
+        Opens,
     }
     let kinds = [
         Arrives::Stop,
         Arrives::First,
         Arrives::Pushed,
         Arrives::Ordinary,
+        Arrives::Opens,
     ];
     for length in 0..=5_u32 {
-        for code in 0..4_usize.pow(length) {
+        for code in 0..5_usize.pow(length) {
             let mut driver = Driver::default();
             let mut digits = code;
             // What the law says the queue is.
             let mut model: Vec<Event> = Vec::new();
             for at in 0..length {
-                let kind = kinds[digits % 4];
-                digits /= 4;
+                let kind = kinds[digits % 5];
+                digits /= 5;
                 let id = u64::from(at);
                 match kind {
                     Arrives::Stop => {
@@ -381,12 +384,18 @@ fn what_goes_first_keeps_the_order_it_was_given_in() {
                         let event = Event::Revoke { approval: id };
                         driver.ahead(event.clone());
                         let behind = model.iter().rposition(Event::goes_first);
+                        let opening = |e: &Event| e.goes_first() || *e == Event::SessionStart;
+                        let behind = behind.max(model.iter().rposition(opening));
                         model.insert(behind.map_or(0, |last| last + 1), event);
                     }
                     Arrives::Pushed => {
                         let event = Event::Revoke { approval: id };
                         driver.push(event.clone());
                         model.push(event);
+                    }
+                    Arrives::Opens => {
+                        driver.push(Event::SessionStart);
+                        model.push(Event::SessionStart);
                     }
                     Arrives::Ordinary => {
                         let event = Event::Tick { now_ms: id };
@@ -421,4 +430,19 @@ fn the_yes_to_open_comes_before_the_switch() {
     driver.ahead(switch.clone());
     let order: Vec<Event> = driver.queue.iter().cloned().collect();
     assert_eq!(order, [Event::Tick { now_ms: 5 }, allow, switch]);
+}
+
+/// What the operator says as a session opens does not pass what opens it: a
+/// mode set then is the mode after the host's configuration, not before it.
+#[test]
+fn what_goes_first_stays_behind_what_opens_the_session() {
+    let mode = Event::Mode(crate::event::Mode::Confirm);
+    for opening in [Event::SessionStart, Event::Resumed] {
+        let mut driver = Driver::default();
+        driver.push(opening.clone());
+        driver.push_time(5);
+        driver.ahead(mode.clone());
+        let order: Vec<Event> = driver.queue.iter().cloned().collect();
+        assert_eq!(order, [opening, mode.clone(), Event::Tick { now_ms: 5 }]);
+    }
 }
