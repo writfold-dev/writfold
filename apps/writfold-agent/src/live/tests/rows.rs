@@ -11,9 +11,13 @@ use writfold_harness::{
     tool::Kind,
 };
 
-type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+pub(super) type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
-/// The sources of the notes the main agent was released, in order.
+/// The prompt whose request takes a while.
+pub(super) const SLOW: &str = "take your time";
+
+/// The sources of the notes the main agent was released, its prompts and
+/// where each request ends, in order.
 type Notes = Arc<Mutex<Vec<String>>>;
 
 struct Cuttable(ScriptedModel, Notes);
@@ -23,8 +27,16 @@ impl Model for Cuttable {
         if let Ok(mut notes) = self.1.lock() {
             notes.extend(released.iter().filter_map(|row| match row {
                 Released::Note { source, .. } if agent == AgentId::MAIN => Some(source.clone()),
+                Released::Prompt { text } if agent == AgentId::MAIN => {
+                    Some(format!("prompt:{text}"))
+                }
                 _ => None,
             }));
+            notes.push("request".to_owned());
+        }
+        let slow = |row: &Released| matches!(row, Released::Prompt { text } if text == SLOW);
+        if released.last().is_some_and(slow) {
+            std::thread::sleep(Duration::from_millis(600));
         }
         self.0.next(agent, released)
     }
@@ -49,13 +61,13 @@ impl Model for Cuttable {
     }
 }
 
-struct World {
+pub(super) struct World {
     _dir: writfold_runtime::testdir::Dir,
     at: PathBuf,
     run: String,
 }
 
-fn world(name: &str) -> TestResult<World> {
+pub(super) fn world(name: &str) -> TestResult<World> {
     let dir = writfold_runtime::testdir::Dir::new(&format!("rows-{name}"))?;
     std::fs::create_dir_all(dir.join("kb/inventory/assets"))?;
     std::fs::create_dir_all(dir.join("kb/.writfold/skills"))?;
@@ -100,12 +112,12 @@ fn world(name: &str) -> TestResult<World> {
 }
 
 /// One sitting of session `s` with these scripts.
-struct Sitting {
-    live: Live,
+pub(super) struct Sitting {
+    pub(super) live: Live,
     notes: Notes,
 }
 
-fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
+pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
     let at = Where {
         kb: world.at.clone(),
         run: world.run.clone(),
@@ -194,7 +206,13 @@ impl Sitting {
             .collect())
     }
 
-    fn over(self) -> TestResult {
+    /// The sources of what the main agent was given so far.
+    pub(super) fn given(&self) -> TestResult<Vec<String>> {
+        let notes = self.notes.lock().map_err(|held| held.to_string())?;
+        Ok(notes.clone())
+    }
+
+    pub(super) fn over(self) -> TestResult {
         self.live.finish()?;
         Ok(())
     }
@@ -216,7 +234,7 @@ fn said(text: &str) -> Vec<ModelStep> {
     vec![ModelStep::Text(text.into()), ModelStep::Done]
 }
 
-fn skill(id: &str) -> Vec<ModelStep> {
+pub(super) fn skill(id: &str) -> Vec<ModelStep> {
     call("skill", Kind::Skill, id, "")
 }
 

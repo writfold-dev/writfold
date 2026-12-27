@@ -121,7 +121,7 @@ impl Present {
                 Some(mode) => Some(mode),
                 None => return Ok(Step::Continue),
             },
-            (ScreenKey::Again, _) => return Ok(Step::Continue),
+            (ScreenKey::Again | ScreenKey::Current, _) => return Ok(Step::Continue),
             (ScreenKey::Close, _) | (_, None) => None,
         };
         self.close_modes(screen)?;

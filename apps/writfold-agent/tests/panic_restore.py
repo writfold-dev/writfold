@@ -136,8 +136,11 @@ def back():
     """`give_back` restores from a thread that cannot have standard output."""
     # Not asked whether raw mode is on: the probe gives the terminal back
     # as soon as it has said it is ready.
+    # The first read may hold the restore already, on a busy machine.
     pid, fd, first = run('back', raw=False)
-    after = read_until(fd, RESTORE[-1], 5)
+    after = first.split(b'ready', 1)[1]
+    if RESTORE[-1] not in after:
+        after += read_until(fd, RESTORE[-1], 5)
     check('back: the terminal is given back past the lock of standard output',
           all(seq in after for seq in RESTORE), after)
     check('back: raw mode is off', cooked_by(fd), after)

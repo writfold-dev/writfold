@@ -34,6 +34,8 @@ pub fn check(all: &[File]) -> Report {
     let names = crate::vocab::sema::Names {
         kinds: stems(Kind::VocabKind),
         lifecycles: stems(Kind::VocabLifecycle),
+        // Lint reports a folder it cannot list as a problem of its own.
+        ..Default::default()
     };
     // Each parsed once more, so the declarations outlive the pass.
     let kinds: Vec<_> = of(Kind::VocabKind)

@@ -1,6 +1,6 @@
 //! One crate's references across modules, and what about its source the
 //! check refuses to read past.
-use super::{git, refs, resolve::Names, tree};
+use super::{git, refs, renames, resolve::Names, tree};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -24,6 +24,8 @@ pub struct Measured {
     pub edges: BTreeMap<(String, String), Vec<Site>>,
     /// Where a `git` is named to be run ([`super::git`]).
     pub git: Vec<(PathBuf, usize)>,
+    /// Where a file is renamed or linked ([`super::renames`]).
+    pub renames: Vec<(PathBuf, usize)>,
     /// File, line and why.
     pub refused: Vec<(PathBuf, usize, String)>,
 }
@@ -33,6 +35,7 @@ pub fn measure(crate_root: &Path) -> Result<Measured, String> {
     let names = Names::new(&tree.sources);
     let mut measured = Measured {
         git: git::starts(&tree.sources),
+        renames: renames::found(&tree.sources),
         ..Measured::default()
     };
     for name in names.top_modules() {

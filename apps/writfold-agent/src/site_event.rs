@@ -19,9 +19,17 @@ pub fn witnesses(outcome: &Outcome) -> bool {
     outcome.status == Status::Ok && saw(cover, true, false)
 }
 
-/// The command line a `kb` call stands for, as a shell rule reads it.
+/// The command line a `kb` call stands for, as a shell rule reads it: the
+/// words the tool runs, so a rule judges what Core is given.
 pub fn kb_command(subject: &str) -> String {
-    format!("writfold kb {}", subject.trim())
+    let words = match crate::quoted::words(subject) {
+        Ok(words) => (words.iter().map(|w| crate::quoted::shell_word(w)))
+            .collect::<Vec<_>>()
+            .join(" "),
+        // Not run: an open quote.
+        Err(_) => subject.trim().to_owned(),
+    };
+    format!("writfold kb {words}")
 }
 
 /// The command line a `commit` call stands for, its message quoted whole.

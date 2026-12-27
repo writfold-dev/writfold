@@ -58,7 +58,14 @@ pub fn place(name: &str) -> Option<Place> {
         // The harness engine is pure: Core's kernels and nothing else. Core
         // never depends on it, so Core stays usable under any other harness.
         "writfold-harness" => (Composition, &["writfold-core"]),
-        "writfold-harness-view" => (Presentation, &["writfold-harness", "writfold-syntax"]),
+        // The view draws what the engine did and, of a plan (#1654), the
+        // typed facts the KB read: the types are the domain's, inward of it.
+        // This edge holds only while the domain does no IO and names
+        // nothing of the KB.
+        "writfold-harness-view" => (
+            Presentation,
+            &["writfold-harness", "writfold-syntax", "writfold-domain"],
+        ),
         // Text and a language in, spans out (#1457): no crate of ours below
         // it, and only the view draws with it.
         "writfold-syntax" => (Domain, &[]),

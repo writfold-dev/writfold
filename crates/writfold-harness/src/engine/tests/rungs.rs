@@ -69,6 +69,61 @@ fn with(network: Standing, folders: Standing, publish: Standing) -> Engine {
     ]))
 }
 
+/// Every order of judging a call, ending a session approval and starting the
+/// call: it starts only by an approval that is still in force.
+#[test]
+fn a_call_that_waits_starts_only_by_an_approval_still_in_force() {
+    for args in [r#"{"network":true}"#, r#"{"outside":true}"#] {
+        for revoke in [false, true] {
+            // Before judging, between judging and start, not at all.
+            for when in [0, 1, 2] {
+                let line = "gh api user";
+                let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+                judged(&mut engine, run(line, args));
+                engine.step(answer(&engine, 1, Answer::Session));
+                let mut out = engine.step(Event::ToolReturned {
+                    call: CallId(1),
+                    outcome: super::batch::ok("done"),
+                });
+                super::ask::pass_all(&mut engine, &mut out);
+                let approval = engine.approvals()[0].0;
+                let event = || match revoke {
+                    true => Event::Revoke { approval },
+                    false => Event::Resumed,
+                };
+                if when == 0 {
+                    engine.step(event());
+                }
+                let (_, out) = judged(&mut engine, run(line, args));
+                let call = out.iter().find_map(|command| match command {
+                    Command::Dispatch { permit } => Some(permit.call().clone()),
+                    _ => None,
+                });
+                if when == 1 {
+                    engine.step(event());
+                }
+                let started = call.map(|call| {
+                    // As the driver starts one.
+                    if engine.passed_by_session(&call) {
+                        engine.step(Event::Starting {
+                            agent: call.agent,
+                            call: call.id,
+                        });
+                    }
+                    engine.at_start(&call).is_ok()
+                });
+                let in_force = !engine.approvals().is_empty();
+                let at = format!("{args} revoke {revoke} {when}: {started:?} {out:?}");
+                match started {
+                    None => assert!(when == 0 && asked(&out), "{at}"),
+                    Some(true) => assert!(in_force, "{at}"),
+                    Some(false) => assert!(when == 1, "{at}"),
+                }
+            }
+        }
+    }
+}
+
 /// Every set of rungs under every standing of each: it runs unasked only
 /// when each is held, is refused when any is off, and otherwise one yes runs
 /// it.
@@ -267,4 +322,49 @@ fn a_network_approval_does_not_answer_a_rule_that_asks() {
         }));
     }
     assert!(asked(&out) && !dispatched(&out), "{out:?}");
+}
+
+/// The driver itself: a call that waits behind a revoke does not start,
+/// whether the approval passed it or its own box left that approval.
+#[test]
+fn the_driver_applies_a_revoke_before_it_starts_a_waiting_call() {
+    for by_its_own_box in [true, false] {
+        let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+        let args = r#"{"outside":true}"#;
+        judged(&mut engine, run("gh api user", args));
+        let mut out = engine.step(answer(&engine, 1, Answer::Session));
+        if !by_its_own_box {
+            out = engine.step(Event::ToolReturned {
+                call: CallId(1),
+                outcome: super::batch::ok("done"),
+            });
+            super::ask::pass_all(&mut engine, &mut out);
+            out = judged(&mut engine, run("gh api user", args)).1;
+        }
+        super::ask::pass_all(&mut engine, &mut out);
+        let mut driver = crate::drive::Driver::default();
+        for command in out {
+            if matches!(command, Command::Dispatch { .. }) {
+                driver.given(command);
+            }
+        }
+        driver.ahead(Event::Revoke {
+            approval: engine.approvals()[0].0,
+        });
+        let mut model = crate::mock::ScriptedModel::default();
+        let mut policy = crate::mock::MockPolicy::default();
+        let tools = crate::mock::demo::tools();
+        let mut ports = crate::drive::Ports {
+            model: &mut model,
+            policy: &mut policy,
+            tools: &tools,
+            journal: None,
+        };
+        let shown = driver.settle(&mut engine, &mut ports, 100);
+        let told = format!("{shown:?} {:?}", model.seen);
+        assert!(
+            told.contains("the session approval") && !told.contains("no tool named"),
+            "{by_its_own_box}: {told}"
+        );
+    }
 }
