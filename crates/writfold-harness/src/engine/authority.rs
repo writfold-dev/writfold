@@ -247,7 +247,7 @@ impl Engine {
         let (musts, permitted) = self.permitted(call, &wants);
         match permitted.word {
             Decision::Pass => Ok(self.allowed_for(call, held.answered)),
-            Decision::Ask if held.lapsed => Err(
+            Decision::Ask if held.yes.lapsed => Err(
                 "not run: the session approval that passed it ended before it started; ask for it again".into(),
             ),
             Decision::Ask => Err(

@@ -261,7 +261,7 @@ pub(crate) struct Held {
     pub answers: Vec<writfold_core::native::authority::Effect>,
     /// What a session approval answers, as judged and again at the start.
     pub session: Vec<writfold_core::native::authority::Effect>,
-    pub lapsed: bool, // Its approval ended before it started.
+    pub yes: approvals::Yes, // What its box left standing.
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
 }

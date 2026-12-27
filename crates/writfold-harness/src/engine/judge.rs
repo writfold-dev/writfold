@@ -1,6 +1,7 @@
 //! What becomes of a call (#1350): the effects its tool declared go to
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
+use super::approvals;
 use super::{Engine, Held};
 use crate::detail::Detail;
 use crate::event::{Command, View, Wanted};
@@ -66,7 +67,7 @@ impl Held {
             asked: Vec::new(),
             answers: Vec::new(),
             session: Vec::new(),
-            lapsed: false,
+            yes: approvals::Yes::default(),
             wants: want.wants,
             deadline: None,
         }
@@ -185,7 +186,7 @@ impl Engine {
         let state = self.agents.get(&call.agent);
         (self.held_at(call).zip(state))
             .and_then(|(pos, state)| state.calls.get(pos))
-            .is_some_and(|held| !held.session.is_empty())
+            .is_some_and(|held| !held.session.is_empty() || held.yes.left())
     }
 
     /// What a session approval gave `id` is dropped and read again from the
@@ -198,15 +199,23 @@ impl Engine {
         let Some((pos, call)) = held else {
             return;
         };
+        let ended = self
+            .record(&call)
+            .is_some_and(|held| self.ended_since(&held.yes));
         let Some(record) = self.record_at(agent, pos) else {
             return;
         };
+        if ended {
+            record.answers.clear();
+            record.answered = false;
+            record.yes = approvals::Yes::ended();
+        }
         if std::mem::take(&mut record.session).is_empty() {
             return;
         }
         let kept = self.covered(&call) && self.answered_by_words(agent, pos, &call);
         if let Some(record) = self.record_at(agent, pos) {
-            record.lapsed = !kept;
+            record.yes.lapsed |= !kept;
         }
     }
 
@@ -224,7 +233,7 @@ impl Engine {
         all
     }
 
-    fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
+    pub(super) fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
         (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
     }
 

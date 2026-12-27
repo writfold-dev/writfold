@@ -323,3 +323,48 @@ fn a_network_approval_does_not_answer_a_rule_that_asks() {
     }
     assert!(asked(&out) && !dispatched(&out), "{out:?}");
 }
+
+/// The driver itself: a call that waits behind a revoke does not start,
+/// whether the approval passed it or its own box left that approval.
+#[test]
+fn the_driver_applies_a_revoke_before_it_starts_a_waiting_call() {
+    for by_its_own_box in [true, false] {
+        let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+        let args = r#"{"outside":true}"#;
+        judged(&mut engine, run("gh api user", args));
+        let mut out = engine.step(answer(&engine, 1, Answer::Session));
+        if !by_its_own_box {
+            out = engine.step(Event::ToolReturned {
+                call: CallId(1),
+                outcome: super::batch::ok("done"),
+            });
+            super::ask::pass_all(&mut engine, &mut out);
+            out = judged(&mut engine, run("gh api user", args)).1;
+        }
+        super::ask::pass_all(&mut engine, &mut out);
+        let mut driver = crate::drive::Driver::default();
+        for command in out {
+            if matches!(command, Command::Dispatch { .. }) {
+                driver.given(command);
+            }
+        }
+        driver.ahead(Event::Revoke {
+            approval: engine.approvals()[0].0,
+        });
+        let mut model = crate::mock::ScriptedModel::default();
+        let mut policy = crate::mock::MockPolicy::default();
+        let tools = crate::mock::demo::tools();
+        let mut ports = crate::drive::Ports {
+            model: &mut model,
+            policy: &mut policy,
+            tools: &tools,
+            journal: None,
+        };
+        let shown = driver.settle(&mut engine, &mut ports, 100);
+        let told = format!("{shown:?} {:?}", model.seen);
+        assert!(
+            told.contains("the session approval") && !told.contains("no tool named"),
+            "{by_its_own_box}: {told}"
+        );
+    }
+}

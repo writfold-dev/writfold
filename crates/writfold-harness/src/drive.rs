@@ -90,6 +90,12 @@ impl Driver {
         self.queue.push_front(Event::Interrupt { agent });
     }
 
+    /// For a test: a command the engine gave, to be carried out next.
+    #[cfg(test)]
+    pub(crate) fn given(&mut self, command: Command) {
+        self.held.push(command);
+    }
+
     /// An event that goes first: after those of its kind that already wait,
     /// and before everything else.
     pub fn ahead(&mut self, event: Event) {
