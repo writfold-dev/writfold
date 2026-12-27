@@ -78,7 +78,8 @@ writfold kb plan skip --reason "lint is slow; later" --by author >/dev/null
 AUTHOR_RUN=$(writfold kb runs --json | sed -n 's/.*"id":"\(run-[^"]*\)".*/\1/p' | head -1)
 show writfold kb gate lines
 git checkout -q -- .writfold
-cd "$DIR/author/kb" && git add -A && git commit -qm "author's run" && git push -q origin main
+# This KB is a repository of its own: Writfold committed each write, so push.
+cd "$DIR/author/kb" && git push -q origin main
 unset WRITFOLD_KB
 
 say "receiver: judge the author's evidence (refused)"
@@ -100,4 +101,4 @@ say "landing: merge, then applied and verified"
 git checkout -q main && git merge -q --ff-only "$CANDIDATE" && git push -q origin main
 show writfold kb status "$DECISION" --set applied --commit "service@$CANDIDATE"
 show writfold kb status "$DECISION" --set verified --evidence gate:test
-cd "$DIR/receiver/kb" && git add -A && git commit -qm "receiver's run; decision verified" && git push -q origin main
+cd "$DIR/receiver/kb" && git push -q origin main

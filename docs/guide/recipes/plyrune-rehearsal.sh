@@ -50,7 +50,8 @@ git init -q -b main "$DIR/kb"
 cd "$DIR/kb" && writfold kb init >/dev/null
 writfold kb checkpoint --new-run --project service --task "Plyrune rehearsal" --note "started" >/dev/null
 RUN=$(ls runs | head -1)
-git add -A && git commit -qm "KB with a run"
+# Writfold commits its own writes in a KB made in a new repository; this takes whatever else there is.
+git add -A && git commit --allow-empty -qm "KB with a run"
 
 say "no checker installed"
 without_checker
@@ -85,7 +86,7 @@ status
 rm "$DIR/service/src/extra.rs"
 
 say "fresh clone with the evidence"
-git add -A && git commit -qm "run with its Plyrune receipt and evidence"
+git add -A && git commit --allow-empty -qm "run with its Plyrune receipt and evidence"
 git clone -q "$DIR/kb" "$DIR/clone"
 cd "$DIR/clone"
 status

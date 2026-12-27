@@ -50,7 +50,8 @@ git init -q -b main "$DIR/kb"
 cd "$DIR/kb" && writfold kb init >/dev/null
 writfold kb checkpoint --new-run --project service --task "Model gate rehearsal" --note "started" >/dev/null
 RUN=$(ls runs | head -1)
-git add -A && git commit -qm "KB with a run"
+# Writfold commits its own writes in a KB made in a new repository; this takes whatever else there is.
+git add -A && git commit --allow-empty -qm "KB with a run"
 
 say "evaluator not installed"
 without_evaluator
@@ -73,7 +74,7 @@ status
 cd "$DIR/service" && git checkout -q policies/release-claims/rubric.md && cd "$DIR/kb"
 
 say "fresh clone without the evidence"
-git add -A && git commit -qm "run with its receipt"
+git add -A && git commit --allow-empty -qm "run with its receipt"
 git clone -q "$DIR/kb" "$DIR/clone"
 cd "$DIR/clone"
 rm -rf runs/*/evidence

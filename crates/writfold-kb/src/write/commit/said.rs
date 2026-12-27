@@ -2,7 +2,7 @@
 //! said afterwards (`lint`), from files alone.
 use super::note::Note;
 use super::{SETTING, Setting};
-use crate::workspace::Workspace;
+use crate::workspace::{Repo, Workspace};
 use std::path::Path;
 
 /// The commit, as `git log --oneline` shortens it.
@@ -59,7 +59,9 @@ pub fn standing(ws: &Workspace) -> Vec<String> {
         Setting::Refused(why) => {
             lines.push(format!("{SETTING} is read as commit = \"none\": {why}"))
         }
-        Setting::Off if repo.prefix.is_empty() && !ws.root.join(SETTING).exists() => {
+        Setting::Off
+            if repo.prefix.is_empty() && !ws.root.join(SETTING).exists() && first(repo) =>
+        {
             lines.push(format!(
                 "writes are not committed by Writfold; where this repository holds the KB alone, \
                  {SETTING} with schema = \"{}\" and commit = \"each-write\" has each write \
@@ -71,6 +73,14 @@ pub fn standing(ws: &Workspace) -> Vec<String> {
     }
     lines.extend(unfinished(ws));
     lines
+}
+
+/// Whether the setting was not offered on this clone before; it is offered
+/// once.
+fn first(repo: &Repo) -> bool {
+    let state = repo.git_dir.join("writfold");
+    std::fs::create_dir_all(&state).is_ok()
+        && std::fs::File::create_new(state.join("commit-offered")).is_ok()
 }
 
 /// Writes that are not committed, parts, and commits kept off a branch:

@@ -3,7 +3,9 @@
 //! commits it: the blobs and the commit first, then the shared index, then
 //! the branch (`spec/KbCommit.tla`). Nothing here fails a write: what cannot
 //! be committed is written, noted and said.
+mod message;
 pub mod note;
+mod publish;
 pub mod said;
 mod steps;
 
@@ -84,6 +86,11 @@ pub fn is_kb_setting(text: &str) -> bool {
     keys(text).is_ok_and(|keys| {
         keys.get("schema").is_some_and(|schema| schema == SCHEMA) && !keys.contains_key("kb")
     })
+}
+
+/// Whether `.writfold/kb.toml` reads: what a guide's example is held to.
+pub fn check(text: &str) -> std::result::Result<(), String> {
+    parsed(text).map(drop)
 }
 
 /// Whether the file's text asks for a commit per write.

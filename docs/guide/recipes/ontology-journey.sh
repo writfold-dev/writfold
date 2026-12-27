@@ -38,6 +38,9 @@ say "setup: a vocabulary of services, databases and teams, two gates and a plan"
 git init -q -b main "$DIR/kb"
 cd "$DIR/kb"
 writfold kb init >/dev/null
+# This journey undoes records with `git checkout` and `git clean`, so it keeps
+# them uncommitted until it commits them itself.
+rm .writfold/kb.toml
 mkdir -p $V/kinds/org $V/relations $V/lifecycles .writfold/gates .writfold/plans
 cat > $V/kinds/workload.toml <<'TOML'
 schema = "writfold-asset-kind/1"

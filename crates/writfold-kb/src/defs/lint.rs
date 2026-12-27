@@ -290,11 +290,14 @@ pub fn run(kb: &Path, request: &crate::Request, standing: Vec<String>) -> Result
     execute(kb, request, (given, standing))
 }
 
+/// The paths, the repository, `--deny-warnings` and `--records`.
+pub type Given<'a> = (&'a [PathBuf], Option<&'a Path>, bool, bool);
+
 /// Run the lint over the KB root and the repository in view.
 pub fn execute(
     kb: &Path,
     request: &crate::Request,
-    (given, standing): ((&[PathBuf], Option<&Path>, bool, bool), Vec<String>),
+    (given, standing): (Given<'_>, Vec<String>),
 ) -> Result<Output> {
     let (paths, repo, deny, records) = given;
     let repo = match records {

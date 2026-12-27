@@ -60,6 +60,9 @@ os.makedirs(KB)
 os.makedirs(ENV['HOME'])
 git('init', '-q', '-b', 'main')
 made(0, 'init')
+# This KB commits nothing (#1724): its gates judge the KB itself, and a commit
+# of another writer's while a command runs makes that run unknown.
+os.remove(f'{KB}/.writfold/kb.toml')
 for gate, command in (('passes', 'true'), ('breaks', 'false')):
     put(f'.writfold/gates/{gate}.toml',
         f'schema = "writfold-gate/1"\nid = "{gate}"\nversion = 1\nclass = "mechanical"\ntimeout_seconds = 30\n'
@@ -163,4 +166,17 @@ if TAKEN not in made(0, 'propose', 'ticket', 'WR-9', '--title', 'nine', '--statu
     fail('propose does not say whose pointer chose the run')
 if 'selected by' in made(0, 'checkpoint', '--note', 'its own', session='one'):
     fail('a session is told of the shared pointer')
+# The case a KB that commits has (#1724), shown as it is: another writer's
+# commit lands while a gate on the KB itself runs, and the run is unknown.
+git('config', 'user.name', 't')
+git('config', 'user.email', 't@example.invalid')
+put('.writfold/gates/moves.toml',
+    'schema = "writfold-gate/1"\nid = "moves"\nversion = 1\nclass = "mechanical"\ntimeout_seconds = 30\n'
+    'scope = ["docs/**"]\nargv = ["git", "commit", "-q", "--allow-empty", "-m", "another writer"]\n'
+    'accept = ["satisfied"]\n')
+git('add', '-A')
+git('commit', '-qm', 'a gate another writer commits under')
+said = made(2, 'gate', 'run', 'moves')
+if 'HEAD moved from ' not in said or 'run the gate again' not in said:
+    fail(f'a commit under a running gate is not named\n{said}')
 print('made: ok')

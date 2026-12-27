@@ -36,7 +36,7 @@ def git(repo, *args):
 
 def commit(repo):
     git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "fixture")
+    git(repo, "commit", "--allow-empty", "-qm", "fixture")
 
 
 def kb(pair, *args, exit=0):

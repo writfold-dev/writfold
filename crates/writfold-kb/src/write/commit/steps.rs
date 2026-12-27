@@ -1,14 +1,15 @@
 //! The three steps: build the commit with no index, give the shared index
 //! the plan's entries, move the branch from the tip the commit stands on.
+use super::message::Plan;
 use super::note::{self, Note, Noted, State};
-use super::{Probe, Step, said};
+use super::{Probe, said};
 use crate::workspace::{GitTool, Repo, Workspace, budgets};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{
-    GitExecutable, KbAs, KbEntry, KbLook, KbRepository, kb_batch_check, kb_fast_import,
-    kb_hash_paths, kb_index_add, kb_index_set, kb_look, kb_ref_transaction, kb_vars,
+    GitExecutable, KbAs, KbEntry, KbLook, KbRepository, kb_batch_check, kb_hash_paths, kb_look,
+    kb_vars,
 };
 
 /// How often the commit is built again when the branch moved.
@@ -56,9 +57,9 @@ fn busy(repo: &Repo) -> Option<String> {
 }
 
 /// The operator, from `git var -l`.
-struct Operator {
-    author: String,
-    committer: String,
+pub(super) struct Operator {
+    pub(super) author: String,
+    pub(super) committer: String,
     excludes: Option<String>,
 }
 
@@ -95,65 +96,10 @@ impl Operator {
 }
 
 pub(super) struct Commits<'a> {
-    ws: &'a Workspace,
-    repo: &'a Repo,
-    state: &'a Path,
-    probe: Probe,
-}
-
-/// What is committed of one note.
-struct Plan<'a> {
-    note: &'a Note,
-    state: State,
-    /// The published files that `HEAD` does not hold yet, with their blobs.
-    files: Vec<(String, String, u32)>,
-    /// `(published, planned)` where the plan was cut.
-    part: Option<(usize, usize)>,
-}
-
-impl Plan<'_> {
-    fn subject(&self) -> String {
-        let cut = self.part.map_or_else(String::new, |(n, of)| {
-            format!(" (part: {n} of {of} files of an unfinished write)")
-        });
-        let words = format!("kb: {} {}", self.note.verb, self.note.subject);
-        format!("{}{cut}", words.trim_end())
-    }
-
-    fn message(&self) -> String {
-        let mut message = format!("{}\n\nWritfold-Verb: {}\n", self.subject(), self.note.verb);
-        for (key, value) in [("Run", &self.note.run), ("Session", &self.note.session)] {
-            if let Some(value) = value {
-                message.push_str(&format!("Writfold-{key}: {value}\n"));
-            }
-        }
-        if let Some((n, of)) = self.part {
-            message.push_str(&format!("Writfold-Part: {n}/{of}\n"));
-        }
-        if self.state == State::Recovered {
-            message.push_str("Writfold-Recovered: true\n");
-        }
-        message
-    }
-
-    fn stream(&self, operator: &Operator, tip: Option<&str>) -> Vec<u8> {
-        let message = self.message();
-        let mut out = format!(
-            "commit refs/writfold/pending/{}\nmark :1\nauthor {}\ncommitter {}\ndata {}\n{message}",
-            self.note.id,
-            operator.author,
-            operator.committer,
-            message.len(),
-        );
-        if let Some(tip) = tip {
-            out.push_str(&format!("from {tip}\n"));
-        }
-        for (path, blob, mode) in &self.files {
-            out.push_str(&format!("M {mode:o} {blob} {path}\n"));
-        }
-        out.push_str("\nget-mark :1\ndone\n");
-        out.into_bytes()
-    }
+    pub(super) ws: &'a Workspace,
+    pub(super) repo: &'a Repo,
+    pub(super) state: &'a Path,
+    pub(super) probe: Probe,
 }
 
 /// The files of `note` that the verb published: a prefix in the order it
@@ -319,7 +265,7 @@ impl<'a> Commits<'a> {
         if files.is_empty() {
             return Ok(Built::Done(None));
         }
-        let part = (there.len() < note.paths.len()).then(|| (there.len(), note.paths.len()));
+        let part = (there.len() < note.paths.len()).then_some((there.len(), note.paths.len()));
         let plan = Plan {
             note,
             state,
@@ -412,88 +358,9 @@ impl<'a> Commits<'a> {
         }
         Ok(())
     }
-
-    fn publish(
-        &self,
-        with: KbAs<'_>,
-        operator: &Operator,
-        plan: &Plan<'_>,
-        look: &KbLook,
-    ) -> Result<Built, Stop> {
-        let tip = look.head.as_ref().map(|id| id.as_str());
-        let commit = kb_fast_import(with, &plan.stream(operator, tip))?;
-        (self.probe)(Step::Built);
-        let paths: Vec<String> = plan.files.iter().map(|(path, ..)| path.clone()).collect();
-        // A Git of the person's holds the index for a moment: once more.
-        if kb_index_add(with, &paths).is_err() {
-            std::thread::sleep(std::time::Duration::from_millis(100));
-            kb_index_add(with, &paths)?;
-        }
-        (self.probe)(Step::Indexed);
-        let none = "0".repeat(commit.as_str().len());
-        let moves = format!(
-            "update HEAD {} {}\ndelete refs/writfold/pending/{}\n",
-            commit.as_str(),
-            tip.unwrap_or(&none),
-            plan.note.id
-        );
-        let why = format!("commit: {}", plan.subject());
-        if kb_ref_transaction(with, &why, &moves).is_err() {
-            return Ok(Built::Moved);
-        }
-        (self.probe)(Step::Committed);
-        Ok(Built::Done(Some(self.landed(
-            with,
-            plan,
-            commit.as_str(),
-        )?)))
-    }
-
-    /// What is said of a commit that stands, and what is kept of it.
-    fn landed(&self, with: KbAs<'_>, plan: &Plan<'_>, commit: &str) -> Result<String, Stop> {
-        if plan.part.is_some() {
-            let line = format!("{} is a part: {}", said::short(commit), plan.subject());
-            said::record(self.state, "parts", &plan.note.id, &line)?;
-        }
-        if note::branch(self.repo).is_some() {
-            return Ok(said::committed(commit, &plan.subject()));
-        }
-        // HEAD was detached after the look: no branch moved.
-        let line = said::kept(commit, &plan.note.id);
-        let keep = format!("create refs/writfold/kept/{} {commit}\n", plan.note.id);
-        kb_ref_transaction(with, "writfold: kept", &keep)?;
-        said::record(self.state, "kept", &plan.note.id, &line)?;
-        Ok(line)
-    }
-
-    /// Take out of the shared index what is still ours there, and the
-    /// pending ref.
-    fn give_up(&self, with: KbAs<'_>, note: &Note, there: &[&Noted]) -> Result<(), Stop> {
-        let paths: Vec<String> = there.iter().map(|one| one.path.clone()).collect();
-        let look = kb_look(with, &paths, None)?;
-        let blobs = kb_hash_paths(with, &paths)?;
-        let mut back = Vec::new();
-        for (path, blob) in paths.iter().zip(&blobs) {
-            let ours = (look.entries.iter()).find(|e| {
-                e.path == *path && !e.untracked && e.staged != '.' && e.index.as_ref() == Some(blob)
-            });
-            let Some(entry) = ours else { continue };
-            let none = "0".repeat(blob.as_str().len());
-            back.push(match &entry.head {
-                Some(head) => (entry.head_mode, head.as_str().to_owned(), path.clone()),
-                None => (0, none, path.clone()),
-            });
-        }
-        if !back.is_empty() {
-            kb_index_set(with, &back)?;
-        }
-        let gone = format!("delete refs/writfold/pending/{}\n", note.id);
-        kb_ref_transaction(with, "writfold: given up", &gone)?;
-        Ok(())
-    }
 }
 
-enum Built {
+pub(super) enum Built {
     /// With the line to say, where something was committed.
     Done(Option<String>),
     /// The branch moved: build again.

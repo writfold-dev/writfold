@@ -74,7 +74,8 @@ run
 members
 
 say "fresh clone with the evidence"
-git add -A && git commit -qm "run with its scope receipts and evidence"
+# Writfold commits its own writes in a KB made in a new repository; this takes whatever else there is.
+git add -A && git commit --allow-empty -qm "run with its scope receipts and evidence"
 git clone -q "$DIR/kb" "$DIR/clone"
 cd "$DIR/clone"
 show writfold kb gate status --run "$RUN" --repo "$DIR/clone"

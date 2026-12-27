@@ -101,7 +101,7 @@ Say a candidate is ready only when `deliver status` shows it `[ready]`; report a
 
 ## Edits
 
-Edit files with your ordinary tools. Review the uncommitted change, run `gate status` (in-scope gates are now stale), and commit it.
+Edit files with your ordinary tools. Review the uncommitted change, run `gate status` (in-scope gates are now stale), and commit it. A KB whose write verbs answer `committed <hash>` commits its own writes: run no `git add` or `git commit` in it for them; on `written, not committed`, leave it, the next write commits it or says why not.
 
 ## The current run
 

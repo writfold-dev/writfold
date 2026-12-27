@@ -38,7 +38,8 @@ printf 'schema = "writfold-handoff/1"\nrequired = ["test"]\n' > .writfold/handof
 git add -A && git commit -qm "service, its test gate and the handoff policy"
 git branch -M main && git push -q origin main
 git init -q -b main "$DIR/receiver-kb"
-(cd "$DIR/receiver-kb" && writfold kb init >/dev/null && git add -A && git commit -qm "receiver KB")
+# Writfold commits its own writes in a KB made in a new repository; this takes whatever else there is.
+(cd "$DIR/receiver-kb" && writfold kb init >/dev/null && git add -A && git commit --allow-empty -qm "receiver KB")
 cp "$HERE/receiver/pre-receive" "$DIR/service.git/hooks/pre-receive"
 export WRITFOLD_RECEIVER_KB="$DIR/receiver-kb" WRITFOLD_PROJECT=service
 chmod +x "$DIR/service.git/hooks/pre-receive"

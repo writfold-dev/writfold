@@ -34,7 +34,7 @@ class Fixture(unittest.TestCase):
 
     def commit(self):
         self.call("git", "add", "-A")
-        self.call("git", "commit", "-qm", "fixture")
+        self.call("git", "commit", "--allow-empty", "-qm", "fixture")
 
     def setUp(self):
         tmp = TemporaryDirectory(prefix="writfold-drift-")
