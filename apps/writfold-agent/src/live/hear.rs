@@ -4,7 +4,8 @@ use super::Msg;
 use crate::cancels::Cancels;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::time::Duration;
 use writfold_harness::{
     drive::{Aside, Driver, Heard, Ports},
     engine::Engine,
@@ -175,17 +176,27 @@ impl Ear<'_> {
         let mut stops = Vec::new();
         let Waiting { later, named } = &mut *self.waiting;
         let (goal, seen) = (self.goal, self.seen);
-        let mut next = || {
+        let began = self.began;
+        let mut next = |due: Option<u64>| {
             // The worker holds a sender of its own, so this does not end.
-            let Ok(msg) = self.from.recv() else {
-                return Heard::Yield;
+            let msg = match due {
+                Some(at) => {
+                    let wait = at.saturating_sub(super::millis(began));
+                    self.from.recv_timeout(Duration::from_millis(wait))
+                }
+                None => self.from.recv().map_err(RecvTimeoutError::from),
+            };
+            let msg = match msg {
+                Ok(msg) => msg,
+                Err(RecvTimeoutError::Timeout) => return Heard::Due,
+                Err(RecvTimeoutError::Disconnected) => return Heard::Yield,
             };
             match goal.heard(msg, seen) {
                 Some(Msg::Wake) | None => Heard::Woken,
                 Some(msg) => heard(msg, later, named, &mut stops),
             }
         };
-        let mut now = || super::millis(self.began);
+        let mut now = || super::millis(began);
         let mut show = |views| drop(self.seen.send(views));
         let mut aside = Aside {
             heard: &mut next,

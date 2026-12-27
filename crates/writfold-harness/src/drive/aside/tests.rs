@@ -104,7 +104,7 @@ fn a_calls_rows_and_the_operators_words_are_seen_while_it_runs() {
     let mut finished = None;
     for _ in 0..200 {
         let (wake, rung) = bell();
-        let mut heard = || match printed.get() && !typed.replace(printed.get()) {
+        let mut heard = |_| match printed.get() && !typed.replace(printed.get()) {
             true => Heard::Event(prompt("and the docs")),
             false => waited(&rung),
         };
@@ -233,7 +233,7 @@ fn a_mode_changed_while_a_call_runs_reaches_the_host_then() {
     let mut finished = None;
     for _ in 0..200 {
         let (wake, rung) = bell();
-        let mut heard = || match printed.get() && !typed.replace(printed.get()) {
+        let mut heard = |_| match printed.get() && !typed.replace(printed.get()) {
             true => Heard::Event(Event::Mode(Mode::Auto)),
             false => waited(&rung),
         };

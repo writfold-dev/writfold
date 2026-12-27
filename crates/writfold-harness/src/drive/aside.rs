@@ -27,6 +27,8 @@ pub enum Heard {
     Event(Event),
     /// Only look again at what the driver's own threads sent.
     Woken,
+    /// The time [`Aside::heard`] was given has come.
+    Due,
     /// The edge has work of its own between two steps: no request leaves
     /// until it had it.
     Yield,
@@ -34,8 +36,10 @@ pub enum Heard {
 
 /// What the edge gives and takes while work is out.
 pub struct Aside<'a> {
-    /// Wait, with no end, for the next thing.
-    pub heard: &'a mut dyn FnMut() -> Heard,
+    /// Wait for the next thing, and no longer than until the clock reads
+    /// the time given, in [`Aside::now`]'s milliseconds; with none, with no
+    /// end.
+    pub heard: &'a mut dyn FnMut(Option<u64>) -> Heard,
     pub show: &'a mut dyn FnMut(Vec<View>),
     /// Makes `heard` return: called after the driver's channel got a thing.
     pub wake: Wake,
@@ -66,6 +70,16 @@ impl Driver {
         }
     }
 
+    /// When the engine next wants the clock. Never while a consultation
+    /// waits for a call to end, which no clock is given for.
+    pub(super) fn due(&self, engine: &Engine) -> Option<u64> {
+        let unasked = |command: &Command| matches!(command, Command::Consult { .. });
+        match self.held.iter().any(unasked) {
+            true => None,
+            false => engine.expires_at(),
+        }
+    }
+
     /// Put what the edge heard where the driver takes it from.
     pub(super) fn heard(&mut self, heard: Heard, aside: &mut Aside<'_>) {
         match heard {
@@ -78,6 +92,7 @@ impl Driver {
                 }
             }
             Heard::Woken => {}
+            Heard::Due => self.stamp(Some(aside)),
             Heard::Yield => self.yielded = true,
         }
     }
@@ -153,7 +168,8 @@ impl Driver {
             }
             match aside.as_deref_mut() {
                 Some(aside) => {
-                    let heard = (aside.heard)();
+                    let due = self.due(engine);
+                    let heard = (aside.heard)(due);
                     self.heard(heard, aside);
                 }
                 None => self.flights.wait(),
@@ -253,7 +269,7 @@ impl Driver {
             });
             let mut rows = Vec::new();
             while !self.flights.drain(&mut rows) {
-                let Heard::Event(event) = (aside.heard)() else {
+                let Heard::Event(event) = (aside.heard)(None) else {
                     continue;
                 };
                 let event = told(event, tools);

@@ -57,7 +57,7 @@ impl Driver {
             let did = if self.digest.is_some() {
                 self.ask_digest(engine, ports, aside)
             } else {
-                self.send_and_wait(ports, (aside, &mut shown))
+                self.send_and_wait(engine, ports, (aside, &mut shown))
             };
             return (did || !shown.is_empty()).then_some(shown);
         };
@@ -74,6 +74,7 @@ impl Driver {
     /// while any is out. False when nothing is out and nothing waits.
     fn send_and_wait(
         &mut self,
+        engine: &Engine,
         ports: &mut Ports<'_>,
         (aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
     ) -> bool {
@@ -89,7 +90,7 @@ impl Driver {
         if !self.flights.has_arrivals() && self.queue.is_empty() {
             match aside {
                 Some(aside) => {
-                    let heard = (aside.heard)();
+                    let heard = (aside.heard)(self.due(engine));
                     self.heard(heard, aside);
                 }
                 None => self.flights.wait(),

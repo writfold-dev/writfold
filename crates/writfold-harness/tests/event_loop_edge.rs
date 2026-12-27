@@ -76,7 +76,7 @@ fn pumped(
     let mut all = Vec::new();
     for _ in 0..500 {
         let ring = ring.clone();
-        let mut heard = || heard(&mut typed, when, &rung);
+        let mut heard = |_| heard(&mut typed, when, &rung);
         let mut late = Vec::new();
         let mut show = |views| late.extend::<Vec<View>>(views);
         let mut clock = || now();
@@ -296,7 +296,7 @@ fn a_mode_changed_while_requests_are_out_holds_for_the_next_verdict() {
     ];
     for _ in 0..100 {
         let ring = ring.clone();
-        let mut heard = || match out().then(|| typed.pop()).flatten() {
+        let mut heard = |_| match out().then(|| typed.pop()).flatten() {
             Some(event) => Heard::Event(event),
             None => {
                 rung.recv_timeout(Duration::from_millis(10)).ok();
@@ -321,4 +321,73 @@ fn a_mode_changed_while_requests_are_out_holds_for_the_next_verdict() {
     let rows = rows.lock().map(|rows| rows.clone()).unwrap_or_default();
     let changed = rows.iter().position(|row| row == "mode Auto");
     assert!(changed.is_some(), "{rows:?}");
+}
+
+#[test]
+fn a_box_ends_at_its_time_while_a_childs_request_is_out() {
+    let spawn = |name| call("spawn", Kind::Spawn, name, "a task");
+    let question = Question {
+        text: "Which one?".into(),
+        options: vec![("a".into(), "one".into()), ("b".into(), "two".into())],
+        many: false,
+        typed: true,
+        grant: false,
+        claim: false,
+    };
+    let ask = call("ask", Kind::Ask, &question.text, &question.encode());
+    let mut model = Stuck {
+        first: vec![vec![spawn("one"), ask]],
+        ..Stuck::default()
+    };
+    let out = model.out.clone();
+    let (engine, _) = Engine::new();
+    let mut engine = engine.with_ask_wait(Some(50));
+    let mut policy = MockPolicy::default();
+    let tools = MockTools {
+        tools: vec![Canned {
+            name: "ask",
+            kind: Kind::Ask,
+            replies: Vec::new(),
+        }],
+    };
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: None,
+    };
+    let mut driver = Driver::default();
+    driver.push(prompt("go"));
+    let began = Instant::now();
+    let now = || u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let (ring, rung) = channel::<()>();
+    let mut closed = false;
+    for _ in 0..100 {
+        let ring = ring.clone();
+        // It waits as long as it is told, and has no timer of its own.
+        let mut heard = |due: Option<u64>| {
+            let wait = due.map_or(20_000, |at| at.saturating_sub(now()));
+            match rung.recv_timeout(Duration::from_millis(wait)) {
+                Ok(()) => Heard::Woken,
+                Err(_) => Heard::Due,
+            }
+        };
+        let mut aside = Aside {
+            heard: &mut heard,
+            show: &mut |_| {},
+            wake: Arc::new(move || {
+                ring.send(()).ok();
+            }),
+            now: &mut || now(),
+        };
+        let Some(views) = driver.pump_beside(&mut engine, &mut ports, Some(&mut aside)) else {
+            break;
+        };
+        if views.iter().any(|v| matches!(v, View::Closed { .. })) {
+            closed = true;
+            break;
+        }
+    }
+    assert!(closed, "the box stood open");
+    assert_eq!(out.load(Ordering::SeqCst), 1, "the child's request");
 }
