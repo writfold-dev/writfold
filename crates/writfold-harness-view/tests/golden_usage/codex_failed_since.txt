@@ -13,7 +13,7 @@
     Codex 0.174.0 did not say (no answer in 5 s).
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
   esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page   r asks again         rows 1–15 of 32
@@ -32,7 +32,7 @@
     Codex 0.174.0 did not say (no answer in 5 s).
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
   esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–15 of 40
@@ -51,7 +51,7 @@
     Codex 0.174.0 did not say (no answer in 5 s).
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
   esc back         ←→ tab   ↑↓ scroll   rows 1–15 of 40
@@ -70,7 +70,7 @@
     Codex 0.174.0 did not say (no answer in 5 s).
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
   esc back         left/right tab   up/down scroll   r asks again               rows 1-15 of 32

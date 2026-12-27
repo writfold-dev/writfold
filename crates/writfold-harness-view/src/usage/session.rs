@@ -154,6 +154,17 @@ struct Entry {
     numbers: [String; 4],
     /// A count shown here that the provider did not report.
     short_of: bool,
+    /// What its row says beside the counts, on a row under it.
+    sent: Option<String>,
+}
+
+/// What a budget has been spent by, and what failed: a budget is spent by
+/// requests sent, whatever came of them (#1693). None where there is neither.
+pub(super) fn sent(spent: &Spent) -> Option<String> {
+    let budget = (spent.granted).map(|granted| format!("{} of {granted} sent", spent.requests));
+    let failed = (spent.failed > 0).then(|| format!("{} failed", spent.failed));
+    let said: Vec<String> = budget.into_iter().chain(failed).collect();
+    (!said.is_empty()).then(|| said.join(" · "))
 }
 
 /// The sums of what was reported; a count nothing reported stays none.
@@ -161,6 +172,8 @@ fn summed(asked: &[&AgentRow]) -> Spent {
     let mut sum = Spent::default();
     for row in asked {
         sum.requests = sum.requests.saturating_add(row.spent.requests);
+        sum.answered = sum.answered.saturating_add(row.spent.answered);
+        sum.failed = sum.failed.saturating_add(row.spent.failed);
         sum.add(row.spent.used);
     }
     sum
@@ -178,17 +191,13 @@ fn share(used: Used) -> Option<u64> {
 fn entry(name: (String, Tone), spent: &Spent, cached: bool, whole: bool) -> Entry {
     let used = spent.used;
     let number = |count: Option<u64>| count.map_or_else(String::new, short);
-    let requests = match spent.granted {
-        Some(granted) => format!("{} of {granted}", spent.requests),
-        None => spent.requests.to_string(),
-    };
     let missing =
         used.input.is_none() || used.output.is_none() || (cached && used.cached.is_none());
     Entry {
         name,
         model: None,
         numbers: [
-            requests,
+            spent.answered.to_string(),
             number(used.input),
             match share(used).filter(|_| whole) {
                 Some(share) => format!("{} ({share}%)", number(used.cached)),
@@ -197,6 +206,7 @@ fn entry(name: (String, Tone), spent: &Spent, cached: bool, whole: bool) -> Entr
             number(used.output),
         ],
         short_of: missing,
+        sent: sent(spent),
     }
 }
 
@@ -219,6 +229,12 @@ fn marked(out: &mut Vec<Line>, mut line: Line, short_of: bool, room: Room) {
         line.truncate(line.text.trim_end().len());
         out.push(line);
         said(out, Tone::Dim, &format!("  {UNREPORTED}"), room);
+    }
+}
+
+fn under(out: &mut Vec<Line>, entry: &Entry, room: Room) {
+    if let Some(sent) = &entry.sent {
+        said(out, Tone::Dim, &format!("  {sent}"), room);
     }
 }
 
@@ -269,6 +285,7 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
         let name = (entry.name.0.as_str(), entry.name.1);
         let line = columns.row(name, entry.model.as_ref(), numbers, room);
         marked(out, line, entry.short_of, room);
+        under(out, entry, room);
     }
     let mut rule = Line::new(Tone::Plain, " ".repeat(MARGIN));
     let over = columns.width().saturating_sub(MARGIN);
@@ -277,10 +294,12 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
     let numbers = sum.numbers.each_ref().map(|n| (n.as_str(), Tone::Plain));
     let line = columns.line((&sum.name.0, sum.name.1), numbers, room);
     marked(out, line, false, room);
+    under(out, sum, room);
     for entry in by_model {
         let numbers = entry.numbers.each_ref().map(|n| (n.as_str(), Tone::Dim));
         let line = columns.line((&entry.name.0, entry.name.1), numbers, room);
         marked(out, line, entry.short_of, room);
+        under(out, entry, room);
     }
     if let Some(written) = summed(asked).used.written {
         let text = format!(
