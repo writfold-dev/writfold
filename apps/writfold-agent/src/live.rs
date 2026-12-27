@@ -97,8 +97,9 @@ impl Live {
         let quiet = up.clone();
         let bell = to.clone();
         let wake: Wake = Arc::new(move || drop(bell.send(Msg::Wake)));
-        let worker =
-            std::thread::spawn(move || work(at, make, limit, (from, seen, wake), (ready, quiet)));
+        let worker = std::thread::Builder::new()
+            .name("session".to_owned())
+            .spawn(move || work(at, make, limit, (from, seen, wake), (ready, quiet)))?;
         let (cancel, stops, facts) = started
             .recv()
             .map_err(|why| {

@@ -278,7 +278,10 @@ impl Endpoint {
         attempts(cancel, || {
             let (tx, rx) = mpsc::channel();
             let (me, text, flag) = (self.clone(), body.to_owned(), cancel.clone());
-            std::thread::spawn(move || me.send(&text, &tx, &flag));
+            std::thread::Builder::new()
+                .name("transport".to_owned())
+                .spawn(move || me.send(&text, &tx, &flag))
+                .ok();
             self.collect(&rx, cancel, tap)
         })
     }

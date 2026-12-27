@@ -37,7 +37,10 @@ impl Watch {
     pub(super) fn over(cwd: &Path, seen: Sender<Vec<View>>) -> Self {
         let (ask, asked) = mpsc::channel();
         let cwd = cwd.to_owned();
-        std::thread::spawn(move || read_on(&asked, &cwd, &seen));
+        std::thread::Builder::new()
+            .name("tree".to_owned())
+            .spawn(move || read_on(&asked, &cwd, &seen))
+            .ok();
         let watch = Watch {
             ask,
             open: BTreeSet::new(),
