@@ -52,20 +52,22 @@ impl Shared {
             .store(packed(columns, rows), Ordering::SeqCst);
     }
 
-    /// How long the next turn is; none to sleep until a key comes.
-    fn turn(&self) -> Option<Duration> {
+    /// How long the next turn is after a look at `at` that found nothing; none
+    /// to sleep until a key comes. What the sleep brings is as old as that
+    /// look, so it has to be one after the last Enter could be for a box.
+    fn turn(&self, at: Instant) -> Option<Duration> {
         if self.wakes.due.load(Ordering::SeqCst) || self.soon() {
             return Some(NEAR);
         }
-        (self.stood() || self.waits().is_some()).then_some(TURN)
+        (self.stood(at) || self.waits().is_some()).then_some(TURN)
     }
 
     /// How long the reader rests now. It says that it does first and looks
     /// again after, and the loop says that a box is due before it asks who
     /// rests: one of the two sees the other.
-    fn rests(&self) -> Option<Duration> {
+    fn rests(&self, at: Instant) -> Option<Duration> {
         self.wakes.asleep.store(true, Ordering::SeqCst);
-        self.turn()
+        self.turn(at)
     }
 
     /// Another box is about to be shown: a reader that rests is woken, by the
@@ -114,7 +116,7 @@ impl Shared {
     /// The reader rests, as [`Shared::next_event`] would have it.
     #[cfg(test)]
     pub fn rested(&self) {
-        self.rests();
+        self.rests(Instant::now());
     }
 
     #[cfg(test)]
@@ -132,7 +134,7 @@ impl Shared {
             let at = Instant::now();
             if !poll(LOOK)? {
                 looked.nothing(at);
-                if let Some(turn) = self.rests()
+                if let Some(turn) = self.rests(at)
                     && !poll(turn)?
                 {
                     continue;
@@ -163,10 +165,10 @@ mod tests {
     fn a_reader_sleeps_only_with_no_box_and_the_first_frame_of_one_wakes_it() {
         let shared = Shared::default();
         shared.clock(0);
-        assert!(shared.rests().is_none() && !sent(&shared));
+        assert!(shared.rests(Instant::now()).is_none() && !sent(&shared));
         shared.stands(Some(A), None);
         assert!(sent(&shared) && !shared.resting(), "it is woken");
-        assert_eq!(shared.rests(), Some(NEAR), "its second runs");
+        assert_eq!(shared.rests(Instant::now()), Some(NEAR), "its second runs");
         // The frame that gives it the keyboard: one more look, then long turns.
         shared.wakes.sent.store(false, Ordering::SeqCst);
         shared.gives();
@@ -174,7 +176,7 @@ mod tests {
         // It only stands, for the prompt holds a draft: a long turn, which
         // its next frames do not end.
         shared.board_at(Instant::now(), |keys, _| keys.prompt(true, false));
-        assert_eq!(shared.rests(), Some(TURN));
+        assert_eq!(shared.rests(Instant::now()), Some(TURN));
         shared.wakes.sent.store(false, Ordering::SeqCst);
         shared.stands(Some(A), None);
         assert!(!sent(&shared) && shared.resting());
@@ -183,7 +185,7 @@ mod tests {
         assert!(sent(&shared));
         // Gone, unanswered: it sleeps again.
         shared.stands(None, None);
-        assert!(shared.rests().is_none());
+        assert!(shared.rests(Instant::now()).is_none());
     }
 
     /// An Enter in the second after an answer may be meant for the box: the
@@ -203,9 +205,14 @@ mod tests {
         assert_eq!(went, Goes::Box(A));
         shared.stands(None, None);
         shared.rebase(7_500, Instant::now());
-        assert_eq!(shared.rests(), Some(TURN));
-        shared.rebase(8_001, Instant::now());
-        assert!(shared.rests().is_none());
+        assert_eq!(shared.rests(Instant::now()), Some(TURN));
+        // The look came just before the end of that second, and it is over now:
+        // one more look, else an Enter a minute later is as old as this one.
+        let now = Instant::now();
+        shared.rebase(8_001, now);
+        let before = now.checked_sub(Duration::from_millis(5)).unwrap_or(now);
+        assert_eq!(shared.rests(before), Some(TURN));
+        assert!(shared.rests(now).is_none());
     }
 
     /// It is about to sleep as the box comes: one of them sees the other.
@@ -213,18 +220,18 @@ mod tests {
     fn a_box_that_is_due_keeps_the_reader_awake() {
         let shared = Shared::default();
         shared.wake();
-        assert!(shared.rests() == Some(NEAR) && !sent(&shared));
+        assert!(shared.rests(Instant::now()) == Some(NEAR) && !sent(&shared));
     }
 
     #[test]
     fn nobody_is_woken_while_the_terminal_is_lent_or_given_back() {
         let shared = Shared::default();
-        assert!(shared.rests().is_none());
+        assert!(shared.rests(Instant::now()).is_none());
         shared.wakes_nobody();
         shared.stands(Some(A), None);
         assert!(!sent(&shared), "given back");
         let shared = Shared::default();
-        assert!(shared.rests().is_none());
+        assert!(shared.rests(Instant::now()).is_none());
         shared.lend();
         shared.stands(Some(A), None);
         assert!(!sent(&shared), "lent");

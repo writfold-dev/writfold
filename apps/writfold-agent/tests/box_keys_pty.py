@@ -310,18 +310,42 @@ def agent():
     return int(subprocess.check_output(['pgrep', '-n', '-f', f'^{AGENT} --kb {KB}'], text=True))
 
 
-case = Permission()
-raised(case, '', 's-sleeps')
-own_home.box_takes_keys(screen)
-case.yes()
-until(case.said_yes, 'the box is answered')
-time.sleep(1.5)
-before = reads(agent())
-time.sleep(3)
-woke = reads(agent()) - before
-check(woke == 0, f'the reader of keys woke {woke} times in 3 s with no box')
-over()
-print('ok   the reader of keys sleeps again once the box is answered')
+def by_key(case):
+    press('Up')
+    time.sleep(0.4)
+    press('Enter')
+
+
+def by_click(case):
+    # The first click takes the row, the second says it.
+    for _ in range(2):
+        row = next(at for at, text in enumerate(screen().splitlines(), 1) if case.box in text)
+        tmux('send-keys', '-l', f'\x1b[<0;8;{row}M\x1b[<0;8;{row}m')
+        time.sleep(0.4)
+
+
+# A draft stands, the box over it is answered, and nothing is pressed for ten
+# seconds: the first key after that is an Enter, which is for the prompt.
+for answers, shown in ((by_key, 'inline'), (by_key, 'full'), (by_click, 'full')):
+    os.environ['WRITFOLD_SCREEN'] = shown
+    case = Permission()
+    raised(case, 'half a', f's-sleeps-{answers.__name__}-{shown}')
+    press('C-g')
+    until(lambda: not waits(), 'ctrl+g gives the box the keyboard')
+    time.sleep(0.4)
+    answers(case)
+    until(case.said_yes, f'the box is answered, {answers.__name__}, {shown}')
+    time.sleep(1.5)
+    before = reads(agent())
+    time.sleep(8.5)
+    woke = reads(agent()) - before
+    check(woke == 0, f'the reader of keys woke {woke} times in 8 s with no box')
+    check(not any('half a' in body for body in REQUESTS), 'the draft went by itself')
+    press('Enter')
+    until(lambda: any('half a' in body for body in REQUESTS), 'an Enter long after the answer sends')
+    over()
+os.environ['WRITFOLD_SCREEN'] = 'inline'
+print('ok   the reader of keys sleeps again once the box is answered, and its next Enter sends')
 
 # The program is stopped, a key is pressed, and it goes on: nobody saw the box
 # for its second, by whichever clock.

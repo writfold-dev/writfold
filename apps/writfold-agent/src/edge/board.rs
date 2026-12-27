@@ -128,9 +128,10 @@ impl Shared {
         self.wakes.due.store(false, Ordering::SeqCst);
     }
 
-    /// Whether a box stands, or an Enter may still be meant for the last.
-    pub(super) fn stood(&self) -> bool {
-        self.board(|keys, now| keys.stands(now))
+    /// Whether a box stands, or an Enter pressed at `when` may still be meant
+    /// for the last.
+    pub(super) fn stood(&self, when: Instant) -> bool {
+        self.board_at(when, |keys, now| keys.stands(now))
     }
 
     /// A screen covers whatever box there is.
