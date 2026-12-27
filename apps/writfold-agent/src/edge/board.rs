@@ -14,7 +14,8 @@ use writfold_harness_view::{
 const HUSH_CAP_MS: u64 = 5_000;
 
 /// The loop turns several times in this long, so a longer time without a turn
-/// is one the program stood still in: stopped, or given no processor.
+/// or a finished frame is one the program stood still in: stopped, or given
+/// no processor.
 const STILL: Duration = Duration::from_millis(500);
 
 /// The keyboard and the clock it is read by: the loop's last time, and when
@@ -23,14 +24,16 @@ const STILL: Duration = Duration::from_millis(500);
 pub struct Board {
     keys: Keyboard,
     clock: Option<(u64, Instant)>,
+    /// When the loop last turned or finished a frame.
+    alive: Option<Instant>,
 }
 
 impl Board {
-    /// Whether the loop turned shortly before `when`; if not, the box counts
-    /// as not seen until its next frame.
+    /// Whether the loop was at work shortly before `when`; if not, the box
+    /// counts as not seen until its next frame.
     fn follow(&mut self, when: Instant) {
-        let still = |(_, base): (u64, Instant)| when.saturating_duration_since(base) > STILL;
-        if self.clock.is_some_and(still) {
+        let still = |alive: Instant| when.saturating_duration_since(alive) > STILL;
+        if self.alive.is_some_and(still) {
             self.keys.lapses();
         }
     }
@@ -68,7 +71,8 @@ impl Shared {
     pub fn clock(&self, now_ms: u64) -> bool {
         let unseen = self.board(|keys, _| keys.unseen());
         if let Ok(mut board) = self.board.lock() {
-            board.clock = Some((now_ms, Instant::now()));
+            let now = Instant::now();
+            (board.clock, board.alive) = (Some((now_ms, now)), Some(now));
         }
         unseen
     }
@@ -77,7 +81,7 @@ impl Shared {
     #[cfg(test)]
     pub fn rebase(&self, now_ms: u64, when: Instant) {
         if let Ok(mut board) = self.board.lock() {
-            board.clock = Some((now_ms, when));
+            (board.clock, board.alive) = (Some((now_ms, when)), Some(when));
         }
     }
 
@@ -99,6 +103,10 @@ impl Shared {
             Some(front) => keys.shows(front, asked, now),
             None => keys.clears(),
         });
+        // The frame may have taken long: the time after it counts anew.
+        if let Ok(mut board) = self.board.lock() {
+            board.alive = Some(Instant::now());
+        }
     }
 
     /// A screen covers whatever box there is.

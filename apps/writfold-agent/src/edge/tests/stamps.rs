@@ -153,3 +153,16 @@ fn a_box_that_was_given_the_keyboard_keeps_it_through_a_pause() {
     let inputs = at.press(key(KeyCode::Enter), 10_000, false);
     assert_eq!(to(&inputs), Some(A));
 }
+
+/// A frame that took long to draw is no pause: the box in it was drawn at its
+/// end, and has its second from there.
+#[test]
+fn a_slow_frame_does_not_make_its_own_box_unseen() {
+    let at = at();
+    let shared = at.reader.shared.clone();
+    let begun = Instant::now().checked_sub(Duration::from_secs(2));
+    shared.rebase(2_000, begun.unwrap_or(at.base));
+    shared.stands(Some(A), None);
+    assert!(!shared.clock(4_000), "no other frame is asked for");
+    assert!(shared.soon(), "its second runs");
+}
