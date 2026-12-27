@@ -82,6 +82,12 @@ CORE_MUTANTS = (
     CoreMutant("look-assumes-refusal-keeps", "SkillTool.lean",
                "project (m.note (.inl q) u) = project u", "True",
                ("Calculus.Look.keeps", "Calculus.SkillTool.keeps_plan")),
+    CoreMutant("kb-look-drops-named", "KbReadTool.lean", ":= Look.next call",
+               ":= Look.next { call with named := [] }",
+               ("Calculus.KbReadTool.kb_exact", "Calculus.KbReadTool.keeps_records")),
+    CoreMutant("kb-look-wrong-folder", "KbReadTool.lean", ":= Look.next call",
+               ":= Look.next { call with cwd := call.kb }",
+               ("Calculus.KbReadTool.kb_exact", "Calculus.KbReadTool.keeps_records")),
     # Terms and the driver (#1735). Named ground instances are required failures too.
     CoreMutant("term-runs-unjudged", "Term.lean",
                "  | ran {o k w a ds r w'} : g o = true → m.may w o = true → m.can o w a →",

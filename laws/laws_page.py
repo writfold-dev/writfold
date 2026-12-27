@@ -36,6 +36,7 @@ SECTIONS = {
     "ReadTool.lean": "A direct read as one look",
     "SearchTool.lean": "A search as one look at a page",
     "SkillTool.lean": "Skill lookup without a plan change",
+    "KbReadTool.lean": "KB reads that start no checker",
     "Word.lean": "Words, decisions and admission",
     "Account.lean": "The accounted universe (law U)",
     "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",

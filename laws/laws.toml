@@ -5598,6 +5598,17 @@ law = "Calculus.SkillTool.keeps_plan"
 scope = "Both the performer and the refusal note must leave the plan untouched; the host’s optional plan splice is outside this law."
 why = "A plan splice is not a lookup (#1487, #1744)."
 
+# Pure KB lookups (#1734).
+[[out]]
+law = "Calculus.KbReadTool.kb_exact"
+scope = "One look keeps the classified request and all named files; classification, checkers and writes are outside this definition."
+why = "The host and driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.KbReadTool.keeps_records"
+scope = "The performer and refusal note must preserve the source records; no claim is made about the derived index."
+why = "The host and driver refinement is separate work (#1744)."
+
 # Harness terms (#1735): statements about the model, not the Rust driver.
 
 [[out]]

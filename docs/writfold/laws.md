@@ -1459,6 +1459,34 @@ keeps_plan {PlanState : Type} (plan : W → PlanState) (perform : ∀ a u, m.can
 - No Rust link: A plan splice is not a lookup (#1487, #1744).
 - Caught by: `skill-wrong-id`, `look-assumes-performer-keeps`, `look-assumes-refusal-keeps`
 
+## KB reads that start no checker
+
+From `proofs/Calculus/KbReadTool.lean`.
+
+### `Calculus.KbReadTool.kb_exact`
+
+One look names the full request, including the agent directory and all named files. Exit, coverage and any refusal are returned as shown.
+
+```lean
+kb_exact (h : Drives m g (next call) fallback 2 [] w ds r v) : ∃ ran, ds = [⟨.inl call, r, ran, w⟩]
+```
+
+- Scope: One look keeps the classified request and all named files; classification, checkers and writes are outside this definition.
+- No Rust link: The host and driver refinement is separate work (#1744).
+- Caught by: `kb-look-drops-named`, `kb-look-wrong-folder`
+
+### `Calculus.KbReadTool.keeps_records`
+
+If the lookup and the refusal note leave the source records alone, so does the tool. The index and session ledger need not be unchanged.
+
+```lean
+keeps_records {Records : Type} (records : W → Records) (perform : ∀ a u, m.can (.inl call) u a → records (m.apply (.inl call) a u) = records u) (note : ∀ u, records (m.note (.inl call) u) = records u) (h : Drives m g (next call) fallback 2 [] w ds r v) : records v = records w
+```
+
+- Scope: The performer and refusal note must preserve the source records; no claim is made about the derived index.
+- No Rust link: The host and driver refinement is separate work (#1744).
+- Caught by: `kb-look-drops-named`, `kb-look-wrong-folder`
+
 ## Words, decisions and admission
 
 From `proofs/Calculus/Word.lean`.
