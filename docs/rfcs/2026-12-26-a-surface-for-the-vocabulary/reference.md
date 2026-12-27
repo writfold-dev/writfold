@@ -3,6 +3,9 @@
 What the records of a KB are and what must hold of them: every file
 `.writfold/vocabulary/*.vocab`. `kb vocab fmt` writes the one form.
 
+*As drafted. The RFC's amendment of 27 December 2026 changes some forms;
+[the guide's page](../../guide/vocabulary-language.md) shows them.*
+
 ```text
 abstract kind workload "Anything that runs" {   -- abstract: no record is a bare workload
   owner: team via owned-by                      -- one team; the field is also an owned-by link
