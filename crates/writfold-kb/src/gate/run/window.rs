@@ -1,5 +1,5 @@
 //! One fold supplies both the run-record window and its publication guard.
-use super::{Done, Target, answer, name, publish};
+use super::{Done, Target, answer, name, publish, seen};
 use crate::emit::Output;
 use crate::error::Result;
 use crate::gate::receipt::{self, Facts};
@@ -99,6 +99,7 @@ pub(super) fn record(
         record: None,
         premises: t.premises,
         base: None,
+        saw: &seen(&ws.root, t, &scoped.digest),
     });
     publish(ws, request, (&path, bytes), vec![window.guard])?;
     let mut notes: Vec<String> = verdict.findings.clone();

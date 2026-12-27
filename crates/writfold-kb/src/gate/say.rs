@@ -71,7 +71,8 @@ pub(super) fn record(
     } else {
         super::repos::readable(&scoped.digest, &patterns)?;
     }
-    let bytes = statement::bytes(&Statement {
+    let filed = statement::filed(&ws.root, &runs::dir(&rec), &rec.id);
+    let said = Statement {
         kind: say.kind,
         obligation: say.id.clone(),
         run: rec.id.clone(),
@@ -84,11 +85,10 @@ pub(super) fn record(
         by,
         session: ws.seat.session.clone(),
         recorded: time::stamp(now),
-        seq: statement::next_seq(
-            &statement::filed(&ws.root, &runs::dir(&rec), &rec.id),
-            &say.id,
-        ),
-    });
+        seq: statement::next_seq(&filed, &say.id),
+        saw: Vec::new(),
+    };
+    let bytes = statement::bytes(&super::saw::stamped(&filed, said));
     let path = format!(
         "{}/{}/{}-{}.json",
         runs::dir(&rec),

@@ -189,3 +189,69 @@ fn a_statement_written_in_a_session_names_it() -> TestResult {
     assert!(status.contains("(by agent in session s-7f3a,"), "{status}");
     Ok(())
 }
+
+/// The `saw` and name of each file of `dir`, a run's `gates/` or
+/// `statements/`, by `seq`.
+fn seen(w: &World, dir: &str) -> TestResult<Vec<(String, Vec<String>)>> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(w.kb.join(format!("runs/{RUN}/{dir}")))? {
+        let entry = entry?;
+        let value: serde_json::Value = serde_json::from_slice(&std::fs::read(entry.path())?)?;
+        let saw = value["saw"].as_array().ok_or("no saw")?;
+        let saw = (saw.iter())
+            .filter_map(|name| name.as_str().map(str::to_owned))
+            .collect();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        found.push((value["seq"].as_u64().unwrap_or_default(), name, saw));
+    }
+    found.sort();
+    Ok(found
+        .into_iter()
+        .map(|(_, name, saw)| (name, saw))
+        .collect())
+}
+
+#[test]
+fn every_record_names_the_one_before_it() -> TestResult {
+    let w = world(&[])?;
+    write(
+        &w.kb,
+        "unit",
+        "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"false\"]\ntimeout_seconds = 30\nscope = [\"src/**\"]\n",
+    )?;
+    let run = || GateVerb::Run {
+        id: "unit".into(),
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        record: None,
+        base: None,
+    };
+    for n in 0..3 {
+        gate(&w, run(), NOW + n)?;
+    }
+    let receipts = seen(&w, "gates")?;
+    assert_eq!(receipts.len(), 3);
+    assert!(receipts[0].1.is_empty(), "{receipts:?}");
+    for pair in receipts.windows(2) {
+        assert_eq!(pair[1].1, [pair[0].0.clone()], "{receipts:?}");
+    }
+    say(&w, Kind::Waived, "unit", "not on this host")?;
+    say(&w, Kind::Waived, "unit", "still not")?;
+    let statements = seen(&w, "statements")?;
+    assert!(statements[0].1.is_empty(), "{statements:?}");
+    assert_eq!(statements[1].1, [statements[0].0.clone()]);
+    Ok(())
+}
+
+/// A receipt with `saw`, as written. v0.6.0-dev.91.7.4 answers `gate status`
+/// over it as this build does: the digest is over the whole object and a
+/// reader picks the keys it knows (#1845).
+#[test]
+fn a_receipt_that_carries_saw_reads_as_written() -> TestResult {
+    let text = include_str!("receipts/saw.json");
+    let name = "unit-20261227T061926Z-dcd73d.json";
+    let receipt = writfold_kb::gate::receipt::parse(text, RUN, name)?;
+    assert_eq!(receipt.saw, ["unit-20261227T061926Z-e37226.json"]);
+    assert_eq!((receipt.gate.as_str(), receipt.seq), ("unit", 2));
+    Ok(())
+}

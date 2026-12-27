@@ -1,5 +1,5 @@
 //! Command execution and publication, shared by gate run and handoff receive.
-use super::{Done, Target, local_dir, name, next_seq, publish};
+use super::{Done, Target, local_dir, name, next_seq, publish, seen};
 use crate::error::{KbError, Result};
 use crate::gate::receipt::{self, Facts};
 use crate::gate::{attempts, base, def, exec, premises, repos, retain, subject};
@@ -132,6 +132,7 @@ pub(super) fn record<T>(
         record: t.record.map(|(_, a)| a),
         premises: t.premises,
         base: t.base,
+        saw: &seen(&ws.root, t, &scoped.digest),
     });
     let kept = gathered.kept();
     let notes = notes_of(

@@ -79,7 +79,8 @@ pub(super) fn say(
     }
     let ahead = ahead(session, c, &rec.id, check);
     let path = filed_at(&c.dir, check, now);
-    let bytes = statement::bytes(&Statement {
+    let filed = statement::filed(root, &c.dir, &rec.id);
+    let said = Statement {
         kind: *kind,
         obligation: check.clone(),
         run: rec.id.clone(),
@@ -92,8 +93,10 @@ pub(super) fn say(
         by,
         session: session.ws.seat.session.clone(),
         recorded: time::stamp(now),
-        seq: statement::next_seq(&statement::filed(root, &c.dir, &rec.id), check),
-    });
+        seq: statement::next_seq(&filed, check),
+        saw: Vec::new(),
+    };
+    let bytes = statement::bytes(&crate::gate::saw::stamped(&filed, said));
     let ops = [Op::Create {
         path: path.clone(),
         bytes,

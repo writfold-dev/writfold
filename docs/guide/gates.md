@@ -129,12 +129,21 @@ The receipt is one JSON file, `runs/<run>/gates/<gate>-<UTC time>-<6 hex>.json` 
   "result": { "outcome": "pass", "exit_code": 0, "signal": null, "timed_out": false,
               "error": null, "subject_moved": false, "duration_ms": 6 },
   "evaluator": "writfold 0.3.0-dev.1",
-  "recorded": "2026-11-12T21:10:36Z", "seq": 1,
+  "recorded": "2026-11-12T21:10:36Z", "seq": 1, "saw": [],
   "digest": "sha256:f4dc7a4b…"
 }
 ```
 
 A gate that declares `premises` adds one top-level key, in its declared order: `"premises": [{"record": "D-0042", "path": "decisions/D-0042.md", "blob": "3f2a…"}]`; a receipt of a gate without premises is byte for byte what it was.
+
+The keys are additive: the digest is taken over the whole object, and a reader picks the keys it knows. A key a release does not know is kept and judged by nothing. The keys added since the first receipt, or planned:
+
+| Key | What it says | Written by | Read by |
+|---|---|---|---|
+| `saw` | the names of the receipts (of the statements, on a statement) of the gate about the same bytes that no other such one named, when this one was written ([#1818](https://github.com/writfold-dev/writfold/issues/1818)) | v0.6.0-dev.91.7.7 | v0.6.0-dev.91.8, planned: nothing reads it yet. A checklist's cover rows do not carry it |
+| `author` | who wrote it ([#1716](https://github.com/writfold-dev/writfold/issues/1716)) | planned | planned |
+| the declarations a query read | the digests of the declarations behind the verdict ([#1667](https://github.com/writfold-dev/writfold/issues/1667)) | planned | planned |
+| `about` | what a receipt is about ([#1215](https://github.com/writfold-dev/writfold/issues/1215)) | planned | planned |
 
 Receipts are a log: a rerun adds a file. Only `gate run` writes them. A hand-edited outcome, a file without the right digest and a real receipt copied under another gate's name all read as `[invalid]` and count for nothing. Output tails (the last 64 KiB of stdout and stderr) stay local and untracked; the receipt holds only their sizes and digests. Files a gate declares in `retain` are the exception (above).
 

@@ -61,6 +61,23 @@ fn next_seq(root: &Path, run_dir: &str, run: &str, repo: &str, gate: &str) -> u6
         + 1
 }
 
+/// The heads this writer has among the receipts about what it judged, read
+/// when the receipt is written ([`super::saw`]).
+fn seen(root: &Path, t: &Target<'_>, content: &str) -> Vec<String> {
+    let filed = status::filed(root, &runs::dir(t.rec), &t.rec.id);
+    super::saw::receipts(
+        &filed,
+        &super::saw::About {
+            gate: &t.definition.id,
+            subject: &t.subject.name,
+            definition: &t.definition.digest,
+            content,
+            form: subject::FORM,
+            record: t.record.map(|(_, about)| about),
+        },
+    )
+}
+
 /// What a `gate run` is about once its prelude is done.
 struct Target<'a> {
     rec: &'a crate::index::query::Rec,
