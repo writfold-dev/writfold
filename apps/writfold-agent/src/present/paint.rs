@@ -15,7 +15,9 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Option<usize>> {
-        self.shared.clock(now_ms);
+        if self.shared.clock(now_ms) {
+            self.clock.mark(Cause::Stream);
+        }
         self.follow_size(screen, size);
         self.hear_record();
         self.tell(now_ms, screen, scene)?;

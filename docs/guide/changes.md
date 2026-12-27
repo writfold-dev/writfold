@@ -22,6 +22,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: the cursor stands after an emoji made of several characters** ([#1771](https://github.com/writfold-dev/writfold/issues/1771)), such as `👍🏽` or `⚠️`, in a terminal that draws it as one. In a terminal that draws its parts side by side the cursor is now off where it was right.
 
+- **When a decision box takes the keyboard by itself** ([the decision box](harness.md#the-decision-box)): its second starts again after the program stood still for more than half a second, after an agent list closed by itself or by a click, and it never runs while a list or an opened agent has the keys.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**

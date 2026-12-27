@@ -13,6 +13,10 @@ use writfold_harness_view::{
 /// taken for what they are: a key held down does not lock it for ever.
 const HUSH_CAP_MS: u64 = 5_000;
 
+/// The loop turns several times in this long, so a longer time without a turn
+/// is one the program stood still in: stopped, or given no processor.
+const STILL: Duration = Duration::from_millis(500);
+
 /// The keyboard and the clock it is read by: the loop's last time, and when
 /// that was.
 #[derive(Debug, Default)]
@@ -22,6 +26,15 @@ pub struct Board {
 }
 
 impl Board {
+    /// Whether the loop turned shortly before `when`; if not, the box counts
+    /// as not seen until its next frame.
+    fn follow(&mut self, when: Instant) {
+        let still = |(_, base): (u64, Instant)| when.saturating_duration_since(base) > STILL;
+        if self.clock.is_some_and(still) {
+            self.keys.lapses();
+        }
+    }
+
     fn at(&self, when: Instant) -> u64 {
         let Some((ms, base)) = self.clock else {
             return 0;
@@ -45,15 +58,19 @@ impl Shared {
             Ok(board) => board,
             Err(poisoned) => poisoned.into_inner(),
         };
+        board.follow(when);
         let now = board.at(when);
         work(&mut board.keys, now)
     }
 
-    /// The loop's clock, at the start of a pass.
-    pub fn clock(&self, now_ms: u64) {
+    /// The loop's clock, at the start of a pass. Whether the box wants a
+    /// frame, for the program stood still since its last.
+    pub fn clock(&self, now_ms: u64) -> bool {
+        let unseen = self.board(|keys, _| keys.unseen());
         if let Ok(mut board) = self.board.lock() {
             board.clock = Some((now_ms, Instant::now()));
         }
+        unseen
     }
 
     /// The loop's clock read `now_ms` at `when`.

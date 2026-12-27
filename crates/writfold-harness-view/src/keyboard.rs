@@ -74,6 +74,9 @@ struct Standing {
     held: bool,
     /// Only `ctrl+g` gives it the keyboard.
     waits: bool,
+    /// The program stood still since its last frame: its second begins again
+    /// with the next one.
+    unseen: bool,
 }
 
 /// Who has the keyboard.
@@ -105,7 +108,11 @@ impl Keyboard {
                 asked,
                 held: false,
                 waits: self.text,
+                unseen: false,
             });
+        }
+        if let Some(front) = self.front.as_mut().filter(|front| front.unseen) {
+            (front.shown, front.unseen) = (now, false);
         }
     }
 
@@ -117,6 +124,19 @@ impl Keyboard {
     /// A screen covers the box.
     pub fn hides(&mut self) {
         self.hidden = true;
+    }
+
+    /// The program stood still for a while. A key read now may have been
+    /// pressed at any time of it, so that time is none the box was seen in.
+    pub fn lapses(&mut self) {
+        if let Some(front) = self.front.as_mut() {
+            front.unseen = true;
+        }
+    }
+
+    /// Whether the box waits for a frame since the program stood still.
+    pub fn unseen(&self) -> bool {
+        !self.hidden && self.front.is_some_and(|front| front.unseen)
     }
 
     /// How many keys did not go to a box.
@@ -137,7 +157,7 @@ impl Keyboard {
             let past = |at: u64, wait: u64| now >= at.saturating_add(wait);
             let asked = front.asked == Some(self.keys) && past(front.shown, ASKED_MS);
             let typed = self.typed.is_none_or(|at| past(at, QUIET_MS));
-            asked || (past(front.shown, QUIET_MS) && typed)
+            !front.unseen && (asked || (past(front.shown, QUIET_MS) && typed))
         })
     }
 
@@ -177,7 +197,8 @@ impl Keyboard {
         let holds = self.holds(press.from);
         let shown = !self.hidden;
         if let Some(front) = self.front.as_mut().filter(|_| shown) {
-            if press.toggles && !holds && press.from < front.shown {
+            let before = front.unseen || press.from < front.shown;
+            if press.toggles && !holds && before {
                 // It may have been for the box before: the Enter after it is
                 // nobody's.
                 self.count(press.to);

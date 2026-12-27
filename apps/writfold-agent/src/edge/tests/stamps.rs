@@ -106,3 +106,50 @@ fn a_ctrl_g_from_before_the_box_does_not_give_it_the_keyboard() {
     at.press(ctrl_key('g'), 2_100, false);
     assert_eq!(to(&at.reads(KeyCode::Enter, 2_101, true)), Some(B));
 }
+
+/// The process was stopped, or got no processor, while the reader waited: the
+/// key was pressed at some time of it, and nobody saw the box for its second.
+#[test]
+fn a_key_after_the_program_stood_still_does_not_answer_the_box() {
+    for code in [Some(KeyCode::Enter), Some(KeyCode::Char('1')), None] {
+        let mut at = at();
+        at.reads(KeyCode::Up, 10, false);
+        at.draws(A, 2_000);
+        // Ten seconds with no turn of the loop, and the reader is first.
+        let event = code.map_or_else(|| ctrl_key('g'), key);
+        let mut inputs = at.press(event, 12_000, false);
+        inputs.extend(at.press(key(KeyCode::Enter), 12_001, false));
+        assert_eq!(to(&inputs), None, "{code:?}: {inputs:?}");
+        // The next frame shows the box: its second begins with it.
+        at.draws(A, 12_100);
+        assert_eq!(to(&at.reads(KeyCode::Enter, 13_099, false)), None);
+        // A letter went to the prompt: then only `ctrl+g` gives it.
+        let own = (code != Some(KeyCode::Char('1'))).then_some(A);
+        assert_eq!(to(&at.reads(KeyCode::Enter, 14_200, false)), own);
+    }
+}
+
+/// The loop is first, and turns before it has painted or the key is read.
+#[test]
+fn a_turn_after_the_program_stood_still_does_not_make_the_box_seen() {
+    let mut at = at();
+    at.draws(A, 2_000);
+    // The pause was ten seconds by the clock: `clock` sees it, and asks for
+    // a frame.
+    let shared = at.reader.shared.clone();
+    let long_ago = Instant::now().checked_sub(Duration::from_secs(10));
+    shared.rebase(2_000, long_ago.unwrap_or(at.base));
+    assert!(shared.clock(12_000), "a frame is asked for");
+    at.turns(12_000);
+    assert_eq!(to(&at.press(key(KeyCode::Enter), 12_001, false)), None);
+}
+
+/// A box that `ctrl+g` gave the keyboard before keeps it: it was seen.
+#[test]
+fn a_box_that_was_given_the_keyboard_keeps_it_through_a_pause() {
+    let mut at = at();
+    at.draws(A, 100);
+    at.press(ctrl_key('g'), 300, false);
+    let inputs = at.press(key(KeyCode::Enter), 10_000, false);
+    assert_eq!(to(&inputs), Some(A));
+}
