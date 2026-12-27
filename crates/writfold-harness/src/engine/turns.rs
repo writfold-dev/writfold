@@ -82,7 +82,7 @@ impl Engine {
             return;
         }
         if self.verdict_call(agent, site, consult, call, &verdict, out)
-            || self.late_report(agent, site, consult, &verdict, out)
+            || self.late_report(agent, site, consult, call, &verdict, out)
         {
             return;
         }
@@ -137,8 +137,17 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
+        Self::inject_into(agent, &mut state.released, verdict, out);
+    }
+
+    pub(super) fn inject_into(
+        agent: AgentId,
+        released: &mut Vec<Released>,
+        verdict: &Verdict,
+        out: &mut Vec<Command>,
+    ) {
         for row in &verdict.injected {
-            state.released.push(Released::Note {
+            released.push(Released::Note {
                 source: row.source.clone(),
                 text: row.text.clone(),
             });
