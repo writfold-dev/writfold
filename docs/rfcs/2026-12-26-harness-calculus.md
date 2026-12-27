@@ -1,17 +1,16 @@
 ---
 rfc: "2026-12-26-harness-calculus"
 title: "The harness calculus: two sorts, four acts, one driver, and every tool a definition"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1734"
-milestone: null
+milestone: "v0.6.0-dev.92.1"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "owner: accepted together with the other studies of 26 December 2026, then placed in milestones"
+blocked_on: []
 ---
 
 # RFC: The harness calculus
@@ -1356,3 +1355,9 @@ documentation; for Codex, community references to its source.
   for the window was judged and kept as a proposal with a model and an
   issue: an exchanging rename, which finds and keeps another writer's
   write and does not refuse beforehand.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: the referee's verdict is accept; the draft checks (92 theorems,
+  28 planted mistakes refused) and by itself it changes no behaviour.
+  First release: v0.6.0-dev.92.1; the order is in
+  `docs/writfold/release-plan.md`.
