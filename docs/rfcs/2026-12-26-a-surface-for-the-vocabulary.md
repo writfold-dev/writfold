@@ -73,7 +73,7 @@ models know of Alloy carries over. Each difference has its reason.
 
 | | Alloy | Here | Why |
 |---|---|---|---|
-| A rule's quantifiers | `all`, `some`, `no`, `lone`, `one`, `disj`, `x: S \| F` | the same | |
+| A rule's quantifiers | `all`, `some`, `no`, `lone`, `one`, `disj` before the variables it holds apart, `x: S \| F` | the same | |
 | Connectives | `and`, `or`, `not`, `implies`, `iff`; also `&&` `\|\|` `!` `=>` `<=>` | the same; the symbols are read and printed as the words | one form on the page |
 | Precedence | tightest first: `not`, `and`, `implies` (to the right), `iff`, `or`; a quantifier reaches as far right as it can | the same | |
 | Navigation | `a.r`, `a.~r`, `a.^r`, `+`, `&`, `in`, `not in` | the same | |
@@ -119,9 +119,8 @@ Iff       ::= Implies ( "iff" Implies )*
 Implies   ::= And ( "implies" Implies )?               /* to the right */
 And       ::= Neg ( "and" Neg )*
 Neg       ::= "not" Neg | Quant | Atom
-Quant     ::= ( "all" | "some" | "no" | "lone" | "one" ) "disj"?
-              Vars ":" Set ( "," Vars ":" Set )* "|" Formula
-Vars      ::= Name ( "," Name )*
+Quant     ::= ( "all" | "some" | "no" | "lone" | "one" ) VarDecl ( "," VarDecl )* "|" Formula
+VarDecl   ::= "disj"? Name ( "," Name )* ":" Set
 Atom      ::= "(" Formula ")"
             | ( "some" | "no" | "lone" | "one" ) Set
             | Operand ( "in" | "not" "in" ) Set
@@ -144,6 +143,11 @@ Lexical rules:
   for a relation without one, where the next declaration starts.
 - **Spellings that are read and printed otherwise**: `&&`, `||`, `!`,
   `=>`, `<=>`, `=<`.
+- **Three tokens of lookahead, at four places**: `some x: S | F` against
+  `some S` (a name, then `:` or `,`, or `disj`); a field named `lifecycle`,
+  `via`, or a kind named `list` before a field named `of` (the next token
+  is `:` or `?`); a state named like a mark word (the next token is `->`).
+  `not through` stands only after a `^` step.
 
 The five places an outside review found two readings in the first draft of
 this grammar, and what each is now (each is a test of the prototype reader):
@@ -224,23 +228,39 @@ models write. The check is kept and the refusal is dropped, by one change:
 
 1. **Lex.** Bytes to tokens, each with its span.
 2. **Check the lexer's output**, by a function that does not share its
-   code (`tiles`): the spans cover the file with no gap; a blank holds
-   only blanks; a comment starts with `--` or `//` and holds no newline; a
-   text holds no newline. So what is dropped is blank or one line that
-   begins with a comment mark, and no declaration can be lost in it.
+   code (`tiles`): the spans cover the file with no gap; each token is a
+   token of its sort by a rule of its own (a text has no quote inside and
+   no newline; a name is whole; a symbol is the longest that starts
+   there); a blank holds only blanks; a comment starts with `--` or `//`
+   and is the rest of one line. So nothing dropped holds a declaration,
+   and no token holds two.
 3. **Parse** into a tree that keeps the spelling: a bracket is a node, the
-   members are in the order written, `&&` is recorded as `&&`.
-4. **Print the tree and compare.** `unparse` emits only what the tree
+   members are in the order written, `&&` is recorded as `&&`. The parser
+   only proposes this tree.
+4. **Test the tree** (`shaped`): it is a tree of the grammar. This is the
+   grammar as a predicate on a tree, node by node, with no search and no
+   lookahead: an `or` does not stand under an `and` without a bracket, a
+   quantifier is the last thing of its formula, a field's type is one
+   type, a line of a lifecycle is one line.
+5. **Print the tree and compare** (`unparse`): it emits only what the tree
    holds. If its tokens are not the file's tokens, the file is not read,
-   and the message names the first token that differs. A parser that drops
-   a declaration, a member or a `not` prints a shorter file and is caught
-   here, whatever the cause.
-5. **Take the meaning.** `meaning` drops the spelling: brackets go, a
-   symbol becomes its word, members, parents and declarations are sorted.
-   This is the vocabulary's normal form, and its digest is `identity=`.
+   and the message names the first token that differs.
+6. **Take the meaning** (`meaning`): brackets go, a symbol becomes its
+   word, members, parents and declarations are sorted. This is the
+   vocabulary's normal form, and its digest is `identity=`.
 
-What is trusted is small and has no grammar in it: `tiles`, `unparse`,
-`meaning`. What is not trusted: the lexer's splitting and the parser.
+Steps 4 and 5 together say: this is a tree of the grammar whose tokens are
+the file's. The grammar has one tree for a list of tokens
+(`unparse_injective`, below), so it is *the* tree, whatever the parser
+did. A parser that drops a declaration, a member or a `not` fails step 5;
+one that reads `and` looser than `or`, lets a field take the next field,
+or ends a quantifier early fails step 4. The prototype has six such
+trees, each with the right tokens and the wrong shape, and a parser with
+`and` and `or` at one level: all are refused.
+
+What is trusted: `tiles`, `shaped`, `unparse`, `meaning`, each a function
+over a list or a tree with no choice in it. What is not trusted: the
+lexer and the parser, which is where the lookahead and the mistakes are.
 
 **`kb vocab fmt` writes the one form.** Words for symbols; only the
 brackets the precedence needs; two spaces of indent; one space between
@@ -252,42 +272,53 @@ groups, and identity does not depend on it. Before it writes, `fmt` reads
 its own output and compares the meanings (print, read again, the same
 tree); a difference is a bug of the tool and nothing is written.
 
-**What this does not catch**, said plainly: `unparse` and the parser could
-share one mistake about a word (print "source per target" for the other
-end and read it back the same way). Nothing mechanical finds that; the
-words are a table that a person reads, and each has a fixture with a KB
-whose verdict is known.
+**What this does not catch**, said plainly: a wrong idea of what a word
+means, shared by everything (to take "source per target" for the other
+end). Nothing mechanical finds that; the words are a table that a person
+reads, and each has a fixture with a KB whose verdict is known. And
+`shaped` is the grammar a second time: a rule missing from both it and
+this page would not be seen by either.
 
 **A file that is not read is unread**, as today (law U, and the hiding law
 of #1660): its folder's flag goes down and what it could decide is
 `unknown`. A fault anywhere in a file hides every declaration in it; the
 reader does not guess the rest. One declaration a file stays possible.
 
-The prototype does these five steps and the formatter in about 680 lines
-of Python. Its self-test reads the two example vocabularies, the
-reference page's example and the eight cases, and checks that each is in
-the one form; it has the five ambiguities among twenty texts that must be
-read or refused, seven pairs with one or another meaning, thirty texts
-whose one form reads with the same meaning and is its own one form, and a
-tree with its last declaration removed, which does not print the file.
+The prototype does these six steps and the formatter in about a thousand
+lines of Python, tests included. Its self-test:
+
+- reads the two example vocabularies, the reference page's example and
+  the eight cases, and checks that each is in the one form;
+- has the five ambiguities among twenty-five texts that must be read or
+  refused, and seven pairs with one or another meaning;
+- on 3,000 generated formulas, with the brackets their shape needs and
+  some it does not: the tree is a tree of the grammar, the reader gives
+  exactly that tree back from its tokens, and the one form reads with the
+  same meaning;
+- the six trees and the text above that must not be believed;
+- a tree with its last declaration removed, which does not print the file.
+
 The prototype's formatter does not keep comments.
 
 ### Proof obligations of the reader
 
-- `read_is_printed`: a module is accepted only if `unparse` of its tree is
-  its tokens. Checked at every read.
-- `unparse_injective`: two well-formed trees with the same tokens are one
-  tree. This is the statement that the grammar has one reading; owed in
-  Lean over the tree type, and until then a property test over generated
-  trees (`parse (unparse t) = t`).
+- `read_is_shaped_and_printed`: a module is accepted only if its tree is
+  `shaped` and `unparse` of it is the file's tokens. Checked at every
+  read.
+- `unparse_injective`: two shaped trees with the same tokens are one tree.
+  This is the statement that the grammar has one reading. Owed in Lean
+  over the tree type; until then the property test over generated trees
+  (`parse (unparse t) = t` for every shaped `t`), which the prototype runs
+  for formulas.
 - `meaning_ignores_spelling`: brackets, symbols and order do not change
   `meaning`; `fmt_keeps_meaning`: checked at every `fmt`.
 - `tiles_loses_nothing`: if `tiles` accepts, every byte outside a token is
   blank or in a one-line comment.
 - Mutants: an `unparse` that drops a field's `?`; a `tiles` that lets a
-  comment hold a newline; a `meaning` that sorts the two sides of
-  `implies`; a parser that stops at the first closing brace (caught by the
-  comparison, in the reader's tests).
+  comment hold a newline, or a text hold a quote; a `shaped` that lets a
+  bare `or` stand under `and`; a `meaning` that sorts the two sides of
+  `implies`; and of the parser, to show it is not believed: one that stops
+  at the first closing brace, one with `and` and `or` at one level.
 - Tested and unproved: the lexer, the parser, the messages.
 
 ## The ten likeliest mistakes, and what each is told

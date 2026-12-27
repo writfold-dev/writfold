@@ -6,10 +6,12 @@ It shows on text what the RFC claims:
 1. the grammar is read by recursive descent with three tokens of lookahead
    and no backtracking (`Parser`);
 2. reading is forgiving and still checked: the tree keeps what the author
-   wrote (brackets, the order of members, `&&` for `and`), printing the tree
-   gives the file's own tokens (`unparse`), and a file is read only when it
-   does (`read`); `meaning` then drops the spelling;
-3. what the lexer drops cannot hold a declaration (`tiles`);
+   wrote (brackets, the order of members, `&&` for `and`); a file is read
+   only when that tree is a tree of the grammar (`shaped`) and prints the
+   file's own tokens (`unparse`); `meaning` then drops the spelling. The
+   parser is believed for nothing: it only proposes the tree;
+3. the lexer is believed for nothing either: each token is a token by a
+   rule of its own, and what is dropped cannot hold a declaration (`tiles`);
 4. the formatter writes one form, and what it writes reads back with the
    same meaning (`fmt`);
 5. the words the reader reserves and the words an editor colours come from
@@ -23,6 +25,7 @@ It shows on text what the RFC claims:
 from __future__ import annotations
 
 import json
+import random
 import re
 import sys
 from pathlib import Path
@@ -70,19 +73,58 @@ def lex(src: str):
     return out
 
 
+SYMS = ["<=>", "||", "&&", "->", "..", "<=", "=<", ">=", "=>", "!=",
+        "{", "}", "(", ")", ":", ",", "|", ".", "+", "&", "^", "~", "=", "<", ">", "!", "?"]
+NAME_FULL = re.compile(rf"{NAME}(?:/{NAME})*\Z")
+
+
+def is_name(s) -> bool:
+    return isinstance(s, str) and bool(NAME_FULL.match(s)) and s not in RESERVED
+
+
+def is_text(s) -> bool:
+    if not (isinstance(s, str) and len(s) >= 2 and s[0] == '"' and s[-1] == '"') or "\n" in s:
+        return False
+    i, inner = 0, s[1:-1]
+    while i < len(inner):
+        if inner[i] == '"':
+            return False
+        i += 2 if inner[i] == "\\" else 1
+    return i == len(inner)
+
+
+def is_int(s) -> bool:
+    return isinstance(s, str) and s.isascii() and s.isdigit()
+
+
 def tiles(src: str, toks) -> None:
-    """Independent of `lex`: the spans cover the file, and what is dropped is
-    blank or one line of comment, so no declaration is lost in it."""
-    pos = 0
+    """Shares no code with `lex`. The spans cover the file; each token is a
+    token of its sort by a rule of its own, and the longest one that starts
+    there; what is dropped is blank, or a comment that is the rest of one
+    line. So nothing dropped holds a declaration and no token holds two."""
+    pos, word = 0, False
     for kind, text, a, b in toks:
         if a != pos or src[a:b] != text or a == b:
             raise Refused("the tokens do not cover the file")
-        if kind == "ws" and text.strip(" \t\r\n"):
-            raise Refused("a blank that is not blank")
-        if kind == "comment" and (text[:2] not in ("--", "//") or "\n" in text):
-            raise Refused("a comment that is more than its line")
-        if kind == "text" and ("\n" in text or len(text) < 2 or text[0] != '"' or text[-1] != '"'):
-            raise Refused("a text that is more than its line")
+        if kind == "ws":
+            good = not text.strip(" \t\r\n")
+        elif kind == "comment":
+            good = text[:2] in ("--", "//") and "\n" not in text and (b == len(src) or src[b] == "\n")
+        elif kind == "text":
+            good = is_text(text)
+        elif kind == "name":
+            more = (src[b:b + 1] == "-" and re.match(r"[A-Za-z0-9_]", src[b + 1:b + 2] or " ")) or \
+                   (src[b:b + 1] == "/" and re.match(r"[A-Za-z_]", src[b + 1:b + 2] or " "))
+            good = bool(NAME_FULL.match(text)) and not word and not more
+        elif kind == "int":
+            good = is_int(text) and not word
+        elif kind == "sym":
+            good = text == next((x for x in SYMS if src.startswith(x, a)), None)
+        else:
+            good = False
+        if not good:
+            raise Refused(f"line {src.count(chr(10), 0, a) + 1}: {text!r} is no {kind} token")
+        word = kind in ("name", "int")
         pos = b
     if pos != len(src):
         raise Refused("the tokens do not cover the file")
@@ -178,11 +220,14 @@ class Parser:
                 key = self.name("a field")
                 opt = [self.take()] if self.peek() == "?" else []
                 self.take(":")
-                lst = [self.take(), self.take("of")] if self.peek() == "list" and self.peek(1) == "of" else []
+                lst = ([self.take(), self.take("of")]
+                       if self.peek() == "list" and self.peek(1) == "of" and self.peek(2) not in (":", "?")
+                       else [])
                 alts = self.alt()
                 while self.peek() == "|":
                     alts += [self.take()] + self.alt()
-                via = [self.take(), self.name("a relation")] if self.peek() == "via" else []
+                via = ([self.take(), self.name("a relation")]
+                       if self.peek() == "via" and self.peek(1) not in (":", "?") else [])
                 out.append(("field", key, opt, lst, alts, via))
         self.take("}")
         return out
@@ -232,7 +277,7 @@ class Parser:
         if self.kind() != "name" or self.kind(2) != "name":
             raise Refused(f"token {self.i + 1}: {w!r} where a change (a -> b) or a mark "
                           "(final, never, through, all reach final) is expected")
-        out = [self.take(), self.take("->"), self.take()]
+        out = [self.name("a state"), self.take("->"), self.name("a state")]
         if self.peek() == "on" and self.peek(1) == "record":
             out += [self.take(), self.take()]
         if self.peek() == "needs" and self.peek(1) == "gate":
@@ -272,16 +317,16 @@ class Parser:
 
     def quant(self):
         q = self.take()
-        disj = [self.take()] if self.peek() == "disj" else []
         decls = [self.vdecl()]
         while self.peek() == ",":
             self.take(); decls.append(self.vdecl())
         self.take("|")
-        return ("quant", q, disj, decls, self.formula())
+        return ("quant", q, decls, self.formula())
 
     def vdecl(self):
+        disj = [self.take()] if self.peek() == "disj" else []
         vs = self.names(",", "a variable"); self.take(":")
-        return (vs, self.set())
+        return (disj, vs, self.set())
 
     def atom(self):
         w = self.peek()
@@ -331,6 +376,154 @@ class Parser:
         return left
 
 
+# --- the grammar as a test of a tree --------------------------------------
+# No search and no lookahead: each node is tested where it stands. With
+# `unparse`, this is what a read is believed for; the parser is not.
+
+FLEVEL = {"or": 1, "||": 1, "iff": 2, "<=>": 2, "implies": 3, "=>": 3, "and": 4, "&&": 4}
+CMP = ("=", "!=", "<", "<=", "=<", ">", ">=")
+
+
+def listed(xs, sep, ok) -> bool:
+    """x (sep x)* with every x passing `ok`."""
+    return (len(xs) % 2 == 1 and all(ok(x) for x in xs[0::2])
+            and all(x == sep for x in xs[1::2]))
+
+
+def flevel(f) -> int:
+    return FLEVEL.get(f[1], -1) if f[0] == "bin" else 5 if f[0] == "not" else 0 if f[0] == "quant" else 6
+
+
+def ends_open(f) -> bool:
+    if f[0] == "quant":
+        return True
+    return (f[0] == "bin" and ends_open(f[3])) or (f[0] == "not" and ends_open(f[2]))
+
+
+def set_ok(t, rank=0) -> bool:
+    """rank 0: a union may stand here; 1: an intersection; 2: a join only."""
+    if not isinstance(t, tuple) or not t:
+        return False
+    if t[0] == "union" and len(t) == 3:
+        return rank == 0 and set_ok(t[1], 0) and set_ok(t[2], 1)
+    if t[0] == "inter" and len(t) == 3:
+        return rank <= 1 and set_ok(t[1], 1) and set_ok(t[2], 2)
+    if t[0] == "prim" and len(t) == 2:
+        return is_name(t[1]) or is_text(t[1])
+    if t[0] == "step" and len(t) == 5:
+        return (set_ok(t[1], 2) and t[2] in ([], ["^"], ["~"], ["^", "~"]) and is_name(t[3])
+                and (t[4] == [] or (t[4][:2] == ["not", "through"] and len(t[4]) == 3 and is_name(t[4][2]))))
+    return False
+
+
+def operand_ok(t) -> bool:
+    if isinstance(t, tuple) and len(t) == 2 and t[0] == "lit":
+        return is_int(t[1]) or t[1] in ("true", "false")
+    return set_ok(t)
+
+
+def formula_ok(f) -> bool:
+    if not isinstance(f, tuple) or not f:
+        return False
+    k = f[0]
+    if k == "bin" and len(f) == 4:
+        lv = FLEVEL.get(f[1])
+        if lv is None or not formula_ok(f[2]) or not formula_ok(f[3]) or ends_open(f[2]):
+            return False
+        right = f[1] in ("implies", "=>")
+        left_ok = flevel(f[2]) > lv if right else flevel(f[2]) >= lv
+        right_ok = f[3][0] == "quant" or (flevel(f[3]) >= lv if right else flevel(f[3]) > lv)
+        return left_ok and right_ok
+    if k == "not" and len(f) == 3:
+        return f[1] in ("not", "!") and formula_ok(f[2]) and flevel(f[2]) in (0, 5, 6)
+    if k == "quant" and len(f) == 4:
+        return (f[1] in QUANT and len(f[2]) >= 1 and formula_ok(f[3])
+                and all(len(d) == 3 and d[0] in ([], ["disj"]) and listed(d[1], ",", is_name)
+                        and set_ok(d[2]) for d in f[2]))
+    if k == "paren" and len(f) == 2:
+        return formula_ok(f[1])
+    if k == "count" and len(f) == 3:
+        return f[1] in ("some", "no", "lone", "one") and set_ok(f[2])
+    if k == "in" and len(f) == 4:
+        return f[1] in (["in"], ["not", "in"]) and operand_ok(f[2]) and set_ok(f[3])
+    if k == "cmp" and len(f) == 4:
+        return f[1] in CMP and operand_ok(f[2]) and operand_ok(f[3])
+    return False
+
+
+def alt_ok(xs) -> bool:
+    return (len(xs) == 1 and (is_text(xs[0]) or xs[0] in ("text", "bool", "int", "null") or is_name(xs[0]))) \
+        or (len(xs) == 4 and xs[0] == "int" and is_int(xs[1]) and xs[2] == ".." and is_int(xs[3])) \
+        or (len(xs) == 4 and xs[0] == "text" and xs[1] == "(" and is_name(xs[2]) and xs[3] == ")")
+
+
+def member_ok(m) -> bool:
+    if m[0] == "uses":
+        return len(m) == 2 and is_name(m[1])
+    if m[0] != "field" or len(m) != 6:
+        return False
+    alts, cur = [], []
+    for x in m[4]:
+        if x == "|":
+            alts.append(cur); cur = []
+        else:
+            cur.append(x)
+    alts.append(cur)
+    return (is_name(m[1]) and m[2] in ([], ["?"]) and m[3] in ([], ["list", "of"])
+            and all(alt_ok(a) for a in alts)
+            and (m[5] == [] or (len(m[5]) == 2 and m[5][0] == "via" and is_name(m[5][1]))))
+
+
+def line_ok(xs) -> bool:
+    if xs[:1] == ["final"] and xs[1:2] != ["->"]:
+        return listed(xs[1:], ",", is_name)
+    if xs[:1] == ["never"] and xs[1:2] != ["->"]:
+        return len(xs) == 4 and is_name(xs[1]) and xs[2] == "->" and is_name(xs[3])
+    if xs[:1] == ["through"] and xs[1:2] != ["->"]:
+        return (len(xs) == 6 and is_name(xs[1]) and xs[2] == ":" and is_name(xs[3])
+                and xs[4] == "->" and is_name(xs[5]))
+    if xs == ["all", "reach", "final"]:
+        return True
+    if not (len(xs) >= 3 and is_name(xs[0]) and xs[1] == "->" and is_name(xs[2])):
+        return False
+    rest = xs[3:]
+    if rest[:2] == ["on", "record"]:
+        rest = rest[2:]
+    return rest == [] or (rest[:2] == ["needs", "gate"] and listed(rest[2:], ",", is_name))
+
+
+def prop_ok(xs) -> bool:
+    counts = (["one"], ["some"], ["at", "most", "one"])
+    ends = (["source", "per", "target"], ["target", "per", "source"])
+    return (xs == ["acyclic"] or (len(xs) == 2 and xs[0] == "lifecycle" and is_name(xs[1]))
+            or any(xs == c + e for c in counts for e in ends))
+
+
+def decl_ok(d) -> bool:
+    k = d[0]
+    desc_ok = lambda x: x == [] or (len(x) == 1 and is_text(x[0]))
+    if k == "kind" and len(d) == 6:
+        return (d[1] in (["kind"], ["abstract", "kind"]) and is_name(d[2]) and desc_ok(d[4])
+                and (d[3] == [] or (d[3][0] == "is" and listed(d[3][1:], ",", is_name)))
+                and all(member_ok(m) for m in d[5]))
+    if k == "extend" and len(d) == 3:
+        return is_name(d[1]) and all(member_ok(m) for m in d[2])
+    if k == "relation" and len(d) == 5:
+        return (is_name(d[1]) and len(d[2]) >= 1 and desc_ok(d[3])
+                and all(len(p) == 3 and p[0] == "pair" and listed(p[1], "|", is_name)
+                        and listed(p[2], "|", is_name) for p in d[2])
+                and (d[4] is None or all(prop_ok(x) for x in d[4])))
+    if k == "lifecycle" and len(d) == 3:
+        return is_name(d[1]) and all(line_ok(x) for x in d[2])
+    if k == "rule" and len(d) == 4:
+        return is_name(d[1]) and desc_ok(d[2]) and formula_ok(d[3])
+    return False
+
+
+def shaped(tree) -> bool:
+    return tree[0] == "module" and all(decl_ok(d) for d in tree[1])
+
+
 def unparse(t) -> list[str]:
     """The tokens of a tree, in order: only what the tree holds."""
     if isinstance(t, list):
@@ -360,10 +553,10 @@ def unparse(t) -> list[str]:
     if k == "not":
         return [t[1]] + unparse(t[2])
     if k == "quant":
-        out = [t[1]] + t[2]
-        for i, (vs, s) in enumerate(t[3]):
-            out += ([","] if i else []) + vs + [":"] + unparse(s)
-        return out + ["|"] + unparse(t[4])
+        out = [t[1]]
+        for i, (disj, vs, s) in enumerate(t[2]):
+            out += ([","] if i else []) + disj + vs + [":"] + unparse(s)
+        return out + ["|"] + unparse(t[3])
     if k == "paren":
         return ["("] + unparse(t[1]) + [")"]
     if k == "count":
@@ -408,6 +601,8 @@ def read(src: str):
     toks = lex(src)
     tiles(src, toks)
     tree = Parser(toks).module()
+    if not shaped(tree):
+        raise Refused("the reader built a tree that is no tree of the grammar: a bug of the reader")
     want = [s for k, s, _, _ in toks if k not in ("ws", "comment")]
     got = unparse(tree)
     if got != want:
@@ -474,9 +669,9 @@ def show(f, top=False) -> str:
         inner = show(f[2])
         return f"not ({inner})" if f[2][0] == "bin" else f"not {inner}"
     if k == "quant":
-        decls = ", ".join(f"{spaced(vs)}: {show_set(s)}" for vs, s in f[3])
-        head = f"{f[1]} {'disj ' if f[2] else ''}{decls} |"
-        body = show(f[4])
+        decls = ", ".join(f"{'disj ' if d else ''}{spaced(vs)}: {show_set(s)}" for d, vs, s in f[2])
+        head = f"{f[1]} {decls} |"
+        body = show(f[3])
         if top and len(head) + len(body) + 3 > WIDTH:
             return f"{head}\n    {body}"
         return f"{head} {body}"
@@ -599,6 +794,11 @@ TESTS = [
     ("a quantifier as the last operand", 'rule r { all a: k | some a.x and no b: a.r | b.state = "retired" }', True),
     ("some of a set, and some as a quantifier", 'rule r { all a: k | some a.runbook or some b: a.r | b in k }', True),
     ("a kind named like a declaration word", 'kind rule { }  relation relation: rule -> rule  kind kind is rule { }', True),
+    ("a field named via after a reference", 'kind k { owner: team  via: text  by: team via owned-by }', True),
+    ("a kind named list, a field named of", 'kind k { a: list  of: text  b: list of text }', True),
+    ("disj belongs to its declaration, as in Alloy", 'rule r { all disj a, b: k, c: j | a != b and c in j }', True),
+    ("a comment straight after a name", 'kind k { }//x\nkind j { }--y', True),
+    ("a state named like a formula word", 'lifecycle l { some -> all }', False),
     # spellings with one meaning
     ("Alloy's symbols", 'rule r { all a: k | !(a.x = 1 && a.y =< 2) => a.z != 3 }', True),
     ("spare brackets", 'rule r { all a: k | ((a.x = 1)) and (a.y = 2) }', True),
@@ -621,8 +821,117 @@ SAME_MEANING = [
 ]
 
 
+def bracket(f, rng):
+    """A formula without brackets, given the brackets its shape needs and a
+    few it does not; `&&` for `and` now and then."""
+    k = f[0]
+    if k == "bin":
+        word = f[1]
+        lv, right = FLEVEL[word], word == "implies"
+        a, b = bracket(f[2], rng), bracket(f[3], rng)
+        if flevel(a) < lv or (right and flevel(a) == lv) or ends_open(a):
+            a = ("paren", a)
+        if b[0] != "quant" and (flevel(b) < lv or (not right and flevel(b) == lv)):
+            b = ("paren", b)
+        sym = {"and": "&&", "or": "||", "implies": "=>", "iff": "<=>"}[word]
+        out = ("bin", sym if rng.random() < 0.3 else word, a, b)
+    elif k == "not":
+        a = bracket(f[2], rng)
+        out = ("not", "!" if rng.random() < 0.3 else "not", ("paren", a) if a[0] == "bin" else a)
+    elif k == "quant":
+        out = ("quant", f[1], f[2], bracket(f[3], rng))
+    else:
+        out = f
+    return ("paren", out) if rng.random() < 0.1 else out
+
+
+def some_set(rng, depth=2):
+    r = rng.random()
+    if depth and r < 0.15:
+        return ("union", some_set(rng, depth - 1), some_inter(rng, depth - 1))
+    return some_inter(rng, depth)
+
+
+def some_inter(rng, depth):
+    if depth and rng.random() < 0.15:
+        return ("inter", some_inter(rng, depth - 1), some_join(rng))
+    return some_join(rng)
+
+
+def some_join(rng):
+    t = ("prim", rng.choice(["a", "b", "service", '"harbor-api"', "depends-on"]))
+    for _ in range(rng.randint(0, 2)):
+        pre = rng.choice([[], [], ["^"], ["~"], ["^", "~"]])
+        avoid = ["not", "through", "gateway"] if pre[:1] == ["^"] and rng.random() < 0.3 else []
+        t = ("step", t, pre, rng.choice(["depends-on", "env", "owner", "infra/uses"]), avoid)
+    return t
+
+
+def some_formula(rng, depth):
+    r = rng.random()
+    if depth and r < 0.45:
+        op = rng.choice(["and", "or", "implies", "iff"])
+        return ("bin", op, some_formula(rng, depth - 1), some_formula(rng, depth - 1))
+    if depth and r < 0.55:
+        return ("not", "not", some_formula(rng, depth - 1))
+    if depth and r < 0.75:
+        decls = [(["disj"] if rng.random() < 0.2 else [], rng.choice([["x"], ["x", ",", "y"]]), some_set(rng))
+                 for _ in range(rng.randint(1, 2))]
+        return ("quant", rng.choice(sorted(QUANT)), decls, some_formula(rng, depth - 1))
+    if r < 0.82:
+        return ("count", rng.choice(["some", "no", "lone", "one"]), some_set(rng))
+    if r < 0.9:
+        return ("in", rng.choice([["in"], ["not", "in"]]), some_set(rng), some_set(rng))
+    right = rng.choice([("lit", "3"), ("lit", "true"), ("prim", '"prod"'), some_set(rng)])
+    return ("cmp", rng.choice(CMP), some_set(rng), right)
+
+
+def generated(n=3000) -> int:
+    """On generated formulas: the bracketed tree is a tree of the grammar,
+    the reader gives exactly that tree back from its tokens, and the one
+    form of the text reads with the same meaning."""
+    rng, bad = random.Random(1766), 0
+    for _ in range(n):
+        tree = ("module", [("rule", "r", [], bracket(some_formula(rng, 4), rng))])
+        text = " ".join(unparse(tree))
+        try:
+            got = read(text)
+            good = shaped(tree) and got == tree and meaning(read(fmt(text))) == meaning(tree)
+        except (Refused, AssertionError) as e:
+            good = False
+        if not good:
+            bad += 1
+            if bad <= 3:
+                print(f"WRONG: generated: {text}")
+    print(f"{'ok' if not bad else 'WRONG'}: {n} generated formulas: the tree with its brackets is a tree "
+          "of the grammar, the reader gives it back from its tokens, the one form keeps its meaning")
+    return bad
+
+
+# Trees with the right tokens and the wrong shape: what a parser with a
+# mistake would hand over. `unparse` cannot tell; `shaped` must.
+A, B, C = (("cmp", "=", ("step", ("prim", "a"), [], x, []), ("lit", "1")) for x in "xyz")
+MISREAD = [
+    ("`and` read looser than `or`", ("rule", "r", [], ("bin", "and", A, ("bin", "or", B, C)))),
+    ("a chain of `and` read to the right", ("rule", "r", [], ("bin", "and", A, ("bin", "and", B, C)))),
+    ("a quantifier that ends before the formula does",
+     ("rule", "r", [], ("bin", "and", ("quant", "all", [([], ["a"], ("prim", "k"))], A), B))),
+    ("a field that took the next field", ("kind", ["kind"], "k", [], [], [("field", "a", [], [], ["text", "b", ":", "int"], [])])),
+    ("a change that took the next change", ("lifecycle", "l", [["a", "->", "b", "c", "->", "d"]])),
+    ("a union read to the right", ("rule", "r", [], ("count", "some", ("union", ("prim", "a"), ("union", ("prim", "b"), ("prim", "c")))))),
+]
+
+
 def selftest() -> int:
     bad = 0
+    for label, d in MISREAD:
+        good = not shaped(("module", [d])) and read(" ".join(unparse(d))) != ("module", [d])
+        bad += not good
+        print(f"{'ok' if good else 'WRONG'}: not believed: {label}")
+    good = not is_text('"a" kind x { } "b"') and is_text('"a \\" b"') and not is_text('"a\\"')
+    bad += not good
+    print(f"{'ok' if good else 'WRONG'}: not believed: a text that holds a declaration between two quotes")
+    bad += generated()
     here = Path(__file__).resolve().parent
     for f in sorted(here.glob("*.vocab")):
         tree = read(f.read_text())
