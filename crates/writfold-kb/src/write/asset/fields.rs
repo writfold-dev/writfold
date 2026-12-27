@@ -127,7 +127,7 @@ impl<'a> Chain<'a> {
         let matches = match &self.found {
             Found::One(_) => 1,
             Found::Many(indices) => indices.len(),
-            Found::Missing => 0,
+            Found::Missing | Found::Unlisted => 0,
         };
         // A single exact-name table across all three lists. Only names are
         // interned: keep every occurrence, even on the same inherited key.

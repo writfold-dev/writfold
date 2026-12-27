@@ -364,6 +364,11 @@ impl Engine {
         else {
             return;
         };
+        // What the request held besides mail goes with the next one: the
+        // results among it answer calls the model is waiting on.
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.released.splice(0..0, hold.released);
+        }
         for (at, slot) in hold.slots.into_iter().enumerate() {
             // The operator's own words wait again, before any newer ones:
             // the stop then gives all of them back.

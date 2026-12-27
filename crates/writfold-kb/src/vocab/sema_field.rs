@@ -35,7 +35,7 @@ pub(super) fn own(s: &mut Sink<'_>, f: &FieldDecl, (e, input): (&Ent<'_, Kind>, 
     let known = input.names.kind_choices();
     for (word, span) in to.words.iter().zip(&to.spans) {
         match input.names.kind(e.ns(), word) {
-            Found::One(_) => {}
+            Found::One(_) | Found::Unlisted => {}
             Found::Missing => undefined(s, Some(*span), ("kind", word, KINDS), (e.ns(), &known)),
             Found::Many(all) => {
                 let all: Vec<&str> = all.iter().filter_map(|i| known.get(*i).copied()).collect();

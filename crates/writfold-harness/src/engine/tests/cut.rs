@@ -120,7 +120,7 @@ fn a_report_that_was_made_is_the_spawns_result() {
 }
 
 #[test]
-fn a_stopped_step_without_children_says_nothing_new() {
+fn a_stopped_step_without_children_only_closes_its_calls() {
     let mut engine = started();
     let asked = engine.step(Event::ModelCalls {
         agent: AgentId::MAIN,
@@ -130,7 +130,10 @@ fn a_stopped_step_without_children_says_nothing_new() {
     engine.step(pass(agent, site, wait, call));
     let rows = stop_and_go_on(&mut engine);
     assert!(
-        rows.iter().all(|r| matches!(r, Released::Prompt { .. })),
+        matches!(
+            rows.as_slice(),
+            [Released::Interrupted { .. }, Released::Prompt { .. }]
+        ),
         "{rows:?}"
     );
 }
