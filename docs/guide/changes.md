@@ -16,6 +16,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a child that had ended keeps its report when its parent is stopped** ([#1821](https://github.com/writfold-dev/writfold/issues/1821)). The parent was told it "made no report". A report the `subagent-return` site had not answered for is given and marked as not checked before the stop: it counts for nothing, and `read agent:N` says so too. If the site's answer comes before the next request it takes the mark's place. A report the site refused is told as refused, also when the refusal ended the parent's turn.
 
+- **fix: a call whose arguments do not read is refused alone** ([#1836](https://github.com/writfold-dev/writfold/issues/1836)). An unknown or doubled argument, a missing one, a wrong type or no JSON object ended the whole turn. Now that call is answered with a refusal that names the argument and the ones the tool takes, and the other calls of the response run. A tool name that no tool has, and a call without an ID, still fail the response.
+
 ## v0.6.0-dev.91.7.4
 
 - **One order for which KB, everywhere** ([#1676](https://github.com/writfold-dev/writfold/issues/1676), [where the KB is](kb-layout.md)): `--kb`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`.

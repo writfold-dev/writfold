@@ -3,12 +3,14 @@
 //! know. Only the declared tools exist; any other name, and arguments
 //! that are not exactly the documented object, are refused before the
 //! engine hears of the call.
+use serde::de::{Deserializer as _, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Value, json};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
 use writfold_harness::id::AgentId;
+use writfold_harness::port::ModelStep;
 use writfold_harness::tool::Kind;
 
 /// A call as the engine takes it.
@@ -346,13 +348,9 @@ pub(crate) fn declared(tool: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Read the model's call. Unknown names and unknown or ill-typed
-/// arguments are errors: nothing partial reaches the engine.
-pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
-    let value: Value = serde_json::from_str(arguments)
-        .map_err(|why| format!("{name}: arguments are not JSON: {why}"))?;
-    let given = value.as_object().ok_or("arguments are not an object")?;
-    let (tool, kind): (&'static str, Kind) = match name {
+/// The tool `name` declares and the kind of its calls.
+fn known(name: &str) -> Option<(&'static str, Kind)> {
+    Some(match name {
         "read" => ("read", Kind::Read),
         "search" => ("search", Kind::Read),
         "web" => ("web", Kind::Web),
@@ -369,8 +367,71 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
         "report" => ("report", Kind::Report),
-        other => return Err(format!("no tool named {other:?}")),
-    };
+        _ => return None,
+    })
+}
+
+impl From<Decoded> for ModelStep {
+    fn from(call: Decoded) -> Self {
+        Self::Call {
+            tool: call.tool.to_owned(),
+            kind: call.kind,
+            subject: call.subject,
+            args: call.args,
+        }
+    }
+}
+
+/// The most of an unread call's arguments that are kept.
+const KEPT: usize = 4_096;
+
+/// A call of a tool there is whose arguments did not read (#1836): it is
+/// refused alone. `None` for a name no tool has.
+pub(super) fn unread(name: &str, arguments: &str, why: &str) -> Option<ModelStep> {
+    let (tool, kind) = known(name)?;
+    let why = why.strip_prefix(&format!("{name}: ")).unwrap_or(why);
+    let takes = declared(tool).join(", ");
+    Some(ModelStep::Unread {
+        tool: tool.to_owned(),
+        kind,
+        args: arguments.chars().take(KEPT).collect(),
+        why: format!("{name}: {why}; next: {name} takes {takes}"),
+    })
+}
+
+/// A key the arguments give more than once: the reader would keep one of
+/// the two and say nothing.
+fn doubled(arguments: &str) -> Option<String> {
+    struct Keys;
+    impl<'de> Visitor<'de> for Keys {
+        type Value = Option<String>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("an object")
+        }
+        fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+            let (mut seen, mut twice) = (std::collections::BTreeSet::new(), None);
+            while let Some((key, IgnoredAny)) = map.next_entry::<String, IgnoredAny>()? {
+                if !seen.insert(key.clone()) {
+                    twice.get_or_insert(key);
+                }
+            }
+            Ok(twice)
+        }
+    }
+    let mut reader = serde_json::Deserializer::from_str(arguments);
+    (&mut reader).deserialize_map(Keys).ok().flatten()
+}
+
+/// Read the model's call. Unknown names and unknown or ill-typed
+/// arguments are errors: nothing of such a call runs.
+pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
+    let value: Value = serde_json::from_str(arguments)
+        .map_err(|why| format!("{name}: arguments are not JSON: {why}"))?;
+    let given = value.as_object().ok_or("arguments are not an object")?;
+    if let Some(key) = doubled(arguments) {
+        return Err(format!("{name}: argument {key:?} is given twice"));
+    }
+    let (tool, kind) = known(name).ok_or_else(|| format!("no tool named {name:?}"))?;
     // The arguments a tool takes are the properties it was declared with,
     // so the declaration and the reader cannot name different ones.
     // `ask` takes `goal` besides while one is open; its host refuses it else.

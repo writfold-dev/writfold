@@ -186,6 +186,7 @@ pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
     };
     let recorded = Recorded {
         wants: super::wants::decode(v)?,
+        unread: v.get("unread").and_then(Value::as_bool).unwrap_or(false),
         net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         shows: super::shows::decode(v)?,
         commit: super::planned::decode(v)?,

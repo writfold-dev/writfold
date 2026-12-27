@@ -26,6 +26,14 @@ pub enum ModelStep {
     /// The response failed or ended early. No call from it is run; the turn
     /// is interrupted, never settled.
     Failed(String),
+    /// A call whose arguments did not read (#1836): refused alone, with why
+    /// and what the tool takes; `args` is what came, cut to a bound.
+    Unread {
+        tool: String,
+        kind: Kind,
+        args: String,
+        why: String,
+    },
     Done,
     /// The response's output items, to be journaled with it (#912).
     Items {
