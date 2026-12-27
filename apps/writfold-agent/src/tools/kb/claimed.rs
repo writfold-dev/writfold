@@ -36,6 +36,9 @@ impl Kb {
             }
             claims.act(want)?;
         }
+        for file in self.named(call.agent, &call.subject) {
+            claims.path(Act::Read, &file)?.of(Act::Read)?;
+        }
         let checkers = match claims.free() {
             true => Checkers::Free,
             false => Checkers::Sandboxed {

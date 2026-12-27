@@ -197,6 +197,8 @@ checkpoint 2026-11-12T21:47:41Z entry 3 of 3 @runs/run-…/checkpoint.md:10
 
 A guard rule refuses a named command or tool until facts about the run hold: for example, no `git commit` until the run's gates are met. Each rule is one file, `.writfold/guards/<id>.toml`, in the gate definitions' small TOML subset, with unknown keys refused. A rule in the KB root applies to every project. A rule in a repository applies only under that repository: the hook takes the nearest `.writfold/guards/` at or above the event's `cwd`, found by walking the filesystem, not by asking Git.
 
+The harness judges a call of its [`kb` tool](harness.md#the-kb-tool) as the command it stands for, so one rule covers both hosts: `commands = ["writfold kb record decision"]` with `require = ["never"]` and `action = "ask"` asks before a decision is recorded, from a shell under Claude Code and from the tool in the harness.
+
 ```toml
 # .writfold/guards/commit-needs-gates.toml
 schema = "writfold-guard-rule/1"

@@ -158,11 +158,19 @@ fn checked(act: Act, checkers: &[(String, bool)]) -> Wants {
 
 /// Whether the verb line starts the checkers.
 pub(crate) fn asks_checkers(words: &[String]) -> bool {
-    let first = words.first().map(String::as_str);
-    let cached = words
-        .iter()
-        .any(|word| word == "--offline" || word == "--cached");
-    first == Some("check") || (first == Some("stale") && !cached)
+    let has = |wanted: &[&str]| words.iter().any(|word| wanted.contains(&word.as_str()));
+    match words.first().map(String::as_str) {
+        Some("check" | "checker") => true,
+        Some("stale") => !has(&["--offline", "--cached"]),
+        // `cite make --kind K` asks K's checker; `vocab` is Core's own.
+        Some("cite") => {
+            let kind = (words.iter().zip(words.iter().skip(1)))
+                .find_map(|(flag, kind)| (flag == "--kind").then_some(kind.as_str()));
+            let joined = words.iter().find_map(|word| word.strip_prefix("--kind="));
+            kind.or(joined).is_some_and(|kind| kind != "vocab")
+        }
+        _ => false,
+    }
 }
 
 /// What a `kb` verb line does, with `checkers` those its KB would start.

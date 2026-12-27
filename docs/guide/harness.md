@@ -128,6 +128,23 @@ The goal is in the journal. A resumed session shows it in the row over the statu
 
 Where the run has a [plan](#the-plan-screen), the goal's note and the note of a refused end also carry where the plan stands, as `writfold kb resume` says it: `plan: step 3/7, change#1/implement, owes: quality [open], unit [failed]`, marked as the run's plan and not this goal's check. A refused end adds the plan's own next command. The line is read from the run's files each time it is sent, and no request is added for it.
 
+## The `kb` tool
+
+`kb` runs one `writfold kb` line in the session's own process, over the session's KB ([#1713](https://github.com/writfold-dev/writfold/issues/1713)). The KB, `.git` and `.writfold/` stay read-only to `edit` and `run`; this tool is how a session writes its records. Which verbs it offers is one table in Core, over every verb Core has, so a new verb is offered to nobody until it has a row.
+
+| Offered | Judged as |
+|---|---|
+| `brief`, `context`, `why`, `status`, `find`, `impact`, `path`, `uses`, `timeline`, `stale`, `check`, `lint`, `runs`, `resume`, `delta`; `vocab`, `vocab check`, `vocab next`; `policy`, `flow show`, `agent inspect`, `guard status`, `checker list`, `index status`; `proposals list`, `proposals show`; `deliver modes`, `deliver status`, `deliver match`, `deliver payload` | the `kb` read grant |
+| `checkpoint`, `status --set`; `record ticket`, `record decision`, `record link`, `record investigation`, `record asset`; `observe`; `propose`; `deliver prepare`, `deliver attest`, `deliver waive`, `deliver withdraw`, `deliver posted` | the plan's grant: a write into the KB |
+| `cite make` | the `kb` read grant, and a read of the cited path where it lies; with `--kind`, the checker it starts, as `stale` does |
+| `gate run`, `gate verify`, `gate status`, `gate lines`, `gate attest`, `gate waive`, `gate cover`, `gate set-aside`; `plan set`, `plan use`, `plan status`, `plan again`, `plan advance`, `plan skip`, `plan repin`, `plan revise` | the gate's and the plan's grants |
+
+A file a line names (`deliver prepare --from` and `--part`, `deliver match --from`, `plan set --from`, `gate cover --from`, `observe --snapshot`, `lint PATH`, `flow show --check`, the path of `cite make`) is a read of that file, asked for where it lies as `read` asks for it. A line never writes a file it names and has no standard input.
+
+Not offered, each with its reason and the step to take in the refusal: `hook`, `guard check`, `guard record`, `guard selftest`, `guard log`; `init`, `index rebuild`, `index verify`, `export`, `handoff receive`; `agent prepare` (use `spawn`); `report` and `reports` (use `report`); `deliver check` (use `deliver`); `proposals accept` and `proposals drop` (a person's review); `catalog`, `repos`, `handoff check`, `index check`, `find --eval`; and `impact --manifest`, `deliver payload --to`, `propose --tracked`. In a KB that queues proposals in its tree, a proposal through the tool is queued in the clone, and the result says so: a new file under `.writfold/` would stop the session, whose policy is pinned at its start.
+
+**Who did it** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). A statement, waiver, cover row, set-aside, skip, repin, revision or status change through this tool is the model's. The host writes `--by`: `model:<model id>`, and ` agent:<name>` for a child. A line that names anybody else is refused and nothing is written. A person's statement is made by the person, in a shell. On a record written through the harness, `by` is the host's word that a model wrote it; anywhere else it is what the caller typed, which proves nothing. A project that wants to be asked first writes a rule on those commands with `action = "ask"` (`kb init --example strict` has one, `no-self-waiver`).
+
 ## Searching
 
 `search PATTERN` looks for text under the work tree (or under `{"path": …}`,
