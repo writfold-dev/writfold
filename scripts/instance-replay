@@ -61,7 +61,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from instance_replay import families, lane  # noqa: E402
+from instance_replay import compare, families, known, lane  # noqa: E402
 from instance_replay.gen import VALUES, gen, heldout  # noqa: E402
 from instance_replay.kbfiles import commit, env_for, files_of, ordered  # noqa: E402
 from instance_replay.model import MODEL_PLANTS, Lean, held, lean_case, seen, target  # noqa: E402
@@ -156,7 +156,32 @@ def run(args: argparse.Namespace) -> int:
     shutil.rmtree(work, ignore_errors=True) if args.out else None
     if not args.out:
         print(f"report: {out / 'report.txt'}")
-    return 1 if any(diffs[len(repro):]) else 0
+    if not args.known:
+        return 1 if any(diffs[len(repro):]) else 0
+    return against_known(args, cases[len(repro):], diffs[len(repro):])
+
+
+ABOUT = ("The differences the replay finds today, each by KB (#1670), all on `partial` KBs, "
+         "where a definition file does not read. Calculus has one `whole` flag for the three "
+         "vocabulary directories and drops an unread declaration; the program keeps a flag per "
+         "directory and holds an unknown place (#1659, #1660). `binary:out-vs-count` is the "
+         "counted place of a relation that may or may not count an asset while the kinds are "
+         "not whole. Written by `instance-replay run --known PATH --record`; never edited by "
+         "hand.")
+
+
+def against_known(args: argparse.Namespace, cases: list[dict], diffs: list) -> int:
+    path = Path(args.known)
+    now = known.found(cases, diffs)
+    if args.record:
+        known.write(path, ABOUT, now)
+        print(f"recorded {len(now)} KBs that differ to {path}")
+        return 0
+    ran = {f"{c['family']} {c['seed']}" for c in cases}
+    moved = known.moved(known.read(path), now, ran)
+    print("\n".join(moved) if moved else
+          f"known differences: {len(now)} KBs differ, each as {path.name} records it")
+    return 1 if moved else 0
 
 
 def report(args, cases, repro, diffs, times, t_gen, t_build) -> list[str]:
@@ -224,7 +249,7 @@ def plants(args: argparse.Namespace) -> int:
     for model_plant, rust_plant in runs:
         out = Path(tempfile.mkdtemp(prefix="plant-"))
         ns = argparse.Namespace(**vars(args), plant=model_plant, rust_plant=rust_plant,
-                                out=str(out), family=None, shrink=0, shrink_match="",
+                                out=str(out), family=None, shrink=0, shrink_match="", known=None,
                                 no_reproducers=True)
         run(ns)
         found = {(r["seed"], r["family"], c, t)
@@ -279,6 +304,15 @@ def self_test() -> int:
         assert families.build(3, fam) == case, fam
         text = lean_case(0, lane.state_of(case), case["atoms"], case["proposal"], "none")
         assert text.startswith("def c0 : Case := {"), fam
+    assert compare.refused("has:owner", 'field "owner" is not declared', set())
+    assert not compare.refused("has:owner", 'field "owner" is not declared', {"owner"})
+    assert not compare.refused("has:owner", "exit=1 panicked", set())
+    was = {"base 1": ["a", "b"]}
+    assert known.moved(was, {"base 1": ["a", "b"]}, {"base 1"}) == []
+    assert known.moved(was, {"base 1": ["a", "c"]}, {"base 1"}) == [
+        "new: base 1: c", "gone: base 1: b"]
+    assert known.moved(was, {}, {"base 2"}) == []
+    assert known.moved({"base 1": ["a"]}, {"base 1": ["a", "a"]}, {"base 1"})
     print("instance-replay self-test: ok")
     return 0
 
@@ -302,6 +336,8 @@ def main() -> int:
             r.add_argument("--shrink-match", default="")
             r.add_argument("--no-reproducers", action="store_true")
             r.add_argument("--out")
+            r.add_argument("--known", help="pass when the differences are exactly these")
+            r.add_argument("--record", action="store_true", help="write --known")
     s = sub.add_parser("show")
     s.add_argument("--seed", type=int)
     s.add_argument("--family", choices=families.MIXED)

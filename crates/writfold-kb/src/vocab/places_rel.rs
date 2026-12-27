@@ -199,10 +199,19 @@ pub(super) fn end_of(
 pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &[String], kind: &str) -> Fact {
     // A kind no file declares lists by its own name; "no" needs every kind
     // file read (law U, `Calculus.Instance.listed_end_no_needs_whole`, #384).
-    let by_name = || search(v.kinds.whole(), words.iter().any(|w| w == kind));
+    let by_name = || {
+        let whole = v.kinds.whole();
+        // With kinds unread, a short word of a namespace means its name
+        // only where the namespace is known to hold no such kind.
+        let same = |w: &String| {
+            let root = whole || ns.is_empty() || w.contains('/');
+            w == kind && (root || v.kinds.find(ns, w) == Found::Missing)
+        };
+        search(whole, words.iter().any(same))
+    };
     let at = match v.kinds.find("", kind) {
         Found::One(at) => at,
-        Found::Missing => return by_name(),
+        Found::Missing | Found::Unlisted => return by_name(),
         Found::Many(_) => return Fact::Unknown,
     };
     let mut flags = vec![false; v.up().len()];
@@ -214,7 +223,7 @@ pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &[String], kind: &str)
                     *flag = true;
                 }
             }
-            Found::Many(_) => unsure = true,
+            Found::Many(_) | Found::Unlisted => unsure = true,
             Found::Missing => {}
         }
     }

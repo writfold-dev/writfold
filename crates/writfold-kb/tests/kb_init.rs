@@ -42,8 +42,13 @@ fn init(cwd: &Path, example: Option<&str>, dry_run: bool) -> TestResult<(String,
 #[test]
 fn init_creates_the_marker_and_never_overwrites() -> TestResult {
     let (_guard, dir) = scratch("plain")?;
-    let refused = writfold_kb::run(&request(&dir, Verb::IndexStatus));
-    assert!(refused.is_err_and(|e| e.to_string().contains("create one here: writfold kb init")));
+    // A machine with a ~/kb answers from it (#1676): nothing is refused there.
+    if writfold_kb::workspace::fallback(&dir).is_none() {
+        let refused = writfold_kb::run(&request(&dir, Verb::IndexStatus));
+        assert!(
+            refused.is_err_and(|e| e.to_string().contains("create one here: writfold kb init"))
+        );
+    }
     let (text, exit) = init(&dir, None, true)?;
     assert!(
         exit == 0 && text.contains("wrote inventory/assets/.gitkeep"),

@@ -13,6 +13,7 @@
 use super::super::place::{SLOW_VIEW, remove};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use writfold_runtime::fs::{Keep, replace};
 
 /// The wait after one failed try.
 const FIRST: Duration = Duration::from_secs(5);
@@ -67,12 +68,9 @@ pub(super) fn failed(dir: &Path, name: &str, now: SystemTime) {
     }
     let failed = before.map_or(0, |note| note.failed).saturating_add(1);
     let text = format!("{name}\n{failed}\n{}\n", now.as_millis());
-    let temporary = dir.join(format!("{SLOW_VIEW}.{}", std::process::id()));
-    let written = std::fs::create_dir_all(dir)
-        .and_then(|()| std::fs::write(&temporary, text))
-        .and_then(|()| std::fs::rename(&temporary, dir.join(SLOW_VIEW)));
-    if written.is_err() {
-        remove(&temporary);
+    // Lost, it costs the next hook one more try.
+    if std::fs::create_dir_all(dir).is_ok() {
+        replace(&dir.join(SLOW_VIEW), text.as_bytes(), Keep::Cache).ok();
     }
 }
 

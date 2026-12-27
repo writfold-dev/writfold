@@ -53,6 +53,8 @@ fn scene(agents: &[Agent]) -> Scene {
             agent,
             spent: Spent {
                 requests: *requests,
+                answered: *requests,
+                failed: 0,
                 granted: *granted,
                 used,
             },

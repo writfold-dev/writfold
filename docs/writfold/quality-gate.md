@@ -103,6 +103,10 @@ Integration tests, examples and benches are development contexts for the syntax 
 
 In `writfold-kb` a file is read through `crates/writfold-kb/src/files.rs`, which takes only a regular file: the standard library's `fs::read`, `fs::read_to_string` and `File::open` are refused in every other module outside tests (rule `plain-read`, [#1568](https://github.com/writfold-dev/writfold/issues/1568)). The rule reads paths as written, so it does not see a read a macro builds or one made through `OpenOptions`.
 
+Git's configuration files have one reader, `crates/writfold-runtime/src/gitconfig.rs` ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). In `writfold-kb` and `writfold-runtime`, outside it, the module that starts Git and tests, `join("config")` and text that starts a `[remote` header are refused (rule `git-config-read`). The rule reads what is written, so it does not see a path built another way.
+
+What a repository's URL names has one owner, `crates/writfold-records/src/repo_url.rs` ([#1673](https://github.com/writfold-dev/writfold/issues/1673)): outside it and tests, taking `.git` off a text with `strip_suffix` or `trim_end_matches` is refused (rule `repo-url-key`).
+
 ## Mutants that no stage runs
 
 `writfold-xtask quality` refuses, and names, a kernel mutant of `proofs/mutants.py` that no claim of `proofs/claims.toml` names, since a release runs only those a claim names ([#1378](https://github.com/writfold-dev/writfold/issues/1378)). It also refuses a mutant written outside `MUTANTS` or, for `laws/core_mutants.py`, outside `CORE_MUTANTS`. A kernel mutant that is outside the claims on purpose is listed with its reason in `EXEMPT` (`tools/writfold-xtask/src/claims.rs`); there is none. That `claims.toml` declares each mutant as `mutants.py` has it is the `claims-mutants` check.

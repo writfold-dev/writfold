@@ -2,7 +2,7 @@
 //! provider reports them. Accounting only: no decision reads it.
 use super::Engine;
 use crate::{
-    event::{Command, Event, Released, Stated, Used, View},
+    event::{Command, Digest, Event, Released, Reply, Stated, Used, View},
     id::AgentId,
 };
 
@@ -55,7 +55,10 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        state.used.add(used);
+        state.used.ended(Reply::Answered {
+            used,
+            summary: false,
+        });
         state.context = used.total.or(state.context);
         if let Some(stated) = stated {
             out.push(Command::Show(View::Limits {
@@ -69,10 +72,15 @@ impl Engine {
 
     /// A request beside the conversation (a cut's summary): counted, and
     /// what the context holds is unchanged.
-    pub(super) fn asked_aside(&mut self, agent: AgentId, used: Used, out: &mut Vec<Command>) {
+    pub(super) fn asked_aside(&mut self, agent: AgentId, digest: &Digest, out: &mut Vec<Command>) {
+        if digest.used.is_none() {
+            return;
+        }
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);
-            state.used.add(used);
+            if let Some(reply) = Reply::of_summary(digest) {
+                state.used.ended(reply);
+            }
         }
         self.show_spent(agent, out);
     }
@@ -87,8 +95,17 @@ impl Engine {
         }
     }
 
-    pub(super) fn request_failed(&self, agent: AgentId, reason: String, out: &mut Vec<Command>) {
+    pub(super) fn request_failed(
+        &mut self,
+        agent: AgentId,
+        reason: String,
+        out: &mut Vec<Command>,
+    ) {
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.used.ended(Reply::Failed);
+        }
         let request = (self.agents.get(&agent)).map_or(0, |state| state.used.requests);
+        self.show_spent(agent, out);
         out.push(Command::Show(View::RequestFailed {
             agent,
             request,

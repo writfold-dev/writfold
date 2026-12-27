@@ -2,280 +2,243 @@
 //! (#1659): with any one or any two of them broken, every verdict
 //! `find --where`, `--expect none` and `vocab check` give is the one they
 //! give with the files readable, or "cannot be told", and `vocab check`
-//! reports no fault of a file that reads. Small KBs are drawn from a seed:
-//! a chain of three kinds with fields and requirements on any of them, and
-//! a namespace whose `service` shadows the root's.
+//! reports no fault of a file that reads. The same with a vocabulary folder
+//! that cannot be listed, at any level. Small KBs are drawn from a seed: a
+//! chain of three kinds with fields and requirements on any of them, and
+//! namespaces two deep whose kinds and lifecycle shadow the root's.
+#![cfg(unix)]
+
+#[path = "unread_definition/drawn.rs"]
+mod drawn;
 mod support;
 
-use serde_json::Value;
-use std::collections::BTreeMap;
+use drawn::{SEEDS, Said, build, other_verdicts, said};
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use support::vocab::{kind, put, relation};
 use support::{TestResult, World, git, world};
-use writfold_kb::{Expect, Verb};
 
-/// The KBs tried; each breaks every one of its definitions, and every
-/// pair that shares a seed's draw, in turn.
-const SEEDS: u64 = 12;
+/// One thing done to the vocabulary.
+#[derive(Clone, Debug)]
+enum Break {
+    /// The file does not parse.
+    File(String),
+    /// The folder is given these permissions: none at all, or no right to
+    /// look into it while it can still be listed.
+    Folder(String, u32),
+}
 
-/// The expressions asked of every KB. `fit:untyped` is not among those
-/// compared: an untyped record is the "cannot be told" answer itself.
-const ATOMS: [&str; 11] = [
-    "fit:fits",
-    "fit:misfit",
-    "fit:free",
-    "has:flag",
-    "has:tags",
-    "has:owner",
-    "out:owned-by",
-    "is:service",
-    "in:owned-by",
-    "is:infra/service",
-    "out:owned-by=a0",
-];
-
-/// A linear congruential draw: the same KB from the same seed.
-struct Draw(u64);
-
-impl Draw {
-    fn of(&mut self, n: u64) -> u64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        (self.0 >> 33).checked_rem(n).unwrap_or(0)
-    }
-
-    fn one<'a>(&mut self, of: &[&'a str]) -> &'a str {
-        let at = usize::try_from(self.of(of.len() as u64)).unwrap_or(0);
-        of.get(at).copied().unwrap_or_default()
+impl Break {
+    fn path(&self) -> &str {
+        match self {
+            Self::File(path) | Self::Folder(path, _) => path,
+        }
     }
 }
 
-/// The definition files of one KB, as (path, text).
-fn definitions(d: &mut Draw) -> Vec<(String, String)> {
-    let file = |dir: &str, name: &str| format!(".writfold/vocabulary/{dir}/{name}.toml");
-    let fields =
-        "[field.flag]\ntype = \"boolean\"\n[field.tags]\ntype = \"list\"\nitems = \"string\"\n";
-    let required = ["", "required = [\"owner\"]\n", "required = [\"flag\"]\n"];
-    let life = ["", "lifecycle = \"tie\"\n"];
-    let top = format!("{}{}{fields}", d.one(&required), d.one(&life));
-    let mid = format!(
-        "is_a = \"service\"\n{}{}",
-        d.one(&required),
-        d.one(&["", "", "lifecycle = \"tie\"\n"])
-    );
-    let leaf = format!("is_a = \"job\"\n{}", d.one(&required));
-    let own = format!("{}{}", d.one(&required), d.one(&["", fields]));
-    let each = d.one(&["one", "some", "at-most-one"]);
-    let link_life = d.one(&["", "lifecycle = \"tie\"\n"]);
-    let from = d.one(&["service", "job", "infra/service"]);
-    let owned =
-        format!("from = [\"{from}\"]\nto = [\"team\"]\neach_from = \"{each}\"\n{link_life}");
-    vec![
-        (file("kinds", "service"), kind("service", &top)),
-        (file("kinds", "job"), kind("job", &mid)),
-        (file("kinds", "cron"), kind("cron", &leaf)),
-        (file("kinds", "team"), kind("team", "")),
-        (file("kinds", "infra/service"), kind("service", &own)),
-        (
-            file("kinds", "infra/worker"),
-            kind("worker", "is_a = \"service\"\n"),
-        ),
-        (file("relations", "owned-by"), relation("owned-by", &owned)),
-        (
-            file("lifecycles", "tie"),
-            "schema = \"writfold-lifecycle/1\"\nlifecycle = \"tie\"\nstates = [\"explicit\", \"ended\"]\nedges = [\"explicit -> ended\"]\nfinal = [\"ended\"]\n".to_owned(),
-        ),
-    ]
-}
-
-/// A KB of a few assets and links, its definitions all readable.
-fn build(seed: u64) -> TestResult<(World, Vec<String>)> {
-    let mut d = Draw(seed);
-    let w = world(&[])?;
-    for dir in ["inventory/assets", "inventory/relationships"] {
-        for entry in std::fs::read_dir(w.kb.join(dir))? {
-            std::fs::remove_file(entry?.path())?;
+/// Every break of one KB: each file, and each folder at every level.
+fn breaks(definitions: &[String]) -> Vec<Break> {
+    let mut folders = std::collections::BTreeSet::new();
+    for path in definitions {
+        let mut at = Path::new(path).parent();
+        while let Some(dir) = at.filter(|d| !d.ends_with("vocabulary")) {
+            folders.insert(dir.to_string_lossy().into_owned());
+            at = dir.parent();
         }
     }
-    let definitions = definitions(&mut d);
-    for (path, text) in &definitions {
-        put(&w, path, text)?;
-    }
-    for n in 0..7 {
-        let kind = d.one(&[
-            "service",
-            "job",
-            "cron",
-            "team",
-            "infra/service",
-            "infra/worker",
-            "stray",
-        ]);
-        let more = [
-            d.one(&["", ", \"owner\": \"t\""]),
-            d.one(&["", ", \"flag\": false", ", \"flag\": \"on\""]),
-            d.one(&["", ", \"tags\": []", ", \"tags\": [\"a\"]"]),
-            d.one(&[
-                "",
-                ", \"lifecycle\": \"explicit\"",
-                ", \"lifecycle\": \"gone\"",
-            ]),
-        ]
-        .concat();
-        let text =
-            format!("{{\"id\": \"a{n}\", \"kind\": \"{kind}\", \"name\": \"a{n}\"{more}}}\n");
-        put(&w, &format!("inventory/assets/a{n}.json"), &text)?;
-    }
-    for n in 0..3 {
-        let (from, to) = (d.of(7), d.of(7));
-        let status = d.one(&["explicit", "ended", "closed"]);
-        let text = format!(
-            "{{\"type\": \"owned-by\", \"from\": \"a{from}\", \"to\": \"a{to}\", \"status\": \"{status}\"}}\n"
-        );
-        put(&w, &format!("inventory/relationships/r{n}.json"), &text)?;
-    }
-    Ok((w, definitions.into_iter().map(|(path, _)| path).collect()))
-}
-
-/// One `find --where`, or `None` when the expression is refused.
-fn find(w: &World, expr: &str, want: Option<Expect>) -> TestResult<Option<Value>> {
-    let mut request = w.request(Verb::FindWhere {
-        expr: expr.into(),
-        want,
-    });
-    request.json = true;
-    request.budget = writfold_kb::MAX_BUDGET;
-    match writfold_kb::run(&request) {
-        Ok(out) => Ok(Some(serde_json::from_str(&out.text)?)),
-        Err(writfold_kb::error::KbError::Usage(_)) => Ok(None),
-        Err(other) => Err(other.into()),
-    }
-}
-
-/// What the verbs say of one KB.
-#[derive(Default)]
-struct Said {
-    /// `(expression, id)` of every row of the expression and its negation.
-    held: BTreeMap<(String, String), bool>,
-    expect: BTreeMap<String, String>,
-    /// `vocab=` of the records `vocab check` lists.
-    listed: BTreeMap<String, String>,
-    conforms: bool,
-    /// The faults `vocab check` reports of definition files.
-    faults: Vec<String>,
-}
-
-fn said(w: &World) -> TestResult<Said> {
-    let mut out = Said::default();
-    for atom in ATOMS {
-        for (expr, held) in [(atom.to_owned(), true), (format!("!{atom}"), false)] {
-            let Some(body) = find(w, &expr, None)? else {
-                continue;
-            };
-            for row in body["rows"].as_array().into_iter().flatten() {
-                let id = row["id"].as_str().unwrap_or_default().to_owned();
-                out.held.insert((atom.to_owned(), id), held);
-            }
-        }
-        if let Some(body) = find(w, atom, Some(Expect::None))? {
-            let word = body["trailer"]["expect"].as_str().unwrap_or_default();
-            out.expect.insert(atom.to_owned(), word.to_owned());
-        }
-    }
-    let mut request = w.request(Verb::Vocab { check: true });
-    request.budget = writfold_kb::MAX_BUDGET;
-    let (text, _) = w.run(&request)?;
-    for line in text.lines().filter(|l| l.contains(" !vocab=")) {
-        let id = line.split(' ').nth(1).unwrap_or_default().to_owned();
-        // A row may carry a second mark beside its fit.
-        let words = line.split(" !vocab=").skip(1);
-        let mut words: Vec<&str> = words.filter_map(|w| w.split(' ').next()).collect();
-        words.sort_by_key(|w| *w != "misfit");
-        let word = words.first().copied().unwrap_or_default().to_owned();
-        out.listed.insert(id, word);
-    }
-    out.conforms = text.contains(" vocabulary=conforms ");
-    out.faults = (text.lines())
-        .filter(|l| l.starts_with("error[") || l.starts_with("warning["))
-        .map(str::to_owned)
-        .collect();
-    Ok(out)
-}
-
-/// Every verdict of `broken` that is neither `readable`'s nor unknown.
-fn other_verdicts(readable: &Said, broken: &Said) -> Vec<String> {
-    let mut out = Vec::new();
-    for ((atom, id), held) in &broken.held {
-        if readable.held.get(&(atom.clone(), id.clone())) == Some(&!held) {
-            out.push(format!("{atom} of {id}: {held}"));
-        }
-    }
-    for (atom, word) in &broken.expect {
-        // An expression the readable KB refuses has no verdict to match.
-        let other = readable.expect.get(atom).is_some_and(|was| was != word);
-        if word != "unknown" && other {
-            out.push(format!("{atom} --expect none: {word}"));
-        }
-    }
-    let ids = readable.listed.keys().chain(broken.listed.keys());
-    for id in ids {
-        let (was, is) = (readable.listed.get(id), broken.listed.get(id));
-        let told = !matches!(is.map(String::as_str), Some("untyped" | "unknown"));
-        if is != was && told {
-            out.push(format!("vocab check of {id}: {is:?}, readable {was:?}"));
-        }
-    }
-    if broken.conforms {
-        out.push("vocab check says conforms".into());
+    let mut out: Vec<Break> = definitions.iter().cloned().map(Break::File).collect();
+    for folder in folders {
+        out.extend([0o000, 0o600].map(|mode| Break::Folder(folder.clone(), mode)));
     }
     out
 }
 
-/// Breaks `paths` in one commit, asks, and takes the commit back.
-fn broken(w: &World, paths: &[&String]) -> TestResult<Said> {
-    for path in paths {
-        std::fs::write(w.kb.join(path), "schema = \"writfold-")?;
-    }
-    git(&w.kb, &["commit", "-qam", "broken"])?;
-    let said = said(w)?;
-    git(&w.kb, &["reset", "-q", "--hard", "HEAD~1"])?;
-    Ok(said)
+fn set_mode(path: &Path, mode: u32) -> TestResult {
+    let permissions = std::fs::Permissions::from_mode(mode);
+    Ok(std::fs::set_permissions(path, permissions)?)
 }
 
-fn hidden_never_flips(seed: u64, pairs: bool) -> TestResult {
-    let (w, definitions) = build(seed)?;
-    let readable = said(&w)?;
-    for (at, first) in definitions.iter().enumerate() {
-        let mut sets = vec![vec![first]];
-        if pairs {
-            sets = (definitions.iter().skip(at + 1))
-                .map(|second| vec![first, second])
-                .collect();
-        }
-        for paths in sets {
-            let said = broken(&w, &paths)?;
-            let mut other = other_verdicts(&readable, &said);
-            other.extend(
-                (said.faults.iter())
-                    .filter(|f| !readable.faults.contains(f))
-                    .filter(|f| !paths.iter().any(|p| f.contains(p.as_str())))
-                    .cloned(),
-            );
-            assert!(other.is_empty(), "seed {seed}, {paths:?} broken: {other:?}");
+/// Does `what`, asks, and puts the KB back: the files are committed broken,
+/// the folders' permissions only then taken away.
+fn broken(w: &World, what: &[&Break]) -> TestResult<Said> {
+    let mut committed = false;
+    for one in what {
+        if let Break::File(path) = one {
+            std::fs::write(w.kb.join(path), "schema = \"writfold-")?;
+            committed = true;
         }
     }
+    if committed {
+        git(&w.kb, &["commit", "-qam", "broken"])?;
+    }
+    // The deepest first, so that a folder above can still be passed through.
+    let mut folders: Vec<(&String, u32)> = (what.iter())
+        .filter_map(|b| match b {
+            Break::Folder(path, mode) => Some((path, *mode)),
+            Break::File(_) => None,
+        })
+        .collect();
+    folders.sort_by(|a, b| b.0.cmp(a.0));
+    for (path, mode) in &folders {
+        set_mode(&w.kb.join(path), *mode)?;
+    }
+    let said = said(w);
+    for (path, _) in folders.iter().rev() {
+        set_mode(&w.kb.join(path), 0o755)?;
+    }
+    if committed {
+        git(&w.kb, &["reset", "-q", "--hard", "HEAD~1"])?;
+    }
+    said
+}
+
+/// The verdicts that turned with `what` broken, on one KB.
+fn turned(w: &World, readable: &Said, what: &[&Break]) -> TestResult<Vec<String>> {
+    let said = broken(w, what)?;
+    let mut other = other_verdicts(readable, &said);
+    other.extend(
+        (said.faults.iter())
+            .filter(|f| !readable.faults.contains(f))
+            .filter(|f| !what.iter().any(|b| f.contains(b.path())))
+            .cloned(),
+    );
+    Ok(other)
+}
+
+/// Which sets of breaks of a KB are tried.
+#[derive(Clone, Copy, PartialEq)]
+enum Sets {
+    Singly,
+    /// Every `step`th pair, counting from the seed.
+    Pairs {
+        step: usize,
+    },
+}
+
+/// The sets of one seed that turned a verdict, each with what turned.
+fn never_flips(seed: u64, sets: Sets) -> TestResult<Vec<(Vec<Break>, Vec<String>)>> {
+    let (w, definitions) = build(seed)?;
+    let readable = said(&w)?;
+    let breaks = breaks(&definitions);
+    let mut tried: Vec<Vec<&Break>> = Vec::new();
+    match sets {
+        Sets::Singly => tried.extend(breaks.iter().map(|b| vec![b])),
+        Sets::Pairs { step } => {
+            let pairs = breaks.iter().enumerate().flat_map(|(at, first)| {
+                (breaks.iter().skip(at + 1))
+                    .filter(|second| second.path() != first.path())
+                    .map(move |second| vec![first, second])
+            });
+            let from = usize::try_from(seed).unwrap_or(0) % step;
+            tried.extend(pairs.skip(from).step_by(step));
+        }
+    }
+    let mut out = Vec::new();
+    for what in tried {
+        let other = turned(&w, &readable, &what)?;
+        if !other.is_empty() {
+            out.push((what.into_iter().cloned().collect(), other));
+        }
+    }
+    Ok(out)
+}
+
+/// Fails with the count of the sets that turned a verdict, those of broken
+/// files alone apart, and the first of each.
+fn none_turns(seeds: impl IntoIterator<Item = u64>, sets: Sets) -> TestResult {
+    let mut found = Vec::new();
+    for seed in seeds {
+        found.extend(
+            never_flips(seed, sets)?
+                .into_iter()
+                .map(|(what, other)| (seed, what, other)),
+        );
+    }
+    let (files, folders): (Vec<_>, Vec<_>) = found
+        .iter()
+        .partition(|(_, what, _)| what.iter().all(|b| matches!(b, Break::File(_))));
+    assert!(
+        found.is_empty(),
+        "{} sets turned a verdict: {} of broken files alone, {} with a folder; {:?} {:?}",
+        found.len(),
+        files.len(),
+        folders.len(),
+        files.first(),
+        folders.first(),
+    );
     Ok(())
 }
 
-#[test]
-fn a_broken_definition_never_turns_a_verdict_into_the_other_one() -> TestResult {
-    (0..SEEDS).try_for_each(|seed| hidden_never_flips(seed, false))
+/// A user who may read anything cannot be refused a folder.
+fn permissions_bind() -> TestResult<bool> {
+    let w = world(&[])?;
+    set_mode(&w.kb, 0o000)?;
+    let bound = std::fs::read_dir(&w.kb).is_err();
+    set_mode(&w.kb, 0o755)?;
+    Ok(bound)
+}
+
+/// Two seeds whose KBs meet a namespace's shadow of the root.
+const GATE: [u64; 2] = [7, 9];
+
+/// The unit gate's share is those two, under a minute. For a change to how
+/// names resolve, `WRITFOLD_EVERY_BREAK=1` tries every seed and every fourth
+/// pair, for some minutes.
+fn share(step: usize) -> (Vec<u64>, usize) {
+    match std::env::var_os("WRITFOLD_EVERY_BREAK") {
+        Some(_) => ((0..SEEDS).collect(), 4),
+        None => (GATE.to_vec(), step),
+    }
 }
 
 #[test]
-fn nor_do_two_broken_at_once() -> TestResult {
-    (0..SEEDS / 4).try_for_each(|seed| hidden_never_flips(seed, true))
+fn a_break_never_turns_a_verdict_into_the_other_one() -> TestResult {
+    assert!(permissions_bind()?, "run the tests as an ordinary user");
+    none_turns(share(1).0, Sets::Singly)
+}
+
+#[test]
+fn nor_do_two_breaks_at_once() -> TestResult {
+    let (seeds, step) = share(29);
+    none_turns(seeds, Sets::Pairs { step })
+}
+
+/// A namespace's folder that cannot be listed while the root declares the
+/// same name: the name is not the root's.
+#[test]
+fn an_unlisted_namespace_never_gives_way_to_the_root() -> TestResult {
+    let w = world(&[])?;
+    let file = |dir: &str, name: &str| format!(".writfold/vocabulary/{dir}/{name}.toml");
+    let life = |from: &str, to: &str| {
+        format!(
+            "schema = \"writfold-lifecycle/1\"\nlifecycle = \"flow\"\nstates = [\"{from}\", \"{to}\"]\nedges = [\"{from} -> {to}\"]\nfinal = [\"{to}\"]\n"
+        )
+    };
+    put(
+        &w,
+        &file("kinds", "infra/web"),
+        &kind("web", "lifecycle = \"flow\"\n"),
+    )?;
+    put(
+        &w,
+        &file("lifecycles", "infra/flow"),
+        &life("planned", "live"),
+    )?;
+    put(&w, &file("lifecycles", "flow"), &life("open", "shut"))?;
+    put(
+        &w,
+        "inventory/assets/a0.json",
+        "{\"id\": \"a0\", \"kind\": \"infra/web\", \"name\": \"a0\", \"lifecycle\": \"open\"}\n",
+    )?;
+    let readable = said(&w)?;
+    assert_eq!(readable.listed.get("a0"), Some(&"misfit".to_owned()));
+    for mode in [0o000, 0o600] {
+        let folder = Break::Folder(".writfold/vocabulary/lifecycles/infra".into(), mode);
+        let other = turned(&w, &readable, &[&folder])?;
+        assert_eq!(other, Vec::<String>::new(), "mode {mode:o}");
+    }
+    Ok(())
 }
 
 /// The case the draw met first in review: a boolean that only a hidden
@@ -297,7 +260,7 @@ fn a_required_key_typed_by_a_hidden_ancestor() -> TestResult {
         "{\"id\": \"a0\", \"kind\": \"job\", \"name\": \"a0\", \"flag\": false}\n",
     )?;
     let readable = said(&w)?;
-    let hidden = broken(&w, &[&file("service")])?;
+    let hidden = broken(&w, &[&Break::File(file("service"))])?;
     assert_eq!(other_verdicts(&readable, &hidden), Vec::<String>::new());
     Ok(())
 }
@@ -327,5 +290,31 @@ fn a_directory_that_cannot_be_listed_hides_and_never_flips() -> TestResult {
         assert!(undefined.is_empty(), "{dir}: {undefined:?}");
         git(&w.kb, &["reset", "-q", "--hard", "HEAD~1"])?;
     }
+    Ok(())
+}
+
+/// A short word of a namespace's relation is not the root's kind of that
+/// name while the kinds cannot be listed.
+#[test]
+fn a_namespace_word_is_not_the_root_kind_while_kinds_are_unlisted() -> TestResult {
+    let w = world(&[])?;
+    let file = |dir: &str, name: &str| format!(".writfold/vocabulary/{dir}/{name}.toml");
+    put(&w, &file("kinds", "service"), &kind("service", ""))?;
+    put(&w, &file("kinds", "infra/service"), &kind("service", ""))?;
+    put(&w, &file("kinds", "team"), &kind("team", ""))?;
+    let held = "from = [\"service\"]\nto = [\"team\"]\neach_from = \"some\"\n";
+    put(
+        &w,
+        &file("relations", "infra/held"),
+        &relation("held", held),
+    )?;
+    put(
+        &w,
+        "inventory/assets/a0.json",
+        "{\"id\": \"a0\", \"kind\": \"service\", \"name\": \"a0\"}\n",
+    )?;
+    let readable = said(&w)?;
+    let folder = Break::Folder(".writfold/vocabulary/kinds".into(), 0o000);
+    assert_eq!(turned(&w, &readable, &[&folder])?, Vec::<String>::new());
     Ok(())
 }

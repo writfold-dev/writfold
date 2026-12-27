@@ -42,7 +42,7 @@ pub use writfold_records::parse;
 pub mod plan;
 pub mod proposal;
 mod request;
-pub use request::{Request, Verb};
+pub use request::{Author, Hold, Named, Offer, Request, SHELL, Verb, Withheld, withheld_line};
 pub mod published;
 mod recover;
 pub mod report;

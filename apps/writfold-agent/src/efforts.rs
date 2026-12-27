@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::models::Efforts;
+use writfold_runtime::fs::{Keep, lock, replace};
 
 /// Where a starting effort is from, as `/status` says it.
 pub const REMEMBERED: &str = "remembered";
@@ -43,6 +44,10 @@ pub fn keep(home: &Path, id: &str, word: Option<&str>) -> Result<(), String> {
     // A linked file is written where it lives, so the link stays.
     let path = std::fs::canonicalize(&path).unwrap_or(path);
     let said = |why: std::io::Error| format!("{}: {why}", path.display());
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(said)?;
+    }
+    let _one = lock(&path).map_err(said)?;
     let held = match std::fs::read_to_string(&path) {
         Ok(text) => Some(text),
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
@@ -59,15 +64,7 @@ pub fn keep(home: &Path, id: &str, word: Option<&str>) -> Result<(), String> {
     if out == held.unwrap_or_default() {
         return Ok(());
     }
-    if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(said)?;
-    }
-    let beside = path.with_extension("new");
-    std::fs::write(&beside, out).map_err(said)?;
-    if let Ok(before) = std::fs::metadata(&path) {
-        std::fs::set_permissions(&beside, before.permissions()).map_err(said)?;
-    }
-    std::fs::rename(&beside, &path).map_err(said)
+    replace(&path, out.as_bytes(), Keep::Durable).map_err(said)
 }
 
 /// The words `id` takes: any a provider names for a model that is not known.

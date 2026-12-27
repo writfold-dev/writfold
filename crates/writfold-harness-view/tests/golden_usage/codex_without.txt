@@ -10,7 +10,7 @@
     next: install it, then run codex login
     or see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 37
 ######## 60x14
@@ -25,7 +25,7 @@
     next: install it, then run codex login
     or see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 37
 ######## 80x14
@@ -39,7 +39,7 @@
     next: install OpenAI's Codex CLI outside it, then run codex login
     or see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
   esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 36
@@ -55,7 +55,7 @@
     codex login
     or see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 37
 ######## 80x14
@@ -69,7 +69,7 @@
     next: run codex login, then press r here
     or see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
   esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 36
@@ -84,7 +84,7 @@
     next: run codex login, then press r here
     or see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
   esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 36
@@ -98,7 +98,7 @@
     Codex 0.174.0 did not say (no answer in 5 s).
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
@@ -113,7 +113,7 @@
     Codex 0.174.0 did not say (no answer in 5 s).
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -127,7 +127,7 @@
   OpenAI      ChatGPT plan
     asking Codex…
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
@@ -142,7 +142,7 @@
   OpenAI      ChatGPT plan
     asking Codex…
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec

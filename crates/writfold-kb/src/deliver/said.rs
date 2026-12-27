@@ -6,7 +6,7 @@ use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::runs;
 use crate::session::Session;
-use crate::write::{Op, Probe, atomic, unique};
+use crate::write::{Op, Probe, unique};
 use serde_json::json;
 use std::path::Path;
 
@@ -55,7 +55,7 @@ pub(super) fn record(
         DeliverVerb::Posted { reference, by, .. } => posted(session, c, &rec.id, (reference, by))?,
         _ => return Err(KbError::Usage("not a record".into())),
     };
-    atomic::apply(root, state, &ops, probe)?;
+    session.ws.apply(state, &ops, probe)?;
     let verb_name = match name {
         "deliver withdraw" => "deliver-withdraw",
         _ => "deliver-posted",

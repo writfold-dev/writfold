@@ -12,7 +12,7 @@
     credits       12.50 left
     next: use a saved reset in ChatGPT
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
   no request yet this session                  Dec
@@ -31,7 +31,7 @@
     credits       12.50 left
     next: use a saved reset in ChatGPT
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
@@ -50,7 +50,7 @@
     credits   12.50 left
     next: use a saved reset in ChatGPT
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -69,7 +69,7 @@
     credits       12.50 left
     next: use a saved reset in ChatGPT
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
   no request yet this session                  Dec
