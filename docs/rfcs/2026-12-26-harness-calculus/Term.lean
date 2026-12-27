@@ -21,16 +21,22 @@ Sections:
    run together.
 3. `change`: compare-and-swap over any store, complete for what a permit
    holds; what a store without an atomic commit owes (a prefix); a move
-   is two cells.
+   is two cells and loses its bytes in no prefix; a change that carries a
+   rule (append, the next ordinal, a splice), of which a change with
+   values is the constant case.
 4. What a process breaks, as a premise.
 5. Knowledge: when a tool is *not* definable, with a ground case.
-6. Surface: a tool is a definition, and adds no law.
-7. A tool as a function of what it was shown (`next`), the machine that
-   drives it, and why "the journal of some term" says too little.
+6. A tool: a function `next` of what it was shown, the machine that
+   drives it, and the bound it stays within. There is no other notion of
+   a tool.
+7. Why "the journal of some term" says too little, and what a valid
+   journal does carry.
 8. Views: what a digest from a command renews.
 9. A store of cells with `look` and `change`: the conditions of section 2
-   can be met, and a tool that reads and writes finitely many cells is
-   defined by looks and one change.
+   can be met; a tool that reads and writes finitely many cells is
+   defined by looks and one change; a run depends on the cells it touched
+   and no others, so no term decides a question about all cells of a
+   store that has more than a run touches.
 
 What the Lean does not say, and the RFC does:
 - The judge and the performer act in one rule here, in one world. The
@@ -50,7 +56,9 @@ What the Lean does not say, and the RFC does:
 Open: grades as an ordered monoid in general (sets and fuel are proved,
 each by itself); the verbs on what was started (wait, stop, tell) and
 what interleaves there; journals of independent calls in any order
-(`commute_all` is about worlds, `swap_ran` about two calls).
+(`commute_all` is about worlds, `swap_ran` about two calls; the statement
+for n is in the RFC); a step of somebody else between two lines of a run,
+which is what "complete coverage beside another writer" needs.
 
 `some_term_iff_valid` and `commute_all` are the referee's, from the review
 of the first draft.
@@ -429,6 +437,8 @@ structure Cells (σ : Sig) (κ ν : Type) extends Model σ (κ → ν) where
     (can o w a ↔ can o v a)
   may_locally : ∀ o w v, (∀ c, asks o c → w c = v c) → may w o = may v o
   note_frame : ∀ o w c, ¬ marks o c → note o w c = w c
+  note_locally : ∀ o w v, (∀ c, marks o c → w c = v c) →
+    ∀ c, marks o c → note o w c = note o v c
 
 variable {κ ν : Type}
 
@@ -466,6 +476,57 @@ theorem nothing_beyond (M : Cells σ κ ν) (held : κ → Prop)
     exact hc (judged _ _ (sound h d hd hran).2.1 c hw)
   · intro d _ _
     exact hm d.op
+
+/-- A cell an operation declares in any way. -/
+def Touches (M : Cells σ κ ν) (o : σ.Op) (c : κ) : Prop :=
+  M.reads o c ∨ M.writes o c ∨ M.asks o c ∨ M.marks o c
+
+/-- **A run depends on the cells it touched, and on no others.** From a
+world that agrees with this one on every cell that a line of the run
+declared, the same term is shown the same, line by line, and ends with
+the same result. So what a term says about a cell it did not look at is
+not knowledge of that cell. -/
+theorem footprint (M : Cells σ κ ν) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') :
+    ∀ v : κ → ν, (∀ d ∈ ds, ∀ c, Touches M d.op c → v c = w c) →
+      ∃ ds' v', Runs M.toModel g t v ds' r v' ∧ ds'.map Did.said = ds.map Did.said := by
+  induction h with
+  | ret a w => intro v _; exact ⟨[], v, .ret a v, rfl⟩
+  | @ran o k w a ds r w' hg hm hc _ ih =>
+    intro v agree
+    have here : ∀ c, Touches M o c → v c = w c :=
+      fun c hc => agree ⟨o, M.shows o a, true, w⟩ (List.mem_cons_self ..) c hc
+    have rw_ : ∀ c, M.reads o c ∨ M.writes o c → v c = w c :=
+      fun c hc => here c (hc.elim Or.inl (fun x => Or.inr (Or.inl x)))
+    have hm' : M.may v o = true :=
+      (M.may_locally o v w (fun c hc => here c (Or.inr (Or.inr (Or.inl hc))))).trans hm
+    have hc' : M.can o v a := (M.can_locally o a v w rw_).mpr hc
+    have next : ∀ d ∈ ds, ∀ c, Touches M d.op c → M.apply o a v c = M.apply o a w c := by
+      intro d hd c hcd
+      cases Classical.em (M.writes o c) with
+      | inl hw => exact M.locally o a v w rw_ c hw
+      | inr hw =>
+        rw [M.frame o a v c hw, M.frame o a w c hw]
+        exact agree d (List.mem_cons_of_mem _ hd) c hcd
+    have ⟨ds', v', hr, e⟩ := ih (M.apply o a v) next
+    exact ⟨⟨o, M.shows o a, true, v⟩ :: ds', v', .ran hg hm' hc' hr,
+      congrArg (List.cons (M.shows o a, true)) e⟩
+  | @refused o k w ds r w' hno _ ih =>
+    intro v agree
+    have here : ∀ c, Touches M o c → v c = w c :=
+      fun c hc => agree ⟨o, M.no o, false, w⟩ (List.mem_cons_self ..) c hc
+    have hm' : M.may v o = M.may w o :=
+      M.may_locally o v w (fun c hc => here c (Or.inr (Or.inr (Or.inl hc))))
+    have next : ∀ d ∈ ds, ∀ c, Touches M d.op c → M.note o v c = M.note o w c := by
+      intro d hd c hcd
+      cases Classical.em (M.marks o c) with
+      | inl hk =>
+        exact M.note_locally o v w (fun c hc => here c (Or.inr (Or.inr (Or.inr hc)))) c hk
+      | inr hk =>
+        rw [M.note_frame o v c hk, M.note_frame o w c hk]
+        exact agree d (List.mem_cons_of_mem _ hd) c hcd
+    have ⟨ds', v', hr, e⟩ := ih (M.note o v) next
+    exact ⟨⟨o, M.no o, false, v⟩ :: ds', v', .refused (by rw [hm']; exact hno) hr,
+      congrArg (List.cons (M.no o, false)) e⟩
 
 /-- Two operations are apart: neither writes what the other reads or
 writes, nor what the verdict on the other reads. It is decided from what
@@ -518,22 +579,25 @@ theorem may_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o
 
 /-- What running two calls in either order needs: the two effects commute,
 each may be answered after the other as before it, and neither moves the
-verdict on the other. `Apart` is one sufficient case, decided from
-declared cells. Another, not proved here: both only add to a set that the
-judge reads without regard to order (a ledger; `word_ignores_order` in
-Authority.lean). -/
+verdict on the other from a pass to a no. `Apart` is one sufficient case,
+decided from declared cells. A ledger is cells too, one for each thing a
+line is about: two looks at two files write two of them and are apart; a
+rule that reads a line, or the absence of one, makes that cell one the
+verdict asks. A verdict may be moved from a no to a pass (a look gives
+what a later call needed); that is why the two last conditions go one
+way. -/
 structure Indep (M : Cells σ κ ν) (o₁ o₂ : σ.Op) : Prop where
   world : ∀ a₁ a₂ w, M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)
   can₁ : ∀ a₁ a₂ w, M.can o₂ (M.apply o₁ a₁ w) a₂ ↔ M.can o₂ w a₂
   can₂ : ∀ a₁ a₂ w, M.can o₁ (M.apply o₂ a₂ w) a₁ ↔ M.can o₁ w a₁
-  may₁ : ∀ a₁ w, M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂
-  may₂ : ∀ a₂ w, M.may (M.apply o₂ a₂ w) o₁ = M.may w o₁
+  may₁ : ∀ a₁ w, M.may w o₂ = true → M.may (M.apply o₁ a₁ w) o₂ = true
+  may₂ : ∀ a₂ w, M.may w o₁ = true → M.may (M.apply o₂ a₂ w) o₁ = true
 
 theorem apart_indep (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) : Indep M o₁ o₂ :=
   have h' : Apart M o₂ o₁ := apart_symm M h
   ⟨fun a₁ a₂ w => commute M h a₁ a₂ w, fun a₁ a₂ w => can_commute M h a₁ a₂ w,
-   fun a₁ a₂ w => can_commute M h' a₂ a₁ w, fun a₁ w => may_commute M h a₁ w,
-   fun a₂ w => may_commute M h' a₂ w⟩
+   fun a₁ a₂ w => can_commute M h' a₂ a₁ w, fun a₁ w hm => (may_commute M h a₁ w).trans hm,
+   fun a₂ w hm => (may_commute M h' a₂ w).trans hm⟩
 
 /-- **The diamond, for two calls that both run.** Two independent calls
 are shown the same and leave the same world in either order. Nothing is
@@ -553,9 +617,9 @@ theorem swap_ran (M : Cells σ κ ν) {g : σ.Op → Bool} {o₁ o₂ : σ.Op}
         (⟨o₂, M.shows o₂ a₂, true, w⟩ :: ⟨o₁, M.shows o₁ a₁, true, M.apply o₂ a₂ w⟩ :: ds) r w' := by
   constructor
   · exact .ran h₁.1 h₁.2.1 h₁.2.2
-      (.ran h₂.1 (by rw [h.may₁]; exact h₂.2.1) ((h.can₁ a₁ a₂ w).mpr h₂.2.2) rest)
+      (.ran h₂.1 (h.may₁ a₁ w h₂.2.1) ((h.can₁ a₁ a₂ w).mpr h₂.2.2) rest)
   · exact .ran h₂.1 h₂.2.1 h₂.2.2
-      (.ran h₁.1 (by rw [h.may₂]; exact h₁.2.1) ((h.can₂ a₁ a₂ w).mpr h₁.2.2)
+      (.ran h₁.1 (h.may₂ a₂ w h₁.2.1) ((h.can₂ a₁ a₂ w).mpr h₁.2.2)
         (by rw [← h.world a₁ a₂ w]; exact rest))
 
 /-- Any number of answered operations, one after the other. -/
@@ -725,14 +789,15 @@ theorem prefix_admitted {held : κ → Prop} {w : κ → ν} {xs : List (Write �
 /-- The forms a tool reads into writes. A move names two cells: its source,
 which must hold the bytes the host found there at the decision (they are
 in the call, so the journal's line has them), and its target, which must
-be absent. -/
+be absent. The target is written first: a store that owes a prefix then
+never holds the bytes at neither name. -/
 inductive Form (κ ν : Type) where
   | put (c : κ) (pre post : ν)
   | move (src dst : κ) (bytes : ν)
 
 def Form.writes (absent : ν) : Form κ ν → List (Write κ ν)
   | .put c pre post => [⟨c, pre, post⟩]
-  | .move src dst bytes => [⟨src, bytes, absent⟩, ⟨dst, absent, bytes⟩]
+  | .move src dst bytes => [⟨dst, absent, bytes⟩, ⟨src, bytes, absent⟩]
 
 /-- The writes of several forms, in order. -/
 def writesOf (absent : ν) : List (Form κ ν) → List (Write κ ν)
@@ -746,14 +811,150 @@ theorem move_two_cells {held : κ → Prop} {w w' : κ → ν} {absent bytes : �
     (h : Changes held w ((Form.move src dst bytes).writes absent) w') :
     w src = bytes ∧ w dst = absent ∧ w' src = absent ∧ w' dst = bytes ∧ src ≠ dst := by
   have m₁ : (⟨src, bytes, absent⟩ : Write κ ν) ∈ (Form.move src dst bytes).writes absent :=
-    List.mem_cons_self ..
-  have m₂ : (⟨dst, absent, bytes⟩ : Write κ ν) ∈ (Form.move src dst bytes).writes absent :=
     List.mem_cons_of_mem _ (List.mem_cons_self ..)
+  have m₂ : (⟨dst, absent, bytes⟩ : Write κ ν) ∈ (Form.move src dst bytes).writes absent :=
+    List.mem_cons_self ..
   refine ⟨change_cas h _ m₁, change_cas h _ m₂, change_exact h _ m₁, change_exact h _ m₂, ?_⟩
   have hd := h.1.2
   simp only [Form.writes, List.map, Distinct] at hd
   intro e
   exact hd.1 (by simp [e])
+
+/-- **A move loses its bytes in no prefix.** However far an admitted move
+got when it was cut off, the bytes are at its source or at its target.
+With the source removed first they would be at neither. -/
+theorem move_keeps_bytes {held : κ → Prop} {w : κ → ν} {absent bytes : ν} {src dst : κ}
+    (h : Admits held w ((Form.move src dst bytes).writes absent)) (n : Nat) :
+    (((Form.move src dst bytes).writes absent).take n).foldl put w src = bytes ∨
+    (((Form.move src dst bytes).writes absent).take n).foldl put w dst = bytes := by
+  have hs : w src = bytes :=
+    (h.1 ⟨src, bytes, absent⟩ (List.mem_cons_of_mem _ (List.mem_cons_self ..))).2
+  have hd := h.2
+  simp only [Form.writes, List.map, Distinct] at hd
+  have hne : dst ≠ src := fun e => hd.1 (by simp [e])
+  match n with
+  | 0 => exact Or.inl hs
+  | 1 => exact Or.inr (by simp [Form.writes, put])
+  | n + 2 => exact Or.inr (by simp [Form.writes, put, hne])
+
+/-! ### A change that carries a rule
+
+Some writes cannot name their value in the call: the next line of a
+ledger, the next ordinal, a splice of bytes that are read at the write.
+Such a write names what must hold of the value found, and a function of
+it. The laws are those of a change, and a change with values is the case
+of an equality and a constant function. -/
+
+/-- One write by a rule: the cell, what must hold of the value found, and
+the value it gets as a function of the value found. -/
+structure Rewrite (κ ν : Type) where
+  cell : κ
+  want : ν → Prop
+  rule : ν → ν
+
+def rput (w : κ → ν) (x : Rewrite κ ν) : κ → ν :=
+  fun c => if c = x.cell then x.rule (w c) else w c
+
+def RAdmits (held : κ → Prop) (w : κ → ν) (xs : List (Rewrite κ ν)) : Prop :=
+  (∀ x ∈ xs, held x.cell ∧ x.want (w x.cell)) ∧ Distinct (xs.map (·.cell))
+
+def Rewrites (held : κ → Prop) (w : κ → ν) (xs : List (Rewrite κ ν)) (w' : κ → ν) : Prop :=
+  RAdmits held w xs ∧ w' = xs.foldl rput w
+
+theorem foldl_rput_other (c : κ) :
+    ∀ (xs : List (Rewrite κ ν)) (w : κ → ν), (∀ x ∈ xs, x.cell ≠ c) → xs.foldl rput w c = w c := by
+  intro xs
+  induction xs with
+  | nil => intro w _; rfl
+  | cons y ys ih =>
+    intro w h
+    simp only [List.foldl]
+    rw [ih _ (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+    have : c ≠ y.cell := fun e => h y (List.mem_cons_self ..) e.symm
+    simp [rput, this]
+
+theorem foldl_rput_mem :
+    ∀ (xs : List (Rewrite κ ν)) (w : κ → ν), Distinct (xs.map (·.cell)) →
+      ∀ x ∈ xs, xs.foldl rput w x.cell = x.rule (w x.cell) := by
+  intro xs
+  induction xs with
+  | nil => intro w _ x hx; cases hx
+  | cons y ys ih =>
+    intro w hd x hx
+    simp only [List.map, Distinct] at hd
+    simp only [List.foldl]
+    cases hx with
+    | head =>
+      rw [foldl_rput_other]
+      · simp [rput]
+      · intro z hz e
+        exact hd.1 (e ▸ List.mem_map_of_mem hz)
+    | tail _ hx =>
+      rw [ih _ hd.2 x hx]
+      have : x.cell ≠ y.cell := fun e => hd.1 (e ▸ List.mem_map_of_mem hx)
+      simp [rput, this]
+
+/-- **Compare and swap, by a rule.** What was wanted held of every value
+found. -/
+theorem rewrite_cas {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') :
+    ∀ x ∈ xs, x.want (w x.cell) := fun x hx => (h.1.1 x hx).2
+
+/-- **Exact, by a rule.** Every named cell holds its rule of the value
+found there, and of nothing else: not of a value in the call, not of
+another cell. -/
+theorem rewrite_exact {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') :
+    ∀ x ∈ xs, w' x.cell = x.rule (w x.cell) := by
+  intro x hx; rw [h.2]; exact foldl_rput_mem xs w h.1.2 x hx
+
+theorem rewrite_frame {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') :
+    ∀ c, (∀ x ∈ xs, x.cell ≠ c) → w' c = w c := by
+  intro c hc; rw [h.2]; exact foldl_rput_other c xs w hc
+
+theorem rewrite_sound {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') :
+    ∀ c, ¬ held c → w' c = w c := by
+  intro c hc
+  apply rewrite_frame h
+  intro x hx e
+  exact hc (e ▸ (h.1.1 x hx).1)
+
+/-- **A function of the world and the call.** The value is not in the
+call, and the world after is still fixed by the world before and the
+call. -/
+theorem rewrite_determined {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs}
+    (h₁ : Rewrites held w xs w₁) (h₂ : Rewrites held w xs w₂) : w₁ = w₂ := by
+  rw [h₁.2, h₂.2]
+
+/-- A write with values, as a rule: the value found must be the preimage,
+and the rule is constant. -/
+def Write.rewrite (x : Write κ ν) : Rewrite κ ν := ⟨x.cell, (· = x.pre), fun _ => x.post⟩
+
+theorem foldl_rewrite (xs : List (Write κ ν)) :
+    ∀ w : κ → ν, (xs.map Write.rewrite).foldl rput w = xs.foldl put w := by
+  induction xs with
+  | nil => intro w; rfl
+  | cons x xs ih => intro w; exact ih (put w x)
+
+omit [DecidableEq κ] in
+theorem cells_rewrite (xs : List (Write κ ν)) :
+    (xs.map Write.rewrite).map (·.cell) = xs.map (·.cell) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => exact congrArg (List.cons x.cell) ih
+
+/-- **A change with values is the constant case.** So the laws of
+`change` above are the laws of a change by rules, read at constant rules. -/
+theorem changes_iff_rewrites {held : κ → Prop} {w w' : κ → ν} {xs : List (Write κ ν)} :
+    Changes held w xs w' ↔ Rewrites held w (xs.map Write.rewrite) w' := by
+  unfold Changes Rewrites Admits RAdmits
+  rw [foldl_rewrite, cells_rewrite]
+  constructor
+  · intro ⟨⟨h, d⟩, e⟩
+    refine ⟨⟨fun y hy => ?_, d⟩, e⟩
+    have ⟨x, hx, ex⟩ := List.mem_map.mp hy
+    subst ex
+    exact h x hx
+  · intro ⟨⟨h, d⟩, e⟩
+    exact ⟨⟨fun x hx => h _ (List.mem_map_of_mem hx), d⟩, e⟩
 
 /-! ## 4. What a process breaks -/
 
@@ -856,50 +1057,11 @@ theorem digest_cannot_tell_writer {g : Option Nat → Bool} {t : Term ⟨Option 
     (fun _ _ _ hR => hR) h (b, n') rfl
   exact ⟨ds', v', hr, hs⟩
 
-/-! ## 6. Surface: a tool is a definition -/
+/-! ## 6. A tool is a function of what it was shown
 
-/-- A surface: other names, each defined by a term of the core, each
-declaring what it may ask for. A tool, a `kb` verb, a rule's shorthand and
-any later convenience are surfaces. -/
-structure Surface (σ : Sig) where
-  Name : Type
-  means : Name → Term σ
-  declares : Name → σ.Op → Prop
-
-/-- A term over the surface is a term of the core. The surface has no
-driver and no meaning of its own. -/
-def expand (S : Surface σ) : Term ⟨S.Name, σ.Ans, σ.Obs⟩ → Term σ
-  | .ret a => .ret a
-  | .call s k => (S.means s).bind (fun a => expand S (k a))
-
-/-- **Elaboration keeps the judgement.** If each tool's definition stays
-within what the tool declares, a term over tools that stays within a set
-of tools expands to a term within what those tools declare. So the plan a
-person is shown in the words of tools is a true bound on the operations. -/
-theorem expand_within (S : Surface σ) (honest : ∀ s, Within (S.declares s) (S.means s))
-    (q : S.Name → Prop) :
-    ∀ t : Term ⟨S.Name, σ.Ans, σ.Obs⟩, Within (σ := ⟨S.Name, σ.Ans, σ.Obs⟩) q t →
-      Within (fun o => ∃ s, q s ∧ S.declares s o) (expand S t) := by
-  intro t
-  induction t with
-  | ret a => intro _; trivial
-  | call s k ih =>
-    intro h
-    simp only [expand]
-    apply within_bind
-    · intro a; exact ih a (h.2 a)
-    · exact within_mono (fun o ho => ⟨s, h.1, ho⟩) _ (honest s)
-
-/-- **A surface adds no law.** Whatever tools are defined, every operation
-that runs for them was passed by the scope and the judge in the world it
-ran in. It is `sound` and nothing else: a new tool needs a definition, and
-no theorem. -/
-theorem surface_sound (S : Surface σ) {m : Model σ W} {g}
-    {t : Term ⟨S.Name, σ.Ans, σ.Obs⟩} {w ds r w'} (h : Runs m g (expand S t) w ds r w') :
-    ∀ d ∈ ds, d.ran = true → g d.op = true ∧ m.may d.before d.op = true :=
-  fun d hd hr => ⟨(sound h d hd hr).1, (sound h d hd hr).2.1⟩
-
-/-! ## 7. A tool as a function of what it was shown -/
+There is one notion of a tool: `next`. A tool, a `kb` verb and any later
+convenience are such functions; a term over several tools is `bind` of
+their unfoldings, and `runs_bind` and `within_bind` say the rest. -/
 
 /-- What a tool says next: it is done, or it asks for one operation. -/
 inductive Step (σ : Sig) where
@@ -1000,6 +1162,26 @@ theorem one_op_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} {o : σ.Op
   have ⟨r, hr⟩ := then_done x
   rw [List.nil_append, hr]
   trivial
+
+/-- **A tool stays within what its every request is within.** For a tool
+of more than one operation this is the bound it declares; that each
+request is within it is checked as it runs. -/
+theorem tool_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} (p : σ.Op → Prop)
+    (h : ∀ seen o, next seen = .ask o → p o) : ∀ n seen, Within p (unfold next dflt n seen) := by
+  intro n
+  induction n with
+  | zero => intro seen; trivial
+  | succ n ih =>
+    intro seen
+    have key : ∀ s : Step σ, (∀ o, s = .ask o → p o) →
+        Within p (s.term (fun x => unfold next dflt n (seen ++ [x]))) := by
+      intro s hs
+      cases s with
+      | done r => trivial
+      | ask o => exact ⟨hs o rfl, fun x => ih _⟩
+    exact key (next seen) (h seen)
+
+/-! ## 7. What a journal alone says -/
 
 /-- A journal each of whose lines is valid where it stands. No term. -/
 inductive Valid (m : Model σ W) (g : σ.Op → Bool) : W → List (Did σ W) → W → Prop
@@ -1168,6 +1350,7 @@ def store (held : κ → Prop) : Cells (StoreSig κ ν) κ ν where
       rw [e]
   may_locally := fun _ _ _ _ => rfl
   note_frame := fun _ _ _ _ => rfl
+  note_locally := fun _ _ _ h c hc => h c hc
 
 omit [DecidableEq κ] in
 theorem store_change_can {held : κ → Prop} {w : κ → ν} {xs : List (Write κ ν)}
@@ -1217,6 +1400,66 @@ theorem tool_defined (held : κ → Prop) (dflt : ν) (cs : List κ)
   have ⟨ds₀, h₀⟩ := looks_runs held dflt (fun _ => rfl) cs
     (fun vs => Term.call (σ := StoreSig κ ν) (Sum.inr (f vs)) Term.ret) w h
   exact ⟨_, h₀⟩
+
+/-- The cells an operation of the store names. -/
+def opCells : κ ⊕ List (Write κ ν) → List κ
+  | .inl c => [c]
+  | .inr xs => xs.map (·.cell)
+
+theorem store_touches {held : κ → Prop} {o : κ ⊕ List (Write κ ν)} {c : κ}
+    (h : Touches (store held) o c) : c ∈ opCells o := by
+  cases o with
+  | inl c' =>
+    have h' : c = c' ∨ False ∨ False ∨ False := h
+    have e : c = c' := h'.elim id (fun h => h.elim False.elim (fun h => h.elim False.elim False.elim))
+    subst e
+    exact List.mem_cons_self ..
+  | inr xs =>
+    have h' : (∃ x ∈ xs, x.cell = c) ∨ (∃ x ∈ xs, x.cell = c) ∨ False ∨ False := h
+    have ⟨x, hx, e⟩ : ∃ x ∈ xs, x.cell = c :=
+      h'.elim id (fun h => h.elim id (fun h => h.elim False.elim False.elim))
+    subst e
+    show x.cell ∈ xs.map (·.cell)
+    exact List.mem_map_of_mem hx
+
+/-- **No term decides a question about every cell** of a store that has
+more cells than a run touches. Whatever the term and however its result
+is read, "some cell holds this value" is not what it says: the world
+with the value in a cell the run did not touch is shown alike. So
+"complete" is always of the cells a listing named, where a listing is a
+cell that was looked at; and beside another writer a listing looked at
+earlier is no longer what stands, which needs a step of somebody else and
+is not in this file. -/
+theorem complete_undefinable (held : κ → Prop) (g : κ ⊕ List (Write κ ν) → Bool)
+    (inf : ∀ s : List κ, ∃ c, c ∉ s) {absent hit : ν} (hne : hit ≠ absent)
+    (t : Term (StoreSig κ ν)) (dec : ν ⊕ Bool → Bool) :
+    ¬ ∀ w ds r w', Runs (store held).toModel g t w ds r w' →
+      (dec r = true ↔ ∃ c, w c = hit) := by
+  intro H
+  have live : ∀ (o : κ ⊕ List (Write κ ν)) (w : κ → ν), ∃ a, storeCan held o w a := by
+    intro o w
+    cases o with
+    | inl c => exact ⟨.inl (w c), rfl⟩
+    | inr xs =>
+      cases Classical.em (Admits held w xs) with
+      | inl ad => exact ⟨.inr true, store_change_can ad⟩
+      | inr nad =>
+        exact ⟨.inr false, false, rfl, fun e => Bool.noConfusion e, fun ad => absurd ad nad⟩
+  have ⟨ds, r, w', hr⟩ := progress (store held).toModel g live t (fun _ => absent)
+  have ⟨cs, hcs⟩ := inf (ds.flatMap (fun d => opCells d.op))
+  have agree : ∀ d ∈ ds, ∀ c, Touches (store held) d.op c →
+      (if c = cs then hit else absent) = absent := by
+    intro d hd c hc
+    have hne' : c ≠ cs := by
+      intro e
+      subst e
+      exact hcs (List.mem_flatMap.mpr ⟨d, hd, store_touches hc⟩)
+    simp [hne']
+  have ⟨ds', v', hr', _⟩ := footprint (store held) hr (fun c => if c = cs then hit else absent) agree
+  have no : ¬ dec r = true := fun e => by
+    have ⟨c, hc⟩ := (H _ _ _ _ hr).mp e
+    exact hne hc.symm
+  exact no ((H _ _ _ _ hr').mpr ⟨cs, by simp⟩)
 
 /-! ## Instances
 
@@ -1288,6 +1531,20 @@ example : ¬ ∃ w', Changes (fun _ => True) (fun c : Bool => if c then (3 : Nat
   intro ⟨w', h⟩
   have := h.1.2
   simp [writesOf, Form.writes, Distinct] at this
+
+/-- A move cut off after its first write: the bytes are at the target. -/
+example : (((Form.move true false (3 : Nat)).writes 0).take 1).foldl put
+    (fun c : Bool => if c then 3 else 0) false = 3 := rfl
+
+/-- The next ordinal, by a rule: the value is not in the call. -/
+example : [(⟨true, fun _ => True, (· + 1)⟩ : Rewrite Bool Nat)].foldl rput (fun _ => 4) true = 5 := rfl
+
+/-- A rule whose want does not hold of the value found is no change. -/
+example : ¬ ∃ w', Rewrites (fun _ => True) (fun _ : Bool => (0 : Nat))
+    [⟨true, (· = 1), (· + 1)⟩] w' := by
+  intro ⟨w', h⟩
+  have := (h.1.1 _ (List.mem_cons_self ..)).2
+  simp at this
 
 example : admitsNamed (observed 4) 4 = true ∧ admitsWhole (observed 4) 4 = false ∧
     admitsNamed .lost 4 = false ∧ admitsWhole (.whole 4) 4 = true := by decide
