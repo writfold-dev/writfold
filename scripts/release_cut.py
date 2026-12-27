@@ -17,8 +17,8 @@ Steps, in order (a lane of `side by side` runs in its own thread):
   timing           the latency budget, after the others end (load-sensitive)
   claims-commit    "proofs: claims for vX"                             -> commit C
   laws-page        regenerated and committed only if it moved
-  rustfmt, tauten-check
-  quality          the quality gate on C, from main
+  rustfmt          `cargo fmt --all --check` (tauten runs once inside quality)
+  quality          the quality gate on C, from main (runs tauten-check once)
   kb-commit        the receipts committed in the KB repository
   gates-commit     an empty commit with the first lines of `writfold kb gate lines`
   publish          tag C, GitHub pre-release, download verified   (not with --no-push)
@@ -1122,8 +1122,6 @@ def plan() -> list:
         step("laws-page", "regenerate the laws page if it moved", do_laws, laws_done),
         step("rustfmt", "cargo fmt --all --check", do_check("rustfmt", ["cargo", "fmt", "--all", "--check"]),
              quality_covers),
-        step("tauten-check", "scripts/tauten-check on the recorded claims",
-             do_check("tauten-check", ["scripts/tauten-check"]), quality_covers),
         step("quality", "the quality gate on the claims commit, from main", do_gate("quality"), gate_done("quality")),
         step("kb-commit", "commit the receipts in the KB", do_kb, kb_done),
         step("gates-commit", "the empty commit naming the receipts", do_gates_commit, gates_done),

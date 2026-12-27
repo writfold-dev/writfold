@@ -17,11 +17,13 @@ under `crates/writfold-core/src/` fails with the stale-record message; the
 copy as committed passes.
 
 One whole-workspace check takes 11 to 15 minutes on one core (#1199: tauten's
-effects pass expands a declared type again at every mention). The two
-whole-workspace checks together can exhaust the 12 GiB container (#1874).
-Record the workspace result first, then run all calibrations side by side,
-each with its own copy and build directory. The two planted findings use
-`--package` for the crate they are planted in, which takes under a minute.
+effects pass expands a declared type again at every mention). Running a
+second whole-workspace check in `committed-passes` beside the other
+calibrations still exhausts the 12 GiB container (#1874, #1890). Record the
+whole-workspace result first, then run all calibrations side by side, each
+with its own copy and build directory, scoped with `--package` to the crates
+the negative calibrations mutate (`writfold`, which transitively covers
+`writfold-sources` and Core, and `writfold-sources`), taking under a minute.
 """
 from __future__ import annotations
 
@@ -129,9 +131,13 @@ def refused(*words: str):
 
 
 # Name, the edit that plants the cause, the one crate to check (None: the whole
-# workspace), and what the check must then do.
+# workspace), and what the check must then do. `committed-passes` checks
+# `writfold` (transitively covering `writfold-sources` and Core, matching the
+# negative calibrations) so the positive control fits the 12 GiB container
+# beside them (#1874, #1890); `tauten-check` itself already checks the whole
+# workspace immediately before `calibrations()` starts.
 CALIBRATIONS = [
-    ("committed-passes", None, None, lambda code, out: code == 0),
+    ("committed-passes", None, "writfold", lambda code, out: code == 0),
     ("stale-record-named", stale_comment, "writfold-sources", refused("recorded at", "scripts/release claims")),
     ("outward-layer-named", move_inward, "writfold", refused("TAU-T004")),
     ("unchecked-add-named", unchecked_add, "writfold-sources", refused("TAU-N001", "writfold-sources")),

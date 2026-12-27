@@ -1234,6 +1234,12 @@ class TautenStep(unittest.TestCase):
             producer.record.assert_called_with("tauten-calibration-committed-passes", False,
                                                output="copy failed")
 
+    def test_committed_copy_calibration_is_package_scoped(self):
+        import tauten_step
+        by_name = {name: pkg for name, _plant, pkg, _held in tauten_step.CALIBRATIONS}
+        self.assertEqual(by_name["committed-passes"], "writfold")
+        self.assertNotIn("tauten-check", [s.name for s in cut_mod.plan() if hasattr(s, "name")])
+
     def test_a_stale_record_is_said_and_nothing_else(self):
         import tauten_step
         records = {}
