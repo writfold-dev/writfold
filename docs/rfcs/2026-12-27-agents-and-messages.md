@@ -24,7 +24,7 @@ v0.6.0-dev.91.7.2 or checked before it was written down. Nothing is built.
 The drafts beside this file
 ([`2026-12-27-agents-and-messages/`](2026-12-27-agents-and-messages/)) were
 run: two Lean files with 37 planted mistakes and one TLA+ model with
-twelve, each refused. The second Lean file is built on the pool of agents of the
+thirteen, each refused. The second Lean file is built on the pool of agents of the
 harness calculus and adds no relation of steps of its own.
 
 ## Summary
@@ -49,19 +49,20 @@ This RFC decides five things.
 3. **A child rests and is continued.** An agent keeps its context for the
    session; each of its turns is a started thing with one result. A
    message from its owner to a child that rests starts its next turn. So
-   "mail" and "continue" are one act, and a child that needs an answer
+   "mail" and "continue" are one call, and a child that needs an answer
    ends its turn with the question. Nothing ever waits upwards; every
    other wait has a deadline or is refused at once. That is the whole
    argument against deadlock.
-4. **One queue for each agent, and one name.** Whatever reaches an agent
-   (the person's words, another agent's, a program's, the host's notice
-   that a child ended) waits in one queue, stamped by the host with who
-   said it, and is read at the border of a request. An agent has one name,
+4. **One queue for each agent, and one name.** What another agent or a
+   program says to an agent waits in one queue, stamped by the host with
+   who said it. The person's words and the host's notices that something
+   ended have places of their own. All are read at one point, the border
+   of a request. An agent has one name,
    its path, for a person, a model and a program. Whom an agent may write
    to is a relation of the tree, not a matter of knowing a name.
 5. **A message from outside reaches any session**, not only one that a
    program started. It is from `program`, it is data, it never answers for
-   the person, and in a session with a person it waits for them unless
+   the person, and in a session with a person it is held for them unless
    their own file says otherwise.
 
 Several machines: not as live messages, now or later. What crosses
@@ -266,7 +267,7 @@ In Lean, for any number of agents and any length of run:
 | `wait` on one handle cannot say who ended first; on a set it can (a ground case) | same |
 | Where an agent waits only for what it owns, some live agent waits for no live agent (`someone_free`) | same |
 | **Rights only narrow.** Where what each agent was granted at its start is below what its starter was granted, every line that ran, in every interleaving, was within the grant of every ancestor and was passed by the judge in the world it ran in (`within_every_ancestor`) | [`OnPool.lean`](2026-12-27-agents-and-messages/OnPool.lean), on the calculus's `Pool` |
-| **A message that was sent changes no verdict**, if `tell` writes no cell the verdict asks (`tell_keeps_verdict`). And a verdict that asks only cells no scope writes and no refusal marks is the same after any run (`pool_frame`, `verdict_fixed`) | same |
+| **A message that was sent changes no verdict on a call**, if `tell` writes no cell that verdict asks (`tell_keeps_verdict`). And a verdict that asks only cells no scope writes and no refusal marks is the same after any run (`pool_frame`, `verdict_fixed`) | same |
 | **What an agent is left with is fixed by what it was shown** on its own lines, in two pools with other worlds, other agents and another interleaving (`pool_local`). An agent born in the middle of a run has its projection from where it was born (`born_projects`) | same |
 | A handle that is a cell of the world and is moved only by acts of the lifecycle keeps the lifecycle and its result through any run of the pool (`handle_moves_forward`) | same |
 
@@ -283,8 +284,8 @@ one crash), in [`AgentLoop.tla`](2026-12-27-agents-and-messages/AgentLoop.tla):
 | A message from outside enters the conversation at most once, only after the person let it through, and one the journal heard is in a queue until it was seen | `NoDouble`, `PersonFirst`, `Remembered` |
 
 The planted mistakes of the model are today's program (`Barrier` is F3,
-`CutFinished` is F2) and ten more: one for each invariant and two for
-`NoDouble`. The probe `LostInFlight` shows what is not promised: a child
+`CutFinished` is F2) and eleven more: one for each invariant, two for
+`NoDouble` and two for `Remembered`. The probe `LostInFlight` shows what is not promised: a child
 that had said nothing when the host died is told as lost and is not
 started again.
 
@@ -301,8 +302,16 @@ of each law which premise carries the weight. The answers:
   The relation is who *started* whom, which never changes; a hand-over
   changes who is told and who may stop, not what the child may do.
 - `tell_keeps_verdict`: that `tell` writes the tail of one queue and no
-  cell the judge asks. Its weight is on that one declaration, to be held
-  by a test that sends mail and compares every verdict before and after.
+  cell that the verdict on a call asks. Its weight is on that one
+  declaration, to be held by a test that sends mail and compares every
+  verdict on a call before and after. It is not said of the sites that
+  judge the message itself (`mail-send`, `mail-deliver`, `prompt-submit`,
+  `model-request`): they read it, as they must. And today's `mail`, as a
+  call, does what every call does under a goal with a check: it takes the
+  check's witness away, which can turn the main agent's stop from passed
+  to refused and never the other way. A message that continues a child is
+  a `tell` and a `start`; what the start lends is the start's to answer
+  for.
   `verdict_fixed` covers few real verdicts: a `read` writes what `edit`
   asks, a refusal marks a count that the next verdict asks.
 - `pool_local`: that the agent was shown the same. It does not say when
@@ -373,7 +382,7 @@ decision falls, and each law has planted mistakes that must break it.
 |---|---|---|---|
 | `native::lifetime`, new | the next stage and the result of a started thing, over a kind: `step(handle, act)` | `once_each`, `result_fixed`, `kind_blind`; on the pool `handle_moves_forward` | where a result is given: a child's end, a stop, a resume, a task's end, an answer to a question. Today that is five places with code of their own, and F2 is one of them disagreeing |
 | `native::mail`, grown | whether a message is accepted (the sender's relation to the recipient, the bound, the sender's share), what a request takes, what a verdict delivers or returns, what a stop and an end return: `post(bound, box, act)` | `box_sound`, in place of `at_end`, which is true by definition | the two mail sites, a stop, and the close of an agent |
-| `native::wait`, new | what a `wait` answers from the stages of its set, the deadline and the caller's queue | to state: it answers `ended h` only for a handle of the set that ended and was not told, and marks exactly that one told; `due` only past the deadline; else it waits. `wait_one_cannot_first` is why it takes a set | the `wait` call, and the join of a `spawn` |
+| `native::wait`, new | what a `wait` answers from the stages of its set, the deadline and the caller's queue | to state: only for handles the caller owns; it answers `ended h` only for a handle of the set that ended and was not told, exactly one; `due` only past the deadline; `nothing to wait for` when no handle of the set is live or untold; else it waits. `wait_one_cannot_first` is why it takes a set | the `wait` call, and the join of a `spawn` |
 | `native::names`, new | whether a name is a slug, and the address a new agent gets | to state: no two agents of a session, live or ended, hold one address. The premise of `HarnessMailRoute` becomes a theorem | `add_agent` |
 | `native::budget`, grown | reserve for a turn, spend, give back to whoever owns the turn then; a grant that adds and forgets no reservation; a reservation that moves with a hand-over | `fuel_conserved` says it for the whole tree | as today, and at a continue and a hand-over |
 | `native::grants`, unchanged | a child's scope; what is lent and given back | `within_every_ancestor`, whose premise is `lend`'s meet; a lent right comes back at the end of the turn it was lent for | as today, and `give_back` at each turn's end; `grants::child` has no caller and goes, or is named as the same function |
@@ -410,9 +419,11 @@ session ── agent main ── its turn ── spawn call ── turn 1 of chi
 ```
 
 Two things are kept apart. An **agent** holds a conversation and a tree.
-It exists from its `spawn` until it is closed: by `stop`, by the close of
-the agent that started it, or by the end of the session. An agent that
-is not working rests and costs no request. A **turn** of an agent is a
+It exists from its `spawn` until it is closed: by `stop`, by `adopt`, by
+the close of the agent that started it, or by the end of the session. An
+agent that is not working rests and costs no request. An agent has at
+most eight children that are not closed; a ninth `spawn` is refused with
+`close one first: stop NAME`. Nothing is closed to make room. A **turn** of an agent is a
 started thing: it spends requests, it has one result, and it has an owner.
 
 - `spawn` with nothing more is today's: the child's first turn is owned
@@ -433,15 +444,19 @@ started thing: it spends requests, it has one result, and it has an owner.
 - **What is lent is lent for a turn.** The one write of a shared tree,
   the plan, and the reservation of requests go to a child's turn and come
   back when that turn ends, before the child rests. A resting child holds
-  nothing that another agent could wait for. A tree of its own is sealed
-  as a commit at the end of each turn, so `adopt` takes a child's last
-  seal while the child rests, each seal at most once.
+  nothing that another agent could wait for.
+- **A tree of its own is sealed when the agent is closed, as today**, and
+  `adopt` closes a resting child first. So `fleet::adopt` and its law
+  (once, onto a base that did not move) are unchanged, and `spawn` then
+  `adopt` works as it does now. To go on after an adopt, start a new
+  child.
 - **The hand-over.** The main agent may hand a live turn of a child to
   the session. Its own turn then may end. When the child's turn ends, the
   host's notice starts a turn of the main agent, under the rules that
-  background tasks have for a wake: at most three for one prompt, none
-  after the person stopped, and within the allowance of the prompt that
-  started the work. A child may hand over only to its own owner, one
+  background tasks have for a wake, as they stand with their amendment of
+  25 December (a bound of three, none after the person stopped), and
+  within the allowance of the prompt, or of the goal, that started the
+  work. A child may hand over only to its own owner, one
   level up. The reservation moves with the turn: what is left goes back
   to the new owner. Nothing outlives the session.
 - **Tasks stay as they were decided** ([background tasks](2026-12-23-background-tasks.md)):
@@ -451,15 +466,22 @@ started thing: it spends requests, it has one result, and it has an owner.
   a child's turn may not.
 - **A goal** ([a goal holds the session](2026-12-26-a-goal-holds-the-session.md))
   counts what the session owns as open work: the session waits for it and
-  does not ask for the next prompt meanwhile.
+  does not ask for the next prompt meanwhile. This changes one law there:
+  `settles_only_reached_or_waiting` lets the main agent's turn end while
+  a marked task or an open question waits, and must count a turn that was
+  handed to the session with them.
 - **Children that start children** stay as they are: a depth the operator
   sets, two by default, and requests that come out of the starter's.
 
 ### A child rests, and is continued
 
 A child's turn ends with its last message. That message is the result of
-the turn, told once. The child then rests: at most 32 rest in a session,
-and at most eight work.
+the turn, told once. The child then rests. At most eight children work in
+a session.
+
+**Told** means: a request of the owner that carries the result has left.
+A `wait` that answers `ended h r` and the notice at the border both lead
+there, and neither gives the result a second time.
 
 **To continue a child, its owner writes to it.** `mail` to a resting child
 of one's own starts its next turn, with what it knew, and with a new
@@ -468,12 +490,21 @@ The call's result says which happened: `delivered to its turn` when the
 child was working, `started turn 2` when it rested, `not started: ...`
 when no requests or no slot were left.
 
-**Only after its last result was told.** A message to a child whose turn
-has ended and whose result the owner has not yet been given is returned,
-with the result: the message was written without it. So an agent has at
-most one result that is not told, a handle is the agent's name, and a
-steer that arrives a moment too late does not start a turn nobody asked
-for (`NoneBuried`).
+**Only by a message written after its last result was told.** The host
+compares two numbers: the request of the owner that carried the child's
+last result, and the request whose answer holds the `mail` call. A
+message from an answer that came before the result was told is returned:
+`its turn ended before this was read; its result is in this request`.
+The return gives no result and tells nothing; the result comes once, in
+its own place. So two steers in one answer are both returned, an agent
+has at most one result that is not told, a handle is the agent's name,
+and a steer that arrives a moment too late does not start a turn nobody
+asked for (`NoneBuried`). Only the owner's message continues a child; a
+sibling's or a program's waits in the queue for the next turn.
+
+In the calculus this one call is two acts: a `tell`, and for a resting
+child of the sender a `start`. The start is judged where every start is,
+and lends the child no more than its grant.
 
 **A child that needs an answer.** Two designs were compared: a child that
 ends with a question, and a child that blocks while its question stands.
@@ -497,11 +528,14 @@ permission blocks that one call until the person answers
 nobody there, for the bounded time sitting mail gives it. The person is
 no agent and waits for nobody.
 
-**So nothing waits without an end.** A wait is one of three: for a handle
-one owns (a forest: `someone_free`); with a deadline (`wait` on the empty
-set, the person's box with nobody there); or it is not a wait: a full
-queue, a tree that has a writer, a slot that is taken are refused at
-once, and the refusal says what would free it.
+**So nothing waits without an end.** A wait is one of three: for a live
+turn or task that one owns (a forest: `someone_free`); with a deadline
+(`wait` on the empty set, the person's box with nobody there, a call that
+waits for a slot behind calls that each have a deadline of their own); or
+it is not a wait: a full queue, a tree that has a writer, a ninth child
+are refused at once, and the refusal says what would free it. `wait` on a
+set in which nothing is live and nothing is untold answers at once with
+`nothing to wait for`: a resting child does not end.
 
 **What a parent does when a child dies.** It is told once, with the
 reason: `settled`, `asks`, `not settled`, `out of requests`, `the provider
@@ -513,7 +547,7 @@ refused`, `stopped`, `lost`. Nothing is started again by the host.
 |---|---|---|---|
 | The person, typing | `operator` | a prompt | yes |
 | Another agent | its path | mail, data and not an instruction | a resting child of the sender: yes. Anybody else: no, it waits |
-| A program outside | `program` | mail from outside, data and not an instruction | only in a session a program started, or where the person's own file says so |
+| A program outside | `program` | mail from outside, data and not an instruction | only where the person's own file says so |
 | The host | `host` | a notice: a turn or a task of yours ended, few requests are left | of one's own member that was handed to the session: yes, under the bound of wakes |
 
 **The stamp is the host's** and is never read from the text. In the terms
@@ -543,8 +577,10 @@ The promises for mail, for every pair:
 - **Order.** One queue has one order, the order of acceptance. So two
   messages from one sender to one agent arrive in the order sent, and
   among many senders in the order the journal holds.
-- **Bounded.** 64 wait at most, and of those at most 16 of one sender, so
-  one agent cannot fill another's queue. A send past either is refused to
+- **Bounded.** 64 wait at most. 16 of the places are the owner's and the
+  person's alone, and of the other 48 at most 16 are one sender's. So no
+  agent, and no four of them, can keep an owner from writing to its own
+  child. A send past either is refused to
   the sender with `the recipient reads at its next request; put it in
   your report, or wait`. Nothing is dropped and nobody blocks. A sender
   that tries again and again spends its own requests and no others.
@@ -607,8 +643,12 @@ session or reach another machine is written as a record.
   its tree; calls in different trees together. So children with a tree
   each are fully parallel, and readers of one tree are too.
 - **How many.** Four calls out at once and eight requests, by default;
-  the person's file may change both. A call that must wait does so in the
-  order written.
+  the person's file may change both. A slot is held only by a call that
+  performs something (`run`, `read`, `edit`, `search`, `web` and their
+  like). `spawn`, `wait`, `mail` and `adopt` are acts of the engine and
+  hold none, so a parent that waits for its children never holds what
+  they need. A call that must wait for a slot does so in the order
+  written, behind calls that each have a deadline of their own.
 - **Fairness.** One provider's limit is one queue served in turn, agent by
   agent, so one child's stream of requests does not starve a sibling. A
   second provider has its own.
@@ -658,9 +698,9 @@ journal as the way out, no socket. This RFC changes five things.
    ```
 
    `send` finds the session in the private directory of the repository it
-   is run in. Whether a line was taken is decided by the order of the file
-   (the session's `opened` and `closed` lines), as sitting mail has it,
-   and never by looking first and appending after.
+   is run in. As sitting mail has it: `send` appends nothing when no
+   sitting holds the session's journal, and for a sitting that ends
+   meanwhile the order of its `closed` line in the file decides.
 2. **In a session a person sits at, the inbox takes messages only.** A
    stop or an answer written there is refused and shown. The person is
    there to stop and to answer; a program is not asked.
@@ -671,16 +711,18 @@ journal as the way out, no socket. This RFC changes five things.
    prompt of the person. In a session **a person sits at**, a message
    from outside is held by default: the last row says `1 message from
    outside waits`, Enter on it shows it, and the person lets it through
-   or drops it. Held is a state in the journal: after a crash and a
-   resume the message is held again, neither let through nor lost
+   or drops it. Held, let through and dropped are states in the
+   journal: after a crash and a resume a held message is held again,
+   neither let through nor lost, and a dropped one stays dropped
    (`PersonFirst`, `Remembered`). `[outside] accept = true` in the
    person's own file lets them through unasked, and `wakes = true` lets
    one start a turn of a resting main agent. A project's file can set
    neither. A turn that a message starts is under the rules of every wake
    that is not the person's: it spends from the allowance of the last
    prompt and does not renew it, there are at most three for one prompt,
-   and none after the person stopped. In a session a program started, as
-   in sitting mail.
+   and none after the person stopped. In a session a program started,
+   nothing changes from sitting mail: a message is taken while the turn
+   runs, the sitting ends with its turn, and what comes later is bounced.
 5. **How the session notices.** The file is watched, not looked at five
    times a second: a session at rest does not wake
    ([one owner of the screen](https://github.com/writfold-dev/writfold/pull/1808)).
@@ -791,8 +833,9 @@ Requirements, each a counted gate over a scripted session.
 
 Nothing is owed to earlier sessions. `spawn` without `background` returns
 as today, so a model that knows nothing new loses nothing. What differs
-for it: the child rests where it used to be closed, so mail to it is no
-longer refused, and `adopt` takes the seal of its last turn. Each step of
+for it: the child rests where it used to be closed, so mail from its
+owner continues it where it used to be refused, and `adopt` closes it
+before it takes its tree. Each step of
 the rollout ships alone and can be taken back alone. The journal gains
 events; a journal of an earlier release is not read by a later one, as
 today.
@@ -818,9 +861,12 @@ today.
   arrives late and starts a turn by accident. Not taken: a child is
   continued only after its last result was told, so the late steer is
   returned with the result, an agent has at most one result that is not
-  told, and the agent's name is handle enough. The reviewer's other half
-  is taken: what is lent is lent for a turn, and a tree is sealed at each
-  turn's end.
+  told, and the agent's name is handle enough. Of the reviewer's other
+  half, "what is lent is lent for a turn" is taken. A seal at each turn's
+  end was taken at first and withdrawn after round 2: a turn that changes
+  nothing has no commit to seal, and a second adopt finds the base moved
+  by the first. `adopt` closes the child, and the kernel stays as it is
+  (question 11).
 - **A sender that is woken when the recipient's queue has room**, in
   place of a refusal. Not taken: it is a wait on an agent one does not
   own, which the forest forbids. The share of 16 keeps one sender from
@@ -857,16 +903,16 @@ Each step ships alone. The order matters where it is said.
 | Step | What | Issue | Size | Before it |
 |---|---|---|---|---|
 | 0 | The repairs | [#1820](https://github.com/writfold-dev/writfold/issues/1820), [#1821](https://github.com/writfold-dev/writfold/issues/1821), [#1822](https://github.com/writfold-dev/writfold/issues/1822), [#1835](https://github.com/writfold-dev/writfold/issues/1835) | S each | |
-| 1 | The event loop, first half: `AgentLoop.tla` into `spec/`; an answer is applied when it arrives, and what an applied event asks for is carried out while other work is out | [#919](https://github.com/writfold-dev/writfold/issues/919), widened | L | |
-| 2 | The lifecycle over a kind as a kernel, called where a result is given; every end of a turn closes what it owns | [#1745](https://github.com/writfold-dev/writfold/issues/1745) | S | with or before [#989](https://github.com/writfold-dev/writfold/issues/989) |
-| 3 | One name; the tree relation for mail and for reading; the envelope; `agents:` and `writfold-agent agents`; numbers of calls for each agent | new | M | step 0 |
-| 4 | Rest and continue; `wait` and `stop`; children in the background; what is lent is lent for a turn; `native::wait`, the grown `native::mail` and `native::budget` | new | L | steps 1, 2 and 3 |
-| 5 | The hand-over to the session, and notices that start a turn under the bound of wakes | new | M | step 4 |
+| 1 | The event loop, first half: `AgentLoop.tla` into `spec/`; an answer is applied when it arrives, and what an applied event asks for is carried out while other work is out | [#1837](https://github.com/writfold-dev/writfold/issues/1837), [#919](https://github.com/writfold-dev/writfold/issues/919) | L | |
+| 2 | The lifecycle over a kind as a kernel, called where a result is given; every end of a turn closes what it owns | [#1745](https://github.com/writfold-dev/writfold/issues/1745), [#1844](https://github.com/writfold-dev/writfold/issues/1844) | S | with or before [#989](https://github.com/writfold-dev/writfold/issues/989) |
+| 3 | One name; the tree relation for mail and for reading; the envelope; `agents:` and `writfold-agent agents`; numbers of calls for each agent | [#1838](https://github.com/writfold-dev/writfold/issues/1838) | M | step 0 |
+| 4 | Rest and continue; `wait` and `stop`; children in the background; what is lent is lent for a turn; `native::wait`, the grown `native::mail` and `native::budget` | [#1839](https://github.com/writfold-dev/writfold/issues/1839) | L | steps 1, 2 and 3 |
+| 5 | The hand-over to the session, and notices that start a turn under the bound of wakes | [#1840](https://github.com/writfold-dev/writfold/issues/1840) | M | step 4 |
 | 6 | A message from outside to any session | [#1082](https://github.com/writfold-dev/writfold/issues/1082), changed | L | steps 1 and 3 |
-| 7 | 32 calls a response; three fixed lists of tools | new; [#1066](https://github.com/writfold-dev/writfold/issues/1066) | S, M | step 0 |
-| 8 | What is still owed on the pool: `born` tied to a start, fuel as a cell, the swap | new | M | the harness calculus; the swap before step 9 |
+| 7 | 32 calls a response; three fixed lists of tools | [#1841](https://github.com/writfold-dev/writfold/issues/1841); [#1066](https://github.com/writfold-dev/writfold/issues/1066) | S, M | step 0 |
+| 8 | What is still owed on the pool: `born` tied to a start, fuel as a cell, the swap | [#1842](https://github.com/writfold-dev/writfold/issues/1842) | M | the harness calculus; the swap before step 9 |
 | 9 | The event loop, second half: calls of different agents run together where the calculus says they are independent | [#919](https://github.com/writfold-dev/writfold/issues/919) | L | [#1678](https://github.com/writfold-dev/writfold/issues/1678), and the swap of step 8 |
-| 10 | The counted gates and the counters | new | M | step 1 for the first gates |
+| 10 | The counted gates and the counters | [#1843](https://github.com/writfold-dev/writfold/issues/1843) | M | step 1 for the first gates |
 
 In each step the kernel and its law come first, with their planted
 mistakes, and the wiring after: `native::lifetime` in step 2,
@@ -908,6 +954,11 @@ mistakes, and the wiring after: `native::lifetime` in step 2,
   unchanged; a question is a kind.
 - [#1791](https://github.com/writfold-dev/writfold/issues/1791) (a second
   opinion in rounds) needs a child that is continued: after step 4.
+- **Accepted RFCs.** Background tasks: unchanged; its wake rules are
+  taken for a handed-over turn. A goal holds the session: one law counts
+  a handed-over turn as waiting work (step 5). Sitting mail: unchanged
+  for a driven sitting; an attended session gains an inbox that takes
+  messages only (step 6).
 
 ## Unresolved questions
 
@@ -923,8 +974,9 @@ For the owner; a default is taken for each.
 4. **A child never blocks on its parent.** Default: never; it ends with
    the question and is continued.
 5. **32 calls a response, four calls and eight requests out at once,
-   eight children at work, 32 at rest.** Default: these numbers, the
-   person's file may change them.
+   eight children at work in a session, eight children that are not
+   closed for each agent.** Default: these numbers, the person's file may
+   change them.
 6. **The number leaves what a model sees.** Default: yes, the path is the
    one name.
 7. **No restart by the host.** Default: none.
@@ -933,9 +985,16 @@ For the owner; a default is taken for each.
    owns and its siblings to write; the transcripts of what it owns and
    the results of its siblings to read. Today any agent of a session may
    read any transcript of it and write to any path.
-10. **A resting agent lives until the session ends.** Default: yes, at
-    most 32; the oldest that rests is closed when a 33rd would rest, and
-    its owner is told.
+10. **A resting agent lives until it is closed**: by `stop`, by `adopt`,
+    with the agent that started it, or with the session. Default: yes,
+    and nothing is closed to make room; a ninth child of one agent is
+    refused.
+11. **`adopt` closes the child.** Default: yes, and the fleet's kernel
+    stays as it is. The other way (a seal at the end of each turn, and an
+    `adopt` of what was sealed since the last one) lets a child go on
+    after its work was taken, and costs a new law for `adopt`.
+12. **The goal's law counts a handed-over turn as waiting work.**
+    Default: yes.
 
 ## References
 
@@ -1006,7 +1065,7 @@ outside reviewer corrected it, and named 20.
   | Two rows of "holds" are not so for mail that a request holds | taken, by reading: [#1835](https://github.com/writfold-dev/writfold/issues/1835), not reproduced; the queue's law now has `take` and `judge` as two steps |
   | Notices of the host share the bounded queue and can be refused | taken: a notice is a handle's stage and takes no place |
   | A sender refused at a full queue tries again without end | taken in part: a share of 16 and a refusal that says what to do; a wake on room is refused (Alternatives) |
-  | A child owned by the call cannot rest; `adopt` on a resting child; a turn that ends otherwise than by a stop leaves its children; tasks are the session's already | taken: agent and turn kept apart, a seal at each turn's end, every end closes what it owns, tasks as decided |
+  | A child owned by the call cannot rest; `adopt` on a resting child; a turn that ends otherwise than by a stop leaves its children; tasks are the session's already | taken: agent and turn kept apart, every end closes what it owns, tasks as decided (a seal at each turn's end was taken here and withdrawn in round 2) |
   | A steer that arrives late starts a turn and buries a result | taken as a rule (continue only after told; `NoneBuried`); the proposed `continue` call and turn handles are refused (Alternatives) |
   | `fuel_conserved` has no grant, and a hand-over loses a refund | taken: `grant` and a return to whoever owns the turn; `native::budget` grows |
   | `within_every_ancestor` is false for lent rights and after a hand-over | taken in the prose: the grant at the start and who started whom; a lent right is a move with its own law. The theorem is unchanged |
@@ -1022,9 +1081,27 @@ outside reviewer corrected it, and named 20.
   | The first half of the event loop is not alone if commands of an applied event stay held; step 4 needs step 3; kernels before wiring; the swap before calls run together | taken: the order of the rollout |
   | FLP cited for what the two generals show; ambient authority of a path; pi's RPC; "nothing running" | taken: [21][22]; the tree relation; both cells |
   | Idea: split notices from mail, authenticate the wire, gate the transcript | taken, but for the wake on room |
-  | Idea: borrows for a turn, a seal for each turn, a hand-over that moves the debt | taken, but for turn handles and `continue` |
+  | Idea: borrows for a turn, a seal for each turn, a hand-over that moves the debt | taken, but for turn handles and `continue`, and after round 2 but for the seal |
   | Idea: three fixed lists of tools | taken |
 
   After it: `Lifetime.lean` with 24 planted mistakes, `OnPool.lean` with
-  13, `AgentLoop.tla` with twelve and one probe (8,044 distinct states
-  for the design).
+  13, `AgentLoop.tla` with twelve and one probe.
+- 2026-12-27: round 2, the last, on the four points that were disputed.
+  The reviewer held three of them and found seven contradictions.
+
+  | Point | Verdict |
+  |---|---|
+  | Two steers in one answer: the first is returned and tells, the second starts a turn; or the result is given twice | taken: told is "a request that carries the result has left"; the return gives no result; the host compares the two requests' numbers |
+  | A turn that changes nothing has no seal; a second adopt finds the base moved | taken: `adopt` closes the child, the kernel is unchanged (question 11) |
+  | A session-wide bound on resting agents lets a sibling's children close one's own | taken: eight children that are not closed for each agent, and nothing is closed to make room |
+  | Four senders of 16 fill a queue against its owner | taken: 16 places are the owner's and the person's |
+  | A wake on room in a queue | the refusal stands; the reviewer agreed |
+  | Foreground `spawn` calls hold the slots their children need | taken: `spawn`, `wait`, `mail`, `adopt` hold no slot |
+  | `wait` on a resting child with no deadline never returns | taken: `nothing to wait for` |
+  | `tell_keeps_verdict`: the sites that judge a message read it; a `mail` call takes a goal's witness away; a continue lends | taken in the prose: the law is of verdicts on calls; a continue is a `tell` and a `start`. Open: no law yet says that a `tell` only ever turns a verdict towards refusal |
+  | Seven contradictions: the summary's one queue; a slot refused or waited for; a resting agent's end; a dropped message against `Remembered`; the count of wakes; the goal's law; a driven sitting | taken: each corrected; `Drop` and `DropForgotten` in the model |
+
+  After it: `AgentLoop.tla` with thirteen planted mistakes and one probe
+  (10,055 distinct states for the design). What is still open goes to
+  the unresolved questions (11, 12) and to
+  [#1842](https://github.com/writfold-dev/writfold/issues/1842).

@@ -46,11 +46,12 @@
 (*                                not let through is delivered             *)
 (*  ResumeForgets  (Remembered)   after a resume a message the journal     *)
 (*                                heard is in no queue                     *)
+(*  DropForgotten  (Remembered)   the person's drop is not journalled      *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS Barrier, CutFinished, SettleEarly, DropWords, TwoResults, ContinueUntold, EndLeaves, AskUp,
-          NoKey, QueueFirst, ResumeFrees, ResumeForgets
+          NoKey, QueueFirst, ResumeFrees, ResumeForgets, DropForgotten
 
 Kids == {"a", "b"}
 Msgs == {"m"}
@@ -70,11 +71,12 @@ VARIABLES
   waitR,    \* the parent is inside `wait` on its children
   heardJ,   \* message ids the journal holds as heard
   letJ,     \* message ids the person let through (journalled)
+  dropJ,    \* message ids the person dropped (journalled)
   heard,    \* messages in the parent's queue, in memory: held for the person, or let through
   seen      \* how often each message entered the parent's conversation (journalled)
 
 vars == <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR,
-          heardJ, letJ, heard, seen>>
+          heardJ, letJ, dropJ, heard, seen>>
 
 Open(c) == st[c] \notin {"none", "told"}
 Said(c) == <<c, turn[c]>> \in said
@@ -84,9 +86,9 @@ Init ==
   /\ st = [c \in Kids |-> "none"] /\ left = [c \in Kids |-> 1] /\ turn = [c \in Kids |-> 1]
   /\ said = {} /\ settled = {} /\ res = [c \in Kids |-> "none"] /\ nres = [c \in Kids |-> 0]
   /\ up = TRUE /\ stopped = FALSE /\ crashed = FALSE /\ waitR = FALSE
-  /\ heardJ = {} /\ letJ = {} /\ heard = {} /\ seen = [m \in Msgs |-> 0]
+  /\ heardJ = {} /\ letJ = {} /\ dropJ = {} /\ heard = {} /\ seen = [m \in Msgs |-> 0]
 
-Mail == <<heardJ, letJ, heard, seen>>
+Mail == <<heardJ, letJ, dropJ, heard, seen>>
 Run == up /\ ~stopped
 
 (* The parent starts a child in the background: a line of the parent. *)
@@ -189,7 +191,7 @@ Interrupt ==
 Crash ==
   /\ up /\ ~crashed
   /\ up' = FALSE /\ crashed' = TRUE /\ heard' = {} /\ waitR' = FALSE
-  /\ UNCHANGED <<st, left, turn, said, settled, res, nres, stopped, heardJ, letJ, seen>>
+  /\ UNCHANGED <<st, left, turn, said, settled, res, nres, stopped, heardJ, letJ, dropJ, seen>>
 
 (* A resume starts no child again. Each open one is told once, from the *)
 (* journal. The queue is what the journal heard and the conversation    *)
@@ -202,8 +204,8 @@ Resume ==
                THEN (IF Settled(c) THEN "report" ELSE IF Said(c) THEN "words" ELSE "lost")
                ELSE res[c]]
   /\ nres' = [c \in Kids |-> IF Open(c) THEN nres[c] + 1 ELSE nres[c]]
-  /\ heard' = IF ResumeForgets THEN {} ELSE {m \in heardJ : seen[m] = 0}
-  /\ UNCHANGED <<left, turn, said, settled, stopped, crashed, waitR, heardJ, letJ, seen>>
+  /\ heard' = IF ResumeForgets THEN {} ELSE {m \in heardJ \ dropJ : seen[m] = 0}
+  /\ UNCHANGED <<left, turn, said, settled, stopped, crashed, waitR, heardJ, letJ, dropJ, seen>>
 
 (* A line of the inbox is taken: the journal first, then the queue. The *)
 (* file is only appended to; the id is the key.                          *)
@@ -212,20 +214,29 @@ Take(m) ==
   /\ m \notin heardJ \/ (NoKey /\ crashed)
   /\ heard' = heard \cup {m}
   /\ heardJ' = IF QueueFirst THEN heardJ ELSE heardJ \cup {m}
-  /\ UNCHANGED <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR, letJ, seen>>
+  /\ UNCHANGED <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR, letJ,
+                 dropJ, seen>>
 
 Note(m) ==
   /\ QueueFirst /\ up /\ m \in heard /\ m \notin heardJ
   /\ heardJ' = heardJ \cup {m}
   /\ UNCHANGED <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR, letJ,
-                 heard, seen>>
+                 dropJ, heard, seen>>
 
 (* The person lets a held message through. *)
 Let(m) ==
   /\ up /\ m \in heard /\ m \notin letJ
   /\ letJ' = letJ \cup {m}
   /\ UNCHANGED <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR, heardJ,
-                 heard, seen>>
+                 dropJ, heard, seen>>
+
+(* The person drops a held message: it is never delivered. *)
+Drop(m) ==
+  /\ up /\ m \in heard /\ m \notin letJ /\ (DropForgotten \/ m \in heardJ)
+  /\ heard' = heard \ {m}
+  /\ dropJ' = IF DropForgotten THEN dropJ ELSE dropJ \cup {m}
+  /\ UNCHANGED <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR, heardJ,
+                 letJ, seen>>
 
 (* The parent's next request takes it: one journal line, written before *)
 (* the request leaves.                                                  *)
@@ -234,7 +245,7 @@ Deliver(m) ==
   /\ m \in letJ \/ (ResumeFrees /\ crashed)
   /\ heard' = heard \ {m} /\ seen' = [seen EXCEPT ![m] = @ + 1]
   /\ UNCHANGED <<st, left, turn, said, settled, res, nres, up, stopped, crashed, waitR, heardJ,
-                 letJ>>
+                 letJ, dropJ>>
 
 Work(c) == Answer(c) \/ Apply(c) \/ Return(c) \/ ApplyBack(c) \/ StopSite(c) \/ Seal(c)
              \/ Tell(c) \/ AskParent(c) \/ AnswerChild(c)
@@ -242,7 +253,7 @@ Work(c) == Answer(c) \/ Apply(c) \/ Return(c) \/ ApplyBack(c) \/ StopSite(c) \/ 
 Next ==
   \/ \E c \in Kids : Start(c) \/ Work(c) \/ Continue(c)
   \/ Wait \/ Interrupt \/ Crash \/ Resume
-  \/ \E m \in Msgs : Take(m) \/ Note(m) \/ Let(m) \/ Deliver(m)
+  \/ \E m \in Msgs : Take(m) \/ Note(m) \/ Let(m) \/ Drop(m) \/ Deliver(m)
 
 Spec == Init /\ [][Next]_vars
 
@@ -271,10 +282,11 @@ NotStuck == (Run /\ waitR) => \E c \in Kids : Open(c) /\ st[c] # "askup"
 
 (* A message from outside enters the conversation at most once, only    *)
 (* after the person let it through, and one the journal heard is in a   *)
-(* queue until it was seen.                                             *)
+(* queue until it was seen or the person dropped it.                    *)
 NoDouble == \A m \in Msgs : seen[m] <= 1
 PersonFirst == \A m \in Msgs : seen[m] > 0 => m \in letJ
-Remembered == \A m \in Msgs : (up /\ m \in heardJ /\ seen[m] = 0) => m \in heard
+Remembered == \A m \in Msgs :
+  (up /\ m \in heardJ /\ m \notin dropJ /\ seen[m] = 0) => m \in heard
 
 (* Probe: what is NOT promised. *)
 NeverLost == \A c \in Kids : res[c] # "lost"
