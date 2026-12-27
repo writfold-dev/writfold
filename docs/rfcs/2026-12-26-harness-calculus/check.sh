@@ -30,6 +30,10 @@ tlc)
     out=$("${JAVA:-java}" -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers "${WORKERS:-2}" \
       -metadir "$work/states-$cfg" -config "$cfg" "$model" 2>&1 || true)
     hit=$(printf '%s\n' "$out" | sed -n 's/^Error: Invariant \([A-Za-z]*\) is violated.*/\1/p' | head -1)
+    # TLC does not name a violated temporal property: a configuration has at most one.
+    if [ -z "$hit" ] && printf '%s\n' "$out" | grep -q 'Temporal properties were violated'; then
+      hit=$(sed -n 's/^PROPERTY \([A-Za-z]*\)$/\1/p' "$cfg" | head -1)
+    fi
     want=$(sed -n '1s/.*\(Must violate\|Expected: a violation of\) \([A-Za-z]*\).*/\2/p' "$cfg")
     if [ "$hit" = "$want" ] && { [ -n "$want" ] || printf '%s\n' "$out" | grep -q 'No error has been found'; }; then
       echo "ok   $cfg: ${hit:-no error, $(printf '%s\n' "$out" | sed -n 's/.* \([0-9]* distinct states\) found.*/\1/p' | tail -1)}"

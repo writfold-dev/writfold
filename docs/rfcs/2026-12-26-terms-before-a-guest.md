@@ -5,7 +5,7 @@ status: draft
 implementation: not-started
 authors: [Fable]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1746"
 milestone: null
 supersedes: []
@@ -30,8 +30,11 @@ what is built instead:
 1. **It is not what makes the kernel complete.** A term of the calculus is
    already any finite composition. A model already writes loops: as
    several calls in one response, and as shell and Python in `run`. A
-   guest adds no operation. In the calculus it is `exec` with an empty box
-   whose only way out is the driver.
+   guest adds no operation. In the calculus it is a process with an empty
+   box whose only way out is the driver. What a guest would be, in the
+   calculus's own words, is *terms as data*: a program the driver can
+   read before it runs. That is the one thing the three properties below
+   do not give (see "What only a guest would add").
 2. **What it would add is three properties, and none of them is the
    guest's.** That a person sees beforehand what a composition may do;
    that a composition's changes are taken whole or not at all; that what
@@ -143,16 +146,24 @@ writes to land somewhere else first.
   one diff, `adopt` whole or not.
 - For a command, `run` gains `"tree": "own"`: the command runs with a
   copy-on-write layer over the work tree as its box. What it wrote is a
-  list of files with digests. Taking it is one `change` whose preimages
-  are the files as they stood when the command began; dropping it deletes
-  the layer. It is measured before it is promised
+  list of files with digests, kept with the task. **Taking it is a
+  second call** (`merge` from the task): one `change` whose cells are
+  exactly that list and whose preimages are the files as they stood when
+  the command began. So the taking is judged with its exact cells, and a
+  person who is asked sees the diff. Dropping it deletes the layer. It is
+  measured before it is promised
   ([#1740](https://github.com/writfold-dev/writfold/issues/1740)):
   the cost of a layer against the two tree walks a command costs today.
-- What cannot be taken back is never inside: an `emit` in such a term is
-  returned as data ("would send this, there") and offered to the person
-  after the tree was taken. A write to the memory is collected the same
-  way and made when the tree is taken, because the records store has its
-  own lock and no layer.
+- What cannot be taken back is never among what is taken: a `tell` to
+  the outside that a term in a tree of its own asks for is returned as
+  data ("would send this, there") and offered to the person after the
+  tree was taken. A write to the memory is collected the same way and
+  made when the tree is taken, because the records store has its own lock
+  and no layer.
+- **What this does not cover.** A command that was given the network can
+  send by itself; that is no operation and nothing collects it. A term
+  that must send nothing runs its commands without the network, and the
+  law (`emit_never_inside`) is about operations asked for, and says so.
 
 So the mixture the owner described falls out of the store, not of a mode:
 a term that only looks needs neither bound nor tree beyond what its calls
@@ -162,23 +173,28 @@ write; one that runs a command and wants all or nothing gets a tree.
 ### What a command did
 
 The cheapest remedy for the loss seen in the field. A contained command's
-result gains what the host observed, exactly, from the inventory it
-already takes:
+result gains what the host observed, from the inventory it already takes:
 
 ```text
 exit 0
-changed: 3 files (observed by the host)
+changed while it ran: 3 files (observed by the host)
   src/gen/a.rs   sha256 1a2b… -> 3c4d…
   src/gen/b.rs   absent -> 7a8b…
   notes.txt      sha256 9c0d… -> absent
 ```
 
-- A file the command wrote and the model is shown (a digest and, if it
-  asks, a diff) gives the agent a **view** of it, as a write of its own
-  does. The next `edit` needs no read first.
-- It is a fact the host observed, not the command's word, so it may
-  renew a view. It is still no witness of what the bytes say: the model
-  did not read them (`run_never_credits` stays).
+- **"Changed while it ran", not "written by it".** Two walks do not say
+  who wrote: another program may have. Only a command with a tree of its
+  own has writes that are surely its own.
+- **What the digest renews.** A file named there has a view at its
+  present write generation that names no bytes. That admits the next
+  `edit` with `before` and `after`, which names the bytes it removes,
+  without a read first. It does **not** admit a `write` of the whole file
+  or a `delete`: the agent saw 64 characters, not what stands in the
+  file (`observed_never_whole`).
+- It is a fact the host observed, not the command's word. It is still no
+  witness of what the bytes say: the model did not read them
+  (`run_never_credits` stays).
 - **What a command read is not given back.** It cannot be observed
   without tracing every open, which costs more than it is worth and is
   not reliable. A command that only reads leaves the model with its
@@ -192,10 +208,10 @@ No kernel for a guest. For the three properties:
 | Law | Where | Statement | Planted mistake |
 |---|---|---|---|
 | `within_sound`, `within_never_refused`, `plan_exact`, `scope_narrows` | [Term.lean](2026-12-26-harness-calculus/Term.lean), checked | as above | the bound forgets the continuation; the scope is ignored |
-| `own_tree_is_one_change` | `proofs/Calculus/Change.lean` | taking a tree of its own is a change whose preimages are the base; a file that moved since refuses the whole | taking over a file that moved |
-| `emit_never_inside` | `proofs/Calculus/Term.lean` | a term run in a tree of its own performs no `emit`; each is in its result | an emit performed inside |
-| `observed_renews_view` | `proofs/Calculus/Splice.lean`, with #1584's views | a file the host observed as written by the agent's own command, and showed, has a current view; one written by another has a lost one | any change renews a view |
-| `observed_never_witnesses` | `proofs/Calculus/Run.lean` | an observed change meets no `saw:` requirement | |
+| `observed_renews_named`, `observed_never_whole` | Term.lean, section 8, checked | a digest shown after a command admits a splice that names its bytes, and is never a view of the whole file | a digest read as a whole view |
+| `own_tree_is_one_change` | `proofs/Calculus/Change.lean`, to write | taking a tree of its own is a change whose preimages are the base; a file that moved since refuses the whole | taking over a file that moved |
+| `emit_never_inside` | `proofs/Calculus/Term.lean`, to write | a term run in a tree of its own performs no `tell` to the outside that it asked for; each is in its result. It says nothing of what a command with the network sends | a send performed inside |
+| `observed_never_witnesses` | `proofs/Calculus/Run.lean`, to write | an observed change meets no `saw:` requirement | |
 
 `spec/HarnessFleet.tla` already models a child's tree and its adoption.
 A command's tree is the same model with one writer.
@@ -254,6 +270,18 @@ models write it worse. Not a language of our own.
 | A rule that must see each call | It does. Each operation enters the driver as a call (`runs_bind`). The cost is one decision per operation, which bounds how many a script may make |
 | Two scripts at once | **Unsolved**, and not needed: one script per agent at a time |
 
+### What only a guest would add
+
+One thing, and it should be said before a guest is wanted for it. The
+driver sees a term one request at a time; the rest is a function it
+cannot look into. So it can never see that a later operation does **not**
+depend on an earlier answer, except where the calls depend on nothing
+(`Plan`). A guest's program is a term as data: the host could read it,
+list what it may do more tightly than a bound, and see that a result
+does not flow from a page into a message. If fine control of where a
+value flows is ever wanted, that is the reason for a guest, and turns
+saved are not.
+
 ### A door that is not built
 
 One could instead let a command in the sandbox call the driver through a
@@ -267,8 +295,8 @@ wrote the repository.
 | Path | Today | With this |
 |---|---|---|
 | A contained command | a sandbox start, two tree walks | the same, plus a digest of each file found changed (bounded: beyond 64 files or 16 MiB the rest are named without digests, and said so) |
+| An edit with `before` and `after` after a command changed the file | a read, then the edit | the edit |
 | A command in a tree of its own | does not exist | to be measured against the two walks; not shipped if it is slower for a tree of 20 000 files |
-| An edit after a command wrote the file | a read, then the edit | the edit |
 | A term under an approved bound | one question per operation that asks | one question |
 
 ## Compatibility and reversibility
@@ -295,10 +323,10 @@ parked and gains a note pointing here. Reverting removes the lines.
 - The laws of the bound check (`sh check.sh lean` in the folder of the
   calculus).
 - Accepted, for the part that is built, when a scripted session runs a
-  command that writes two files and then edits one without a read; when a
-  file another program wrote in between is refused with a lost view; and
-  when the counter prints its three rows for a journal with a planted
-  chain.
+  command that writes two files and then edits one with `before` and
+  `after` without a read; when a `write` of the whole of that file is
+  refused until it is read; and when the counter prints its three rows
+  for a journal with a planted chain.
 
 ## Rollout
 
@@ -318,11 +346,12 @@ For the owner; a default is taken for each.
 
 1. **The guest stays parked.** Default: yes, until the counter says
    otherwise.
-2. **A command's observed writes renew the agent's view.** Default: yes,
-   for a file it is shown. The stricter choice keeps every such file
-   unseen until read.
+2. **A file found changed after a command has a view for a named
+   splice, and none of the whole.** Default: so. The stricter choice
+   keeps every such file unseen until read; the looser was a fault.
 3. **A tree of its own for a command** is offered only if its measurement
-   holds. Default: so; else a child with its own tree remains the way.
+   holds, and taking it is a second call. Default: so; else a child with
+   its own tree remains the way.
 4. **A term's bound is enforced and its program is not shown** for
    approval. Default: so.
 
@@ -332,3 +361,9 @@ For the owner; a default is taken for each.
   about a guest and three ideas of theirs (a plan beforehand, a
   transaction, the mixture), which are taken as properties of any term.
   A draft until the owner accepts it with the other studies of the day.
+- 2026-12-27: revised after two reviews. A digest from a command renews a
+  view for a named splice and never grants a whole one. The result says
+  "changed while it ran". Taking a command's tree is a second call, so
+  that it is judged with its exact cells. `emit_never_inside` is about
+  operations asked for and says what it leaves out. Added: what only a
+  guest would add (terms as data).
