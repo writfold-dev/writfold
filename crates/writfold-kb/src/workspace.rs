@@ -73,14 +73,26 @@ pub struct Workspace {
     pub made: Made,
 }
 
-/// The paths of the writes a command made, relative to the KB's root.
-pub type Made = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
+/// What one command did that its answer has to say.
+#[derive(Debug, Default)]
+pub struct Trace {
+    /// The files it wrote, relative to the KB's root.
+    pub written: Vec<String>,
+    /// The run it took from a pointer, naming none, and the pointer (#1718).
+    pub chose: Option<(String, &'static str)>,
+}
+
+pub type Made = std::sync::Arc<std::sync::Mutex<Trace>>;
 
 impl Workspace {
     /// The files this command wrote so far.
     pub fn written(&self) -> Vec<String> {
-        let made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
-        made.clone()
+        self.trace().written.clone()
+    }
+
+    /// What it did so far.
+    pub fn trace(&self) -> std::sync::MutexGuard<'_, Trace> {
+        self.made.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

@@ -39,7 +39,7 @@ use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, index::query};
 use std::path::Path;
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 
 /// A named point in the write protocol, after which a fault test may stop
 /// the process.
@@ -188,8 +188,7 @@ impl Workspace {
     pub fn apply(&self, state: &Path, ops: &[Op], probe: Probe) -> Result<()> {
         atomic::apply(&self.root, state, ops, probe)?;
         let paths = ops.iter().filter_map(Op::path).map(str::to_owned);
-        let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
-        made.extend(paths);
+        self.trace().written.extend(paths);
         Ok(())
     }
 }

@@ -4,8 +4,9 @@
 
 With the index's write lock held by another process each write verb exits 0,
 names what it wrote and says the index is behind; a gate that does not pass
-still exits 2; ten writers at once count no exit 2. Exits 1 on the first
-failure.
+still exits 2; ten writers at once count no exit 2. Then two callers
+without a session: a write into a run taken from a pointer says which
+(#1718). Exits 1 on the first failure.
 """
 import glob
 import os
@@ -41,13 +42,14 @@ def git(*args):
 
 
 def kb(*args, session='one'):
+    env = dict(ENV, WRITFOLD_SESSION=session) if session else ENV
     ran = subprocess.run([WRITFOLD, 'kb', *args, '--kb', KB], cwd=KB,
-                         env=dict(ENV, WRITFOLD_SESSION=session), capture_output=True, text=True)
+                         env=env, capture_output=True, text=True)
     return ran.returncode, ran.stdout + ran.stderr
 
 
-def made(expected, *args):
-    code, said = kb(*args)
+def made(expected, *args, session='one'):
+    code, said = kb(*args, session=session)
     if code != expected:
         fail(f'{args}: exit {code}, not {expected}\n{said}')
     return said
@@ -116,4 +118,23 @@ for one in writers:
     one.join()
 if FAILED:
     fail(f'{len(FAILED)} of 120 writes did not exit 0\n{FAILED[0]}')
+# Two callers with no session: the shared pointer is the last one's run.
+TAKEN = 'was selected by the shared pointer, which any caller on this clone sets'
+made(0, 'checkpoint', '--new-run', '--project', 'demo', '--task', 'one', '--note', 'a', session=None)
+made(0, 'plan', 'set', 'work', session=None)
+two = made(0, 'checkpoint', '--new-run', '--project', 'demo', '--task', 'two', '--note', 'b',
+           session=None)
+run = next(word for word in two.split() if word.startswith('run-'))
+for args, code in ((('checkpoint', '--note', 'meant for one'), 0),
+                   (('gate', 'run', 'passes'), 0),
+                   (('gate', 'run', 'breaks'), 2)):
+    said = made(code, *args, session=None)
+    if f'run {run} {TAKEN}' not in said:
+        fail(f'{args} does not say whose pointer chose the run\n{said}')
+made(0, 'plan', 'set', 'work', session=None)
+said = made(0, 'plan', 'advance', session=None)
+if f'run {run} {TAKEN}' not in said:
+    fail(f'plan advance does not say whose pointer chose the run\n{said}')
+if 'selected by' in made(0, 'checkpoint', '--run', run, '--note', 'named', session=None):
+    fail('a named run is said to be selected')
 print('made: ok')

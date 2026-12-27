@@ -156,12 +156,17 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
 pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> {
     let id = match named {
         Some(id) => id.to_owned(),
-        None => runs::current_of(session).ok_or_else(|| {
-            KbError::Refused(
-                "no current run: pass --run ID, or start one with --new-run --project P --task T"
-                    .into(),
-            )
-        })?,
+        None => {
+            let found = crate::workspace::seat::current(session.ws, &session.ws.seat);
+            let (found, _) = found.ok_or_else(|| {
+                KbError::Refused(
+                    "no current run: pass --run ID, or start one with --new-run --project P --task T"
+                        .into(),
+                )
+            })?;
+            session.ws.trace().chose = Some((found.id.clone(), found.level));
+            found.id
+        }
     };
     match query::record(&session.conn, &id)? {
         Some(rec) if rec.kind == "run" => Ok(rec),
