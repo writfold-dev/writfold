@@ -124,6 +124,54 @@ fn the_parent_adopts_an_ended_child_and_the_edge_is_told_which() {
     assert_eq!(dispatched(&out), [("adopt".to_owned(), kid.0.to_string())]);
 }
 
+fn formerly_ambiguous() -> Engine {
+    let mut engine = started().with_own_trees();
+    engine.former_addresses = true;
+    for name in ["x#2", "x"] {
+        let first = engine.step(Event::ModelCalls {
+            agent: AgentId::MAIN,
+            calls: vec![spawn_wanted(name, r#"{"task":"go","tree":"own"}"#)],
+        });
+        let (_, kids) = settle(&mut engine, first);
+        ended(&mut engine, kids[0]);
+    }
+    assert_eq!(engine.at_address("main/x#2").len(), 2);
+    engine
+}
+
+#[test]
+fn replay_keeps_the_recorded_result_of_an_old_ambiguous_adoption() {
+    let mut engine = formerly_ambiguous();
+    let main = AgentId::MAIN;
+    let mut wanted = want("adopt", Kind::Write, "main/x#2");
+    wanted.args.clear();
+    let first = engine.step(Event::ModelCalls {
+        agent: main,
+        calls: vec![wanted],
+    });
+    let (agent, site, wait, call) = super::batch::waits(&first)[0];
+    let id = call.unwrap_or(crate::id::CallId(0));
+    let events = [
+        super::children::pass(agent, site, wait, call),
+        Event::ToolReturned {
+            call: id,
+            outcome: super::batch::ok("adopted commit abc"),
+        },
+    ];
+    let (mut again, commands) =
+        crate::replay::replay_in(engine, Vec::new(), events, &mut crate::mock::demo::model());
+    let all = settle(&mut again, commands).0;
+    assert!(told(&all).contains("adopted commit abc"), "{all:?}");
+}
+
+#[test]
+fn an_ambiguous_former_address_never_adopts_the_first_child() {
+    let mut engine = formerly_ambiguous();
+    let out = adopt(&mut engine, AgentId::MAIN, "main/x#2");
+    assert!(dispatched(&out).is_empty());
+    assert!(told(&out).contains("names more than one agent"));
+}
+
 #[test]
 fn a_child_still_running_a_shared_child_and_a_stranger_are_refused_with_nothing_dispatched() {
     let mut engine = started().with_own_trees();

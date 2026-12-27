@@ -16,8 +16,14 @@ impl Engine {
     /// The call `adopt ADDRESS`: refuse it with the reason, or hand it to
     /// the edge with the child named by number in its arguments.
     pub(crate) fn adopt(&mut self, call: &Call, out: &mut Vec<Command>) {
-        let found = self.at_address(&call.subject).into_iter().next();
-        let Some((child, state)) = found else {
+        let found = self.at_address(&call.subject);
+        // Old journals selected the first match. Only a replay (which never
+        // runs a command) may reconstruct that call and its recorded result.
+        if found.len() > 1 && !(self.replaying && self.former_addresses) {
+            let text = format!("adopt: {} names more than one agent", call.subject);
+            return self.returned(call.id, report(Status::Error, text), out);
+        }
+        let Some((child, state)) = found.into_iter().next() else {
             let text = format!("adopt: no agent is at address {}", call.subject);
             return self.returned(call.id, report(Status::Error, text), out);
         };

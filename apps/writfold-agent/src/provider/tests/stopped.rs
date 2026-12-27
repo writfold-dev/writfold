@@ -263,6 +263,7 @@ fn what_a_stopped_child_had_written_in_its_own_tree_is_adopted() -> TestResult {
     session.driver.push(Event::Configure(Box::new(Setup {
         standings: Standings::default(),
         own_trees: true,
+        former_addresses: false,
         no_operator: false,
         requests: None,
     })));

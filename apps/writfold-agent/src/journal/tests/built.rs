@@ -3,6 +3,21 @@ use super::*;
 use writfold_harness::event::{Event, Released};
 use writfold_harness::id::{AgentId, CallId};
 
+#[test]
+fn a_configure_line_identifies_its_address_rule() -> TestResult {
+    let Event::Configure(current) = configured() else {
+        return Err("no configuration".into());
+    };
+    let mut line = setup::encode(&current);
+    assert!(!setup::decode(&line)?.former_addresses);
+    let map = line.as_object_mut().ok_or("not an object")?;
+    map.remove("plain_addresses");
+    assert!(setup::decode(&line)?.former_addresses);
+    line["plain_addresses"] = serde_json::json!("yes");
+    assert!(setup::decode(&line).is_err());
+    Ok(())
+}
+
 /// What ends an approval, and what reads it again as a call starts.
 pub(super) fn approvals() -> [Event; 2] {
     let starting = Event::Starting {
