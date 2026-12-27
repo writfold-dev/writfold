@@ -8,7 +8,7 @@ use crate::session::Session;
 use crate::stale::{self, Cite, Verdict};
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{self, Write};
-use crate::{Request, Verb, runs};
+use crate::{Request, Verb};
 
 /// `propose`: a `record` call to queue.
 #[derive(Clone, Debug)]
