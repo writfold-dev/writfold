@@ -6,9 +6,9 @@ implementation: not-started
 authors:
   - fable
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1721
-milestone: null
+milestone: "v0.6.0-dev.92.1"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -368,3 +368,8 @@ template that does not exist and for a required one.
   word, `planned && named`, and the laws that named them.
 - 2026-12-26: The reworked laws are checked by Lean inside the proof
   project, with fourteen mutants.
+- 2026-12-27: placed at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards). The
+  kernel (#1722) is a rider of the second proof run; the wiring follows it
+  and needs none. First release: v0.6.0-dev.92.1; the order is in
+  `docs/writfold/release-plan.md`.
