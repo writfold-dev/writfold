@@ -18,6 +18,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **Colours** ([#1816](https://github.com/writfold-dev/writfold/issues/1816)): a ```` ```vocab ```` block is coloured in the harness, and `editors/` has a VS Code folder and Vim files.
 
+- **fix: a relation declared with `pairs` is not shown as joining "any kind"** ([#1854](https://github.com/writfold-dev/writfold/issues/1854)). `context relation:NAME` shows its ends as the judge reads them, and `context kind:NAME` lists a relation under every kind it names at an end and under their subkinds, also for `from` and `to`.
+
 ## v0.6.0-dev.91.7.4
 
 - **One order for which KB, everywhere** ([#1676](https://github.com/writfold-dev/writfold/issues/1676), [where the KB is](kb-layout.md)): `--kb`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`.

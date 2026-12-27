@@ -106,6 +106,20 @@ fn line(label: &'static str, text: String) -> More {
     }
 }
 
+/// The kinds a relation entry names at one end (`from` or `to`), from
+/// `pairs` when it declares them (#941, #1854); empty when any kind may
+/// stand there.
+fn side(rel: &Value, end: &str) -> Vec<String> {
+    let Some(pairs) = rel.get("pairs").and_then(Value::as_array) else {
+        return names(rel, end);
+    };
+    let one = |p: &Value| p[end].as_str().map(str::to_owned);
+    let mut out: Vec<String> = pairs.iter().filter_map(one).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// How many records carry `word` under `key` in their JSON.
 fn counted(session: &Session<'_>, kind: &str, key: &str, word: &str) -> Result<usize> {
     let sql = format!(
@@ -141,7 +155,9 @@ fn of_kind(session: &Session<'_>, entry: &Value, doc: &Value, name: &str) -> Res
     for rel in doc["relations"].as_array().into_iter().flatten() {
         let relation = rel["name"].as_str().unwrap_or_default();
         for (end, way) in [("from", "out"), ("to", "in")] {
-            if names(rel, end).iter().any(|k| k == name) {
+            // A record of a subkind stands wherever its ancestor does.
+            let stands = |k: &String| k == name || ancestors.contains(k);
+            if side(rel, end).iter().any(stands) {
                 out.push(line("relation", format!("{relation} ({way})")));
             }
         }
@@ -155,11 +171,20 @@ fn of_kind(session: &Session<'_>, entry: &Value, doc: &Value, name: &str) -> Res
 }
 
 fn of_relation(session: &Session<'_>, entry: &Value, name: &str) -> Result<Vec<More>> {
-    let end = |key: &str| match names(entry, key) {
+    let end = |key: &str| match side(entry, key) {
         kinds if kinds.is_empty() => "any kind".to_owned(),
         kinds => kinds.join(", "),
     };
-    let mut out = vec![line("from", end("from")), line("to", end("to"))];
+    // Several pairs are no product of two lists: they are shown as pairs.
+    let pairs = entry.get("pairs").and_then(Value::as_array);
+    let mut out = match pairs.filter(|p| p.len() > 1) {
+        Some(pairs) => {
+            let one = |p: &Value| Some(format!("{} -> {}", p["from"].as_str()?, p["to"].as_str()?));
+            let all: Vec<String> = pairs.iter().filter_map(one).collect();
+            vec![line("pairs", all.join(", "))]
+        }
+        None => vec![line("from", end("from")), line("to", end("to"))],
+    };
     if let Some(l) = entry["lifecycle"].as_str() {
         out.push(line("lifecycle", l.to_owned()));
     }

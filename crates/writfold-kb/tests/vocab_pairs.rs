@@ -248,3 +248,34 @@ fn one_pair_judges_and_counts_as_from_and_to() -> TestResult {
     assert_eq!(summary(&ends)?, summary(&pair)?);
     Ok(())
 }
+
+/// The lines of `context <reference>` under `words`.
+fn shown(w: &World, reference: &str, words: &[&str]) -> TestResult<Vec<String>> {
+    let (text, _) = context(w, reference)?;
+    let lines = text.lines().map(str::trim);
+    let wanted = lines.filter(|l| words.iter().any(|word| l.starts_with(word)));
+    Ok(wanted.map(str::to_owned).collect())
+}
+
+/// What a relation is said to join is what the judge goes by (#1854):
+/// one pair reads as `from` and `to`, several read as pairs, and the
+/// relation is listed under every kind that may stand at an end.
+#[test]
+fn a_relation_of_pairs_is_shown_as_it_judges() -> TestResult {
+    let ends = declared("from = [\"repo\"]\nto = [\"service\"]\n")?;
+    let one = declared("pairs = [\"repo -> service\"]\n")?;
+    let several = declared(PAIRS)?;
+    let of = |w: &World| shown(w, "relation:depends-on", &["from", "to", "pairs"]);
+    assert_eq!(of(&ends)?, of(&one)?);
+    assert_eq!(of(&one)?, ["from: repo", "to: service"]);
+    assert_eq!(of(&several)?, ["pairs: repo -> repo, service -> service"]);
+    let under = |w: &World, kind: &str| shown(w, &format!("kind:{kind}"), &["relation: depends"]);
+    // `mono` is a `repo`.
+    for kind in ["repo", "mono", "service"] {
+        assert_eq!(under(&ends, kind)?, under(&one, kind)?, "{kind}");
+        assert_eq!(under(&several, kind)?.len(), 2, "{kind}");
+    }
+    assert_eq!(under(&one, "mono")?, ["relation: depends-on (out)"]);
+    assert_eq!(under(&one, "service")?, ["relation: depends-on (in)"]);
+    Ok(())
+}
