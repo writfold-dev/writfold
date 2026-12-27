@@ -1340,6 +1340,7 @@ dependencies = [
  "regex",
  "ring",
  "rustix 1.1.4",
+ "serde",
  "serde_json",
  "sha2",
  "signal-hook",

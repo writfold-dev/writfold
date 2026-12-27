@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.5
+
+**In the harness**
+
+- **fix: a call whose arguments do not read is refused alone** ([#1836](https://github.com/writfold-dev/writfold/issues/1836)). An unknown or doubled argument, a missing one, a wrong type or no JSON object ended the whole turn. Now that call is answered with a refusal that names the argument and the ones the tool takes, and the other calls of the response run. A tool name that no tool has, and a call without an ID, still fail the response.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**

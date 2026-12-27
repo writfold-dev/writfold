@@ -311,6 +311,13 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
+        // Nothing of a call that did not read is looked at (#1836).
+        if call.subject == crate::tool::UNREAD
+            && let Err(why) = self.wants(call)
+        {
+            let (why, next) = why.split_once("; next: ").unwrap_or((&why, ""));
+            return Some(refused(verdict, why, next));
+        }
         if call.kind == crate::tool::Kind::Commit
             && let Some(fault) = self.commit_needed(call, verdict)
         {

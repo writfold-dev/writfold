@@ -57,6 +57,10 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         map.insert(key.to_owned(), json!(subject));
         Value::Object(map)
     };
+    // What came is what is shown again.
+    if subject == writfold_harness::tool::UNREAD {
+        return args.to_owned();
+    }
     match tool {
         "read" => read(subject, args),
         "search" => match subject.strip_prefix("--paths ") {

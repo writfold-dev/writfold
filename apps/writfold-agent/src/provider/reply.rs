@@ -18,9 +18,12 @@ impl OpenAi {
                     if wire.kind == writfold_harness::tool::Kind::Report {
                         wire.args = tools::signed(&wire.args, self.named(agent).0);
                     }
-                    taken.push((one, wire));
+                    taken.push((one, ModelStep::from(wire)));
                 }
-                Err(why) => return self.failed(agent, reply.text, &why),
+                Err(why) => match tools::unread(&one.name, &one.arguments, &why) {
+                    Some(step) => taken.push((one, step)),
+                    None => return self.failed(agent, reply.text, &why),
+                },
             }
         }
         let said = (taken.iter())
@@ -40,12 +43,7 @@ impl OpenAi {
         if taken.is_empty() {
             steps.push(ModelStep::Done);
         }
-        steps.extend(taken.into_iter().map(|(_, wire)| ModelStep::Call {
-            tool: wire.tool.to_owned(),
-            kind: wire.kind,
-            subject: wire.subject,
-            args: wire.args,
-        }));
+        steps.extend(taken.into_iter().map(|(_, step)| step));
         steps
     }
 }
