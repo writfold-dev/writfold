@@ -156,36 +156,24 @@ fn checked(act: Act, checkers: &[(String, bool)]) -> Wants {
     }
 }
 
-/// Whether the verb line starts the checkers.
-pub(crate) fn asks_checkers(words: &[String]) -> bool {
-    let has = |wanted: &[&str]| words.iter().any(|word| wanted.contains(&word.as_str()));
-    match words.first().map(String::as_str) {
-        Some("check" | "checker") => true,
-        Some("stale") => !has(&["--offline", "--cached"]),
-        // `cite make --kind K` asks K's checker; `vocab` is Core's own.
-        Some("cite") => {
-            let kind = (words.iter().zip(words.iter().skip(1)))
-                .find_map(|(flag, kind)| (flag == "--kind").then_some(kind.as_str()));
-            let joined = words.iter().find_map(|word| word.strip_prefix("--kind="));
-            kind.or(joined).is_some_and(|kind| kind != "vocab")
-        }
-        _ => false,
-    }
+/// What a `kb` verb line does, with `checkers` those its KB would start.
+#[cfg(test)]
+pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, String> {
+    kb_doing(want, crate::tools::kb::reads::does(&want.subject), checkers)
 }
 
-/// What a `kb` verb line does, with `checkers` those its KB would start.
-pub(crate) fn kb(want: &Call, checkers: &[(String, bool)]) -> Result<Wants, String> {
+/// [`kb`] for a line already read.
+pub(crate) fn kb_doing(
+    want: &Call,
+    does: crate::tools::kb::reads::Does,
+    checkers: &[(String, bool)],
+) -> Result<Wants, String> {
     let words = crate::tools::kb_words(&want.subject)?;
     let word = |at: usize| words.get(at).map(String::as_str);
     Ok(match (word(0), word(1)) {
         (Some("gate"), Some("run" | "verify")) => gate(want, word(2).unwrap_or("").to_owned()),
-        _ => {
-            let act = crate::tools::kb::reads::act(&want.subject);
-            match asks_checkers(&words) {
-                true => checked(act, checkers),
-                false => Wants::one(act),
-            }
-        }
+        _ if does.checks => checked(does.act, checkers),
+        _ => Wants::one(does.act),
     })
 }
 

@@ -200,7 +200,10 @@ fn a_line_s_files_are_those_it_names() {
 fn a_child_s_statement_names_the_child() {
     use writfold_harness::id::{AgentId, CallId};
     let names = Names::default();
+    names.declare(["reviewer".to_owned()]);
     names.started(AgentId(1), "reviewer");
+    // A name the spawning model made up is not recorded.
+    names.started(AgentId(3), "operator");
     let call = |agent, args: &str| writfold_harness::tool::Call {
         id: CallId(1),
         agent,
@@ -224,6 +227,10 @@ fn a_child_s_statement_names_the_child() {
     assert_eq!(
         names.author(&call(AgentId(2), "")),
         "model:unknown agent:agent-2"
+    );
+    assert_eq!(
+        names.author(&call(AgentId(3), signed)),
+        "model:openai/gpt agent:agent-3"
     );
 }
 
@@ -257,4 +264,14 @@ fn the_guide_lists_what_is_offered() -> Result<(), String> {
         assert!(section.contains(&format!("`{verb}")), "{verb}");
     }
     Ok(())
+}
+
+/// `--by` on a line that records nobody is refused, not passed over (#1714).
+#[test]
+fn by_is_refused_where_it_records_nobody() {
+    for line in ["gate run unit --by operator", "brief --by=operator"] {
+        let words = crate::tools::kb::words(line).unwrap_or_default();
+        let read = crate::tools::kb::line::read(&words, "/".into(), "model:t");
+        assert!(read.is_err(), "{line}");
+    }
 }

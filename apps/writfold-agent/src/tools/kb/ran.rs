@@ -3,6 +3,7 @@
 use super::super::failed;
 use super::{Kb, core_coverage, line::Line, note, undeclared, words};
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
+use writfold_kb::error::KbError;
 use writfold_kb::proposal::{ProposalVerb, Store, Stores};
 use writfold_kb::stale::checker::Checkers;
 use writfold_kb::{Author, Request, Verb};
@@ -34,7 +35,7 @@ fn answered(line: &str, text: &str, exit: u8, coverage: Coverage) -> Outcome {
 }
 
 /// A line that did not run: the call's block shows why.
-fn refused(why: String, progress: &mut dyn FnMut(&str)) -> Outcome {
+pub(super) fn refused(why: String, progress: &mut dyn FnMut(&str)) -> Outcome {
     progress(&format!("{}\n", why.lines().next().unwrap_or_default()));
     failed(why)
 }
@@ -44,21 +45,19 @@ impl Kb {
     pub(super) fn verb(
         &self,
         call: &Call,
-        ((network, free), checkers): ((bool, bool), Checkers),
+        (read, ((network, free), checkers)): (Line, ((bool, bool), Checkers)),
         progress: &mut dyn FnMut(&str),
     ) -> Outcome {
-        let by = self.names.author(call);
-        let read = self.request(&call.subject, (call.agent, call.id.0), (network, &by));
         match read {
-            Err(why) => refused(why, progress),
-            Ok(Line::Flow { args, .. }) => {
+            Line::Flow { args, .. } => {
                 let (text, exit) = self.flow(args);
                 answered(&call.subject, &text, exit, Coverage::Unknown)
             }
-            Ok(Line::Core {
+            Line::Core {
                 mut request,
                 offered_by,
-            }) => {
+            } => {
+                request.contain.approved = network;
                 request.contain.stop = Some(self.stops.flag(call.id, call.agent));
                 request.contain.checkers = checkers;
                 let note = self.seated(&mut request);
@@ -105,11 +104,9 @@ impl Kb {
         &self,
         request: &mut Request,
         (free, offered_by): (bool, bool),
-    ) -> Result<(writfold_kb::emit::Output, bool), String> {
-        let ran = self.run_verb(request, free);
-        let nobody = writfold_kb::write::lifecycle::BY_WITHOUT_NOTE;
-        match ran {
-            Err(why) if offered_by && why.ends_with(nobody) => {
+    ) -> Result<(writfold_kb::emit::Output, bool), KbError> {
+        match self.run_verb(request, free) {
+            Err(KbError::ByWithoutNote) if offered_by => {
                 if let Some(Author::Optional(by)) = request.verb.author() {
                     *by = None;
                 }

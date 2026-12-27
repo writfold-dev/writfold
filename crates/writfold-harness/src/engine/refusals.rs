@@ -44,6 +44,21 @@ fn unasked(what: &str) -> (String, String) {
     )
 }
 
+/// What `of` reaches for, in words. A `kb` line that reaches for nothing is
+/// asked about by a rule on its verb, and is named: a waiver is recorded,
+/// not read.
+fn asked_words(call: &Call, of: &[Want]) -> String {
+    let reaches = crate::standings::reaches_in(of);
+    if call.kind == crate::tool::Kind::Kb && reaches == [Reach::Observe] {
+        let verb: Vec<&str> = (call.subject.split_whitespace().take(2))
+            .take_while(|word| !word.starts_with('-'))
+            .collect();
+        return format!("`kb {}`", verb.join(" "));
+    }
+    let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
+    named.join(" and ")
+}
+
 impl Engine {
     /// The files that turn off the first of `reaches` that is off.
     fn turned_off_by(&self, reaches: &[Reach]) -> String {
@@ -69,11 +84,7 @@ impl Engine {
                 .filter_map(|at| musts.get(*at).cloned())
                 .collect()
         };
-        let words = |of: &[Want]| {
-            let reaches = crate::standings::reaches_in(of);
-            let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
-            named.join(" and ")
-        };
+        let words = |of: &[Want]| asked_words(call, of);
         let (reason, fix) = match permitted.refused {
             _ if permitted.word == Decision::Pass => (String::new(), String::new()),
             None => (

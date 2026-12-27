@@ -107,7 +107,10 @@ fn a_rule_on_the_command_asks_for_the_tool_s_call() -> TestResult {
         &script(&["gate waive review --reason tired".to_owned()]),
     )?;
     let (text, _) = agent(&kb, &run, "kb-rule")?;
-    assert!(text.contains("needs the operator's approval"), "{text}");
+    assert!(
+        text.contains("`kb gate waive` needs the operator's approval"),
+        "{text}"
+    );
     let status = said(&kb, &["gate", "status", "--run", &run]);
     assert!(!status.contains("tired"), "{status}\n{text}");
     Ok(())

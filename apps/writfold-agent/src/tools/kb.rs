@@ -97,7 +97,7 @@ impl Kb {
         &self,
         line: &str,
         (agent, call): (writfold_harness::id::AgentId, u64),
-        (approved, by): (bool, &str),
+        by: &str,
     ) -> Result<line::Line, String> {
         let cwd = self.trees.root(agent, &self.cwd)?;
         let mut read = match line::read(&words(line)?, cwd, by) {
@@ -110,7 +110,8 @@ impl Kb {
             request.contain = writfold_kb::gate::contain::Contain {
                 door: writfold_core::native::run::Door::Agent,
                 tools: self.roots.now().tools(),
-                approved,
+                // Set once the call holds what it claims.
+                approved: false,
                 by: Some(format!("{}:{call}", self.session)),
                 stop: None,
                 // A call says what it holds; the operator's look is no call.
@@ -136,7 +137,7 @@ impl Kb {
     pub fn look(&self, line: &str) -> Result<(String, u8), String> {
         let call = (writfold_harness::id::AgentId::MAIN, u64::MAX);
         let shell = || format!("/kb only reads: run `writfold kb {line}` in a shell");
-        match self.request(line, call, (false, "operator"))? {
+        match self.request(line, call, "operator")? {
             line::Line::Flow { args, .. } => Ok(self.flow(args)),
             line::Line::Core { request, .. } if !reads::reads(&request.verb) => Err(shell()),
             line::Line::Core { request, .. } => {
@@ -158,8 +159,15 @@ impl Tool for Kb {
     }
 
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-        let mut wants = self.wants(want)?;
-        for file in self.named(agent, &want.subject) {
+        let cwd = self.trees.root(agent, &self.cwd)?;
+        let words = words(&want.subject)?;
+        let read = line::judged(&words, cwd.clone()).ok();
+        let does = match &read {
+            Some(read) => reads::does_of(read),
+            None => reads::does(&want.subject),
+        };
+        let mut wants = self.wants(want, does)?;
+        for file in read.iter().flat_map(|read| self.named(read, &cwd)) {
             let file = file.to_string_lossy();
             places.barred(agent, &file).map_or(Ok(()), Err)?;
             let (at, name) = places.reading(agent, &file);
@@ -173,11 +181,23 @@ impl Tool for Kb {
     }
 
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let (gate, checkers) = match self.claimed(call, claims) {
-            Ok(held) => held,
-            Err(why) => return failed(why),
+        // One reading of the line: what is claimed is what runs.
+        let by = self.names.author(call);
+        let cwd = self.trees.root(call.agent, &self.cwd);
+        let read = cwd.and_then(|cwd| {
+            let read = self.request(&call.subject, (call.agent, call.id.0), &by)?;
+            Ok((read, cwd))
+        });
+        let (read, cwd) = match read {
+            Ok(read) => read,
+            Err(why) => return ran::refused(why, progress),
         };
-        self.verb(call, (gate, checkers), progress)
+        let files = self.named(&read, &cwd);
+        let does = reads::does_of(&read);
+        match self.claimed(call, claims, (does, &files)) {
+            Ok(held) => self.verb(call, (read, held), progress),
+            Err(why) => failed(why),
+        }
     }
 }
 
@@ -337,12 +357,9 @@ mod network_tests {
             assert!(done.text.contains("writes a file"), "{line}: {}", done.text);
         }
         let dated = format!("impact harbor-api --at HEAD --manifest {at}");
+        assert!(kb.request(&dated, (AgentId::MAIN, 1), "model:t").is_err());
         assert!(
-            kb.request(&dated, (AgentId::MAIN, 1), (false, "model:t"))
-                .is_err()
-        );
-        assert!(
-            kb.request("impact harbor-api", (AgentId::MAIN, 1), (false, "model:t"))
+            kb.request("impact harbor-api", (AgentId::MAIN, 1), "model:t")
                 .is_ok(),
             "the walk itself still answers"
         );

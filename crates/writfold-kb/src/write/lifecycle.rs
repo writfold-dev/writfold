@@ -25,8 +25,8 @@ use crate::vocab::{Lifecycle, Need, Vocabulary};
 use writfold_core::life::{Way, change, way_of};
 use writfold_core::passage::{Passage, pass_named};
 
-/// What a change that records nothing answers a `--by`. A host that writes
-/// the author itself asks again without it (#1714).
+/// What a change that records nothing answers a `--by`
+/// ([`KbError::ByWithoutNote`]).
 pub const BY_WITHOUT_NOTE: &str = "--by goes with --note";
 
 fn refused(text: String) -> KbError {
@@ -167,7 +167,7 @@ fn settle<'a>(
     let noted = ask.note.is_some();
     let on_record = match change(way, pass_named(names, facts, noted, noted)) {
         Passage::Clean if ask.by.is_some() => {
-            return Err(KbError::Usage(BY_WITHOUT_NOTE.into()));
+            return Err(KbError::ByWithoutNote);
         }
         Passage::Clean => false,
         Passage::OnRecord => true,
