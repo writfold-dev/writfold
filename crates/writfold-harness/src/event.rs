@@ -231,10 +231,12 @@ pub enum Event {
     AllowOpen { keep: bool },
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
+
+    /// A call that passed by a session approval starts: read it again.
+    Starting { agent: AgentId, call: CallId },
     /// Something asked of the work folders (#1293).
     Work(WorkAsk),
-    /// The operator asked to see the approvals (`/approvals`): what is in
-    /// force and what was given once, each with its digest.
+    /// `/approvals`: what is in force and what was given once, with digests.
     ListApprovals,
     /// The operator typed `/mode`: say what each mode asks, and who says so.
     ShowModes,

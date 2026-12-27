@@ -1,6 +1,16 @@
 //! The version on a start and a resume (#1587), and what the model was given.
 use super::*;
-use writfold_harness::event::Released;
+use writfold_harness::event::{Event, Released};
+use writfold_harness::id::{AgentId, CallId};
+
+/// What ends an approval, and what reads it again as a call starts.
+pub(super) fn approvals() -> [Event; 2] {
+    let starting = Event::Starting {
+        agent: AgentId(1),
+        call: CallId(4),
+    };
+    [Event::Revoke { approval: 1 }, starting]
+}
 
 pub(super) fn partial_outcome() -> Outcome {
     Outcome {
