@@ -26,17 +26,16 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **The `kb` tool writes the KB** ([#1713](https://github.com/writfold-dev/writfold/issues/1713), [the `kb` tool](harness.md#the-kb-tool)): `record`, `cite make`, `propose`, `observe`, `deliver prepare` and the reads beside them run without a shell outside the sandbox. A file a line names is asked for as `read` asks for it. `find --eval` through the tool, and `/kb`, is refused now.
 - **fix: a statement through the `kb` tool is recorded as the model's** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). Before, the record said whatever the model put after `--by`, `operator` included. The host writes `model:<model id>` and refuses any other name. A rule or a reader that looks for a particular name no longer finds it on what a model did.
 - **fix: `cite make --kind` and `checker list` start their checkers as `stale` does**: in the sandbox, with the network only when the call holds it.
-- **`kb init --example strict` asks before a waiver, an attestation, a skipped step or a re-pin** (`no-self-waiver`).
 - **fix: what you take back while a turn runs holds from then**. `/forget N` and `/work drop N` typed during a turn are read at once, and a call that waits does not start on what they took. One box's yes is asked again as a whole when a part of it was taken back.
 - **fix: every call the model made is answered** ([#1820](https://github.com/writfold-dev/writfold/issues/1820)). A response with more than eight calls is still refused whole, and now each of its calls gets that refusal as its result, where the next request held calls with no result. A request held while the operator's words were judged keeps its results when it is interrupted then; before, they were dropped and the model was told the calls had given none.
-
 - **fix: Esc Esc and the keys after it no longer send the last prompt again** ([#1769](https://github.com/writfold-dev/writfold/issues/1769)). When the keys came in one burst, as over SSH, Up and Enter could reach the prompt before the list of prompts was open.
-
 - **fix: the prompt takes your letters when the last subagent ends as you press ↓ or ctrl+t** ([#1770](https://github.com/writfold-dev/writfold/issues/1770)). Before, they reached nothing until you pressed Esc.
-
 - **fix: the cursor stands after an emoji made of several characters** ([#1771](https://github.com/writfold-dev/writfold/issues/1771)), such as `👍🏽` or `⚠️`, in a terminal that draws it as one. In a terminal that draws its parts side by side the cursor is now off where it was right.
-
 - **When a decision box takes the keyboard by itself** ([the decision box](harness.md#the-decision-box)): its second starts again after the program stood still for more than half a second, after an agent list closed by itself or by a click, and it never runs while a list or an opened agent has the keys.
+- **In a project that is its own KB, `run` and `edit` no longer write under `runs/`** ([a run's records](harness.md#a-runs-records)). A command that wrote a file there now reads `Read-only file system`.
+- **fix: a rule on a `writfold kb` command reads the line as the program does** ([how a command is read](hooks.md#how-a-command-is-read)). An option typed between the words of a rule stepped past it. A line the program would not read is now judged by every rule that names one of its words.
+- **`kb init --example strict` asks before anyone waives, attests or sets aside what was owed** (`no-self-waiver`: `gate attest|waive|set-aside`, `plan skip|repin|revise`, `deliver attest|waive|withdraw`; `no-self-not-applicable`: `gate cover … not-applicable` and `gate cover --from`, whose rows may hold one).
+- **A rule's question for a `kb` line names the line** (`kb gate waive needs the operator's approval`), not reading.
 
 ## v0.6.0-dev.91.7.3
 
@@ -47,11 +46,6 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`/show-plan` draws the run's plan on the whole screen** ([#1654](https://github.com/writfold-dev/writfold/issues/1654), [#1655](https://github.com/writfold-dev/writfold/issues/1655)), and while the run has a plan a row over the status line says the step it is at ([harness](harness.md#the-plan-screen)). It reads only.
 
 - **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
-- **`kb init --example strict` asks before anyone waives, attests or sets aside what was owed** (`no-self-waiver`: `gate attest|waive|set-aside`, `plan skip|repin|revise`, `deliver attest|waive|withdraw`; `no-self-not-applicable`: `gate cover … not-applicable`; the rows of `gate cover --from` are not read).
-- **In a project that is its own KB, `run` and `edit` no longer write under `runs/`** ([a run's records](harness.md#a-runs-records)). A command that wrote a file there now reads `Read-only file system`.
-- **fix: a rule on a `writfold kb` command reads the line as the program does** ([how a command is read](hooks.md#how-a-command-is-read)). An option typed between the words of a rule stepped past it. A line the program would not read is now judged by every rule that names one of its words.
-- **`kb init --example strict` asks before anyone waives, attests or sets aside what was owed** (`no-self-waiver`: `gate attest|waive|set-aside`, `plan skip|repin|revise`, `deliver attest|waive|withdraw`; `no-self-not-applicable`: `gate cover … not-applicable` and `gate cover --from`, whose rows may hold one).
-- **A rule's question for a `kb` line names the line** (`kb gate waive needs the operator's approval`), not reading.
 
 ## v0.6.0-dev.91.7.2
 
