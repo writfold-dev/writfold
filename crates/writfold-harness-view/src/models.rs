@@ -1,7 +1,10 @@
 //! The rows of `/model` (#848): the models this sign-in can be asked for.
 //! A row's identity is the line it runs; where the model takes an effort it
 //! ends in a space, so that Tab leaves the prompt at its slider.
-use crate::list::Row;
+use crate::{
+    list::Row,
+    rank::{self, Source},
+};
 use writfold_harness::event::ModelChoice;
 
 /// The efforts of a model, as far as they are known.
@@ -130,12 +133,17 @@ pub fn rows(models: &Models, typed: &str) -> Option<(String, Vec<Row>)> {
     if rest.contains(' ') {
         return None;
     }
-    let named = models.all.iter().filter(|model| model.id.contains(rest));
-    let rows = named.map(|model| row(models, model)).collect();
+    let items =
+        (models.all.iter().enumerate()).map(|(order, model)| ([model.id.as_str()], order, model));
+    let (named, _) = rank::rank_fields(items, rest, Source::Models);
+    let rows = named
+        .into_iter()
+        .map(|model| row(models, model, rest))
+        .collect();
     Some((models.header.clone(), rows))
 }
 
-fn row(models: &Models, model: &Known) -> Row {
+fn row(models: &Models, model: &Known, letters: &str) -> Row {
     let used = model.id == models.used.id;
     let window = model.window.map_or_else(
         || "window not known".to_owned(),
@@ -159,6 +167,7 @@ fn row(models: &Models, model: &Known) -> Row {
     Row {
         id: format!("{WORD}{}{next}", model.id),
         label: model.id.clone(),
+        marks: rank::marks(&model.id, letters),
         middle: format!("{window}{takes}{set}"),
         right: mark(models, &model.id).to_owned(),
         off: None,

@@ -2,7 +2,7 @@
 //! the loop draws it.
 use super::{
     Known, Span,
-    rank::{Class, rank},
+    rank::{self, Source},
 };
 use crate::{
     cells::{Room, fit_line},
@@ -50,24 +50,35 @@ impl Listing {
     /// Letters that only stand in order do not count: `see /tmp` and Enter
     /// sends the prompt.
     fn rows(&self, declared: &Declared, loaded: &BTreeSet<String>) -> Vec<Row> {
-        let skills = (declared.skills.iter()).map(|def| (def.id.as_str(), def.id.as_str(), def));
-        let (found, _) = rank(skills, &self.letters, Class::Exact..=Class::PathRun);
+        let skills = (declared.skills.iter().enumerate()).map(|(order, def)| {
+            let tie = if self.letters.is_empty() {
+                (None, order)
+            } else {
+                (Some(def.id.as_str()), order)
+            };
+            ([def.id.as_str()], tie, def)
+        });
+        let (found, _) = rank::rank_fields(skills, &self.letters, Source::Skills);
         (found.into_iter())
             .map(|def| Row {
                 id: def.id.clone(),
+                marks: rank::marks(&def.id, &self.letters),
                 ..declared::row("", def, loaded.contains(&def.id))
             })
             .collect()
     }
 
-    /// The commands that begin with the word, which do nothing here.
+    /// The commands that match the word, which do nothing here.
     fn commands(&self) -> Vec<&'static str> {
-        let word = format!("/{}", self.letters);
-        let none = self.first || self.letters.is_empty();
-        slash::names()
-            .filter(|name| !none && name.starts_with(&word))
-            .take(COMMANDS)
-            .collect()
+        if self.first || self.letters.is_empty() {
+            return Vec::new();
+        }
+        let items = (slash::names().enumerate()).map(|(order, name)| {
+            let word = name.strip_prefix('/').unwrap_or(name);
+            ([word], order, name)
+        });
+        let (found, _) = rank::rank_fields(items, &self.letters, Source::Commands);
+        found.into_iter().take(COMMANDS).collect()
     }
 
     /// Whether a skill is listed, and not only commands.

@@ -1,7 +1,10 @@
 //! The rows of `/skills` and `/agents` (#851): what Core's definition table
 //! held when the session started. A definition that cannot be used is an off
 //! row with the reason.
-use crate::list::Row;
+use crate::{
+    list::Row,
+    rank::{self, Source},
+};
 use std::collections::BTreeSet;
 
 /// The command words and the space their lists follow.
@@ -53,6 +56,7 @@ pub(crate) fn row(word: &str, def: &Def, held: bool) -> Row {
     Row {
         id: format!("{word}{}", def.id),
         label,
+        marks: Vec::new(),
         middle: def.file.clone(),
         right: def.about.clone(),
         off: def.off.clone(),
@@ -66,9 +70,10 @@ pub fn rows(
     typed: &str,
 ) -> Option<(String, Vec<Row>)> {
     let none = BTreeSet::new();
-    let (word, defs, loaded, full, empty) = match typed.strip_prefix(SKILLS) {
+    let (word, source, defs, loaded, full, empty) = match typed.strip_prefix(SKILLS) {
         Some(_) => (
             SKILLS,
+            Source::Skills,
             &declared.skills,
             loaded,
             "skills · enter loads for main · ctrl+o reads · esc closes",
@@ -76,6 +81,7 @@ pub fn rows(
         ),
         None => (
             AGENTS,
+            Source::Agents,
             &declared.agents,
             &none,
             "agent profiles · the model spawns them · ctrl+o reads · esc closes",
@@ -83,9 +89,21 @@ pub fn rows(
         ),
     };
     let wanted = typed.strip_prefix(word)?.trim();
-    let rows = (defs.iter())
-        .filter(|def| def.id.contains(wanted))
-        .map(|def| row(word, def, loaded.contains(&def.id)))
+    let items = (defs.iter().enumerate()).map(|(order, def)| {
+        let tie = if wanted.is_empty() {
+            (None, order)
+        } else {
+            (Some(def.id.as_str()), order)
+        };
+        ([def.id.as_str()], tie, def)
+    });
+    let (found, _) = rank::rank_fields(items, wanted, source);
+    let rows = found
+        .into_iter()
+        .map(|def| Row {
+            marks: rank::marks(&def.id, wanted),
+            ..row(word, def, loaded.contains(&def.id))
+        })
         .collect();
     let header = if defs.is_empty() { empty } else { full };
     Some((header.to_owned(), rows))

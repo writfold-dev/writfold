@@ -25,9 +25,9 @@ F|❯ /help       the commands and the keys
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /login   sign in with ChatGPT or an API key
- :aaaaaaaa
+ :aa aa
  |  /logout  remove the stored sign-in
- :aaaaaaaaa
+ :aa aa
 ######## 100
 == models (3 rows)
  |  models · enter chooses · esc closes
@@ -147,9 +147,9 @@ F|❯ /help       the commands and the keys
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /login   sign in with ChatGPT or an API key
- :aaaaaaaa
+ :aa aa
  |  /logout  remove the stored sign-in
- :aaaaaaaaa
+ :aa aa
 ######## 60
 == models (3 rows)
  |  models · enter chooses · esc closes
@@ -269,9 +269,9 @@ F|> /help       the commands and the keys
  |  commands - enter runs - esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|> /login   sign in with ChatGPT or an API key
- :aaaaaaaa
+ :aa aa
  |  /logout  remove the stored sign-in
- :aaaaaaaaa
+ :aa aa
 ######## 100 ascii
 == models (3 rows)
  |  models - enter chooses - esc closes

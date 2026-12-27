@@ -1,7 +1,11 @@
 //! The rows of `/reports` (#890): the report drafts of this KB, newest
 //! first. A draft that was sent, or is on the tracker already, is an off row
 //! that names the issue.
-use crate::{decide::escape, list::Row};
+use crate::{
+    decide::escape,
+    list::Row,
+    rank::{self, Source},
+};
 
 /// The command word and the space the list of drafts follows.
 pub const WORD: &str = "/reports ";
@@ -32,19 +36,23 @@ pub struct Drafts {
 /// The rows for what is typed after the command word, and their header. What
 /// is typed is looked for in the ID, the name and the title.
 pub fn rows(drafts: &Drafts, typed: &str) -> Option<(String, Vec<Row>)> {
-    let wanted = typed.strip_prefix(WORD)?.trim().to_lowercase();
+    let wanted = typed.strip_prefix(WORD)?.trim();
     let widest = |cell: &dyn Fn(&Listed) -> &str| {
         let open = drafts.all.iter().filter(|one| one.off.is_none());
         open.map(|one| cell(one).chars().count()).max().unwrap_or(0)
     };
     let abouts = widest(&|one| &one.about);
     let kinds = widest(&|one| &one.kind);
-    let rows = (drafts.all.iter())
-        .filter(|one| {
-            [&one.id, &one.about, &one.title]
-                .iter()
-                .any(|field| field.to_lowercase().contains(&wanted))
-        })
+    let items = (drafts.all.iter().enumerate()).map(|(order, one)| {
+        (
+            [one.id.as_str(), one.about.as_str(), one.title.as_str()],
+            order,
+            one,
+        )
+    });
+    let (found, _) = rank::rank_fields(items, wanted, Source::Reports);
+    let rows = found
+        .into_iter()
         .map(|one| {
             let middle = match one.off {
                 Some(_) => one.when.clone(),
@@ -59,6 +67,7 @@ pub fn rows(drafts: &Drafts, typed: &str) -> Option<(String, Vec<Row>)> {
             Row {
                 id: format!("{WORD}{}", one.id),
                 label: one.id.clone(),
+                marks: rank::marks(&one.id, wanted),
                 middle,
                 right: one.right.clone(),
                 off: one.off.clone(),

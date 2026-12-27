@@ -12,7 +12,7 @@ use crate::{
 use std::collections::BTreeSet;
 
 mod listing;
-pub mod rank;
+pub use crate::rank;
 mod span;
 pub use listing::Listing;
 pub use span::{Span, Trigger, spans};

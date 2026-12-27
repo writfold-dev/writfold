@@ -100,7 +100,7 @@ against = [
 
 [crate.writfold-harness-view]
 order = [
-  "clock", "glyph", "line", "cells", "closing", "damage", "layout", "inert", "keyboard", "decide", "goal", "list", "declared", "drafts", "login",
+  "clock", "glyph", "line", "cells", "closing", "damage", "layout", "inert", "keyboard", "decide", "goal", "rank", "list", "declared", "drafts", "login",
   "markdown", "models", "effort", "offer_box", "review_box", "sessions", "tab", "drawn", "colour",
   "scene",
   "presence",
