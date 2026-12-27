@@ -128,7 +128,7 @@ impl Present {
         self.declared = declared.clone();
         let source = Source::of(kb);
         if self.watch.as_ref().is_none_or(|w| w.source != source) {
-            self.watch = Some(Watch::new(source));
+            self.watch = Some(Watch::new(source, &self.wake));
         }
     }
 

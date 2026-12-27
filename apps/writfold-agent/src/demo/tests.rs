@@ -31,7 +31,7 @@ fn with_event_at_the_hold(event: impl FnOnce(AgentId) -> Event) -> Vec<View> {
 fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
     let mut session = Session::start(false);
     let mut waiting = VecDeque::new();
-    let mut clock = FrameClock::new(16);
+    let mut clock = FrameClock::default();
     let mut pace = Pace::new();
     let mut held = false;
     for _ in 0..100_000 {

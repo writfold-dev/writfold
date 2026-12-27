@@ -11,10 +11,11 @@ use crate::{
     inline::Inline,
     present::{Present, Step},
     session::Where,
+    wake::{Bell, channel},
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::Receiver;
 use writfold_core::native::report::{State, Verdict, Why};
 use writfold_harness_view::{
     clock::Cause,
@@ -54,6 +55,9 @@ pub struct Reports {
     /// What the session's thread still owes an answer to.
     asked: Vec<Receiver<Said>>,
     held: held::Held,
+    /// The list that is being read.
+    reading: Option<Receiver<Drafts>>,
+    wake: Bell,
 }
 
 /// `22 Dec 14:02` of `2026-12-22T14:02:11Z`.
@@ -201,13 +205,15 @@ fn review(kb: &Path, cwd: &Path, (id, rules): (&str, &Rules)) -> Result<Review, 
 }
 
 impl Reports {
-    pub fn new(at: &Where, rules: Rules) -> Self {
+    pub fn new(at: &Where, rules: Rules, wake: &Bell) -> Self {
         Reports {
             kb: at.kb.clone(),
             cwd: at.cwd.clone(),
             read: false,
             asked: Vec::new(),
-            held: held::Held::new(at, rules),
+            held: held::Held::new(at, rules, wake),
+            reading: None,
+            wake: wake.clone(),
         }
     }
 
@@ -226,21 +232,34 @@ impl Reports {
     fn ask(&mut self, live: &Live, what: What) {
         let rules = self.held.rules.clone();
         let job = Job { what, rules };
-        let (to, from) = channel();
+        let (to, from) = channel(&self.wake);
         if live.to.send(Msg::Report((job, to))).is_ok() {
             self.asked.push(from);
         }
     }
 
-    /// Read the drafts when the list opens, and post what `held` posts.
-    pub fn poll(&mut self, present: &mut Present, (live, busy): (&Live, bool)) {
-        self.held(live, busy);
+    /// Have the drafts read when the list opens, and post what `held` posts.
+    /// `came`: the session has said something since the last look.
+    pub fn poll(&mut self, present: &mut Present, live: &Live, (busy, came): (bool, bool)) {
+        self.held(live, (busy, came));
         let choosing = present.choosing_report();
         if choosing && !self.read {
-            present.drafts = list(&self.kb, &self.cwd);
+            let (to, from) = channel(&self.wake);
+            let (kb, cwd) = (self.kb.clone(), self.cwd.clone());
+            // A list that was closed meanwhile takes no answer.
+            std::thread::spawn(move || drop(to.send(list(&kb, &cwd))));
+            self.reading = Some(from);
+            present.drafts = Drafts {
+                header: "reading the report drafts… · esc closes".to_owned(),
+                all: Vec::new(),
+            };
             present.clock.mark(Cause::Stream);
         }
         self.read = choosing;
+        if let Some(found) = self.reading.as_ref().and_then(|from| from.try_recv().ok()) {
+            (present.drafts, self.reading) = (found, None);
+            present.clock.mark(Cause::Stream);
+        }
     }
 
     /// `/reports ID` opens a box; an answer of the box acts. A send waits

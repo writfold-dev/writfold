@@ -140,7 +140,7 @@ pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> Te
             Arc::new(Cancels::default()),
         ))
     });
-    let live = Live::spawn(at, make, 0)?;
+    let live = Live::spawn(at, make, 0, &Default::default())?;
     // The first batch is what a resume shows again, none of it new.
     live.views.recv_timeout(Duration::from_secs(60))?;
     Ok(Sitting { live, notes })

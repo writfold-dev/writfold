@@ -1,16 +1,20 @@
 //! What the operator's files say of reports, and which drafts `held` posts
 //! without a box (#892): those this session made that no earlier look saw.
 use super::{Reports, What};
-use crate::{live::Live, session::Where, standings};
+use crate::{
+    folder_told,
+    live::Live,
+    session::Where,
+    standings,
+    wake::{Bell, channel},
+};
 use std::collections::BTreeSet;
+use std::os::fd::OwnedFd;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{self, Receiver, Sender};
 use writfold_core::native::approval::Standing;
 use writfold_core::native::report::State;
 use writfold_kb::report::{self, Record};
-
-/// How often an idle session looks for a new draft.
-const EVERY: Duration = Duration::from_millis(500);
 
 /// The standing of `report`, the deny list and the tracker.
 #[derive(Clone, Debug)]
@@ -32,13 +36,15 @@ impl Rules {
     }
 }
 
-/// The drafts seen so far, under `held`.
+/// The drafts under `held`, looked for on a thread of their own.
 pub(super) struct Held {
     pub(super) rules: Rules,
-    session: String,
-    drafts: Option<report::Drafts>,
-    seen: BTreeSet<String>,
-    looked: Instant,
+    /// Asks for a look, and what the looks found; none unless drafts are
+    /// posted without a box. The thread ends when its asker is dropped.
+    looks: Option<(Sender<()>, Receiver<String>)>,
+    /// Says that a draft was made, by whatever process; it is followed until
+    /// the pipe's end is dropped.
+    made: Option<(OwnedFd, Receiver<()>)>,
 }
 
 /// Whether `record` is a draft `session` made.
@@ -47,50 +53,71 @@ fn made_by(record: &Record, session: &str) -> bool {
         && (record.seen.first()).is_some_and(|seen| seen.session.as_deref() == Some(session))
 }
 
+/// The drafts `session` made that are not in `seen`, each once.
+fn fresh(drafts: &report::Drafts, seen: &mut BTreeSet<String>, session: &str) -> Vec<String> {
+    let mut fresh = Vec::new();
+    for record in drafts.all() {
+        if !seen.contains(&record.id) {
+            if made_by(&record, session) {
+                fresh.push(record.id.clone());
+            }
+            seen.insert(record.id);
+        }
+    }
+    fresh
+}
+
 impl Held {
-    pub(super) fn new(at: &Where, rules: Rules) -> Self {
+    pub(super) fn new(at: &Where, rules: Rules, wake: &Bell) -> Self {
         let drafts = (rules.standing == Standing::Held)
             .then(|| report::drafts_at(&at.kb, &at.cwd).ok())
             .flatten();
-        let seen = (drafts.iter())
-            .flat_map(report::Drafts::all)
-            .map(|record| record.id)
-            .collect();
-        Held {
-            rules,
-            session: at.session.clone(),
-            drafts,
-            seen,
-            looked: Instant::now(),
-        }
-    }
-
-    /// The drafts made since the last look, each once.
-    fn fresh(&mut self) -> Vec<String> {
-        let Some(drafts) = &self.drafts else {
-            return Vec::new();
-        };
-        let mut fresh = Vec::new();
-        for record in drafts.all() {
-            if !self.seen.contains(&record.id) {
-                if made_by(&record, &self.session) {
-                    fresh.push(record.id.clone());
+        // Followed before the first look: a draft made between is told.
+        let made = drafts.as_ref().and_then(|drafts| {
+            let (stopped, stop) = rustix::pipe::pipe().ok()?;
+            let (post, made) = channel(wake);
+            folder_told::follow(&drafts.folder(), stopped, post);
+            Some((stop, made))
+        });
+        let looks = drafts.map(|drafts| {
+            // What is there as the session starts is none that it made.
+            let mut seen: BTreeSet<String> =
+                (drafts.all().into_iter()).map(|record| record.id).collect();
+            let (ask, asked) = mpsc::channel::<()>();
+            let (post, found) = channel(wake);
+            let session = at.session.clone();
+            std::thread::spawn(move || {
+                while asked.recv().is_ok() {
+                    // Every question so far has the one answer.
+                    while asked.try_recv().is_ok() {}
+                    for id in fresh(&drafts, &mut seen, &session) {
+                        if post.send(id).is_err() {
+                            return;
+                        }
+                    }
                 }
-                self.seen.insert(record.id);
-            }
-        }
-        fresh
+            });
+            (ask, found)
+        });
+        Held { rules, looks, made }
     }
 }
 
 impl Reports {
-    /// When no turn runs, ask for what `held` posts.
-    pub(super) fn held(&mut self, live: &Live, busy: bool) {
-        if busy || self.held.looked.elapsed() < EVERY {
+    /// Ask for what `held` posts. The drafts are looked for when the session
+    /// has said something and no turn runs, and when one was made
+    /// while none runs: another process may make one for this session.
+    pub(super) fn held(&mut self, live: &Live, (busy, came): (bool, bool)) {
+        let Some((ask, found)) = &self.held.looks else {
             return;
+        };
+        let made = (self.held.made.as_ref()).is_some_and(|(_, made)| made.try_iter().count() > 0);
+        if (came || made) && !busy {
+            // A thread that is gone looks for nothing.
+            ask.send(()).ok();
         }
-        self.held.looked = Instant::now();
-        for id in self.held.fresh() {
+        let found: Vec<String> = found.try_iter().collect();
+        for id in found {
             self.ask(live, What::Held { id });
         }
     }

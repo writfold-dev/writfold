@@ -4,8 +4,8 @@
 //! one list that asks the network. With an API key they are the provider's
 //! table, and nothing is asked. The operator's own `[model] ids` follow.
 use super::Live;
-use crate::{auth::Source, present::Present, provider};
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use crate::{auth::Source, present::Present, provider, wake::channel};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use writfold_harness::event::{Event, ModelChoice};
 use writfold_harness_view::clock::Cause;
 use writfold_harness_view::scene::Scene;
@@ -96,7 +96,7 @@ impl Catalogue {
                     Vec::new(),
                     false,
                 );
-                let (to, from) = channel();
+                let (to, from) = channel(&present.wake);
                 let source = self.source.clone();
                 let own = present.reported.clone();
                 std::thread::spawn(move || {

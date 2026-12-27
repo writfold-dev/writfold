@@ -1,9 +1,9 @@
 //! Hearing the operator while a turn runs (#871, #872): between its steps,
 //! and while a request or a call is out.
 use super::Msg;
-use crate::cancels::Cancels;
+use crate::{cancels::Cancels, wake::Post};
 use std::collections::VecDeque;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::Receiver;
 use writfold_harness::{
     drive::{Aside, Driver, Ports},
     engine::Engine,
@@ -131,7 +131,7 @@ fn beside(
 /// The worker's side of the terminal during one step.
 pub(super) struct Ear<'a> {
     pub from: &'a Receiver<Msg>,
-    pub seen: &'a Sender<Vec<View>>,
+    pub seen: &'a Post<Vec<View>>,
     pub cancel: &'a Cancels,
     pub waiting: &'a mut Waiting,
     /// The session's goal: in a turn, what the operator says of it holds at

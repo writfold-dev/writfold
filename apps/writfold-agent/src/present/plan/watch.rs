@@ -2,22 +2,25 @@
 //! thread when a turn or a call ends, when the names in the run's `plan/`
 //! folder change and on `r`, never on a clock alone. The status row and
 //! the screen draw the same read.
-use crate::tools::Kb;
+use crate::{
+    folder_told,
+    tools::Kb,
+    wake::{Bell, channel},
+};
 use std::{
-    ffi::OsString,
+    os::fd::OwnedFd,
     path::PathBuf,
     sync::{
         Arc,
-        mpsc::{self, Receiver, Sender, TryRecvError},
+        mpsc::{Receiver, TryRecvError},
     },
     time::{Duration, Instant},
 };
 use writfold_harness_view::status::Stepped;
 use writfold_kb::plan::view::{self, PlanView, facts};
 
-/// How often the names in the run's `plan/` folder are listed, and how
-/// soon a read that found the index busy is tried again.
-const LISTED: Duration = Duration::from_secs(1);
+/// How soon a read that found the index busy is tried again.
+const AGAIN: Duration = Duration::from_secs(1);
 
 /// Where the plan is read from.
 #[derive(Clone, Debug)]
@@ -63,8 +66,8 @@ impl Source {
     }
 
     /// Read off this thread; `first` sends the fold before the judgment.
-    fn ask(&self, first: bool) -> Receiver<Result<PlanView, String>> {
-        let (send, receive): (Sender<_>, _) = mpsc::channel();
+    fn ask(&self, first: bool, wake: &Bell) -> Receiver<Result<PlanView, String>> {
+        let (send, receive) = channel(wake);
         let source = self.clone();
         std::thread::spawn(move || {
             // A loop that has gone hears nothing.
@@ -118,15 +121,19 @@ pub(in super::super) struct Watch {
     /// Something moved while a read was under way.
     again: bool,
     seen: u64,
-    listed: (Instant, Vec<OsString>),
+    /// The run whose `plan/` folder a thread follows, the pipe whose end
+    /// ends that thread, and what it says of a change.
+    listed: Option<(String, Option<OwnedFd>, Receiver<()>)>,
+    wake: Bell,
     /// When the last read found the index busy.
     busy: Option<Instant>,
 }
 
 impl Watch {
-    pub(super) fn new(source: Source) -> Self {
+    pub(super) fn new(source: Source, wake: &Bell) -> Self {
         Watch {
-            heard: Some(source.ask(true)),
+            heard: Some(source.ask(true, wake)),
+            wake: wake.clone(),
             source,
             view: None,
             failed: None,
@@ -135,7 +142,7 @@ impl Watch {
             zone: crate::usage::day::zone(crate::auth::now()),
             again: false,
             seen: 0,
-            listed: (Instant::now(), Vec::new()),
+            listed: None,
             busy: None,
         }
     }
@@ -144,7 +151,7 @@ impl Watch {
     pub(super) fn touch(&mut self) {
         match self.heard {
             Some(_) => self.again = true,
-            None => self.heard = Some(self.source.ask(false)),
+            None => self.heard = Some(self.source.ask(false, &self.wake)),
         }
     }
 
@@ -172,18 +179,30 @@ impl Watch {
         }
     }
 
-    /// The names in the run's `plan/` folder: what another process's event
-    /// changes.
-    fn names(&self) -> Vec<OsString> {
+    /// Have the `plan/` folder of the run in sight followed: what another
+    /// process's event changes. Without a run nothing is.
+    fn list(&mut self) {
         let run = self.view.as_ref().map_or("", |view| view.run.as_str());
-        if run.is_empty() {
-            return Vec::new();
+        if self.listed.as_ref().map_or("", |(of, _, _)| of) == run {
+            return;
         }
-        let folder = self.source.kb.join("runs").join(run).join("plan");
-        let entries = std::fs::read_dir(folder).into_iter().flatten();
-        let mut names: Vec<_> = entries.filter_map(|e| Some(e.ok()?.file_name())).collect();
-        names.sort();
-        names
+        self.listed = (!run.is_empty()).then(|| {
+            let folder = self.source.kb.join("runs").join(run).join("plan");
+            let (post, moved) = channel(&self.wake);
+            // With no pipe or no thread the plan is still read at each
+            // turn's and call's end.
+            let stop = rustix::pipe::pipe().ok().map(|(stopped, stop)| {
+                folder_told::follow(&folder, stopped, post);
+                stop
+            });
+            (run.to_owned(), stop, moved)
+        });
+    }
+
+    /// How long until a read that found the index busy is tried again.
+    pub(in super::super) fn due(&self) -> Option<Duration> {
+        let since = self.busy.filter(|_| self.heard.is_none())?;
+        Some(AGAIN.saturating_sub(since.elapsed()))
     }
 
     /// Take what a read has sent and start the next where one is owed:
@@ -193,15 +212,13 @@ impl Watch {
         if std::mem::replace(&mut self.seen, settled) != settled {
             self.touch();
         }
-        if self.listed.0.elapsed() >= LISTED {
-            let names = self.names();
-            let changed = !self.listed.1.is_empty() && names != self.listed.1;
-            self.listed = (Instant::now(), names);
-            if changed {
-                self.touch();
-            }
+        self.list();
+        let moved =
+            |(_, _, moved): &(String, Option<OwnedFd>, Receiver<()>)| moved.try_iter().count();
+        if self.listed.as_ref().map_or(0, moved) > 0 {
+            self.touch();
         }
-        if (self.busy).is_some_and(|since| since.elapsed() >= LISTED) && self.heard.is_none() {
+        if (self.busy).is_some_and(|since| since.elapsed() >= AGAIN) && self.heard.is_none() {
             self.busy = None;
             self.touch();
         }

@@ -30,6 +30,7 @@ mod editor;
 mod efforts;
 mod faults;
 mod filters;
+mod folder_told;
 mod full;
 mod goal;
 #[cfg(test)]
@@ -73,6 +74,7 @@ mod theme;
 mod tools;
 mod trees;
 mod usage;
+mod wake;
 mod work;
 
 use clap::Parser;

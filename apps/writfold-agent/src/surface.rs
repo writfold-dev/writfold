@@ -150,6 +150,8 @@ impl Surface {
             Input::Interrupt => Outcome::Interrupt,
             Input::Quit => Outcome::Quit,
             Input::Arm => Outcome::Arm,
+            // The loop takes it; no key, and nothing to draw by itself.
+            Input::Wake => Outcome::Repaint,
             Input::Resize => Outcome::Resized,
             Input::Page(page) => Outcome::Page(page),
             Input::Pick(key) => Outcome::Pick(key),

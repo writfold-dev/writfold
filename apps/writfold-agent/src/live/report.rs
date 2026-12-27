@@ -171,6 +171,10 @@ pub(super) fn status(
         held: held(at),
         ..facts.stands.clone()
     };
-    let (title, facts) = report::status(scene, &stands);
+    let (title, mut facts) = report::status(scene, &stands);
+    if present.forgotten > 0 {
+        let late = format!("{} frames waited for the slow look", present.forgotten);
+        facts.push(report::fact("screen", late));
+    }
     scene.report(title, facts);
 }

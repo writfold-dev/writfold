@@ -2,6 +2,7 @@
 //! coloured; this reads the file a want names, has the view work the spans
 //! out, and hands them back to the scene. The input thread only sends and
 //! receives.
+use crate::wake::Bell;
 use std::{
     io::Read,
     path::{Path, PathBuf},
@@ -16,9 +17,6 @@ use writfold_harness_view::{
 
 /// How long a finished block is kept from the scrollback for its colours.
 const HOLD: Duration = Duration::from_millis(150);
-
-/// How soon the loop looks again while colours are being worked out.
-const SOON: Duration = Duration::from_millis(5);
 
 pub(crate) struct Colours {
     to: Sender<Job>,
@@ -46,9 +44,9 @@ fn text(cwd: &Path, path: &str) -> Option<String> {
 
 impl Colours {
     /// A thread that reads files under `cwd`. It ends with this handle.
-    pub(crate) fn new(cwd: PathBuf) -> Self {
+    pub(crate) fn new(cwd: PathBuf, wake: &Bell) -> Self {
         let (to, jobs) = channel::<Job>();
-        let (done, from) = channel();
+        let (done, from) = crate::wake::channel(wake);
         std::thread::spawn(move || {
             for job in jobs {
                 let file = job.want.path().and_then(|path| text(&cwd, path));
@@ -99,12 +97,9 @@ impl Colours {
         }
     }
 
-    /// How long the loop may sleep: less than `wait` while work is out.
-    pub(crate) fn wait(&self, wait: Duration) -> Duration {
-        match self.out {
-            0 => wait,
-            _ => wait.min(SOON),
-        }
+    /// How long until a block is held no longer.
+    pub(crate) fn due(&self) -> Option<Duration> {
+        self.since.map(|since| HOLD.saturating_sub(since.elapsed()))
     }
 }
 

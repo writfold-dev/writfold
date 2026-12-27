@@ -24,6 +24,11 @@ impl Drafts {
         }
     }
 
+    /// The folder the drafts are in, for a caller that follows it.
+    pub fn folder(&self) -> PathBuf {
+        self.state.join("reports")
+    }
+
     /// Held by whoever reads a draft to write it again.
     pub fn lock(&self) -> Result<Lock> {
         Lock::acquire(&self.state)
@@ -42,7 +47,7 @@ impl Drafts {
                 "{id:?} is not a report ID ({ID_LEN} hex digits; see `writfold kb reports`)"
             )));
         }
-        Ok(self.state.join("reports").join(format!("{id}.json")))
+        Ok(self.folder().join(format!("{id}.json")))
     }
 
     pub fn load(&self, id: &str) -> Result<Option<Record>> {

@@ -1,7 +1,7 @@
 //! How a session's thread makes its model.
 use super::Make;
-use crate::providers::reported::Reported;
-use std::sync::{Arc, mpsc::Sender};
+use crate::{providers::reported::Reported, wake::Post};
+use std::sync::Arc;
 use writfold_harness::event::{ModelChoice, View};
 
 /// How a session's thread makes its model.
@@ -25,7 +25,7 @@ pub(super) fn maker(
 
 /// The words of a reply, painted as they arrive: views from the wire, never
 /// events, never journaled.
-pub(super) fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
+pub(super) fn sink(seen: &Post<Vec<View>>) -> crate::provider::Sink {
     let words = seen.clone();
     Arc::new(move |agent, text| {
         let text = text.to_owned();

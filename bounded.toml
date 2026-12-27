@@ -85,8 +85,8 @@ sources = ["apps/writfold-agent/src/editor/spans.rs"]
 [[loom]]
 package = "writfold-agent"
 test = "queue::interleavings"
-scenarios = 4
-bound = "the four scenarios of the queue, including a timed wait racing a push, every interleaving"
+scenarios = 5
+bound = "the five scenarios of the queue, including a timed wait racing a push and two sources that nudge, every interleaving"
 crates = ["loom"]
 sources = [
   "apps/writfold-agent/src/queue.rs",
@@ -492,7 +492,21 @@ tests = [
 [[model]]
 name = "HarnessWake"
 pass = ["HarnessWake.cfg", "HarnessWake.safety.cfg"]
-no_code = "the loop that sleeps is the next change of #1793; its tie comes with it"
+code = [
+  "apps/writfold-agent/src/wake.rs::Post::send",
+  "apps/writfold-agent/src/wake.rs::Bell::wake",
+  "apps/writfold-agent/src/queue.rs::Queue::nudge",
+  "apps/writfold-agent/src/queue.rs::Queue::recv_until",
+  "apps/writfold-agent/src/live/play.rs::Table::drive",
+  "apps/writfold-agent/src/live/play/sleep.rs::sleep",
+  "apps/writfold-agent/src/present/due.rs::Present::due",
+]
+tests = [
+  "apps/writfold-agent/src/wake.rs",
+  "apps/writfold-agent/src/queue.rs",
+  "apps/writfold-agent/src/present/due/tests.rs",
+  "apps/writfold-agent/tests/wakes_pty.py",
+]
 [model.violates]
 "HarnessWake.mutant-LostWake.cfg" = "NoEventWaitsForATimer"
 "HarnessWake.mutant-NoTimer.cfg" = "DeadlineKept"

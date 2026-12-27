@@ -1,7 +1,7 @@
 //! The sessions `/resume` lists (#849): the journal folder, read each time
 //! the list opens, on a thread of its own, so typing never waits on it.
-use crate::{present::Present, sessions::Folder};
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use crate::{present::Present, sessions::Folder, wake::channel};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use writfold_harness_view::{
     clock::Cause,
     sessions::{Session, Sessions},
@@ -55,7 +55,7 @@ impl Earlier {
             State::Shut => {
                 let reading = "reading the sessions of this work tree…";
                 Self::show(present, reading.to_owned(), Vec::new());
-                let (to, from) = channel();
+                let (to, from) = channel(&present.wake);
                 let (folder, own) = (self.folder.clone(), self.own.clone());
                 std::thread::spawn(move || {
                     #[expect(

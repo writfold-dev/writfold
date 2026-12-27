@@ -75,7 +75,7 @@ surface = ["request", "check", "init", "report", "recover", "crate"]
 
 [crate.writfold-agent]
 order = [
-  "last_word", "cancels", "colours", "cursor", "declared", "digest", "editor", "faults", "filters", "goal", "mcp", "pin", "profiles",
+  "last_word", "cancels", "wake", "folder_told", "colours", "cursor", "declared", "digest", "editor", "faults", "filters", "goal", "mcp", "pin", "profiles",
   "quoted",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",

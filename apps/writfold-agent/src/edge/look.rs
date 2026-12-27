@@ -134,7 +134,9 @@ impl Shared {
             let at = Instant::now();
             if !poll(LOOK)? {
                 looked.nothing(at);
-                if let Some(turn) = self.rests(at)
+                let turn = self.rests(at);
+                self.looks(turn.map(|_| at));
+                if let Some(turn) = turn
                     && !poll(turn)?
                 {
                     continue;
@@ -142,7 +144,7 @@ impl Shared {
             }
             let event = read();
             self.wakes_nobody();
-            let event = event?;
+            let event = event.inspect_err(|_| self.looks(None))?;
             if !self.woken(&event) {
                 return Ok(event);
             }

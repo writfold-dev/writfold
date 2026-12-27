@@ -16,6 +16,7 @@ use crate::login::{Dialog, Task, card};
 use crate::present::Present;
 use crate::provider::Secret;
 use crate::providers::{PROVIDERS, Provider, key::Held};
+use crate::wake::{Bell, Post};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -40,7 +41,7 @@ enum Told {
 pub struct SignIn {
     source: Source,
     from: Receiver<(u64, Told)>,
-    to: Sender<(u64, Told)>,
+    to: Post<(u64, Told)>,
     /// The attempt under way: what an earlier one says is not heard.
     attempt: u64,
     cancel: Arc<AtomicBool>,
@@ -68,8 +69,8 @@ impl SignIn {
         let _ = live.to.send(Msg::Event(Event::AuthChanged { mode }));
     }
 
-    pub fn new(source: Source) -> Self {
-        let (to, from) = channel();
+    pub fn new(source: Source, wake: &Bell) -> Self {
+        let (to, from) = crate::wake::channel(wake);
         SignIn {
             source,
             from,

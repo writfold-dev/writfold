@@ -1,5 +1,6 @@
 //! The mouse: when it is reported, and what a press means.
 use super::{Pager, Present, Size, Step, modes, plan, sign_in, usage};
+use crate::wake::channel;
 use crate::{
     clipboard::{self, Went},
     edge::{Page as Key, ScreenKey},
@@ -11,7 +12,7 @@ use crate::{
 };
 use std::io::{self, Write};
 use std::path::Path;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use writfold_harness_view::{
     clock::Cause,
@@ -37,7 +38,7 @@ pub(super) struct Hand {
     /// The copy under way, and how much it holds.
     copying: Option<(Receiver<Went>, Picked)>,
     /// How the last one went, and when that was known.
-    said: Option<(Instant, Copying)>,
+    pub(super) said: Option<(Instant, Copying)>,
 }
 
 impl Hand {
@@ -259,7 +260,7 @@ impl Present {
     /// Copy on a thread of its own: the program may take a while. The text
     /// goes to it and nowhere else.
     pub(super) fn copy(&mut self, text: String) {
-        let (to, from) = channel();
+        let (to, from) = channel(&self.wake);
         let picked = Picked::of(&text);
         std::thread::spawn(move || {
             let clip = clipboard::clip(std::env::var_os("PATH").as_deref(), Path::new("/"));
@@ -273,6 +274,13 @@ impl Present {
         });
         self.hand.copying = Some((from, picked));
         self.hand.said = None;
+    }
+
+    /// How long the word on a copy still stands, if it goes by itself.
+    pub(super) fn said_for(&self) -> Option<Duration> {
+        let (when, word) = self.hand.said.as_ref()?;
+        let goes = !matches!(word, Copying::Failed(_));
+        goes.then(|| SAID.saturating_sub(when.elapsed()))
     }
 
     /// Say how a copy went: for a while, and a failure until the next key.

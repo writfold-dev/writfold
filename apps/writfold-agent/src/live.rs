@@ -9,6 +9,7 @@ use crate::{
     cancels::Cancels,
     core_policy::CorePolicy,
     session::{self, Where},
+    wake::{Bell, Post, channel},
 };
 use std::io;
 use std::sync::{
@@ -18,6 +19,7 @@ use std::sync::{
 };
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+use waited::{Clock, Next, is_up, quiet, refused};
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -28,11 +30,8 @@ use writfold_harness::{
     turn::Ended,
 };
 
-/// How long an idle worker waits before it lets the engine's clock move.
-const IDLE: Duration = Duration::from_millis(250);
-
 /// A job on a report draft, and where its answer goes.
-pub type Asked = (reports::Job, Sender<reports::Said>);
+pub type Asked = (reports::Job, Post<reports::Said>);
 
 /// What the terminal tells the worker.
 pub enum Msg {
@@ -85,9 +84,10 @@ pub struct Live {
 impl Live {
     /// Start the session: `Err` says why it could not (a model that cannot
     /// be made, a policy that cannot be read, a run that cannot resume).
-    pub fn spawn(at: Where, make: Make, limit: u64) -> io::Result<Live> {
+    /// What it shows wakes the loop with `wake`.
+    pub fn spawn(at: Where, make: Make, limit: u64, wake: &Bell) -> io::Result<Live> {
         let (to, from) = mpsc::channel();
-        let (seen, views) = mpsc::channel();
+        let (seen, views) = channel(wake);
         let (ready, started) = mpsc::channel();
         let up = Arc::new(AtomicBool::new(false));
         let quiet = up.clone();
@@ -165,23 +165,17 @@ fn work(
     at: Where,
     make: Make,
     limit: u64,
-    (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
+    (from, seen): (Receiver<Msg>, Post<Vec<View>>),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel) = match make(made::sink(&seen)) {
         Ok(made) => made,
-        Err(why) => {
-            let _ = ready.send(Err(format!("cannot start the model: {why}")));
-            return Ok(None);
-        }
+        Err(why) => return refused(&ready, format!("cannot start the model: {why}")),
     };
     let opened = open(&at, &mut *model);
     let (mut policy, set, mut driver, mut engine, mut file, first) = match opened {
         Ok(opened) => opened,
-        Err(why) => {
-            let _ = ready.send(Err(why.to_string()));
-            return Ok(None);
-        }
+        Err(why) => return refused(&ready, why.to_string()),
     };
     let mut held = goal::Held::new(policy.goal.clone(), file.log());
     let _ = seen.send(held.opening(first));
@@ -191,10 +185,11 @@ fn work(
     let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
     (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
-    let began = Instant::now();
+    let clock = Clock::from(engine.now_ms());
     let (mut ended, mut closing, mut waiting) = (None, false, Waiting::default());
     loop {
-        while let Ok(msg) = from.try_recv() {
+        for msg in from.try_iter() {
+            clock.beat(&mut driver, &engine);
             held.hear(msg, &seen, (&mut driver, &cancel, &mut waiting));
         }
         loads::load_named(&mut policy, &mut waiting.named, &mut driver);
@@ -233,13 +228,14 @@ fn work(
             stand(&policy, &mut file);
             break;
         }
-        up.store(true, Ordering::SeqCst);
-        match waited(&mut waiting, &from, (&mut policy, &cancel)) {
+        is_up(&up, &seen);
+        let time = (&clock, &mut driver, &engine);
+        match quiet(&mut waiting, &from, (&mut policy, &cancel), time) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
-            Next::Tick => driver.beat(millis(began), &engine),
+            Next::Tick => {}
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -249,59 +245,12 @@ fn work(
     Ok(ended)
 }
 
-/// How long the session has run, for the engine's clock.
-fn millis(began: Instant) -> u64 {
-    u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX)
-}
-
-/// What a quiet worker does next.
-enum Next {
-    Event(Event),
-    Report(Asked),
-    Work(String),
-    Goal(goal::Op),
-    Tick,
-    Over,
-}
-
-/// The next thing the operator sent, or a tick when nothing comes.
-fn waited(
-    waiting: &mut Waiting,
-    from: &Receiver<Msg>,
-    (policy, cancel): (&mut CorePolicy, &Cancels),
-) -> Next {
-    match waiting
-        .later
-        .pop_front()
-        .map_or_else(|| from.recv_timeout(IDLE), Ok)
-    {
-        Ok(Msg::Event(event)) => {
-            if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
-                cancel.settle(*agent);
-            }
-            Next::Event(event)
-        }
-        Ok(Msg::Load(id)) => Next::Event(loads::load(policy, id)),
-        Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
-        Ok(Msg::Report(asked)) => Next::Report(asked),
-        Ok(Msg::Work(words)) => Next::Work(words),
-        Ok(Msg::Goal(op)) => Next::Goal(op),
-        Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
-        // The skills are loaded at the loop's top, before their prompt.
-        Ok(Msg::Named(skills)) => {
-            waiting.named.extend(skills);
-            Next::Tick
-        }
-        Err(RecvTimeoutError::Timeout) => Next::Tick,
-    }
-}
-
 /// What the operator typed after `/work`: the folder it names is resolved
 /// and looked at here, and the engine decides.
 fn work_typed(
     words: &str,
     (at, set, engine): (&Where, &crate::tools::CoreTools, &Engine),
-    (driver, seen): (&mut Driver, &Sender<Vec<View>>),
+    (driver, seen): (&mut Driver, &Post<Vec<View>>),
 ) {
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
     let roots = set.run.roots.now();
@@ -465,6 +414,7 @@ mod reports;
 mod sessions;
 mod signin;
 pub(crate) mod tree;
+mod waited;
 
 #[cfg(test)]
 mod tests;

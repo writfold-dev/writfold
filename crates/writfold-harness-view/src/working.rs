@@ -139,6 +139,12 @@ impl Turn {
         now_ms.saturating_sub(self.began_ms).div_euclid(BEAT_MS)
     }
 
+    /// When the next one is.
+    pub fn next_beat(&self, now_ms: u64) -> u64 {
+        let beats = self.beat(now_ms).saturating_add(1);
+        self.began_ms.saturating_add(beats.saturating_mul(BEAT_MS))
+    }
+
     /// The rows while it runs. With `still` the glyph does not move.
     pub fn rows(
         &self,

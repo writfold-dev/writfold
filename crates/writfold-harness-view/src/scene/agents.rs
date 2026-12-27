@@ -94,6 +94,21 @@ impl Scene {
         }
     }
 
+    /// When an agent's row says the next second. The root has a row only
+    /// beside a child's.
+    pub(super) fn agents_second(&self) -> Option<u64> {
+        self.agents.iter().find(|row| row.parent.is_some())?;
+        let next = |row: &AgentRow| {
+            if row.parent.is_some() && row.stopped.is_some() {
+                return None;
+            }
+            let ran = self.time_of(row)?;
+            let left = 1_000_u64.saturating_sub(ran.rem_euclid(1_000));
+            Some(self.now_ms.saturating_add(left))
+        };
+        self.agents.iter().filter_map(next).min()
+    }
+
     /// How long an agent has been at work, in milliseconds: a child since it
     /// was first seen, until its turn ended; the root since its turn began.
     /// Nothing before the edge gave a time.

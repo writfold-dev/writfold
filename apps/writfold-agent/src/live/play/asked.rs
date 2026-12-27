@@ -2,20 +2,29 @@
 //! `/model`, and what it has heard back.
 use super::*;
 
-/// Apply the views that came in; whether the main agent is at work.
+/// Apply the views that came in: whether the main agent is at work, and
+/// whether any came.
 pub(super) fn heard(
     (scene, present): (&mut Scene, &mut Present),
     live: &Live,
     mut busy: bool,
-) -> bool {
+) -> (bool, bool) {
+    let mut came = false;
+    let stood = (busy, scene.front().is_some());
     while let Ok(views) = live.views.try_recv() {
         for view in &views {
             scene.apply(present.heard_of(view));
         }
         busy = scene.working(AgentId::MAIN);
         present.clock.mark(Cause::Stream);
+        came = true;
     }
-    busy
+    // The operator waits for the turn an Enter starts, and for a box.
+    let stands = (busy, scene.front().is_some());
+    if (stands.0 && !stood.0) || (stands.1 && !stood.1) {
+        present.clock.mark(Cause::Input);
+    }
+    (busy, came)
 }
 
 /// `/settle`: asked of the session once nothing runs and no box is open.

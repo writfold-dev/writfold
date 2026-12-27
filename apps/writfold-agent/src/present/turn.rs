@@ -28,7 +28,10 @@ impl Present {
                 self.turns = self.turns.saturating_add(1);
                 self.clock.mark(Cause::Stream);
             }
-            (Some(turn), true) if turn.beat(was_ms) != turn.beat(now_ms) => {
+            // A box stands in the place of the running line.
+            (Some(turn), true)
+                if scene.front().is_none() && turn.beat(was_ms) != turn.beat(now_ms) =>
+            {
                 self.clock.mark(Cause::Stream);
             }
             (Some(turn), false) => {

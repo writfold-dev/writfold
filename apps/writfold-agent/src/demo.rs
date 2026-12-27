@@ -326,7 +326,8 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         if done && waiting.is_empty() && session.scene.asks.is_empty() && !present.paging() {
             return Ok(());
         }
-        let frame_due = present.clock.sleep_ms(now_ms).map(Duration::from_millis);
+        let frame_due = (present.due(now_ms, &session.scene)).map(|at| at.saturating_sub(now_ms));
+        let frame_due = frame_due.map(Duration::from_millis);
         // Once the script is over nothing beats: sleep until a key or a
         // frame is due, never on a spent beat.
         let sleep = if let (Some(left), true) = (pace.hold_left(), waiting.is_empty()) {

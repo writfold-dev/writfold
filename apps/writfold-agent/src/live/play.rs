@@ -10,13 +10,15 @@ use super::{
     sessions::Earlier, signin::SignIn,
 };
 use crate::{
-    edge,
+    edge::{self, Input},
     inline::Inline,
-    present::{Present, Size, Step},
+    present::{Present, Size, Step, after},
     session::Where,
     terminal::Terminal,
     theme::Theme,
+    wake::Bell,
 };
+use sleep::sleep;
 use starting::Starting;
 use std::io::{self, Stdout, Write};
 use std::sync::atomic::Ordering;
@@ -36,17 +38,12 @@ use writfold_harness_view::{
 mod asked;
 mod events;
 mod modes;
+mod sleep;
 mod starting;
 use asked::{heard, model, settle};
 
 pub(crate) use events::answer_event;
 use events::command_event;
-
-/// How long the loop waits for a key while a turn runs, to draw what the
-/// worker sends in between.
-const BUSY: Duration = Duration::from_millis(30);
-/// And while nothing runs: it wakes for a view or a key, not for a clock.
-const QUIET: Duration = Duration::from_millis(120);
 
 /// What the operator chose when the loop ended.
 enum Next {
@@ -82,7 +79,8 @@ pub fn play(
     ),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
-    let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
+    let wake = Bell::default();
+    let live = Live::spawn(at.clone(), make(model.clone()), limit, &wake)?;
     // Asked first: a signal must not find the terminal taken and no watch.
     crate::signals::watch();
     let term = Terminal::enter()?;
@@ -101,6 +99,7 @@ pub fn play(
         before: None,
         last: None,
         waits: None,
+        wake,
     };
     let played = table.sessions((at, live, model), make);
     let (last, waits) = (table.last.take(), table.waits.take());
@@ -140,6 +139,8 @@ struct Table<'a> {
     last: Option<String>,
     /// The report drafts that waited when the operator left (#889).
     waits: Option<String>,
+    /// What wakes the loop.
+    wake: Bell,
 }
 
 impl Table<'_> {
@@ -157,6 +158,7 @@ impl Table<'_> {
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
+        present.wake = self.wake.clone();
         present.kept = crate::efforts::Kept::open(std::env::home_dir().as_deref());
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
@@ -169,7 +171,7 @@ impl Table<'_> {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
         present.shared.skills.tell(live.facts.declared.clone());
-        let keys = edge::input_with(present.shared.clone(), recall);
+        let keys = edge::input_with(present.shared.clone(), recall, &self.wake);
         loop {
             present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
@@ -197,7 +199,7 @@ impl Table<'_> {
             at.session = next.session;
             at.run = next.run.unwrap_or(at.run);
             model = next.model;
-            live = Live::spawn(at.clone(), make(model.clone()), self.limit)?;
+            live = Live::spawn(at.clone(), make(model.clone()), self.limit, &self.wake)?;
             if next.confirm {
                 send(&live, Event::Mode(Mode::Confirm));
             }
@@ -248,7 +250,8 @@ impl Table<'_> {
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
         }
-        (scene, Reports::new(at, live.facts.reports.clone()))
+        let reports = Reports::new(at, live.facts.reports.clone(), &self.wake);
+        (scene, reports)
     }
 
     /// One session's loop.
@@ -259,35 +262,40 @@ impl Table<'_> {
         (live, at): (&Live, &Where),
         mut earlier: Earlier,
     ) -> io::Result<Next> {
-        let mut signin = SignIn::new(self.source.clone());
+        let mut signin = SignIn::new(self.source.clone(), &self.wake);
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
-        let looks = Looks::new();
-        let mut colours = crate::colours::Colours::new(at.cwd.clone());
+        let looks = Looks::new(&self.wake);
+        let mut colours = crate::colours::Colours::new(at.cwd.clone(), &self.wake);
         let (mut scene, mut reports) = self.first_scene(present, (live, at));
-        let mut first = FirstStart::look(live);
+        let mut first = FirstStart::look(live, &self.wake);
         let (started, mut starting) = (Instant::now(), Starting::default());
+        let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         present.clock.mark(Cause::Input);
-        let (mut busy, mut was_ms) = (false, 0);
+        let (mut busy, mut was_ms, mut forgotten) = (false, 0, false);
         loop {
-            busy = heard((&mut scene, present), live, busy);
+            let came;
+            (busy, came) = heard((&mut scene, present), live, busy);
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
-            reports.poll(present, (live, busy));
+            reports.poll(present, live, (busy, came));
             reports.hear(present, &mut scene);
             present.copied(self.screen)?;
-            looks.poll(present, &mut scene, self.screen, self.term.size())?;
-            let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let size = Size::of(self.term.size());
+            looks.poll((present, &mut scene), self.screen, size)?;
+            let now_ms = clock();
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
             first.poll(present, &scene, live);
             present.follow_turn(&mut scene, (std::mem::replace(&mut was_ms, now_ms), now_ms));
             colours.show(&mut present.clock, &mut scene);
-            let (width, height) = self.term.size();
-            let size = Size { width, height };
-            present.paint(now_ms, self.screen, &scene, size)?;
-            let wait = if busy { BUSY } else { QUIET };
-            let Some(input) = edge::wait(keys, Some(colours.wait(wait))) else {
+            present.slow = forgotten && !keys.waiting();
+            present.paint_counted(now_ms, self.screen, &scene, size)?;
+            let held = colours.due().map(|left| after(now_ms, left));
+            let due = [present.due(now_ms, &scene), held, starting.due(&scene)];
+            let input;
+            (input, forgotten) = sleep((keys, present), started, (now_ms, &due));
+            let Some(input) = input.filter(|input| *input != Input::Wake) else {
                 continue;
             };
             let step = present.input(input, self.screen, &scene, size)?;
@@ -329,7 +337,7 @@ impl Table<'_> {
                 Step::Slash(Command::Model(choice, force)) => {
                     model(choice, force, (present, &mut scene), live);
                 }
-                step => starting::send_on(step, (present, live, &scene), now_ms),
+                step => starting::send_on(step, (present, live, &scene), clock()),
             }
         }
     }

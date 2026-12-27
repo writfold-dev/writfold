@@ -10,6 +10,7 @@
 use crate::editor::{Draft, Pastes, Refused};
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};
+use crate::wake::Bell;
 use crossterm::event::{
     Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
@@ -413,6 +414,13 @@ pub struct Keys(Queue<Input>, Option<Pending>, Arc<Shared>);
 /// How long leaving waits for the history to be written.
 const KEPT: Duration = Duration::from_secs(2);
 
+impl Keys {
+    /// Whether something came that was not taken yet.
+    pub fn waiting(&self) -> bool {
+        self.0.waiting()
+    }
+}
+
 impl Drop for Keys {
     fn drop(&mut self) {
         self.0.close();
@@ -426,12 +434,14 @@ impl Drop for Keys {
 /// Start reading and editing the terminal's input on its own thread.
 /// `shared` is how the loop tells the reader about the agent picker.
 pub fn input(shared: Arc<Shared>) -> Keys {
-    input_with(shared, Recall::off())
+    input_with(shared, Recall::off(), &Bell::default())
 }
 
 /// The same, with the prompts of earlier sessions to recall (#454).
-pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
+pub fn input_with(shared: Arc<Shared>, recall: Recall, wake: &Bell) -> Keys {
     let queue = Queue::new(QUEUE);
+    let woken = queue.clone();
+    wake.calls(move || woken.nudge(0, Input::Wake));
     let (to, history) = (queue.clone(), recall.pending());
     gone::watch(queue.clone());
     let keys = Keys(queue, history, shared.clone());
@@ -442,6 +452,16 @@ pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
         keys.0.close();
     }
     keys
+}
+
+/// Wait for input until `at`: a moment, so that what is done between the
+/// reckoning and the sleep makes the sleep no longer.
+pub fn wait_until(from: &Keys, at: Instant) -> Option<Input> {
+    match from.0.recv_until(at) {
+        Taken::Item(input) => Some(input),
+        Taken::Timeout => None,
+        Taken::Closed => Some(Input::Quit),
+    }
 }
 
 /// Wait for input until `timeout`, or with no timer at all when `None`.

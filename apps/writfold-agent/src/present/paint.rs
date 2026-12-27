@@ -15,7 +15,10 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Option<usize>> {
-        if self.shared.clock(now_ms) {
+        let unseen = self.shared.clock(now_ms);
+        // The program stood still: this frame is owed to that.
+        self.slow &= !unseen;
+        if self.ripened(now_ms) || unseen {
             self.clock.mark(Cause::Stream);
         }
         self.follow_size(screen, size);

@@ -14,7 +14,7 @@ use writfold_harness_view::cells::{Draw, Measure, Room};
 use writfold_harness_view::picker::{Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
-    clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
+    clock::{Cause, FrameClock},
     declared::Declared,
     list::List,
     live::Composer,
@@ -28,6 +28,7 @@ use writfold_harness_view::{
 
 mod agents;
 mod boxed;
+mod due;
 mod effort;
 mod files;
 pub(crate) mod goal;
@@ -55,6 +56,7 @@ mod step;
 mod turn;
 mod usage;
 
+pub use due::after;
 pub use files::Bringing;
 pub use step::Step;
 
@@ -69,6 +71,13 @@ const FULL_ROWS: usize = 4_000;
 pub struct Size {
     pub width: usize,
     pub height: usize,
+}
+
+impl Size {
+    /// Of the terminal's columns and rows.
+    pub fn of((width, height): (usize, usize)) -> Self {
+        Size { width, height }
+    }
 }
 
 pub struct Present {
@@ -165,6 +174,13 @@ pub struct Present {
     laid: (usize, usize),
     /// How the terminal is used.
     pub how: crate::roots::Screen,
+    /// What the threads it starts wake the loop with (#1793).
+    pub wake: crate::wake::Bell,
+    /// Changes that waited for the loop's longest sleep to end: a source or
+    /// a deadline that was forgotten.
+    pub forgotten: u64,
+    /// The longest sleep has just ended, and nothing had come.
+    pub slow: bool,
     /// The `/usage` screen, while it is open (#961).
     usage: Option<usage::Open>,
     /// The `/show-plan` screen, while it is open (#1654), and the plan it
@@ -205,7 +221,7 @@ impl Present {
             surface: Surface::new(),
             fields,
             composer: Composer::default(),
-            clock: FrameClock::new(FRAME_INTERVAL_MS),
+            clock: FrameClock::default(),
             pager: None,
             paged_at: None,
             page_key: false,
@@ -253,6 +269,9 @@ impl Present {
             hand: pointer::Hand::default(),
             laid: (0, 0),
             how: crate::roots::Screen::default(),
+            wake: Default::default(),
+            forgotten: 0,
+            slow: false,
             usage: None,
             plan: None,
             watch: None,
@@ -277,6 +296,9 @@ impl Present {
         Ok(Present {
             shared,
             how: self.how,
+            wake: self.wake.clone(),
+            forgotten: self.forgotten,
+            slow: false,
             draw: self.draw,
             kept: self.kept.clone(),
             reported: self.reported.clone(),

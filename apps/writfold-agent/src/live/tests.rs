@@ -28,7 +28,7 @@ fn a_model_that_cannot_be_made_stops_the_session_before_it_starts() {
         mode: None,
     };
     let make: Make = Box::new(|_| Err("OPENAI_API_KEY is not set".into()));
-    let started = Live::spawn(at, make, 0);
+    let started = Live::spawn(at, make, 0, &Default::default());
     let why = started.err().map(|e| e.to_string()).unwrap_or_default();
     assert!(
         why.contains("cannot start the model: OPENAI_API_KEY"),

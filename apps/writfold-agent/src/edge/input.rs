@@ -113,6 +113,8 @@ pub enum Input {
     Unpick,
     /// Ctrl+C while text is selected.
     Copy,
+    /// Something waits in a channel beside the queue ([`crate::wake`]).
+    Wake,
 }
 
 /// An input is never merged (the reader sends every one as lossless); the
