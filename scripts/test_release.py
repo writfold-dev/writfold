@@ -1240,6 +1240,36 @@ class TautenStep(unittest.TestCase):
         self.assertEqual(by_name["committed-passes"], "writfold")
         self.assertNotIn("tauten-check", [s.name for s in cut_mod.plan() if hasattr(s, "name")])
 
+    def test_preflight_defers_tauten_when_claims_fresh_and_skips_on_same_head(self):
+        import release_preflight
+        import tauten_step
+        with tempfile.TemporaryDirectory() as folder:
+            cut = engine(Path(folder))
+            seen_skips = []
+
+            def fake_preflight(root, version, site, skip):
+                seen_skips.append(set(skip))
+                return [release_preflight.Check("tree", True, "ok")]
+
+            with mock.patch.object(tauten_step, "stale_record", return_value=None), \
+                    mock.patch.object(release_preflight, "preflight", fake_preflight):
+                note = cut_mod.do_preflight(cut)
+            self.assertIn("tauten deferred to quality", note)
+            self.assertEqual(seen_skips, [{"tauten-check", "claim-subsumes"}])
+
+            # On a stale record or full cut, preflight still runs tauten upfront.
+            seen_skips.clear()
+            with mock.patch.object(tauten_step, "stale_record", return_value="stale"), \
+                    mock.patch.object(release_preflight, "preflight", fake_preflight):
+                cut_mod.do_preflight(cut)
+            self.assertEqual(seen_skips, [set()])
+
+            # Once preflight passes on HEAD, preflight_done skips on resume.
+            head = cut.head()
+            self.assertIsNone(cut_mod.preflight_done(cut))
+            cut.record({"name": "preflight", "outcome": "ran", "commit": head})
+            self.assertIn(head[:12], cut_mod.preflight_done(cut) or "")
+
     def test_a_stale_record_is_said_and_nothing_else(self):
         import tauten_step
         records = {}

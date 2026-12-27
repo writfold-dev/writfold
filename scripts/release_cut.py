@@ -765,10 +765,19 @@ def record_commit(path: Path) -> str | None:
 
 def do_preflight(cut: Cut) -> str:
     import release_preflight
+    import tauten_step
     dirty = changed_files(cut.root)
     # A cut stopped between `prepare` and its commit leaves exactly those files.
     on_main = cut.git("symbolic-ref", "--short", "-q", "HEAD") == "main"
     skip = {"tree"} if dirty and all(prepared(path) for path in dirty) and on_main else set()
+    # Whole-workspace tauten takes ~15 min and runs inside `quality` right
+    # after. Only run it up front in preflight when a long claims run is
+    # owed (stale kernel/proof inputs or `--full`), so non-kernel cuts do
+    # not pay for it twice (#1890).
+    deferred_tauten = False
+    if cut.level != "full" and tauten_step.stale_record(cut.root, cut.root / ".git") is None:
+        skip |= {"tauten-check", "claim-subsumes"}
+        deferred_tauten = True
     results = release_preflight.preflight(cut.root, cut.version, cut.site, skip)
     lines = release_preflight.report(results)
     cut.log("preflight").parent.mkdir(parents=True, exist_ok=True)
@@ -778,12 +787,26 @@ def do_preflight(cut: Cut) -> str:
     failed = [r.name for r in results if not r.ok]
     if failed:
         raise StepFailed("refused: " + ", ".join(failed))
-    return f"{len(results)} checks passed" + (" (tree: only the prepared files differ)" if skip else "")
+    notes = []
+    if "tree" in skip:
+        notes.append("tree: only the prepared files differ")
+    if deferred_tauten:
+        notes.append("tauten deferred to quality: claims fresh")
+    return f"{len(results)} checks passed" + (f" ({'; '.join(notes)})" if notes else "")
 
 
 def preflight_done(cut: Cut) -> str | None:
     gates = gates_done(cut)
-    return f"the gates are recorded: {gates}" if gates else None
+    if gates:
+        return f"the gates are recorded: {gates}"
+    if not changed_files(cut.root):
+        head = cut.head()
+        for rec in reversed(cut.records):
+            if (rec.get("name") == "preflight"
+                    and rec.get("outcome") == "ran"
+                    and rec.get("commit") == head):
+                return f"passed on {head[:12]}"
+    return None
 
 
 def do_prepare(cut: Cut) -> str:
