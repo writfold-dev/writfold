@@ -21,7 +21,7 @@ If an agent needs your answer while the screen is open, the screen gives way to 
 
 `writfold` with no options opens the interactive session on a KB and a run it chooses, and says so in one dim line before the session starts (`KB ... (~/kb), run run-... (current)`).
 
-- **KB**: `--kb DIR`, else the project's `.writfold/kb.toml` (`kb = "path"`, relative to the Git top-level of the working directory, absolute, or starting with `~/`), else `~/kb`. A missing `~/kb` is created on first start (`git init`, then Core's own `kb init`). A path from a project setting is never created: if it is not a KB the start is refused and says so.
+- **KB**: `--kb DIR`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb` (`kb = "path"` in the setting, relative to the Git top-level of the working directory, absolute, or starting with `~/`). This is the order of every `writfold` command ([KB layout](kb-layout.md)). A missing `~/kb` is created on first start (`git init`, then Core's own `kb init`). A named path is never created: if it is not a KB the start is refused and says so. A command the session runs has `$WRITFOLD_KB` set to this KB.
 - **Run**: `--run ID`, else the open run Core marks current here (`writfold kb runs --open` shows it as `!current`), else the only open run, else a new run (project: the Git directory's name, task "Harness session"). With several open runs and none current it lists them and exits 2: pick one with `--run`.
 - **Model**: `openai` unless `--demo`, `--script` or `--once` is given.
 - **Width**: the terminal's, read at start and on resize; without a terminal (`--once`, pipes) 80 columns.
