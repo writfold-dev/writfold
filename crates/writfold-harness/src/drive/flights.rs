@@ -1,0 +1,276 @@
+//! The requests that are out (#1837). One queue serves them in the order
+//! they were asked, at most [`OUT`] at a time, and what comes back arrives
+//! on one channel with the rows and the end of a running call, so the
+//! session's thread waits with no timer (#1829). Nothing is journaled here:
+//! an arrival becomes events only when the session's thread lands it, and
+//! the order it applies them in is the journal's (`spec/AgentLoop.tla`).
+use super::{Driver, Ports, replies::held};
+use crate::{
+    engine::Engine,
+    event::{Event, Released, View},
+    id::AgentId,
+    port::{Flight, Landed, Model, ModelStep},
+    turn::Phase,
+};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    panic::{AssertUnwindSafe, catch_unwind},
+    sync::{Arc, mpsc},
+};
+
+/// How many requests may be out at once.
+pub(super) const OUT: usize = 8;
+
+/// What wakes the edge's wait for what was put in the channel.
+pub(super) type Wake = Arc<dyn Fn() + Send + Sync>;
+
+/// What a thread of the driver's sends back.
+pub(super) enum Came {
+    Landed(u64, Landed),
+    /// A row of the running call.
+    Row(Event),
+    /// The running work has ended.
+    Over,
+}
+
+/// Where a thread puts what it has: the channel first, then the wake.
+#[derive(Clone)]
+pub(super) struct Post {
+    to: mpsc::Sender<Came>,
+    wake: Option<Wake>,
+}
+
+impl Post {
+    pub(super) fn send(&self, came: Came) {
+        // The other end lives as long as the driver.
+        self.to.send(came).ok();
+        if let Some(wake) = &self.wake {
+            wake();
+        }
+    }
+}
+
+struct Waiting {
+    agent: AgentId,
+    released: Vec<Released>,
+    /// The bytes assembled for it, once they were; none inside for a model
+    /// with no wire.
+    bytes: Option<Option<String>>,
+    /// The site refused it beside a running call: it is judged again after.
+    refused: bool,
+}
+
+struct Out {
+    agent: AgentId,
+    /// The turn that asked has ended: what comes back is dropped unread.
+    withdrawn: bool,
+}
+
+pub(super) struct Flights {
+    waiting: VecDeque<Waiting>,
+    out: BTreeMap<u64, Out>,
+    arrived: VecDeque<(u64, Landed)>,
+    next: u64,
+    told_full: bool,
+    to: mpsc::Sender<Came>,
+    from: mpsc::Receiver<Came>,
+    /// Taken off the channel by a wait, not yet looked at.
+    taken: VecDeque<Came>,
+}
+
+impl Default for Flights {
+    fn default() -> Self {
+        let (to, from) = mpsc::channel();
+        Flights {
+            waiting: VecDeque::new(),
+            out: BTreeMap::new(),
+            arrived: VecDeque::new(),
+            next: 0,
+            told_full: false,
+            to,
+            from,
+            taken: VecDeque::new(),
+        }
+    }
+}
+
+impl std::fmt::Debug for Flights {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.debug_struct("Flights")
+            .field("waiting", &self.waiting.len())
+            .field("out", &self.out.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Flights {
+    pub(super) fn ask(&mut self, agent: AgentId, released: Vec<Released>) {
+        self.waiting.push_back(Waiting {
+            agent,
+            released,
+            bytes: None,
+            refused: false,
+        });
+    }
+
+    pub(super) fn post(&self, wake: Option<Wake>) -> Post {
+        Post {
+            to: self.to.clone(),
+            wake,
+        }
+    }
+
+    /// Take what has come: arrivals are kept, rows go to `rows`. Whether
+    /// the running work said it is over.
+    pub(super) fn drain(&mut self, rows: &mut Vec<Event>) -> bool {
+        let mut over = false;
+        self.taken.extend(self.from.try_iter());
+        for came in self.taken.drain(..) {
+            match came {
+                Came::Landed(ticket, landed) => self.arrived.push_back((ticket, landed)),
+                Came::Row(event) => rows.push(event),
+                Came::Over => over = true,
+            }
+        }
+        over
+    }
+
+    /// Wait for one more thing, with no edge to wait on.
+    pub(super) fn wait(&mut self) {
+        // A sender is held here, so this ends only with a thing.
+        self.taken.extend(self.from.recv().ok());
+    }
+
+    /// Whether any request is out or has arrived and was not landed.
+    pub(super) fn busy(&self) -> bool {
+        !self.out.is_empty()
+    }
+
+    pub(super) fn has_arrivals(&self) -> bool {
+        !self.arrived.is_empty()
+    }
+
+    pub(super) fn none_waits(&self) -> bool {
+        self.waiting.is_empty()
+    }
+
+    /// The next answer of a turn that still waits for it.
+    pub(super) fn arrival(&mut self) -> Option<(AgentId, Landed)> {
+        while let Some((ticket, landed)) = self.arrived.pop_front() {
+            match self.out.remove(&ticket) {
+                Some(out) if !out.withdrawn => return Some((out.agent, landed)),
+                Some(_) | None => {}
+            }
+        }
+        None
+    }
+
+    /// The requests of turns that no longer wait for an answer: one still
+    /// waiting is put in its conversation and never sent; one out is
+    /// withdrawn, the model is told, and it keeps its place until it ends.
+    pub(super) fn withdraw(&mut self, engine: &Engine, model: &mut dyn Model) {
+        let over = |agent| engine.phase(agent) != Some(Phase::Model);
+        self.waiting.retain(|next| {
+            if !over(next.agent) {
+                return true;
+            }
+            if next.bytes.is_none() {
+                model.assemble(next.agent, &next.released);
+            }
+            model.forget(next.agent);
+            false
+        });
+        for out in self.out.values_mut() {
+            if !out.withdrawn && over(out.agent) {
+                out.withdrawn = true;
+                model.withdraw(out.agent);
+            }
+        }
+    }
+
+    /// What is said once when every place is held by a withdrawn request
+    /// and another waits.
+    pub(super) fn full(&mut self) -> Option<View> {
+        let stuck = self.out.len() >= OUT
+            && !self.waiting.is_empty()
+            && self.out.values().all(|out| out.withdrawn);
+        let first = stuck && !self.told_full;
+        self.told_full = stuck;
+        first.then(|| View::Notice {
+            agent: AgentId::MAIN,
+            text: format!("{OUT} stopped requests have not ended; the next leaves when one does"),
+        })
+    }
+
+    fn send(&mut self, agent: AgentId, flight: Flight, wake: Option<Wake>) {
+        self.next = self.next.saturating_add(1);
+        let ticket = self.next;
+        let withdrawn = false;
+        self.out.insert(ticket, Out { agent, withdrawn });
+        match flight {
+            Flight::Here(steps) => {
+                self.arrived.push_back((ticket, Landed::Steps(steps)));
+            }
+            Flight::Away(perform) => {
+                let post = self.post(wake);
+                std::thread::spawn(move || {
+                    let landed = catch_unwind(AssertUnwindSafe(perform)).unwrap_or_else(|_| {
+                        let why = "the request failed".to_owned();
+                        Landed::Steps(vec![ModelStep::Failed(why)])
+                    });
+                    post.send(Came::Landed(ticket, landed));
+                });
+            }
+        }
+    }
+}
+
+impl Driver {
+    /// Let the waiting requests leave, oldest first, while there is a place.
+    /// Each is assembled, and the policy sees its exact bytes at the
+    /// model-request site as it leaves (#454). Beside a running call a
+    /// refusal is not applied: the request waits and is judged again, since
+    /// the policy's files may be half written. Anything it did is a step.
+    pub(super) fn launch(
+        &mut self,
+        ports: &mut Ports<'_>,
+        (beside, wake): (bool, Option<Wake>),
+    ) -> bool {
+        let (mut did, mut at) = (false, 0);
+        while self.flights.out.len() < OUT {
+            let Some(mut next) = self.flights.waiting.remove(at) else {
+                break;
+            };
+            if beside && next.refused {
+                self.flights.waiting.insert(at, next);
+                at += 1;
+                continue;
+            }
+            let bytes = (next.bytes.take())
+                .unwrap_or_else(|| ports.model.assemble(next.agent, &next.released));
+            let reason = bytes.as_ref().and_then(|b| held(next.agent, b, ports));
+            match reason {
+                Some(_) if beside => {
+                    (next.bytes, next.refused) = (Some(bytes), true);
+                    self.flights.waiting.insert(at, next);
+                    at += 1;
+                }
+                Some(reason) => {
+                    ports.model.forget(next.agent);
+                    let agent = next.agent;
+                    self.push(Event::ModelFailed { agent, reason });
+                    did = true;
+                }
+                None => {
+                    let flight = ports.model.start(next.agent, &next.released);
+                    self.flights.send(next.agent, flight, wake.clone());
+                    did = true;
+                }
+            }
+        }
+        did
+    }
+}
+
+#[cfg(test)]
+mod tests;

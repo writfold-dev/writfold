@@ -64,10 +64,14 @@ pub enum Past<'a> {
     Dropped,
 }
 
-/// A request on its way: what performs it, on a thread of its own, and what
-/// came of it. It holds nothing of the model, so several may be out while the
-/// session's thread goes on (#1837).
-pub type Flight = Box<dyn FnOnce() -> Landed + Send>;
+/// A request that is to be performed. It holds nothing of the model, so
+/// several may be out while the session's thread goes on (#1837).
+pub enum Flight {
+    /// Answered as it was asked: nothing to perform.
+    Here(Vec<ModelStep>),
+    /// Performed on a thread of its own.
+    Away(Box<dyn FnOnce() -> Landed + Send>),
+}
 
 /// What a flight brought back, for [`Model::land`] to read.
 pub enum Landed {
@@ -81,22 +85,15 @@ pub enum Landed {
 pub trait Model: Send {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
 
-    /// The steps of several agents that are ready at once, in the order
-    /// given. A model that can have their requests in flight together does
-    /// (#526); the default asks one after another.
-    fn next_many(&mut self, requests: &[(AgentId, Vec<Released>)]) -> Vec<Vec<ModelStep>> {
-        requests
-            .iter()
-            .map(|(agent, released)| self.next(*agent, released))
-            .collect()
-    }
-
     /// Build `agent`'s request and hand back what sends it. The default asks
     /// here and now, so its answers arrive in the order of the requests.
     fn start(&mut self, agent: AgentId, released: &[Released]) -> Flight {
-        let steps = self.next(agent, released);
-        Box::new(move || Landed::Steps(steps))
+        Flight::Here(self.next(agent, released))
     }
+
+    /// The turn that asked for `agent`'s request in flight has ended: end
+    /// it if it can be ended. Its answer is not landed.
+    fn withdraw(&mut self, _agent: AgentId) {}
 
     /// Read what a flight of `agent` brought back into the conversation and
     /// say its steps. Never called for a request a stop withdrew.
@@ -142,7 +139,7 @@ pub trait Model: Send {
 
     /// Put `released` into the agent's conversation and return the exact
     /// bytes its request will carry, for the model-request site (#454). A
-    /// model that returns bytes sends those bytes, and `next_many` then
+    /// model that returns bytes sends those bytes, and `start` then
     /// does not release the same rows again; a model with no wire returns
     /// `None`.
     fn assemble(&mut self, _agent: AgentId, _released: &[Released]) -> Option<String> {
@@ -212,6 +209,10 @@ pub struct Asked<'a> {
 /// under a closed posture (#483); it never lives in this crate.
 pub trait Policy {
     fn consult(&mut self, asked: Asked<'_>) -> Verdict;
+
+    /// The mode in force, told when it is shown: a verdict given after it
+    /// holds by it.
+    fn mode(&mut self, _shown: &crate::event::ModeShown) {}
 
     /// A child was added (#725), named by the profile it was spawned with:
     /// a stop rule that names agent types judges its stop by this name.

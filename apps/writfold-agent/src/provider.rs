@@ -22,7 +22,7 @@ use std::sync::Arc;
 use writfold_harness::{
     event::{ModelChoice, Released, Used},
     id::AgentId,
-    port::{Model, ModelStep},
+    port::{Flight, Landed, Model, ModelStep},
 };
 
 mod chosen;
@@ -32,7 +32,6 @@ mod limits;
 mod live;
 mod noted;
 pub mod plan;
-mod pool;
 mod replayed;
 mod reply;
 mod retry;
@@ -374,57 +373,40 @@ impl Model for OpenAi {
     }
 
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
-        let body = self.request(agent, released);
-        if let Err(why) = self.rekey() {
-            return self.failed(agent, String::new(), &why);
+        match self.start(agent, released) {
+            Flight::Here(steps) => steps,
+            Flight::Away(perform) => self.land(agent, perform()),
         }
-        let mut tap = live::Tap::new(self.live.clone(), agent);
-        let got = self.tape.post(
-            &self.endpoint,
-            &body,
-            &self.cancels.flag(agent),
-            &mut |bytes| tap.bytes(bytes),
-        );
-        self.finish(agent, got)
     }
 
-    /// The requests of agents that are ready together are in flight
-    /// together: each is built in turn (the conversations are this
-    /// adapter's), the posts run at once, and the replies are read in the
-    /// order the requests were given, so the same events make the same
-    /// steps whichever answer arrives first.
-    fn next_many(&mut self, requests: &[(AgentId, Vec<Released>)]) -> Vec<Vec<ModelStep>> {
-        let bodies: Vec<(AgentId, String)> = requests
-            .iter()
-            .map(|(agent, released)| (*agent, self.request(*agent, released)))
-            .collect();
+    /// The request is built here, since the conversations are this
+    /// adapter's; the post holds nothing of them, so the requests of several
+    /// agents are out together (#526, #1837).
+    fn start(&mut self, agent: AgentId, released: &[Released]) -> Flight {
+        let body = self.request(agent, released);
         if let Err(why) = self.rekey() {
-            return bodies
-                .iter()
-                .map(|(agent, _)| self.failed(*agent, String::new(), &why))
-                .collect();
+            return Flight::Here(self.failed(agent, String::new(), &why));
         }
-        // At most `POOL` requests are in flight, started in the order
-        // given, so a fleet of children is a queue, not a thread each.
-        let jobs: Vec<_> = (bodies.iter())
-            .map(|(agent, body)| {
-                let tap = live::Tap::new(self.live.clone(), *agent);
-                (body, self.cancels.flag(*agent), tap)
-            })
-            .collect();
-        let (endpoint, tape) = (&self.endpoint, &self.tape);
-        let got: Vec<Result<transport::Got, transport::Lost>> =
-            pool::in_order(jobs, pool::WIDTH, |(body, flag, mut tap)| {
-                tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b))
-            })
-            .into_iter()
-            .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
-            .collect();
-        bodies
-            .iter()
-            .zip(got)
-            .map(|((agent, _), got)| self.finish(*agent, got))
-            .collect()
+        let mut tap = live::Tap::new(self.live.clone(), agent);
+        let flag = self.cancels.flag(agent);
+        let (endpoint, tape) = (self.endpoint.clone(), self.tape.clone());
+        Flight::Away(Box::new(move || {
+            let got = tape.post(&endpoint, &body, &flag, &mut |bytes| tap.bytes(bytes));
+            Landed::Wire(Box::new(got))
+        }))
+    }
+
+    fn land(&mut self, agent: AgentId, landed: Landed) -> Vec<ModelStep> {
+        let got = match landed {
+            Landed::Steps(steps) => return steps,
+            Landed::Wire(wire) => wire.downcast::<Result<transport::Got, transport::Lost>>(),
+        };
+        let lost = |_| Err("the request failed".to_owned().into());
+        self.finish(agent, got.map_or_else(lost, |got| *got))
+    }
+
+    fn withdraw(&mut self, agent: AgentId) {
+        self.cancels.withdraw(agent);
     }
 }
 

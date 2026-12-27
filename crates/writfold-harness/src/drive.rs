@@ -13,7 +13,9 @@ use crate::{
 use std::collections::VecDeque;
 
 mod aside;
+mod flights;
 mod journaled;
+mod pump;
 mod replies;
 /// What the host is told of a view before the operator sees it. Every way a
 /// view reaches them passes here.
@@ -42,7 +44,7 @@ mod request;
 mod rewind;
 mod wayout;
 
-pub use aside::Aside;
+pub use aside::{Aside, Heard};
 
 /// What the driver needs from the outside.
 pub struct Ports<'a> {
@@ -72,10 +74,12 @@ fn place(waiting: &VecDeque<Event>) -> usize {
 #[derive(Debug, Default)]
 pub struct Driver {
     queue: VecDeque<Event>,
-    /// The model requests the engine asked for since the queue last
-    /// emptied. They are put to the model together, so children that are
-    /// ready at the same time are asked at the same time (#526).
-    requests: Vec<(crate::id::AgentId, Vec<crate::event::Released>)>,
+    /// The model requests that wait and those that are out (`flights`).
+    flights: flights::Flights,
+    /// Answers that landed beside a call and wait for it to end.
+    later: Vec<(crate::id::AgentId, Vec<crate::port::ModelStep>)>,
+    /// The edge has work of its own: no request leaves in this step.
+    yielded: bool,
     /// The releases of a session that keeps no journal, folded the same
     /// way; unused when there is one.
     unjournaled: Vec<crate::engine::report::Release>,
@@ -156,68 +160,15 @@ impl Driver {
     pub fn idle(&self) -> bool {
         !self.has_events()
             && self.held.is_empty()
-            && self.requests.is_empty()
+            && self.later.is_empty()
+            && self.flights.none_waits()
+            && !self.flights.busy()
             && self.digest.is_none()
     }
 
     /// Apply one waiting event. `None` when nothing waits.
     pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
         self.pump_beside(engine, ports, None)
-    }
-
-    /// The same, hearing the operator while a request or a call is out.
-    pub fn pump_beside(
-        &mut self,
-        engine: &mut Engine,
-        ports: &mut Ports<'_>,
-        aside: Option<&mut Aside<'_>>,
-    ) -> Option<Vec<View>> {
-        let mut shown = Vec::new();
-        for text in ports.tools.notices() {
-            let agent = crate::id::AgentId::MAIN;
-            shown.push(View::Notice { agent, text });
-        }
-        for path in ports.tools.lost_work() {
-            self.ahead(Event::Work(crate::event::WorkAsk::Gone { path }));
-        }
-        for command in std::mem::take(&mut self.held) {
-            self.carry_out(command, ports, &mut shown);
-        }
-        let first = self.queue.iter().any(Event::goes_first);
-        if !first && let Some(call) = self.runs.pop_front() {
-            if engine.passed_by_session(&call) {
-                let starting = Event::Starting {
-                    agent: call.agent,
-                    call: call.id,
-                };
-                self.note(&starting, ports.journal.as_deref_mut(), &mut shown);
-                for command in engine.step(starting) {
-                    self.carry_out(command, ports, &mut shown);
-                }
-            }
-            match engine.at_start(&call) {
-                Ok(allowed) => self.run((&call, &allowed), engine, ports, aside),
-                Err(why) => self.push(Event::ToolReturned {
-                    call: call.id,
-                    outcome: failed(why),
-                }),
-            }
-            return Some(shown);
-        }
-        let Some(event) = self.queue.pop_front() else {
-            let asked = if self.digest.is_some() {
-                self.ask_digest(engine, ports, aside)
-            } else {
-                self.ask_model(engine, ports, aside)
-            };
-            return (asked || !shown.is_empty()).then_some(shown);
-        };
-        let event = aside::told(event, ports.tools);
-        self.note(&event, ports.journal.as_deref_mut(), &mut shown);
-        for command in engine.step(event) {
-            self.carry_out(command, ports, &mut shown);
-        }
-        Some(shown)
     }
 
     /// Pump until nothing waits or `fuel` events were applied.
@@ -301,6 +252,9 @@ impl Driver {
             Command::Show(view) => {
                 if let View::AgentAdded { agent, name, .. } = &view {
                     ports.policy.started(*agent, name);
+                }
+                if let View::Mode(mode) = &view {
+                    ports.policy.mode(mode);
                 }
                 hosted(&view, ports.tools);
                 journal_end(&view, ports);
@@ -398,7 +352,7 @@ impl Driver {
         (call, allowed): (&Call, &Allowed),
         engine: &mut Engine,
         ports: &mut Ports<'_>,
-        aside: Option<&mut Aside<'_>>,
+        (mut aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
     ) {
         // No call runs before its intent is durable (#470,
         // `spec/HarnessJournal.tla`, mutant DispatchFirst).
@@ -416,13 +370,15 @@ impl Driver {
         let mut outcome = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
-                self.ran((tool, call, allowed), engine, ports, aside)
+                let edge = (aside.as_deref_mut(), shown);
+                self.ran((tool, call, allowed), engine, ports, edge)
             }
             Some(_) | None => missing(call),
         };
         if let Some(note) = self.notes.remove(&call.agent) {
             outcome.text = format!("note: {note}\n{}", outcome.text);
         }
+        self.stamp(aside);
         self.push(Event::ToolReturned {
             call: call.id,
             outcome,

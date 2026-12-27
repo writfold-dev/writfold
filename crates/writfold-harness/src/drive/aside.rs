@@ -1,8 +1,13 @@
-//! Hearing the operator while a request or a call is out (#871, #872). The
-//! work runs on a thread of its own; this one goes on applying the events
-//! that need neither the model nor a tool, and the rows of a call as they
-//! are printed. The engine sees one event at a time, in the order the
-//! journal holds, so a replay is the same session.
+//! Hearing the operator and the providers while work is out (#871, #872,
+//! #1837). A running call has a thread of its own; this one goes on
+//! applying events, landing answers and letting requests leave. The engine
+//! sees one event at a time, in the order the journal holds, so a replay is
+//! the same session: only the performing overlaps.
+//!
+//! A call may be changing the tree and the knowledge base, so nothing that
+//! reads them is judged meanwhile: every consultation but `mail-deliver`
+//! (and `model-request`, as a request leaves) waits for the call to end.
+use super::flights::{Came, Post, Wake};
 use super::{Driver, Ports};
 use crate::event::{Named, Wanted};
 use crate::id::AgentId;
@@ -10,61 +15,99 @@ use crate::port::Tools;
 use crate::{
     engine::Engine,
     event::{Command, Event, View},
-    port::Journal,
+    port::{Asked, Journal},
+    site::Site,
     tool::{Allowed, Call, Outcome, Tool},
 };
-use std::{sync::mpsc, time::Duration};
 
-/// How long one wait for the operator lasts: the most a finished request is
-/// noticed late.
-const BEAT: Duration = Duration::from_millis(5);
+/// What the edge heard while the driver waited.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Heard {
+    /// An event that may be applied now.
+    Event(Event),
+    /// Only look again at what the driver's own threads sent.
+    Woken,
+    /// The edge has work of its own between two steps: no request leaves
+    /// until it had it.
+    Yield,
+}
 
 /// What the edge gives and takes while work is out.
 pub struct Aside<'a> {
-    /// The next event that may be applied now, waiting at most this long.
-    pub heard: &'a mut dyn FnMut(Duration) -> Option<Event>,
+    /// Wait, with no end, for the next thing.
+    pub heard: &'a mut dyn FnMut() -> Heard,
     pub show: &'a mut dyn FnMut(Vec<View>),
+    /// Makes `heard` return: called after the driver's channel got a thing.
+    pub wake: Wake,
+    /// The time, for the engine (#1828).
+    pub now: &'a mut dyn FnMut() -> u64,
+}
+
+/// The work is said to be over also when it panicked.
+struct Over(Post);
+
+impl Drop for Over {
+    fn drop(&mut self) {
+        self.0.send(Came::Over);
+    }
 }
 
 impl Driver {
-    /// Do `work`, hearing the operator meanwhile when there is an edge.
-    pub(super) fn beside<T: Send>(
-        &mut self,
-        work: impl FnOnce(&mpsc::Sender<Event>) -> T + Send,
-        (engine, journal, tools): (&mut Engine, Option<&mut (dyn Journal + '_)>, &dyn Tools),
-        aside: Option<&mut Aside<'_>>,
-    ) -> T {
-        let (rows, printed) = mpsc::channel();
-        let Some(aside) = aside else {
-            let done = work(&rows);
-            drop(rows);
-            self.queue.extend(printed);
-            return done;
-        };
-        let mut journal = journal;
-        std::thread::scope(|scope| {
-            let working = scope.spawn(move || work(&rows));
-            loop {
-                // Asked before the last look at the rows: none is missed.
-                let over = working.is_finished();
-                while let Ok(event) = printed.try_recv() {
-                    self.apart(
-                        told(event, tools),
-                        (engine, journal.as_deref_mut(), tools),
-                        aside,
-                    );
-                }
-                if over {
-                    break;
-                }
-                if let Some(event) = (aside.heard)(BEAT) {
-                    self.apart(
-                        told(event, tools),
-                        (engine, journal.as_deref_mut(), tools),
-                        aside,
-                    );
+    /// The time, given to the engine before what has just come. Never while
+    /// a consultation waits for a call to end: the engine would count its
+    /// deadline out before it was asked.
+    pub(super) fn stamp(&mut self, aside: Option<&mut Aside<'_>>) {
+        let unasked = |command: &Command| matches!(command, Command::Consult { .. });
+        if let Some(aside) = aside
+            && !self.held.iter().any(unasked)
+        {
+            self.clock = None;
+            self.push_time((aside.now)());
+        }
+    }
+
+    /// Put what the edge heard where the driver takes it from.
+    pub(super) fn heard(&mut self, heard: Heard, aside: &mut Aside<'_>) {
+        match heard {
+            Heard::Event(Event::Interrupt { agent }) => self.interrupt(agent),
+            Heard::Event(event) => {
+                self.stamp(Some(aside));
+                match event.goes_first() {
+                    true => self.ahead(event),
+                    false => self.push(event),
                 }
             }
+            Heard::Woken => {}
+            Heard::Yield => self.yielded = true,
+        }
+    }
+
+    /// Run one call, its rows shown as they come, the session going on
+    /// beside it.
+    pub(super) fn ran(
+        &mut self,
+        (tool, call, allowed): (&dyn Tool, &Call, &Allowed),
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        (aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
+    ) -> Outcome {
+        let tools = ports.tools;
+        let places = tools.places();
+        let post = self.flights.post(aside.as_ref().map(|a| a.wake.clone()));
+        std::thread::scope(|scope| {
+            let working = scope.spawn(move || {
+                let over = Over(post);
+                let mut row = |chunk: &str| {
+                    let event = Event::ToolOutput {
+                        call: call.id,
+                        chunk: chunk.to_owned(),
+                    };
+                    over.0.send(Came::Row(event));
+                };
+                tools.ready(&mut row);
+                crate::tool::perform(tool, call, (allowed, places), &mut row)
+            });
+            self.attend(engine, ports, (aside, shown));
             match working.join() {
                 Ok(done) => done,
                 Err(why) => std::panic::resume_unwind(why),
@@ -72,25 +115,165 @@ impl Driver {
         })
     }
 
-    /// Apply one event now. A command that is more than something to show
-    /// waits for the work to end; what a view tells the host is told now.
+    /// Go on with the session until the running call says it is over.
+    fn attend(
+        &mut self,
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        (mut aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
+    ) {
+        loop {
+            let mut rows = Vec::new();
+            let over = self.flights.drain(&mut rows);
+            for row in rows {
+                let row = told(row, ports.tools);
+                self.apart(row, engine, ports, (aside.as_deref_mut(), shown));
+            }
+            if over {
+                return;
+            }
+            // An edge with a stop of its own to give takes no answer first.
+            let mut did = !self.yielded && self.land(ports, (true, aside.as_deref_mut()));
+            // A stop waits for the call, and everything behind it with it.
+            while !matches!(self.queue.front(), None | Some(Event::Interrupt { .. })) {
+                let Some(event) = self.queue.pop_front() else {
+                    break;
+                };
+                let event = told(event, ports.tools);
+                self.apart(event, engine, ports, (aside.as_deref_mut(), shown));
+                did = true;
+            }
+            let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
+            if !stopped && !self.yielded {
+                let wake = aside.as_ref().map(|a| a.wake.clone());
+                did |= self.launch(ports, (true, wake));
+            }
+            if did {
+                continue;
+            }
+            match aside.as_deref_mut() {
+                Some(aside) => {
+                    let heard = (aside.heard)();
+                    self.heard(heard, aside);
+                }
+                None => self.flights.wait(),
+            }
+        }
+    }
+
+    /// Apply one event beside a running call. What it shows is shown now.
     fn apart(
         &mut self,
         event: Event,
-        (engine, journal, tools): (&mut Engine, Option<&mut (dyn Journal + '_)>, &dyn Tools),
-        aside: &mut Aside<'_>,
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        (aside, kept): (Option<&mut Aside<'_>>, &mut Vec<View>),
     ) {
         let mut shown = Vec::new();
-        self.note(&event, journal, &mut shown);
+        self.note(&event, ports.journal.as_deref_mut(), &mut shown);
         for command in engine.step(event) {
-            if let Command::Show(view) = command {
-                super::hosted(&view, tools);
-                shown.push(view);
-            } else {
-                self.held.push(command);
-            }
+            self.carry_beside(command, ports, &mut shown);
         }
-        (aside.show)(shown);
+        self.flights.withdraw(engine, ports.model);
+        match aside {
+            Some(aside) => (aside.show)(shown),
+            None => kept.append(&mut shown),
+        }
+    }
+
+    /// Carry out what reads nothing a running call may be writing; the rest
+    /// waits for it to end.
+    fn carry_beside(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+        match command {
+            Command::Show(_)
+            | Command::Release(_)
+            | Command::Count { .. }
+            | Command::Request { .. }
+            | Command::Use { .. }
+            | Command::Ask { .. }
+            | Command::Dispatch { .. } => self.carry_out(command, ports, shown),
+            Command::Consult {
+                agent,
+                site: Site::MailDeliver,
+                consult,
+                call: None,
+                ..
+            } => {
+                let verdict = ports.policy.consult(Asked {
+                    site: Site::MailDeliver,
+                    agent,
+                    call: None,
+                    outcome: None,
+                    said: None,
+                });
+                // A refusal may come from a file the call is half through.
+                if verdict.decision == writfold_core::guard::Decision::Pass {
+                    self.push(Event::Verdict {
+                        agent,
+                        site: Site::MailDeliver,
+                        consult,
+                        call: None,
+                        verdict,
+                    });
+                } else {
+                    self.held.push(command);
+                }
+            }
+            Command::Consult { .. }
+            | Command::Cut { .. }
+            | Command::Weigh { .. }
+            | Command::Digest { .. }
+            | Command::Rewind { .. }
+            | Command::Tree { .. }
+            | Command::HeldIn
+            | Command::Work(..)
+            | Command::Seal { .. }
+            | Command::Settle { .. }
+            | Command::Loaded { .. }
+            | Command::Cancel { .. } => self.held.push(command),
+        }
+    }
+
+    /// Do `work`, which holds the model, hearing the operator meanwhile
+    /// when there is an edge. Only what is shown is carried out.
+    pub(super) fn beside<T: Send>(
+        &mut self,
+        work: impl FnOnce() -> T + Send,
+        (engine, mut journal, tools): (&mut Engine, Option<&mut (dyn Journal + '_)>, &dyn Tools),
+        aside: Option<&mut Aside<'_>>,
+    ) -> T {
+        let Some(aside) = aside else {
+            return work();
+        };
+        let post = self.flights.post(Some(aside.wake.clone()));
+        std::thread::scope(|scope| {
+            let working = scope.spawn(move || {
+                let _over = Over(post);
+                work()
+            });
+            let mut rows = Vec::new();
+            while !self.flights.drain(&mut rows) {
+                let Heard::Event(event) = (aside.heard)() else {
+                    continue;
+                };
+                let event = told(event, tools);
+                let mut shown = Vec::new();
+                self.note(&event, journal.as_deref_mut(), &mut shown);
+                for command in engine.step(event) {
+                    if let Command::Show(view) = command {
+                        super::hosted(&view, tools);
+                        shown.push(view);
+                    } else {
+                        self.held.push(command);
+                    }
+                }
+                (aside.show)(shown);
+            }
+            match working.join() {
+                Ok(done) => done,
+                Err(why) => std::panic::resume_unwind(why),
+            }
+        })
     }
 
     /// The journal has the event before the engine does.
@@ -106,36 +289,10 @@ impl Driver {
             // The journal is incomplete from here: its later intents fail,
             // so nothing runs that it would not show.
             shown.push(View::Notice {
-                agent: crate::id::AgentId::MAIN,
+                agent: AgentId::MAIN,
                 text: format!("the session journal is incomplete: {why}"),
             });
         }
-    }
-
-    /// Run one call, its rows shown as they come.
-    pub(super) fn ran(
-        &mut self,
-        (tool, call, allowed): (&dyn Tool, &Call, &Allowed),
-        engine: &mut Engine,
-        ports: &mut Ports<'_>,
-        aside: Option<&mut Aside<'_>>,
-    ) -> Outcome {
-        let tools = ports.tools;
-        let places = tools.places();
-        let work = move |rows: &mpsc::Sender<Event>| {
-            let mut row = |chunk: &str| {
-                let event = Event::ToolOutput {
-                    call: call.id,
-                    chunk: chunk.to_owned(),
-                };
-                // The other end is held until the call has returned.
-                rows.send(event).ok();
-            };
-            tools.ready(&mut row);
-            crate::tool::perform(tool, call, (allowed, places), &mut row)
-        };
-        let kept = (engine, ports.journal.as_deref_mut(), ports.tools);
-        self.beside(work, kept, aside)
     }
 }
 

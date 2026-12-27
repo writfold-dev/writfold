@@ -415,6 +415,10 @@ impl Policy for CorePolicy {
         }))
     }
 
+    fn mode(&mut self, shown: &writfold_harness::event::ModeShown) {
+        self.attempts.open = shown.mode == writfold_harness::event::Mode::Open;
+    }
+
     fn started(&mut self, agent: AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
         self.names.started(agent, kind);

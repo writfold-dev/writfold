@@ -51,12 +51,17 @@ pub enum Msg {
     Report(Asked),
     /// The session is over: close it through its own site.
     Quit,
+    /// A thread of the driver's sent it something: look (#1829).
+    Wake,
 }
 
 mod goal;
 pub use goal::Op as GoalOp;
 use hear::{Ear, Waiting, main_ended};
 use report::Facts;
+
+/// What wakes the worker's wait for the driver.
+type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// How the worker makes its model, inside its own thread, and the flag
 /// that stops a request in flight.
@@ -91,8 +96,10 @@ impl Live {
         let (ready, started) = mpsc::channel();
         let up = Arc::new(AtomicBool::new(false));
         let quiet = up.clone();
+        let bell = to.clone();
+        let wake: Wake = Arc::new(move || drop(bell.send(Msg::Wake)));
         let worker =
-            std::thread::spawn(move || work(at, make, limit, (from, seen), (ready, quiet)));
+            std::thread::spawn(move || work(at, make, limit, (from, seen, wake), (ready, quiet)));
         let (cancel, stops, facts) = started
             .recv()
             .map_err(|why| {
@@ -165,7 +172,7 @@ fn work(
     at: Where,
     make: Make,
     limit: u64,
-    (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
+    (from, seen, wake): (Receiver<Msg>, Sender<Vec<View>>, Wake),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel) = match make(made::sink(&seen)) {
@@ -213,6 +220,8 @@ fn work(
             cancel: &cancel,
             waiting: &mut waiting,
             goal: &held,
+            wake: &wake,
+            began,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
@@ -292,7 +301,8 @@ fn waited(
             waiting.named.extend(skills);
             Next::Tick
         }
-        Err(RecvTimeoutError::Timeout) => Next::Tick,
+        // Left over from a step that has returned.
+        Ok(Msg::Wake) | Err(RecvTimeoutError::Timeout) => Next::Tick,
     }
 }
 

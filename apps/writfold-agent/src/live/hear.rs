@@ -3,9 +3,10 @@
 use super::Msg;
 use crate::cancels::Cancels;
 use std::collections::VecDeque;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
 use writfold_harness::{
-    drive::{Aside, Driver, Ports},
+    drive::{Aside, Driver, Heard, Ports},
     engine::Engine,
     event::{Event, View, WorkAsk},
     id::AgentId,
@@ -101,6 +102,8 @@ pub(super) fn hear(msg: Msg, driver: &mut Driver, cancel: &Cancels, waiting: &mu
         Msg::Event(event) if event.goes_first() => driver.ahead(event),
         Msg::Event(event) if waiting.later.is_empty() && during(&event) => driver.push(event),
         Msg::Named(skills) if waiting.later.is_empty() => waiting.named.extend(skills),
+        // The driver's own, already looked at.
+        Msg::Wake => {}
         Msg::Work(words) => match dropped(&words) {
             Some(event) => driver.ahead(event),
             None => waiting.later.push_back(Msg::Work(words)),
@@ -128,6 +131,22 @@ fn beside(
     None
 }
 
+/// What the driver hears of `msg`. A kept stop and a named skill need the
+/// loop's top: no request leaves until the step returns (#1837).
+fn heard(
+    msg: Msg,
+    later: &mut VecDeque<Msg>,
+    named: &mut Vec<String>,
+    stops: &mut Vec<Msg>,
+) -> Heard {
+    let before = (named.len(), stops.len());
+    match beside(msg, later, named, stops) {
+        Some(event) => Heard::Event(event),
+        None if (named.len(), stops.len()) != before => Heard::Yield,
+        None => Heard::Woken,
+    }
+}
+
 /// The worker's side of the terminal during one step.
 pub(super) struct Ear<'a> {
     pub from: &'a Receiver<Msg>,
@@ -137,6 +156,10 @@ pub(super) struct Ear<'a> {
     /// The session's goal: in a turn, what the operator says of it holds at
     /// once (#1600).
     pub goal: &'a super::goal::Held,
+    /// Puts [`Msg::Wake`] in `from`, for what the driver's threads send.
+    pub wake: &'a Arc<dyn Fn() + Send + Sync>,
+    /// When the session began: the engine's clock (#1828).
+    pub began: std::time::Instant,
 }
 
 impl Ear<'_> {
@@ -152,14 +175,23 @@ impl Ear<'_> {
         let mut stops = Vec::new();
         let Waiting { later, named } = &mut *self.waiting;
         let (goal, seen) = (self.goal, self.seen);
-        let mut heard = |wait| {
-            let msg = goal.heard(self.from.recv_timeout(wait).ok()?, seen)?;
-            beside(msg, later, named, &mut stops)
+        let mut next = || {
+            // The worker holds a sender of its own, so this does not end.
+            let Ok(msg) = self.from.recv() else {
+                return Heard::Yield;
+            };
+            match goal.heard(msg, seen) {
+                Some(Msg::Wake) | None => Heard::Woken,
+                Some(msg) => heard(msg, later, named, &mut stops),
+            }
         };
+        let mut now = || super::millis(self.began);
         let mut show = |views| drop(self.seen.send(views));
         let mut aside = Aside {
-            heard: &mut heard,
+            heard: &mut next,
             show: &mut show,
+            wake: self.wake.clone(),
+            now: &mut now,
         };
         let shown = driver.pump_beside(engine, ports, Some(&mut aside));
         for stop in stops {

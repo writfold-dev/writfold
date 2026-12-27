@@ -79,6 +79,14 @@ fn journals_of_the_last_releases_resume() -> TestResult {
             "91.7.3-cut",
             include_str!("fixtures/old-journals/v91.7.3-cut.jsonl"),
         ),
+        (
+            "91.7.4-whole",
+            include_str!("fixtures/old-journals/v91.7.4-whole.jsonl"),
+        ),
+        (
+            "91.7.4-cut",
+            include_str!("fixtures/old-journals/v91.7.4-cut.jsonl"),
+        ),
     ];
     for (name, journal) in journals {
         let (text, code) = resumed(name, journal)?;
@@ -86,6 +94,9 @@ fn journals_of_the_last_releases_resume() -> TestResult {
         for wanted in ["resumed ", "still here", "status: done"] {
             assert!(text.contains(wanted), "{name} has no {wanted:?}: {text}");
         }
+        // A kill with a request out is said; a session that ended is not.
+        let lost = text.contains("a request was out when the session stopped");
+        assert_eq!(lost, name.ends_with("-cut"), "{name}: {text}");
     }
     Ok(())
 }

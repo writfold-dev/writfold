@@ -64,8 +64,10 @@ struct Gated {
 
 impl Model for Gated {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
-        let flight = self.start(agent, released);
-        self.land(agent, flight())
+        match self.start(agent, released) {
+            Flight::Here(steps) => steps,
+            Flight::Away(perform) => self.land(agent, perform()),
+        }
     }
 
     fn start(&mut self, agent: AgentId, _: &[Released]) -> Flight {
@@ -76,13 +78,13 @@ impl Model for Gated {
         let (after, steps) = script.unwrap_or((None, vec![ModelStep::Done]));
         self.log.say(format!("sent {name}"));
         let log = self.log.clone();
-        Box::new(move || {
+        Flight::Away(Box::new(move || {
             if let Some(what) = after {
                 log.wait(what);
             }
             log.say(format!("answered {name}"));
             Landed::Steps(steps)
-        })
+        }))
     }
 }
 
@@ -248,7 +250,8 @@ fn beside_a_command() -> Ran {
         Some("sent 2#2"),
         vec![(None, command), (None, text("built"))],
         vec![
-            (Some("run starts"), answered(too_many)),
+            // As the adapter writes it: a response with calls has no `Done`.
+            (Some("run starts"), too_many),
             (None, read("b")),
             (None, text("quick is done")),
         ],
