@@ -123,9 +123,11 @@ theorem later_decides (has : Rec → Prop) (r : Rec)
       have hhead : Head has q := ⟨hq, fun d hd => hnone d (Or.inl hd)⟩
       exact absurd (hsaw q hhead) (hnone r (Or.inr rfl))
 
-/-- Losing a record never grants: a head that withholds is still a head
-when another file is gone, so a name in `saw` that is not in the tree
-answers nothing and hides nothing. -/
+/-- Losing another record never grants: a head that withholds is still a
+head when another file is gone, so a name in `saw` that is not in the
+tree answers nothing and hides nothing. Losing the head that withholds
+is another matter and is not claimed: where an older pass stands behind
+it, that pass decides again. -/
 theorem loss_never_grants (has : Rec → Prop) (x f : Rec) (n : Nat)
     (hf : Head has f) (hn : n ≤ f.rank) (hx : f ≠ x) :
     Withheld (fun r => has r ∧ r ≠ x) n :=
@@ -224,6 +226,70 @@ def freesKey (r : Reads) : Bool := r == Reads.closed
 /-- A run closed without a look at all of its records keeps its key: no
 second run is opened beside work that somebody went on with. -/
 theorem unseen_keeps_key : freesKey Reads.closedUnseen = false := by decide
+
+/-! ## Records written before `saw`: what a number says
+
+A receipt's number is one more than the highest number among the receipts
+of its gate that its writer had (same run, same repository, any bytes).
+So the writer of number `n` had a receipt numbered `n - 1`. Where the
+series holds exactly one receipt with that number, it had that one. -/
+
+/-- A record without `saw`: its number, and (known to no reader) the
+records its writer had. -/
+structure Old where
+  id : Nat
+  seq : Nat
+  had : List Nat
+
+/-- How a number is given: above every record the writer had, and just
+above one of them. -/
+def Numbered (all : List Old) (r : Old) : Prop :=
+  (∀ q ∈ all, q.id ∈ r.had → q.seq < r.seq) ∧
+  (∀ n, n + 1 = r.seq → 0 < n → ∃ q ∈ all, q.id ∈ r.had ∧ q.seq = n)
+
+/-- The only record of the series with its number. -/
+def Alone (all : List Old) (q : Old) : Prop := ∀ p ∈ all, p.seq = q.seq → p.id = q.id
+
+/-- What a reader takes a record without `saw` to have seen: the record
+numbered just below it, where that record is alone with its number. -/
+def OldSaw (all : List Old) (r q : Old) : Prop := q.seq + 1 = r.seq ∧ Alone all q
+
+/-- What the reader takes as seen was seen. -/
+theorem old_saw_is_true (all : List Old) (r q : Old) (hr : Numbered all r) (h0 : 0 < q.seq)
+    (h : OldSaw all r q) : q.id ∈ r.had := by
+  obtain ⟨hs, ha⟩ := h
+  obtain ⟨p, hp, hh, hn⟩ := hr.2 q.seq hs h0
+  have hid := ha p hp hn
+  rw [← hid]; exact hh
+
+/-- A series written in one place reads as today: every record but the
+last is answered by the next. -/
+theorem old_series_last_decides (all : List Old) (q r : Old) (hr : r ∈ all)
+    (hs : q.seq + 1 = r.seq) (ha : Alone all q) : ∃ p ∈ all, OldSaw all p q :=
+  ⟨r, hr, hs, ha⟩
+
+/-- Where a number occurs twice, neither record is taken as seen: both
+decide, until a record that names them arrives. -/
+theorem old_twice_both_decide (all : List Old) (q q' r : Old) (hq' : q' ∈ all)
+    (hs : q'.seq = q.seq) (hne : q'.id ≠ q.id) : ¬ OldSaw all r q :=
+  fun h => hne (h.2 q' hq' hs)
+
+/-- A lower number alone is not sight: the fourth record below was
+numbered by the rule, and its writer did not have the third. -/
+theorem lower_number_is_not_sight :
+    ¬ ∀ (all : List Old) (r q : Old), Numbered all r → q ∈ all → q.seq < r.seq → q.id ∈ r.had := by
+  intro h
+  have hd : Numbered [⟨1, 1, []⟩, ⟨2, 2, [1]⟩, ⟨3, 2, [1]⟩, ⟨4, 3, [1, 2]⟩] ⟨4, 3, [1, 2]⟩ := by
+    constructor
+    · intro q hq hin
+      simp at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> simp at hin ⊢
+    · intro n hn _
+      have h2 : n = 2 := by simp at hn; omega
+      exact ⟨⟨2, 2, [1]⟩, by simp, by simp, by simp [h2]⟩
+  have := h [⟨1, 1, []⟩, ⟨2, 2, [1]⟩, ⟨3, 2, [1]⟩, ⟨4, 3, [1, 2]⟩] ⟨4, 3, [1, 2]⟩ ⟨3, 2, [1]⟩ hd
+    (by simp) (by simp)
+  simp at this
 
 /-! ## Claims: a call has a record or has none -/
 

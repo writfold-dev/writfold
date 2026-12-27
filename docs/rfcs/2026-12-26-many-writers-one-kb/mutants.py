@@ -53,6 +53,10 @@ MUTANTS = [
      "def freesKey (r : Reads) : Bool := r == Reads.closed",
      "def freesKey (r : Reads) : Bool := r != Reads.isOpen",
      "unseen_keeps_key"),
+    ("lower-number-is-sight", "a record without `saw` is taken to have seen every lower number",
+     "def OldSaw (all : List Old) (r q : Old) : Prop := q.seq + 1 = r.seq ∧ Alone all q",
+     "def OldSaw (all : List Old) (r q : Old) : Prop := q.seq < r.seq ∧ Alone all r",
+     "old_saw_is_true"),
 ]
 
 
