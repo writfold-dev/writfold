@@ -9,6 +9,7 @@ use writfold_harness_view::{
     decide,
     keyboard::{self, Front},
     line::Line,
+    picker::Mode,
     scene::Scene,
 };
 
@@ -72,6 +73,12 @@ impl Asking {
             nth: self.next(),
             asked: None,
         }
+    }
+
+    /// The box of the last frame.
+    #[cfg(test)]
+    pub fn drawn_front(&self) -> Option<Front> {
+        self.drawn.map(|drawn| drawn.0)
     }
 
     /// The operator gave a command: the box it opens is asked for as long as
@@ -152,11 +159,18 @@ impl Present {
         front.is_some() && self.shared.holder() == front
     }
 
+    /// Whether a list or an opened agent has the keys, and not the box by
+    /// `ctrl+g`.
+    fn listed(&self) -> bool {
+        let list = self.picker.mode == Mode::List || self.rewind.is_some();
+        self.picker.mode == Mode::Open || (list && !self.shared.given())
+    }
+
     /// A key for `to`, the box that had the keyboard when it was pressed. It
     /// answers no other: the queue may have moved since.
     pub(super) fn box_key(&mut self, (to, key): (Front, decide::Key), scene: &Scene) -> Step {
         let still = |present: &Self| present.front(scene).is_some_and(|(front, _)| front == to);
-        if !still(self) {
+        if !still(self) || self.listed() {
             return Step::Continue;
         }
         let step = if self.asking_goal(scene) {

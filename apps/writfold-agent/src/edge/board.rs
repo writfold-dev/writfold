@@ -4,7 +4,10 @@
 use super::{Input, Reader, ctrl, pick::Shared};
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind};
 use std::time::{Duration, Instant};
-use writfold_harness_view::keyboard::{Front, Goes, Keyboard, Press};
+use writfold_harness_view::{
+    keyboard::{Front, Goes, Keyboard, Press},
+    picker::{Mode, Picker},
+};
 
 /// The longest that keys dropped under a box keep a screen's keys from being
 /// taken for what they are: a key held down does not lock it for ever.
@@ -118,6 +121,17 @@ impl Shared {
         self.board(|keys, _| keys.keys())
     }
 
+    /// The loop opened a list or closed one: the reader hears of it before
+    /// its next event ([`Reader::follow`]).
+    pub(super) fn listed(&self, open: bool) {
+        self.board(|keys, now| keys.listed(open, now));
+    }
+
+    /// Whether `ctrl+g` gave the box the keyboard.
+    pub fn given(&self) -> bool {
+        self.board(|keys, _| keys.given())
+    }
+
     /// Something was put in the prompt that no key typed.
     pub fn put(&self) {
         self.board(|keys, now| keys.puts(now));
@@ -152,11 +166,39 @@ pub(super) fn ready() -> bool {
 }
 
 impl Reader {
-    /// Whether a screen over the session has the keys, or a selection has
-    /// this one.
+    /// What the loop did since the last event, before this one is judged:
+    /// it closed the agent list or moved it, refused a line of mail, opened
+    /// the pager, or wrote the prompt. The keyboard then knows of them.
+    pub(super) fn follow(&mut self) {
+        if self.shared.take_closed() {
+            self.pick = Picker::default();
+            self.confirming = false;
+        }
+        if let Some(mode) = self.shared.take_moved() {
+            self.pick.mode = mode;
+            self.confirming = false;
+        }
+        if self.shared.take_mail_refused() || self.pick.mode == Mode::Off {
+            self.mailing = false;
+        }
+        if self.shared.take_paged() {
+            self.paging = true;
+        }
+        if let Some(text) = self.shared.take_loaded() {
+            self.put_in(&text);
+        }
+        self.tell_prompt();
+    }
+
+    /// Whether a screen over the session has the keys.
+    fn screens(&self) -> bool {
+        let opened = self.paging || self.pick.mode == Mode::Open;
+        opened || self.shared.login() != 0 || self.shared.screen()
+    }
+
+    /// Whether one has them, or a selection has this key.
     fn covered(&self, key: &KeyEvent) -> bool {
-        let screens = self.paging || self.shared.login() != 0 || self.shared.screen();
-        screens || (ctrl(key, 'c') && self.shared.picked())
+        self.screens() || (ctrl(key, 'c') && self.shared.picked())
     }
 
     /// The event for the box, when the box has the keyboard; and `ctrl+g`,
@@ -165,17 +207,13 @@ impl Reader {
         let key = match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => *key,
             Event::Paste(_) => {
-                let screens = self.paging || self.shared.login() != 0 || self.shared.screen();
-                if !screens {
+                if !self.screens() {
                     self.shared.put();
                 }
                 return None;
             }
             _ => return None,
         };
-        if self.shared.take_paged() {
-            self.paging = true;
-        }
         let from = self.looked.from(at, self.ready);
         self.looked = Looked(Some(at));
         let (toggles, over) = (ctrl(&key, 'g'), self.covered(&key));
@@ -211,7 +249,6 @@ impl Reader {
 
     /// Tell the keyboard how the prompt stands after an event.
     pub(super) fn tell_prompt(&self) {
-        use writfold_harness_view::picker::Mode;
         let list = self.mailing || self.pick.mode != Mode::Off || self.shared.rewinding();
         let text = !self.draft.text().is_empty();
         self.shared.board(|keys, _| keys.prompt(text, list));
@@ -229,12 +266,17 @@ pub(super) fn stamped(inputs: Vec<Input>, shared: &Shared) -> Vec<Input> {
         .collect()
 }
 
-/// Whether the reader waits for the loop after this input: the next key is
-/// judged by what then stands. It answers a box, it may ask for one, or it is
-/// a key of a list that the loop opens and closes: the prompts to rewind to
-/// (#1769), the agents (#1770).
+/// Whether the reader waits for the loop after this input: the next event is
+/// judged by what then stands. It answers a box, it may ask for one, or the
+/// loop alone knows what it opens or closes: a press, a key of the agent list
+/// (#1770), of the prompts to rewind to (#1769) or of the sign-in, the end of
+/// a selection.
 pub(crate) fn waited(input: &Input) -> bool {
-    matches!(input, Input::Pick(_) | Input::Rewind(_)) || asks(input)
+    match input {
+        Input::Click { .. } | Input::Pick(_) | Input::Rewind(_) => true,
+        Input::Login(_) | Input::Entered(_) | Input::Release | Input::Unpick => true,
+        _ => asks(input),
+    }
 }
 
 /// Whether this input answers a box or may ask for one.

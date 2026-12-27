@@ -206,6 +206,20 @@ impl Keyboard {
         }
     }
 
+    /// A list took the keys, or gave them back, with no key of its own. The
+    /// box then waits as after a key: one pressed for the list is not its.
+    pub fn listed(&mut self, open: bool, now: u64) {
+        if self.list && !open {
+            self.typed = self.typed.max(Some(now));
+        }
+        self.list = open;
+    }
+
+    /// Whether `ctrl+g` gave the box in front the keyboard.
+    pub fn given(&self) -> bool {
+        self.front.is_some_and(|front| front.held)
+    }
+
     /// Something was put in the prompt, by a paste or by the session: the
     /// keyboard is the prompt's.
     pub fn puts(&mut self, at: u64) {

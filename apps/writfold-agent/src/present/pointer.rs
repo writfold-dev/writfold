@@ -160,6 +160,8 @@ impl Present {
                 .and_then(|at| at.checked_sub(first))
                 .and_then(|at| self.hits.get(at).copied().flatten())
         };
+        // The output pager shows no agent row.
+        let hit = hit.filter(|_| self.pager.is_none() || self.opened().is_some());
         let Some(agent) = hit else {
             return Ok(Step::Continue);
         };

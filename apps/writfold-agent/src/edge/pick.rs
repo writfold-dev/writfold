@@ -181,6 +181,7 @@ impl Shared {
     /// The rewind list has the keys, or not.
     pub fn set_rewinding(&self, open: bool) {
         self.rewinding.store(open, Ordering::Relaxed);
+        self.listed(open);
     }
 
     /// Drop what is typed until the box takes keys.
@@ -255,6 +256,7 @@ impl Shared {
     /// The picker closed on its own.
     pub fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
+        self.listed(false);
     }
 
     /// A click moved the picker to `mode`: the reader follows it.
@@ -265,6 +267,7 @@ impl Shared {
             Mode::Open => 3,
         };
         self.moved.store(code, Ordering::Relaxed);
+        self.listed(mode != Mode::Off);
     }
 
     /// The mode a click moved the picker to since this was last asked.

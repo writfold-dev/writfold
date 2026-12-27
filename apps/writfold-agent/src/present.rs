@@ -453,4 +453,6 @@ mod tests {
     }
 }
 #[cfg(test)]
+mod facts_tests;
+#[cfg(test)]
 mod load_tests;

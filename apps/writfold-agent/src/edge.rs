@@ -126,17 +126,6 @@ impl Reader {
 
     /// A key the picker takes, if it has the keys or this key enters it.
     fn picking(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
-        if self.shared.take_closed() {
-            self.pick = Picker::default();
-            self.confirming = false;
-        }
-        if let Some(mode) = self.shared.take_moved() {
-            self.pick.mode = mode;
-            self.confirming = false;
-        }
-        if self.shared.take_mail_refused() || self.pick.mode == Mode::Off {
-            self.mailing = false;
-        }
         if self.mailing {
             return Some(self.mail_key(key));
         }
@@ -336,11 +325,7 @@ impl Reader {
         if self.hushed(&event) {
             return Vec::new();
         }
-        // Before a paste as before a key: both go after what the loop wrote.
-        if let Some(text) = self.shared.take_loaded() {
-            self.put_in(&text);
-            self.tell_prompt();
-        }
+        self.follow();
         if let Some(inputs) = self.for_the_box(&event, at) {
             return inputs;
         }
