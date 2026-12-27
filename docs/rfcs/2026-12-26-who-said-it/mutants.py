@@ -46,8 +46,9 @@ MUTANTS = [
      " | .prepared | .coverNotApplicable => some .meets\n  | .waive | .skip",
      ["sets_aside_iff", "meets_iff", "instance"]),
     # An acceptance is a word that meets, so by default anybody's counts.
-    ("accept-meets", "  | .accept => some .decides", "  | .accept => some .meets",
-     ["meets_iff", "decides_iff", "default_decides_needs_operator", "instance"]),
+    ("accept-meets", "  | .accept | .allowPush => some .decides\n  | .attest |",
+     "  | .allowPush => some .decides\n  | .accept | .attest |",
+     ["meets_iff", "decides_iff", "default_acceptance_needs_operator", "instance"]),
     # By default a model accepts a decision.
     ("default-takes-a-model-acceptance", "  | .decides => ⟨false, true, false⟩", "  | .decides => ⟨true, true, false⟩",
      ["default_only_operator_decides", "default_unwitnessed_as_model",
@@ -56,6 +57,22 @@ MUTANTS = [
     ("default-takes-an-unwitnessed-acceptance", "  | .decides => ⟨false, true, false⟩", "  | .decides => ⟨false, true, true⟩",
      ["default_only_operator_decides", "default_unwitnessed_as_model",
       "default_decides_needs_operator", "instance"]),
+    # The consent to push is a word that meets, so by default anybody's counts.
+    ("push-consent-meets", "  | .accept | .allowPush => some .decides\n  | .attest |",
+     "  | .accept => some .decides\n  | .allowPush | .attest |",
+     ["meets_iff", "decides_iff", "default_push_consent_needs_operator", "instance"]),
+    # Letting a write through the secret finder has no class, so it counts whoever said it.
+    ("secret-shape-unclassed",
+     "  | .allowSecretShape | .publish | .withdraw | .void =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .coverUnsupported | .revise",
+     "  | .publish | .withdraw | .void =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .allowSecretShape | .coverUnsupported | .revise",
+     ["sets_aside_iff", "unclassed_iff", "instance"]),
+    # Settling another session's claim has no class, so no project can ask for a person.
+    ("settle-unclassed", "  | .propose | .dropOwn | .close => none\n  | .settle => some .settles",
+     "  | .propose | .dropOwn | .close | .settle => none",
+     ["settles_iff", "unclassed_iff", "instance"]),
+    # Closing a run is classed as setting aside.
+    ("close-sets-aside", "  | .propose | .dropOwn | .close => none", "  | .propose | .dropOwn => none\n  | .close => some .setsAside",
+     ["sets_aside_iff", "unclassed_iff", "instance"]),
     # The ledger's void has no class, so it counts whoever wrote it.
     ("void-unclassed",
      " | .withdraw | .void =>\n    some .setsAside\n  | .reopen | .lifecycleBack => some .reopens\n  | .coverUnsupported",

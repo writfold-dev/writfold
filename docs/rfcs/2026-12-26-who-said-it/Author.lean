@@ -98,8 +98,10 @@ inductive Class where
   | setsAside
   /-- It takes back a close. -/
   | reopens
-  /-- It decides for the project: an acceptance. -/
+  /-- It decides for the project: an acceptance, a consent. -/
   | decides
+  /-- It settles what another session proposed. -/
+  | settles
   deriving DecidableEq
 
 /-- Every act that files a record with an author. The table is closed: a
@@ -109,23 +111,28 @@ inductive Act where
   | waive | coverNotApplicable | skip | setAside | repin | adopt | withdraw | void
   | reopen | lifecycleBack
   | coverUnsupported | revise | report | lifecycleOn | decideOther
+  -- The acts of the designs accepted beside this one.
+  | propose | dropOwn | settle | close | allowSecretShape | publish | allowPush
   deriving DecidableEq
 
 /-- The class of each act; `none` for an act that can only lower or that
 decides nothing, which is counted whoever filed it. -/
 def classOf : Act → Option Class
-  | .accept => some .decides
+  | .accept | .allowPush => some .decides
   | .attest | .coverSupported | .coverNoneFound | .posted | .prepared => some .meets
-  | .waive | .coverNotApplicable | .skip | .setAside | .repin | .adopt | .withdraw | .void =>
+  | .waive | .coverNotApplicable | .skip | .setAside | .repin | .adopt
+  | .allowSecretShape | .publish | .withdraw | .void =>
     some .setsAside
   | .reopen | .lifecycleBack => some .reopens
-  | .coverUnsupported | .revise | .report | .lifecycleOn | .decideOther => none
+  | .coverUnsupported | .revise | .report | .lifecycleOn | .decideOther
+  | .propose | .dropOwn | .close => none
+  | .settle => some .settles
 
 /-- The acts that set something aside, all of them. -/
 theorem sets_aside_iff (a : Act) :
     classOf a = some .setsAside ↔
       a = .waive ∨ a = .coverNotApplicable ∨ a = .skip ∨ a = .setAside ∨ a = .repin ∨
-      a = .adopt ∨ a = .withdraw ∨ a = .void := by
+      a = .adopt ∨ a = .withdraw ∨ a = .void ∨ a = .allowSecretShape ∨ a = .publish := by
   cases a <;> decide
 
 /-- The acts that meet something, all of them. -/
@@ -134,8 +141,19 @@ theorem meets_iff (a : Act) :
       a = .attest ∨ a = .coverSupported ∨ a = .coverNoneFound ∨ a = .posted ∨ a = .prepared := by
   cases a <;> decide
 
-/-- The one act that decides: a decision's acceptance. -/
-theorem decides_iff (a : Act) : classOf a = some .decides ↔ a = .accept := by
+/-- The acts that decide: a decision's acceptance, and the consent to push. -/
+theorem decides_iff (a : Act) : classOf a = some .decides ↔ a = .accept ∨ a = .allowPush := by
+  cases a <;> decide
+
+/-- The one act that settles: another session's claim, accepted or dropped. -/
+theorem settles_iff (a : Act) : classOf a = some .settles ↔ a = .settle := by
+  cases a <;> decide
+
+/-- The acts with no class, all of them: they lower or decide nothing. -/
+theorem unclassed_iff (a : Act) :
+    classOf a = none ↔
+      a = .coverUnsupported ∨ a = .revise ∨ a = .report ∨ a = .lifecycleOn ∨ a = .decideOther ∨
+      a = .propose ∨ a = .dropOwn ∨ a = .close := by
   cases a <;> decide
 
 /-- The acts that take back a close, all of them. -/
@@ -162,6 +180,7 @@ def defaultTakes : Class → Takes
   | .setsAside => ⟨false, true, false⟩
   | .reopens => ⟨true, true, true⟩
   | .decides => ⟨false, true, false⟩
+  | .settles => ⟨true, true, true⟩
 
 /-- Whether the policy takes this author's word. -/
 def takes (a : Author) (t : Takes) : Bool :=
@@ -221,11 +240,27 @@ theorem default_sets_aside_needs_operator (act : Act) (w : Witness)
     counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed) := by
   cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes]
 
-/-- Under the defaults an acceptance counts from the operator alone: one
-nobody vouches for, or a model's, accepts nothing. -/
-theorem default_decides_needs_operator (w : Witness) :
-    counts defaultTakes .accept w = true ↔ (w = .answer ∨ w = .typed) := by
-  cases w <;> simp [counts, classOf, takes, author, defaultTakes]
+/-- Under the defaults a word that decides counts from the operator alone:
+one nobody vouches for, or a model's, accepts nothing and consents to
+nothing. Every row of the class. -/
+theorem default_decides_needs_operator (act : Act) (w : Witness)
+    (h : classOf act = some .decides) :
+    counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed) := by
+  cases act <;> cases w <;> simp_all [counts, classOf, takes, author, defaultTakes]
+
+/-- An acceptance, by name: by default the operator's alone. -/
+theorem default_acceptance_needs_operator (w : Witness) :
+    counts defaultTakes .accept w = true ↔ (w = .answer ∨ w = .typed) :=
+  default_decides_needs_operator .accept w rfl
+
+/-- The consent to push, by name: by default the operator's alone. -/
+theorem default_push_consent_needs_operator (w : Witness) :
+    counts defaultTakes .allowPush w = true ↔ (w = .answer ∨ w = .typed) :=
+  default_decides_needs_operator .allowPush w rfl
+
+/-- By default another session's claim is settled by anyone. -/
+theorem default_settles_from_anyone (w : Witness) : counts defaultTakes .settle w = true := by
+  cases w <;> rfl
 
 /-! ## 4. The filter -/
 
@@ -548,7 +583,7 @@ theorem unkept_unwitnessed_accepts_nothing (k : Kept) (d : Decision)
     (hk : isKept k d = false) (h : accepts defaultTakes k d = true) :
     d.witness = .answer ∨ d.witness = .typed := by
   simp only [accepts, hk, Bool.or_false, Bool.and_eq_true] at h
-  exact (default_decides_needs_operator d.witness).mp h.2
+  exact (default_acceptance_needs_operator d.witness).mp h.2
 
 /-- Nothing that reads otherwise is accepted by a keeping or by an author. -/
 theorem accepts_only_accepted (pol : Class → Takes) (k : Kept) (d : Decision)
@@ -562,6 +597,10 @@ def strict : Class → Takes := defaultTakes
 /-- A project under hooks that opted in: the unwitnessed set aside. -/
 def optedIn : Class → Takes
   | .setsAside => ⟨false, true, true⟩
+  | c => defaultTakes c
+/-- A project where only a person settles a claim. -/
+def settledByOperator : Class → Takes
+  | .settles => ⟨false, true, false⟩
   | c => defaultTakes c
 /-- A gate that asks for a person. -/
 def person : Class → Takes
@@ -580,6 +619,26 @@ example : classOf .reopen = some .reopens := by decide
 example : classOf .revise = none := by decide
 example : classOf .decideOther = none := by decide
 example : classOf .accept = some .decides := by decide
+example : classOf .allowPush = some .decides := by decide
+example : classOf .settle = some .settles := by decide
+example : classOf .allowSecretShape = some .setsAside := by decide
+example : classOf .publish = some .setsAside := by decide
+example : classOf .propose = none := by decide
+example : classOf .dropOwn = none := by decide
+example : classOf .close = none := by decide
+example : counts strict .allowPush .harness = false := by decide
+example : counts strict .allowPush .none = false := by decide
+example : counts strict .allowPush .typed = true := by decide
+example : counts strict .allowSecretShape .marker = false := by decide
+example : counts strict .publish .none = false := by decide
+example : counts strict .publish .answer = true := by decide
+example : counts strict .settle .harness = true := by decide
+example : counts strict .settle .none = true := by decide
+example : counts settledByOperator .settle .harness = false := by decide
+example : counts settledByOperator .settle .none = false := by decide
+example : counts settledByOperator .settle .answer = true := by decide
+example : counts strict .close .none = true := by decide
+example : counts strict .propose .harness = true := by decide
 example : counts strict .accept .none = false := by decide
 example : counts strict .accept .harness = false := by decide
 example : counts strict .accept .marker = false := by decide

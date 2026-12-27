@@ -37,8 +37,8 @@ Three things, in the order they can be built.
    fills it from what the host vouches for and never from an argument;
    `--by` stays free text and decides nothing.
 3. **The author counts, in one place.** Every act that can meet an
-   obligation, set one aside, accept a decision or take back a close has a
-   class, in one closed table. A record takes part in a fold (a gate's statements, a plan's
+   obligation, set one aside, decide for the project, settle another
+   session's claim or take back a close has a class, in one closed table. A record takes part in a fold (a gate's statements, a plan's
    skips, a checklist's rows) only when the policy of its class takes its
    author; the filter is applied once, to the list the fold is given, before
    any standing is made. By default only the operator sets anything aside or
@@ -95,12 +95,12 @@ offered step is not a policy.
   pub enum Author { Model, Operator, Unwitnessed }
   /// The author a record gets, from who vouches and nothing else.
   pub fn author(witness: Witness) -> Author   // Answer | Typed => Operator; Harness | Marker => Model; None => Unwitnessed
-  pub enum Class { Meets, SetsAside, Reopens, Decides }
+  pub enum Class { Meets, SetsAside, Reopens, Decides, Settles }
   pub enum Act { /* every act that files a record with an author: the table below */ }
   /// `None`: the act can only lower, or decides nothing, and counts whoever filed it.
   pub fn class(act: Act) -> Option<Class>     // a match with no wildcard
   pub struct Takes { pub model: bool, pub operator: bool, pub unwitnessed: bool }
-  pub fn default_takes(class: Class) -> Takes // Meets, Reopens: all three; SetsAside, Decides: the operator alone
+  pub fn default_takes(class: Class) -> Takes // Meets, Reopens, Settles: all three; SetsAside, Decides: the operator alone
   pub fn takes(author: Author, takes: &Takes) -> bool
   /// Whether a filed record takes part in its fold.
   pub fn counts(act: Act, witness: Witness, policy: &Policy) -> bool
@@ -155,9 +155,16 @@ offered step is not a policy.
   | adopt | `plan repin --premise` | sets aside |
   | withdraw | `deliver withdraw` | sets aside |
   | void | the attempts ledger's `void` line | sets aside |
-  | reopen | a closed run opened again (`reopened_by`) | reopens |
+  | allow-secret-shape | a write verb with `--allow-secret-shape` (#1824) | sets aside |
+  | publish | `kb sync --publish COMMIT` (#1824) | sets aside |
+  | reopen | a closed run opened again: a state change to `open` (#1776) | reopens |
   | lifecycle, back | `status --set` along a `past` edge | reopens |
   | accept | a decision's change to `accepted` (`decided_by`) | decides |
+  | allow-push | `kb sync --allow-push` (#1779) | decides |
+  | settle | accepting or dropping another session's claim (#1780) | settles |
+  | propose | `propose`: a claim is filed (#1780) | none: it decides nothing |
+  | drop own | dropping one's own claim (#1780) | none: it can only lower |
+  | close | a run's state change to `closed` (#1776) | none: it closes what it saw, and law U holds what it did not |
   | cover, `unsupported` | `gate cover` | none: it can only lower |
   | revise | `plan revise` | none: a permutation of open steps (`reroute::admit`) |
   | lifecycle, on | `status --set` along a declared edge | none: law T holds it |
@@ -167,6 +174,17 @@ offered step is not a policy.
   One verb can be two acts: a cover row is classed by its outcome, because
   a row that says an item does not apply sets the item aside as a waiver
   does.
+
+  The rows that name another issue are the acts of the designs accepted
+  beside this one
+  ([many writers, one knowledge base](2026-12-26-many-writers-one-kb.md)).
+  Settling another session's claim has a class of its own because its
+  default is its own: anyone settles, and a project that wants a person
+  says `settled_from = "operator"`. That a session never accepts its own
+  claim is that design's rule and not a matter of the author. The consent
+  to push decides, so it is the operator's alone; it has no key that opens
+  it to others, because the line it writes in the person's own
+  configuration is that key, and under hooks the person writes the line.
 
 - **Theorems** (law **W**, "who"). They are checked, with Lean 4.35 inside
   the proof project: the draft
@@ -182,8 +200,9 @@ offered step is not a policy.
   - `no_witness_never_operator`: `author w = Operator ↔ w = Answer ∨ w = Typed`.
   - `marker_is_a_model`: `author w = Model ↔ w = Marker ∨ w = Harness`.
   - `none_is_unwitnessed`: `author w = Unwitnessed ↔ w = None`.
-  - `sets_aside_iff`, `meets_iff`, `reopens_iff`, `decides_iff`: each class
-    is exactly the rows of the table.
+  - `sets_aside_iff`, `meets_iff`, `reopens_iff`, `decides_iff`,
+    `settles_iff`, `unclassed_iff`: each class is exactly the rows of the
+    table, and so are the rows with none.
   - `takes_reads_policy`; `default_only_operator_sets_aside`;
     `default_takes_the_operator`; `default_model_statement_counts`;
     `default_unwitnessed_as_model`: by default an unwitnessed word counts
@@ -191,7 +210,10 @@ offered step is not a policy.
   - `default_sets_aside_needs_operator`: under the defaults, for every act
     of the class, `counts` holds exactly for the witnesses `Answer` and
     `Typed`. `default_only_operator_decides` and
-    `default_decides_needs_operator`: the same for an acceptance.
+    `default_decides_needs_operator`: the same for every word that
+    decides, and by name for an acceptance and for the consent to push
+    (`default_acceptance_needs_operator`,
+    `default_push_consent_needs_operator`). `default_settles_from_anyone`.
     `lowering_always_counts`.
   - Acceptances from before the rule: `later_keeping_adds_nothing` (the
     first keeping alone is the KB's), `changed_falls_out` (a kept decision
@@ -228,7 +250,7 @@ offered step is not a policy.
   reopen. Each is the filter in front of a fold that exists; the filter's
   four laws cover every one of them, the composition is owed with the
   kernel.
-- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): twenty-six
+- **Mutants** ([`mutants.py`](2026-12-26-who-said-it/mutants.py)): thirty
   planted mistakes, each refused by Lean at the laws it names. Among them:
   no witness is the operator; a harness's own call is the operator; a
   marker proves nothing; the operator's own line is a model's; a cover row
@@ -238,7 +260,9 @@ offered step is not a policy.
   classed as a word that meets; the default takes a model's acceptance, or
   one nobody vouches for; a later keeping adds to the first; a decision is
   kept by its ID whatever its bytes; the keeping lists what was not
-  accepted; an acceptance counts whether or not it was kept; `takes` ignores its
+  accepted; an acceptance counts whether or not it was kept; the consent to push is
+  a word that meets; letting a write past the secret finder has no class;
+  settling a claim has no class; a close is classed as setting aside; `takes` ignores its
   policy; every record counts whoever filed it (today's behaviour); the
   filter keeps everything; a waiver, and a skip, judged by the policy for a
   word that meets; an attestation never filtered.
@@ -266,6 +290,25 @@ offered step is not a policy.
   author that does not read is `unwitnessed`.
 - **Site:** where a fold's list is built, once for each fold, and nowhere
   else.
+- **What a digest shows, and what it does not.** A record ends with a
+  digest of its own content. It shows that the record is whole and agrees
+  with itself: one that was cut short, half merged or changed in a field
+  reads `invalid`. It does not show who wrote the record, nor that it is
+  the record Core wrote: it is made from the record alone and holds no
+  secret, so it vouches for the bytes and for nobody. The author's fact
+  therefore rests on two other things, and on nothing in the record.
+  Where a host keeps a run's records from every writer but Core, as the
+  harness does for `run` and `edit`, the record is Core's and its author
+  is what Core was told. Where no host does (a session with no sandbox, a
+  host that has only hooks, a person's own shell), a record is worth what
+  the place is worth, whatever author it names. The strict default narrows
+  that and does not close it: Core witnesses no operator in such a place,
+  so nothing filed through Core there sets anything aside or accepts
+  anything unless the project wrote the line that says so. Whether a record is the one Core wrote is then a question
+  for review, and Git helps with it: a run's records are written once, so
+  one that history shows changed after it was added is not the one Core
+  wrote. History cannot say the reverse. That check is not built; it
+  belongs to the wiring.
 
 ## Behaviour
 
@@ -416,7 +459,10 @@ kept 214 accepted decisions, from before authorship was recorded (the keeping is
 5. If another harness used Core tomorrow it would get the guarantee for
    `model` and `unwitnessed` by doing nothing, and would have to build the
    box to produce an `operator`. It could not believe it had one: without
-   the witness the kernel does not return it.
+   the witness the kernel does not return it. What it would have to hold
+   itself is the place: the kernel judges the records it is given, and a
+   host that lets another writer into a run's records has given it other
+   records (see what a digest shows, above).
 
 **A placement the present code has wrong:** the goal counts no statement
 and no waiver by a rule of its own in the harness. With the author in Core
@@ -568,3 +614,11 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
   #1780 and #1776 into its table first; the wiring is #1846
   (v0.6.0-dev.91.8.1) and #1847 (v0.6.0-dev.91.8.2). First release:
   v0.6.0-dev.91.8; the order is in `docs/writfold/release-plan.md`.
+- 2026-12-27: v0.6.0-dev.91.7.4 is out with the first slices. Two things
+  written in after it. The limit of a digest: it shows that a record is
+  whole, not who wrote it; what holds the author is the place a host keeps
+  and the strict default. And the rows of the designs accepted beside this
+  one: two under `sets aside` and one under `decides` (#1824, #1779), a
+  class of its own for settling another session's claim, and proposing,
+  dropping one's own and closing a run with none (#1780, #1776). Checked
+  with the rest: 44 theorems, thirty mutants.
