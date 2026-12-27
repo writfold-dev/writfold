@@ -159,6 +159,8 @@ impl History {
                     let next = fix.as_deref().map(|fix| format!("; next: {fix}"));
                     one.answer(format!("refused: {reason}{}", next.unwrap_or_default()));
                 }
+                // A cut may have closed the call already, in these words.
+                Released::Interrupted { .. } if one.awaiting.is_empty() => {}
                 Released::Interrupted { .. } => one.answer(INTERRUPTED.to_owned()),
                 Released::Note { source, text } => {
                     // A call left unanswered by the sitting before is closed

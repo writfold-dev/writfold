@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+**In the harness**
+
+- **fix: every call the model made is answered** ([#1820](https://github.com/writfold-dev/writfold/issues/1820)). A response with more than eight calls is still refused whole, and now each of its calls gets that refusal as its result, where the next request held calls with no result. A request held while the operator's words were judged keeps its results when it is interrupted then; before, they were dropped and the model was told the calls had given none.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**
