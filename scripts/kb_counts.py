@@ -161,6 +161,24 @@ def name_ids(root: Path, env: dict[str, str]) -> None:
         subprocess.run(["git", "-C", str(root), *args], check=True, env=env)
 
 
+def writes(binary: str, root: Path, env: dict[str, str]) -> dict[str, dict]:
+    """The writing verbs the harness's `kb` tool offers (#1713), each the second
+    of its kind, so it pays one index refresh for one written record."""
+    (root / "synth" / "report.md").write_text("A short report.\n")
+    decision = ["--target-source", "synth/report.md", "--title"]
+    lines = [
+        ("record decision", lambda n: ["record", "decision", *decision, f"counted decision {n}"]),
+        ("propose decision", lambda n: ["propose", "decision", *decision, f"counted proposal {n}"]),
+        ("deliver prepare", lambda n: ["deliver", "prepare", "--mode", "pr-comment", "--from", "report.md"]),
+    ]
+    measured = {}
+    for name, line in lines:
+        count([binary, "kb", *line(1)], None, env, root / "synth")
+        time.sleep(1.1)
+        measured[name] = count([binary, "kb", *line(2)], None, env, root / "synth")
+    return measured
+
+
 def measure(binary: str, records: int, generate, git_env: dict[str, str]) -> dict[str, dict]:
     if not shutil.which("strace"):
         raise SystemExit("kb_counts: strace is not installed, so nothing was counted")
@@ -188,6 +206,8 @@ def measure(binary: str, records: int, generate, git_env: dict[str, str]) -> dic
                        check=True, env=env)
         here = dict(env, WRITFOLD_KB=str(other))
         measured[FIRST] = count([binary, "kb", "brief"], None, here, other / "synth")
+        # Last: they change the KB the rows above read.
+        measured.update(writes(binary, root, env))
     return measured
 
 

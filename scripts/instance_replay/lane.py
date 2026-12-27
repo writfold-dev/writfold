@@ -58,7 +58,7 @@ def diffs_of(case: dict, rust: dict, model: dict, plant: str) -> list[tuple[str,
     if main.get("err"):
         return [("binary:failed", main["err"])]
     out = compare.fits(state, main, model, plant)
-    out += compare.atoms(case["atoms"], main, model)
+    out += compare.atoms(case["atoms"], main, model, compare.declared_keys(state))
     out += compare.inside(state, case["atoms"], main)
     out += compare.link(case.get("proposal"), rust.get("link"), model.get("link"))
     out += [("drift", d) for d in rust["drift"]]

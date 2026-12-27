@@ -2,7 +2,8 @@
 //! the state of the work tree, which can take long. Until it has answered
 //! the status says so, and a prompt that is sent stands over the input
 //! instead of vanishing into a worker that does not listen yet.
-use super::{Live, Present, Step, Table, Where, act, send};
+use super::{Live, Msg, Present, Step, Table, Where, act, tell};
+use crate::present::Bringing;
 use std::sync::atomic::Ordering;
 use writfold_harness::{event::Event, id::AgentId};
 use writfold_harness_view::{clock::Cause, scene::Scene};
@@ -16,8 +17,14 @@ pub(super) const REFUSED: &str = "the session is still starting; try again in a 
 #[derive(Default)]
 pub(super) struct Starting {
     over: bool,
-    /// What each waiting prompt brings (#1043), in their order.
-    brings: Vec<Option<Event>>,
+    /// What each waiting prompt brings (#1043, #1669), in their order.
+    brings: Vec<Bringing>,
+}
+
+/// What a prompt brings, as it goes before the prompt.
+fn before(brings: Bringing) -> impl Iterator<Item = Msg> {
+    let skills = Some(brings.skills).filter(|skills| !skills.is_empty());
+    (skills.map(Msg::Named).into_iter()).chain(brings.attach.map(Msg::Event))
 }
 
 impl Starting {
@@ -43,20 +50,20 @@ impl Starting {
             scene.starting = false;
             present.forget_turn();
         }
-        for event in self.queued(std::mem::take(&mut scene.waiting)) {
-            send(live, event);
+        for msg in self.queued(std::mem::take(&mut scene.waiting)) {
+            tell(live, msg);
         }
         present.clock.mark(Cause::Stream);
     }
 
     /// The waiting prompts as they are sent, each after what it brings.
-    fn queued(&mut self, waiting: Vec<String>) -> Vec<Event> {
+    fn queued(&mut self, waiting: Vec<String>) -> Vec<Msg> {
         let mut brings = std::mem::take(&mut self.brings).into_iter();
         let agent = AgentId::MAIN;
         (waiting.into_iter())
             .flat_map(|text| {
-                let attach = brings.next().flatten();
-                attach.into_iter().chain([Event::Prompt { agent, text }])
+                let first = before(brings.next().unwrap_or_default());
+                first.chain([Msg::Event(Event::Prompt { agent, text })])
             })
             .collect()
     }
@@ -118,10 +125,10 @@ pub(super) fn send_on(
     (present, live, scene): (&mut Present, &Live, &Scene),
     now_ms: u64,
 ) {
-    if let Step::Submit(text) = &step
-        && let Some(attach) = present.attaching(text)
-    {
-        send(live, attach);
+    if let Step::Submit(text) = &step {
+        for msg in before(present.attaching(text)) {
+            tell(live, msg);
+        }
     }
     act(present.sending(step, now_ms), live, scene);
 }

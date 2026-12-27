@@ -5,8 +5,8 @@
 //! and its registration, which outlive a sign-out. Never inside a project or under a `.git` directory.
 use super::credential::{Client, Credential};
 use serde_json::{Map, Value, json};
-use std::io::Write;
 use std::path::{Path, PathBuf};
+use writfold_runtime::fs::{Keep, replace};
 
 const VERSION: u64 = 1;
 
@@ -271,8 +271,6 @@ impl Store {
 
     /// Write the whole file; one that holds nothing is removed.
     fn write(&self, mut all: Map<String, Value>) -> Result<(), String> {
-        let dir = (self.path.parent())
-            .ok_or_else(|| "the credential path has no directory".to_owned())?;
         for table in ["providers", "clients", "checks"] {
             let empty = all
                 .get(table)
@@ -293,22 +291,8 @@ impl Store {
         }
         all.insert("version".into(), json!(VERSION));
         all.entry("providers").or_insert_with(|| json!({}));
-        let temp = dir.join(format!(".auth.json.{}.tmp", std::process::id()));
         let text = Value::Object(all).to_string();
-        let written = (|| -> std::io::Result<()> {
-            let mut file = create_private(&temp)?;
-            file.write_all(text.as_bytes())?;
-            file.sync_all()?;
-            std::fs::rename(&temp, &self.path)
-        })();
-        if written.is_err() {
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "a leftover temporary file does not change what is reported"
-            )]
-            let _ = std::fs::remove_file(&temp);
-        }
-        written.map_err(|why| io_why("write", &why))
+        replace(&self.path, text.as_bytes(), Keep::Secret).map_err(|why| io_why("write", &why))
     }
 }
 
@@ -335,22 +319,4 @@ fn make_dir(dir: &Path) -> std::io::Result<()> {
 #[cfg(not(unix))]
 fn make_dir(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)
-}
-
-#[cfg(unix)]
-fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)
-}
-
-#[cfg(not(unix))]
-fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
 }

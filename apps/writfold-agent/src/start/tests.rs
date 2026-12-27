@@ -33,9 +33,10 @@ fn an_explicit_kb_wins_over_the_setting_and_home() -> TestResult {
     let top = scratch("flag")?;
     let (home, project) = (top.join("home"), top.join("proj"));
     git_init(&project)?;
+    make_kb(&top.join("mine"))?;
     std::fs::create_dir_all(project.join(".writfold"))?;
     std::fs::write(project.join(SETTING), "kb = \"nowhere\"\n")?;
-    let got = kb(Some(top.join("mine")), &project, &home)?;
+    let got = chosen(Some(top.join("mine")), None, &project, &home)?;
     assert_eq!((got.root, got.via), (top.join("mine"), Via::Flag));
     assert!(!home.join("kb").exists());
     Ok(())
@@ -51,7 +52,7 @@ fn the_project_setting_wins_over_home_from_a_subdirectory() -> TestResult {
     std::fs::create_dir_all(project.join(".writfold"))?;
     std::fs::create_dir_all(project.join("src/deep"))?;
     std::fs::write(project.join(SETTING), "# the KB\nkb = \"../elsewhere\"\n")?;
-    let got = kb(None, &project.join("src/deep"), &home)?;
+    let got = chosen(None, None, &project.join("src/deep"), &home)?;
     assert_eq!(got.via, Via::Project);
     assert!(got.root.ends_with("elsewhere") && !got.made);
     Ok(())
@@ -65,7 +66,10 @@ fn a_setting_may_use_the_home_folder() -> TestResult {
     git_init(&project)?;
     std::fs::create_dir_all(project.join(".writfold"))?;
     std::fs::write(project.join(SETTING), "kb = \"~/notes\"\n")?;
-    assert_eq!(kb(None, &project, &home)?.root, home.join("notes"));
+    assert_eq!(
+        chosen(None, None, &project, &home)?.root,
+        home.join("notes")
+    );
     Ok(())
 }
 
@@ -76,7 +80,9 @@ fn a_missing_configured_path_is_refused_and_never_created() -> TestResult {
     git_init(&project)?;
     std::fs::create_dir_all(project.join(".writfold"))?;
     std::fs::write(project.join(SETTING), "kb = \"gone\"\n")?;
-    let why = kb(None, &project, &home).err().ok_or("accepted")?;
+    let why = chosen(None, None, &project, &home)
+        .err()
+        .ok_or("accepted")?;
     assert!(why.contains("gone") && why.contains("kb init"), "{why}");
     assert!(!project.join("gone").exists() && !home.join("kb").exists());
     Ok(())
@@ -88,10 +94,10 @@ fn home_kb_is_created_once_as_a_real_kb() -> TestResult {
     let (home, cwd) = (top.join("home"), top.join("nowhere"));
     std::fs::create_dir_all(&home)?;
     std::fs::create_dir_all(&cwd)?;
-    let first = kb(None, &cwd, &home)?;
+    let first = chosen(None, None, &cwd, &home)?;
     assert_eq!((first.via, first.made), (Via::Home, true));
-    assert!(is_kb(&home.join("kb")) && home.join("kb/.git").exists());
-    let second = kb(None, &cwd, &home)?;
+    assert!(home.join("kb/inventory/assets").is_dir() && home.join("kb/.git").exists());
+    let second = chosen(None, None, &cwd, &home)?;
     assert!(!second.made);
     Ok(())
 }
@@ -100,16 +106,11 @@ fn home_kb_is_created_once_as_a_real_kb() -> TestResult {
 fn a_home_kb_folder_that_is_not_a_kb_is_refused() -> TestResult {
     let top = scratch("notkb")?;
     std::fs::create_dir_all(top.join("home/kb"))?;
-    let why = kb(None, &top, &top.join("home")).err().ok_or("accepted")?;
+    let why = chosen(None, None, &top, &top.join("home"))
+        .err()
+        .ok_or("accepted")?;
     assert!(why.contains("not a Writfold KB"), "{why}");
     Ok(())
-}
-
-#[test]
-fn the_setting_line_is_read_plainly() {
-    assert_eq!(setting_of("kb = \"a b\" # x"), Some("a b".into()));
-    assert_eq!(setting_of("other = \"x\"\n"), None);
-    assert_eq!(setting_of("kb = x"), None);
 }
 
 fn fresh_kb(name: &str) -> Result<(Dir, PathBuf), Box<dyn std::error::Error>> {
@@ -372,5 +373,23 @@ fn a_gate_of_that_session_files_in_its_own_run() -> TestResult {
     };
     assert!(receipts(&chosen.id) > 0, "{}", gate.stdout);
     assert_eq!(receipts(&other), 0);
+    Ok(())
+}
+
+#[test]
+fn the_variable_and_a_kb_above_are_followed_as_the_command_line_does() -> TestResult {
+    let top = scratch("order")?;
+    let (home, above) = (top.join("home"), top.join("above"));
+    let var = top.join("var");
+    for kb in [&above, &var, &home.join("kb")] {
+        make_kb(kb)?;
+    }
+    std::fs::create_dir_all(above.join("plain"))?;
+    let got = chosen(None, Some(&var), &above.join("plain"), &home)?;
+    assert_eq!((got.root, got.via), (var, Via::Variable));
+    let got = chosen(None, None, &above.join("plain"), &home)?;
+    assert_eq!((got.root, got.via), (above, Via::Above));
+    let why = chosen(None, Some(&top.join("gone")), &top, &home).err();
+    assert!(why.ok_or("accepted")?.contains("WRITFOLD_KB"));
     Ok(())
 }

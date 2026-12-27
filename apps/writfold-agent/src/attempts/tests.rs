@@ -31,6 +31,7 @@ fn world(name: &str) -> World {
         seat: writfold_kb::seat::Seat::default(),
         hook: false,
         look: Default::default(),
+        made: Default::default(),
     };
     World { ws, _dir: dir }
 }

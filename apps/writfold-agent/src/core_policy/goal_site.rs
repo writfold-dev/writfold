@@ -9,6 +9,10 @@ use writfold_harness::{
     tool::Call,
 };
 use writfold_harness_view::goal::{NOTE, REFUSAL, TOO};
+use writfold_kb::plan::goal_line::{self, Place};
+
+/// What the plan's line is beside a goal in words or with a command.
+const DATA: &str = "the run's plan, not this goal's check";
 
 impl CorePolicy {
     /// A claim with no goal to claim, or by a child, never reaches the
@@ -39,6 +43,12 @@ impl CorePolicy {
         verdict.decision = Decision::Deny.into();
         verdict.reason = format!("the goal is open: {}", owed.words);
         verdict.fix = Some(owed.ways);
+        if let Some(Place { line, next }) = self.plan_place() {
+            verdict.reason = format!("{}\n{line} ({DATA})", verdict.reason);
+            if let Some((fix, next)) = verdict.fix.as_mut().zip(next) {
+                fix.push_str(&format!("; the plan's next: {next}"));
+            }
+        }
         // It names no obligation, so no earlier turn's end carries it (#916).
         verdict.parts = Some(Box::new(Parts {
             rule: Some(REFUSAL.to_owned()),
@@ -74,10 +84,19 @@ impl CorePolicy {
     /// The note of the goal that is open now. A context cut puts it back,
     /// and nothing of a goal that has ended.
     pub(super) fn goal_row(&self) -> Option<Injection> {
-        self.goal.note().map(|text| Injection {
+        let mut text = self.goal.note()?;
+        if let Some(Place { line, .. }) = self.plan_place() {
+            text.push_str(&format!("\n{line} ({DATA})"));
+        }
+        Some(Injection {
             source: NOTE.to_owned(),
             text,
             required: true,
         })
+    }
+
+    /// Where the run's plan stands now, from its files.
+    fn plan_place(&self) -> Option<Place> {
+        goal_line::read(&self.ws, &self.cwd, None, self.now())
     }
 }

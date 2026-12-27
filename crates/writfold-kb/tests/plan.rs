@@ -154,6 +154,7 @@ fn a_plan_is_walked_step_by_step() -> TestResult {
     assert!(exit == 2 && text.contains("has no plan"), "{text}");
     let (text, exit) = plan(w, "set")?;
     golden("plan-set.txt", &text, exit)?;
+    support::view::agreed(w, RUN, &w.code)?;
     let (again, exit) = plan(w, "set")?;
     assert!(exit == 0 && again.contains("already set"), "{again}");
     assert_eq!(events(w).len(), 2, "{:?}", events(w));
@@ -166,6 +167,7 @@ fn a_plan_is_walked_step_by_step() -> TestResult {
     // research: nothing written yet, so the run-record check fails.
     let (text, exit) = plan(w, "advance")?;
     golden("plan-advance-refused.txt", &text, exit)?;
+    support::view::agreed(w, RUN, &w.code)?;
     assert_eq!(events(w).len(), 2, "a refused advance writes nothing");
     let (text, exit) = gate(w, "backfilled")?;
     assert!(exit == 2 && text.contains("no KB record changed"), "{text}");
@@ -249,6 +251,7 @@ fn finish(w: &World) -> TestResult {
     assert_eq!(exit, 0, "{text}");
     let (text, exit) = plan(w, "status")?;
     golden("plan-status-complete.txt", &text, exit)?;
+    support::view::agreed(w, RUN, &w.code)?;
     let complete = plan(w, "advance");
     assert!(complete.is_err_and(|e| e.to_string().contains("no current step")));
     let (text, _) = call(w, Verb::Check { scope: None })?;

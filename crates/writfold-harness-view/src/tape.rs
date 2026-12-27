@@ -114,6 +114,7 @@ impl Session {
                     from: self.now,
                     to: self.now,
                     toggles: true,
+                    enter: false,
                     over: false,
                 });
                 self.arm();

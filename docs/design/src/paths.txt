@@ -401,6 +401,19 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
+## named | A skill in a prompt | built | A skill named with / anywhere in the text: #1669. | 100 | paper
+/ at the start of a word lists the skills, whose ID holds what follows. Enter or Tab puts the ID in the prompt, and the skill is loaded with it. A command acts only at the start, so here it is dimmed and cannot be picked. What acts has the harness's own colour, in the prompt and once sent.
+=
+p ❯ go over the retry change with {/review} and say what is /st
+=
+d   skills · enter picks · esc closes
+l ❯ style            .writfold/skills/style.toml           77c0…12be
+l   latest-status    .writfold/skills/latest-status.toml   5be1…c20a
+d   /status          at the start of a prompt
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
+t idle · esc close · enter pick · ↑↓ move · tab complete
+
 ## ascii | Without colour, in ASCII | partial | With `NO_COLOR` and `WRITFOLD_ASCII=1`. | sheet
 The matched letters are not marked: the narrowing itself shows them. The focus is `>`, a cut path starts with `...`, a folder ends in `/`, the right cell is a word, and the status box counts the paths. Nothing here is said by tone alone.
 d ---------------------------------------------------------------------------------------------------
