@@ -171,10 +171,7 @@ pub(super) fn sent(spent: &Spent) -> Option<String> {
 fn summed(asked: &[&AgentRow]) -> Spent {
     let mut sum = Spent::default();
     for row in asked {
-        sum.requests = sum.requests.saturating_add(row.spent.requests);
-        sum.answered = sum.answered.saturating_add(row.spent.answered);
-        sum.failed = sum.failed.saturating_add(row.spent.failed);
-        sum.add(row.spent.used);
+        sum.sum_in(row.spent);
     }
     sum
 }

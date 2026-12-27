@@ -3,7 +3,7 @@
 use super::{BlockKind, Scene, block};
 use writfold_harness::{
     children::Source,
-    event::{ModelChoice, Spent},
+    event::{ModelChoice, Spent, Used},
     id::AgentId,
 };
 
@@ -12,17 +12,35 @@ fn added(after: Spent, before: Spent) -> Spent {
     let less = |after: Option<u64>, before: Option<u64>| {
         after.map(|count| count.saturating_sub(before.unwrap_or(0)))
     };
-    let mut one = Spent {
-        requests: after.requests.saturating_sub(before.requests),
-        answered: after.answered.saturating_sub(before.answered),
-        failed: after.failed.saturating_sub(before.failed),
-        ..Spent::default()
-    };
-    one.used.total = less(after.used.total, before.used.total);
-    one.used.input = less(after.used.input, before.used.input);
-    one.used.cached = less(after.used.cached, before.used.cached);
-    one.used.output = less(after.used.output, before.used.output);
-    one
+    let Spent {
+        requests,
+        answered,
+        failed,
+        granted: _,
+        used:
+            Used {
+                total,
+                input,
+                cached,
+                written,
+                output,
+                after: _,
+            },
+    } = after;
+    Spent {
+        requests: requests.saturating_sub(before.requests),
+        answered: answered.saturating_sub(before.answered),
+        failed: failed.saturating_sub(before.failed),
+        granted: None,
+        used: Used {
+            total: less(total, before.used.total),
+            input: less(input, before.used.input),
+            cached: less(cached, before.used.cached),
+            written: less(written, before.used.written),
+            output: less(output, before.used.output),
+            after: None,
+        },
+    }
 }
 
 impl Scene {
@@ -82,8 +100,7 @@ impl Scene {
             self.main_ran = Some(choice.clone());
         }
         let sum = self.by_model.entry(choice.id.clone()).or_default();
-        sum.requests = sum.requests.saturating_add(one.requests);
-        sum.add(one.used);
+        sum.sum_in(one);
     }
 }
 

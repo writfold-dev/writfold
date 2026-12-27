@@ -106,6 +106,22 @@ impl Spent {
         }
     }
 
+    /// Add what `other` counts to this sum. What a child was granted is not
+    /// a count of requests sent or answered: it stays.
+    pub fn sum_in(&mut self, other: Spent) {
+        let Spent {
+            requests,
+            answered,
+            failed,
+            granted: _,
+            used,
+        } = other;
+        self.requests = self.requests.saturating_add(requests);
+        self.answered = self.answered.saturating_add(answered);
+        self.failed = self.failed.saturating_add(failed);
+        self.add(used);
+    }
+
     /// Add one response's counts. A sum is none until a response reports it.
     pub fn add(&mut self, one: Used) {
         let plus = |sum: &mut Option<u64>, count: Option<u64>| {
@@ -113,10 +129,19 @@ impl Spent {
                 *sum = Some(sum.unwrap_or(0).saturating_add(count));
             }
         };
-        plus(&mut self.used.total, one.total);
-        plus(&mut self.used.input, one.input);
-        plus(&mut self.used.cached, one.cached);
-        plus(&mut self.used.written, one.written);
-        plus(&mut self.used.output, one.output);
+        // `after` is one request's wait, not a count: no sum has it.
+        let Used {
+            total,
+            input,
+            cached,
+            written,
+            output,
+            after: _,
+        } = one;
+        plus(&mut self.used.total, total);
+        plus(&mut self.used.input, input);
+        plus(&mut self.used.cached, cached);
+        plus(&mut self.used.written, written);
+        plus(&mut self.used.output, output);
     }
 }

@@ -110,6 +110,11 @@ fn usage_counts_each_response_on_the_model_it_named() {
     scene.apply(&View::Model(choice("next", None)));
     model(&mut scene, 0, "next", None);
     used(&mut scene, 0, 2, 150);
+    let ends = |id: &str| {
+        let spent = scene.by_model.get(id).copied().unwrap_or_default();
+        (spent.answered, spent.failed)
+    };
+    assert_eq!([ends("big"), ends("next")], [(2, 0), (1, 0)]);
     let sum = |id: &str| {
         let spent = scene.by_model.get(id).copied().unwrap_or_default();
         (spent.requests, spent.used.input)
@@ -213,4 +218,28 @@ fn the_row_of_a_choice_says_what_changed_and_names_the_effort() {
         rows(&mut resumed, choice("gpt-6.3-astra", Some("low"))),
         "model gpt-6.3-astra · effort low · from the next request"
     );
+}
+
+/// A request that failed is counted on the model it named, as an answered
+/// one is.
+#[test]
+fn a_failed_request_is_counted_on_its_model() {
+    let mut scene = scene();
+    let ends = |scene: &Scene| {
+        let spent = scene.by_model.get("big").copied().unwrap_or_default();
+        (spent.answered, spent.failed)
+    };
+    let (answered, failed) = ends(&scene);
+    scene.apply(&View::Usage {
+        agent: AgentId::MAIN,
+        spent: Spent {
+            requests: 4,
+            answered: 2,
+            failed: 2,
+            ..Spent::default()
+        },
+        context: None,
+    });
+    // Main had one answered before: one more, and two that failed.
+    assert_eq!(ends(&scene), (answered + 1, failed + 2));
 }
