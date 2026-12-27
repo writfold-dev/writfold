@@ -68,6 +68,12 @@ CORE_MUTANTS = (
                ("Calculus.ReadTool.revision_no_tree",)),
     CoreMutant("read-whole-unearned", "ReadTool.lean", "&& Cover.saw cover recorded whole", "&& recorded",
                ("Calculus.ReadTool.same_tree",)),
+    CoreMutant("search-loses-offset", "SearchTool.lean", ":= Look.next call", ":= Look.next { call with offset := 0 }",
+               ("Calculus.SearchTool.search_exact",)),
+    CoreMutant("search-page-hides-cut", "SearchTool.lean", ":= Cover.searchCover p.skipped p.cut",
+               ":= Cover.searchCover p.skipped 0", ("Calculus.SearchTool.page_complete",)),
+    CoreMutant("search-page-gives-view", "SearchTool.lean", "=> Cover.searchSaw (coverage p) recorded whole",
+               "=> recorded", ("Calculus.SearchTool.no_view",)),
     # Terms and the driver (#1735). Named ground instances are required failures too.
     CoreMutant("term-runs-unjudged", "Term.lean",
                "  | ran {o k w a ds r w'} : g o = true → m.may w o = true → m.can o w a →",

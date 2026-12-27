@@ -85,6 +85,7 @@ import Calculus.Route
 import Calculus.Receipt
 import Calculus.Term
 import Calculus.ReadTool
+import Calculus.SearchTool
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

@@ -5566,6 +5566,22 @@ law = "Calculus.ReadTool.same_tree"
 scope = "For the same path the existing coverage test decides credit, assuming the supplied record and coverage."
 why = "The address performer and its records are separate work (#1743)."
 
+# One page of a search (#1734).
+[[out]]
+law = "Calculus.SearchTool.search_exact"
+scope = "One look carries the query, root, offset and limit and returns its observation; no file traversal is proved."
+why = "The tool and driver refinement is separate work (#1744)."
+
+[[out]]
+law = "Calculus.SearchTool.page_complete"
+scope = "The returned counts determine completeness; this does not verify that the performer counted every skipped file."
+why = "The new page definition has no Rust link (#1744)."
+
+[[out]]
+law = "Calculus.SearchTool.no_view"
+scope = "A page or refusal gives no file view; this does not implement the host’s record keeping."
+why = "The new page definition has no Rust link (#1744)."
+
 # Harness terms (#1735): statements about the model, not the Rust driver.
 
 [[out]]
