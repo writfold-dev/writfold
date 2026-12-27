@@ -11,6 +11,7 @@ use std::path::Path;
 use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::rule_check;
 use writfold_kb::hook::{HookEnv, run};
+use writfold_kb::shell::Tail;
 
 fn put(path: &Path, text: &str) -> TestResult {
     std::fs::create_dir_all(path.parent().ok_or("parent")?)?;
@@ -18,7 +19,15 @@ fn put(path: &Path, text: &str) -> TestResult {
     Ok(())
 }
 
+/// The words without their options, as the program's parser would give the
+/// verb and its positionals for the lines here.
+fn split(tail: &[String]) -> Tail {
+    let words = tail.iter().take_while(|word| !word.starts_with('-'));
+    Tail::Split(words.cloned().collect())
+}
+
 fn rule(w: &World, body: &str) -> TestResult {
+    writfold_kb::shell::read_by(split);
     let text = format!(
         "schema = \"writfold-guard-rule/1\"\nid = \"approve\"\nevent = \"pre-tool-use\"\ncommands = [\"writfold kb gate waive\"]\nrequire = [\"never\"]\n{body}"
     );

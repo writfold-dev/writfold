@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="630" viewBox="0 0 1044 630" role="img" aria-label="A loop, round 2 of 4, on a light terminal with the light table">
+<title>A loop, round 2 of 4, on a light terminal with the light table</title>
+<rect width="1044" height="630" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 29.0h17M236 29.0H1026" stroke="#D8D3C7"/>
+<rect x="12.0" y="150" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 337.0h17M404 337.0H1026" stroke="#D8D3C7"/>
+<rect x="12.0" y="348" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 491.0h17M178 491.0H1026" stroke="#D8D3C7"/>
+<rect x="12.0" y="502" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<text x="43.2" y="33" fill="#77736B" font-style="italic">inside the second round</text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="51.6" fill="#77736B"> 1</tspan><tspan x="68.4" fill="#1D2320">  reproduce             </tspan><tspan x="270.0" fill="#77736B">passed</tspan><tspan x="387.6" fill="#378349">✓</tspan><tspan x="396.0" fill="#1D2320"> repro</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan><tspan x="51.6" fill="#77736B">2–3 round 1</tspan><tspan x="270.0" fill="#77736B">earlier</tspan><tspan x="387.6" fill="#77736B">change, read-diff · round 2 began after unit failed</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#A39E94">│</tspan><tspan x="43.2" fill="#1D2320">     round 2               </tspan><tspan x="270.0" fill="#77736B">of at most 4</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#378349">✓</tspan><tspan x="68.4" fill="#77736B"> 4</tspan><tspan x="85.2" fill="#1D2320">  change              </tspan><tspan x="270.0" fill="#77736B">passed</tspan><tspan x="387.6" fill="#77736B">no gates</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="68.4" fill="#918D84"> 5</tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">read-diff</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       owes 1 of 1 gates</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="102.0" fill="#986D17">○</tspan><tspan x="110.4" fill="#1D2320"> diff-read   </tspan><tspan x="219.6" fill="#986D17">open</tspan><tspan x="387.6" fill="#77736B">no statement yet</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="102.0" fill="#986D17">next:</tspan><tspan x="144.0" fill="#1D2320"> writfold kb gate attest diff-read --statement TEXT --by WHO</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B"> 6</tspan><tspan x="85.2" fill="#77736B">converge</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">unit</tspan><tspan x="463.2" fill="#A39E94">·</tspan><tspan x="480.0" fill="#77736B">review</tspan><tspan x="555.6" fill="#77736B">ends the loop</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#A39E94">○</tspan><tspan x="51.6" fill="#77736B"> 7</tspan><tspan x="85.2" fill="#77736B">deliver</tspan><tspan x="270.0" fill="#77736B">later</tspan><tspan x="387.6" fill="#A39E94">·</tspan><tspan x="404.4" fill="#77736B">ci-green</tspan></text>
+<text x="43.2" y="341" fill="#77736B" font-style="italic">the round is over and its gate did not hold</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">●</tspan><tspan x="51.6" fill="#918D84"> 6</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">converge</tspan><tspan x="270.0" fill="#E8B98A">current</tspan><tspan x="328.8" fill="#FAF8F2">       round 2 of at most 4 · owes 2 of 2 gates</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#D3233F">✗</tspan><tspan x="93.6" fill="#1D2320"> unit        </tspan><tspan x="202.8" fill="#D3233F">failed</tspan><tspan x="387.6" fill="#77736B">make check · exit 2 · 14:06</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">○</tspan><tspan x="93.6" fill="#1D2320"> review      </tspan><tspan x="202.8" fill="#986D17">open</tspan><tspan x="387.6" fill="#77736B">no statement yet</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">next:</tspan><tspan x="127.2" fill="#1D2320"> writfold kb plan again</tspan><tspan x="320.4" fill="#77736B">   begins round 3</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+<text x="43.2" y="495" fill="#77736B" font-style="italic">no round is left</text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FF6B80">✗</tspan><tspan x="51.6" fill="#918D84">10</tspan><tspan x="68.4" fill="#FAF8F2">  converge              </tspan><tspan x="270.0" fill="#FF6B80">spent</tspan><tspan x="312.0" fill="#FAF8F2">         round 4 of at most 4 · no round is left</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#D3233F">✗</tspan><tspan x="93.6" fill="#1D2320"> unit        </tspan><tspan x="202.8" fill="#D3233F">failed</tspan><tspan x="387.6" fill="#77736B">make check · exit 2 · 15:31</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#986D17">○</tspan><tspan x="93.6" fill="#1D2320"> review      </tspan><tspan x="202.8" fill="#986D17">open</tspan><tspan x="387.6" fill="#77736B">no statement yet</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="34.8" fill="#A66421">│</tspan><tspan x="85.2" fill="#77736B">It closes only if a person skips it or accepts the exception.</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#A39E94">┆</tspan></text>
+</g>
+</svg>

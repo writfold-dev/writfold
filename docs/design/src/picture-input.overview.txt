@@ -1,0 +1,14 @@
+# Pictures: the agent sees what you see
+Proposed, not built. In reading order. The transcript names a picture and never draws it. All texts and figures are examples.
+
+## You pick one, and the agent looks at its own
+One row says what was sent: kind, pixels, size, digest, the number of the read.
+@ pick look
+
+## One that was taken out, and one that does not go
+Which picture, why, and what follows. The prompt is always sent.
+@ left notsent
+
+## Later: from the clipboard. And on a light terminal
+The paste is drawn only to see that it fits; its behaviour is still to be written.
+@ paste pick:paper

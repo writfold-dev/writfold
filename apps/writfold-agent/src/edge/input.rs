@@ -77,6 +77,8 @@ pub enum Input {
     ),
     /// `ctrl+g`: the keyboard went to the box, or back to the prompt.
     Keyboard,
+    /// A command follows, read when this many keys had been counted.
+    Commanded(u64),
     /// Shift+Tab: switch between auto and confirm (#550).
     Mode,
     /// A key of the rewind list (#454).
@@ -92,11 +94,12 @@ pub enum Input {
     Entered(crate::auth::Hidden),
     /// A press of the left mouse button, in the terminal's cells, and when
     /// it was read: presses in a row are counted by that, not by when the
-    /// presenter gets to them (#1143).
+    /// presenter gets to them (#1143). It was made no earlier than `from`.
     Click {
         column: u16,
         row: u16,
         at: Instant,
+        from: Instant,
     },
     /// The full screen's window, moved by a key or the wheel (#873).
     Scroll(Move),

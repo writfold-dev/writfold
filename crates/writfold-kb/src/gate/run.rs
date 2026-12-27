@@ -13,7 +13,7 @@ use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, atomic};
+use crate::write::Op;
 use crate::{Request, runs, time};
 pub(crate) use command::bound;
 use sha2::{Digest, Sha256};
@@ -194,7 +194,7 @@ pub(super) fn publish(
         path: path.to_owned(),
         bytes,
     });
-    atomic::apply(&ws.root, &state, &ops, request.probe)
+    ws.apply(&state, &ops, request.probe)
 }
 
 struct Done<'a> {

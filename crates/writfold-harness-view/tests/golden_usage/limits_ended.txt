@@ -8,11 +8,11 @@
     5 hours   stated 22 Dec 14:02 · that window ended 22 Dec 17:40
     weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets Sun 27 Dec 09:00
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
   context    41.2k of 1.05M · 4%               Dec
-  main       18 requests · 212.4k in     Mon     ■
+  main       18 answered · 212.4k in     Mon     ■
                                                  ■
   By model                               Wed
   gpt-6.3-astra            195.8M   92%
@@ -32,7 +32,7 @@
       stated 22 Dec 14:02 · that window ended 22 Dec 17:40
     weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▱▱▱  Sun 27 Dec 09:00
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -54,11 +54,11 @@
     5 hours   stated 22 Dec 14:02 - that window ended 22 Dec 17:40
     weekly    82% left  ############################......  resets Sun 27 Dec 09:00
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
   context    41.2k of 1.05M - 4%               Dec
-  main       18 requests - 212.4k in     Mon     #
+  main       18 answered - 212.4k in     Mon     #
                                                  #
   By model                               Wed
   gpt-6.3-astra            195.8M   92%
@@ -77,7 +77,7 @@
     5 hours   stated 22 Dec 14:02 · that window ended 22 Dec 17:40
     weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱  resets Sun 27 Dec 09:00
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
@@ -94,7 +94,7 @@
       ended 22 Dec 17:40
     weekly    82% left  Sun 27 Dec 09:00
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M…
 
   Activity        2 weeks to 22 Dec 2026
         Dec

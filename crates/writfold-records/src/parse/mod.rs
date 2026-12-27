@@ -29,6 +29,11 @@ pub fn structure(path: &str, kind: Kind, bytes: &[u8]) -> Result<Facts, String> 
 )]
 fn read(path: &str, kind: Kind, bytes: &[u8], mentions: bool) -> Result<Facts, String> {
     let text = std::str::from_utf8(bytes).map_err(|_| "not UTF-8 text".to_owned())?;
+    if path.ends_with(".md")
+        && let Some(line) = unmerged(text)
+    {
+        return Err(unmerged_reason(line));
+    }
     let mut facts = match kind {
         Kind::Asset | Kind::Relationship | Kind::Run => json::parse(path, kind, text)?,
         _ if path.ends_with(".json") => json::document(path, text)?,
@@ -80,6 +85,22 @@ fn read(path: &str, kind: Kind, bytes: &[u8], mentions: bool) -> Result<Facts, S
     }
     facts.body = text.to_owned();
     Ok(facts)
+}
+
+/// The line that opens the first unmerged region of `text`: a line starting
+/// `<<<<<<< `, later one that is `=======`, later one starting `>>>>>>> `
+/// (#1719). All three in that order, so a heading's underline is not one.
+pub fn unmerged(text: &str) -> Option<u32> {
+    let mut lines = text.lines().zip(1u32..);
+    let opened = lines.find(|(line, _)| line.starts_with("<<<<<<< "))?.1;
+    lines.find(|(line, _)| *line == "=======")?;
+    lines.find(|(line, _)| line.starts_with(">>>>>>> "))?;
+    Some(opened)
+}
+
+/// Why a file with an unmerged region does not read.
+pub fn unmerged_reason(line: u32) -> String {
+    format!("unmerged: Git's conflict markers at line {line}")
 }
 
 /// `## ` sections outside fenced code, with one-based inclusive line spans.

@@ -102,6 +102,7 @@ fn the_screen_follows_the_session_and_repaints_only_a_change() -> io::Result<()>
         agent: AgentId::MAIN,
         spent: Spent {
             requests: 4_321,
+            answered: 4_321,
             ..Spent::default()
         },
         context: None,

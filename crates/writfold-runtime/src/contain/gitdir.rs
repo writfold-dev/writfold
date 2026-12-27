@@ -3,6 +3,9 @@
 //! sandbox binds what this answers, so it is believed only when the folder is
 //! a Git directory that names this work tree back. A project that arrives
 //! with a `.git` file pointing at a private folder gets nothing.
+use crate::gitconfig::{self, Config};
+use rustix::fs::{Mode, OFlags};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// `text` as a path, relative to `base`, resolved.
@@ -23,12 +26,15 @@ pub fn is_git_state(dir: &Path) -> bool {
 
 /// The `worktree` a submodule's configuration names.
 fn worktree_of(git: &Path) -> Option<PathBuf> {
-    let text = std::fs::read_to_string(git.join("config")).ok()?;
-    let value = text.lines().find_map(|line| {
-        let (key, value) = line.split_once('=')?;
-        (key.trim() == "worktree").then(|| value.trim().trim_matches('"'))
-    })?;
-    at(git, value)
+    let config = gitconfig::read(&text_of(&gitconfig::file(git)).ok()?);
+    if !config.whole() {
+        return None;
+    }
+    let (_, _, value) = config
+        .variables()
+        .filter(|(at, key, _)| at.name == "core" && at.sub.is_none() && *key == "worktree")
+        .last()?;
+    at(git, value?)
 }
 
 /// The Git directories outside `tree` that Git needs to read it: none for a
@@ -56,54 +62,158 @@ fn found(tree: &Path) -> Option<Vec<PathBuf>> {
     if !std::fs::symlink_metadata(&pointer).ok()?.is_file() {
         return None;
     }
-    let text = std::fs::read_to_string(&pointer).ok()?;
+    let text = text_of(&pointer).ok()?;
     let git = at(tree, text.strip_prefix("gitdir:")?)?;
     let tree = std::fs::canonicalize(tree).ok()?;
-    let Ok(shared) = std::fs::read_to_string(git.join("commondir")) else {
+    let Ok(shared) = text_of(&git.join("commondir")) else {
         return (is_store(&git) && worktree_of(&git)? == tree).then(|| vec![git]);
     };
     let common = at(&git, &shared)?;
-    let back = at(&git, &std::fs::read_to_string(git.join("gitdir")).ok()?)?;
+    let back = at(&git, &text_of(&git.join("gitdir")).ok()?)?;
     // A linked worktree's directory is `worktrees/NAME` in the shared one.
     let placed = git.parent() == Some(common.join("worktrees").as_path());
     (placed && back == tree.join(".git") && is_store(&common)).then(|| vec![common, git])
 }
 
-/// The remotes in the Git configuration a contained command can read whose
-/// address holds a secret, by name: the operator is told, never shown it.
-pub fn remotes_with_a_secret(tree: &Path) -> Vec<String> {
-    let place = outside(tree).into_iter().next();
-    let config = place.unwrap_or_else(|| tree.join(".git")).join("config");
-    std::fs::read_to_string(config).map_or_else(|_| Vec::new(), |text| secrets_in(&text))
+/// What [`remotes_with_a_secret`] found.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Exposed {
+    /// The remotes, by name, whose address holds a secret.
+    pub remotes: Vec<String>,
+    /// Some of the configuration was not read: a remote there is not named.
+    pub partly: bool,
 }
 
-/// The remote sections of `config` with an address that holds a secret.
-fn secrets_in(config: &str) -> Vec<String> {
-    let (mut section, mut found) = (None, Vec::new());
-    for line in config.lines().map(str::trim) {
-        if line.starts_with('[') {
-            section = line
-                .strip_prefix("[remote \"")
-                .and_then(|rest| rest.split_once("\"]"))
-                .map(|(name, _)| name.to_owned());
-            continue;
+/// The remotes whose address holds a secret in the Git configuration a
+/// contained command can read: the repository's own file and the files it
+/// includes, where the sandbox shows them. The operator is told the names,
+/// never an address.
+pub fn remotes_with_a_secret(tree: &Path) -> Exposed {
+    let dirs = outside(tree);
+    let config = gitconfig::file(dirs.first().unwrap_or(&tree.join(".git")));
+    let resolved = |path: &Path| std::fs::canonicalize(path).ok();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    // What the sandbox binds back, and what it replaces or makes anew.
+    let bound = resolved(tree).into_iter().chain(dirs).collect();
+    let mut hidden = super::sockets::hidden();
+    hidden.extend(["/tmp", "/proc", "/dev"].map(PathBuf::from));
+    hidden.extend(home.as_deref().and_then(resolved));
+    let mut walk = Walk {
+        bound,
+        hidden,
+        home: home.as_deref().and_then(Path::to_str),
+        seen: HashSet::new(),
+        asked: HashSet::new(),
+        includes: INCLUDED,
+        bytes: WALK,
+        found: Exposed::default(),
+    };
+    walk.visit(&config, 0);
+    walk.found
+}
+
+/// The most of one configuration or pointer file that is read.
+const LIMIT: u64 = 1 << 20;
+
+/// What one walk over a configuration's includes may cost: how deep, how
+/// many files, how many include lines and how many bytes.
+const DEEP: usize = 5;
+const FILES: usize = 32;
+const INCLUDED: usize = 256;
+const WALK: u64 = 4 << 20;
+
+/// The text of the regular file `path` leads to, no longer than [`LIMIT`].
+/// It is opened without waiting and the opened file is looked at, and no
+/// more than the limit is read from it whatever size it states.
+fn text_of(path: &Path) -> std::io::Result<String> {
+    use std::io::Read as _;
+    let flags = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::NOCTTY | OFlags::CLOEXEC;
+    let file = std::fs::File::from(rustix::fs::open(path, flags, Mode::empty())?);
+    if !file.metadata()?.is_file() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    let mut text = String::new();
+    let read = file
+        .take(LIMIT.saturating_add(1))
+        .read_to_string(&mut text)?;
+    if u64::try_from(read).map_or(true, |read| read > LIMIT) {
+        return Err(std::io::ErrorKind::FileTooLarge.into());
+    }
+    Ok(text)
+}
+
+struct Walk<'a> {
+    bound: Vec<PathBuf>,
+    hidden: Vec<PathBuf>,
+    home: Option<&'a str>,
+    seen: HashSet<PathBuf>,
+    /// The paths include lines have named: the same one again costs nothing.
+    asked: HashSet<PathBuf>,
+    includes: usize,
+    bytes: u64,
+    found: Exposed,
+}
+
+impl Walk<'_> {
+    /// Whether a contained command sees the file at the resolved path `real`.
+    fn shown(&self, real: &Path) -> bool {
+        let under = |places: &[PathBuf]| places.iter().any(|p| real.starts_with(p));
+        under(&self.bound) || !under(&self.hidden)
+    }
+
+    fn visit(&mut self, file: &Path, depth: usize) {
+        // A file that is not there is one Git passes over too.
+        let Ok(real) = std::fs::canonicalize(file) else {
+            return;
+        };
+        if !self.shown(&real) || !self.seen.insert(real.clone()) {
+            return;
         }
-        let secret = line.split_once('=').is_some_and(|(key, value)| {
-            ["url", "pushurl"].contains(&key.trim()) && holds_secret(value.trim())
-        });
-        if let Some(name) = section.as_ref()
+        if self.seen.len() > FILES || self.bytes == 0 {
+            self.found.partly = true;
+            return;
+        }
+        let Ok(text) = text_of(&real) else {
+            self.found.partly = true;
+            return;
+        };
+        let length = u64::try_from(text.len()).unwrap_or(u64::MAX);
+        self.bytes = self.bytes.saturating_sub(length);
+        let config = gitconfig::read(&text);
+        secrets_in(&config, &mut self.found.remotes);
+        for value in config.includes() {
+            let target = gitconfig::included(file, value, self.home);
+            if self.asked.contains(&target) {
+                continue;
+            }
+            if depth == DEEP || self.includes == 0 {
+                self.found.partly = true;
+                return;
+            }
+            self.includes = self.includes.saturating_sub(1);
+            self.asked.insert(target.clone());
+            self.visit(&target, depth.saturating_add(1));
+        }
+    }
+}
+
+/// Add the remotes of `config` with an address that holds a secret.
+fn secrets_in(config: &Config, found: &mut Vec<String>) {
+    for (at, key, value) in config.variables() {
+        let secret = matches!(key, "url" | "pushurl") && value.is_some_and(holds_secret);
+        if let Some(name) = &at.sub
+            && at.name == "remote"
             && secret
             && !found.contains(name)
         {
             found.push(name.clone());
         }
     }
-    found
 }
 
 /// `scheme://user:secret@host`, or a token in the user's place over HTTP.
 fn holds_secret(url: &str) -> bool {
-    let Some((scheme, rest)) = url.trim_matches('"').split_once("://") else {
+    let Some((scheme, rest)) = url.split_once("://") else {
         return false;
     };
     let host = rest.split('/').next().unwrap_or("");
@@ -183,7 +293,61 @@ mod tests {
             [remote \"ssh\"]\n\turl = ssh://git@host/r\n[remote \"scp\"]\n\turl = git@host:me/r.git\n\
             [remote \"user\"]\n\turl = https://me@host/r\n[remote \"path\"]\n\turl = https://host/a:b@c\n\
             [branch \"main\"]\n\turl = https://me:x@host/r\n";
-        assert_eq!(secrets_in(config), ["origin", "token"]);
+        let mut found = Vec::new();
+        secrets_in(&gitconfig::read(config), &mut found);
+        assert_eq!(found, ["origin", "token"]);
+    }
+
+    #[test]
+    fn included_files_the_sandbox_shows_are_read_once_and_within_bounds() -> TestResult {
+        let (_held, dir) = scratch("includes")?;
+        let main = dir.join("main");
+        let write = |name: &str, text: &str| {
+            std::fs::write(main.join(name), text).map_err(|e| e.to_string())
+        };
+        let secret = |name: &str| format!("[remote \"{name}\"]\n url = https://me:s@h/r\n");
+        // One in the tree, one beside it where the sandbox has an empty
+        // folder, one that is not there, and itself many times over.
+        write("in", &secret("in"))?;
+        std::fs::write(dir.join("out"), secret("out")).map_err(|e| e.to_string())?;
+        let out = dir.join("out");
+        let again = " path = config\n".repeat(300);
+        let config = format!(
+            "{}[include]\n path = ../in\n path = {}\n path = ../missing\n{again}",
+            secret("own"),
+            out.display()
+        );
+        write(".git/config", &config)?;
+        let found = remotes_with_a_secret(&main);
+        assert_eq!(found.remotes, ["own", "in"]);
+        assert!(!found.partly, "{found:?}");
+        std::fs::create_dir(main.join("folder")).map_err(|e| e.to_string())?;
+        write(
+            ".git/config",
+            "[include]\n path = ../folder\n path = ../in\n",
+        )?;
+        let found = remotes_with_a_secret(&main);
+        assert_eq!((found.remotes, found.partly), (vec!["in".to_owned()], true));
+        let many: String = (0..40).map(|n| format!(" path = ../f{n}\n")).collect();
+        (0..40).try_for_each(|n| write(&format!("f{n}"), ""))?;
+        write(".git/config", &format!("[include]\n{many}"))?;
+        assert!(remotes_with_a_secret(&main).partly);
+        Ok(())
+    }
+
+    #[test]
+    fn a_work_tree_named_in_a_file_git_refuses_is_not_believed() -> TestResult {
+        let (_held, dir) = scratch("refused")?;
+        std::fs::create_dir(dir.join("outer")).map_err(|e| e.to_string())?;
+        let outer = dir.join("outer");
+        git(&outer, &["init", "-q"])?;
+        git(&outer, &["submodule", "--quiet", "add", "../main", "inner"])?;
+        let config = outer.join(".git/modules/inner/config");
+        let mut text = std::fs::read_to_string(&config).map_err(|e| e.to_string())?;
+        text.push_str("[open\n");
+        std::fs::write(&config, text).map_err(|e| e.to_string())?;
+        assert_eq!(outside(&outer.join("inner")), Vec::<PathBuf>::new());
+        Ok(())
     }
 
     #[test]

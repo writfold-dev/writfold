@@ -7,7 +7,7 @@
   OpenAI      ChatGPT plan
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   This session                           Activity         since today, 22 Dec 2026 · tokens by day
   no request yet this session                  Dec
@@ -32,7 +32,7 @@
   OpenAI      ChatGPT plan
     see https://chatgpt.com/settings/usage
 
-  Today       7 requests  2.2M tokens
+  Today       7 requests answered  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -48,7 +48,7 @@
   the record began 20 Dec 2026
 
   3.9M                         13
-  tokens                       requests
+  tokens                       answered
 
   2 of 3                       2.2M
   days with use                busiest day, 22 Dec

@@ -104,10 +104,8 @@ impl Engine {
         let Some(active) = self.compacting.as_mut() else {
             return;
         };
-        active.summary = digest.text;
-        if let Some(used) = digest.used {
-            self.asked_aside(agent, used, out);
-        }
+        active.summary.clone_from(&digest.text);
+        self.asked_aside(agent, &digest, out);
         self.compact_site(Site::PostCompact, out);
     }
 

@@ -9,7 +9,7 @@ use super::event::{Kind, SiteEvent};
 use super::site::{self, Sited};
 use crate::defs::Problem;
 use crate::hook::{HookEnv, broken};
-use crate::workspace::{Workspace, discover};
+use crate::workspace::{Workspace, discover_hooked};
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
 use writfold_core::guard::Decision;
@@ -310,7 +310,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         .cwd
         .as_deref()
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
-    let found = discover(env.kb.as_deref(), &here).map_err(|e| e.to_string());
+    let found = discover_hooked(env.kb.as_deref(), &here).map_err(|e| e.to_string());
     let event = match &args.from_event {
         Some(text) => from_harness(args, text, found.as_ref().ok()),
         None => from_flags(args),
@@ -325,7 +325,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         .map_or_else(|| here.clone(), PathBuf::from);
     let ws = match cwd == here {
         true => found,
-        false => discover(env.kb.as_deref(), &cwd).map_err(|e| e.to_string()),
+        false => discover_hooked(env.kb.as_deref(), &cwd).map_err(|e| e.to_string()),
     };
     let mut ws = match ws {
         Ok(ws) => ws,

@@ -27,9 +27,9 @@ pub use adopt::Adopt;
 pub use commit::{Commit, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
-pub use kb::Kb;
 #[cfg(test)]
 pub(crate) use kb::network_approved;
+pub use kb::{Kb, Names};
 #[cfg(test)]
 pub(crate) use read::pinned_at;
 pub(crate) use read::pinned_if;

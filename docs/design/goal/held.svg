@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1019" height="608" viewBox="0 0 1019 608" role="img" aria-label="Held, with the reason: With a goal open the session never says `idle`. When it stands still it says `held` and why, in a few words, in the place where the word always is. The terminal rings once, as for a question.">
+<title>Held, with the reason: With a goal open the session never says `idle`. When it stands still it says `held` and why, in a few words, in the place where the word always is. The terminal rings once, as for a question.</title>
+<rect width="1019" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M522 29.0H1001" stroke="#3B3935"/>
+<path d="M18 139.0h983" stroke="#3B3935"/>
+<path d="M18 183.0h983" stroke="#3B3935"/>
+<path d="M18 315.0h17M421 315.0H1001" stroke="#3B3935"/>
+<path d="M18 337.0h17M169 337.0H1001" stroke="#3B3935"/>
+<path d="M18 381.0h17M421 381.0H1001" stroke="#3B3935"/>
+<path d="M18 425.0h17M253 425.0H1001" stroke="#3B3935"/>
+<path d="M18 469.0h17M329 469.0H1001" stroke="#3B3935"/>
+<path d="M18 513.0h17M497 513.0H1001" stroke="#3B3935"/>
+<path d="M18 557.0h17M438 557.0H1001" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">it ended early eight times: the turn ends, the goal stays</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> I cannot merge 44 without a review, and nobody has reviewed it.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ </tspan><tspan x="34.8" fill="#E5B454">Ended with the goal open</tspan><tspan x="236.4" fill="#918D84"> after 12m 40s · 31 calls · ↓ 18.2k tokens · a prompt goes on</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">goal</tspan><tspan x="68.4" fill="#E8E4DA">  merge all four pull requests                                                </tspan><tspan x="723.6" fill="#918D84">requests </tspan><tspan x="799.2" fill="#E8E4DA">  140</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰</tspan><tspan x="950.4" fill="#66625B">▱▱▱▱▱</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">harbor</tspan><tspan x="379.2" fill="#5DBB74">auto</tspan><tspan x="454.8" fill="#918D84">asks beyond the work tree</tspan><tspan x="723.6" fill="#918D84">weekly   </tspan><tspan x="799.2" fill="#E8E4DA">  38%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰</tspan><tspan x="942.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  chore/open-prs</tspan><tspan x="152.4" fill="#918D84">  2 changed</tspan><tspan x="379.2" fill="#FAF8F2" font-weight="700">gpt-6.3-astra</tspan><tspan x="488.4" fill="#E8E4DA">  medium                    </tspan><tspan x="723.6" fill="#918D84">context  </tspan><tspan x="799.2" fill="#E8E4DA">  74%</tspan><tspan x="841.2" fill="#918D84"> left</tspan><tspan x="908.4" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="967.2" fill="#66625B">▱▱▱</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">ended early, 8 times</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">the other reasons: only the third row differs</text>
+<text x="43.2" y="341" fill="#918D84" font-style="italic">you pressed esc</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">stopped by you</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="385" fill="#918D84" font-style="italic">the provider refused, or its limit is reached</text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">a request failed</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="429" fill="#918D84" font-style="italic">a rule refused the prompt</text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">prompt refused</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="473" fill="#918D84" font-style="italic">a result could not be written down</text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">a result was not recorded</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="517" fill="#918D84" font-style="italic">the session was opened again: nothing starts by itself</text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">opened again</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+<text x="43.2" y="561" fill="#918D84" font-style="italic">what it waited for has ended, and waking is off</text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="379.2" fill="#E5B454">held</tspan><tspan x="454.8" fill="#918D84">nothing wakes it</tspan><tspan x="723.6" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

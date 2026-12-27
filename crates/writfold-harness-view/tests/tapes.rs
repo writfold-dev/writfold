@@ -46,6 +46,8 @@ pub fn tester() -> Vec<Step> {
             agent: TESTER,
             spent: writfold_harness::event::Spent {
                 requests: 1,
+                answered: 1,
+                failed: 0,
                 granted: Some(20),
                 used: writfold_harness::event::Used::of(3_200),
             },
