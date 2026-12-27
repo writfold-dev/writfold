@@ -46,6 +46,16 @@ pub struct Ports<'a> {
     pub journal: Option<&'a mut dyn Journal>,
 }
 
+/// Where an event that goes first enters the queue: behind the last such one
+/// that waits. The law: those that go first keep the order they were given
+/// among themselves, so do the others, and a new first one passes only others.
+/// A stop alone goes before everything ([`Driver::interrupt`]): it only takes
+/// away.
+fn place(waiting: &VecDeque<Event>) -> usize {
+    let last = waiting.iter().rposition(Event::goes_first);
+    last.map_or(0, |at| at + 1)
+}
+
 /// Events waiting for the engine, in order.
 #[derive(Debug, Default)]
 pub struct Driver {
@@ -96,11 +106,9 @@ impl Driver {
         self.held.push(command);
     }
 
-    /// An event that goes first: after those of its kind that already wait,
-    /// and before everything else.
+    /// An event that goes first, put among those that wait ([`place`]).
     pub fn ahead(&mut self, event: Event) {
-        let at = (self.queue.iter()).take_while(|waiting| waiting.goes_first());
-        let at = at.count();
+        let at = place(&self.queue);
         self.queue.insert(at, event);
     }
 
@@ -163,7 +171,7 @@ impl Driver {
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }
-        let first = self.queue.front().is_some_and(Event::goes_first);
+        let first = self.queue.iter().any(Event::goes_first);
         if !first && let Some(call) = self.runs.pop_front() {
             if engine.passed_by_session(&call) {
                 let starting = Event::Starting {
