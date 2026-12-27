@@ -1,10 +1,9 @@
 //! The report draft's box and result blocks (#890) as rows, at 100 and 60 columns and in
 //! ASCII. `BLESS=1` writes the frames.
 use std::path::PathBuf;
+use writfold_harness_view::cells::{Draw, Room};
 use writfold_harness_view::{
-    layout::Room,
     line::Line,
-    markdown::Draw,
     review_box::Review,
     scene::Scene,
     tape::{ascii_cells, cells, render_lines},
@@ -64,7 +63,7 @@ fn golden(name: &str, lines: impl Fn(Room) -> Vec<Line>) -> Result<(), Box<dyn s
 
 #[test]
 fn the_box_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
-    golden("report_box", |room| review().paint(room, 60).lines)
+    golden("report_box", |room| review().paint(room, 60, true).lines)
 }
 
 /// The blocks a send ends in: posted, and already on the tracker.
@@ -119,7 +118,7 @@ fn held() -> Scene {
 #[test]
 fn what_held_does_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     golden("report_held", |room| transcript(&held(), room, None))?;
-    golden("report_hit", |room| hit().paint(room, 60).lines)
+    golden("report_hit", |room| hit().paint(room, 60, true).lines)
 }
 
 /// The box of a draft with a hit on the deny list: no option posts it.

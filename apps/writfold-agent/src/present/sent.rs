@@ -4,9 +4,9 @@
 //! it is never gone from the screen with nothing in its place.
 use super::{Present, Step};
 use writfold_harness::{event::View, id::AgentId};
+use writfold_harness_view::cells::{Room, fit};
 use writfold_harness_view::{
     clock::Cause,
-    layout::{self, Room},
     line::{Line, Tone},
 };
 
@@ -52,12 +52,12 @@ impl Sent {
         let mut rows: Vec<Line> = (self.texts.iter().take(self.due))
             .map(|(text, _)| {
                 let words = super::flat(text);
-                Line::new(Tone::Dim, layout::fit(&format!("❯ {words}"), room))
+                Line::new(Tone::Dim, fit(&format!("❯ {words}"), room))
             })
             .collect();
         if !rows.is_empty() {
             let hint = "  sent: waiting for the session to take it";
-            rows.push(Line::new(Tone::Faint, layout::fit(hint, room)));
+            rows.push(Line::new(Tone::Faint, fit(hint, room)));
         }
         rows
     }

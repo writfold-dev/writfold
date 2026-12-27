@@ -1,6 +1,6 @@
 //! The screen's laws over every size.
 use super::*;
-use crate::markdown::Draw;
+use crate::cells::{Draw, cells};
 use writfold_harness::engine::Engine;
 
 fn one(_: char) -> usize {
@@ -27,7 +27,7 @@ fn no_size_wraps_or_loses_a_row_of_the_table() {
                 let mut choosing = Choosing::on(mode);
                 let laid = screen(&choosing, &shown, here, room, height, None);
                 assert_eq!(laid.rows.len(), height, "{width}x{height}");
-                let fits = |line: &Line| cells(&line.text, room) <= width;
+                let fits = |line: &Line| cells(&line.text, room.measure) <= width;
                 assert!(laid.rows.iter().all(fits), "{width}x{height} {mode:?}");
                 choosing.key(Key::Bottom, laid.body.len(), laid.page);
                 let end = screen(&choosing, &shown, here, room, height, None);

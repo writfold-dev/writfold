@@ -2,7 +2,8 @@ use super::*;
 use crate::edge::Input;
 use crate::surface::Surface;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use writfold_harness_view::{layout::Room, line::Line, live::Frame, markdown::Draw, status};
+use writfold_harness_view::cells::{Draw, Room};
+use writfold_harness_view::{line::Line, live::Frame, status};
 
 fn wide(letter: char) -> usize {
     match letter {
@@ -113,4 +114,38 @@ fn golden_prompt_at_40_columns() {
         ]
     );
     assert_eq!(cursor, Some((2, 2 + "me what is ".len())));
+}
+
+/// What a terminal that joins a cluster draws, as tmux 3.8a does (#1771).
+#[test]
+fn the_cursor_stands_after_a_cluster_where_the_terminal_draws_its_end() {
+    use crate::theme::{ascii_cells, cells};
+    let drawn = [
+        ("👍🏽", 2),
+        ("👨‍💻", 2),
+        ("👨‍👩‍👧‍👦", 2),
+        ("⚠️", 2),
+        ("❤️", 2),
+        ("1️⃣", 2),
+        ("🇩🇪", 2),
+        ("👍", 2),
+        ("中", 2),
+        ("한", 2),
+        ("e\u{301}", 1),
+        ("⚠", 1),
+        ("☺︎", 1),
+        ("●", 1),
+    ];
+    for (text, wide) in drawn {
+        let typed = format!("a{text}x");
+        let laid = lay(&typed, typed.len(), 40, cells, &[]);
+        assert_eq!(laid.caret, (0, wide + 2), "{text:?}");
+        // Three of them on a row that has room for two.
+        let row = format!("{text}{text}{text}");
+        let laid = lay(&row, 0, wide * 2, cells, &[]);
+        assert_eq!(laid.rows, [format!("{text}{text}"), text.to_owned()]);
+    }
+    // An ASCII stand-in is as wide as what is painted for it.
+    let laid = lay("●\u{fe0f}x", 7, 40, ascii_cells, &[]);
+    assert_eq!(laid.caret.1, ascii_cells('●') + 1);
 }

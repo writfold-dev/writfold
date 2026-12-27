@@ -2,8 +2,8 @@
 //! `/effort` and `/model` draw. Its rows are a list's, `default` first and
 //! then the model's words; the cursor is that list's focus. Only the drawing
 //! and where the cursor starts are here.
+use crate::cells::{Room, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     list::Row,
     models::{self, Known, Models},
@@ -133,7 +133,7 @@ fn without(model: &Known, room: Room) -> Option<Line> {
         models::Efforts::Takes([]) => format!("  {id} takes no effort"),
         models::Efforts::Takes(_) => return None,
     };
-    Some(layout::fit_line(Line::new(Tone::Dim, said), room))
+    Some(fit_line(Line::new(Tone::Dim, said), room))
 }
 
 /// The last row: what is in use, and what the cursor would send. `mark` is

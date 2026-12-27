@@ -1,5 +1,5 @@
 //! The mouse: when it is reported, and what a press means.
-use super::{Pager, Present, Size, Step, modes, sign_in, usage};
+use super::{Pager, Present, Size, Step, modes, plan, sign_in, usage};
 use crate::{
     clipboard::{self, Went},
     edge::{Page as Key, ScreenKey},
@@ -72,7 +72,7 @@ impl Hand {
 fn ends(outcome: &Outcome) -> bool {
     !matches!(
         outcome,
-        Outcome::Click { .. }
+        Outcome::Click(..)
             | Outcome::Drag { .. }
             | Outcome::Release
             | Outcome::Copy
@@ -93,10 +93,17 @@ fn ends(outcome: &Outcome) -> bool {
     )
 }
 
+/// The screens of their own, but for a sign-in.
+type Screens<'a> = (
+    &'a mut Option<usage::Open>,
+    &'a mut Option<modes::Open>,
+    &'a mut Option<plan::Open>,
+);
+
 /// What the mouse selects in now: the view on top.
 fn picking<'a>(
     login: &'a mut Option<sign_in::Open>,
-    (usage, modes): (&'a mut Option<usage::Open>, &'a mut Option<modes::Open>),
+    (usage, modes, plan): Screens<'a>,
     pager: &'a mut Option<Pager>,
     full: &'a mut Page,
 ) -> &'a mut dyn Picking {
@@ -104,6 +111,12 @@ fn picking<'a>(
         return open;
     }
     if let Some(open) = modes {
+        return open;
+    }
+    // The pager over a plan is what the mouse is on.
+    if let Some(open) = plan
+        && pager.is_none()
+    {
         return open;
     }
     match (usage, pager) {
@@ -120,7 +133,7 @@ impl Present {
     /// and inline once what was written fills the screen.
     pub(super) fn click<W: Write>(
         &mut self,
-        (column, row, read): (u16, u16, Instant),
+        ((column, row), (read, from)): ((u16, u16), (Instant, Instant)),
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
@@ -129,7 +142,7 @@ impl Present {
             let unit = self.hand.press((column, row), read);
             let target = picking(
                 &mut self.login,
-                (&mut self.usage, &mut self.modes),
+                (&mut self.usage, &mut self.modes, &mut self.plan),
                 &mut self.pager,
                 full,
             );
@@ -144,7 +157,7 @@ impl Present {
         if self.usage.is_some() || self.modes.is_some() {
             return Ok(Step::Continue);
         }
-        if let Some(step) = self.click_choice(row, screen, scene) {
+        if let Some(step) = self.click_choice((row, from), screen, scene) {
             return Ok(step);
         }
         let hit = if self.pager.is_some() {
@@ -160,6 +173,8 @@ impl Present {
                 .and_then(|at| at.checked_sub(first))
                 .and_then(|at| self.hits.get(at).copied().flatten())
         };
+        // The output pager shows no agent row.
+        let hit = hit.filter(|_| self.pager.is_none() || self.opened().is_some());
         let Some(agent) = hit else {
             return Ok(Step::Continue);
         };
@@ -184,7 +199,7 @@ impl Present {
         }
         let target = picking(
             &mut self.login,
-            (&mut self.usage, &mut self.modes),
+            (&mut self.usage, &mut self.modes, &mut self.plan),
             &mut self.pager,
             full,
         );

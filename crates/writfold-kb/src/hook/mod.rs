@@ -7,7 +7,7 @@
 //! writes a tracked file; drafts are local ([`crate::draft`]).
 //!
 //! Every hook resolves the current run for its seat: the event's
-//! `session_id` and the work tree of its `cwd` ([`crate::seat`]).
+//! `session_id` and the work tree of its `cwd` ([`seat`]).
 //!
 //! - `session-start` prints JSON whose `additionalContext` holds a
 //!   behind-remote line, `brief`, `resume` when a current run exists, the
@@ -37,7 +37,7 @@
 //!   without a delivery guard.
 use crate::draft;
 use crate::index::wait::Whole;
-use crate::workspace::{GitTool, Workspace, discover};
+use crate::workspace::{GitTool, Workspace, discover_hooked};
 use crate::{Request, Verb, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -117,7 +117,7 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
 /// when the value is dropped.
 fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> (Whole, Reads) {
     ws.hook = true;
-    ws.look = crate::look::SharedLook::for_hook_event(event);
+    ws.look = crate::workspace::look::SharedLook::for_hook_event(event);
     let guard = GUARDS.contains(&event);
     let reads = match event {
         "session-start" => start::git_time(),
@@ -154,16 +154,18 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         .get("cwd")
         .and_then(Value::as_str)
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
-    let mut ws = match discover(env.kb.as_deref(), &cwd) {
+    let mut ws = match discover_hooked(env.kb.as_deref(), &cwd) {
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };
     // A hook has seconds: it builds no index and waits briefly (#1226,
     // #1270). What a guard rule could not read takes the rule's action.
     let _whole = hooked(&mut ws, event);
-    // The event's session is the seat's ([`crate::seat`]); without a usable
+    // The event's session is the seat's ([`seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
-    if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {
+    if let Some(id) =
+        crate::workspace::seat::session_id(input.get("session_id").and_then(Value::as_str))
+    {
         ws.seat.session = Some(id);
     }
     let now = env.now.unwrap_or_else(time::now);

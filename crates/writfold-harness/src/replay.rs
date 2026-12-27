@@ -135,6 +135,7 @@ impl Memory {
             | Event::AuthChanged { .. }
             | Event::Model(..)
             | Event::Counted { .. }
+            | Event::Starting { .. }
             | Event::Resumed => {}
         }
     }

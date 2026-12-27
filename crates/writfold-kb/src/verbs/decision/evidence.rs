@@ -39,7 +39,7 @@ impl Scan {
                 select(detail);
             })
             .unwrap_or(true)
-            || (!scan.seen.is_empty() && session.verdict_faulted());
+            || (!scan.seen.is_empty() && !session.verdict_faults().is_empty());
         scan
     }
 

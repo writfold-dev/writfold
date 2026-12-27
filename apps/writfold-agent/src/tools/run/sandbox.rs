@@ -3,7 +3,8 @@
 //! read-only root, the work tree writable only for a granted write, `.git`,
 //! `.writfold/` and the KB read-only, no network unless granted, a system-call
 //! filter), with this tool's own way to run a command open.
-use std::path::{Path, PathBuf};
+pub use crate::roots::programs::{dirs, find};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use writfold_runtime::contain::Spec;
 pub use writfold_runtime::contain::{Folders, available, resolve};
@@ -51,27 +52,16 @@ impl<'a> Program<'a> {
     }
 }
 
-/// The folders on the sandbox's own `PATH`, in order.
-pub fn dirs(roots: &crate::roots::Roots) -> Vec<PathBuf> {
-    let standard = ["/usr/local/bin", "/usr/bin", "/bin"].map(PathBuf::from);
-    roots.tools().path.into_iter().chain(standard).collect()
-}
-
-/// The first program called `name` in `dirs`.
-pub fn find(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
-    (dirs.iter().map(|dir| dir.join(name))).find(|file| is_program(file))
-}
-
-/// Whether `file` is a program: a file with an execute bit.
-fn is_program(file: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(file)
-        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+/// The session's KB as a command is told it: the path does not depend on
+/// where the command goes.
+fn absolute(kb: &Path) -> String {
+    let real = std::fs::canonicalize(kb).unwrap_or_else(|_| kb.to_owned());
+    real.display().to_string()
 }
 
 /// The command with no sandbox (an approved open run), in the work tree, in
 /// a process group of its own so every descendant can be stopped.
-pub fn open(tree: &Path, program: Program<'_>, session: &str) -> Command {
+pub fn open(tree: &Path, kb: &Path, program: Program<'_>, session: &str) -> Command {
     use std::os::unix::process::CommandExt;
     let mut cmd = match program {
         Program::Argv(words) => {
@@ -86,6 +76,7 @@ pub fn open(tree: &Path, program: Program<'_>, session: &str) -> Command {
         }
     };
     cmd.env("WRITFOLD_SESSION", session)
+        .env("WRITFOLD_KB", absolute(kb))
         .current_dir(tree)
         .process_group(0)
         .stdin(Stdio::null())
@@ -104,7 +95,10 @@ pub fn command(
     session: &str,
 ) -> Command {
     let argv = program.argv(roots);
-    let env = [("WRITFOLD_SESSION".to_owned(), session.to_owned())];
+    let env = [
+        ("WRITFOLD_SESSION".to_owned(), session.to_owned()),
+        ("WRITFOLD_KB".to_owned(), absolute(kb)),
+    ];
     writfold_runtime::git::host::sandboxed(&Spec {
         tree,
         kb,

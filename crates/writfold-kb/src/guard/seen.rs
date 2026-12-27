@@ -25,7 +25,7 @@ pub const DIR: &str = "seen";
 const CAP: u64 = 4 * 1024 * 1024;
 
 pub(super) fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
-    let id = crate::seat::session_id(Some(session))?;
+    let id = crate::workspace::seat::session_id(Some(session))?;
     ws.repo.as_ref().map(|r| {
         r.git_dir
             .join("writfold")

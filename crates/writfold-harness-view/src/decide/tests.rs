@@ -56,9 +56,9 @@ pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
     }
 }
 
-pub(super) fn room(width: usize) -> crate::layout::Room {
-    crate::layout::Room {
-        draw: crate::markdown::Draw::Full,
+pub(super) fn room(width: usize) -> crate::cells::Room {
+    crate::cells::Room {
+        draw: crate::cells::Draw::Full,
         width,
         measure: |_| 1,
     }
@@ -86,6 +86,7 @@ impl Reader {
         self.boxed.tick(self.now, true);
         self.now += ARM_MS;
         self.boxed.tick(self.now, false);
+        self.boxed.arm(true);
     }
 
     pub fn press(&mut self, key: Key, asks: &[AskRow]) -> Vec<Reply> {
@@ -109,39 +110,36 @@ fn answered(asks: &[AskRow], keys: &[Key]) -> Vec<(Answer, Option<String>)> {
 }
 
 #[test]
-fn a_box_takes_no_key_until_300_ms_after_its_first_frame() {
+fn a_box_answers_nothing_before_it_was_drawn() {
     let asks = [plain(1)];
     let mut boxed = Box::new(&asks, false);
-    boxed.tick(5_000, false);
-    assert!(!boxed.armed(), "not drawn yet");
-    boxed.tick(5_000, true);
+    boxed.arm(true);
     boxed.laid(&asks, room(80));
-    assert_eq!(boxed.key(Key::Yes, &asks), [], "the first frame itself");
-    boxed.tick(5_000 + ARM_MS - 1, false);
-    assert_eq!(boxed.key(Key::Yes, &asks), []);
-    boxed.tick(5_000 + ARM_MS, false);
+    boxed.tick(5_000, false);
+    assert_eq!(boxed.key(Key::Yes, &asks), [], "not drawn yet");
+    boxed.tick(5_000, true);
     assert_eq!(boxed.key(Key::Yes, &asks).len(), 1);
 }
 
-/// #970: a line typed across the moment a request is raised answers
-/// nothing, however slowly its letters come within the quiet time.
+/// #970: a box without the keyboard answers nothing, however long it stood.
 #[test]
-fn keys_typed_into_the_prompt_keep_the_box_from_arming() {
+fn a_box_without_the_keyboard_takes_no_key() {
     let asks = [plain(1)];
-    let mut boxed = Box::new(&asks, false);
-    boxed.laid(&asks, room(80));
-    boxed.tick(1_000, true);
-    for (letter, at) in "say why".chars().zip((1_100..).step_by(900)) {
-        boxed.tick(at, false);
-        assert!(!boxed.armed(), "{letter} at {at}");
-        assert_eq!(boxed.key(Key::Char(letter), &asks), []);
-        boxed.typed_into_prompt(at);
+    let mut boxed = Reader::new(&asks, false).boxed;
+    boxed.arm(false);
+    boxed.tick(60_000, true);
+    boxed.tick(120_000, true);
+    for key in [
+        Key::Char('y'),
+        Key::Yes,
+        Key::Enter,
+        Key::Digit(1),
+        Key::Esc,
+    ] {
+        assert_eq!(boxed.key(key, &asks), []);
     }
-    let last = 1_100 + 6 * 900;
-    boxed.tick(last + QUIET_MS - 1, false);
-    assert!(!boxed.armed());
-    boxed.tick(last + QUIET_MS, false);
-    assert!(boxed.armed());
+    boxed.arm(true);
+    assert_eq!(boxed.key(Key::Yes, &asks).len(), 1);
 }
 
 /// With a draft in the prompt a letter or a digit only moves the focus;
@@ -413,21 +411,24 @@ fn the_folders_box_is_sent_with_yes_and_never_with_no() {
     assert_eq!(sent(&[Key::Digit(5), Key::No]), [(Answer::Refuse, false)]);
 }
 
+/// A letter that is no key of the box was meant for the prompt: the Enter
+/// after it takes no default (#1608).
 #[test]
-fn enter_after_text_meant_for_the_prompt_answers_nothing() {
+fn enter_after_letters_that_are_no_keys_answers_nothing() {
     let asks = [query(1, false, false)];
-    let mut over_a_draft = Reader::new(&asks, true);
-    let keys = [Key::Enter, Key::Down, Key::Enter];
+    let mut reader = Reader::new(&asks, true);
+    let keys = [Key::Char('w'), Key::Enter, Key::Down, Key::Enter];
     let choices: Vec<Option<Choice>> = (keys.into_iter())
-        .map(|key| over_a_draft.press(key, &asks).pop().and_then(|r| r.choice))
+        .map(|key| reader.press(key, &asks).pop().and_then(|r| r.choice))
         .collect();
-    assert_eq!(choices, [None, None, Some(Choice::Picks(vec![2]))]);
+    assert_eq!(choices, [None, None, None, Some(Choice::Picks(vec![2]))]);
 }
 
 #[test]
 fn esc_is_a_choice_and_lifts_what_typing_held() {
     let asks = [query(1, false, false), query(2, false, false)];
     let mut over_a_draft = Reader::new(&asks, true);
+    over_a_draft.press(Key::Char('w'), &asks);
     // Esc keeps the first as dismissed, Enter the second's first row, and
     // Enter on Review sends both.
     let sent: Vec<Option<Choice>> = [Key::Esc, Key::Enter, Key::Enter]

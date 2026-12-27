@@ -17,11 +17,12 @@
 use super::invocation;
 use super::refs::Table;
 use super::{Def, DefKind, inspect};
+use crate::emit::Answers as _;
 use crate::error::{KbError, Result};
 use crate::plan::Loaded;
 use crate::plan::recheck::{Decided, epoch_guard, guard};
 use crate::session::Session;
-use crate::write::{Op, atomic};
+use crate::write::Op;
 use crate::{Request, runs};
 use std::path::{Path, PathBuf};
 use writfold_core::invoke::{self as kernel, PrepareRefusal};
@@ -306,7 +307,7 @@ pub fn run(
             bytes: invocation::bytes(&record),
         },
     ];
-    atomic::apply(&ws.root, &state, &ops, request.probe)?;
+    ws.apply(&state, &ops, request.probe)?;
     super::package::write(&out, &record, &files)?;
     Ok(super::package::shown(&record, &path, &a.out, request.json))
 }

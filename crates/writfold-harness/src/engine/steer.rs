@@ -132,7 +132,7 @@ impl Engine {
     /// One that a rule refused: said as any refused prompt, and given back.
     pub(super) fn not_steered(&mut self, slot: Slot, reason: String, out: &mut Vec<Command>) {
         let verdict = slot.refused.unwrap_or_else(|| Verdict {
-            decision: Decision::Deny,
+            decision: Decision::Deny.into(),
             reason,
             ..Verdict::expired(Site::PromptSubmit)
         });

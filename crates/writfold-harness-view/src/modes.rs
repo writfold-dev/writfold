@@ -1,8 +1,8 @@
 //! `/mode` as a screen of its own (#1435): the four modes, and for the one in
 //! focus what is asked now and who says so. Every verdict here is the
 //! engine's ([`ModesShown`]); this words it and lays it out.
+use crate::cells::{Room, cells, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Fill, Line, Tone},
     status::{self, Copying, Held, Hint, Pressed},
     usage::Key,
@@ -125,13 +125,9 @@ fn asks(mode: Mode, kept: bool) -> &'static str {
     }
 }
 
-fn cells(text: &str, room: Room) -> usize {
-    text.chars().map(room.measure).sum()
-}
-
 /// `line` filled to cell `at`, then `text`.
 fn set(line: &mut Line, at: usize, (tone, text): (Tone, &str), room: Room) {
-    let gap = at.saturating_sub(cells(&line.text, room));
+    let gap = at.saturating_sub(cells(&line.text, room.measure));
     line.push(Tone::Plain, &" ".repeat(gap));
     line.push(tone, text);
 }
@@ -158,12 +154,12 @@ fn listed(mode: Mode, focus: Mode, (here, kept): (Here, bool), room: Room) -> Li
     };
     if let Some((tone, text)) = right {
         let end = room.width.saturating_sub(MARGIN);
-        let at = end.saturating_sub(cells(&text, room));
-        if at > cells(&line.text, room) {
+        let at = end.saturating_sub(cells(&text, room.measure));
+        if at > cells(&line.text, room.measure) {
             set(&mut line, at, (tone, &text), room);
         }
     }
-    let line = layout::fit_line(line, room);
+    let line = fit_line(line, room);
     match mode == focus {
         true => line.filled(Fill::Focus),
         false => line,
@@ -190,7 +186,7 @@ fn across(focus: Mode, here: Here, room: Room) -> Line {
             name(mode),
         );
     }
-    layout::fit_line(line, room)
+    fit_line(line, room)
 }
 
 fn title(room: Room) -> Line {
@@ -199,8 +195,8 @@ fn title(room: Room) -> Line {
     let text = "this session";
     let at = room
         .width
-        .saturating_sub(MARGIN.saturating_add(cells(text, room)));
-    if at > cells(&line.text, room) {
+        .saturating_sub(MARGIN.saturating_add(cells(text, room.measure)));
+    if at > cells(&line.text, room.measure) {
         set(&mut line, at, (Tone::Dim, text), room);
     }
     line

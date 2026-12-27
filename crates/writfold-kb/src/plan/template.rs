@@ -68,7 +68,7 @@ fn bad(why: String) -> KbError {
 
 /// `sha256:<hex>` of a template's bytes.
 pub fn digest(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// One `id: gate gate …` string ([`super::step_word`]).

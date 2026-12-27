@@ -9,6 +9,7 @@ use super::places_rel::{Table, state};
 use super::snapshot::Snapshot;
 use super::{Decl, Group, KINDS, Parsed, Vocabulary};
 use crate::index::query::Rec;
+use crate::vocab::chain::Taken;
 use rusqlite::Connection;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
@@ -143,7 +144,7 @@ pub fn owner<'a, T>(group: &'a Group<T>, from: &str, name: &str) -> Owner<'a, T>
                 Err(_) => Owner::Unread,
             }
         }
-        Found::Many(_) => Owner::Unread,
+        Found::Many(_) | Found::Unlisted => Owner::Unread,
         Found::Missing if group.unlisted.is_some() => Owner::Unread,
         Found::Missing => Owner::Absent,
     }
@@ -217,8 +218,9 @@ fn asset((v, conn): (&Vocabulary, &Connection), rec: &Rec) -> Vec<Place> {
         Some(Owner::Read(hit)) => {
             out.extend(super::places_kind::of((v, conn), rec, hit.index));
             match v.lifecycle_of(hit.index) {
-                Some((name, ns)) => Table::of(v, ns, Some(name)),
-                None => Table::Builtin,
+                Taken::Named(name, ns) => Table::of(v, ns, Some(name)),
+                Taken::Nowhere => Table::Builtin,
+                Taken::Untold => Table::Unread,
             }
         }
         Some(Owner::Unread) => Table::Unread,
@@ -263,7 +265,7 @@ pub fn judge_with(v: &Vocabulary, conn: &Connection, rec: &Rec, snap: Option<&Sn
 /// for its record kind, as `vocab=unknown` has always meant: judged by
 /// the kernel with the built-in list as the declaration.
 pub fn builtin_unknown(rec: &Rec) -> bool {
-    let list = crate::verbs::vocabulary(&rec.kind);
+    let list = super::row::vocabulary(&rec.kind);
     let Some(word) = &rec.status else {
         return false;
     };

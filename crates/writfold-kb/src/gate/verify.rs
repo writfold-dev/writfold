@@ -7,6 +7,7 @@
 use super::receipt::{self, Receipt};
 use super::{exec, subject};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -265,6 +266,7 @@ fn guard_of<'a>(
             cover,
             network,
             stop: asked.stop.as_deref(),
+            submodules: Vec::new(),
         }),
         _ => None,
     }
@@ -314,13 +316,14 @@ fn rerun(
         base: r.base.as_ref().map(|b| b.commit.as_str()),
         record: r.record.as_ref().map(|a| a.id.as_str()),
     };
+    let guard = guard_of(ws, r, starting).map(|g| g.holding(before.submodules()));
     let e = exec::execute(
         &r.gate,
         &r.argv,
         &r.workdir,
         r.timeout_seconds,
         tree,
-        (&places, guard_of(ws, r, starting).as_ref()),
+        (&places, guard.as_ref()),
     );
     std::fs::write(local.join("stdout.tail"), &e.stdout.bytes)?;
     std::fs::write(local.join("stderr.tail"), &e.stderr.bytes)?;

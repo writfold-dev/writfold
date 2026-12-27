@@ -2,9 +2,11 @@
 //! from `HEAD`, the work folders and how far the branch is from its upstream.
 use super::{
     cells::{self, Columns, Form},
-    row::{Row, cells as wide, cut},
+    row::{Row, cut},
 };
-use crate::{layout::Measure, layout::Room, line::Tone};
+use crate::cells::cells as wide;
+use crate::cells::{Measure, Room};
+use crate::line::Tone;
 use writfold_harness::event::Tree;
 
 const HOME: &str = "your home folder, not a project";

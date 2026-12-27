@@ -32,6 +32,7 @@ pub mod disorder;
 pub mod drift;
 pub mod event;
 pub mod fold;
+pub mod goal_line;
 mod inventory;
 pub mod judge;
 pub(crate) mod lines;
@@ -60,8 +61,10 @@ pub mod template;
 pub mod template_check;
 pub(crate) mod timeline;
 mod until;
+pub mod view;
 mod write;
 
+use crate::emit::Answers as _;
 use crate::emit::{Output, Row};
 use crate::error::{KbError, Result};
 use crate::gate::status::Owed;

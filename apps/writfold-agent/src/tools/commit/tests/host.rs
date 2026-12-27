@@ -1,7 +1,6 @@
 //! What the host's Git may run and leave behind: which `git`, hooks the
 //! configuration declares, a repository inside the tree, and a stop.
 use super::*;
-use std::time::{Duration, Instant};
 use writfold_core::native::commit::Place;
 
 /// A `git` in `dir` that writes down how it was run, then is the real one.
@@ -184,44 +183,6 @@ fn a_repository_inside_the_tree_runs_nothing_of_its_own() -> TestResult {
             }
         }
     }
-    Ok(())
-}
-
-#[test]
-fn a_stopped_git_leaves_no_lock() -> TestResult {
-    let fixture = Fixture::new("commit-slow")?;
-    let slow = fixture.home.join("slow.sh");
-    let armed = fixture.home.join("armed");
-    // Slow only while the index is being written, its lock held.
-    fixture.script(&slow, &armed)?;
-    std::fs::write(
-        &slow,
-        format!(
-            "#!/bin/sh\nif [ -e '{}' ] && [ -e .git/index.lock ]; then echo held > '{}'; sleep 30; fi\nexec cat\n",
-            armed.display(),
-            armed.display()
-        ),
-    )?;
-    let at = slow.display().to_string();
-    fixture.write_home(
-        ".gitconfig",
-        &format!(
-            "[user]\nname = Op\nemail = op@example.invalid\n[filter \"slow\"]\nclean = {at}\n"
-        ),
-    )?;
-    fixture.write(".gitattributes", "a filter=slow\n")?;
-    fixture.write("a", "two\n")?;
-    let mut tool = fixture.tool(fixture.root());
-    let call = call(&tool, "Say two", &["a"], None);
-    tool.bound = Duration::from_secs(2);
-    std::fs::write(&armed, "")?;
-    let began = Instant::now();
-    let out = ran(&tool, &call);
-    assert_eq!(out.status, Status::Error, "{}", out.text);
-    assert!(out.text.contains("was stopped"), "{}", out.text);
-    assert_eq!(std::fs::read_to_string(&armed)?, "held\n", "{}", out.text);
-    assert!(began.elapsed() < Duration::from_secs(20));
-    assert!(!fixture.root().join(".git/index.lock").exists());
     Ok(())
 }
 

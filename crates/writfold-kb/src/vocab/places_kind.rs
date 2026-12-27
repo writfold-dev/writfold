@@ -9,7 +9,6 @@ use super::{FieldType, Kind, Parsed, Vocabulary};
 use crate::index::query::Rec;
 use rusqlite::Connection;
 use serde_json::Value;
-use writfold_core::account::search;
 use writfold_core::guard::Fact;
 use writfold_core::vocab::{Seen, placed};
 
@@ -27,7 +26,7 @@ pub fn of((v, conn): (&Vocabulary, &Connection), rec: &Rec, at: usize) -> Vec<Pl
     for file in &files {
         let Ok(kind) = &file.value else { continue };
         let from = (own.as_str(), file.qname());
-        out.extend(required((&raw, &typed_keys), kind, &from));
+        out.extend(required((&raw, &typed_keys, whole), kind, &from));
         out.extend(super::places_field::of((v, conn), &raw, (kind, file)));
     }
     if !whole {
@@ -69,7 +68,7 @@ fn keys(files: &[&Parsed<Kind>]) -> Vec<(String, Typed)> {
 /// `required` keys of a kind: each present ([`super::live::present`],
 /// the presence `has:` reads too), or a misfit.
 fn required(
-    (raw, typed_keys): (&Raw, &[(String, Typed)]),
+    (raw, typed_keys, whole): (&Raw, &[(String, Typed)], bool),
     kind: &Kind,
     from: &(&str, String),
 ) -> Vec<Place> {
@@ -77,9 +76,9 @@ fn required(
     let mut out = Vec::new();
     for key in &kind.required {
         let typed = typed_keys.iter().find(|(k, _)| k == key);
-        let typed = typed.map_or(Typed::No, |(_, typed)| *typed);
-        let there = super::live::present(raw.as_ref(), key, typed);
-        let fit = placed(Fact::Met, search(true, there));
+        let typed = typed.map(|(_, typed)| *typed);
+        let there = super::live::presence(raw.as_ref(), key, typed, whole);
+        let fit = placed(Fact::Met, there);
         let via = match own == here {
             true => String::new(),
             false => format!(", from kind {here}"),

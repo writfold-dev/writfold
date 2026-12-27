@@ -323,3 +323,31 @@ fn a_git_started_outside_the_one_place_is_refused() -> Done {
     );
     Ok(())
 }
+
+#[test]
+fn a_rename_outside_the_one_place_is_refused() -> Done {
+    for (name, planted_code) in [
+        (
+            "plain",
+            "pub fn a() { let _ = std::fs::rename(\"a\", \"b\"); }\n",
+        ),
+        (
+            "short",
+            "pub fn a() { let _ = fs::hard_link(\"a\", \"b\"); }\n",
+        ),
+        (
+            "handed-on",
+            "pub fn a(r: std::io::Result<()>) { r.and_then(|()| std::fs::rename(\"a\", \"b\")); }\n",
+        ),
+    ] {
+        let found = findings(name, LIST, &[("low.rs", planted_code)])?;
+        assert_eq!(found.len(), 1, "{name}: {found:?}");
+    }
+    let test_code =
+        "pub fn a() {}\n#[cfg(test)]\nmod t { fn b() { std::fs::rename(\"a\", \"b\"); } }\n";
+    assert_eq!(
+        findings("rename-in-a-test", LIST, &[("low.rs", test_code)])?,
+        [""; 0]
+    );
+    Ok(())
+}

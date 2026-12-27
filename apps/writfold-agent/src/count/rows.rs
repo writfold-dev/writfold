@@ -1,10 +1,8 @@
 //! The counts as rows for a person: what one acts on first. The tables are
 //! written as Markdown and laid by the harness's own layout.
 use super::tally::{Request, Tally, Tool};
-use writfold_harness_view::{
-    layout::Room,
-    markdown::{self, Draw, Resume},
-};
+use writfold_harness_view::cells::{Draw, Room};
+use writfold_harness_view::markdown::{self, Resume};
 
 pub const UNRECORDED: &str = "not recorded";
 
@@ -74,7 +72,7 @@ fn top(tally: &Tally) -> String {
         count => format!("{} · ", many(count, "session")),
     };
     format!(
-        "{sessions}{} · {} tokens in, {} cached · {time} · {}",
+        "{sessions}{} answered · {} tokens in, {} cached · {time} · {}",
         many(all.len(), "request"),
         tokens(sum(&all, |request| request.input)),
         share(cached(&all)),
@@ -228,9 +226,18 @@ fn agents(out: &mut Vec<String>, tally: &Tally) {
     let all: Vec<&Request> = tally.agents.values().flatten().collect();
     rows.push(row("all".to_owned(), &all));
     let heads = [
-        "agent", "requests", "in", "cached", "out", "median", "largest",
+        "agent", "answered", "in", "cached", "out", "median", "largest",
     ];
     table(out, &heads, &rows);
+    let summaries = all.iter().filter(|one| one.summary).count();
+    if summaries > 0 {
+        let word = if summaries == 1 {
+            "is a cut's summary"
+        } else {
+            "are cuts' summaries"
+        };
+        out.push(format!("of them, {summaries} {word}"));
+    }
     let mut first = tally.first.clone();
     first.sort_unstable();
     out.push(String::new());

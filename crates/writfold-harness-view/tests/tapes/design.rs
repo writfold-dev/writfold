@@ -1,11 +1,8 @@
 //! The pages of the markdown frames (#948): the answer of
 //! `docs/design/commands.md`, as it arrives and at every way a table fits.
 use super::{MAIN, main_agent, prompt, text};
-use writfold_harness_view::{
-    layout::{Measure, Room},
-    markdown::Draw,
-    tape::{Step, ascii_cells, play, render_lines},
-};
+use writfold_harness_view::cells::{Draw, Measure, Room};
+use writfold_harness_view::tape::{Step, ascii_cells, play, render_lines};
 
 const ANSWER: &str = include_str!("answer.md");
 

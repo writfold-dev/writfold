@@ -1,4 +1,5 @@
 use super::*;
+use writfold_harness_view::cells::{Draw, Room};
 
 fn wide(letter: char) -> usize {
     if letter == '界' { 2 } else { 1 }
@@ -137,10 +138,10 @@ fn a_double_press_takes_a_word_and_a_triple_a_line() {
 #[test]
 fn a_drag_over_drawn_markdown_copies_the_drawn_text() {
     use writfold_harness_view::{layout, markdown};
-    let room = layout::Room {
+    let room = Room {
         width: 40,
         measure: wide,
-        draw: markdown::Draw::Full,
+        draw: Draw::Full,
     };
     let text = "Run `ls`:\n\n| a | b |\n|---|---|\n| `c` | d |\n\n> quoted *here*";
     let laid = markdown::rows(text, markdown::Resume::default(), true, true, room);
@@ -185,10 +186,10 @@ fn a_selection_across_a_code_block() {
                 .timeout_ms\n    .map(Duration::from_millis)\n    .unwrap_or(DEFAULT) // five \
                 milliseconds, as the config file says it\n```";
     for (width, want) in [(100, FRAME_100), (60, FRAME_60)] {
-        let room = layout::Room {
+        let room = Room {
             width,
             measure: wide,
-            draw: markdown::Draw::Full,
+            draw: Draw::Full,
         };
         let laid = markdown::rows(text, markdown::Resume::default(), true, true, room);
         let drawn: Vec<Line> = (laid.iter().enumerate())

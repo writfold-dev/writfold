@@ -260,8 +260,8 @@ fn a_running_call_says_how_long_it_has_taken_and_a_finished_one_does_not() {
         tool: "run".into(),
         subject: "sleep 90".into(),
     });
-    let room = crate::layout::Room {
-        draw: crate::markdown::Draw::Full,
+    let room = crate::cells::Room {
+        draw: crate::cells::Draw::Full,
         width: 60,
         measure: |_| 1,
     };

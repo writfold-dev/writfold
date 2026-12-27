@@ -46,7 +46,7 @@ pub struct Filed {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// `sha256:<hex>` of a KB file's bytes, `None` when it cannot be read.

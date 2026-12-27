@@ -179,19 +179,7 @@ pub fn takes(repo: &Repo) -> Option<u64> {
         .map(|sibling| sibling.bytes)
 }
 
-/// The bytes a takeover handles in a second, roughly: what its time is
-/// told from.
-const BYTES_PER_SECOND: u64 = 100 * 1000 * 1000;
-
-/// What a takeover of an index of `bytes` does and how long it takes, as
-/// the words after `writfold kb brief` or "that command".
-pub fn said(bytes: u64) -> String {
-    format!(
-        "takes over another work tree's index ({} MB) instead of building one, in about {} s",
-        bytes / 1_000_000,
-        bytes.div_ceil(BYTES_PER_SECOND).max(1)
-    )
-}
+pub use crate::error::takes_over as said;
 
 /// Why nothing was copied.
 #[derive(Debug)]

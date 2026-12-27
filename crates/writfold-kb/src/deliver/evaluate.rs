@@ -9,7 +9,8 @@ use super::receipt::{self, Facts};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::session::Session;
-use crate::write::{Op, Probe, atomic, unique};
+use crate::workspace::Workspace;
+use crate::write::{Op, Probe, unique};
 use crate::{runs, time};
 use sha2::Digest;
 use std::path::Path;
@@ -57,7 +58,7 @@ pub(super) fn run(
     let payload = super::render::render(bytes, &mode.rendering);
     let payload_path = match c.is_bundle() {
         true => c.payload_path(),
-        false => write_payload(root, c, &mode.rendering, &payload, (state, probe))?,
+        false => write_payload(session.ws, c, &mode.rendering, &payload, (state, probe))?,
     };
     let mut notes = Vec::new();
     let filed = receipt::filed(root, &c.dir, &rec.id, &c.id);
@@ -88,7 +89,7 @@ pub(super) fn run(
             }),
         });
     }
-    atomic::apply(root, state, &ops, probe)?;
+    session.ws.apply(state, &ops, probe)?;
     Ok((c.id.clone(), notes))
 }
 
@@ -161,7 +162,7 @@ fn scope(
 /// Write `payload.md` beside the candidate when the rendering is not
 /// verbatim; returns the KB path of the file that holds the payload.
 fn write_payload(
-    root: &Path,
+    ws: &Workspace,
     c: &Candidate,
     rendering: &str,
     payload: &[u8],
@@ -171,11 +172,11 @@ fn write_payload(
         return Ok(c.payload_path());
     }
     let path = format!("{}/{}", c.dir, super::render::FILE);
-    let op = match crate::files::bytes(root.join(&path)) {
+    let op = match crate::files::bytes(ws.root.join(&path)) {
         Ok(old) if old == payload => return Ok(path),
         Ok(old) => Op::Replace {
             path: path.clone(),
-            expected: crate::index::hex(&sha2::Sha256::digest(&old)),
+            expected: crate::hex::hex(&sha2::Sha256::digest(&old)),
             bytes: payload.to_vec(),
         },
         Err(_) => Op::Create {
@@ -183,7 +184,7 @@ fn write_payload(
             bytes: payload.to_vec(),
         },
     };
-    atomic::apply(root, state, &[op], probe)?;
+    ws.apply(state, &[op], probe)?;
     Ok(path)
 }
 

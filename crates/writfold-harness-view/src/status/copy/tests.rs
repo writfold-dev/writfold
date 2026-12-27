@@ -4,7 +4,7 @@ fn room(width: usize) -> Room {
     Room {
         width,
         measure: |_| 1,
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
     }
 }
 

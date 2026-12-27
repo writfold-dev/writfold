@@ -41,6 +41,11 @@ def screen():
 
 def keys(*names):
     for name in names:
+        # Each question that opens by itself waits: with a draft for ctrl+g,
+        # which is pressed here as the operator would.
+        if shown(own_home.WAITS) and name != 'C-g':
+            tmux('send-keys', 'C-g')
+            time.sleep(0.6)
         tmux('send-keys', name)
         time.sleep(0.6)
 
@@ -68,6 +73,10 @@ def shown(word):
     return any(word in line for line in screen())
 
 
+def prompt_holds(words):
+    return any(l.startswith('❯') and l.rstrip().endswith(words) for l in screen())
+
+
 def wait_for(word, seconds=10):
     end = time.time() + seconds
     while time.time() < end:
@@ -90,7 +99,8 @@ expect(shown('git push origin main'), 'the command is shown whole')
 expect(focused('2  No'), 'focus starts on No')
 expect(shown('waiting for the operator'), 'the agent row says it waits for the operator')
 expect(shown('asked · 2nd in line'), 'a queued agent row says its place')
-time.sleep(1.2)  # the key typed above keeps the box from taking keys
+time.sleep(1.5)
+expect(shown(own_home.WAITS), 'over a draft the box waits for ctrl+g')
 keys('y')
 expect(answers() == [] and focused('1  Yes'), 'over a draft y only moves to Yes')
 keys('Down')
@@ -105,6 +115,8 @@ keys('Escape')
 expect(answers() == [] and shown('1 of 4 answered'), 'Esc keeps No; nothing is sent')
 expect(shown('--features some-long-feature'), 'the next tab is the long command')
 expect(shown('asked each time, unless you answer for this command'), 'and how often it asks')
+expect(shown('after the last row'), 'over the prompt a window of it is shown')
+keys('C-g')
 expect(not shown('after the last row'), 'on 40 rows of screen the whole of it is shown')
 keys('y', 'Enter')
 expect(shown('2 of 4 answered') and answers() == [], 'after reading it, Yes is kept')
@@ -131,24 +143,23 @@ expect(not shown('Review'), 'no box is left')
 expect(any('❯ To' in l and ' y' in l for l in screen()), 'the draft typed before the box came back with the prompt')
 own_home.kill_server(SOCK)
 
-# A pause in the middle of a word gives the box the keyboard (#1504): the
-# letters that are none of its keys are counted, and ctrl+g gives it back.
-def prompt_holds(words):
-    return any(l.startswith('❯') and l.rstrip().endswith(words) for l in screen())
-
-
+# A pause in the middle of a word gives the box nothing. ctrl+g does: the
+# letters that are none of its keys are counted (#1504), and ctrl+g gives the
+# keyboard back.
 os.remove(LOG)
 tmux('new-session', '-d', '-x', '100', '-y', '40', AGENT, '--load-live', '90', '--load-decide', LOG)
 time.sleep(2.5)
 text('half a wor')
 wait_for('asks')
-time.sleep(1.4)
+time.sleep(1.6)
+text('d')
+expect(prompt_holds('half a word') and shown(own_home.WAITS), 'a pause in a word gives the box nothing')
+keys('C-g')
 text('dish')
 expect(shown('4 letters dropped') and shown('ctrl+g to the prompt'), 'the box counts the letters it dropped')
 keys('C-g')
-expect(shown('keys go to the prompt until you pause') and not shown('dropped'), 'ctrl+g gives the keyboard back')
-text('d')
-wait_for('n no')
+expect(shown(own_home.WAITS) and not shown('dropped'), 'ctrl+g gives the keyboard back')
+text('s')
 expect(answers() == [], 'and nothing was answered')
 for _ in range(4):  # one No for each request, then Submit
     keys('Escape')
@@ -157,7 +168,7 @@ for _ in range(40):
         break
     keys('NPage')
 keys('Enter')
-expect(len(answers()) == 4 and prompt_holds('half a word'), 'the draft is as it was, with what was typed after')
+expect(len(answers()) == 4 and prompt_holds('half a words'), 'the draft is as it was, with what was typed after')
 own_home.kill_server(SOCK)
 # The same rows on a narrow terminal, where they wrap.
 os.remove(LOG)

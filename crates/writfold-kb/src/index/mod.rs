@@ -25,16 +25,20 @@ pub mod refs;
 mod rounds;
 pub mod schema;
 pub mod search;
+pub mod session;
 pub mod sibling;
 mod sound;
 mod space;
 mod stat;
+mod stored;
+pub use stored::{Counted, stored};
 pub mod sweep;
 pub mod takeover;
 pub mod verify;
 pub mod wait;
 
 use crate::error::Result;
+use crate::hex::hex;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
 use build::Input;
@@ -112,10 +116,6 @@ pub struct Opened {
     /// The work tree whose index this opening took over
     /// ([`takeover`]); `None` otherwise.
     pub taken: Option<PathBuf>,
-}
-
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The pin of a KB outside Git: always rebuilt in memory.

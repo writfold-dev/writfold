@@ -1,5 +1,5 @@
 use super::*;
-use crate::markdown::Draw;
+use crate::cells::Draw;
 use crate::scene::Block;
 use writfold_harness::id::AgentId;
 
@@ -99,7 +99,7 @@ fn a_growing_text_keeps_its_head_and_matches_a_whole_layout() {
 #[test]
 fn a_token_wraps_only_the_tail() {
     let room = Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width: 40,
         measure: one,
     };
@@ -121,12 +121,12 @@ fn a_token_wraps_only_the_tail() {
 fn a_changed_width_or_a_rewritten_text_is_laid_out_whole() {
     let mut cache = LineCache::default();
     let narrow = Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width: 6,
         measure: one,
     };
     let wider = Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width: 12,
         measure: one,
     };

@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-delivery-receipt/1";
 pub const DIR: &str = "checks";
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Everything one receipt records, before its digest.

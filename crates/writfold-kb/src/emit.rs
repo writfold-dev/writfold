@@ -4,10 +4,13 @@
 //! boundary, and the resume cursor ([`crate::cursor`], v2) is bound to the
 //! query digest, the KB pin digest and the digest of all rows.
 mod delivery;
+mod session;
+pub use session::Answers;
 
 use crate::cursor::{Binding, Cursor};
 use crate::error::Result;
-use crate::index::{IndexState, Pin, hex};
+use crate::hex::hex;
+use crate::index::{IndexState, Pin};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
@@ -34,7 +37,7 @@ pub(crate) fn run_arg(id: &str) -> String {
 /// `resume` takes a positional ID. Put options before `--` when needed,
 /// and never offer attachment for an ID the pointer cannot encode.
 pub(crate) fn attach_command(id: &str) -> Option<String> {
-    crate::seat::pointer_line(id).ok()?;
+    crate::workspace::seat::pointer_line(id).ok()?;
     let word = shell_word(id);
     Some(if id.starts_with('-') {
         format!("writfold kb resume --here -- {word}")
@@ -128,6 +131,9 @@ pub struct Answer {
     /// holds (exit 0 even when the scope is partial, since a witness holds in
     /// any universe), `Some(false)` is violated or unknown (exit 2).
     pub expected: Option<bool>,
+    /// This command wrote: what the index could not say of it afterwards is
+    /// told and is no exit 2 (#1720). Set where the answer is emitted.
+    pub made: bool,
     /// The diagnostics of the files a person wrote that this verb read:
     /// `diagnostics` in JSON (present, maybe empty, when `Some`), and
     /// drawn on stderr by the application.
@@ -322,6 +328,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
         || answer.unknown.is_some()
         || scope.unreadable > 0
         || matches!(scope.index, IndexState::Behind(_));
+    let uneasy = partial && !answer.made;
     let flagged = answer.counts.iter().any(|(name, n)| {
         *n > 0
             && matches!(
@@ -340,7 +347,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
                     | "not-accepted"
             )
     });
-    let exit = exit_code(answer, partial || flagged);
+    let exit = exit_code(answer, uneasy || flagged);
     let trailer = Trailer {
         answer,
         counts: &delivered.counts,

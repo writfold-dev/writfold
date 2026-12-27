@@ -7,10 +7,8 @@ use super::{
     copy_row, hints, keys, news,
     row::Row,
 };
-use crate::{
-    layout::Room,
-    line::{Line, Tone},
-};
+use crate::cells::Room;
+use crate::line::{Line, Tone};
 
 /// The cells before the first key of a box, after its corner.
 const CORNER: usize = 3;

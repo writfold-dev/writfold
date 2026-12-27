@@ -9,8 +9,8 @@
 //! The time is measured by the edge, which passes it in. The tokens are the
 //! output the provider has reported since the turn began, its agents'
 //! included; until it reports one, none are named.
+use crate::cells::{Room, fit, fit_line};
 use crate::{
-    layout::{self, Room},
     line::{Line, Tone},
     live::tokens,
     scene::{BlockKind, Phase, Scene},
@@ -52,7 +52,7 @@ pub fn waiting(texts: &[String], room: Room) -> Vec<Line> {
             // One held until the session starts is as it was typed.
             let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
             let words = crate::inert::shown(&words, " ", &[]).text;
-            Line::new(Tone::Dim, layout::fit(&format!("❯ {words}"), room))
+            Line::new(Tone::Dim, fit(&format!("❯ {words}"), room))
         })
         .collect();
     let more = match texts.len().saturating_sub(WAITING) {
@@ -61,7 +61,7 @@ pub fn waiting(texts: &[String], room: Room) -> Vec<Line> {
     };
     if !texts.is_empty() {
         let hint = format!("  {more}queued: sent with the next request · ↑ takes it back");
-        rows.push(Line::new(Tone::Faint, layout::fit(&hint, room)));
+        rows.push(Line::new(Tone::Faint, fit(&hint, room)));
     }
     rows
 }
@@ -162,15 +162,12 @@ impl Turn {
         let used = used.map(|used| format!(" · {used}")).unwrap_or_default();
         let mut line = Line::new(Tone::Accent, format!("{glyph} {word}…"));
         line.push(Tone::Dim, &format!(" ({time}{used})"));
-        let mut rows = vec![layout::fit_line(line, room)];
+        let mut rows = vec![fit_line(line, room)];
         let tip = TIPS
             .get(self.number.rem_euclid(TIPS.len()))
             .filter(|_| tips);
         if let Some(tip) = tip {
-            rows.push(Line::new(
-                Tone::Dim,
-                layout::fit(&format!("  Tip: {tip}"), room),
-            ));
+            rows.push(Line::new(Tone::Dim, fit(&format!("  Tip: {tip}"), room)));
         }
         rows
     }

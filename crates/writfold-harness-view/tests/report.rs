@@ -6,8 +6,9 @@ use writfold_harness::{
     id::AgentId,
     standings::Standings,
 };
+use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
-    layout::{self, Room},
+    layout::{self},
     models::Known,
     report::{self, Stands},
     scene::{Fact, Scene},
@@ -31,6 +32,7 @@ fn scene() -> Scene {
 
 fn stands() -> Stands {
     Stands {
+        held: Vec::new(),
         signed_in: "Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage".into(),
         turn: "300 model requests, children's included · the default".into(),
         effort_from: None,
@@ -64,7 +66,7 @@ fn stands() -> Stands {
 fn frame(got: &mut String, name: &str, (title, facts): (&str, Vec<Fact>)) {
     for width in [100, 60] {
         let room = Room {
-            draw: writfold_harness_view::markdown::Draw::Full,
+            draw: writfold_harness_view::cells::Draw::Full,
             width,
             measure: cells,
         };

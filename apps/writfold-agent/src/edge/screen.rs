@@ -19,6 +19,8 @@ pub enum ScreenKey {
     Close,
     /// `r`: ask what is left again.
     Again,
+    /// `c`: back to the current step of a plan.
+    Current,
 }
 
 fn moved(key: &KeyEvent) -> Option<Key> {
@@ -71,6 +73,9 @@ impl Reader {
         if key.code == KeyCode::Char('r') && key.modifiers.is_empty() {
             return vec![Input::Screen(ScreenKey::Again)];
         }
+        if key.code == KeyCode::Char('c') && key.modifiers.is_empty() {
+            return vec![Input::Screen(ScreenKey::Current)];
+        }
         if key.code == KeyCode::Enter && key.modifiers.is_empty() {
             return vec![Input::Screen(ScreenKey::Take)];
         }
@@ -88,6 +93,7 @@ impl Reader {
                     column: mouse.column,
                     row: mouse.row,
                     at,
+                    from: self.looked.from(at),
                 }],
                 MouseEventKind::Drag(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left) => {
                     self.mouse(mouse)

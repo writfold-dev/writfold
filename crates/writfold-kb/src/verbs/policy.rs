@@ -170,7 +170,7 @@ fn identity(mut lines: Vec<String>, required_digest: Option<&str>) -> String {
     material.push_str(required_digest.unwrap_or("absent"));
     format!(
         "sha256:{}",
-        crate::index::hex(&Sha256::digest(material.as_bytes()))
+        crate::hex::hex(&Sha256::digest(material.as_bytes()))
     )
 }
 
@@ -183,7 +183,7 @@ fn flow_lines(root: &Path, top: Option<&Path>, lines: &mut Vec<String>) {
             // One that does not read is told apart from an empty one.
             let digest = writfold_runtime::fs::read_file(&dir.join(name)).map_or_else(
                 |_| "unreadable".to_owned(),
-                |bytes| crate::index::hex(&Sha256::digest(&bytes)),
+                |bytes| crate::hex::hex(&Sha256::digest(&bytes)),
             );
             lines.push(format!("flow:{name}\t{digest}"));
         }
@@ -305,6 +305,12 @@ fn route_rows(root: &Path) -> Vec<Row> {
         .collect()
 }
 
+/// A declared URL as the identity holds it: its key, so that the identity
+/// moves only when the repository it resolves to can.
+fn written_url(url: &str) -> String {
+    writfold_records::repo_url::key(url).unwrap_or_else(|| url.trim().to_owned())
+}
+
 /// Declared stores change what counts as evidence: each joins the
 /// identity as one line (a KB without stores keeps the identity it had).
 /// The number of stores.
@@ -315,7 +321,7 @@ fn store_lines(root: &Path, lines: &mut Vec<String>) -> Result<usize> {
             crate::store::Freshness::Pinned => "pinned",
             crate::store::Freshness::Head => "head",
         };
-        let url = crate::store::normalise(&store.url);
+        let url = written_url(&store.url);
         let recorded = (store.recorded_max_age.as_deref())
             .map(|age| format!("\trecorded={age}"))
             .unwrap_or_default();
@@ -324,7 +330,7 @@ fn store_lines(root: &Path, lines: &mut Vec<String>) -> Result<usize> {
     // Declared repositories decide what a citation is judged at (#197); a
     // KB without them keeps the identity it had.
     for d in crate::declared::read(root)? {
-        let urls: Vec<String> = d.urls().map(crate::store::normalise).collect();
+        let urls: Vec<String> = d.urls().map(written_url).collect();
         let reference = d.reference.as_deref().unwrap_or("default");
         lines.push(format!(
             "repo:{}\t{}\t{reference}\t{}",

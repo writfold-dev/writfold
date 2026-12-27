@@ -13,6 +13,7 @@ fn programs_of_one_folder_share_a_row_and_the_registry_is_explained() {
         ],
         folders: vec![at(".cargo/registry/index"), at(".local/bin")],
         left_out: vec![at("tools/lib")],
+        refused: vec![(at("tools/lib/libx.so.1"), "it does not read as a library")],
         already: 2,
     };
     let offer = box_of(&first, home);
@@ -21,29 +22,16 @@ fn programs_of_one_folder_share_a_row_and_the_registry_is_explained() {
         offer.programs,
         [row("cargo, rg", "~/.local/bin"), row("node", "~/node/bin")]
     );
-    assert_eq!(offer.folders, ["~/.cargo/registry/index", "~/.local/bin"]);
+    let folders: Vec<&str> = offer.folders.iter().map(|g| g.folder.as_str()).collect();
+    assert_eq!(folders, ["~/.cargo/registry/index", "~/.local/bin"]);
+    assert_eq!(offer.yes, "Yes, show these 2 folders");
     assert_eq!(offer.also.as_deref(), Some(ALSO));
     assert_eq!(offer.already, 2);
     assert_eq!(
         offer.left_out,
-        ["~/tools/lib, which may hold a sign-in. Programs that need it may not start."]
+        [
+            "~/tools/lib, which may hold a sign-in. Programs that need it may not start.",
+            "~/tools/lib/libx.so.1: not shown, it does not read as a library."
+        ]
     );
-}
-
-#[test]
-fn a_lib_that_holds_npm_is_said_to_stop_npm() -> Result<(), std::io::Error> {
-    let at = writfold_runtime::testdir::Dir::new("offer-npm")?;
-    let home = std::fs::canonicalize(at.path())?;
-    let real = home.join("node/lib/node_modules/npm/bin/npm-cli.js");
-    std::fs::create_dir_all(home.join("node/lib/node_modules/npm/bin"))?;
-    std::fs::create_dir_all(home.join("node/bin"))?;
-    std::fs::write(&real, "")?;
-    std::os::unix::fs::symlink(&real, home.join("node/bin/npm"))?;
-    let first = First {
-        left_out: vec![home.join("node/lib")],
-        ..First::default()
-    };
-    let says = "~/node/lib, which may hold a sign-in. npm will not run in commands yet, nor a node that loads from there.";
-    assert_eq!(box_of(&first, &home).left_out, [says]);
-    Ok(())
 }

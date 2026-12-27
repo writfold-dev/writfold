@@ -8,11 +8,12 @@
 //! One `status --porcelain=v2 --branch` spawn, local refs only: nothing is
 //! fetched, so "on the upstream" means as last fetched or pushed. Files Git
 //! ignores and stashes are declared out of the universe.
-use crate::look::SharedLook;
+use crate::workspace::look::SharedLook;
 use crate::workspace::{GitTool, Repo};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::{Upstream, published_fact};
 use writfold_runtime::git::KbStatus;
+use writfold_runtime::gitconfig;
 
 /// What the clone holds that may be on no other machine.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -157,8 +158,10 @@ pub fn has_remote(repo: &Repo) -> bool {
     if let Ok(common) = crate::files::text(repo.git_dir.join("commondir")) {
         dirs.push(repo.git_dir.join(common.trim()));
     }
-    dirs.iter()
-        .any(|d| crate::files::text(d.join("config")).is_ok_and(|c| c.contains("[remote \"")))
+    dirs.iter().any(|dir| {
+        crate::files::text(gitconfig::file(dir))
+            .is_ok_and(|config| !gitconfig::read(&config).remotes().is_empty())
+    })
 }
 
 #[cfg(test)]

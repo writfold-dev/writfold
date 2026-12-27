@@ -1,9 +1,10 @@
 //! The box that says what open means (#1298), shown when the operator asks
 //! for it and has not allowed it yet. It starts on No, and no letter or
 //! digit answers by itself.
+use crate::cells::{Room, fit_line, wrap};
 use crate::{
     decide::{Key, Painted},
-    layout::{self, Room},
+    keyboard,
     line::{Fill, Line, Tone},
     scene::mode::{open_head, open_means},
 };
@@ -60,12 +61,6 @@ impl OpenBox {
         ANSWERS.get(self.at()).map(|(answer, _)| *answer)
     }
 
-    /// The prompt got text while the box stood, or held some when it
-    /// opened: Enter does not take the default (#1608).
-    pub fn stray(&mut self) {
-        (self.typing, self.focus) = (true, Some(NO));
-    }
-
     /// Take one key.
     pub fn key(&mut self, key: &Key) -> Option<Opened> {
         match key {
@@ -102,7 +97,6 @@ impl OpenBox {
             | Key::Other
             | Key::Shorter
             | Key::Longer
-            | Key::Back
             | Key::PageUp
             | Key::PageDown
             | Key::Wheel(_) => {}
@@ -111,14 +105,15 @@ impl OpenBox {
     }
 
     /// The box in `room`.
-    pub fn paint(&self, room: Room) -> Painted {
+    /// `holds`: it has the keyboard.
+    pub fn paint(&self, room: Room, holds: bool) -> Painted {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
-        let push = |out: &mut Painted, line: Line| out.lines.push(layout::fit_line(line, room));
+        let push = |out: &mut Painted, line: Line| out.lines.push(fit_line(line, room));
         let mut head = Line::new(Tone::Warn, "● ");
         head.push(Tone::Strong, &format!("Open: {}", open_head(self.kept)));
         push(&mut out, head);
-        for row in layout::wrap(open_means(self.kept), width, room.measure) {
+        for row in wrap(open_means(self.kept), width, room.measure) {
             let mut line = Line::new(Tone::Faint, "│  ");
             line.push(Tone::Plain, &row);
             push(&mut out, line);
@@ -139,12 +134,16 @@ impl OpenBox {
                 },
             );
         }
+        if !holds {
+            push(&mut out, keyboard::row(room));
+            return out;
+        }
         push(&mut out, Line::new(Tone::Faint, "╰─"));
         let hint = match self.typing {
             true => "typing does not answer: ↑ or ↓ first · esc says no",
             false => "↑↓ choose · enter answers · esc says no",
         };
-        for row in layout::wrap(hint, width, room.measure) {
+        for row in wrap(hint, width, room.measure) {
             push(&mut out, Line::new(Tone::Dim, format!("   {row}")));
         }
         out
@@ -166,18 +165,6 @@ mod tests {
         assert_eq!(open.key(&Key::Enter), Some(Opened::Keep));
         assert_eq!(open.key(&Key::Up), None);
         assert_eq!(open.key(&Key::Enter), Some(Opened::Session));
-        assert_eq!(open.key(&Key::Esc), Some(Opened::No));
-    }
-
-    #[test]
-    fn enter_after_text_meant_for_the_prompt_answers_nothing() {
-        let mut open = OpenBox::default();
-        open.key(&Key::Up);
-        open.stray();
-        assert_eq!(open.key(&Key::Enter), None);
-        assert_eq!(open.key(&Key::Up), None);
-        assert_eq!(open.key(&Key::Enter), Some(Opened::Keep));
-        open.stray();
         assert_eq!(open.key(&Key::Esc), Some(Opened::No));
     }
 }

@@ -1,9 +1,6 @@
 //! One row of the status line, filled from the left, each part at its cell.
-use crate::{
-    layout::{self, Measure, Room},
-    line::{Line, Tone},
-    markdown::Draw,
-};
+use crate::cells::{Draw, Measure, Room, cells, fit, fit_line};
+use crate::line::{Line, Tone};
 
 pub(super) struct Row {
     line: Line,
@@ -39,12 +36,8 @@ impl Row {
             measure: self.measure,
             draw: Draw::Full,
         };
-        layout::fit_line(self.line, room)
+        fit_line(self.line, room)
     }
-}
-
-pub(super) fn cells(text: &str, measure: Measure) -> usize {
-    text.chars().map(measure).sum()
 }
 
 /// `text` in at most `width` cells, with `…` where it was cut.
@@ -54,5 +47,5 @@ pub(super) fn cut(text: &str, width: usize, measure: Measure) -> String {
         measure,
         draw: Draw::Full,
     };
-    layout::fit(text, room)
+    fit(text, room)
 }

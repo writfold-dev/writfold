@@ -2,11 +2,9 @@
 //! between its columns. When it does not fit at its natural widths the
 //! columns share the width and a cell wraps inside its own; when even a
 //! least share for each does not fit, it is not laid out.
-use super::{Draw, inline};
-use crate::{
-    layout::Room,
-    line::{Line, Tone},
-};
+use super::inline;
+use crate::cells::{Draw, Room, cells};
+use crate::line::{Line, Tone};
 
 /// The cells a column keeps, or its natural width if that is less.
 const LEAST: usize = 8;
@@ -21,7 +19,7 @@ enum Align {
 }
 
 /// The cells of `| a | b |`. A `|` in code or after `\` parts nothing.
-fn cells(row: &str) -> Vec<&str> {
+fn split_cells(row: &str) -> Vec<&str> {
     let row = row.trim();
     let row = row.strip_prefix('|').unwrap_or(row);
     let (mut out, mut from) = (Vec::new(), 0_usize);
@@ -46,7 +44,7 @@ fn cells(row: &str) -> Vec<&str> {
 
 /// `|---|:-:|--:|`: each column's alignment, or `None` for another row.
 fn aligns(row: &str) -> Option<Vec<Align>> {
-    let cells = cells(row);
+    let cells = split_cells(row);
     let one = |cell: &&str| {
         let dashes = cell.trim_matches(':');
         let align = match (cell.starts_with(':'), cell.ends_with(':')) {
@@ -98,7 +96,7 @@ fn share(natural: &[usize], room: usize) -> Option<Vec<usize>> {
 pub(super) fn lay(lines: &[&str], room: Room) -> Option<Vec<Line>> {
     let (header, rest) = lines.split_first()?;
     let (rule, body) = rest.split_first()?;
-    let header = cells(header);
+    let header = split_cells(header);
     let columns = header.len();
     let aligns = aligns(rule).filter(|aligns| aligns.len() == columns)?;
     let full = room.draw == Draw::Full;
@@ -110,7 +108,7 @@ pub(super) fn lay(lines: &[&str], room: Room) -> Option<Vec<Line>> {
     };
     let mut table = vec![laid(&header, strong)];
     for row in body {
-        let row = cells(row);
+        let row = split_cells(row);
         if row.len() > columns {
             return None;
         }
@@ -179,7 +177,7 @@ fn physical(row: &[inline::Laid], widths: &[usize], aligns: &[Align], room: Room
                 owed = owed.saturating_add(*width);
                 continue;
             };
-            let used: usize = part.text.chars().map(room.measure).sum();
+            let used: usize = cells(&part.text, room.measure);
             let free = width.saturating_sub(used);
             let before = match align {
                 Align::Left => 0,

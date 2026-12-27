@@ -4,9 +4,9 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                         32s
+ |  ● main          thinking                                                         33s
  :aaggSSSS          dddddddd                                                         ddd
- |    ○ tester      waiting for the operator                                  1/20 · 32s · 3.2k tokens
+ |    ○ tester      waiting for the operator                                  1/20 · 33s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                  ddddfffdddfffddddddddddd
 == box (15 rows)
  |╭─   ✓ tester · change     ! tester · change     ? tester · question     Review      1 of 3 answered
@@ -44,7 +44,7 @@ B|❯ push it
  :ddSSSSSSS
  |tester │ ● Shell(git push origin main)
  :fffffffffmmSSSSS
- |tester │   ⎿ running · 32s
+ |tester │   ⎿ running · 33s
  :fffffffffffffddddddddddddd
 ######## 60
 == scrollback (2 rows)
@@ -52,9 +52,9 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                 32s
+ |  ● main          thinking                 33s
  :aaggSSSS          dddddddd                 ddd
- |    ○ tester      waiting for the…  1/20 · 32s · 3.2k tokens
+ |    ○ tester      waiting for the…  1/20 · 33s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmm  ddddfffdddfffddddddddddd
 == box (18 rows)
  |╭─   ✓ tester     ! tester · change     ? tester   +1
@@ -98,7 +98,7 @@ B|❯ push it
  :ddSSSSSSS
  |tester │ ● Shell(git push origin main)
  :fffffffffmmSSSSS
- |tester │   ⎿ running · 32s
+ |tester │   ⎿ running · 33s
  :fffffffffffffddddddddddddd
 ######## ascii
 == scrollback (2 rows)
@@ -106,9 +106,9 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                         32s
+ |  * main          thinking                                                         33s
  :aaggSSSS          dddddddd                                                         ddd
- |    o tester      waiting for the operator                                  1/20 - 32s - 3.2k tokens
+ |    o tester      waiting for the operator                                  1/20 - 33s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                  ddddfffdddfffddddddddddd
 == box (15 rows)
  |+-   v tester - change     ! tester - change     ? tester - question     Review      1 of 3 answered
@@ -146,5 +146,5 @@ B|> push it
  :ddSSSSSSS
  |tester | * Shell(git push origin main)
  :fffffffffmmSSSSS
- |tester |   | running - 32s
+ |tester |   | running - 33s
  :fffffffffffffddddddddddddd

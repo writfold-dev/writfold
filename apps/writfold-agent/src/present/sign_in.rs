@@ -11,7 +11,8 @@ use crate::{
     surface::Outcome,
 };
 use std::io::{self, Write};
-use writfold_harness_view::{layout::Measure, login, scene::Scene, status};
+use writfold_harness_view::cells::Measure;
+use writfold_harness_view::{login, scene::Scene, status};
 
 /// The screen while it is open.
 pub(super) struct Open {
@@ -156,8 +157,6 @@ impl Present {
 
     /// A key, a count of typed letters, or the finished key.
     pub(super) fn login_input(&mut self, outcome: &Outcome, scene: &Scene) -> Step {
-        // Typed here as into the prompt: a box that opens waits it out (#970).
-        self.ask.typing = true;
         let Some(open) = self.login.as_mut().filter(|open| !open.closed) else {
             return Step::Continue;
         };
@@ -180,7 +179,6 @@ impl Present {
 
     /// A press on the screen: the row it names is chosen.
     pub(super) fn click_login(&mut self, row: u16) -> Step {
-        self.ask.typing = true;
         let Some(open) = self.login.as_mut().filter(|open| !open.closed) else {
             return Step::Continue;
         };
@@ -204,7 +202,7 @@ impl Present {
         Ok(())
     }
 
-    /// Paint `/login`, `/usage` or `/mode`, whichever is open: the bytes written.
+    /// Paint `/login`, `/usage`, `/show-plan` or `/mode`, whichever is open: the bytes written.
     pub(super) fn paint_screens<W: Write>(
         &mut self,
         screen: &mut Inline<W>,
@@ -215,7 +213,10 @@ impl Present {
             Some(bytes) => Ok(Some(bytes)),
             None => match self.paint_usage(screen, scene, size)? {
                 Some(bytes) => Ok(Some(bytes)),
-                None => self.paint_modes(screen, scene, size),
+                None => match self.paint_plan(screen, scene, size)? {
+                    Some(bytes) => Ok(Some(bytes)),
+                    None => self.paint_modes(screen, scene, size),
+                },
             },
         }
     }

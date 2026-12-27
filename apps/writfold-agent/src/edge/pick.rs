@@ -8,7 +8,7 @@
 //! nothing is left to show.
 use super::Page;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use writfold_harness_view::decide;
 use writfold_harness_view::picker::Key;
 use writfold_harness_view::picker::Mode;
@@ -40,16 +40,18 @@ pub struct Shared {
     /// The picker refused `m` (the root, or no one): the reader leaves the
     /// mail line it began.
     mail_refused: AtomicBool,
-    /// The decision box is open and armed: it has the keys (#551).
-    boxed: AtomicBool,
+    /// Who has the keyboard: the prompt, or the box in front (#551).
+    pub(super) board: std::sync::Mutex<super::board::Board>,
     long: AtomicBool,
     /// The box's focus is on its typed row: letters are text there.
     typing: AtomicBool,
     /// The rewind list is open: it has the keys (#454).
     rewinding: AtomicBool,
-    /// A key of the command list is with the loop, which may answer it by
-    /// writing the prompt (#1500).
-    pub(super) menu: AtomicBool,
+    /// The inputs the reader waits for ([`super::board::waited`]): how many it
+    /// has sent, and how many the loop has done (#1500, #1769).
+    pub(super) asked: AtomicU64,
+    pub(super) done: AtomicU64,
+    pub(super) wakes: super::look::Wakes,
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,
@@ -57,8 +59,6 @@ pub struct Shared {
     /// dropped; 2 the box takes keys, and a paste that comes before any key
     /// is still dropped, for it began before the box; 0 neither.
     hush: AtomicU8,
-    /// Something was dropped since the loop last asked.
-    hushed: AtomicBool,
     /// The loop opened the pager (`/help`), until the reader takes it.
     paged: AtomicBool,
     /// Messages wait for the next request: Up takes them back (#872).
@@ -73,6 +73,8 @@ pub struct Shared {
     loaded: std::sync::Mutex<Option<String>>,
     /// What the file list and its names tell the input thread (#1043).
     pub at: super::at::Held,
+    /// The skills a prompt can name (#1669).
+    pub skills: super::skills::Held,
     /// A report's box is open: the reader looks in between keys whether the
     /// terminal is wanted for an editor (#890).
     editable: AtomicBool,
@@ -86,36 +88,20 @@ impl Shared {
         self.editable.store(open, Ordering::SeqCst);
     }
 
-    /// The reader's turn between two keys: whether it may block for the next
-    /// one (`None`), must look in again soon (`Some(false)`), or has let go
-    /// of the terminal (`Some(true)`).
+    /// The reader's turn between two keys: whether nobody asks for the
+    /// terminal (`None`), an editor may (`Some(false)`), or the reader has let
+    /// go of it (`Some(true)`).
     pub fn waits(&self) -> Option<bool> {
         let lent = self.lent.load(Ordering::SeqCst);
         self.parked.store(lent, Ordering::SeqCst);
         (lent || self.editable.load(Ordering::SeqCst)).then_some(lent)
     }
 
-    /// The terminal's next event. While a report's box is open it waits in
-    /// short turns, so that an editor can have the terminal.
-    pub(super) fn next_event(&self) -> std::io::Result<crossterm::event::Event> {
-        use crossterm::event::{poll, read};
-        use std::time::Duration;
-        loop {
-            match self.waits() {
-                None => return read(),
-                Some(true) => std::thread::sleep(Duration::from_millis(10)),
-                Some(false) => {
-                    if poll(Duration::from_millis(50))? {
-                        return read();
-                    }
-                }
-            }
-        }
-    }
-
     /// Take the terminal from the reader; false when it did not let go.
     pub fn take_terminal(&self) -> bool {
         self.lent.store(true, Ordering::SeqCst);
+        // One that sleeps lets go only when it wakes.
+        self.rouse();
         for _ in 0..100 {
             if self.parked.load(Ordering::SeqCst) {
                 return true;
@@ -124,6 +110,16 @@ impl Shared {
         }
         self.return_terminal();
         false
+    }
+
+    /// Whether an editor has the terminal, or is to have it.
+    pub fn is_lent(&self) -> bool {
+        self.lent.load(Ordering::SeqCst)
+    }
+
+    #[cfg(test)]
+    pub fn lend(&self) {
+        self.lent.store(true, Ordering::SeqCst);
     }
 
     pub fn return_terminal(&self) {
@@ -135,14 +131,13 @@ impl Shared {
         self.long.store(long, Ordering::Relaxed);
     }
 
-    /// Whether the wheel is the box's command's.
-    pub fn long(&self) -> bool {
-        self.long.load(Ordering::Relaxed) && self.boxed()
+    /// The box whose command the wheel moves.
+    pub fn long(&self) -> Option<writfold_harness_view::keyboard::Front> {
+        (self.holder()).filter(|_| self.long.load(Ordering::Relaxed))
     }
 
-    /// The decision box has the keys, or not; and whether it is typing.
-    pub fn set_box(&self, keys: bool, typing: bool) {
-        self.boxed.store(keys, Ordering::Relaxed);
+    /// Whether the box's focus is on its typed row.
+    pub fn set_typing(&self, typing: bool) {
         self.typing.store(typing, Ordering::Relaxed);
     }
 
@@ -204,14 +199,6 @@ impl Shared {
         self.hush.store(0, Ordering::SeqCst);
     }
 
-    pub fn note_hushed(&self) {
-        self.hushed.store(true, Ordering::SeqCst);
-    }
-
-    pub fn take_hushed(&self) -> bool {
-        self.hushed.swap(false, Ordering::SeqCst)
-    }
-
     /// Which stage the login screen is in, or 0 when it is closed.
     pub fn set_login(&self, stage: u8) {
         self.login.store(stage, Ordering::Relaxed);
@@ -236,6 +223,9 @@ impl Shared {
 
     /// Put `text` in the editor: the reader takes it before its next key.
     pub fn load(&self, text: String) {
+        if !text.is_empty() {
+            self.put();
+        }
         if let Ok(mut slot) = self.loaded.lock() {
             *slot = Some(text);
         }
@@ -243,10 +233,6 @@ impl Shared {
 
     pub fn take_loaded(&self) -> Option<String> {
         self.loaded.lock().ok().and_then(|mut slot| slot.take())
-    }
-
-    pub fn boxed(&self) -> bool {
-        self.boxed.load(Ordering::Relaxed)
     }
 
     pub fn typing(&self) -> bool {

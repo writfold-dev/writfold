@@ -79,7 +79,7 @@ pub fn plan(
     };
     let mut ops = Vec::new();
     if let Some(key) = key_of(session, rec) {
-        ops.push(Op::KeyFree { key });
+        ops.push(crate::runs::key::free(&key));
     }
     ops.push(write(session, rec, &to)?);
     Ok((ops, Vec::new()))

@@ -95,3 +95,19 @@ pub struct ModesShown {
     /// The commands a project says never run with no sandbox.
     pub never: Vec<String>,
 }
+
+/// What a presentation is told of the mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ModeShown {
+    pub mode: Mode,
+    /// Open is one of Shift+Tab's stops.
+    pub cycle: bool,
+    /// The loosest mode this sitting may be in.
+    pub ceiling: Mode,
+    /// In open, commands stay in the sandbox all the same: a file turns off
+    /// something a free command could do.
+    pub open_kept: bool,
+    /// Commands have the network while the mode asks to leave the sandbox:
+    /// the operator said yes to it for the session, or their file holds it.
+    pub network: bool,
+}

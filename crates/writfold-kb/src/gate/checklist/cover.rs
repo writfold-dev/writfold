@@ -20,7 +20,7 @@ pub const SCHEMA: &str = "writfold-cover/1";
 pub const DIR: &str = "covers";
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// One cited reference, as recorded when the row was written.

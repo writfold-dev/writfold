@@ -1,7 +1,7 @@
 //! The box's last row: the keys that act now, and what Enter does.
 use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::wider};
+use crate::cells::Room;
 use crate::{
-    layout::Room,
     line::{Line, Tone},
     scene::AskRow,
     status::{self, Held},
@@ -10,7 +10,8 @@ use crate::{
 /// What Enter does where the focus is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Enter {
-    /// Text was typed or pasted: an arrow or a box key comes first (#1608).
+    /// Letters were typed that are no keys: an arrow or a box key comes
+    /// first (#1608).
     Waits,
     No,
     Yes,
@@ -52,7 +53,8 @@ pub struct Deciding {
     pub other: bool,
     /// Rows of the command are not read: `PgDn` shows them.
     pub more: bool,
-    /// Name `ctrl+g`, for `/help`: a box names it once a letter was dropped.
+    /// Name `ctrl+g`, for `/help`: a box names it while it waits, and once a
+    /// letter was dropped.
     pub back: bool,
 }
 
@@ -183,9 +185,7 @@ impl Box {
 /// The last row: `╰─ ` and as many whole keys as fit, `esc` first.
 pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
     if !boxed.armed() {
-        let mut line = Line::new(Tone::Faint, "╰─ ");
-        line.push(Tone::Dim, "keys go to the prompt until you pause");
-        return crate::layout::fit_line(line, room);
+        return crate::keyboard::row(room);
     }
     if boxed.dropped > 0 {
         let letters = match boxed.dropped {
@@ -195,7 +195,7 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
         let mut line = Line::new(Tone::Faint, "╰─ ");
         line.push(Tone::Warn, "ctrl+g to the prompt");
         line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
-        return crate::layout::fit_line(line, room);
+        return crate::cells::fit_line(line, room);
     }
     let mut keys = boxed.deciding(asks);
     if boxed.stray {

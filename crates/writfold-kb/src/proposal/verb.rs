@@ -1,5 +1,6 @@
 //! `propose ticket|decision|link …` and `proposals list|show|accept|drop`.
 use super::{CAP, Pending, Proposal, Saved, Store, Stores, codec, inbox};
+use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output};
 use crate::error::{KbError, Result};
 use crate::parse::cite::{locator, tokens};
@@ -7,7 +8,7 @@ use crate::session::Session;
 use crate::stale::{self, Cite, Verdict};
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{self, Write};
-use crate::{Request, Verb, runs};
+use crate::{Request, Verb};
 
 /// `propose`: a `record` call to queue.
 #[derive(Clone, Debug)]
@@ -156,8 +157,15 @@ fn propose(
     }
     let run = match &p.run {
         Some(named) => Some(write::run::target(session, Some(named))?.id),
-        None => runs::current_of(session)
-            .filter(|id| crate::index::query::record(&session.conn, id).is_ok_and(|r| r.is_some())),
+        None => crate::workspace::seat::current(session.ws, &session.ws.seat)
+            .map(|(found, _)| found)
+            .filter(|found| {
+                crate::index::query::record(&session.conn, &found.id).is_ok_and(|r| r.is_some())
+            })
+            .map(|found| {
+                session.ws.trace().chose = Some((found.id.clone(), found.level));
+                found.id
+            }),
     };
     let proposal = Proposal {
         id: super::digest(kind, &args),
@@ -190,6 +198,9 @@ fn propose(
         )));
     }
     let (saved, file) = stores.save(store, &proposal, probe)?;
+    if matches!(saved, Saved::New) {
+        session.ws.trace().written.push(file.display().to_string());
+    }
     if let Some(found) = stores.find(&proposal.id)? {
         answer.rows.push(inbox::row(&found));
     }
@@ -235,7 +246,7 @@ fn not_fresh(session: &Session<'_>, proposal: &Proposal) -> Result<Vec<String>> 
                 Verdict::Unverifiable(why) => format!("unverifiable ({why})"),
                 other => other.name().to_owned(),
             };
-            format!("{why} {}", crate::verbs::stale::target(&cite.raw))
+            format!("{why} {}", crate::stale::cites::target(&cite.raw))
         })
         .collect())
 }

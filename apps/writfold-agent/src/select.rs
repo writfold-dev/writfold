@@ -3,8 +3,8 @@
 //! holds the text and not the chrome: the layout says of each row which
 //! bytes are its own and how the row joins the one above.
 use std::ops::Range;
+use writfold_harness_view::cells::{Measure, cells};
 use writfold_harness_view::{
-    layout::Measure,
     line::{Join, Line},
     tab,
 };
@@ -60,7 +60,7 @@ impl Selection {
             return None;
         }
         let text = &line.text;
-        let width = text.chars().map(measure).sum::<usize>();
+        let width = cells(text, measure);
         let (mut from, mut to) = (0, width);
         if self.unit != Unit::Line {
             if index == first.row {
@@ -79,7 +79,7 @@ impl Selection {
             }
         }
         let chrome = text.get(..line.chrome).unwrap_or(text);
-        let from = from.max(chrome.chars().map(measure).sum());
+        let from = from.max(cells(chrome, measure));
         let to = to.min(width);
         (from < to).then_some(from..to)
     }

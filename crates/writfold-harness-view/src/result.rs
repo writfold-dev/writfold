@@ -13,9 +13,10 @@
 //! one, the extent or source, what is left, the ledger record's number. It
 //! states only what the model was given; a trailer that does not parse is printed as it is.
 //! The edit tool gives each row its line number; nothing is counted here.
+use crate::cells::Room;
+use crate::cells::{Look, rows};
 use crate::drawn::numbered;
 use crate::{
-    layout::{self, Look, Room},
     line::{Fill, Join, Line, Tone},
     scene::Block,
     working::lasted,
@@ -50,7 +51,7 @@ pub fn diff_rows(out: &mut Vec<Line>, row: &str, room: Room) -> Option<()> {
     } else {
         Fill::Added
     };
-    layout::rows(out, look, text, room);
+    rows(out, look, text, room);
     Some(())
 }
 
@@ -168,7 +169,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     let edit = block.head.starts_with("Edit(");
     if block.tail == STOPPED_READ {
         let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
-        layout::rows(
+        rows(
             out,
             look,
             match block.head.starts_with("Spawn(") {
@@ -184,7 +185,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     }
     if block.tail == UNCERTAIN {
         let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Bad);
-        layout::rows(out, look, "interrupted · changes unknown", room);
+        rows(out, look, "interrupted · changes unknown", room);
         if trailer {
             raw(out, &block.tail, room);
         }
@@ -196,7 +197,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     let given_up = (block.tail == crate::scene::ABANDONED).then(failed);
     if let Some(words) = filed.or(given_up) {
         let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
-        layout::rows(out, look, &words, room);
+        rows(out, look, &words, room);
         if trailer {
             raw(out, &block.tail, room);
         }
@@ -204,7 +205,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     }
     let Some((tone, words)) = receipt(&block.tail, &block.did, block.failed, edit) else {
         let tone = if block.failed { Tone::Bad } else { Tone::Dim };
-        layout::rows(
+        rows(
             out,
             Look::new("  ⎿ ", "    ", Tone::Faint, tone),
             &block.tail,
@@ -217,7 +218,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         return;
     }
     // Wrapped, never cut: the record and what is left stay on screen.
-    layout::rows(
+    rows(
         out,
         Look::new("  ⎿ ", "    ", Tone::Faint, tone),
         &words,
@@ -337,7 +338,7 @@ mod tests {
         assert!(receipt("# coverage=whole source=a record=b", &[], false, false).is_none());
         let mut rows = Vec::new();
         let room = Room {
-            draw: crate::markdown::Draw::Full,
+            draw: crate::cells::Draw::Full,
             width: 80,
             measure: one,
         };
@@ -356,7 +357,7 @@ mod tests {
             "# coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95 record=ledger:s-1#4";
         for width in 6..120 {
             let room = Room {
-                draw: crate::markdown::Draw::Full,
+                draw: crate::cells::Draw::Full,
                 width,
                 measure: one,
             };

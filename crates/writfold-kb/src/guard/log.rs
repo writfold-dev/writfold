@@ -36,7 +36,7 @@ pub fn file(ws: &Workspace, rule: &Rule) -> PathBuf {
 /// cannot be read).
 pub fn digest(path: &Path) -> String {
     match crate::files::bytes(path) {
-        Ok(bytes) => format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes))),
+        Ok(bytes) => format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes))),
         Err(_) => "sha256:unreadable".into(),
     }
 }

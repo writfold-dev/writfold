@@ -60,7 +60,7 @@ impl Records {
 }
 
 fn sha(bytes: &[u8]) -> String {
-    format!("sha256:{}", crate::index::hex(&Sha256::digest(bytes)))
+    format!("sha256:{}", crate::hex::hex(&Sha256::digest(bytes)))
 }
 
 /// Read the run's records: its checkpoint entries, the KB digest (files outside `runs/`, from the index) and proposals.
@@ -93,7 +93,7 @@ pub fn observe(session: &Session<'_>, rec: &Rec) -> Result<Records> {
     let proposals = crate::proposal::for_run(session.ws, &rec.id);
     Ok(Records {
         entries,
-        kb: format!("sha256:{}", crate::index::hex(&hash.finalize())),
+        kb: format!("sha256:{}", crate::hex::hex(&hash.finalize())),
         proposals: u64::try_from(proposals).unwrap_or(u64::MAX),
     })
 }

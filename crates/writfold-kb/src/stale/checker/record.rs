@@ -9,11 +9,12 @@ use super::super::{Checked, Cite, Verdict};
 use super::receipt::{self, DIR, Entry, Moved, Receipt};
 use super::{Answered, Answers, proto};
 use crate::Request;
+use crate::emit::Answers as _;
 use crate::emit::{Frame, Output};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{Op, Probe, atomic};
+use crate::write::{Op, Probe};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use writfold_core::verdict::{self as kernel, Checker, Said};
@@ -181,7 +182,7 @@ fn compare(root: &Path, new: &Receipt) -> (usize, usize) {
 
 /// Publish one receipt through the atomic write path, then prune.
 fn publish(
-    root: &Path,
+    ws: &Workspace,
     state: &Path,
     max_age: Option<i64>,
     new: &Receipt,
@@ -192,8 +193,8 @@ fn publish(
         path: new.path.clone(),
         bytes: receipt::encode(new).into_bytes(),
     };
-    atomic::apply(root, state, &[op], probe)?;
-    let removed = prune(root, new, max_age.unwrap_or(i64::MAX), now)?;
+    ws.apply(state, &[op], probe)?;
+    let removed = prune(&ws.root, new, max_age.unwrap_or(i64::MAX), now)?;
     let tail = match removed {
         0 => String::new(),
         1 => " (1 superseded receipt removed)".into(),
@@ -247,7 +248,7 @@ pub fn execute(ws: &Workspace, request: &Request, scope: Option<&str>, now: i64)
     for new in plan.receipts.iter().chain(&pinned) {
         let (c, r) = compare(&ws.root, new);
         (changed, renewed) = (changed + c, renewed + r);
-        match publish(&ws.root, &state, max_age(new), new, now, request.probe) {
+        match publish(ws, &state, max_age(new), new, now, request.probe) {
             Ok(note) => {
                 verdicts += new.verdicts.len();
                 files += 1;

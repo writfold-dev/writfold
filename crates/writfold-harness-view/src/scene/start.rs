@@ -5,8 +5,9 @@
 //! (the run, its last note, whether a policy is set) and one receipt line
 //! computed from the packet's `# coverage=…` trailer. Ctrl+O shows the
 //! machine rows (`# note:`, `# coverage=`) as they are.
+use crate::cells::Room;
+use crate::cells::{Look, rows};
 use crate::{
-    layout::{self, Look, Room},
     line::{Line, Tone},
     scene::Block,
 };
@@ -132,7 +133,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     let Some((tone, words)) = receipt(&block.tail) else {
         return;
     };
-    layout::rows(
+    rows(
         out,
         Look::new("  ⎿ ", "    ", Tone::Faint, tone),
         &words,

@@ -53,6 +53,8 @@ CW, LH, PAD, SIZE = 8.4, 22, 18, 14  # cell width, row height, frame padding, fo
 WIDTH = 100
 BASE = {'p': '', 'c': '', 'w': '', 'a': '', 'h': '', 'r': 'err', 'y': 'warn', 'd': 'dim', 'g': 'ok', 'q': 'am', '-': 'del', '+': 'add'}
 MARK = {'c': 'ok', 'w': 'am', 'r': 'err', 'h': 'ho'}
+# A word of a prompt that acts, written `{/review}` in a source.
+ACTS = re.compile(r'\{([/@][^{}\s]+)\}')
 GUTTER = re.compile(r'^\s*(?:(?:[⎿●◆✗❯·○?+*>x]|\|_|<>) )?')
 CHILD = re.compile(r'^\w+ │ ')
 HEAD = re.compile(r'^(●|◆|\*|<>) (\w+)(\([^)]*\))(.*)$')
@@ -103,7 +105,8 @@ def first_row(tone, row):
     if tone == 'p' and (m := TO.match(body)):
         return '', f'{i("ac", "❯")} {i("am", m[1])}{i("f", " │ ")}{e(m[2])}'
     if tone == 'p' and body[:2] in ('● ', '* ', '❯ ', '> '):
-        return '', f'{pad}{i("ac", body[0])}{e(body[1:])}'
+        words = ACTS.sub(lambda m: i('ho', m[1]), e(body[1:]))
+        return '', f'{pad}{i("ac", body[0])}{words}'
     return base, e(row)
 
 
@@ -574,7 +577,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline', 'pastes', 'waiting', 'show-plan') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'install', 'modes', 'effort', 'statusline', 'pastes', 'waiting', 'show-plan', 'goal', 'picture-input') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 

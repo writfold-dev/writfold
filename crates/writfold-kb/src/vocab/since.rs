@@ -17,6 +17,7 @@ use crate::emit::{Answer, More};
 use crate::error::{KbError, Result};
 use crate::index::query::{self, Rec};
 use crate::session::Session;
+use crate::vocab::chain::Taken;
 use crate::workspace::{CANCELLED, budgets};
 use serde_json::{Value, json};
 use writfold_core::life::{Way, way_of};
@@ -76,8 +77,9 @@ fn table<'a>(v: &'a Vocabulary, rec: &Rec) -> Judge<'a> {
     let (key, named) = match rec.kind.as_str() {
         "asset" => match rec.field("kind").map(|k| owner(&v.kinds, "", &k)) {
             Some(Owner::Read(k)) => match v.lifecycle_of(k.index) {
-                Some((name, ns)) => ("lifecycle", (Some(name), ns)),
-                None => ("lifecycle", (None, "")),
+                Taken::Named(name, ns) => ("lifecycle", (Some(name), ns)),
+                Taken::Nowhere => ("lifecycle", (None, "")),
+                Taken::Untold => return Judge::Unread,
             },
             Some(Owner::Unread) => return Judge::Unread,
             _ => return Judge::Not,
@@ -120,7 +122,7 @@ fn mark(answer: &mut Answer, session: &Session<'_>, rec: &Rec, line: String, l: 
     let said = json!({"fit": "off-table", "place": "state", "word": rec.status,
         "path": at.path, "line": Some(at.line).filter(|n| *n > 0), "why": line});
     if !answer.rows.iter().any(|r| r.id == rec.id) {
-        let fresh = crate::verbs::record_row_with(session, rec, None);
+        let fresh = super::row::record_row_with(session, rec, None);
         answer.rows.push(fresh);
     }
     if let Some(row) = answer.rows.iter_mut().find(|r| r.id == rec.id) {

@@ -1,6 +1,7 @@
 //! The screen's laws, over made-up sessions of every shape. Each names the
 //! deliberate break that must fail it.
 use super::*;
+use crate::cells::{Measure, cells};
 mod calendar;
 mod limits;
 mod shares;
@@ -14,9 +15,9 @@ fn one(_: char) -> usize {
     1
 }
 
-fn room(width: usize, measure: layout::Measure) -> Room {
+fn room(width: usize, measure: Measure) -> Room {
     Room {
-        draw: crate::markdown::Draw::Full,
+        draw: crate::cells::Draw::Full,
         width,
         measure,
     }
@@ -60,8 +61,11 @@ fn session(dice: &mut Dice) -> (Scene, Vec<Spent>) {
             parent: (at > 0).then_some(AgentId::MAIN),
             name: name.into(),
         });
+        let requests = dice.roll(2_000);
         let spent = Spent {
-            requests: dice.roll(2_000),
+            requests,
+            answered: requests,
+            failed: 0,
             granted: (at > 0 && dice.roll(2) == 0).then(|| dice.roll(2_000)),
             used: Used {
                 total: None,
@@ -172,7 +176,7 @@ fn no_row_is_wider_than_the_width() {
         let (scene, _) = session(&mut dice);
         let about = about(&mut dice);
         for width in 40..=130 {
-            for measure in [wide as layout::Measure, mapped] {
+            for measure in [wide as Measure, mapped] {
                 let room = room(width, measure);
                 // Before `body` cuts anything: every row fits as laid.
                 let laid = [
@@ -181,11 +185,11 @@ fn no_row_is_wider_than_the_width() {
                     models::rows(&about.record, room),
                 ];
                 for line in laid.iter().flatten() {
-                    let used = cells(&line.text, room);
+                    let used = cells(&line.text, room.measure);
                     assert!(used <= width, "{width}: {used} {:?}", line.text);
                 }
                 for line in screen(&Reading::default(), &scene, &about, room, 16, None) {
-                    assert!(cells(&line.text, room) <= width, "{:?}", line.text);
+                    assert!(cells(&line.text, room.measure) <= width, "{:?}", line.text);
                 }
             }
         }
@@ -203,6 +207,8 @@ fn table(rows: &[Line]) -> Vec<&Line> {
         .skip_while(|line| !line.text.starts_with("  agent"))
         .take_while(|line| !line.text.is_empty())
         .filter(|line| line.text.trim() != "not reported")
+        // The row under an agent: what its budget was spent by.
+        .filter(|line| !line.text.ends_with(" sent") && !line.text.ends_with(" failed"))
         .collect()
 }
 
@@ -245,7 +251,7 @@ fn the_columns_line_up() {
                 .unwrap_or_default();
             // Each column ends where the last word of its heading ends.
             let columns: Vec<usize> = (head.iter())
-                .filter(|(_, word)| ["requests", "in", "cached", "out"].contains(&word.as_str()))
+                .filter(|(_, word)| ["answered", "in", "cached", "out"].contains(&word.as_str()))
                 .map(|(at, _)| *at)
                 .collect();
             assert_eq!(columns.len(), if width >= 80 { 4 } else { 3 });
@@ -407,6 +413,7 @@ fn the_context_meter_is_honest_at_its_ends() {
     for used in 0..=1_100 {
         let spent = Spent {
             requests: 1,
+            answered: 1,
             ..Spent::default()
         };
         scene.apply(&View::Usage {

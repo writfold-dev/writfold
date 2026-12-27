@@ -17,10 +17,10 @@ pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
-pub use modes::{Lasts, ModesShown, Now, Row, Says};
+pub use modes::{Lasts, ModeShown, ModesShown, Now, Row, Says};
 pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
-pub use used::{Spent, Used};
+pub use used::{Reply, Spent, Used};
 pub use wanted::{Named, Recorded, Said, Wanted};
 pub use work::{WorkAsk, WorkBy, WorkPlace};
 pub use writfold_core::native::authority::By;
@@ -231,10 +231,12 @@ pub enum Event {
     AllowOpen { keep: bool },
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
+
+    /// A call that passed by a session approval starts: read it again.
+    Starting { agent: AgentId, call: CallId },
     /// Something asked of the work folders (#1293).
     Work(WorkAsk),
-    /// The operator asked to see the approvals (`/approvals`): what is in
-    /// force and what was given once, each with its digest.
+    /// `/approvals`: what is in force and what was given once, with digests.
     ListApprovals,
     /// The operator typed `/mode`: say what each mode asks, and who says so.
     ShowModes,
@@ -263,22 +265,6 @@ pub enum Event {
 
 pub use writfold_core::native::approval::{Answer, Mode};
 pub use writfold_core::native::mode::{next as next_mode, within as mode_within};
-
-/// What a presentation is told of the mode.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ModeShown {
-    pub mode: Mode,
-    /// Open is one of Shift+Tab's stops.
-    pub cycle: bool,
-    /// The loosest mode this sitting may be in.
-    pub ceiling: Mode,
-    /// In open, commands stay in the sandbox all the same: a file turns off
-    /// something a free command could do.
-    pub open_kept: bool,
-    /// Commands have the network while the mode asks to leave the sandbox:
-    /// the operator said yes to it for the session, or their file holds it.
-    pub network: bool,
-}
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};
 
@@ -593,6 +579,9 @@ pub enum View {
     OutOfRequests(u64),
     /// Where a child that ended ran, and what it was granted (#1585).
     Ran(AgentId, String),
+    /// The operator looked at what this uncertain call may have changed and
+    /// cleared it: it is not uncertain any more. A host-side view only.
+    Cleared(CallId),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

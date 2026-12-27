@@ -1,8 +1,8 @@
 //! For every block the scene makes from a model's or a program's words, no
 //! row drawn from it holds a byte a terminal acts on (#1315).
+use crate::cells::{Draw, Room};
 use crate::{
-    layout::{self, Room},
-    markdown::Draw,
+    layout::{self},
     scene::Scene,
     tape::cells,
     transcript::transcript,

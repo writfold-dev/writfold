@@ -6,9 +6,11 @@
 //! this module only builds the sandbox it asks for. Containment, not proof:
 //! the kernel and bubblewrap are trusted, not checked.
 pub mod gitdir;
+mod library;
 pub mod own;
 pub mod sandbox;
 pub mod seccomp;
 pub mod sockets;
 
+pub use library::{library_link, named_library};
 pub use sandbox::{Folders, Spec, Tools, available, holds_home, resolve};

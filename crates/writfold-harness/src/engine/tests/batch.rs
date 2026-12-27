@@ -126,11 +126,12 @@ fn a_step_of_more_calls_than_the_limit_is_refused_whole() {
         calls,
     });
     assert!(waits(&out).is_empty(), "no call was judged: {out:?}");
-    let rows = released(&out);
+    let rows = released(&out).map(Vec::as_slice).unwrap_or_default();
+    assert_eq!(rows.len(), 9, "{out:?}");
     assert!(
-        rows.is_some_and(
-            |rows| matches!(rows.as_slice(), [Released::Note { source, .. }] if source == "batch")
-        ),
+        rows.iter()
+            .all(|row| matches!(row, Released::Refusal { reason, .. }
+                if reason.contains("9 calls") && reason.contains("none was run"))),
         "{out:?}"
     );
     // Each rejected item has a call id and a refused released line.

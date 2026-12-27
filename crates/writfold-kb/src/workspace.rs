@@ -1,4 +1,9 @@
 //! Finding the KB root, its repository, and the Git executable.
+pub(crate) mod look;
+mod which;
+pub use which::{Asked, Asker, SETTING, Via, fallback, which};
+pub mod seat;
+
 use crate::error::{KbError, Result};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -56,56 +61,76 @@ impl Repo {
 pub struct Workspace {
     pub root: PathBuf,
     pub repo: Option<Repo>,
-    /// Who is asking ([`crate::seat`]): the work tree enclosing the
+    /// Who is asking ([`seat`]): the work tree enclosing the
     /// working directory, and the session once the caller names it (a
     /// hook from its event, the binary from `$WRITFOLD_SESSION`).
-    pub seat: crate::seat::Seat,
+    pub seat: seat::Seat,
     /// A hook is asking: it waits [`crate::index::busy::BRIEF_WAIT`] for
     /// a builder of the index and builds none itself (#1226).
     pub hook: bool,
     /// What this command has seen of the tree (#1228); shares nothing
     /// unless the command only reads.
-    pub look: crate::look::SharedLook,
+    pub look: look::SharedLook,
+    /// The files this command wrote (`Workspace::apply`, in [`crate::write`]), by clones too.
+    pub made: Made,
+}
+
+/// What one command did that its answer has to say.
+#[derive(Debug, Default)]
+pub struct Trace {
+    /// The files it wrote, relative to the KB's root.
+    pub written: Vec<String>,
+    /// The run it took from a pointer, naming none, and the pointer (#1718).
+    pub chose: Option<(String, &'static str)>,
+}
+
+pub type Made = std::sync::Arc<std::sync::Mutex<Trace>>;
+
+impl Workspace {
+    /// The files this command wrote so far.
+    pub fn written(&self) -> Vec<String> {
+        self.trace().written.clone()
+    }
+
+    /// What it did so far.
+    pub fn trace(&self) -> std::sync::MutexGuard<'_, Trace> {
+        self.made.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
     path.join("inventory").join("assets").is_dir()
 }
 
-/// `--kb DIR`, then `$WRITFOLD_KB`, then the nearest ancestor of `cwd`
-/// holding `inventory/assets/`.
+/// The KB a person's command is about ([`which`]), opened; `explicit` is
+/// `--kb`.
 pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
-    let named = explicit
-        .map(Path::to_path_buf)
-        .or_else(|| std::env::var_os("WRITFOLD_KB").map(PathBuf::from));
-    let root = match named {
-        Some(path) if is_root(&path) => path,
-        Some(path) => {
-            return Err(KbError::NoKb(format!(
-                "{} holds no inventory/assets/ directory",
-                path.display()
-            )));
-        }
-        None => cwd
-            .ancestors()
-            .find(|dir| is_root(dir))
-            .map(Path::to_path_buf)
-            .ok_or_else(|| {
-                KbError::NoKb(
-                    "no KB found: pass --kb DIR, set WRITFOLD_KB, run inside a KB, or create one here: writfold kb init".into(),
-                )
-            })?,
-    };
+    opened(explicit, cwd, Asker::Person)
+}
+
+/// [`discover`] for a hook or a guard, which `~/kb` does not answer.
+pub fn discover_hooked(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
+    opened(explicit, cwd, Asker::Hook)
+}
+
+fn opened(explicit: Option<&Path>, cwd: &Path, asker: Asker) -> Result<Workspace> {
+    let found = which::which_here(explicit, cwd, asker)?;
+    let (root, _) = found.ok_or_else(|| {
+        KbError::NoKb(
+            "no KB found: pass --kb DIR, set WRITFOLD_KB, name one in .writfold/kb.toml, run inside a KB, or create one here: writfold kb init".into(),
+        )
+    })?;
     let root = std::fs::canonicalize(root)?;
     let repo = find_repo(&root)?;
     let mut ws = Workspace {
         root,
         repo,
-        seat: crate::seat::Seat::default(),
+        seat: seat::Seat::default(),
         hook: false,
-        look: crate::look::SharedLook::default(),
+        look: look::SharedLook::default(),
+        made: Made::default(),
     };
-    ws.seat = crate::seat::Seat::at(&ws, None, cwd);
+    ws.seat = seat::Seat::at(&ws, None, cwd);
     Ok(ws)
 }
 

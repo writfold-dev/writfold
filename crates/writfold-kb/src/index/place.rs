@@ -19,8 +19,9 @@
 //! its own SQLite write lock: taking it rolls a dead writer's journal back
 //! into the file, so a process that still holds the file reads it whole,
 //! and SQLite refuses it a new write (`SQLITE_READONLY_DBMOVED`).
-use super::{busy, hex, schema};
+use super::{busy, schema};
 use crate::error::{KbError, Result};
+use crate::hex::hex;
 use crate::workspace::Repo;
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};

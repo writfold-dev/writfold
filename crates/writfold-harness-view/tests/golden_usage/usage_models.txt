@@ -3,7 +3,7 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   By model                                                            tokens the provider reported
-  model               share                   tokens  requests  days      in  cached     out
+  model               share                   tokens  answered  days      in  cached     out
   gpt-6.3-astra       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱   92%  195.8M     6,580   164  177.4M  155.2M   18.4M
   gpt-6.3-astra-mini  ▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱    7%   14.9M       742    38   13.8M   10.7M    1.1M
   gpt-6.1             ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱    1%    2.1M        88     6    1.9M  400.0k  200.0k
@@ -24,7 +24,7 @@
 ────────────────────────────────────────────────────────────
 
   By model                    tokens the provider reported
-  model           share           tokens  requests  days
+  model           share           tokens  answered  days
   gpt-6.3-astra   ▰▰▰▰▰▰▰▱   92%  195.8M     6,580   164
   gpt-6.3-astra…  ▰▱▱▱▱▱▱▱    7%   14.9M       742    38
   gpt-6.1         ▰▱▱▱▱▱▱▱    1%    2.1M        88     6
@@ -47,7 +47,7 @@
 ----------------------------------------------------------------------------------------------------
 
   By model                                                            tokens the provider reported
-  model               share                   tokens  requests  days      in  cached     out
+  model               share                   tokens  answered  days      in  cached     out
   gpt-6.3-astra       ###############.   92%  195.8M     6,580   164  177.4M  155.2M   18.4M
   gpt-6.3-astra-mini  ##..............    7%   14.9M       742    38   13.8M   10.7M    1.1M
   gpt-6.1             #...............    1%    2.1M        88     6    1.9M  400.0k  200.0k

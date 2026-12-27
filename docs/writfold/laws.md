@@ -10,6 +10,11 @@ Rust, through its Aeneas translation, implements the operation a law is about;
 every law of that operation then holds of the kernel. A law is *caught* by the
 core mutants that break it, or *derived* from the laws it follows from.
 
+A linked kernel is not always a kernel that runs. One that no program calls yet
+is shown as *proved, not yet run*: the proof is about a function that is not
+executed, and a law that only such kernels carry says nothing yet of the code
+that runs in their place. [They are listed below](#proved-not-yet-run).
+
 **Rule** (AGENTS.md): new or changed decision logic states the law it obeys in
 `proofs/Calculus` with a doc comment, links its kernel in `laws/laws.toml`, and
 regenerates this page in the same commit.
@@ -21,6 +26,11 @@ regenerates this page in the same commit.
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
+
+`NOT_RUN kernels=29 laws_only_of_them=47`
+
+*kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
+that no kernel that runs carries.
 
 ## Words, decisions and admission
 
@@ -402,7 +412,8 @@ A universe is whole exactly when no member is left over.
 whole_iff_no_remainder (ms : List Member) : whole ms = true ↔ Member.remainder ∉ ms
 ```
 
-- Implemented by: `account.whole`, `inventory.complete`, `inventory.unreadable`, `units.universe`, `walk.complete`
+- Implemented by: `account.whole`, `inventory.complete`, `units.universe`, `walk.complete`
+- Proved, not yet run (#1692): `inventory.unreadable`
 - Caught by: `remainder-counts-declared-out`, `whole-ignores-remainder`
 
 ### `Calculus.whole_append`
@@ -413,7 +424,8 @@ Two parts are whole together exactly when each is whole.
 whole_append (xs ys : List Member) : whole (xs ++ ys) = (whole xs && whole ys)
 ```
 
-- Implemented by: `account.whole`, `inventory.complete`, `inventory.unreadable`
+- Implemented by: `account.whole`, `inventory.complete`
+- Proved, not yet run (#1692): `inventory.unreadable`
 - Derived: remainder_append
 
 ### `Calculus.judged_never_counts`
@@ -604,7 +616,7 @@ A matching start suffices, even in a broken or still open inventory. Permission,
 called_iff (k : α) (closed : Bool) (xs : List (Observation α)) : called (some k) closed xs = .yes ↔ .started k ∈ xs
 ```
 
-- Implemented by: `native.called`
+- Proved, not yet run (#1692): `native.called`
 - Caught by: `native-grant-is-a-witness`
 
 ### `Calculus.Native.absent_needs_closed`
@@ -615,7 +627,7 @@ A negative is exact: a matching start is absent and the scope is sealed with nei
 absent_needs_closed (k : α) (closed : Bool) (xs : List (Observation α)) : called (some k) closed xs = .no ↔ closed = true ∧ .pending ∉ xs ∧ .gap ∉ xs ∧ .started k ∉ xs
 ```
 
-- Implemented by: `native.called`
+- Proved, not yet run (#1692): `native.called`
 - Caught by: `native-grant-is-a-witness`, `native-pending-is-complete`
 
 ### `Calculus.Native.unresolved_unknown`
@@ -626,7 +638,7 @@ A missing query identity cannot be evidence for either answer.
 unresolved_unknown (closed : Bool) (xs : List (Observation α)) : called none closed xs = .unknown
 ```
 
-- Implemented by: `native.called`
+- Proved, not yet run (#1692): `native.called`
 - Caught by: `native-unresolved-means-no`
 
 ## Evidence: classes, policy, one record decides
@@ -758,7 +770,8 @@ A record that does not count never changes which record decides.
 uncounted_never_decides {α : Type} (seq : α → Nat) (counts : α → Bool) (rs : List α) (r : α) (h : counts r = false) : deciding seq counts (r :: rs) = deciding seq counts rs
 ```
 
-- Implemented by: `delivery.deciding`, `gate.judge`, `gate.state`
+- Implemented by: `delivery.deciding`, `gate.state`
+- Proved, not yet run (#1692): `gate.judge`
 - Caught by: `deciding-counts-unbound`
 
 ### `Calculus.deciding_mem`
@@ -779,7 +792,8 @@ deciding_mem {α : Type} (seq : α → Nat) (counts : α → Bool) (rs : List α
 deciding_is_newest {α : Type} (seq : α → Nat) (counts : α → Bool) (rs : List α) (r : α) (h : deciding seq counts rs = some r) : ∀ r' ∈ rs, counts r' = true → seq r' ≤ seq r
 ```
 
-- Implemented by: `delivery.deciding`, `gate.judge`, `gate.newest_bound`, `gate.state`
+- Implemented by: `delivery.deciding`, `gate.newest_bound`, `gate.state`
+- Proved, not yet run (#1692): `gate.judge`
 - Caught by: `deciding-takes-oldest`, `deciding-counts-unbound`
 
 ### `Calculus.older_never_outvotes`
@@ -790,7 +804,8 @@ deciding_is_newest {α : Type} (seq : α → Nat) (counts : α → Bool) (rs : L
 older_never_outvotes {α : Type} (seq : α → Nat) (counts : α → Bool) (rs : List α) (newer older : α) (hn : newer ∈ rs) (hc : counts newer = true) (hlt : seq older < seq newer) : deciding seq counts rs ≠ some older
 ```
 
-- Implemented by: `delivery.deciding`, `gate.judge`, `gate.state`
+- Implemented by: `delivery.deciding`, `gate.state`
+- Proved, not yet run (#1692): `gate.judge`
 - Derived: deciding_is_newest
 
 ### `Calculus.attested_only_statement`
@@ -929,7 +944,8 @@ An obligation is answered exactly when some cited reference answers it: `Calculu
 answered_iff_witness (w : Want) (cs : List Cited) : answered w cs = true ↔ ∃ c ∈ cs, answers w c = true
 ```
 
-- Implemented by: `bind.answered_under`, `bind.answered`
+- Implemented by: `bind.answered_under`
+- Proved, not yet run (#1692): `bind.answered`
 - Derived: List.any over answers: a witness search for every definition of answers
 
 ### `Calculus.answered_is_search`
@@ -940,7 +956,8 @@ answered_iff_witness (w : Want) (cs : List Cited) : answered w cs = true ↔ ∃
 answered_is_search (w : Want) (cs : List Cited) (isWhole : Bool) : search isWhole (answered w cs) = .yes ↔ ∃ c ∈ cs, answers w c = true
 ```
 
-- Implemented by: `bind.answered_under`, `bind.answered`
+- Implemented by: `bind.answered_under`
+- Proved, not yet run (#1692): `bind.answered`
 - Derived: search_yes_iff with answered_iff_witness
 
 ### `Calculus.own_is_unshared`
@@ -1245,7 +1262,7 @@ Permission requires all six prerequisites and a resolved call. Only a matching a
 admit_exact (a : Authority) (call approval : Option α) : admit a call approval = .pass ↔ a.live = .yes ∧ a.decoded = .yes ∧ a.granted = .yes ∧ a.covered = .yes ∧ a.contained = .yes ∧ a.active = .yes ∧ call ≠ none ∧ (Decision.join (Site.decide a.delivery .deny) (Site.decide a.rules .deny) = .pass ∨ Decision.join (Site.decide a.delivery .deny) (Site.decide a.rules .deny) = .ask ∧ approval = call)
 ```
 
-- Implemented by: `native.read.admit`
+- Proved, not yet run (#1692): `native.read.admit`
 - Caught by: `read-law-any-answer`
 
 ### `Calculus.Native.approval_narrows`
@@ -1256,7 +1273,7 @@ An approval changes only a matching Ask; it cannot change a denial.
 approval_narrows (a : Authority) (call approval : Option α) (changed : admit a call approval ≠ admit a call none) : admit a call none = .ask ∧ approval = call ∧ call ≠ none
 ```
 
-- Implemented by: `native.read.admit`
+- Proved, not yet run (#1692): `native.read.admit`
 - Caught by: `read-law-any-answer`
 
 ## Admitting one call of any kind: Core's closed sites, then the project's hooks, which only narrow (law S)
@@ -1271,7 +1288,7 @@ Without an approval a call passes exactly when its prerequisites hold, it is res
 admit_closed (a : Native.Authority) (hooks : Basis) (call : Option α) : admitCall a hooks call none = .pass ↔ a.live = .yes ∧ a.decoded = .yes ∧ a.granted = .yes ∧ a.covered = .yes ∧ a.contained = .yes ∧ a.active = .yes ∧ call ≠ none ∧ Passing a.delivery ∧ Passing a.rules ∧ Passing hooks
 ```
 
-- Implemented by: `native.admit`
+- Proved, not yet run (#1692): `native.admit`
 - Caught by: `admit-law-hooks-ignored`
 
 ### `Calculus.hooks_only_narrow`
@@ -1282,7 +1299,7 @@ A hook can only narrow: whatever passes with the project's hooks passes on Core'
 hooks_only_narrow (a : Native.Authority) (hooks : Basis) (call approval : Option α) (h : admitCall a hooks call approval = .pass) : Native.admit a call approval = .pass
 ```
 
-- Implemented by: `native.admit`
+- Proved, not yet run (#1692): `native.admit`
 - Caught by: `admit-law-any-answer`
 
 ### `Calculus.admit_generalises_read`
@@ -1293,7 +1310,7 @@ With no project hooks, admission is exactly a direct read's.
 admit_generalises_read (a : Native.Authority) (call approval : Option α) : admitCall a .noRules call approval = Native.admit a call approval
 ```
 
-- Implemented by: `native.admit`
+- Proved, not yet run (#1692): `native.admit`
 - Caught by: `admit-law-any-answer`
 
 ## One agent's turn: dispatch needs a pass, release needs a record, a bounded stop (law S)
@@ -3099,7 +3116,7 @@ No compiled row has an action that admits: while a requirement is unmet, a compi
 compiled_never_passes (r : Row) (rule : Rule) (h : rowRule r = some rule) : ruleDecision rule true false ≠ .pass
 ```
 
-- Implemented by: `flow.rule_decision`
+- Proved, not yet run (#1692): `flow.rule_decision`
 - Caught by: `flow-law-pass-compiles`
 
 ### `Calculus.Flow.compiled_pass_iff`
@@ -3110,7 +3127,7 @@ A compiled rule passes only when it did not match or every requirement is met.
 compiled_pass_iff (r : Row) (rule : Rule) (h : rowRule r = some rule) (matched allMet : Bool) : ruleDecision rule matched allMet = .pass ↔ matched = false ∨ allMet = true
 ```
 
-- Implemented by: `flow.rule_decision`
+- Proved, not yet run (#1692): `flow.rule_decision`
 - Caught by: `flow-law-pass-compiles`, `flow-law-ignores-match`
 
 ### `Calculus.Flow.rowRule_some`
@@ -3206,7 +3223,7 @@ fold_pass_mem (xs : List Decision) (acc : Decision) (h : xs.foldl Decision.join 
 flow_adds_no_pass_compiled (hand : List Decision) (rules : List (Rule × Bool × Bool)) (hc : ∀ x ∈ rules, ∃ r, rowRule r = some x.1) (h : (hand ++ rules.map (fun x => ruleDecision x.1 x.2.1 x.2.2)).foldl Decision.join .pass = .pass) : hand.foldl Decision.join .pass = .pass ∧ ∀ x ∈ rules, x.2.1 = false ∨ x.2.2 = true
 ```
 
-- Implemented by: `flow.rule_decision`
+- Proved, not yet run (#1692): `flow.rule_decision`
 - Derived: compiled_pass_iff: flow-law-ignores-match breaks compiled_pass_iff, which flow_adds_no_pass_compiled rests on
 
 ## Stop scope: a stop rule with scope keys is judged only when the stopping actor's subtree made a call they take; a doubt keeps the rule
@@ -3968,7 +3985,7 @@ Whatever a child is allowed, its parent is allowed.
 grants_narrow (parent asked c : Grants) (h : child parent asked = some c) (e : Effect) (he : c e = true) : parent e = true
 ```
 
-- Implemented by: `native.grants.child`
+- Proved, not yet run (#1692): `native.grants.child`
 - Caught by: `grants-law-any-parent`
 
 ### `Calculus.Grants.never_more_than_asked`
@@ -3979,7 +3996,7 @@ Whatever a child is allowed, it asked for.
 never_more_than_asked (parent asked c : Grants) (h : child parent asked = some c) (e : Effect) (he : c e = true) : asked e = true
 ```
 
-- Implemented by: `native.grants.child`
+- Proved, not yet run (#1692): `native.grants.child`
 - Caught by: `grants-law-any-parent`
 
 ### `Calculus.Grants.profile_only_asks`
@@ -3990,7 +4007,7 @@ A profile cannot grant (#531): whatever a child spawned by a profile is allowed,
 profile_only_asks (parent asks c : Grants) (h : child parent asks = some c) (e : Effect) (he : c e = true) : asks e = true ∧ parent e = true
 ```
 
-- Implemented by: `native.grants.child`
+- Proved, not yet run (#1692): `native.grants.child`
 - Derived: never_more_than_asked and grants_narrow: grants-law-any-parent breaks both
 
 ### `Calculus.Grants.spawn_needs_spawn`
@@ -4001,7 +4018,7 @@ Only a parent allowed to spawn has a child.
 spawn_needs_spawn (parent asked c : Grants) (h : child parent asked = some c) : parent .spawn = true
 ```
 
-- Implemented by: `native.grants.child`
+- Proved, not yet run (#1692): `native.grants.child`
 - Caught by: `grants-law-any-parent`
 
 ### `Calculus.Grants.narrow_trans`
@@ -4499,7 +4516,7 @@ A request is sent exactly to the session's provider or an allowed one, with or w
 allowed_goes (to session : Nat) (allowed : List Nat) (operator : Bool) : goes to session allowed operator = .send ↔ to = session ∨ to ∈ allowed
 ```
 
-- Implemented by: `native.provider.goes`
+- Proved, not yet run (#1692): `native.provider.goes`
 - Caught by: `provider-law-outside-sends`
 
 ### `Calculus.Provider.outside_asks_or_refuses`
@@ -4510,7 +4527,7 @@ Any other is asked about when there is an operator and refused when there is non
 outside_asks_or_refuses (to session : Nat) (allowed : List Nat) (operator : Bool) (other : to ≠ session) (outside : to ∉ allowed) : goes to session allowed operator = if operator then .ask else .refuse
 ```
 
-- Implemented by: `native.provider.goes`
+- Proved, not yet run (#1692): `native.provider.goes`
 - Caught by: `provider-law-outside-sends`, `provider-law-asks-nobody`
 
 ### `Calculus.Provider.named_round_trip`
@@ -4710,7 +4727,7 @@ With an operator a question is put to them, whoever started the sitting.
 operator_is_asked (driven : Bool) : question true driven = .put
 ```
 
-- Implemented by: `native.absent.question`
+- Proved, not yet run (#1692): `native.absent.question`
 - Caught by: `absent-law-hand-with-operator`
 
 ### `Calculus.Absent.hand_needs_absence`
@@ -4721,7 +4738,7 @@ A question is handed over only with no operator and a program calling.
 hand_needs_absence (operator driven : Bool) (handed : question operator driven = .hand) : operator = false ∧ driven = true
 ```
 
-- Implemented by: `native.absent.question`
+- Proved, not yet run (#1692): `native.absent.question`
 - Caught by: `absent-law-hand-with-operator`, `absent-law-hand-without-a-caller`
 
 ### `Calculus.Absent.hand_raises_nothing`
@@ -4732,7 +4749,7 @@ With no operator no question is put, so none is raised.
 hand_raises_nothing (operator driven : Bool) (absent : operator = false) : question operator driven ≠ .put
 ```
 
-- Implemented by: `native.absent.question`
+- Proved, not yet run (#1692): `native.absent.question`
 - Caught by: `absent-law-handed-is-put`
 
 ### `Calculus.Absent.handed_is_never_taken`
@@ -4743,7 +4760,7 @@ With `Calculus.Asked`: where a request is raised only for a question that is put
 handed_is_never_taken (driven : Bool) (ops : List Calculus.Asked.Op) (only : ∀ r, Calculus.Asked.Op.raise r ∈ ops → question false driven = .put) : (Calculus.Asked.Run.init.exec ops).taken = []
 ```
 
-- Implemented by: `native.absent.question`
+- Proved, not yet run (#1692): `native.absent.question`
 - Caught by: `absent-law-handed-is-put`
 
 ## Mail: an address names one live agent, and a finished agent bounces
@@ -5134,7 +5151,7 @@ A command's outcome is never gate credit, whatever it printed or exited.
 run_never_credits : credits .command = false
 ```
 
-- Implemented by: `native.run.credits`
+- Proved, not yet run (#1692): `native.run.credits`
 - Caught by: `run-law-command-credits`
 
 ### `Calculus.Run.credit_is_gate`
@@ -5145,7 +5162,7 @@ Gate credit comes only from Core's gate path.
 credit_is_gate (p : Producer) (h : credits p = true) : p = .gate
 ```
 
-- Implemented by: `native.run.credits`
+- Proved, not yet run (#1692): `native.run.credits`
 - Caught by: `run-law-command-credits`
 
 ## What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed
@@ -5270,7 +5287,7 @@ What a project's file says is heard, whatever the operator's says.
 project_word_is_heard (m : Mode) (c : Class) (p : Standing) (o : Option Standing) (h : p ≠ .held) : (standing m c (some p)).rank ≤ (standing m c (worded (some p) o)).rank
 ```
 
-- Implemented by: `native.approval.worded`
+- Proved, not yet run (#1692): `native.approval.worded`
 - Caught by: `approval-law-effective-project-wins`, `approval-law-worded-project-unheard`
 
 ### `Calculus.Approval.project_word_only_narrows`
@@ -5281,7 +5298,7 @@ A project's word, which is never `held`, only narrows, whether or not the operat
 project_word_only_narrows (m : Mode) (c : Class) (p o : Option Standing) (h : p ≠ some .held) : (standing m c o).rank ≤ (standing m c (worded p o)).rank
 ```
 
-- Implemented by: `native.approval.worded`
+- Proved, not yet run (#1692): `native.approval.worded`
 - Caught by: `approval-law-effective-project-wins`, `approval-law-flow-ignores-ask`
 
 ### `Calculus.Approval.project_never_widens`
@@ -5323,7 +5340,7 @@ No standing and no mode changes a rule's deny.
 rule_deny_stays (stands : List Standing) (present : Bool) : need .deny stands present = .deny
 ```
 
-- Implemented by: `native.approval.need`
+- Proved, not yet run (#1692): `native.approval.need`
 - Caught by: `approval-law-need-ignores-site`
 
 ### `Calculus.Approval.foldl_pass_iff`
@@ -5344,7 +5361,7 @@ A call passes exactly when its site passed and every effect it needs is held.
 need_pass_iff (site : Decision) (stands : List Standing) (present : Bool) : need site stands present = .pass ↔ site = .pass ∧ ∀ s ∈ stands, s = .held
 ```
 
-- Implemented by: `native.approval.need`
+- Proved, not yet run (#1692): `native.approval.need`
 - Caught by: `approval-law-need-ignores-site`
 
 ### `Calculus.Approval.no_operator_never_asks`
@@ -5355,7 +5372,7 @@ With no operator, a question is a deny.
 no_operator_never_asks (site : Decision) (stands : List Standing) : need site stands false ≠ .ask
 ```
 
-- Implemented by: `native.approval.need`
+- Proved, not yet run (#1692): `native.approval.need`
 - Caught by: `approval-law-need-ignores-site`, `approval-law-asks-without-operator`
 
 ### `Calculus.Approval.approval_never_lifts_deny`
@@ -5366,7 +5383,7 @@ An answer never changes a rule's deny.
 approval_never_lifts_deny (a : Option Answer) : settle .deny a = .deny
 ```
 
-- Implemented by: `native.approval.settle`
+- Proved, not yet run (#1692): `native.approval.settle`
 - Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.pass_needs_answer`
@@ -5377,7 +5394,7 @@ An `ask` passes exactly on `once` or `session`: no answer, a refusal or a dismis
 pass_needs_answer (a : Option Answer) : settle .ask a = .pass ↔ a = some .once ∨ a = some .session
 ```
 
-- Implemented by: `native.approval.settle`
+- Proved, not yet run (#1692): `native.approval.settle`
 - Caught by: `approval-law-settle-none`
 
 ### `Calculus.Approval.settle_only_asks`
@@ -5388,7 +5405,7 @@ An answer passes only an `ask`: a pass or a deny is the same after it.
 settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d a = d
 ```
 
-- Implemented by: `native.approval.settle`
+- Proved, not yet run (#1692): `native.approval.settle`
 - Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.compound_never_covered`
@@ -5507,7 +5524,7 @@ Every covered host is a granted host, by equality.
 hosts_cover_subset (granted asked : List Nat) (h : coversHosts granted asked = true) : ∀ x ∈ asked, x ∈ granted
 ```
 
-- Implemented by: `native.approval.covers_hosts`
+- Proved, not yet run (#1692): `native.approval.covers_hosts`
 - Caught by: `approval-law-host-loose`
 
 ### `Calculus.Approval.declared_prefix_plain_only`
@@ -5518,7 +5535,7 @@ A declared prefix passes only one plain argv that begins with it.
 declared_prefix_plain_only (words : List Nat) (argv : Option (List Nat)) (h : declared words argv = true) : ∃ a, argv = some a ∧ words ≠ [] ∧ ∃ rest, a = words ++ rest
 ```
 
-- Implemented by: `native.approval.declared`
+- Proved, not yet run (#1692): `native.approval.declared`
 - Caught by: `approval-law-declared-compound`
 
 ### `Calculus.Approval.session_clears_its_rungs`
@@ -5573,7 +5590,7 @@ An answer records no witness: the requirement is met after it exactly when it wa
 approval_meets_nothing (met : Bool) (a : Option Answer) : metAfter met a = met
 ```
 
-- Implemented by: `native.approval.met_after`
+- Proved, not yet run (#1692): `native.approval.met_after`
 - Caught by: `approval-law-answer-witness`
 
 ### `Calculus.Approval.approve_never_clears`
@@ -5584,7 +5601,7 @@ An approval never clears an owed step.
 approve_never_clears (s : Owed) (a : Option Answer) : settled (approve s a) = settled s
 ```
 
-- Implemented by: `native.approval.approve`
+- Proved, not yet run (#1692): `native.approval.approve`
 - Caught by: `approval-law-approve-clears`
 
 ### `Calculus.Approval.passed_owed_not_settled`
@@ -5595,7 +5612,7 @@ A passed step is settled only if its rule has since been met: a step the operato
 passed_owed_not_settled (met : Bool) : settled (renew .passed met) = true → met = true
 ```
 
-- Implemented by: `native.approval.settled`
+- Proved, not yet run (#1692): `native.approval.settled`
 - Caught by: `approval-law-passed-settles`
 
 ### `Calculus.Approval.passed_dropped_only_met`
@@ -5606,7 +5623,7 @@ A passed step is dropped only by being met.
 passed_dropped_only_met (met : Bool) : renew .passed met = .clear ↔ met = true
 ```
 
-- Implemented by: `native.approval.renew`
+- Proved, not yet run (#1692): `native.approval.renew`
 - Caught by: `approval-law-passed-settles`
 
 ### `Calculus.Approval.allowed_once_stays_owed`
@@ -5617,7 +5634,7 @@ Allowing an owed step once leaves it owed and, judged again with no approval, ow
 allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .once)) met) = true → met = true
 ```
 
-- Implemented by: `native.approval.approve`
+- Proved, not yet run (#1692): `native.approval.approve`
 - Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
 
 ## Which mode a session may be in, and who may change it
@@ -5707,7 +5724,7 @@ Only "keep it" writes into the operator's file.
 only_keep_writes (a : OpenAnswer) : keeps a = true ↔ a = .keep
 ```
 
-- Implemented by: `native.mode.keeps`
+- Proved, not yet run (#1692): `native.mode.keeps`
 - Caught by: `mode-law-session-keeps`
 
 ### `Calculus.Mode.operator_iff`
@@ -5795,7 +5812,7 @@ A child is never looser than its session.
 child_mode_at_most_parent (session : Mode) : (childMode session).rank ≤ session.rank
 ```
 
-- Implemented by: `native.mode.child_mode`
+- Proved, not yet run (#1692): `native.mode.child_mode`
 - Caught by: `mode-law-child-looser`
 
 ## Work folders: only the operator makes one, never of the home folder, a sign-in place or a tool root, and it covers only what lies in it
@@ -7015,7 +7032,7 @@ A child's statements refuse what its grants do not allow and change nothing else
 attenuate_is_within (l : List Said) (lacks : List Act) (md : Mode) (held : Grants.Grants) (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g) (hl : ∀ a, a ∈ lacks ↔ (∃ x, actOf x = a ∧ held x = false) ∨ (a = .fetch ∧ held .network = false)) (hr : freeRun e.act e.place = false ∨ ∀ a ∈ lacks, ∀ t, (a, t) ∉ implied) : (decide' (l ++ attenuate lacks [] md) e p m).word = Grants.within (decide' l e p m).word held g
 ```
 
-- Implemented by: `native.authority.act_of`
+- Proved, not yet run (#1692): `native.authority.act_of`
 - Caught by: `authority-law-child-lacks-less`
 
 ### `Calculus.Authority.under_one`
@@ -7298,7 +7315,7 @@ A web result never witnesses a `saw:` requirement, however it was recorded and w
 web_never_saw (recorded whole : Bool) : saw recorded whole = false
 ```
 
-- Implemented by: `native.web.saw`
+- Proved, not yet run (#1692): `native.web.saw`
 - Caught by: `web-law-saw`
 
 ## When a report about the tool may be posted: never under off, never a fault that is not Writfold's or a text with a deny-list hit, once, and only on an answer where the standing asks
@@ -7603,7 +7620,8 @@ A push or a post is governed by the publishing standing whatever stands for comm
 commit_never_publishes (act : Act) (h : act ≠ .commit) (commit publish : Standing) (held : Nat) (branch : Option Nat) : governing act commit publish = publish ∧ covers held act branch = false
 ```
 
-- Implemented by: `native.commit.covers`, `native.commit.governing`
+- Implemented by: `native.commit.covers`
+- Proved, not yet run (#1692): `native.commit.governing`
 - Caught by: `commit-law-push-by-commit`
 
 ### `Calculus.Commit.commit_governs_commit`
@@ -7614,7 +7632,7 @@ A commit is governed by its own standing.
 commit_governs_commit (commit publish : Standing) : governing .commit commit publish = commit
 ```
 
-- Implemented by: `native.commit.governing`
+- Proved, not yet run (#1692): `native.commit.governing`
 - Caught by: `commit-law-commit-by-publish`
 
 ## Referents and the asset boundary (laws R and A)
@@ -7640,7 +7658,8 @@ What `resolve` chose was offered, at the deciding level.
 resolve_one_mem {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) : ∃ c ∈ cs, Candidate.top cs c = true ∧ c.referent = some r
 ```
 
-- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `revision.old`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `revision.old`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`
+- Proved, not yet run (#1692): `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`
 
 ### `Calculus.resolve_one_agree`
@@ -7651,7 +7670,8 @@ Every candidate at the deciding level agreed: two that disagree, or one that off
 resolve_one_agree {cs : List (Candidate ρ)} {r : ρ} (h : resolve cs = .one r) {c : Candidate ρ} (hc : c ∈ cs) (ht : Candidate.top cs c = true) : c.referent = some r
 ```
 
-- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `runs.keyed`, `store.claim`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `home.home`, `pointer.level`, `pointer.open`, `runs.keyed`, `store.claim`, `store.resolve`, `subject.pick`, `target.choose_in`
+- Proved, not yet run (#1692): `target.choose`
 - Caught by: `resolve-first-wins`, `resolve-falls-back`, `resolve-ignores-missing-offer`
 
 ### `Calculus.resolve_order_free`
@@ -7662,7 +7682,8 @@ The choice does not depend on the order the candidates were found in: two listin
 resolve_order_free {cs ds : List (Candidate ρ)} {r s : ρ} (hmem : ∀ c, c ∈ cs ↔ c ∈ ds) (hc : resolve cs = .one r) (hd : resolve ds = .one s) : r = s
 ```
 
-- Implemented by: `pointer.level`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`, `target.choose`
+- Implemented by: `pointer.level`, `runs.keyed`, `store.resolve`, `subject.pick`, `target.choose_in`
+- Proved, not yet run (#1692): `target.choose`
 - Derived: resolve_one_mem, resolve_one_agree
 
 ### `Calculus.settle_only_withholds`
@@ -7767,7 +7788,7 @@ Law A: a verdict other than unknown needs a resolved referent and is what the pr
 judge_needs (observe : Fact → W) (r f : Bool) (fact : Fact) (h : judge ws observe r f fact ≠ ws.unknown) : r = true ∧ judge ws observe r f fact = observe fact
 ```
 
-- Implemented by: `referent.judge`
+- Proved, not yet run (#1692): `referent.judge`
 - Caught by: `settle-judges-unresolved`
 
 ### `Calculus.asOf_elsewhere_unknown`
@@ -7866,7 +7887,8 @@ Refinement composes: learning twice is learning once.
 Words.refines_trans {u v w : W} (h1 : ws.refines u v) (h2 : ws.refines v w) : ws.refines u w
 ```
 
-- Implemented by: `verdict.decide`, `verdict.missing`, `verdict.observed`, `verdict.other_blob`, `verdict.with_mark`
+- Implemented by: `verdict.missing`, `verdict.observed`, `verdict.other_blob`, `verdict.with_mark`
+- Proved, not yet run (#1692): `verdict.decide`
 - Caught by: `refines-up-to-unknown`
 
 ### `Calculus.Words.unknown_refines`
@@ -7899,7 +7921,8 @@ A told word is final: what refines it is itself.
 Words.told_refines {v w : W} (ht : ws.told v) (h : ws.refines v w) : v = w
 ```
 
-- Implemented by: `store.pin_recordable`, `store.pinned`, `verdict.decide`, `verdict.missing`, `verdict.observed`, `verdict.other_blob`, `verdict.recorded.recordable`, `verdict.recorded.usable`, `verdict.with_mark`
+- Implemented by: `store.pin_recordable`, `store.pinned`, `verdict.missing`, `verdict.observed`, `verdict.other_blob`, `verdict.recorded.recordable`, `verdict.recorded.usable`, `verdict.with_mark`
+- Proved, not yet run (#1692): `verdict.decide`
 - Caught by: `refines-up-to-unknown`, `unknown-told`
 
 ### `Calculus.Words.unknown_never_told`
@@ -10764,7 +10787,7 @@ A read covered its subject exactly when its reporter accounted for every line.
 covered_yes_iff (c : Coverage) : covered c = .yes ↔ ∃ ms, c = some ms ∧ Member.remainder ∉ ms
 ```
 
-- Implemented by: `extent.coverage`
+- Proved, not yet run (#1692): `extent.coverage`
 - Caught by: `covered-untold-yes`, `covered-ignores-remainder`
 
 ### `Calculus.unaccounted_never_covered`
@@ -10775,7 +10798,7 @@ A read with no account of its extent is never whole.
 unaccounted_never_covered : covered none ≠ .yes
 ```
 
-- Implemented by: `extent.coverage`
+- Proved, not yet run (#1692): `extent.coverage`
 - Caught by: `covered-untold-yes`
 
 ### `Calculus.part_never_covered`
@@ -10786,7 +10809,7 @@ A read that left a line out is not whole, whatever else it returned.
 part_never_covered {ms : List Member} (h : Member.remainder ∈ ms) : covered (some ms) = .no
 ```
 
-- Implemented by: `extent.coverage`
+- Proved, not yet run (#1692): `extent.coverage`
 - Caught by: `covered-ignores-remainder`
 
 ### `Calculus.plain_read_any_extent`
@@ -11798,6 +11821,44 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 
 - Implemented by: `route.permutation`
 - Caught by: `replan-move-fixed`
+
+## Proved, not yet run
+
+Linked kernels that no library and no binary of the workspace calls outside test
+code. Each is decided in its issue: a program calls it, its laws are stated of the
+kernel that runs, or it goes.
+
+| Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |
+|---|---|---|---|
+| `bind.answered` | #1692 | — | `Calculus.answered_iff_witness`, `Calculus.answered_is_search` |
+| `extent.coverage` | #1692 | `Calculus.covered_yes_iff`, `Calculus.unaccounted_never_covered`, `Calculus.part_never_covered` | — |
+| `flow.rule_decision` | #1692 | `Calculus.Flow.compiled_never_passes`, `Calculus.Flow.compiled_pass_iff`, `Calculus.Flow.flow_adds_no_pass_compiled` | — |
+| `gate.judge` | #1692 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes` |
+| `inventory.unreadable` | #1692 | — | `Calculus.whole_iff_no_remainder`, `Calculus.whole_append` |
+| `native.absent.question` | #1692 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
+| `native.admit` | #1692 | `Calculus.admit_closed`, `Calculus.hooks_only_narrow`, `Calculus.admit_generalises_read` | — |
+| `native.approval.approve` | #1692 | `Calculus.Approval.approve_never_clears`, `Calculus.Approval.allowed_once_stays_owed` | — |
+| `native.approval.covers_hosts` | #1692 | `Calculus.Approval.hosts_cover_subset` | — |
+| `native.approval.declared` | #1692 | `Calculus.Approval.declared_prefix_plain_only` | — |
+| `native.approval.met_after` | #1692 | `Calculus.Approval.approval_meets_nothing` | — |
+| `native.approval.need` | #1692 | `Calculus.Approval.rule_deny_stays`, `Calculus.Approval.need_pass_iff`, `Calculus.Approval.no_operator_never_asks` | — |
+| `native.approval.renew` | #1692 | `Calculus.Approval.passed_dropped_only_met` | — |
+| `native.approval.settle` | #1692 | `Calculus.Approval.approval_never_lifts_deny`, `Calculus.Approval.pass_needs_answer`, `Calculus.Approval.settle_only_asks` | — |
+| `native.approval.settled` | #1692 | `Calculus.Approval.passed_owed_not_settled` | — |
+| `native.approval.worded` | #1692 | `Calculus.Approval.project_word_only_narrows`, `Calculus.Approval.project_word_is_heard` | — |
+| `native.authority.act_of` | #1692 | `Calculus.Authority.attenuate_is_within` | — |
+| `native.called` | #1692 | `Calculus.Native.called_iff`, `Calculus.Native.absent_needs_closed`, `Calculus.Native.unresolved_unknown` | — |
+| `native.commit.governing` | #1692 | `Calculus.Commit.commit_governs_commit` | `Calculus.Commit.commit_never_publishes` |
+| `native.grants.child` | #1692 | `Calculus.Grants.grants_narrow`, `Calculus.Grants.never_more_than_asked`, `Calculus.Grants.spawn_needs_spawn`, `Calculus.Grants.profile_only_asks` | — |
+| `native.mode.child_mode` | #1692 | `Calculus.Mode.child_mode_at_most_parent` | — |
+| `native.mode.keeps` | #1692 | `Calculus.Mode.only_keep_writes` | — |
+| `native.provider.goes` | #1692 | `Calculus.Provider.allowed_goes`, `Calculus.Provider.outside_asks_or_refuses` | — |
+| `native.read.admit` | #1692 | `Calculus.Native.admit_exact`, `Calculus.Native.approval_narrows` | — |
+| `native.run.credits` | #1692 | `Calculus.Run.run_never_credits`, `Calculus.Run.credit_is_gate` | — |
+| `native.web.saw` | #1692 | `Calculus.Web.web_never_saw` | — |
+| `referent.judge` | #1692 | `Calculus.judge_needs` | — |
+| `target.choose` | #1692 | — | `Calculus.resolve_one_mem`, `Calculus.resolve_one_agree`, `Calculus.resolve_order_free` |
+| `verdict.decide` | #1692 | — | `Calculus.Words.refines_trans`, `Calculus.Words.told_refines` |
 
 ## Links
 

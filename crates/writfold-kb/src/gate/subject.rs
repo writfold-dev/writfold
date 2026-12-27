@@ -13,8 +13,8 @@
 //! opened or read, in the tree or outside it, and only regular files are
 //! handed to Git to hash ([`look`]).
 use crate::error::{KbError, Result};
-use crate::look::SharedLook;
 use crate::stale::repos;
+use crate::workspace::look::SharedLook;
 use crate::workspace::{CANCELLED, Workspace, budgets, find_repo, is_root};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -155,8 +155,17 @@ pub struct Snapshot {
     /// sparse checkout leaves them: in the digest as the index holds them,
     /// and not there for a command to see.
     left_out: Vec<String>,
+    /// The submodules the last commit or the index registers.
+    registered: Vec<String>,
     /// The stores `repo:` scope entries name ([`super::repos`]).
     others: super::repos::Trees,
+}
+
+impl Snapshot {
+    /// The submodules of the subject, from its top.
+    pub(super) fn submodules(&self) -> Vec<String> {
+        self.registered.clone()
+    }
 }
 
 /// One gate's view of a snapshot.
@@ -213,6 +222,7 @@ pub fn at_commit(
 ) -> Result<Snapshot> {
     let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
     let (tree, kinds) = entries(listed);
+    let registered = state::submodules(&kinds);
     Ok(Snapshot {
         commit,
         tree,
@@ -220,6 +230,7 @@ pub fn at_commit(
         kinds,
         hidden: Vec::new(),
         left_out: Vec::new(),
+        registered,
         others: super::repos::Trees::new(),
     })
 }
@@ -276,7 +287,7 @@ impl Snapshot {
                 all.update(format!("{store}:{path}\0{id}\n").as_bytes());
             }
         }
-        out.digest = format!("sha256:{}", crate::index::hex(&all.finalize()));
+        out.digest = format!("sha256:{}", crate::hex::hex(&all.finalize()));
         out
     }
 
@@ -418,7 +429,7 @@ impl Snapshot {
         for (path, id) in &paths {
             all.update(self.line(path, id).as_bytes());
         }
-        let hex = |d: Sha256| format!("sha256:{}", crate::index::hex(&d.finalize()));
+        let hex = |d: Sha256| format!("sha256:{}", crate::hex::hex(&d.finalize()));
         Scoped {
             digest: hex(all),
             paths: paths.len(),

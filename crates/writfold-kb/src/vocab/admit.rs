@@ -5,13 +5,14 @@
 //! declaration. With no vocabulary every write is admitted
 //! (`silent_admits_all`). The words offered for a state are read here
 //! too. Tested IO: the decision is the kernel's.
+use super::LINK_TYPES;
 use super::places::{self, Judged, Owner, Place, end_kind, owner};
 use super::places_rel::{Table, state};
 use super::{Decl, Vocabulary};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::session::Session;
-use crate::write::record::LINK_TYPES;
+use crate::vocab::chain::Taken;
 use rusqlite::Connection;
 use writfold_core::vocab::{Fit, admits, all};
 
@@ -157,7 +158,9 @@ pub fn kind_states(session: &Session<'_>, kind: &str) -> Option<Vec<String>> {
     let Owner::Read(k) = owner(&v.kinds, "", kind) else {
         return None;
     };
-    let (name, ns) = v.lifecycle_of(k.index)?;
+    let Taken::Named(name, ns) = v.lifecycle_of(k.index) else {
+        return None;
+    };
     declared(v, ns, Some(name))
 }
 
