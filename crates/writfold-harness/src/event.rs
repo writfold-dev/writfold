@@ -475,6 +475,8 @@ pub enum View {
     AgentAdded {
         agent: AgentId,
         parent: Option<AgentId>,
+        /// The name its spawn asked for: the profile's, where it has one.
+        /// A screen shows it plain (`spawn_args::plain`).
         name: String,
     },
     AgentStatus {

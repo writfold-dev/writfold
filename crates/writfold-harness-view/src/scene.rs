@@ -452,7 +452,13 @@ impl Scene {
                 agent,
                 parent,
                 name,
-            } => self.added(*agent, *parent, &escape(name)),
+            } => {
+                let called = match parent {
+                    Some(_) => writfold_harness::engine::spawn_args::plain(name),
+                    None => name.clone(),
+                };
+                self.added(*agent, *parent, &escape(&called));
+            }
             View::Owes { agent, what } => {
                 self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
             }

@@ -43,12 +43,48 @@ impl Engine {
         address
     }
 
+    /// The address an agent had by the rule of 0.6.0-dev.91.7, which took
+    /// a name as asked and counted rather than looked. A journal of that
+    /// time mails these, and a resume applies its events again.
+    pub(crate) fn former_address(&self, parent: Option<AgentId>, name: &str) -> String {
+        let base = match parent.and_then(|id| self.agents.get(&id)) {
+            Some(parent) => format!("{}/{name}", parent.former),
+            None => name.to_owned(),
+        };
+        let tagged = format!("{base}#");
+        let taken = (self.agents.values())
+            .filter(|state| state.former == base || state.former.starts_with(&tagged))
+            .count();
+        match taken {
+            0 => base,
+            more => format!("{base}#{}", more.saturating_add(1)),
+        }
+    }
+
+    /// The agents `address` names: the one that has it, else those that had
+    /// it by the former rule.
+    pub(super) fn at_address(&self, address: &str) -> Vec<(AgentId, &super::Agent)> {
+        let by = |old: bool| {
+            (self.agents.iter())
+                .filter(move |(_, state)| {
+                    let held = if old { &state.former } else { &state.address };
+                    held == address
+                })
+                .map(|(id, state)| (*id, state))
+                .collect::<Vec<_>>()
+        };
+        match by(false) {
+            now if now.is_empty() => by(true),
+            now => now,
+        }
+    }
+
     /// Who an address names, and what the kernel answers about it.
     fn route_to(&self, address: &str) -> (Route, Option<AgentId>) {
         let held = |ended: bool| {
-            (self.agents.iter())
-                .filter(|(_, state)| state.address == address && state.finished == ended)
-                .map(|(id, _)| *id)
+            (self.at_address(address).into_iter())
+                .filter(|(_, state)| state.finished == ended)
+                .map(|(id, _)| id)
                 .collect::<Vec<_>>()
         };
         let (live, gone) = (held(false), held(true));
@@ -88,8 +124,8 @@ impl Engine {
 
     /// Mail to a child that ended says where to read what it did (#1064).
     fn ended_address(&self, address: &str) -> String {
-        let number = (self.agents.iter())
-            .filter(|(_, state)| state.finished && state.address == address)
+        let number = (self.at_address(address).into_iter())
+            .filter(|(_, state)| state.finished)
             .map(|(id, _)| id.0)
             .max();
         match number {

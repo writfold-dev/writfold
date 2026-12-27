@@ -94,11 +94,18 @@ impl Engine {
     ) -> (AgentId, Vec<Command>) {
         let agent = AgentId(self.next_agent);
         self.next_agent = self.next_agent.saturating_add(1);
-        let address = self.address_for(parent.map(|(id, _)| id), name);
+        let above = parent.map(|(id, _)| id);
+        let called = match above {
+            Some(_) => super::spawn_args::plain(name),
+            None => name.to_owned(),
+        };
+        let address = self.address_for(above, &called);
+        let former = self.former_address(above, name);
         self.agents.insert(
             agent,
             Agent {
                 address,
+                former,
                 askable: grants,
                 finished: false,
                 sealing: None,
@@ -314,10 +321,16 @@ impl Engine {
     /// The parent learns where its child can be reached, and what it may ask.
     fn tell_parent(&mut self, call: &Call, child: AgentId, given: &str) {
         let address = self.agents.get(&child).map(|state| state.address.clone());
+        let asked = &call.subject;
+        let called = super::spawn_args::plain(asked);
+        let named = match called == *asked {
+            true => called,
+            false => format!("{called} (asked for as {asked:?})"),
+        };
         if let (Some(address), Some(parent)) = (address, self.agents.get_mut(&call.agent)) {
             parent.released.push(Released::Note {
                 source: "spawn".to_owned(),
-                text: format!("{} is at address {address}; {given}", call.subject),
+                text: format!("{named} is at address {address}; {given}"),
             });
         }
     }
