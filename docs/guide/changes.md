@@ -17,7 +17,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - While a call runs, only the `model-request` and `mail-deliver` sites are judged; the others wait for the call to end, since it may be changing what they read. An answer with a commit, a question, a gate that needs the network or folders to show waits for it too.
   - A session that resumes after it stopped with a request out says that the request may have been charged and that its answer is lost.
 - **fix: an idle session wakes for what arrives, with no timer** ([#1829](https://github.com/writfold-dev/writfold/issues/1829)). While work was out the session thread woke every 5 ms to look.
-- **fix: a wait is counted from when its box opens** ([#1828](https://github.com/writfold-dev/writfold/issues/1828)). The clock was not read while a request or a call was out, so a question that followed a long answer could end early.
+- **fix: a wait is counted from when its box opens** ([#1828](https://github.com/writfold-dev/writfold/issues/1828)). The clock was not read while a request or a call was out, so a question that followed a long answer could end early. And each sitting counted from zero, behind the journal's times, so a wait asked for after a resume ran long.
 
 ## v0.6.0-dev.91.7.5
 
