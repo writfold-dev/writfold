@@ -10,7 +10,7 @@ use crate::tool::Kind;
 use writfold_core::guard::Decision;
 
 /// `main` asks for two children in one response; both are working.
-fn two_at_work(engine: &mut Engine) -> Vec<AgentId> {
+pub(super) fn two_at_work(engine: &mut Engine) -> Vec<AgentId> {
     let first = engine.step(Event::ModelCalls {
         agent: AgentId::MAIN,
         calls: vec![
@@ -23,7 +23,7 @@ fn two_at_work(engine: &mut Engine) -> Vec<AgentId> {
 
 /// Stop the main turn, count what each child did, and prompt again: the
 /// rows of the main agent's next request.
-fn stop_and_go_on(engine: &mut Engine) -> Vec<Released> {
+pub(super) fn stop_and_go_on(engine: &mut Engine) -> Vec<Released> {
     let mut all = engine.step(Event::Interrupt {
         agent: AgentId::MAIN,
     });
@@ -228,7 +228,7 @@ fn ends(engine: &mut Engine, kid: AgentId) -> Vec<Command> {
 }
 
 /// The same, on to the question `subagent-return` is asked.
-fn judged(engine: &mut Engine, kid: AgentId) -> (Consult, Option<CallId>) {
+pub(super) fn judged(engine: &mut Engine, kid: AgentId) -> (Consult, Option<CallId>) {
     let ended = ends(engine, kid);
     assert!(ended.iter().any(|c| matches!(c, Command::Count { .. })));
     let asked = engine.step_raw(Event::Counted {

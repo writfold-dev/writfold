@@ -217,7 +217,7 @@ impl Engine {
                 (call, reached)
             })
             .collect();
-        let given = self.leave(agent, out);
+        let given = self.leave(agent, how, out);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
