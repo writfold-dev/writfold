@@ -44,6 +44,7 @@ pub(crate) fn bound(
     }
     record(
         session.ws,
+        &session.ws.look,
         tool,
         request,
         &target,
@@ -61,9 +62,15 @@ pub(crate) fn bound(
 }
 
 /// A command gate: observe the subject, run the command, observe again,
-/// and record the receipt.
+/// and record the receipt. `before_look` may share the prelude's status look
+/// (nothing wrote before the command); `after` always asks Git anew (#1760).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "shared by gate run and handoff receive with distinct prelude looks"
+)]
 pub(super) fn record<T>(
     ws: &Workspace,
+    before_look: &crate::workspace::look::SharedLook,
     tool: &GitTool,
     request: &Request,
     t: &Target<'_>,
@@ -80,7 +87,7 @@ pub(super) fn record<T>(
     )?;
     let git = tool.admit()?;
     let patterns = definition.patterns();
-    let before = observe(&git, ws, subject, &patterns)?;
+    let before = observe_held(before_look, &git, ws, subject, &patterns)?;
     let scoped = before.scoped(&patterns);
     repos::readable(&scoped.digest, &patterns)?;
     let stem = name(&definition.id, now);
@@ -225,7 +232,23 @@ fn judged(
     )
 }
 
-/// The subject as it is now, with the stores its scope names read.
+/// The subject as it is now, reusing the prelude's status look when shared
+/// (#1760).
+fn observe_held(
+    look: &crate::workspace::look::SharedLook,
+    git: &writfold_runtime::git::GitExecutable<'_>,
+    ws: &Workspace,
+    subject: &subject::Subject,
+    patterns: &[&str],
+) -> Result<subject::Snapshot> {
+    let wanted = |p: &str| writfold_core::scope::in_scope(patterns, p);
+    let mut seen = subject::snapshot_held(look, git, subject, &wanted)?;
+    seen.attach(git, ws, patterns.iter().copied());
+    Ok(seen)
+}
+
+/// The subject as it is now, with a fresh `git status`, reusing verified
+/// commit trees and index listings.
 fn observe(
     git: &writfold_runtime::git::GitExecutable<'_>,
     ws: &Workspace,
@@ -233,7 +256,7 @@ fn observe(
     patterns: &[&str],
 ) -> Result<subject::Snapshot> {
     let wanted = |p: &str| writfold_core::scope::in_scope(patterns, p);
-    let mut seen = subject::snapshot(git, subject, &wanted)?;
+    let mut seen = subject::snapshot_with(&ws.look, git, subject, &wanted)?;
     seen.attach(git, ws, patterns.iter().copied());
     Ok(seen)
 }

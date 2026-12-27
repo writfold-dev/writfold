@@ -187,7 +187,19 @@ pub fn snapshot(
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Snapshot> {
     let status = kb_status(git, subject.reads(), ".", budgets()?, &CANCELLED)?;
-    state::read(git, subject, wanted, status)
+    state::read(git, subject, wanted, status, None)
+}
+
+/// [`snapshot`] with a fresh `git status`, reusing immutable commit trees
+/// and SHA-256-verified index listings from `look` (#1760).
+pub(crate) fn snapshot_with(
+    look: &SharedLook,
+    git: &GitExecutable<'_>,
+    subject: &Subject,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Result<Snapshot> {
+    let status = kb_status(git, subject.reads(), ".", budgets()?, &CANCELLED)?;
+    state::read(git, subject, wanted, status, Some(look))
 }
 
 /// [`snapshot`] for a command that only reads: the state it has already seen,
@@ -200,7 +212,7 @@ pub(crate) fn snapshot_held(
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Snapshot> {
     let status = look.tree_state(git, subject.reads(), ".")?;
-    state::read(git, subject, wanted, status)
+    state::read(git, subject, wanted, status, Some(look))
 }
 
 /// A tree's entries as paths with their objects, and what each is that

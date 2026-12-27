@@ -94,7 +94,12 @@ pub(super) fn run(
     (repo, (record, asked)): (Option<&Path>, (Option<&str>, Option<&str>)),
     now: i64,
 ) -> Result<Output> {
-    let session = Session::open(ws, Some(tool), false, now)?;
+    // Nothing writes before the command starts; sharing the prelude's status
+    // look with `before` avoids a duplicate `git status` when the subject is
+    // the KB itself (#1760). `after` always runs a fresh `git status`.
+    let mut pre_ws = ws.clone();
+    pre_ws.look = ws.look.with_shared_statuses();
+    let session = Session::open(&pre_ws, Some(tool), false, now)?;
     let rec = open_target(&session, named)?;
     let subject = super::locate(&session, &rec, repo, &request.cwd)?.ok_or_else(|| {
         KbError::Refused("no subject repository: run inside one, or pass --repo DIR".into())
@@ -138,6 +143,7 @@ pub(super) fn run(
     drop(session);
     command::record(
         ws,
+        &pre_ws.look,
         tool,
         request,
         &target,
@@ -174,7 +180,7 @@ pub(super) fn capture_base(
         return Ok(None);
     }
     let wanted = |_: &str| false;
-    let head = subject::snapshot(git, subject, &wanted)?.commit;
+    let head = subject::snapshot_with(&session.ws.look, git, subject, &wanted)?.commit;
     super::base::capture(git, subject, definition, (asked, &head))
 }
 
@@ -218,7 +224,11 @@ fn answer(
     notes: Vec<String>,
 ) -> Result<Output> {
     let (rec, subject) = (target.rec, target.subject);
-    let session = Session::open(ws, Some(tool), false, done.now)?;
+    // Publication is done; reading the updated KB and judging the gate just
+    // run share one status look and reuse the verified tree/index caches (#1760).
+    let mut read_ws = ws.clone();
+    read_ws.look = ws.look.with_shared_statuses();
+    let session = Session::open(&read_ws, Some(tool), false, done.now)?;
     let git = session
         .git
         .as_ref()
