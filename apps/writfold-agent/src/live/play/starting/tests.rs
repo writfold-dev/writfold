@@ -17,6 +17,7 @@ fn a_queued_prompt_keeps_what_it_brings_and_a_twin_takes_nothing() -> std::io::R
     let mut starting = Starting::default();
     let brought = |path: &str| {
         Input::File(Said::Brought {
+            skills: Vec::new(),
             places: Vec::new(),
             paths: vec![path.to_owned()],
             unlooked: Vec::new(),
@@ -31,10 +32,10 @@ fn a_queued_prompt_keeps_what_it_brings_and_a_twin_takes_nothing() -> std::io::R
     }
     let sent: Vec<String> = (starting.queued(std::mem::take(&mut scene.waiting)))
         .into_iter()
-        .map(|event| match event {
-            Event::Attach(attach) => format!("with {}", attach.named.len()),
-            Event::Prompt { text, .. } => text,
-            other => format!("{other:?}"),
+        .map(|msg| match msg {
+            Msg::Event(Event::Attach(attach)) => format!("with {}", attach.named.len()),
+            Msg::Event(Event::Prompt { text, .. }) => text,
+            _ => "other".to_owned(),
         })
         .collect();
     assert_eq!(sent, ["same", "with 1", "same", "same", "with 1", "same"]);
