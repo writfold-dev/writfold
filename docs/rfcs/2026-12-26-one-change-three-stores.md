@@ -299,7 +299,7 @@ Bridges, so that present laws follow and their kernels can go:
 ### Model
 
 [ChangeCrash.tla](2026-12-26-harness-calculus/ChangeCrash.tla) becomes
-`spec/HarnessChange.tla` with its eleven configurations: a file tree and
+`spec/HarnessChange.tla` (planned) with its eleven configurations: a file tree and
 a ref transaction with another program writing (its own value, the very
 value the change would write, a commit on top) and one stop; seven
 planted mistakes; two probes (a file tree is no transaction; a look says
