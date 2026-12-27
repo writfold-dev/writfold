@@ -1,6 +1,6 @@
 ---
 rfc: "2026-12-26-a-run-without-a-plan"
-title: "A run without a plan: one requirement word, `plan.set`, and the stated relation of rules, plans, profiles and goals"
+title: "A run without a plan: one requirement word, `plan.set:<template>`, and the stated relation of rules, plans, profiles and goals"
 status: accepted
 implementation: not-started
 authors:
@@ -25,11 +25,18 @@ already so. The third is an opinion about models with a cheap measurement.
 
 ## Summary
 
-One requirement word is added: **`plan.set`**, with `plan.set:<template>`.
-It is unmet with no current run, unmet for a run without a plan, unknown
-when the plan does not read. A rule or a flow row puts it where the project
-wants a plan to be owed: on the first write, on the first read of source, at
-the stop.
+One requirement word is added: **`plan.set:<template>`**, which may name
+several templates (`plan.set:change,hotfix`). It is met when the run holds
+the steps of one of them, as the project's plan folder had it: by where the
+template's bytes came from and by the digest of the snapshot the run keeps,
+never by the template's name alone. It is unmet with no current run and for
+a run that holds none of them, and unknown when a record of the run's plan
+does not read. A rule or a flow row puts it where the project wants a plan
+to be owed: on the first write, on the first read of source, at the stop.
+
+There is no plain `plan.set`. Nothing in a run tells a plan from the steps a
+skill brings or from the steps every plan starts and ends with, other than
+the project naming it; so the word names it.
 
 Nothing else is added. No site at intake, no fifth engine and no merge of
 the four that exist. This RFC also writes down, once, how those four relate,
@@ -65,7 +72,7 @@ be unified to close it.
 | | What it is | Does it oblige? | How a rule reads it |
 |---|---|---|---|
 | A guard rule; a flow row (which compiles to one and adds no word, `flow_adds_no_pass`) | a requirement on an effect or on the end of a turn, at a site | **yes, and it is the only thing that does** | — |
-| A plan | the record of the steps a run walks, and which gates each owes | no: "Writfold records; the agent walks" | `step.met`, `step.settled`, `plan.fresh`, `gates.met`, and now `plan.set` |
+| A plan | the record of the steps a run walks, and which gates each owes | no: "Writfold records; the agent walks" | `step.met`, `step.settled`, `plan.fresh`, `gates.met`, and now `plan.set:<template>` |
 | An agent profile | the definition of a child: its skills, tools and plans | no | `invocation.prepared:<profile>` |
 | A goal | the operator's stated end, held by the harness over turns | in the harness only: it continues a session, it refuses no effect | it reads Core's gates and plan; no rule reads it |
 
@@ -78,51 +85,104 @@ stays as it is.
 
 ## Proof obligations
 
-- **Kernel:** `writfold_core::guard::require::plan_set(read: Looked,
-  planned: bool, named: bool) -> Fact`. `Looked::No` gives `Unmet`,
-  `Looked::Failed` gives `Unknown`, `Looked::Read` gives `Met` only when
-  `planned && named`. `named` is true when the word names no template, else
-  when a root splice of the run is of that template.
-- **Theorems.** They are checked: the draft
-  [`PlanSet.lean`](2026-12-26-a-run-without-a-plan/PlanSet.lean) beside
-  this file holds `planSet`, with `step_fact` restated as it is, and proves
-  each of these with Lean 4.35, core only (`sh check.sh lean`; no `sorry`,
-  and no axiom beyond `propext` and `Quot.sound`). When the kernel lands
-  they join the guard's requirement laws with the link theorem
-  `plan_set_implements`.
-  - `plan_set_met_iff`: met exactly for a plan that read, exists and is of
-    the template asked for.
-  - `no_plan_never_set`, `no_run_never_set`.
-  - `unread_plan_never_set`: unknown exactly when the plan did not read;
-    `unread_never_admits`.
-  - `step_met_without_plan`: the fact this RFC starts from, stated.
-  - `planned_step_met`: where `plan.set` is met, `step.met` is met only
-    when the plan has no current step or the step owes nothing. Beside
-    `plan.set`, a step is never met for want of a plan.
-  - `pair_needs_a_plan`: a rule that requires both never passes a run
-    without a plan.
-  - `planned_iff`, `named_iff`: the two facts as folds of the run's plan
-    records. A template spliced under a step does not make the plan its
-    own.
-  - `plan_set_monotone`, `named_monotone`, `planned_any_order`,
-    `named_is_planned`, and `met_stays_met`: records are create-only, so a
-    met answer stays met while the plan reads, in whatever order two
-    clones' records are read.
+- **Kernel:** in `crates/writfold-core/src/guard/require.rs`, pure and
+  extractable. The fold is Core's; `writfold-kb` reads the files and hands
+  it what it read.
+
+  ```rust
+  pub enum Origin { Project, Given }          // a template of the project's plan folder | bytes handed to the verb
+  /// One splice of the run, as it was read: at the root or under a step.
+  pub struct Spliced {
+      pub wanted: bool,     // its template is one the rule names
+      pub origin: Origin,
+      pub required: bool,   // the project's required file names the template
+      pub reads: bool,      // the record read, and the digest it ends with holds
+      pub snapshot: bool,   // the snapshot it names was read and hashes to the digest it names
+  }
+  pub fn holds(s: &Spliced) -> Fact
+  pub fn plan_set(read: Looked, splices: &[Spliced]) -> Fact
+  ```
+
+  `holds` is `Unknown` for a record that did not read; `Met` for a wanted
+  template from the project that is not a required one and whose snapshot
+  is the bytes it names; `Unknown` for such a record whose snapshot did not
+  read or is other bytes; `Unmet` otherwise. `plan_set` is `Unmet` with no
+  current run, `Unknown` when the plan folder could not be listed, and
+  otherwise `Met` when one splice is, else `Unknown` when one is, else
+  `Unmet`.
+
+  The first draft judged a plan by `planned && named`, with `named` true
+  for a root splice of the template's name. A second reading found that a
+  name is no evidence of where a template's bytes came from, that the plain
+  word was met by any root splice whatever made it, that an order of two
+  verbs could leave the named word unmeetable, and that a listing of file
+  names cannot say whether a record reads. That kernel and its laws are
+  withdrawn.
+
+- **What makes it reachable.** A witness may be at the root or under a
+  step, written by `plan set` or by `plan use`. So from a run without a
+  plan `plan set <template>` meets it; from a run that has a plan, whatever
+  made its root (another template, a skill's own plan spliced on load,
+  bytes handed in), `plan use <template>` meets it while the run has a
+  current step. No order of the two verbs, of a skill's load and of the
+  required templates leaves it unmeetable. A run whose plan is complete
+  takes no more steps; a new run is the way there, as for any other work.
+
+- **Theorems.** They are checked, with Lean 4.35 inside the proof project:
+  the draft [`PlanSet.lean`](2026-12-26-a-run-without-a-plan/PlanSet.lean)
+  imports the project's theorems over the Aeneas translation of `guard`
+  and states what the word says beside `step.met` over the extracted
+  `guard::require::step_fact` (`sh check.sh lean`; no `sorry`; no axiom
+  beyond Lean's standard three). The fold is defined in the draft as the
+  kernel will be written; its link theorem `plan_set_implements` can only
+  be written with the Rust.
+  - `plan_set_met_iff`: met exactly when the folder was listed and some
+    splice is a witness: its record read, its template is one the rule
+    names, from the project, not a required one, and its snapshot is the
+    bytes it names.
+  - `plan_set_unknown_iff`: unknown exactly when the folder could not be
+    listed, or there is no witness and some record is a doubt.
+  - `unmet_was_read_whole`: an unmet answer means every record of the run
+    read and none is a witness. Coverage comes from what was read.
+  - `given_never_names`, `required_never_names`, `other_bytes_never_name`,
+    `nothing_asked_never_set`, `no_splice_never_set`, `no_run_never_set`,
+    `unlisted_is_unknown`.
+  - `plan_set_any_order`: the order in which two clones' records are read
+    does not matter.
+  - `met_stays_met`: what was met for a run stays met for that run,
+    whatever is added. `more_asked_keeps_met`.
+  - `step_met_without_plan`: the fact this RFC starts from, of the
+    extracted `step_fact`.
+  - `set_is_planned` and `planned_step_met`: beside a met `plan.set`, the
+    extracted `step_fact` is met only when the plan has no current step or
+    the step owes nothing. A step is never met for want of a plan.
+- **What the laws lean on,** so that a later verb knows what it breaks:
+  Core's verbs create plan records and snapshots and never change or remove
+  one (`met_stays_met`); a revision is a permutation of open steps and
+  drops none (`reroute::admit`); and the plan folder is written by Core's
+  verbs only. The last is not Core's to hold: the harness holds it (no
+  tool writes the KB), and under hooks a project's rule must.
 - **Mutants** ([`mutants.py`](2026-12-26-a-run-without-a-plan/mutants.py)):
-  nine planted mistakes, each refused by Lean at the laws it names and at a
-  ground case: a run without a plan is set; the template is ignored; an
-  unread plan is set; an unread plan is quietly unmet; no run is set; an
-  unknown admits; only an unbroken row of splices is a plan; a splice under
-  a step names the plan; a `done` record is a plan.
+  fourteen planted mistakes, each refused by Lean at the laws it names and
+  at a ground case: bytes handed in under a wanted name are the plan; a
+  required template names it; any template of the project names it; the
+  snapshot is not read; a snapshot of other bytes is quietly unmet; a
+  record that did not read is quietly unmet, or is a witness; one doubt
+  hides a witness; a doubt is dropped; every splice must be a witness; no
+  run is set; an unlisted folder is set, or quietly unmet; `step.met` is
+  told of a plan only when every record read.
 - **Model:** none changes. `spec/RunGraph` already holds that splices are
-  create-only and that the fold is independent of order; `plan_set_monotone`
-  is its consequence, stated in Lean.
+  create-only and that the fold is independent of order.
 - **Tested and unproved:** the word's parser and `kb lint`'s rows, the
-  listing of the plan folder, the text of the refusal.
+  reading of the plan folder, of each record and of each snapshot, the
+  comparison of names, the text of the refusal.
 - **Referent:** the plan of the run that is current for this session and
-  work tree, chosen by the resolver `run.current` uses.
-- **Universe:** the run's `plan/` folder; a file there that does not read
-  makes the fact unknown.
+  work tree, chosen by the resolver `run.current` uses. Nothing is
+  remembered from one look to the next, so an answer is never about
+  another run than the one looked at.
+- **Universe:** every splice record in the run's `plan/` folder and the
+  snapshot each names. A record or a snapshot that does not read is counted
+  and is a doubt.
 - **Site:** `pre-tool-use` and `stop`, on both hosts. Unknown takes the
   rule's action, as every unknown does.
 
@@ -137,8 +197,8 @@ placed at the curation.
 id = "planned"
 kinds = ["write"]
 paths = ["src/**"]
-require = ["run.current", "plan.set"]
-say = "A change to source is made under a plan."
+require = ["run.current", "plan.set:change,hotfix"]
+say = "A change to source is made under the change plan or the hotfix plan."
 
 [[before]]
 id = "plan-with-skill"
@@ -148,19 +208,26 @@ say = "A plan is chosen with the design guideline read."
 
 [[stop]]
 id = "settle"
-require = ["run.current", "plan.set", "step.settled"]
+require = ["run.current", "plan.set:change,hotfix", "step.settled"]
 kinds = ["write"]
 say = "A turn that wrote does not end without a plan and its step settled."
 ```
 
 ```text
 ✗ refused at pre-tool by rule change.planned
-  owes  a plan for this run (plan.set)
-  next: writfold kb plan set <template>      templates: change, hotfix
+  owes  the plan change or hotfix for this run (plan.set:change,hotfix)
+  next: writfold kb plan set change
 ```
 
+The step named is the one that meets it from where the run stands: `plan
+set` for a run without a plan, `plan use` for a run that has one. `kb lint`
+refuses the word without a template, a template the project does not have,
+and a template the required file names (it comes with every plan, so it
+would name none).
+
 The generated text of the flow is in the start packet, so the model reads
-"a change to source is made under a plan" before it reads the task's files.
+"a change to source is made under the change plan or the hotfix plan"
+before it reads the task's files.
 That is the intake: it says, it does not refuse. A prompt cannot be refused
 for want of a plan, since the plan is chosen after the task is read.
 
@@ -168,8 +235,11 @@ for want of a plan, since the plan is chosen after the task is read.
 write is refused for want of a plan; `plan set` is refused once while the
 harness loads `design` (`native::policy::prerequisite`,
 `SatisfyThenRefuse`); the plan is set; the write is made. The skill is in
-the conversation before any file is changed. A project that wants it before
-any source is read puts `plan.set` on `kinds = ["read"]` with its paths.
+the conversation before any file is changed. If `design` brings a plan of
+its own, its load splices that first and the run then has a plan; the
+refusal of the write names `plan use change`, and the write is made after
+it. A project that wants it before
+any source is read puts the word on `kinds = ["read"]` with its paths.
 Both are rows, not code.
 
 Whether a model that has already settled on an edit changes it after such a
@@ -185,7 +255,7 @@ giving counts only.
 | | Native harness | Core under Claude Code's hooks |
 |---|---|---|
 | `plan.set` judged | by the guard site, in process | by `writfold kb hook pre-tool-use` and `stop`: the same kernel |
-| The first write without a plan | refused, `next:` names the templates | the same refusal, as the hook's deny |
+| The first write without the plan | refused, `next:` names the verb and the template | the same refusal, as the hook's deny |
 | The skill owed at `plan set` | the host loads it and refuses once | the refusal names the load; the model makes it. Weaker: one more step the model must take, and said so in the guide |
 | The start packet's sentence | injected at session start | injected by the `SessionStart` hook |
 | A stop without a plan | the turn is continued, up to the rule's `limit` | the `Stop` hook blocks, up to the same `limit` |
@@ -201,17 +271,24 @@ giving counts only.
 ## Cost on the hot paths
 
 A rule that judges every write, or every read, is on the hottest path there
-is. Today a requirement such as `step.met` makes the hook open the index.
+is.
 
-- `plan.set` is answered from one listing of `runs/<run>/plan/`, without
-  the index.
-- Once met it is remembered for the session in the hook's local state
-  (`plan_set_monotone` is what makes that sound).
-- Budget: a `pre-tool-use` call whose only requirement is `plan.set` stays
-  under 10 ms on a KB of 20,000 records, met or unmet (measured on
-  v0.6.0-dev.91.7.1: a call with no rule is under 10 ms).
-- Better than now: the same two steps would serve `run.current` beside it,
-  so the commonest pair of words needs no index at all.
+- The fact is taken from the run's plan fold, which `step.met`,
+  `step.settled` and `plan.fresh` already load: beside one of them the word
+  reads no file more than is read now, except the snapshot of each splice
+  that names a wanted template (one small file each, hashed once).
+- A rule whose only plan word is `plan.set` makes that fold once: it reads
+  the splice records of `runs/<run>/plan/` and those snapshots, and not the
+  index.
+- Nothing is remembered between calls. The first draft kept a met answer
+  for the session; a kept answer is not looked at again and can be about
+  another run, and `met_stays_met` is a law about a look, not about a
+  memory.
+- Budget: a `pre-tool-use` call that requires `plan.set` is no slower than
+  the same call requiring `step.met` on the same run, within 2%, on a KB of
+  20,000 records and a plan of 40 steps. That baseline is to be measured on
+  the fixture when the word is built; a call with no rule was measured
+  under 10 ms on v0.6.0-dev.91.7.1.
 
 ## Compatibility and reversibility
 
@@ -233,11 +310,23 @@ record changes and nothing migrates.
 - **Bind every child to a step.** Declined for now, as the plan screen's
   RFC explains.
 
+- **A plain `plan.set`** (the first draft). It was met by whatever made a
+  root: a skill's own plan, the required templates, bytes handed in. Any
+  rule that tells them apart needs the project to name its plans, and then
+  the word can.
+- **Only a root counts** (the first draft). A run whose root was made by
+  something else could then never meet the named word.
+- **Compare with the project's template as it is now.** A template edited
+  while a run is under way would unset the run's plan. A run keeps the
+  bytes it was set on; `plan.fresh` is the word for what moved since.
+
 ## Evidence and tests
 
-The scripted run above with the rule: refused, plan set, settled. The
-two-host fixture for the same rows. `kb lint` for the word and for a
-template it names that does not exist.
+The scripted run above with the rule: refused, plan set, settled. The same
+after a skill's own plan made the root: refused, `plan use`, settled. A
+template handed in under a wanted name: still refused. The two-host fixture
+for the same rows. `kb lint` for the word without a template, for a
+template that does not exist and for a required one.
 
 ## Rollout
 
@@ -253,14 +342,29 @@ template it names that does not exist.
 1. **Owner:** should `kb init --example strict` ask for a plan on every
    write, or only under the paths a project names? Default: only where
    `paths` say.
+2. **Owner:** the word's name. `plan.has:<template>` would say what is
+   checked more plainly, now that a template spliced by `plan use` counts.
+   Default: keep `plan.set`, the name the accepted text has.
 
 ## Decision log
 
-- 2026-12-26: The laws are checked by Lean beside this file, with nine
-  mutants.
 - 2026-12-26: Drafted. Ruling so far: `plan.set` is Core's, with its law;
   placed at the curation.
+- 2026-12-26: The first draft's laws were checked by Lean beside this
+  file, standing alone, with nine mutants.
 - 2026-12-26: No release is promised for the kernel: all studies come back
   first, and one curation places it.
 - 2026-12-26: Accepted by the owner. The kernel's draft is checked by Lean and
   read a second time before it is built.
+- 2026-12-26: **The accepted text was changed after the second reading.**
+  The reading found that the checked kernel judged a plan by its template's
+  name, that the plain word was met by any root splice, that an order of
+  two verbs could leave the named word unmeetable, that a listing of names
+  was taken for coverage, and that the remembered answer was covered by no
+  law. Changed: the fact goes by origin and by the snapshot's digest; a
+  witness may be under a step; the answer is three-valued over what was
+  read; nothing is remembered; the laws beside `step.met` are stated over
+  the extracted kernel and no longer over a copy. Withdrawn: the plain
+  word, `planned && named`, and the laws that named them.
+- 2026-12-26: The reworked laws are checked by Lean inside the proof
+  project, with fourteen mutants.

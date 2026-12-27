@@ -2,14 +2,16 @@
 """Mutants of the draft laws: each changes one definition in a copy of
 PlanSet.lean and must be refused by Lean, at the laws it names.
 
-    python3 mutants.py            # LEAN=lean by default
+    python3 mutants.py            # run where `lake env lean` works: the proof image
 
 Prints one line a mutant and exits 1 when one survives or misses a law it
 names. A mutant counts as killed at a law only when Lean reports an error
 inside that theorem; `instance` means a ground case of the Instances
 section failed too, so the definition itself changed and not only a proof
 script. Nothing is written beside the draft: the copies go to a temporary
-folder (TMPDIR). The form is that of 2026-12-26-crawl-border/mutants.py.
+folder (TMPDIR). The draft imports the proof project, so Lean runs in
+`proofs/` (LEAN="lake env lean" by default) after `lake build
+Writfold.Guard`.
 """
 from __future__ import annotations
 
@@ -21,43 +23,65 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LEAN = os.environ.get("LEAN", "lean").split()
+PROOFS = HERE.parents[2] / "proofs"
+LEAN = os.environ.get("LEAN", "lake env lean").split()
 DRAFT = "PlanSet.lean"
 
 # (name, before, after, the laws that must fail). `before` occurs once.
 MUTANTS = [
-    # A run without a plan meets `plan.set`: the word says nothing.
-    ("unplanned-is-set", "  | .read => if planned && named then .met else .unmet",
-     "  | .read => if named then .met else .unmet",
-     ["plan_set_met_iff", "no_plan_never_set", "pair_needs_a_plan", "instance"]),
-    # The template asked for is not looked at.
-    ("template-ignored", "  | .read => if planned && named then .met else .unmet",
-     "  | .read => if planned then .met else .unmet",
+    # By the name alone: bytes handed to the verb under a wanted name are the plan.
+    ("given-names", "  decide (s.origin = .project) && !s.required && want.contains s.template",
+     "  !s.required && want.contains s.template",
+     ["holds_met_iff", "instance"]),
+    # A template that comes with every plan names the plan.
+    ("required-names", "  decide (s.origin = .project) && !s.required && want.contains s.template",
+     "  decide (s.origin = .project) && want.contains s.template",
+     ["holds_met_iff", "instance"]),
+    # Any template of the project is the plan asked for: a skill's own, too.
+    ("any-template-names", "  decide (s.origin = .project) && !s.required && want.contains s.template",
+     "  decide (s.origin = .project) && !s.required",
+     ["holds_met_iff", "instance"]),
+    # The snapshot is not read: a record under the right name is enough.
+    ("snapshot-unread", "  else if names want s then (if s.snapshot then .Met else .Unknown)",
+     "  else if names want s then .Met",
+     ["holds_met_iff", "holds_unknown_iff", "instance"]),
+    # A snapshot of other bytes is quietly not the plan: the doubt is lost.
+    ("other-bytes-is-unmet", "  else if names want s then (if s.snapshot then .Met else .Unknown)",
+     "  else if names want s then (if s.snapshot then .Met else .Unmet)",
+     ["holds_unknown_iff", "instance"]),
+    # A record that did not read is quietly no plan: coverage from a listing.
+    ("unread-is-unmet", "  if !s.reads then .Unknown", "  if !s.reads then .Unmet",
+     ["holds_unknown_iff", "instance"]),
+    # A record that did not read is taken for the plan.
+    ("unread-is-witness", "  if !s.reads then .Unknown", "  if !s.reads then .Met",
+     ["holds_met_iff", "holds_unknown_iff", "instance"]),
+    # One doubt hides a witness.
+    ("doubt-outranks-witness",
+     "  if fs.any isMet then .Met else if fs.any isUnknown then .Unknown else .Unmet",
+     "  if fs.any isUnknown then .Unknown else if fs.any isMet then .Met else .Unmet",
      ["plan_set_met_iff", "instance"]),
-    # A plan that did not read is taken as set.
-    ("unread-is-set", "  | .failed => .unknown  -- the plan did not read", "  | .failed => .met",
-     ["plan_set_met_iff", "unread_plan_never_set", "unread_never_admits", "instance"]),
-    # A plan that did not read is quietly not set: the doubt is lost.
-    ("unread-is-unmet", "  | .failed => .unknown  -- the plan did not read", "  | .failed => .unmet",
-     ["unread_plan_never_set", "instance"]),
+    # A doubt is dropped.
+    ("doubt-is-unmet",
+     "  if fs.any isMet then .Met else if fs.any isUnknown then .Unknown else .Unmet",
+     "  if fs.any isMet then .Met else .Unmet",
+     ["plan_set_unknown_iff", "instance"]),
+    # Every splice must be a witness: a run with none is set.
+    ("all-must-witness",
+     "  if fs.any isMet then .Met else if fs.any isUnknown then .Unknown else .Unmet",
+     "  if fs.all isMet then .Met else if fs.any isUnknown then .Unknown else .Unmet",
+     ["plan_set_met_iff", "instance"]),
     # No current run, and the word is met.
-    ("no-run-is-set", "  | .no => .unmet      -- no current run", "  | .no => .met",
+    ("no-run-is-set", "  | .No => .Unmet", "  | .No => .Met",
      ["plan_set_met_iff", "no_run_never_set", "instance"]),
-    # An unknown admits.
-    ("unknown-admits", "def admits (f : Fact) : Bool := decide (f = .met)",
-     "def admits (f : Fact) : Bool := decide (f ≠ .unmet)",
-     ["unread_never_admits", "instance"]),
-    # Only the newest record says whether there is a plan: a done after a splice unsets it.
-    ("planned-by-all", "def planned (es : List Event) : Bool := es.any isSplice",
-     "def planned (es : List Event) : Bool := es.all isSplice",
-     ["plan_set_monotone", "instance"]),
-    # Any splice of the template counts, at the root or under a step.
-    ("named-by-any-splice", "es.any (fun e => decide (e = .splice true t))",
-     "es.any (fun e => decide (e = .splice true t) || decide (e = .splice false t))",
-     ["named_iff", "instance"]),
-    # A done record is taken for a plan.
-    ("done-is-a-plan", "  | .splice _ _ => true\n  | _ => false", "  | .splice _ _ => true\n  | _ => true",
-     ["planned_iff", "instance"]),
+    # A plan folder that could not be listed is taken as set.
+    ("unlisted-is-set", "  | .Failed => .Unknown", "  | .Failed => .Met",
+     ["plan_set_met_iff", "plan_set_unknown_iff", "unlisted_is_unknown", "instance"]),
+    # A plan folder that could not be listed is quietly not set.
+    ("unlisted-is-unmet", "  | .Failed => .Unknown", "  | .Failed => .Unmet",
+     ["plan_set_unknown_iff", "unlisted_is_unknown", "instance"]),
+    # `step.met` is told of a plan only when every record read.
+    ("planned-by-all", "Bool := ss.any (·.reads)", "Bool := ss.all (·.reads)",
+     ["set_is_planned", "instance"]),
 ]
 
 
@@ -75,7 +99,7 @@ def owners(text: str) -> list[tuple[int, str]]:
 
 def failed(text: str, path: Path) -> set[str]:
     path.write_text(text, encoding="utf-8")
-    run = subprocess.run([*LEAN, path.name], capture_output=True, text=True, cwd=path.parent)
+    run = subprocess.run([*LEAN, str(path)], capture_output=True, text=True, cwd=PROOFS)
     if run.returncode == 0:
         return set()
     decls = owners(text)
