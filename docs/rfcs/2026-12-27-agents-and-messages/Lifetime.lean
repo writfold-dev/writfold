@@ -10,7 +10,8 @@ for any number of them:
 
 1. `Handle`: what was started (a turn of a child, a task, a question) is
    started, ended and told at most once each, told only after it ended,
-   and its result never changes once it has one. The kind is a field that no
+   its result never changes once it has one, and the result carries the
+   last word that was applied before the end, however it ended. The kind is a field that no
    law reads, so the law is one law for every kind (#1745).
 2. `Purse`: model requests summed over every agent of a tree, plus what was
    spent, are what the person granted, whatever is started, spent, given
@@ -46,48 +47,73 @@ inductive Stage where
   | none | live | ended | told
   deriving DecidableEq, Repr
 
-/-- How a thing ended. `lost`: the host stopped while it was live. -/
-inductive Result where
-  | report (n : Nat) | stopped | lost
+/-- How a thing ended. The kernel decides these four and no more. Why a
+thing ended by itself without being settled (not settled, out of requests,
+refused by the provider, or with a question to its owner) is the turn's own
+kernel's to say and is carried beside. -/
+inductive How where
+  | settled   -- the stop site passed its end
+  | unsettled -- it ended otherwise by itself
+  | stopped   -- by its owner, or by its owner's end
+  | lost      -- the host stopped while it was live
+  deriving DecidableEq, Repr
+
+/-- A result: how it ended, and its last word if it had said one. -/
+structure Result where
+  how : How
+  said : Option Nat
   deriving DecidableEq, Repr
 
 /-- What can be asked of a handle. An act that does not fit its stage is
 refused and changes nothing. -/
 inductive Act where
   | start
-  | finish (n : Nat)   -- its own end, with what it said
+  | say (n : Nat)      -- its last word is applied
+  | pass               -- the stop site passes its end
+  | cease              -- it ends otherwise by itself
   | stop               -- by its owner, or by its owner's end
   | hostStopped        -- found live after a stop of the host
-  | release            -- a `wait` gives its result to the owner
+  | release            -- a request of the owner that carries the result leaves
   deriving DecidableEq, Repr
 
+/-- One started thing: for a child, one turn of it. -/
 structure Handle where
   kind : Kind
   stage : Stage
+  said : Option Nat
   result : Option Result
   started : Nat
   ended : Nat
   told : Nat
   deriving DecidableEq, Repr
 
-def fresh (k : Kind) : Handle := ⟨k, .none, none, 0, 0, 0⟩
+def fresh (k : Kind) : Handle := ⟨k, .none, none, none, 0, 0, 0⟩
 
 def step (h : Handle) : Act → Handle
   | .start =>
     match h.stage with
     | .none => { h with stage := .live, started := h.started + 1 }
     | _ => h
-  | .finish n =>
+  | .say n =>
     match h.stage with
-    | .live => { h with stage := .ended, result := some (.report n), ended := h.ended + 1 }
+    | .live => { h with said := some n }
+    | _ => h
+  | .pass =>
+    match h.stage, h.said with
+    | .live, some n =>
+      { h with stage := .ended, result := some ⟨.settled, some n⟩, ended := h.ended + 1 }
+    | _, _ => h
+  | .cease =>
+    match h.stage with
+    | .live => { h with stage := .ended, result := some ⟨.unsettled, h.said⟩, ended := h.ended + 1 }
     | _ => h
   | .stop =>
     match h.stage with
-    | .live => { h with stage := .ended, result := some .stopped, ended := h.ended + 1 }
+    | .live => { h with stage := .ended, result := some ⟨.stopped, h.said⟩, ended := h.ended + 1 }
     | _ => h
   | .hostStopped =>
     match h.stage with
-    | .live => { h with stage := .ended, result := some .lost, ended := h.ended + 1 }
+    | .live => { h with stage := .ended, result := some ⟨.lost, h.said⟩, ended := h.ended + 1 }
     | _ => h
   | .release =>
     match h.stage with
@@ -96,20 +122,27 @@ def step (h : Handle) : Act → Handle
 
 def run (h : Handle) (acts : List Act) : Handle := acts.foldl step h
 
+/-- A result that fits the handle: it carries what the handle had said, and
+it is settled only if something was said. -/
+def Fits (h : Handle) : Prop :=
+  match h.result with
+  | none => False
+  | some r => r.said = h.said ∧ (r.how = .settled → h.said ≠ none)
+
 /-- The counts that go with each stage. -/
 def Ok (h : Handle) : Prop :=
   match h.stage with
-  | .none => h.started = 0 ∧ h.ended = 0 ∧ h.told = 0 ∧ h.result = none
+  | .none => h.started = 0 ∧ h.ended = 0 ∧ h.told = 0 ∧ h.result = none ∧ h.said = none
   | .live => h.started = 1 ∧ h.ended = 0 ∧ h.told = 0 ∧ h.result = none
-  | .ended => h.started = 1 ∧ h.ended = 1 ∧ h.told = 0 ∧ h.result ≠ none
-  | .told => h.started = 1 ∧ h.ended = 1 ∧ h.told = 1 ∧ h.result ≠ none
+  | .ended => h.started = 1 ∧ h.ended = 1 ∧ h.told = 0 ∧ Fits h
+  | .told => h.started = 1 ∧ h.ended = 1 ∧ h.told = 1 ∧ Fits h
 
 theorem fresh_ok (k : Kind) : Ok (fresh k) := by
   simp [Ok, fresh]
 
 theorem step_ok (h : Handle) (a : Act) (ok : Ok h) : Ok (step h a) := by
-  obtain ⟨k, s, r, n1, n2, n3⟩ := h
-  cases a <;> cases s <;> simp_all [Ok, step]
+  obtain ⟨k, s, sd, r, n1, n2, n3⟩ := h
+  cases a <;> cases s <;> cases sd <;> cases r <;> simp_all [Ok, Fits, step]
 
 theorem run_ok (h : Handle) (acts : List Act) (ok : Ok h) : Ok (run h acts) := by
   induction acts generalizing h with
@@ -125,7 +158,7 @@ theorem once_each (k : Kind) (acts : List Act) :
     (run (fresh k) acts).told ≤ (run (fresh k) acts).ended := by
   have ok := run_ok (fresh k) acts (fresh_ok k)
   generalize run (fresh k) acts = h at ok
-  obtain ⟨k', s, r, n1, n2, n3⟩ := h
+  obtain ⟨k', s, sd, r, n1, n2, n3⟩ := h
   cases s <;> simp_all [Ok]
 
 /-- A thing that was told has a result. -/
@@ -133,19 +166,34 @@ theorem told_has_result (k : Kind) (acts : List Act) :
     (run (fresh k) acts).told = 1 → (run (fresh k) acts).result ≠ none := by
   have ok := run_ok (fresh k) acts (fresh_ok k)
   generalize run (fresh k) acts = h at ok
-  obtain ⟨k', s, r, n1, n2, n3⟩ := h
-  cases s <;> simp_all [Ok]
+  obtain ⟨k', s, sd, r, n1, n2, n3⟩ := h
+  cases s <;> cases r <;> simp_all [Ok, Fits]
+
+/-- **What was said is kept.** Whatever is asked of a handle, a result it
+has carries the last word that was applied before it ended, and is
+settled only if a word was said: a stop of a turn that had said `w` tells
+`w`. -/
+theorem words_kept (k : Kind) (acts : List Act) (r : Result) :
+    (run (fresh k) acts).result = some r →
+      r.said = (run (fresh k) acts).said ∧
+      (r.how = .settled → (run (fresh k) acts).said ≠ none) := by
+  have ok := run_ok (fresh k) acts (fresh_ok k)
+  generalize run (fresh k) acts = h at ok
+  obtain ⟨k', s, sd, r', n1, n2, n3⟩ := h
+  intro e
+  cases s <;> simp_all [Ok, Fits]
 
 def Over (h : Handle) : Prop := h.stage = .ended ∨ h.stage = .told
 
 theorem step_keeps (h : Handle) (a : Act) (over : Over h) :
-    Over (step h a) ∧ (step h a).result = h.result := by
-  obtain ⟨k, s, r, n1, n2, n3⟩ := h
-  cases a <;> cases s <;> simp_all [Over, step]
+    Over (step h a) ∧ (step h a).result = h.result ∧ (step h a).said = h.said := by
+  obtain ⟨k, s, sd, r, n1, n2, n3⟩ := h
+  cases a <;> cases s <;> cases sd <;> simp_all [Over, step]
 
 /-- **The result is fixed.** Once a thing has ended, nothing that is asked
-of it afterwards changes what it ended with: a stop after its report does
-not turn the report into "stopped". -/
+of it afterwards changes what it ended with: a stop after its end was
+passed does not turn a settled report into "stopped", and a word that
+comes after the end is not added. -/
 theorem result_fixed (h : Handle) (acts : List Act) (over : Over h) :
     (run h acts).result = h.result := by
   induction acts generalizing h with
@@ -153,12 +201,21 @@ theorem result_fixed (h : Handle) (acts : List Act) (over : Over h) :
   | cons a rest ih =>
     have keeps := step_keeps h a over
     show (run (step h a) rest).result = h.result
-    rw [ih (step h a) keeps.1, keeps.2]
+    rw [ih (step h a) keeps.1, keeps.2.1]
 
-/-- The ground case behind #1821: a child reports, then its owner's turn
-is stopped. The owner is told the report. -/
+/-- The ground case behind #1821: a child says its last word, the stop
+site passes it, then its owner's turn is stopped. The owner is told the
+settled report. -/
 theorem report_survives_stop :
-    (run (fresh .turn) [.start, .finish 7, .stop, .release]).result = some (.report 7) := by
+    (run (fresh .turn) [.start, .say 7, .pass, .stop, .release]).result
+      = some ⟨.settled, some 7⟩ := by
+  decide
+
+/-- Its neighbour: the last word was said and the stop site had not passed
+it when the stop came. The owner is told that it was stopped, and what it
+had said. -/
+theorem words_survive_stop :
+    (run (fresh .turn) [.start, .say 7, .stop, .release]).result = some ⟨.stopped, some 7⟩ := by
   decide
 
 /-- The kind changes nothing: two handles that differ only in kind go
@@ -166,20 +223,18 @@ through the same stages. -/
 theorem kind_blind (k k' : Kind) (acts : List Act) :
     (run (fresh k) acts).stage = (run (fresh k') acts).stage ∧
     (run (fresh k) acts).result = (run (fresh k') acts).result := by
-  suffices h : ∀ (a b : Handle), a.stage = b.stage → a.result = b.result →
+  suffices h : ∀ (a b : Handle), a.stage = b.stage → a.result = b.result → a.said = b.said →
       (run a acts).stage = (run b acts).stage ∧ (run a acts).result = (run b acts).result from
-    h _ _ rfl rfl
+    h _ _ rfl rfl rfl
   induction acts with
-  | nil => intro a b hs hr; exact ⟨hs, hr⟩
+  | nil => intro a b hs hr _; exact ⟨hs, hr⟩
   | cons act rest ih =>
-    intro a b hs hr
-    apply ih
-    · obtain ⟨_, s, _, _, _, _⟩ := a; obtain ⟨_, s', _, _, _, _⟩ := b
-      simp only at hs hr; subst hs; subst hr
-      cases act <;> cases s <;> simp [step]
-    · obtain ⟨_, s, _, _, _, _⟩ := a; obtain ⟨_, s', _, _, _, _⟩ := b
-      simp only at hs hr; subst hs; subst hr
-      cases act <;> cases s <;> simp [step]
+    intro a b hs hr hd
+    obtain ⟨_, s, sd, _, _, _, _⟩ := a
+    obtain ⟨_, s', sd', _, _, _, _⟩ := b
+    simp only at hs hr hd
+    subst hs; subst hr; subst hd
+    apply ih <;> cases act <;> cases s <;> cases sd <;> simp [step]
 
 /-! ## 2. Fuel over a tree of any size -/
 

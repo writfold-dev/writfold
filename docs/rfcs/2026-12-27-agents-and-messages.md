@@ -23,7 +23,7 @@ to build on. Everything in it was measured on the published
 v0.6.0-dev.91.7.2 or checked before it was written down. Nothing is built.
 The drafts beside this file
 ([`2026-12-27-agents-and-messages/`](2026-12-27-agents-and-messages/)) were
-run: two Lean files with 37 planted mistakes and one TLA+ model with
+run: two Lean files with 40 planted mistakes and one TLA+ model with
 thirteen, each refused. The second Lean file is built on the pool of agents of the
 harness calculus and adds no relation of steps of its own.
 
@@ -262,6 +262,7 @@ In Lean, for any number of agents and any length of run:
 |---|---|
 | Started, ended and told at most once each; told only after ended; for every kind (`once_each`, `kind_blind`). That each is reached is not a law of this file: a turn ends by its bound of requests, and it is told when its owner waits or ends | [`Lifetime.lean`](2026-12-27-agents-and-messages/Lifetime.lean) |
 | The result is fixed once a thing ended: a stop after a report does not unsay it (`result_fixed`) | same |
+| **What it had said is kept.** A result is how the thing ended (`settled`, `unsettled`, `stopped`, `lost`) and its last word that was applied before the end. However it ended, the result carries that word, and it is `settled` only if the stop site passed a word (`words_kept`; the ground cases `report_survives_stop` and `words_survive_stop`) | same |
 | What the agents of a tree hold, plus what was spent, is what the person granted, through any starts, requests, returns to whoever owns the turn then, and new grants (`fuel_conserved`, `never_more`) | same |
 | A queue with the program's two steps (a request takes what waits; the delivery site's verdict delivers or returns each; a stop may fall between): every accepted message is delivered once or returned once, what is delivered is in the order accepted, at most the bound waits (`box_sound`, `delivered_in_order`, `ended_accounts_for_all`) | same |
 | `wait` on one handle cannot say who ended first; on a set it can (a ground case) | same |
@@ -316,6 +317,13 @@ of each law which premise carries the weight. The answers:
   asks, a refusal marks a count that the next verdict asks.
 - `pool_local`: that the agent was shown the same. It does not say when
   that is so; the next section does.
+- `words_kept`: that a last word is applied, as an act of its own, before
+  the end is given. "What it had said" means what was applied: an answer
+  is applied when the engine takes it, which is when it is in the
+  journal. An answer that had arrived and was not taken when the stop
+  came is withdrawn with the request, and the result says `stopped` with
+  the word before it, if there was one. The model has the same step
+  (`Interrupt` at "arrived"), and a replay repeats it.
 - `handle_moves_forward`: that every step that touches a handle is an act
   of the lifecycle. That is what "the kernel is called where the decision
   falls" means here, and the five places that give a result today are the
@@ -332,9 +340,17 @@ of each law which premise carries the weight. The answers:
   with a child at work in the background that would forget the child.
 
 **Still owed on the pool:** that an agent appears only after a line of its
-starter that was passed (the calculus's `born` is free); fuel as a cell of
-the pool, so that `fuel_conserved` speaks of the same steps; the swap of
-two independent lines lifted from one run to the pool.
+starter that was passed. The calculus's `born` is free and leaves no line
+in the pool's journal, so this is not stated by changing `Pool`: it is a
+narrower relation beside the calculus, a pool whose births are licensed
+by a passed `start` line of the owner, with a map into `Pool` that
+carries every law above over. Then fuel as a cell of the pool, so that
+`fuel_conserved` speaks of the same steps; and the swap of two
+independent lines lifted from one run to the pool.
+
+One line of the calculus's text is to amend, with no law: it says that a
+timer is a process that sleeps, and here a timer is `wait` on the empty
+set with a deadline.
 
 ### What stays deterministic when order follows arrival
 
@@ -357,11 +373,14 @@ Arrival order makes a run depend on timing. Two things do not.
    | Git refs of the repository | any agent that commits | a tree of its own has a branch of its own |
    | What the person approved for the session | the person, asked by any agent | shared on purpose: one person |
    | Limits of the session (children at work, tasks, the provider's slots) | every agent | a refusal or a wait that is said |
+   | The witness of a goal's check | every call of every agent takes it away; the main agent's stop verdict asks it | it moves a verdict only towards refusal, and the check is run again. That it never moves one the other way is owed as a law ([#1842](https://github.com/writfold-dev/writfold/issues/1842)) |
    | Numbers of calls and results in what it is shown (`result:7`) | every agent, by taking the next number | **to change**: numbered for each agent, so that a sibling's speed is not in a child's transcript |
+   | The ledger's record number printed in each result (`record=ledger:SESSION#N`) | every agent, by taking the next number | **to change**, the same case: the reference an agent is shown counts its own records, and the ledger resolves it |
 
    A child in a tree of its own, sent no mail, that writes no KB record
    and stays within the limits has the same history however fast its
-   siblings are, once the last row is changed. That is a narrower
+   siblings are, once the last two rows are changed. The witness of a
+   goal's check is asked only by the main agent's stop. That is a narrower
    sentence than "does not depend on its siblings", and it is the true
    one.
 
@@ -380,7 +399,7 @@ decision falls, and each law has planted mistakes that must break it.
 
 | Kernel in `writfold-core` | Decides | Law (Lean) | Called from |
 |---|---|---|---|
-| `native::lifetime`, new | the next stage and the result of a started thing, over a kind: `step(handle, act)` | `once_each`, `result_fixed`, `kind_blind`; on the pool `handle_moves_forward` | where a result is given: a child's end, a stop, a resume, a task's end, an answer to a question. Today that is five places with code of their own, and F2 is one of them disagreeing |
+| `native::lifetime`, new | the next stage and the result of a started thing, over a kind: `step(handle, act)`. A handle is one turn of one agent, the pair of name and turn. A result is one of four ways to end, with the last word that was applied: `settled`, `unsettled`, `stopped`, `lost`. Why a turn ended unsettled (`asks`, `not settled`, `out of requests`, `the provider refused`) is the turn kernel's and is carried beside | `once_each`, `result_fixed`, `words_kept`, `kind_blind`; on the pool `handle_moves_forward` | where a result is given: a child's end, a stop, a resume, a task's end, an answer to a question. Today that is five places with code of their own, and F2 is one of them disagreeing |
 | `native::mail`, grown | whether a message is accepted (the sender's relation to the recipient, the bound, the sender's share), what a request takes, what a verdict delivers or returns, what a stop and an end return: `post(bound, box, act)` | `box_sound`, in place of `at_end`, which is true by definition | the two mail sites, a stop, and the close of an agent |
 | `native::wait`, new | what a `wait` answers from the stages of its set, the deadline and the caller's queue | to state: only for handles the caller owns; it answers `ended h` only for a handle of the set that ended and was not told, exactly one; `due` only past the deadline; `nothing to wait for` when no handle of the set is live or untold; else it waits. `wait_one_cannot_first` is why it takes a set | the `wait` call, and the join of a `spawn` |
 | `native::names`, new | whether a name is a slug, and the address a new agent gets | to state: no two agents of a session, live or ended, hold one address. The premise of `HarnessMailRoute` becomes a theorem | `add_agent` |
@@ -393,6 +412,24 @@ steps, and the steps between a child's last word and its result.
 `HarnessFleet.tla` keeps what it alone says (adoption, the tree, fuel).
 The inbox part is the model that sitting mail planned as
 `HarnessInbox.tla`.
+
+Three things the model does not have yet, each owed before the step that
+needs it:
+
+- **A lend and a give-back** (before step 4). "Lent for a turn" with a
+  parent at work beside the child, a continue that lends again, and a
+  stop between the last word and the give-back are interleavings that
+  `HarnessFleet.tla` has only with a parent inside `spawn`. The
+  invariant: a child that rests holds nothing lent.
+- **A turn that a message or a notice starts** (before steps 5 and 6),
+  with the one counter of wakes that are not the person's.
+- **That a replay is the same session** is argued from the driver, which
+  journals an event before the engine has it, and is checked by no
+  property of the model. Its evidence is a test: the acceptance of
+  [#1837](https://github.com/writfold-dev/writfold/issues/1837) replays
+  the journal of the scripted session and compares the transcript. It is
+  owed again before step 4, for a session with a child in the
+  background.
 
 Tested and not proved: the watch on the inbox file; the provider's
 streams; the order in which slots are given, held by the counted gates
@@ -456,7 +493,11 @@ started thing: it spends requests, it has one result, and it has an owner.
   background tasks have for a wake, as they stand with their amendment of
   25 December (a bound of three, none after the person stopped), and
   within the allowance of the prompt, or of the goal, that started the
-  work. A child may hand over only to its own owner, one
+  work. **There is one counter for every wake that is not the person's**:
+  a marked task's end, the end of a turn that was handed over, and a
+  message from outside where the person's file lets one wake all draw on
+  the same three for one prompt, and only the person's next prompt sets
+  it anew. A child may hand over only to its own owner, one
   level up. The reservation moves with the turn: what is left goes back
   to the new owner. Nothing outlives the session.
 - **Tasks stay as they were decided** ([background tasks](2026-12-23-background-tasks.md)):
@@ -497,10 +538,23 @@ message from an answer that came before the result was told is returned:
 `its turn ended before this was read; its result is in this request`.
 The return gives no result and tells nothing; the result comes once, in
 its own place. So two steers in one answer are both returned, an agent
-has at most one result that is not told, a handle is the agent's name,
+has at most one result that is not told, a name points at one turn,
 and a steer that arrives a moment too late does not start a turn nobody
 asked for (`NoneBuried`). Only the owner's message continues a child; a
 sibling's or a program's waits in the queue for the next turn.
+
+The kernel's handle is the pair of name and turn: one started thing, and
+a second `start` of it is refused. What an agent writes is the name, and
+the name stands for the one turn of that agent that is not yet told.
+There is at most one, by the rule above.
+
+**When the person writes to a resting child**, their words are a prompt
+and start a turn of it. That turn is the session's, as one that was
+handed over. It spends a reservation out of the root's allowance, which
+the person's prompt set anew as every prompt of theirs does. Its result
+is shown to the person, and the agent that started the child reads it as
+a notice at its next request; the notice starts no turn. It is no wake:
+it is the person's own (question 13).
 
 In the calculus this one call is two acts: a `tell`, and for a resting
 child of the sender a `start`. The start is judged where every start is,
@@ -537,9 +591,15 @@ are refused at once, and the refusal says what would free it. `wait` on a
 set in which nothing is live and nothing is untold answers at once with
 `nothing to wait for`: a resting child does not end.
 
-**What a parent does when a child dies.** It is told once, with the
-reason: `settled`, `asks`, `not settled`, `out of requests`, `the provider
-refused`, `stopped`, `lost`. Nothing is started again by the host.
+**What a parent is told when a turn ends.** Once: how it ended, and its
+last word. The lifecycle decides four ways to end and no more. `settled`:
+the stop site passed its end. `unsettled`: it ended by itself otherwise,
+and the turn's own kernel gives the reason beside (`asks`, `not settled`,
+`out of requests`, `the provider refused`). `stopped`: by its owner, or
+by its owner's end. `lost`: the host stopped while it was live. Each
+carries the last word that was applied before the end, so a turn that
+was stopped after it had spoken is told as `stopped`, with what it said
+(`words_kept`). Nothing is started again by the host.
 
 ### One queue for each agent
 
@@ -647,7 +707,10 @@ session or reach another machine is written as a record.
   performs something (`run`, `read`, `edit`, `search`, `web` and their
   like). `spawn`, `wait`, `mail` and `adopt` are acts of the engine and
   hold none, so a parent that waits for its children never holds what
-  they need. A call that must wait for a slot does so in the order
+  they need. A call takes its slot at its start: after the verdict, and
+  after the person's answer where the verdict asked them. A call that
+  waits for the person holds no slot, since a box with a person there has
+  no deadline. A call that must wait for a slot does so in the order
   written, behind calls that each have a deadline of their own.
 - **Fairness.** One provider's limit is one queue served in turn, agent by
   agent, so one child's stream of requests does not starve a sibling. A
@@ -705,7 +768,9 @@ journal as the way out, no socket. This RFC changes five things.
    stop or an answer written there is refused and shown. The person is
    there to stop and to answer; a program is not asked.
 3. **Who it is from.** `program`. A program may add `--from NAME`, a slug,
-   which is shown as `says it is NAME` and decides nothing.
+   which is shown as `says it is NAME` and decides nothing. Who a message
+   is from is decided by the host, not by the writer; what the person
+   trusts is read when a session starts.
 4. **What it may cause.** It is data. The model may act on it within what
    the session already holds. It never answers a box and is never a
    prompt of the person. In a session **a person sits at**, a message
@@ -718,9 +783,10 @@ journal as the way out, no socket. This RFC changes five things.
    person's own file lets them through unasked, and `wakes = true` lets
    one start a turn of a resting main agent. A project's file can set
    neither. A turn that a message starts is under the rules of every wake
-   that is not the person's: it spends from the allowance of the last
-   prompt and does not renew it, there are at most three for one prompt,
-   and none after the person stopped. In a session a program started,
+   that is not the person's, and draws on their one counter: it spends
+   from the allowance of the last prompt and does not renew it, there are
+   at most three wakes of any kind for one prompt, and none after the
+   person stopped. In a session a program started,
    nothing changes from sitting mail: a message is taken while the turn
    runs, the sitting ends with its turn, and what comes later is bounced.
 5. **How the session notices.** The file is watched, not looked at five
@@ -813,6 +879,7 @@ journal, before any limit is moved.
 | Messages sent, delivered, returned; children continued | whether speaking to a child is used |
 | The time a parent waited, beside the time its slowest and quickest child took | what rounds cost, and what the loop gives |
 | Spawns refused, by reason; children stopped; results `lost` | where limits bite |
+| Wakes that were not the person's, by what woke (a task, a handed-over turn, a message from outside), and those refused at the bound | whether one counter of three is the right size |
 
 ## Performance
 
@@ -903,15 +970,15 @@ Each step ships alone. The order matters where it is said.
 | Step | What | Issue | Size | Before it |
 |---|---|---|---|---|
 | 0 | The repairs | [#1820](https://github.com/writfold-dev/writfold/issues/1820), [#1821](https://github.com/writfold-dev/writfold/issues/1821), [#1822](https://github.com/writfold-dev/writfold/issues/1822), [#1835](https://github.com/writfold-dev/writfold/issues/1835) | S each | |
-| 1 | The event loop, first half: `AgentLoop.tla` into `spec/`; an answer is applied when it arrives, and what an applied event asks for is carried out while other work is out | [#1837](https://github.com/writfold-dev/writfold/issues/1837), [#919](https://github.com/writfold-dev/writfold/issues/919) | L | |
+| 1 | The event loop, first half: `AgentLoop.tla` into `spec/`; an answer is applied when it arrives; and, of [#919](https://github.com/writfold-dev/writfold/issues/919), the part for requests: a request that an applied event asks for leaves while other work is out. Calls still run one at a time | [#1837](https://github.com/writfold-dev/writfold/issues/1837) | M | |
 | 2 | The lifecycle over a kind as a kernel, called where a result is given; every end of a turn closes what it owns | [#1745](https://github.com/writfold-dev/writfold/issues/1745), [#1844](https://github.com/writfold-dev/writfold/issues/1844) | S | with or before [#989](https://github.com/writfold-dev/writfold/issues/989) |
 | 3 | One name; the tree relation for mail and for reading; the envelope; `agents:` and `writfold-agent agents`; numbers of calls for each agent | [#1838](https://github.com/writfold-dev/writfold/issues/1838) | M | step 0 |
-| 4 | Rest and continue; `wait` and `stop`; children in the background; what is lent is lent for a turn; `native::wait`, the grown `native::mail` and `native::budget` | [#1839](https://github.com/writfold-dev/writfold/issues/1839) | L | steps 1, 2 and 3 |
-| 5 | The hand-over to the session, and notices that start a turn under the bound of wakes | [#1840](https://github.com/writfold-dev/writfold/issues/1840) | M | step 4 |
-| 6 | A message from outside to any session | [#1082](https://github.com/writfold-dev/writfold/issues/1082), changed | L | steps 1 and 3 |
+| 4 | Rest and continue; `wait` and `stop`; children in the background; what is lent is lent for a turn; `native::wait`, the grown `native::mail` and `native::budget` | [#1839](https://github.com/writfold-dev/writfold/issues/1839) | L | steps 1, 2 and 3; the model of a lend and a give-back; the replay property |
+| 5 | The hand-over to the session, and notices that start a turn under the one counter of wakes | [#1840](https://github.com/writfold-dev/writfold/issues/1840) | M | step 4; the counter in the model |
+| 6 | A message from outside to any session | [#1082](https://github.com/writfold-dev/writfold/issues/1082), changed | L | steps 1 and 3; the counter in the model |
 | 7 | 32 calls a response; three fixed lists of tools | [#1841](https://github.com/writfold-dev/writfold/issues/1841); [#1066](https://github.com/writfold-dev/writfold/issues/1066) | S, M | step 0 |
-| 8 | What is still owed on the pool: `born` tied to a start, fuel as a cell, the swap | [#1842](https://github.com/writfold-dev/writfold/issues/1842) | M | the harness calculus; the swap before step 9 |
-| 9 | The event loop, second half: calls of different agents run together where the calculus says they are independent | [#919](https://github.com/writfold-dev/writfold/issues/919) | L | [#1678](https://github.com/writfold-dev/writfold/issues/1678), and the swap of step 8 |
+| 8 | What is still owed on the pool: births licensed by a start, as a relation beside the calculus with a map into `Pool`; fuel as a cell; the swap | [#1842](https://github.com/writfold-dev/writfold/issues/1842) | M | the harness calculus; the swap before step 9 |
+| 9 | The event loop, second half, the rest of #919: calls of different agents run together where the calculus says they are independent | [#919](https://github.com/writfold-dev/writfold/issues/919) | L | [#1678](https://github.com/writfold-dev/writfold/issues/1678), and the swap of step 8 |
 | 10 | The counted gates and the counters | [#1843](https://github.com/writfold-dev/writfold/issues/1843) | M | step 1 for the first gates |
 
 In each step the kernel and its law come first, with their planted
@@ -947,15 +1014,17 @@ mistakes, and the wiring after: `native::lifetime` in step 2,
   and [#1087](https://github.com/writfold-dev/writfold/issues/1087) are
   unchanged.
 - **dev.99.** [#919](https://github.com/writfold-dev/writfold/issues/919)
-  moves forward: its first half is step 1 and precedes dev.92.
+  is cut in two: its part for requests is in step 1, with #1837, and
+  precedes dev.92; its part for calls is step 9 and stays where it is.
   [#1088](https://github.com/writfold-dev/writfold/issues/1088) becomes
   needless as an issue of its own: `--to` is part of #1082 once there is
   one name. [#552](https://github.com/writfold-dev/writfold/issues/552) is
   unchanged; a question is a kind.
 - [#1791](https://github.com/writfold-dev/writfold/issues/1791) (a second
   opinion in rounds) needs a child that is continued: after step 4.
-- **Accepted RFCs.** Background tasks: unchanged; its wake rules are
-  taken for a handed-over turn. A goal holds the session: one law counts
+- **Accepted RFCs.** Background tasks: its wake rules are taken for a
+  handed-over turn and for a message from outside, and its bound of three
+  becomes the one counter that all three draw on. A goal holds the session: one law counts
   a handed-over turn as waiting work (step 5). Sitting mail: unchanged
   for a driven sitting; an attended session gains an inbox that takes
   messages only (step 6).
@@ -995,6 +1064,15 @@ For the owner; a default is taken for each.
     after its work was taken, and costs a new law for `adopt`.
 12. **The goal's law counts a handed-over turn as waiting work.**
     Default: yes.
+13. **The person writes to a resting child.** Default: their words start
+    a turn of it that is the session's, spent from the root's allowance
+    as their prompt set it; the result is shown to them and is a notice
+    to the agent that started the child, which starts no turn. The other
+    way: their words wait in the child's queue until its owner continues
+    it, as a sibling's do.
+14. **One counter for every wake that is not the person's.** Decided:
+    yes, three for one prompt over marked tasks, handed-over turns and
+    messages from outside together.
 
 ## References
 
@@ -1105,3 +1183,24 @@ outside reviewer corrected it, and named 20.
   (10,055 distinct states for the design). What is still open goes to
   the unresolved questions (11, 12) and to
   [#1842](https://github.com/writfold-dev/writfold/issues/1842).
+- 2026-12-27: read by a referee of the project, who ran both drafts again
+  and found one place where they disagreed, and six gaps.
+
+  | Point | Verdict |
+  |---|---|
+  | The lifecycle's result (`report`, `stopped`, `lost`) had no place for what a stopped turn had said, while the model's `WordsKept` requires it; the text's list of results was wider than the kernel's | taken: a result is how it ended (four ways) and the last word applied; `words_kept`, `words_survive_stop`; three more planted mistakes, the model's `DropWords` among them; the reasons of an unsettled end are the turn kernel's |
+  | The tie of a birth to a start cannot be stated on `Pool` without changing it | taken: a narrower relation beside the calculus, with a map into `Pool` |
+  | A call that held a slot while it asked the person would wait without a deadline | taken: a slot is taken after the verdict and the person's answer |
+  | Two shared cells were missing: the witness of a goal's check, the ledger's record number | taken: both rows |
+  | "What it had said" against an answer that arrived and was not applied | taken: it means what was applied |
+  | The model has no lend, no turn started by a message or a notice, no replay property | taken as owed: before step 4, before steps 5 and 6, and by the acceptance of #1837 |
+  | "A handle is the agent's name"; who owns a turn that the person starts in a resting child | taken: a handle is name and turn; question 13 |
+  | `wait` on the empty set against the calculus's line on timers | taken: one line of that text to amend |
+
+  Decided by the owner's side on the same day: who a message is from is
+  decided by the host, and what the person trusts is read when a session
+  starts; one counter for every wake that is not the person's; the first
+  step is #1837 with the part of #919 for requests.
+
+  After it: `Lifetime.lean` with 27 planted mistakes, `OnPool.lean` with
+  13, the model unchanged.
