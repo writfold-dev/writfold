@@ -1100,19 +1100,31 @@ folded into the site's `Decision` and carried into the authority as a
 Two things the harness calculus asks of that seam, written down as
 behaviour:
 
-- **What a call pays when it requires the vocabulary gate.** No rule is
-  computed there. The gate's receipt is looked up, and its freshness is
-  decided from metadata alone: the receipt, the files and listings of
-  `.writfold/vocabulary/` it covers, and, because its scope is every
-  record, the KB's generation number, one number that every writer bumps
-  under the write lock and that stands for all records and their
-  listings. Budget: at most 2 + V stat calls, V the number of vocabulary
-  files (under ten in a KB written in the language), no read of a record
-  and no index query. A hand edit of a record is uncovered until the next
-  index, as the harness calculus says of every decision keyed by the
-  generation. `gate status` over the whole scope (0.10 s on the KB above)
-  is what a person asks, not what a call pays. The sentence is to be the
-  same in both texts.
+- **What a call pays when it requires the vocabulary gate.** The sentence
+  is shared word for word with the harness calculus's table of what is
+  compared, by kind:
+
+  > A call that requires the vocabulary gate computes no rule. The gate's
+  > receipt is looked up, and its freshness is decided from metadata
+  > alone: the receipt, the files and listings of `.writfold/vocabulary/`
+  > it covers, and, because its scope is every record, the KB's
+  > generation: one number that every writer bumps under the write lock
+  > and that stands for all records and their listings. Budget: at most
+  > 2 + V stat calls, V the number of vocabulary files, no read of a
+  > record and no index query. A hand edit of a record outside Core is not
+  > seen until the next index; the calculus says the same of every
+  > decision whose scope is every record, and compares the metadata of
+  > the files read for every other.
+
+  The KB's generation is defined here, and it is new: a counter in a file
+  of its own beside the index, not tracked by Git. Every Core verb that
+  writes a record, a relationship or the index bumps it before it lets go
+  of the write lock, and a refresh that finds a hand edit bumps it too. A
+  receipt whose scope is every record carries the generation it was taken
+  at. Where the counter is missing, as after a clone, the receipt is
+  compared the long way once (`gate status`, 0.10 s on the KB above) and
+  the counter starts. It is not the index's own generation (its pin and
+  SQLite's data version), which is what a read compares before and after.
 - **A write that breaks a rule.** A model's write to a record in the
   gate's scope makes the receipt stale, as for any gate. Every later call
   that requires it is refused until the gate is run again and passes. The
