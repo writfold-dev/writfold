@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.4
+
+- **fix: a record Git left unmerged is reported, not read.** A Markdown record with `<<<<<<<`, `=======` and `>>>>>>>` lines was read as if nothing were wrong, a marker line shown as a note. It is unreadable now: `resume`, `runs`, `timeline` and `brief` show none of its text and name it, and `lint --records` reports the line and exits 2. Remove the markers and it reads again.
+
 ## v0.6.0-dev.91.7.3
 
 **In the harness**
