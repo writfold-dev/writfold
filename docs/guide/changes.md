@@ -20,6 +20,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a call whose arguments do not read is refused alone** ([#1836](https://github.com/writfold-dev/writfold/issues/1836)). An unknown or doubled argument, a missing one, a wrong type or no JSON object ended the whole turn. Now that call is answered with a refusal that names the argument and the ones the tool takes, and the other calls of the response run. A tool name that no tool has, and a call without an ID, still fail the response.
 
+- **An answer writes about a sixth of the bytes to your terminal** ([#1807](https://github.com/writfold-dev/writfold/issues/1807), [the terminal](harness.md#the-terminal)). Rows that only moved are moved by the terminal, and a row that grew gets its new end; before, one new line rewrote every row over the prompt. You notice it over SSH. `[screen] moves = false` or `WRITFOLD_MOVES=0` brings the old way back.
+
 ## v0.6.0-dev.91.7.4
 
 - **One order for which KB, everywhere** ([#1676](https://github.com/writfold-dev/writfold/issues/1676), [where the KB is](kb-layout.md)): `--kb`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`.

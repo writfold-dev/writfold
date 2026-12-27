@@ -1583,9 +1583,12 @@ tips = false     # no tip under the working line
 motion = false   # its glyph stands still
 markdown = false # the model's answers are shown as it wrote them
 bell = "asking"  # ring only for a question; false never rings
+moves = false    # write every changed row again (see below)
 ```
 
 `WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session, and `WRITFOLD_BELL=0` rings nothing.
+
+When the transcript moves up, the terminal is told to move its rows, and of a row that only grew the new end is written ([#1807](https://github.com/writfold-dev/writfold/issues/1807)). That is a fraction of the bytes, which counts over SSH. If your terminal shows rows in the wrong place, `moves = false`, or `WRITFOLD_MOVES=0` for one session, writes each changed row whole.
 
 ### The title and the bell
 
@@ -1632,7 +1635,7 @@ A session whose terminal closes leaves, as with Ctrl+C twice, also under `nohup`
 
 `writfold --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
 
-What a frame may cost is a table, `apps/writfold-agent/tests/screen_budget.json` ([#1806](https://github.com/writfold-dev/writfold/issues/1806)). Its first part is counted by a unit test: the bytes and the allocations of an unchanged frame, a key and a token in a session of 100, 1,000 and 5,000 blocks, of a change of width, and the bytes of a streamed answer. Its second part is counted by `python3 apps/writfold-agent/tests/screen_budget_pty.py path/to/writfold-agent path/to/writfold`, on a pseudo-terminal: how often the program wakes while nothing happens, how often while a question stands, the bytes a word costs and how long it takes to arrive. A count over its budget fails. A time fails at twice its budget and a rate at half, for a busy machine changes them.
+What a frame may cost is a table, `apps/writfold-agent/tests/screen_budget.json` ([#1806](https://github.com/writfold-dev/writfold/issues/1806)). Its first part is counted by a unit test: the bytes and the allocations of an unchanged frame, a key and a token in a session of 100, 1,000 and 5,000 blocks, of a change of width, and the bytes of a streamed answer. Its second part is counted by `python3 apps/writfold-agent/tests/screen_budget_pty.py path/to/writfold-agent path/to/writfold`, on a pseudo-terminal: how often the program wakes while nothing happens, how often while a question stands, the bytes a word costs and how long it takes to arrive. A count over its budget fails. A time fails at twice its budget and a rate at half, for a busy machine changes them. `moved_rows_tmux.py` beside it plays random sessions in tmux and compares the screens with rows moved and with rows written.
 
 ### The model's markdown
 

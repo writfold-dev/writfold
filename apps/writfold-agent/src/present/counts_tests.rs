@@ -68,6 +68,8 @@ impl Counted {
         if full {
             table.screen.full = Some(crate::full::Page::new(SIZE.height, crate::theme::cells));
         }
+        // As in a session: the terminal was asked where it begins.
+        table.screen.starts_at(1, SIZE.height);
         for nth in 0.. {
             if table.scene.blocks.len() >= blocks {
                 break;
