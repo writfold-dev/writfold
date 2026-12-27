@@ -3,93 +3,35 @@ use super::{TestResult, walk_files};
 use std::path::Path;
 use writfold_kb::write::commit::secret::{PATTERNS, check_text, machine_secrets_from};
 
+const PLANTED_PARTS: [(&str, &str); 24] = [
+    ("sk-proj-", "Ab12Cd34Ef56Gh78Ij90KlMnOp"),
+    ("sk-ant-", "api03-Ab12Cd34Ef56Gh78Ij90Kl"),
+    ("sk-svcacct-", "Ab12Cd34Ef56Gh78Ij90KlMn"),
+    ("sk-", "Ab12Cd34Ef56Gh78Ij90KlMn"),
+    ("sk_live_", "Ab12Cd34Ef56Gh78Ij90KlMnOp"),
+    ("rk_live_", "Ab12Cd34Ef56Gh78Ij90KlMnOp"),
+    ("ghp_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("gho_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("ghs_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("ghr_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("ghu_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("github_pat_", "11ABCDEFG0123456789_AbCdEfGhIjKlMnOpQrSt"),
+    ("glpat-", "Ab12Cd34Ef56Gh78Ij90Kl"),
+    ("npm_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("hf_", "Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx"),
+    ("AIza", "SyAb12Cd34Ef56Gh78Ij90KlMnOpQrStUvW"),
+    ("xoxb-", "123456789012-123456789012-AbCdEf"),
+    ("xoxp-", "123456789012-123456789012-AbCdEf"),
+    ("xoxa-", "123456789012-123456789012-AbCdEf"),
+    ("xoxr-", "123456789012-123456789012-AbCdEf"),
+    ("xapp-", "1-A0123456789-1234567890123-AbCdEf"),
+    ("pypi-", "AgEIcHlwaS5vcmcCJD1234567890AbCdEf"),
+    ("AKIA", "IOSFODNN7EXAMPLE"),
+    ("ASIA", "IOSFODNN7EXAMPLE"),
+];
+
 fn planted_examples() -> [(&'static str, String); 24] {
-    [
-        (
-            "sk-proj-",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOp", "sk-proj-"),
-        ),
-        (
-            "sk-ant-",
-            format!("{}api03-Ab12Cd34Ef56Gh78Ij90Kl", "sk-ant-"),
-        ),
-        (
-            "sk-svcacct-",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMn", "sk-svcacct-"),
-        ),
-        ("sk-", format!("{}Ab12Cd34Ef56Gh78Ij90KlMn", "sk-")),
-        (
-            "sk_live_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOp", "sk_live_"),
-        ),
-        (
-            "rk_live_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOp", "rk_live_"),
-        ),
-        (
-            "ghp_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "ghp_"),
-        ),
-        (
-            "gho_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "gho_"),
-        ),
-        (
-            "ghs_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "ghs_"),
-        ),
-        (
-            "ghr_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "ghr_"),
-        ),
-        (
-            "ghu_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "ghu_"),
-        ),
-        (
-            "github_pat_",
-            format!("{}11ABCDEFG0123456789_AbCdEfGhIjKlMnOpQrSt", "github_pat_"),
-        ),
-        ("glpat-", format!("{}Ab12Cd34Ef56Gh78Ij90Kl", "glpat-")),
-        (
-            "npm_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "npm_"),
-        ),
-        (
-            "hf_",
-            format!("{}Ab12Cd34Ef56Gh78Ij90KlMnOpQrStUvWx", "hf_"),
-        ),
-        (
-            "AIza",
-            format!("{}SyAb12Cd34Ef56Gh78Ij90KlMnOpQrStUvW", "AIza"),
-        ),
-        (
-            "xoxb-",
-            format!("{}123456789012-123456789012-AbCdEf", "xoxb-"),
-        ),
-        (
-            "xoxp-",
-            format!("{}123456789012-123456789012-AbCdEf", "xoxp-"),
-        ),
-        (
-            "xoxa-",
-            format!("{}123456789012-123456789012-AbCdEf", "xoxa-"),
-        ),
-        (
-            "xoxr-",
-            format!("{}123456789012-123456789012-AbCdEf", "xoxr-"),
-        ),
-        (
-            "xapp-",
-            format!("{}1-A0123456789-1234567890123-AbCdEf", "xapp-"),
-        ),
-        (
-            "pypi-",
-            format!("{}AgEIcHlwaS5vcmcCJD1234567890AbCdEf", "pypi-"),
-        ),
-        ("AKIA", format!("{}IOSFODNN7EXAMPLE", "AKIA")),
-        ("ASIA", format!("{}IOSFODNN7EXAMPLE", "ASIA")),
-    ]
+    PLANTED_PARTS.map(|(prefix, tail)| (prefix, format!("{prefix}{tail}")))
 }
 
 #[test]

@@ -128,7 +128,7 @@ pub fn kb_status(
         budgets,
         cancelled,
     )?;
-    let (mut status, untracked_dirs) = parse_status_split(&output)?;
+    let (mut status, untracked_dirs) = untracked::parse_status_split(&output)?;
     if !untracked_dirs.is_empty() {
         let expanded = untracked::expand_untracked_dirs(
             executable,
@@ -151,66 +151,7 @@ pub fn kb_status(
 
 #[cfg(test)]
 fn parse_status(output: &[u8]) -> Result<KbStatus, GitError> {
-    parse_status_split(output).map(|(status, _)| status)
-}
-
-fn parse_status_split(output: &[u8]) -> Result<(KbStatus, Vec<String>), GitError> {
-    let mut status = KbStatus {
-        head: None,
-        branch: None,
-        upstream: None,
-        ab: None,
-        dirty: Vec::new(),
-    };
-    let mut untracked_dirs = Vec::new();
-    let mut records = output.split(|&b| b == 0).filter(|r| !r.is_empty());
-    while let Some(record) = records.next() {
-        let line = utf8(record, "status entry")?;
-        if let Some(oid) = line.strip_prefix("# branch.oid ") {
-            status.head = object_id(oid);
-        } else if let Some(name) = line.strip_prefix("# branch.head ") {
-            status.branch = (name != "(detached)").then(|| name.to_owned());
-        } else if let Some(name) = line.strip_prefix("# branch.upstream ") {
-            status.upstream = Some(name.to_owned());
-        } else if let Some(ab) = line.strip_prefix("# branch.ab ") {
-            status.ab = ahead_behind(ab);
-        } else if line.starts_with('#') || line.starts_with('!') {
-            continue;
-        } else if let Some(path) = line.strip_prefix("? ") {
-            if path.ends_with('/') {
-                untracked_dirs.push(path.to_owned());
-            } else {
-                status.dirty.push(KbDirty {
-                    path: path.to_owned(),
-                    origin: None,
-                    mode: None,
-                });
-            }
-        } else {
-            // The work tree's mode is the last of the modes: `mH mI mW`,
-            // or `m1 m2 m3 mW` for a path that is not merged.
-            let (fields, mode, origin) = match line.as_bytes().first() {
-                Some(b'1') => (8, 5, None),
-                Some(b'2') => (9, 5, records.next().map(|o| utf8(o, "status origin"))),
-                Some(b'u') => (10, 6, None),
-                _ => return Err(GitError::Malformed("status entry")),
-            };
-            let path = line
-                .splitn(fields + 1, ' ')
-                .nth(fields)
-                .ok_or(GitError::Malformed("status entry"))?;
-            let mode = line.split(' ').nth(mode).unwrap_or_default();
-            status.dirty.push(KbDirty {
-                path: path.to_owned(),
-                origin: origin.transpose()?,
-                mode: Some(
-                    u32::from_str_radix(mode, 8)
-                        .map_err(|_not_octal| GitError::Malformed("status mode"))?,
-                ),
-            });
-        }
-    }
-    Ok((status, untracked_dirs))
+    untracked::parse_status_split(output).map(|(status, _)| status)
 }
 
 /// Tracked and untracked, not ignored, files under the pathspec, as
