@@ -986,11 +986,11 @@ theorem drives_iff_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Ob
     Drives m g next dflt n seen w ds r w' ↔ Runs m g (unfold next dflt n seen) w ds r w' :=
   ⟨drives_runs, runs_drives n seen w ds r w'⟩
 
-/-- **A tool of one operation cannot leave its row.** A tool that asks for
-one operation and is done with what it is shown stays within any bound
-that holds that operation: its row is the operation, and nothing is left
-to check as it runs. -/
-theorem one_op_row {next : List σ.Obs → Step σ} {dflt : σ.Obs} {o : σ.Op}
+/-- **A tool of one operation cannot leave what it declares.** A tool that
+asks for one operation and is done with what it is shown stays within any
+bound that holds that operation: what it declares is the operation, and
+nothing is left to check as it runs. -/
+theorem one_op_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} {o : σ.Op}
     (first : next [] = .ask o) (then_done : ∀ x, ∃ r, next [x] = .done r)
     (p : σ.Op → Prop) (h : p o) : Within p (unfold next dflt 2 []) := by
   show Within p ((next []).term _)
