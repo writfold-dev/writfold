@@ -1,14 +1,14 @@
 ---
 rfc: "2026-12-27-a-place-in-the-transcript"
 title: "A place in the transcript: a block and an offset that survive a resize, a copy that takes text, and a painter that cuts rows and keeps no grid"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
 created: 2026-12-27
 updated: 2026-12-27
 issue: "https://github.com/writfold-dev/writfold/issues/1792"
-milestone: null
+milestone: "v0.6.0-dev.93"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -356,3 +356,8 @@ Each with the default that is taken if nobody decides otherwise.
   of the reasons against the grid are withdrawn (work a frame, and the
   rows beside it). Not taken: the grid itself, which the review also
   leaves out.
+- 2026-12-27: accepted at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards).
+  Reason: a place that survives a change of width, with its laws, and no
+  grid. First release: v0.6.0-dev.93; the order is in
+  `docs/writfold/release-plan.md`.
