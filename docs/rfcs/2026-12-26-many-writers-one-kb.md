@@ -405,6 +405,18 @@ resolved for anybody), on a file with uncommitted changes that the merge
 would touch, on a bound, and on a rejected push after three tries in one
 sync; the next sync tries again.
 
+**A sync that is stopped still gets the work off the machine.** When the
+merge stops (a conflict, a change of `.writfold/` that waits for a
+person), the child pushes the clone's own tip, never forced, to a branch
+of its own on the remote, `writfold-held/<clone's id>`, and says so:
+`sync=stopped:conflict ... held=origin/writfold-held/3f9a 12 commits`.
+Nothing merges it by itself. `kb sync` on any machine names the held
+branches that have commits the main branch lacks, and a person merges
+them. This is what a branch for each run would have given (one writer's
+conflict does not keep another's records on a machine that may vanish),
+without a branch that a plain clone has to know about. Tested and
+unproved; not in a model yet.
+
 **A sync that was not asked for changes no rule.** `kb sync` typed by a
 person merges whatever the remote has and says what it brought:
 `pulled 4 commits; policy changed: .writfold/gates/unit.toml`. A sync
@@ -501,15 +513,16 @@ many characters is kept on this machine. No word of the model.
 | today | everything since the last commit and push made by hand |
 | `commit = "each-write"`, no push allowed | every commit not pushed; counted in `brief` and by `kb.published` |
 | a push allowed, the remote answers | what was written since the last push ended: the window (5 seconds) and one sync; nothing when the machine was idle that long |
-| the same, the remote does not answer, or a sync is stopped or held | everything since the last push that succeeded, for as long as it lasts; every verb, the status line and the hooks say so from the first minute |
+| the same, a sync is stopped at a merge | nothing more than above: the tip goes to the clone's held branch |
+| the same, the remote does not answer, or a push is held for a secret | everything since the last push that succeeded, for as long as it lasts; every verb, the status line and the hooks say so from the first minute |
 | the same, in a sandbox that ends the child | what was written since the last verb or hook that could finish a sync; the stop hook is the last of them |
 
 A machine that comes back with commits it never pushed syncs like any
 other: its records are files of their own, so the merge is a union. A
 conflict in a record that is still a rewrite (a ticket's status set to two
-words) stops every sync of that clone, the run's entries included, until a
-person settles it; that is the price of one branch, and the line above
-says it.
+words) stops the merge of that clone, the run's entries included, until a
+person settles it; that is the price of one branch, the held branch keeps
+it from costing work, and the line above says it.
 
 **No daemon.** A sync is started by a write verb or by a hook, and the
 child ends when nothing is owed. A verb pays one process start for it and
