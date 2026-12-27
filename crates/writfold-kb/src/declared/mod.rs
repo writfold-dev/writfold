@@ -18,6 +18,7 @@
 pub mod applies;
 use crate::error::{KbError, Result};
 use std::path::Path;
+use writfold_records::repo_url;
 
 pub mod check;
 
@@ -117,11 +118,7 @@ pub fn origin(root: &Path, git_dir: &Path) -> Option<String> {
 
 /// `org/name` of a repository's URL: what an asset's locator is matched by.
 pub fn last_two(url: &str) -> Option<String> {
-    let url = url
-        .trim()
-        .trim_end_matches('/')
-        .trim_end_matches(".git")
-        .to_lowercase();
+    let url = repo_url::without_git(url.trim().trim_end_matches('/')).to_lowercase();
     let mut parts = url.rsplit(['/', ':']);
     let (name, org) = (parts.next()?, parts.next()?);
     (!name.is_empty() && !org.is_empty()).then(|| format!("{org}/{name}"))
@@ -137,24 +134,20 @@ pub fn remote_urls(git_dir: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Whether some remote of the clone is at `url` (normalised).
+/// Whether some remote of the clone is at `url`.
 pub fn has_remote_at(git_dir: &Path, url: &str) -> bool {
-    let want = crate::stale::target::normalize(url);
-    want.is_some()
-        && remote_urls(git_dir)
-            .iter()
-            .any(|u| crate::stale::target::normalize(u) == want)
+    remote_urls(git_dir).iter().any(|u| repo_url::same(u, url))
 }
 
 /// The declaration one of the clone's remotes is at, if any (#198).
 pub fn of_clone<'a>(all: &'a [Declared], git_dir: &Path) -> Option<&'a Declared> {
     let urls: Vec<Option<String>> = remote_urls(git_dir)
         .iter()
-        .map(|u| crate::stale::target::normalize(u))
+        .map(|u| repo_url::key(u))
         .collect();
     all.iter().find(|d| {
         d.urls()
-            .map(crate::stale::target::normalize)
+            .map(repo_url::key)
             .any(|u| u.is_some() && urls.contains(&u))
     })
 }
@@ -173,7 +166,7 @@ pub fn clone_name(root: &Path, git_dir: &Path) -> Option<String> {
 pub fn remote_name(git_dir: &Path) -> Option<String> {
     remote_urls(git_dir).first().and_then(|url| {
         let last = url.trim_end_matches('/').rsplit(['/', ':']).next()?;
-        let name = last.trim_end_matches(".git");
+        let name = repo_url::without_git(last);
         (!name.is_empty()).then(|| name.to_owned())
     })
 }

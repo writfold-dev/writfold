@@ -90,6 +90,25 @@ pub fn git_config(audit: &mut Audit<'_>, call: &syn::ExprMethodCall) {
     }
 }
 
+/// The one owner of what a repository's URL names (#1673).
+const REPO_URL: &str = "crates/writfold-records/src/repo_url.rs";
+
+/// A second normaliser of a URL has to take `.git` off it: refused outside
+/// the owner, which offers `without_git` for a name.
+pub fn repo_suffix(audit: &mut Audit<'_>, call: &syn::ExprMethodCall) {
+    let method = call.method.to_string();
+    let suffix = matches!(method.as_str(), "strip_suffix" | "trim_end_matches")
+        && matches!(call.args.first(), Some(syn::Expr::Lit(arg))
+            if matches!(&arg.lit, syn::Lit::Str(text) if text.value() == ".git"));
+    if suffix && !audit.test && audit.path != REPO_URL {
+        audit.emit(
+            "repo-url-key",
+            call.span(),
+            format!("a repository's URL is read through {REPO_URL}"),
+        );
+    }
+}
+
 pub fn git_section(audit: &mut Audit<'_>, text: &syn::LitStr) {
     if text.value().starts_with("[remote") && reads_git(audit) {
         audit.emit(

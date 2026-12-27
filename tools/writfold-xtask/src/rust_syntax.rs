@@ -81,6 +81,7 @@ impl<'ast> Visit<'ast> for Audit<'_> {
             self.emit("production-panic", node.span(), node.method.to_string());
         }
         crate::rust_safety::git_config(self, node);
+        crate::rust_safety::repo_suffix(self, node);
         visit::visit_expr_method_call(self, node);
     }
     fn visit_lit_str(&mut self, node: &'ast syn::LitStr) {
