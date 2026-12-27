@@ -38,6 +38,7 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::Status
         | Command::Settle
         | Command::Usage
+        | Command::ShowPlan
         | Command::Diff
         | Command::Mode(_)
         | Command::Kb(_)

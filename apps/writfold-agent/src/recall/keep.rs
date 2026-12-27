@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
+use writfold_runtime::fs::{Keep, replace};
 
 /// One change to the file.
 pub(super) enum Change {
@@ -88,17 +89,6 @@ fn append(file: &Path, text: &str) -> std::io::Result<()> {
 }
 
 fn rewrite(file: &Path, entries: &[String]) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let temp = file.with_extension("new");
-    let mut out = std::fs::OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&temp)?;
-    for entry in entries {
-        writeln!(out, "{entry}")?;
-    }
-    out.sync_all()?;
-    std::fs::rename(&temp, file)
+    let text: String = entries.iter().map(|entry| format!("{entry}\n")).collect();
+    replace(file, text.as_bytes(), Keep::Secret)
 }

@@ -8,7 +8,7 @@
 use super::check::{Args, Checked, from_flags, from_harness, usage};
 use super::ledger;
 use crate::hook::HookEnv;
-use crate::workspace::discover;
+use crate::workspace::discover_hooked;
 use std::path::PathBuf;
 
 const NAME: &str = "writfold kb guard record";
@@ -38,7 +38,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         .cwd
         .as_deref()
         .map_or_else(|| env.cwd.clone(), PathBuf::from);
-    let ws = match discover(env.kb.as_deref(), &here) {
+    let ws = match discover_hooked(env.kb.as_deref(), &here) {
         Ok(ws) => ws,
         Err(e) => return failed(&e.to_string()),
     };

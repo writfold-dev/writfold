@@ -13,6 +13,7 @@ use writfold_harness::{
     port::Model,
 };
 use writfold_harness_view::models::Efforts;
+use writfold_runtime::fs::{Keep, lock, replace};
 
 /// Both lists' models, and of each only the efforts both allow.
 fn meet(held: Vec<Listed>, theirs: &[Listed]) -> Vec<Listed> {
@@ -200,20 +201,16 @@ pub fn rewrite(
     // A linked file is written where it lives, so the link stays.
     let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     let said = |why: std::io::Error| format!("{}: {why}", file.display());
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder).map_err(said)?;
+    }
+    let _one = lock(&file).map_err(said)?;
     let held = crate::roots::file_text(&file)?;
     let text = held
         .as_deref()
         .unwrap_or("schema = \"writfold-harness/1\"\n");
     let out = change(text).map_err(|why| format!("{}: {why}", file.display()))?;
-    if let Some(folder) = file.parent() {
-        std::fs::create_dir_all(folder).map_err(said)?;
-    }
-    let beside = file.with_extension("toml.new");
-    std::fs::write(&beside, out).map_err(said)?;
-    if let Ok(before) = std::fs::metadata(&file) {
-        std::fs::set_permissions(&beside, before.permissions()).map_err(said)?;
-    }
-    std::fs::rename(&beside, &file).map_err(said)
+    replace(&file, out.as_bytes(), Keep::Durable).map_err(said)
 }
 
 /// The project harness files of this session, each once.

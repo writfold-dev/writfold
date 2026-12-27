@@ -6,3 +6,4 @@ pub mod hex;
 pub mod layout;
 pub mod model;
 pub mod parse;
+pub mod repo_url;

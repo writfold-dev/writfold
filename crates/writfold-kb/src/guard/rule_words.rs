@@ -114,7 +114,8 @@ pub fn judged(rule: &Rule, inv: &Invocation, expands: &[bool]) -> Option<Option<
         .commands
         .iter()
         .find(|c| crate::shell::matches(c, &inv.words))
-        .map_or(0, Vec::len);
+        // Named although no prefix fits ([`crate::shell::names`]).
+        .map_or(inv.words.len().min(2), Vec::len);
     let words = after(inv, expands, skip);
     let bytes =
         |all: &[String]| -> Vec<Vec<u8>> { all.iter().map(|w| w.as_bytes().to_vec()).collect() };

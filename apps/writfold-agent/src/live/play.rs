@@ -167,12 +167,14 @@ impl Table<'_> {
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
+        present.shared.skills.tell(live.facts.declared.clone());
         let keys = edge::input_with(present.shared.clone(), recall);
         loop {
             present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
             present.cut_at = self.limit;
-            present.declared = live.facts.declared.clone();
+            present.shared.skills.tell(live.facts.declared.clone());
+            present.knows(&live.facts.declared, &live.facts.kb);
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
