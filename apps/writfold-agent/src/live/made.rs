@@ -1,5 +1,5 @@
 //! How a session's thread makes its model.
-use super::{Cancels, Make, Model, Opened, Where};
+use super::{Cancels, Make, Model, OpenedSession, Where};
 use crate::providers::reported::Reported;
 use std::sync::{Arc, mpsc::Sender};
 use writfold_harness::event::{ModelChoice, View};
@@ -23,10 +23,14 @@ pub(super) fn maker(
     })
 }
 
-type Session = (Box<dyn Model>, Arc<Cancels>, Opened);
+type StartedSession = (Box<dyn Model>, Arc<Cancels>, OpenedSession);
 
 /// Make the model and open the session it will answer for on the worker.
-pub(super) fn start(at: &Where, make: Make, seen: &Sender<Vec<View>>) -> Result<Session, String> {
+pub(super) fn start(
+    at: &Where,
+    make: Make,
+    seen: &Sender<Vec<View>>,
+) -> Result<StartedSession, String> {
     let (mut model, cancel) =
         make(sink(seen)).map_err(|why| format!("cannot start the model: {why}"))?;
     let opened = super::open(at, &mut *model).map_err(|why| why.to_string())?;

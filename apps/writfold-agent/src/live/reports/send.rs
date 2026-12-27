@@ -2,7 +2,7 @@
 //! publish site, said in the journal, and only then given to the library,
 //! which asks the proved kernel and talks to `gh`.
 use super::{Job, Rules, Said, What};
-use crate::live::Asked;
+use crate::live::ReportRequest;
 use crate::{core_policy::CorePolicy, journal::FileJournal, session::Where};
 use writfold_core::native::report::{Verdict, Why};
 
@@ -201,7 +201,12 @@ fn settle(drafts: &Drafts, (rules, id): (&Rules, &str)) -> Result<Said, String> 
 }
 
 /// Do what was asked, and answer.
-pub fn answer((job, to): Asked, at: &Where, policy: &mut CorePolicy, file: &mut FileJournal) {
+pub fn answer(
+    (job, to): ReportRequest,
+    at: &Where,
+    policy: &mut CorePolicy,
+    file: &mut FileJournal,
+) {
     let Some(said) = run(at, (policy, file), &job) else {
         return;
     };

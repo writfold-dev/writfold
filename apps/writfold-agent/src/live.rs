@@ -32,7 +32,7 @@ use writfold_harness::{
 const IDLE: Duration = Duration::from_millis(250);
 
 /// A job on a report draft, and where its answer goes.
-pub type Asked = (reports::Job, Sender<reports::Said>);
+pub type ReportRequest = (reports::Job, Sender<reports::Said>);
 
 /// What the terminal tells the worker.
 pub enum Msg {
@@ -48,7 +48,7 @@ pub enum Msg {
     /// `/settle`, with the calls the view holds as uncertain (#1555).
     Settle(Vec<(writfold_harness::id::CallId, String)>),
     /// Send or settle a report draft, and say what came of it (#890).
-    Report(Asked),
+    Report(ReportRequest),
     /// The session is over: close it through its own site.
     Quit,
     /// A thread of the driver's sent it something: look (#1829).
@@ -254,7 +254,7 @@ fn work(
 /// What a quiet worker does next.
 enum Next {
     Event(Event),
-    Report(Asked),
+    Report(ReportRequest),
     Work(String),
     Goal(goal::Op),
     Tick,
@@ -341,7 +341,7 @@ fn stand(policy: &CorePolicy, file: &mut crate::journal::FileJournal) {
     let _ = file.stand(policy.stands());
 }
 
-type Opened = (
+type OpenedSession = (
     CorePolicy,
     crate::tools::CoreTools,
     Driver,
@@ -353,7 +353,7 @@ type Opened = (
 /// What a session owns: its policy and tools, and its engine resumed from
 /// its journal, the model's conversation with it. What the resume found is
 /// said after the transcript.
-fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
+fn open(at: &Where, model: &mut dyn Model) -> io::Result<OpenedSession> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());

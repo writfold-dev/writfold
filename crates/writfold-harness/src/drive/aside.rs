@@ -65,7 +65,24 @@ impl Driver {
             .iter()
             .filter_map(|command| match command {
                 Command::Consult { consult, .. } => Some(*consult),
-                _ => None,
+                Command::Request { .. }
+                | Command::Cut { .. }
+                | Command::Weigh { .. }
+                | Command::Digest { .. }
+                | Command::Rewind { .. }
+                | Command::Settle { .. }
+                | Command::Ask { .. }
+                | Command::Tree { .. }
+                | Command::HeldIn
+                | Command::Seal { .. }
+                | Command::Dispatch { .. }
+                | Command::Cancel { .. }
+                | Command::Use { .. }
+                | Command::Work(_)
+                | Command::Show(_)
+                | Command::Release(_)
+                | Command::Loaded { .. }
+                | Command::Count { .. } => None,
             })
             .collect()
     }
@@ -198,7 +215,52 @@ impl Driver {
         let (now_ms, mut unasked) = match event {
             Event::Tick { now_ms } => (now_ms, Vec::new()),
             Event::TickBeside { now_ms, unasked } => (now_ms, unasked),
-            other => return other,
+            Event::Prompt { .. }
+            | Event::Attach(_)
+            | Event::Verdict { .. }
+            | Event::ModelText { .. }
+            | Event::ModelCall { .. }
+            | Event::ModelCalls { .. }
+            | Event::ModelUsage { .. }
+            | Event::ModelFailed { .. }
+            | Event::ModelDone { .. }
+            | Event::ModelItems { .. }
+            | Event::ItemsDropped { .. }
+            | Event::ToolOutput { .. }
+            | Event::ToolReturned { .. }
+            | Event::Interrupt { .. }
+            | Event::OperatorMail { .. }
+            | Event::TakeBack
+            | Event::SessionStart
+            | Event::Profiles(_)
+            | Event::Children(_)
+            | Event::Instructions(_)
+            | Event::Configure(_)
+            | Event::SessionEnd { .. }
+            | Event::Compact { .. }
+            | Event::Weighed { .. }
+            | Event::Digested { .. }
+            | Event::Rewind { .. }
+            | Event::Rewound { .. }
+            | Event::Cut { .. }
+            | Event::Sealed { .. }
+            | Event::OperatorAnswer { .. }
+            | Event::OperatorChose { .. }
+            | Event::WayOut { .. }
+            | Event::Loaded { .. }
+            | Event::Settled { .. }
+            | Event::Uncertain(_)
+            | Event::Mode(_)
+            | Event::AllowOpen { .. }
+            | Event::Revoke { .. }
+            | Event::Starting { .. }
+            | Event::Work(_)
+            | Event::ListApprovals
+            | Event::ShowModes
+            | Event::Model(_)
+            | Event::AuthChanged { .. }
+            | Event::Counted { .. }
+            | Event::Resumed => return event,
         };
         unasked.extend(self.unasked());
         if unasked.is_empty() {
