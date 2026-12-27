@@ -110,6 +110,9 @@ struct One {
     /// The provider's IDs of the calls the engine has not answered yet, in
     /// the order written: the engine releases a step's calls in that order.
     awaiting: std::collections::VecDeque<String>,
+    /// Those `close` answered in our words whose rows may still come: a cut
+    /// closes before the engine's rows leave with the next request.
+    closed: std::collections::VecDeque<String>,
 }
 
 /// Every agent's conversation.
@@ -159,9 +162,7 @@ impl History {
                     let next = fix.as_deref().map(|fix| format!("; next: {fix}"));
                     one.answer(format!("refused: {reason}{}", next.unwrap_or_default()));
                 }
-                // A cut may have closed the call already, in these words.
-                Released::Interrupted { .. } if one.awaiting.is_empty() => {}
-                Released::Interrupted { .. } => one.answer(INTERRUPTED.to_owned()),
+                Released::Interrupted { .. } => one.interrupted(),
                 Released::Note { source, text } => {
                     // A call left unanswered by the sitting before is closed
                     // first: its output follows it directly.
@@ -202,6 +203,7 @@ impl History {
         };
         one.items.truncate(at);
         one.awaiting.clear();
+        one.closed.clear();
         let len = one.items.len();
         one.kept.retain(|kept| kept.at + kept.covers <= len);
         true
@@ -213,6 +215,8 @@ impl History {
         if !text.is_empty() {
             one.items.push(Item::Said(text.to_owned()));
         }
+        // Every row of the step before has left by now.
+        one.closed.clear();
         for (id, name, arguments) in calls {
             one.awaiting.push_back(id.clone());
             one.items.push(Item::Call {
@@ -439,17 +443,40 @@ impl One {
         self.items.get(..at).unwrap_or_default()
     }
 
-    /// The answer to the call being awaited; with none awaited (a late
-    /// result after an interrupt) it is only context.
+    /// The answer to the call being awaited. One `close` answered already
+    /// takes it in place of our words: a call has one output. With neither
+    /// (a late result after an interrupt) it is only context.
     fn answer(&mut self, text: String) {
-        match self.awaiting.pop_front() {
-            Some(id) => self.items.push(Item::Output { id, text }),
+        if let Some(id) = self.awaiting.pop_front() {
+            self.items.push(Item::Output { id, text });
+            return;
+        }
+        let closed = self.closed.pop_front();
+        let written = closed.and_then(|closed| {
+            (self.items.iter_mut().rev()).find_map(|item| match item {
+                Item::Output { id, text } if *id == closed => Some(text),
+                _ => None,
+            })
+        });
+        match written {
+            Some(written) => *written = text,
             None => self.items.push(Item::User(format!("[late result] {text}"))),
+        }
+    }
+
+    /// The engine's row for a call with no result.
+    fn interrupted(&mut self) {
+        if self.awaiting.is_empty() {
+            // Closed already, in these words.
+            self.closed.pop_front();
+        } else {
+            self.answer(INTERRUPTED.to_owned());
         }
     }
 
     fn close(&mut self, text: &str) {
         while let Some(id) = self.awaiting.pop_front() {
+            self.closed.push_back(id.clone());
             self.items.push(Item::Output {
                 id,
                 text: text.to_owned(),
