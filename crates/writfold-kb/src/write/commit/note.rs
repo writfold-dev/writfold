@@ -5,7 +5,6 @@ use crate::workspace::{Repo, Workspace};
 use crate::write::Op;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 /// One file of the plan.
@@ -184,12 +183,11 @@ impl Note {
     pub fn save(&self, state: &Path) -> std::io::Result<()> {
         let folder = folder(state);
         std::fs::create_dir_all(&folder)?;
-        let temporary = folder.join(format!(".{}.tmp", self.id));
-        let mut file = std::fs::File::create(&temporary)?;
-        file.write_all(self.value().to_string().as_bytes())?;
-        file.sync_all()?;
-        std::fs::rename(&temporary, self.file(state))?;
-        crate::write::atomic::sync_dir(&folder).map_err(std::io::Error::other)
+        writfold_runtime::fs::replace(
+            &self.file(state),
+            self.value().to_string().as_bytes(),
+            writfold_runtime::fs::Keep::Durable,
+        )
     }
 
     pub fn remove(&self, state: &Path) {

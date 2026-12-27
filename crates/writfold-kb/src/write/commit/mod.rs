@@ -18,8 +18,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// The KB's own setting of what is committed.
-pub const SETTING: &str = ".writfold/kb.toml";
-pub const SCHEMA: &str = "writfold-kb/1";
+pub use crate::workspace::SETTING;
+use crate::workspace::SETTING_SCHEMA as SCHEMA;
 
 /// How long a writer waits for its turn where each write commits: the
 /// writers of one clone queue behind each other's commits.
@@ -78,14 +78,6 @@ fn keys(text: &str) -> std::result::Result<BTreeMap<String, String>, String> {
         found.insert(entry.key.value, word);
     }
     Ok(found)
-}
-
-/// Whether the text is a KB's own setting and names no KB: the same path
-/// in a project's repository says where its KB is (`kb = "PATH"`).
-pub fn is_kb_setting(text: &str) -> bool {
-    keys(text).is_ok_and(|keys| {
-        keys.get("schema").is_some_and(|schema| schema == SCHEMA) && !keys.contains_key("kb")
-    })
 }
 
 /// Whether `.writfold/kb.toml` reads: what a guide's example is held to.

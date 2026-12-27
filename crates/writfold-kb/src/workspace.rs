@@ -1,7 +1,7 @@
 //! Finding the KB root, its repository, and the Git executable.
 pub(crate) mod look;
 mod which;
-pub use which::{Asked, Asker, SETTING, Via, fallback, which};
+pub use which::{Asked, Asker, SCHEMA as SETTING_SCHEMA, SETTING, Via, fallback, which};
 pub mod seat;
 
 use crate::error::{KbError, Result};

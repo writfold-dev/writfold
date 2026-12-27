@@ -66,7 +66,7 @@ pub fn standing(ws: &Workspace) -> Vec<String> {
                 "writes are not committed by Writfold; where this repository holds the KB alone, \
                  {SETTING} with schema = \"{}\" and commit = \"each-write\" has each write \
                  committed",
-                super::SCHEMA
+                crate::workspace::SETTING_SCHEMA
             ));
         }
         Setting::Off | Setting::EachWrite => {}
