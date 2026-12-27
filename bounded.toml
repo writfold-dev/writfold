@@ -426,6 +426,32 @@ slow = ["HarnessSite.cfg", "HarnessSite.live.cfg"]
 "QuietAfterCancel: ObeyCancel => (cancelled \\cap running = {})" = "the premise is the constant ObeyCancel alone: TRUE in HarnessSite.cfg, where the consequent is then looked at in every state, and FALSE in HarnessSite.late.cfg, where the property says nothing. TLC prints this implication as one row in both, so the coverage cannot show it; HarnessSite.mutant-NoCancel.cfg, with ObeyCancel TRUE, breaks the consequent"
 
 [[model]]
+name = "HarnessStamp"
+pass = ["HarnessStamp.cfg"]
+code = [
+  "apps/writfold-agent/src/edge/look.rs::Shared::next_event",
+  "apps/writfold-agent/src/edge/look.rs::Shared::rests",
+  "apps/writfold-agent/src/edge/look.rs::Shared::turn",
+  "apps/writfold-agent/src/edge/board.rs::Looked::nothing",
+  "apps/writfold-agent/src/edge/board.rs::Looked::from",
+]
+tests = [
+  "apps/writfold-agent/src/edge/look.rs",
+  "apps/writfold-agent/src/edge/tests/stamps.rs",
+  "apps/writfold-agent/tests/box_keys_pty.py",
+]
+[model.violates]
+"HarnessStamp.mutant-AlwaysLooks.cfg" = "RestHasNoTimer"
+"HarnessStamp.mutant-ClockAfterLook.cfg" = "StampSound"
+"HarnessStamp.mutant-StampAtLastKey.cfg" = "StampSound"
+"HarnessStamp.mutant-StampAtRead.cfg" = "AnsweredWasSeen"
+"HarnessStamp.probe-Answers.cfg" = "NeverAnswers"
+"HarnessStamp.probe-NoTimer.cfg" = "NeverWaitsWithNoTimer"
+"HarnessStamp.probe-Refused.cfg" = "NeverRefusesALateKey"
+[model.idle]
+"HarnessStamp.cfg" = { actions = ["Looks"], because = "only the mutant ClockAfterLook looks first and reads the clock later" }
+
+[[model]]
 name = "HarnessSteer"
 pass = ["HarnessSteer.cfg"]
 code = [
@@ -462,6 +488,36 @@ tests = [
   "Type: UNCHANGED waiting",
   "Type: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
 ]
+
+[[model]]
+name = "HarnessWake"
+pass = ["HarnessWake.cfg", "HarnessWake.safety.cfg"]
+no_code = "the loop that sleeps is the next change of #1793; its tie comes with it"
+[model.violates]
+"HarnessWake.mutant-LostWake.cfg" = "NoEventWaitsForATimer"
+"HarnessWake.mutant-NoTimer.cfg" = "DeadlineKept"
+"HarnessWake.mutant-OwnerWrites.cfg" = "OwnerNeverBlocks"
+"HarnessWake.mutant-ReportRedraws.cfg" = "FramesHaveCauses"
+"HarnessWake.mutant-SourceWithoutWake.cfg" = "NoEventWaitsForATimer"
+"HarnessWake.probe-Heard.cfg" = "NeverHearsOfAFrame"
+"HarnessWake.probe-NoTimer.cfg" = "NeverSleepsWithNoTimer"
+"HarnessWake.probe-Skipped.cfg" = "NeverSkipsAFrame"
+"HarnessWake.probe-Stalled.cfg" = "NeverStepsWhileStalled"
+"HarnessWake.probe-Timer.cfg" = "NeverSleepsWithATimer"
+"HarnessWake.safety-rule.cfg" = "NoEventWaitsForATimer"
+[model.idle]
+"HarnessWake.cfg" = { actions = ["Going"], because = "only the mutant LostWake looks first and goes to sleep in a second step" }
+"HarnessWake.safety.cfg" = { actions = ["Going"], because = "only the mutant LostWake looks first and goes to sleep in a second step" }
+[model.unreached]
+"only the mutant OwnerWrites writes to the terminal itself" = [
+  "Hand: slot' = slot",
+  "Hand: written' = handed + 1",
+]
+"only the mutant LostWake goes to sleep in two steps" = [
+  "Rest: pc' = \"going\"",
+]
+[model.premise]
+"Hand: Mutant = \"OwnerWrites\" => ~stalled" = "the premise is the constant Mutant alone: it holds only in HarnessWake.mutant-OwnerWrites.cfg, where the owner waits for a stalled terminal and OwnerNeverBlocks is violated"
 
 [[model]]
 name = "Invocation"
