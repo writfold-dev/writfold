@@ -56,4 +56,5 @@ fn a_stop_reaches_the_agent_and_everything_below_it_and_nothing_else() {
     assert_eq!(subtree(&scene, AgentId(3)), [AgentId(3)]);
 }
 
+mod named;
 mod rows;

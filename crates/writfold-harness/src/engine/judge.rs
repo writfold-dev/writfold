@@ -1,6 +1,7 @@
 //! What becomes of a call (#1350): the effects its tool declared go to
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
+use super::approvals;
 use super::{Engine, Held};
 use crate::detail::Detail;
 use crate::event::{Command, View, Wanted};
@@ -65,6 +66,8 @@ impl Held {
             ruled: false,
             asked: Vec::new(),
             answers: Vec::new(),
+            session: Vec::new(),
+            yes: approvals::Yes::default(),
             wants: want.wants,
             deadline: None,
         }
@@ -161,16 +164,59 @@ impl Engine {
         };
         let lacks = self.lacks(agent);
         let given = |effect: &Effect| lacks.iter().all(|(act, _)| *act != effect.act);
-        let answers = (self.asks_of(call).into_iter())
+        let session = (self.asks_of(call).into_iter())
             .filter(|effect| named(effect) && given(effect))
             .collect();
         if let Some(record) = self.record_at(agent, pos) {
-            record.answers = answers;
+            record.session = session;
         }
         let Ok(wants) = self.wants(call) else {
             return false;
         };
         self.permitted(call, &wants).1.word == Decision::Pass
+    }
+
+    fn held_at(&self, call: &Call) -> Option<usize> {
+        let state = self.agents.get(&call.agent)?;
+        state.calls.iter().position(|held| held.call.id == call.id)
+    }
+
+    /// Whether `call` passed by a session approval, which may have ended.
+    pub(crate) fn passed_by_session(&self, call: &Call) -> bool {
+        let state = self.agents.get(&call.agent);
+        (self.held_at(call).zip(state))
+            .and_then(|(pos, state)| state.calls.get(pos))
+            .is_some_and(|held| !held.session.is_empty() || held.yes.left())
+    }
+
+    /// What a session approval gave `id` is dropped and read again from the
+    /// approvals in force. One that ended takes its yes with it.
+    pub(super) fn starting(&mut self, agent: AgentId, id: CallId) {
+        let held = self.agents.get(&agent).and_then(|state| {
+            let pos = state.calls.iter().position(|held| held.call.id == id)?;
+            Some((pos, state.calls.get(pos)?.call.clone()))
+        });
+        let Some((pos, call)) = held else {
+            return;
+        };
+        let ended = self
+            .record(&call)
+            .is_some_and(|held| self.ended_since(&held.yes));
+        let Some(record) = self.record_at(agent, pos) else {
+            return;
+        };
+        if ended {
+            record.answers.clear();
+            record.answered = false;
+            record.yes = approvals::Yes::ended();
+        }
+        if std::mem::take(&mut record.session).is_empty() {
+            return;
+        }
+        let kept = self.covered(&call) && self.answered_by_words(agent, pos, &call);
+        if let Some(record) = self.record_at(agent, pos) {
+            record.yes.lapsed |= !kept;
+        }
     }
 
     /// Every right the box of the call at `pos` asks about that its agent
@@ -187,7 +233,7 @@ impl Engine {
         all
     }
 
-    fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
+    pub(super) fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
         (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
     }
 
@@ -314,9 +360,11 @@ impl Engine {
         let held = self.record(call);
         let id = call.id.0;
         let answers = held.map(|held| held.answers.as_slice()).unwrap_or_default();
+        let session = held.map(|held| held.session.as_slice()).unwrap_or_default();
         let covered = self.covered_now(call);
         said.extend(
-            (answers.iter().chain(&covered)).filter_map(|asked| authority::answer(id, asked, None)),
+            (answers.iter().chain(session).chain(&covered))
+                .filter_map(|asked| authority::answer(id, asked, None)),
         );
         said
     }

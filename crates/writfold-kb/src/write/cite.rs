@@ -129,6 +129,11 @@ fn declared_store(ws: &Workspace, name: &str) -> Option<std::path::PathBuf> {
     crate::store::snapshot::work_tree(&found.git_dir?)
 }
 
+/// The repository `cite make` reads for a line's `repo`, from `cwd`.
+pub fn located(ws: &Workspace, repo: &str, cwd: &Path) -> Option<std::path::PathBuf> {
+    repos::locate(Some(ws), repo, cwd).or_else(|| declared_store(ws, repo))
+}
+
 pub fn make(
     ws: &Workspace,
     tool: &GitTool,
@@ -139,14 +144,12 @@ pub fn make(
     let session = Session::open(ws, Some(tool), false, now)?;
     let git = tool.admit()?;
     let path = checked(make)?;
-    let dir = repos::locate(Some(session.ws), &make.repo, &request.cwd)
-        .or_else(|| declared_store(session.ws, &make.repo))
-        .ok_or_else(|| {
-            KbError::Refused(format!(
-                "no local repository {:?} (map it in <git dir>/writfold/repos)",
-                make.repo
-            ))
-        })?;
+    let dir = located(session.ws, &make.repo, &request.cwd).ok_or_else(|| {
+        KbError::Refused(format!(
+            "no local repository {:?} (map it in <git dir>/writfold/repos)",
+            make.repo
+        ))
+    })?;
     let as_path = make.repo.contains('/') || make.repo.starts_with('.');
     let named_dir = repos::mapped(Some(session.ws), &make.repo).is_none() && as_path;
     let name = if named_dir {
