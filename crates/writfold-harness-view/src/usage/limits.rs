@@ -312,7 +312,7 @@ fn today(about: &About, room: Room) -> Option<Line> {
     line.push(Tone::Plain, &" ".repeat(blank));
     line.push(Tone::Strong, &day.requests.to_string());
     let s = if day.requests == 1 { "" } else { "s" };
-    line.push(Tone::Dim, &format!(" request{s}  "));
+    line.push(Tone::Dim, &format!(" request{s} answered  "));
     line.push(Tone::Strong, &super::session::short(day.tokens));
     line.push(Tone::Dim, " tokens");
     Some(fit_line(line, room))

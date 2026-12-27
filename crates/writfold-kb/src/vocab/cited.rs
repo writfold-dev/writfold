@@ -88,6 +88,9 @@ impl<'a> Lookup<'a> {
                 Some((name, false)) => Located::Unread { name: name.clone() },
                 None => self.missing(r, &known, whole, cited),
             },
+            Found::Unlisted => Located::Unread {
+                name: r.name.clone(),
+            },
             Found::Missing => {
                 let built = builtin(entries, r).map(|e| self.part_of(r, &r.name, e));
                 match built {

@@ -99,6 +99,7 @@ fn required_start_and_end_steps_are_spliced_and_owed() -> TestResult {
     let w = world(&["required-steps"])?;
     let (text, exit) = plan(&w, "set", "fix")?;
     golden("plan-set-required.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     // research: the run-record check, met once a record is written.
     let ticket = Write::Ticket(Ticket {
         ticket: "HBR-310".into(),
@@ -114,6 +115,7 @@ fn required_start_and_end_steps_are_spliced_and_owed() -> TestResult {
     // reflect: the plan cannot complete while it owes either gate.
     let (text, exit) = plan(&w, "advance", "")?;
     golden("plan-advance-reflect.txt", &text, exit)?;
+    support::view::agreed(&w, RUN, &w.code)?;
     note(
         &w,
         "Reflection: the replay bug was in batching, as the ticket guessed.\nNo proposal: the ticket records it.",

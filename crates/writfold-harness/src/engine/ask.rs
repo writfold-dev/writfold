@@ -196,7 +196,7 @@ impl Engine {
             .and_then(|state| state.calls.get(pos))
             .is_some_and(|held| held.owed.is_some());
         let once = owed || !self.lent(open.agent, pos).is_empty();
-        self.kept_yes(&open, (answer, words, folders), once, out);
+        self.kept_yes(&open, pos, (answer, words, folders), once, out);
         if answer == Answer::Once {
             self.next_approval = self.next_approval.saturating_add(1);
             let reaches = self.reaches_of(&open.call);
@@ -235,30 +235,6 @@ impl Engine {
             }
         }
         self.settle_call(open.agent, pos, open.consult, allowed, out);
-    }
-
-    /// What a yes of `answer` leaves standing for the session. `once`:
-    /// there is no session form of an owed step, nor of what the agent was
-    /// not given.
-    fn kept_yes(
-        &mut self,
-        open: &Open,
-        (answer, words, folders): (Answer, usize, bool),
-        once: bool,
-        out: &mut Vec<Command>,
-    ) {
-        // A yes to the box of the network names no words.
-        if answer == Answer::Session && open.network && words == 0 {
-            self.remember_network(&open.call, out);
-        } else if answer == Answer::Session && !once {
-            self.remember_branch(&open.call, out);
-            self.remember(&open.call, words, out);
-        }
-        if folders && answer != Answer::Refuse && !once {
-            self.keep_work(&open.call, out);
-            self.keep(&open.call, out);
-            self.list_model(&open.call);
-        }
     }
 
     /// The session resumed: nothing that waited for the operator is shown
@@ -392,7 +368,7 @@ impl Engine {
     /// Record a session approval of the leading words of the call's
     /// command. A command that is not one plain argv, or has fewer words
     /// than a prefix needs, is allowed this once only.
-    fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
+    pub(super) fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
         let (Some(all), Some(reach)) = (session_words(call), self.held_reach(call)) else {
             return;
         };

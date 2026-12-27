@@ -68,6 +68,16 @@ impl<'a> Session<'a> {
         Read::for_decision(ws, tool, now).map(Self::around)
     }
 
+    /// [`Read::stored`].
+    pub(crate) fn stored(
+        ws: &'a Workspace,
+        tool: &'a GitTool,
+        now: i64,
+        counted: Option<&crate::index::Counted>,
+    ) -> Result<Option<Self>> {
+        Ok(Read::stored(ws, tool, now, counted)?.map(Self::around))
+    }
+
     /// [`Read::held`].
     pub fn held(self) -> Result<Option<Self>> {
         Ok(self.read.held()?.map(Self::around))

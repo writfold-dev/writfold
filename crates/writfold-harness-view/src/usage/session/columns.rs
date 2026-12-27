@@ -47,9 +47,9 @@ impl Columns {
     pub(super) fn fitted(entries: &[Entry], room: Room) -> Self {
         let wide = room.width >= WIDE;
         let heads = if wide {
-            ["requests", "tokens in", "of them cached", "tokens out"]
+            ["answered", "tokens in", "of them cached", "tokens out"]
         } else {
-            ["requests", "in", "", "out"]
+            ["answered", "in", "", "out"]
         };
         let widest = |at: usize| {
             let head = heads.get(at).map_or(0, |head| cells(head, room.measure));

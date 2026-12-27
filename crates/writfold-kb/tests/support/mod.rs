@@ -11,6 +11,7 @@ pub mod foreign;
 pub mod form;
 pub mod index;
 pub mod sibling;
+pub mod view;
 pub mod vocab;
 pub mod vocab_mistakes;
 

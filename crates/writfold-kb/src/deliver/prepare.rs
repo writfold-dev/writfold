@@ -9,7 +9,6 @@ use crate::index::query::Rec;
 use crate::plan::recheck::{Decided, epoch_guard, guard};
 use crate::runs;
 use crate::session::Session;
-use crate::write::atomic;
 
 /// `deliver prepare`: the candidate directory, written whole.
 pub(super) fn prepare(
@@ -44,9 +43,10 @@ pub(super) fn prepare(
     let at = ((rec.id.as_str(), run_dir.as_str()), step.as_deref());
     let (op, id) = candidate::plan(&root, &request.cwd, p, at, session.now)?;
     let older = older(&root, &rec, &p.mode);
+    let ws = session.ws;
     drop(session);
     ops.push(op);
-    atomic::apply(&root, state, &ops, request.probe)?;
+    ws.apply(state, &ops, request.probe)?;
     let notes = vec![format!(
         "prepared {run_dir}/{}/{id}/{}: the exact payload; nothing is sent",
         candidate::DIR,

@@ -142,6 +142,7 @@ fn goldens(w: &World) -> TestResult {
         request.budget = writfold_kb::MAX_BUDGET;
         let (text, exit) = w.run(&request)?;
         golden(name, &support::stable_parent(&text)?, exit)?;
+        support::view::agreed(w, RUN, &w.code)?;
     }
     Ok(())
 }

@@ -198,12 +198,61 @@ fn a_late_answer_picks_nothing_for_the_next_word() {
     typed(&mut r, "@ret");
     key(&mut r, KeyCode::Tab);
     r.unanswered();
-    r.shared.at.answer(1, Some("src/net/retry.rs".to_owned()));
+    r.shared
+        .at
+        .answer(1, Answer::Row("src/net/retry.rs".to_owned()));
     typed(&mut r, " @lr");
     key(&mut r, KeyCode::Tab);
     answer(&mut r);
     assert_eq!(r.draft.text(), "@ret @lr");
     assert_eq!(r.draft.paths(), Vec::<String>::new());
+}
+
+/// #1703: while the tree is walked, no row is not "no row". Enter waits for
+/// one, and sends nothing when none comes in time.
+#[test]
+fn enter_while_the_tree_is_walked_sends_nothing() {
+    let mut r = reader(true);
+    typed(&mut r, "see @ret");
+    key(&mut r, KeyCode::Enter);
+    r.shared.at.answer(1, Answer::Listing);
+    assert_eq!(answer(&mut r), [said(Said::Still)]);
+    assert!(!r.waits_for_pick());
+    assert_eq!(r.draft.text(), "see @ret");
+    // The row comes within the wait.
+    key(&mut r, KeyCode::Enter);
+    r.shared.at.answer(2, Answer::Listing);
+    let shared = Arc::clone(&r.shared);
+    let walk = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(40));
+        shared
+            .at
+            .answer(2, Answer::Row("src/net/retry.rs".to_owned()));
+    });
+    answer(&mut r);
+    assert!(walk.join().is_ok());
+    assert_eq!(r.draft.text(), "see @src/net/retry.rs ");
+    // Tab is told the same.
+    typed(&mut r, "@old");
+    key(&mut r, KeyCode::Tab);
+    r.shared.at.answer(3, Answer::Listing);
+    assert_eq!(answer(&mut r), [said(Said::Still)]);
+    // The row in focus is gone: neither it nor its neighbour is taken.
+    key(&mut r, KeyCode::Enter);
+    r.shared.at.answer(4, Answer::Lost);
+    assert_eq!(answer(&mut r), [said(Said::Lost)]);
+    assert_eq!(r.draft.text(), "see @src/net/retry.rs @old");
+    typed(&mut r, " ");
+    // The walk ended with nothing: Enter sends what is typed.
+    typed(&mut r, "@zz");
+    key(&mut r, KeyCode::Enter);
+    r.shared.at.answer(5, Answer::Nothing);
+    let out = answer(&mut r);
+    assert!(
+        out.iter()
+            .any(|one| matches!(one, Input::Submit(text) if text.ends_with("@zz"))),
+        "{out:?}"
+    );
 }
 
 /// The loop is told where the paths stand, for the tone and the count

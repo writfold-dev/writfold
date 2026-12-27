@@ -2,7 +2,31 @@
 //! than the row (#917). Every byte but a line break stays on a row, so the
 //! cursor's place is a byte of one of them.
 use unicode_segmentation::UnicodeSegmentation;
-use writfold_harness_view::cells::{Measure, cells};
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use writfold_harness_view::cells::Measure;
+
+/// The cells of one cluster. A terminal that joins its characters draws them
+/// as one, which their own widths do not add up to: `⚠️` is two cells, and a
+/// joined family no more than two (#1771). Where a character is written as an
+/// ASCII stand-in nothing is joined.
+fn cluster(grapheme: &str, measure: Measure) -> usize {
+    let mut letters = grapheme.chars();
+    if let (Some(only), None) = (letters.next(), letters.next()) {
+        return measure(only);
+    }
+    let stands = |letter: char| measure(letter) != letter.width().unwrap_or(0);
+    if grapheme.chars().any(stands) {
+        return grapheme.chars().map(measure).sum();
+    }
+    grapheme.width()
+}
+
+/// The cells of the prompt's `text`, cluster by cluster.
+fn cells(text: &str, measure: Measure) -> usize {
+    (text.graphemes(true).filter(|part| *part != "\n"))
+        .map(|part| cluster(part, measure))
+        .sum()
+}
 
 /// Where each row of `text` begins and ends, no wider than `width` cells but
 /// for the spaces a row may end with. A range of `words` is one word, with
@@ -20,7 +44,7 @@ fn spans(
     let mut word = None;
     let mut spaced = false;
     for (at, grapheme) in text.grapheme_indices(true) {
-        let wide = cells(grapheme, measure);
+        let wide = cluster(grapheme, measure);
         if grapheme == "\n" {
             out.push((start, at));
             start = at.saturating_add(grapheme.len());

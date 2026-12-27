@@ -9,6 +9,7 @@ use writfold_harness_view::{
     decide,
     keyboard::{self, Front},
     line::Line,
+    picker::Mode,
     scene::Scene,
 };
 
@@ -72,6 +73,12 @@ impl Asking {
             nth: self.next(),
             asked: None,
         }
+    }
+
+    /// The box of the last frame.
+    #[cfg(test)]
+    pub fn drawn_front(&self) -> Option<Front> {
+        self.drawn.map(|drawn| drawn.0)
     }
 
     /// The operator gave a command: the box it opens is asked for as long as
@@ -152,11 +159,27 @@ impl Present {
         front.is_some() && self.shared.holder() == front
     }
 
+    /// The agent list, an opened agent or the prompts to rewind to are open.
+    fn lists(&self) -> bool {
+        self.picker.mode != Mode::Off || self.rewind.is_some()
+    }
+
+    /// The keyboard hears from here, and only from here, what the loop has
+    /// open.
+    pub(super) fn tell_lists(&self) {
+        self.shared.lists(self.lists());
+    }
+
+    /// Whether what is open has the keys, and not the box by `ctrl+g`.
+    fn listed(&self) -> bool {
+        self.lists() && (self.picker.mode == Mode::Open || !self.shared.given())
+    }
+
     /// A key for `to`, the box that had the keyboard when it was pressed. It
     /// answers no other: the queue may have moved since.
     pub(super) fn box_key(&mut self, (to, key): (Front, decide::Key), scene: &Scene) -> Step {
         let still = |present: &Self| present.front(scene).is_some_and(|(front, _)| front == to);
-        if !still(self) {
+        if !still(self) || self.listed() {
             return Step::Continue;
         }
         let step = if self.asking_goal(scene) {
@@ -238,6 +261,9 @@ impl Present {
         holds: bool,
     ) -> usize {
         self.ask.drawn = self.front(scene);
+        if holds && !self.surface.boxed() {
+            self.shared.gives();
+        }
         if !holds {
             lines = keyboard::cut(lines, place.most());
         }
@@ -290,6 +316,7 @@ impl Present {
     /// is drawn again until it does: with no turn running nothing else asks
     /// for a frame (#956).
     pub(super) fn drawn(&mut self, scene: &Scene) {
+        self.files.list.drawn();
         let (front, asked) = self.ask.drawn.unzip();
         self.shared.stands(front, asked.flatten());
         // What was typed for a screen that gave way has ended (#1120).
@@ -310,7 +337,7 @@ impl Present {
         }
     }
 
-    /// A press on one of the box's rows, read at `at`: it focuses, and a
+    /// A press on one of the box's rows, made no earlier than `at`: it focuses, and a
     /// second press confirms. None when the press is not on one. A box that
     /// waits takes none.
     pub(super) fn click_choice<W: Write>(

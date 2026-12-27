@@ -5,27 +5,27 @@
 //! The line is split into words as a shell would for plain quoting: text
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
+mod author;
 mod claimed;
+mod line;
+mod named;
 mod note;
+mod ran;
 pub(crate) mod reads;
-mod refused;
 mod undeclared;
-mod words;
 
 use super::failed;
+pub(crate) use crate::quoted::words;
+pub use author::Names;
 use std::path::PathBuf;
-pub use words::words;
-use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
-use writfold_harness::wants::{Act, At};
-use writfold_harness::wants::{Places, Wants};
+use writfold_harness::tool::{Allowed, Call, Coverage, Kind, Outcome, Tool};
+use writfold_harness::wants::{Act, At, Places, Want, Wants};
 use writfold_harness::{claim::Claims, id::AgentId};
 use writfold_kb::Request;
 use writfold_kb::stale::checker::Checkers;
 
-/// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
-/// checkpoint verbs a turn needs. `hook` and `guard check|record` are the
-/// sites' own and are never a tool.
-pub const KB_VERBS: [&str; 18] = [
+/// The first words whose reading forms `/kb` alone lists.
+pub const KB_VERBS: [&str; 25] = [
     "brief",
     "context",
     "why",
@@ -44,6 +44,13 @@ pub const KB_VERBS: [&str; 18] = [
     "gate",
     "plan",
     "checkpoint",
+    "cite",
+    "vocab",
+    "policy",
+    "agent",
+    "checker",
+    "proposals",
+    "deliver",
 ];
 
 #[derive(Clone)]
@@ -58,6 +65,8 @@ pub struct Kb {
     pub roots: crate::roots::Shared,
     /// Esc ends a gate's command as it ends a `run` (#871).
     pub stops: std::sync::Arc<super::run::stops::Stops>,
+    /// The children's names, for who a statement is by (#1714).
+    pub names: Names,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -81,56 +90,43 @@ pub(crate) fn network_approved(granted: &Allowed) -> bool {
 }
 
 impl Kb {
+    /// The line of an agent's call, read: its statements are `by`'s, and a
+    /// request names the session's KB and its own door.
     fn request(
         &self,
         line: &str,
         (agent, call): (writfold_harness::id::AgentId, u64),
-        approved: bool,
-    ) -> Result<Request, String> {
+        by: &str,
+    ) -> Result<line::Line, String> {
         let cwd = self.trees.root(agent, &self.cwd)?;
-        let args = words(line)?;
-        let verb = args.first().map(String::as_str).unwrap_or("");
-        if !KB_VERBS.contains(&verb) {
-            return Err(format!(
-                "kb {verb}: not a verb the kb tool runs ({})",
-                KB_VERBS.join(", ")
-            ));
-        }
-        if args
-            .iter()
-            .any(|arg| arg == "--kb" || arg.starts_with("--kb="))
-        {
-            return Err("kb: the session's KB is fixed; --kb is not accepted".into());
-        }
-        let mut request = match writfold_app::kb::args::parse(&args, cwd) {
-            writfold_app::kb::args::Parsed::Request(request) => *request,
-            writfold_app::kb::args::Parsed::Usage(message) => return Err(message),
-            writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
-            writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
+        let mut read = match line::read(&words(line)?, cwd, by) {
+            Ok(read) => read,
+            Err(line::Unread::Help(why) | line::Unread::Not(why)) => return Err(why),
         };
-        if refused::reads_stdin(&request.verb) {
-            return Err(
-                "kb: `--from -` reads standard input, and the kb tool has none; name a file".into(),
-            );
+        if let line::Line::Core { request, .. } = &mut read {
+            request.kb = Some(self.kb.clone());
+            // A gate's command through the agent is contained or not run (#456).
+            request.contain = writfold_kb::gate::contain::Contain {
+                door: writfold_core::native::run::Door::Agent,
+                tools: self.roots.now().tools(),
+                // Set once the call holds what it claims.
+                approved: false,
+                by: Some(format!("{}:{call}", self.session)),
+                stop: None,
+                // A call says what it holds; the operator's look is no call.
+                checkers: Checkers::Free,
+                undeclared: Default::default(),
+            };
         }
-        if refused::writes_a_file(&request.verb) {
-            return Err(format!(
-                "kb: --manifest writes a file, and the kb tool writes none; next: run `writfold kb {line}` in a shell"
-            ));
-        }
-        request.kb = Some(self.kb.clone());
-        // A gate's command through the agent is contained or not run (#456).
-        request.contain = writfold_kb::gate::contain::Contain {
-            door: writfold_core::native::run::Door::Agent,
-            tools: self.roots.now().tools(),
-            approved,
-            by: Some(format!("{}:{call}", self.session)),
-            stop: None,
-            // A call says what it holds; the operator's look is no call.
-            checkers: Checkers::Free,
-            undeclared: Default::default(),
-        };
-        Ok(request)
+        Ok(read)
+    }
+
+    /// `flow show`, over the session's KB.
+    fn flow(&self, mut args: Vec<String>) -> (String, u8) {
+        args.insert(0, "flow".into());
+        args.extend(["--kb".into(), self.kb.display().to_string()]);
+        let out = writfold_app::kb::main(&args, self.cwd.clone());
+        (format!("{}{}", out.stdout, out.stderr), out.code)
     }
 }
 
@@ -138,77 +134,16 @@ impl Kb {
     /// The operator's look (#857): the same runner, no call and no record.
     /// Core's rows and its exit code.
     pub fn look(&self, line: &str) -> Result<(String, u8), String> {
-        let request = self.request(line, (writfold_harness::id::AgentId::MAIN, u64::MAX), false)?;
-        if !reads::reads(&request.verb) {
-            return Err(format!(
-                "/kb only reads: run `writfold kb {line}` in a shell"
-            ));
-        }
-        let out = writfold_kb::run_as(&request, Some(&self.session))
-            .map_err(|error| format!("kb: {error}"))?;
-        Ok((out.text, out.exit))
-    }
-}
-
-impl Kb {
-    /// Run one verb line, a gate's network as `network` says.
-    fn verb(
-        &self,
-        call: &Call,
-        ((network, free), checkers): ((bool, bool), Checkers),
-        progress: &mut dyn FnMut(&str),
-    ) -> Outcome {
-        let mut request = match self.request(&call.subject, (call.agent, call.id.0), network) {
-            Ok(request) => request,
-            Err(why) => return failed(why),
-        };
-        request.contain.stop = Some(self.stops.flag(call.id, call.agent));
-        request.contain.checkers = checkers;
-        let ran = self.run_verb(&mut request, free);
-        self.stops.done(call.id);
-        let (out, undeclared) = match ran {
-            Ok(ran) => ran,
-            Err(error) => return failed(format!("kb: {error}")),
-        };
-        if out.exit == 0
-            && let Some(row) = note::written(&call.subject, &out.text)
-        {
-            progress(&row);
-        }
-        let mut text = out.text;
-        if undeclared {
-            text = format!("{}\n{}", text.trim_end(), undeclared::UNDECLARED);
-        }
-        for report in out.report.iter().chain(&out.shown) {
-            for entry in &report.diagnostics {
-                text.push_str(&format!(
-                    "\n{}: {}: {}",
-                    entry.file, entry.code, entry.message
-                ));
+        let call = (writfold_harness::id::AgentId::MAIN, u64::MAX);
+        let shell = || format!("/kb only reads: run `writfold kb {line}` in a shell");
+        match self.request(line, call, "operator")? {
+            line::Line::Flow { args, .. } => Ok(self.flow(args)),
+            line::Line::Core { request, .. } if !reads::reads(&request.verb) => Err(shell()),
+            line::Line::Core { request, .. } => {
+                let out = writfold_kb::run_as(&request, Some(&self.session))
+                    .map_err(|error| format!("kb: {error}"))?;
+                Ok((out.text, out.exit))
             }
-        }
-        let coverage = match out.exit {
-            0 => core_coverage(&text),
-            _ => Coverage::Unknown,
-        };
-        let verb = words(&call.subject)
-            .ok()
-            .and_then(|all| all.into_iter().next())
-            .unwrap_or_default();
-        Outcome {
-            did: Vec::new(),
-            status: if matches!(out.exit, 0 | 2) {
-                Status::Ok
-            } else {
-                Status::Error
-            },
-            text: format!("{}\n# exit={}", text.trim_end(), out.exit),
-            receipt: Receipt {
-                record: None,
-                source: Some(format!("kb:{verb}")),
-                coverage,
-                lines: None,
-            },
         }
     }
 }
@@ -222,8 +157,22 @@ impl Tool for Kb {
         Kind::Kb
     }
 
-    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
-        self.wants(want)
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        let cwd = self.trees.root(agent, &self.cwd)?;
+        let words = words(&want.subject)?;
+        let read = line::judged(&words, cwd.clone()).ok();
+        let does = match &read {
+            Some(read) => reads::does_of(read),
+            None => reads::does(&want.subject),
+        };
+        let mut wants = self.wants(want, does)?;
+        for file in read.iter().flat_map(|read| self.named(read, &cwd)) {
+            let file = file.to_string_lossy();
+            places.barred(agent, &file).map_or(Ok(()), Err)?;
+            let (at, name) = places.reading(agent, &file);
+            wants.must.push(Want::new(Act::Read, at, name));
+        }
+        Ok(wants)
     }
 
     fn cancel(&self, call: &Call) {
@@ -231,11 +180,23 @@ impl Tool for Kb {
     }
 
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
-        let (gate, checkers) = match self.claimed(call, claims) {
-            Ok(held) => held,
-            Err(why) => return failed(why),
+        // One reading of the line: what is claimed is what runs.
+        let by = self.names.author(call);
+        let cwd = self.trees.root(call.agent, &self.cwd);
+        let read = cwd.and_then(|cwd| {
+            let read = self.request(&call.subject, (call.agent, call.id.0), &by)?;
+            Ok((read, cwd))
+        });
+        let (read, cwd) = match read {
+            Ok(read) => read,
+            Err(why) => return ran::refused(why, progress),
         };
-        self.verb(call, (gate, checkers), progress)
+        let files = self.named(&read, &cwd);
+        let does = reads::does_of(&read);
+        match self.claimed(call, claims, (does, &files)) {
+            Ok(held) => self.verb(call, (read, held), progress),
+            Err(why) => failed(why),
+        }
     }
 }
 
@@ -278,6 +239,7 @@ mod network_tests {
     use super::undeclared::UNDECLARED;
     use super::*;
     use writfold_harness::id::AgentId;
+    use writfold_harness::tool::Status;
     use writfold_harness::wants::Want;
 
     fn kb_with_gate(network: bool) -> Result<(Kb, writfold_runtime::testdir::Dir), String> {
@@ -301,6 +263,7 @@ mod network_tests {
             session: "s".into(),
             roots: Default::default(),
             stops: Default::default(),
+            names: Default::default(),
             trees: Default::default(),
         };
         Ok((kb, base))
@@ -393,9 +356,9 @@ mod network_tests {
             assert!(done.text.contains("writes a file"), "{line}: {}", done.text);
         }
         let dated = format!("impact harbor-api --at HEAD --manifest {at}");
-        assert!(kb.request(&dated, (AgentId::MAIN, 1), false).is_err());
+        assert!(kb.request(&dated, (AgentId::MAIN, 1), "model:t").is_err());
         assert!(
-            kb.request("impact harbor-api", (AgentId::MAIN, 1), false)
+            kb.request("impact harbor-api", (AgentId::MAIN, 1), "model:t")
                 .is_ok(),
             "the walk itself still answers"
         );

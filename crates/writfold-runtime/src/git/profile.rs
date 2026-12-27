@@ -1,4 +1,5 @@
 use super::GitError;
+use crate::gitconfig::{self, Line};
 use rustix::fd::OwnedFd;
 use rustix::fs::{Dir, FileType, Mode, OFlags, fstat, openat};
 use writfold_domain::{ByteCount, GitObjectFormat};
@@ -99,17 +100,19 @@ pub(super) fn check_config(bytes: &[u8], format: GitObjectFormat) -> Result<(), 
     let mut section = None;
     let mut version = None;
     let mut object_format = None;
-    for line in text.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
-            continue;
-        }
-        if line.starts_with('[') {
-            section = Some(parse_section(line)?);
-            continue;
-        }
-        let (key, value) = line
-            .split_once('=')
-            .ok_or(GitError::UnsupportedProfile("config syntax"))?;
+    for written in gitconfig::written(text) {
+        let (key, value) = match written {
+            Line::Header { line, .. } => {
+                section = Some(parse_section(line)?);
+                continue;
+            }
+            Line::Assignment {
+                key,
+                value: Some(value),
+                ..
+            } => (key, value),
+            Line::Assignment { .. } => return Err(GitError::UnsupportedProfile("config syntax")),
+        };
         let (key, value) = (key.trim(), value.trim());
         check_scalar(value)?;
         match section {

@@ -7,11 +7,12 @@ pub(super) mod unasked;
 pub(super) mod web_cover;
 pub(super) mod work;
 mod worktree;
+use super::ask::Open;
 use super::{Engine, questions::argv};
 use crate::standings::Reach as Rung;
 use crate::wants::numbers;
 use crate::{
-    event::{Command, Lasts, View},
+    event::{Answer, Command, Lasts, View},
     id::AgentId,
     tool::Call,
 };
@@ -31,7 +32,84 @@ pub(super) fn lasts(reach: Rung, mode: Mode, unsaid: bool) -> Lasts {
     }
 }
 
+/// What the box of one call left standing for the session: the approvals
+/// and work folders numbered after the first mark and up to the second.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Yes {
+    approvals: (u64, u64),
+    work: (u64, u64),
+    /// One that passed the call ended before it started.
+    pub lapsed: bool,
+}
+
+impl Yes {
+    pub(super) fn ended() -> Self {
+        Yes {
+            lapsed: true,
+            ..Yes::default()
+        }
+    }
+
+    pub(super) fn left(&self) -> bool {
+        self.approvals.0 < self.approvals.1 || self.work.0 < self.work.1
+    }
+}
+
 impl Engine {
+    /// How many approvals and work folders were numbered so far.
+    pub(super) fn issued(&self) -> (u64, u64) {
+        (self.next_approval, self.next_work)
+    }
+
+    fn left_standing(&mut self, (agent, pos): (AgentId, usize), before: (u64, u64)) {
+        let (approvals, work) = self.issued();
+        if let Some(record) = self.record_at(agent, pos) {
+            record.yes.approvals = (before.0, approvals);
+            record.yes.work = (before.1, work);
+        }
+    }
+
+    /// Whether something the box left standing was taken back.
+    pub(super) fn ended_since(&self, yes: &Yes) -> bool {
+        let standing = |id: u64| {
+            (self.approvals.iter().map(|held| held.id))
+                .chain(self.kept.iter().map(|held| held.id))
+                .chain(self.commits.iter().map(|held| held.id))
+                .chain(self.network.iter().map(|held| held.id))
+                .any(|held| held == id)
+        };
+        let folder = |id: u64| self.work.iter().any(|held| held.id == id);
+        (yes.approvals.0..yes.approvals.1).any(|at| !standing(at.saturating_add(1)))
+            || (yes.work.0..yes.work.1).any(|at| !folder(at.saturating_add(1)))
+    }
+
+    /// What a yes of `answer` leaves standing for the session. `once`:
+    /// there is no session form of an owed step, nor of what the agent was
+    /// not given.
+    pub(super) fn kept_yes(
+        &mut self,
+        open: &Open,
+        pos: usize,
+        (answer, words, folders): (Answer, usize, bool),
+        once: bool,
+        out: &mut Vec<Command>,
+    ) {
+        let before = self.issued();
+        // A yes to the box of the network names no words.
+        if answer == Answer::Session && open.network && words == 0 {
+            self.remember_network(&open.call, out);
+        } else if answer == Answer::Session && !once {
+            self.remember_branch(&open.call, out);
+            self.remember(&open.call, words, out);
+        }
+        if folders && answer != Answer::Refuse && !once {
+            self.keep_work(&open.call, out);
+            self.keep(&open.call, out);
+            self.list_model(&open.call);
+        }
+        self.left_standing((open.agent, pos), before);
+    }
+
     /// The operator revoked a session approval.
     pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
         let known = self.approvals.iter().any(|held| held.id == approval);

@@ -184,6 +184,10 @@ impl Present {
         step: Step,
         screen: &mut Inline<W>,
     ) -> io::Result<Step> {
+        if step == Step::Slash(Command::ShowPlan) {
+            self.show_plan(screen)?;
+            return Ok(Step::Continue);
+        }
         if step != Step::Slash(Command::Usage) {
             return Ok(step);
         }
@@ -211,7 +215,7 @@ impl Present {
     ) -> io::Result<Step> {
         let key = match key {
             ScreenKey::Move(key) | ScreenKey::Wheel(key) => key,
-            ScreenKey::Take => return Ok(Step::Continue),
+            ScreenKey::Take | ScreenKey::Current => return Ok(Step::Continue),
             ScreenKey::Again => {
                 self.ask_left();
                 self.clock.mark(Cause::Input);
@@ -241,6 +245,10 @@ impl Present {
         height: usize,
     ) -> io::Result<()> {
         screen.sized(height);
+        if let Some(open) = self.plan.as_mut() {
+            open.resized();
+            return Ok(());
+        }
         if let Some(open) = self.modes.as_mut() {
             open.resized();
             return Ok(());
