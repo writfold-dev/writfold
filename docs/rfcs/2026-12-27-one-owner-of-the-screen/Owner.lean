@@ -10,9 +10,9 @@ Two decisions, each a total function of what it is given:
    one state. A box has the keyboard only from a frame that drew it so
    and is on the terminal, and a key is judged against that frame: time
    gives nothing by itself. Making a frame and hearing that it is on the
-   terminal are two events, because other events come between them. A box
-   that had the keyboard and is gone keeps its keys until a frame without
-   it is on the terminal.
+   terminal are two events, because other events come between them. For
+   a second after a box that the terminal showed with the keyboard went,
+   an Enter is dropped.
 2. `due`: the one time from which a frame may draw something new with no
    event at all. The loop sleeps until then, or with no timer.
 
@@ -30,7 +30,8 @@ namespace Calculus.Screen
 /-! ## 1. Who gets a key -/
 
 /-- How long after its first frame, and after the last key, a frame may
-draw a box that came by itself as having the keyboard. -/
+draw a box that came by itself as having the keyboard; and how long an
+Enter is dropped after a box went. -/
 def QUIET : Nat := 1000
 
 /-- The box in front. -/
@@ -52,19 +53,6 @@ structure Box where
   gave : Option Nat
   deriving DecidableEq, Repr
 
-/-- What the terminal may still show of a box that had the keyboard and
-is gone. -/
-inductive Veil where
-  /-- It shows no such box. -/
-  | clear
-  /-- The box is gone and no frame without it is made. -/
-  | left
-  /-- Frame `n` is the first made without it. -/
-  | drew (n : Nat)
-  /-- A frame without it is on the terminal since `t`. -/
-  | since (t : Nat)
-  deriving DecidableEq, Repr
-
 /-- All that a key is judged by, in one place. -/
 structure Ui where
   draft : List Nat
@@ -73,12 +61,15 @@ structure Ui where
   box : Option Box
   /-- When the last key that did not go to a box was read. -/
   typed : Option Nat
-  veil : Veil
+  /-- Until when an Enter is dropped: a second after a box went that the
+  terminal showed with the keyboard. -/
+  guard : Option Nat
   deriving DecidableEq, Repr
 
 inductive Key where
   | char (c : Nat)
   | erase
+  | enter
   | down
   | esc
   /-- `ctrl+g` -/
@@ -91,16 +82,17 @@ inductive Event where
   /-- A pointer press on a row that opens a list. -/
   | press (read : Nat)
   /-- A box comes in front. -/
-  | asks (id : Nat)
+  | asks (id now : Nat)
   /-- The owner made frame `n` from this state. -/
   | made (n now : Nat)
   /-- The writer's word: frame `n` is on the terminal. -/
   | wrote (n now : Nat)
-  /-- The terminal was lent and is given back: what it shows is not known
-  to be a frame of ours. -/
-  | back
+  /-- The terminal is ours again: it was lent, or the program stood still
+  or was stopped and goes on. What it shows is not known to be a frame of
+  ours, nor what was typed meanwhile. -/
+  | back (now : Nat)
   /-- The box is answered or gone. -/
-  | gone
+  | gone (now : Nat)
   deriving DecidableEq, Repr
 
 inductive Out where
@@ -141,14 +133,22 @@ def seen (b : Box) (came : Nat) : Bool :=
   | none => false
   | some sh => decide (sh ≤ came)
 
-/-- The key may have come while the terminal still showed a box that had
-the keyboard and is gone: it reaches nothing. -/
-def drops (s : Ui) (came : Nat) : Bool :=
-  match s.veil with
-  | .clear => false
-  | .left => true
-  | .drew _ => true
-  | .since t => decide (came < t)
+/-- An Enter that may be older than the end of the guard reaches nothing.
+Every other key goes on. -/
+def drops (s : Ui) (k : Key) (came : Nat) : Bool :=
+  decide (k = .enter) && (match s.guard with
+    | none => false
+    | some g => decide (came < g))
+
+/-- The terminal shows the box with the keyboard, or a frame that draws
+it so is on its way. -/
+def lit (b : Box) : Bool := b.gave.isSome || b.said.isSome
+
+/-- The guard after the box in front went. -/
+def went (s : Ui) (now : Nat) : Option Nat :=
+  match s.box with
+  | none => s.guard
+  | some b => if lit b then some (now + QUIET) else s.guard
 
 def count (s : Ui) (t : Nat) : Ui :=
   { s with typed := some (match s.typed with | none => t | some a => max a t) }
@@ -172,6 +172,7 @@ def settle (s : Ui) : Ui := { s with box := s.box.map (settled s) }
 def edit : Key → Ui → Ui
   | .char c, s => { s with draft := s.draft ++ [c] }
   | .erase, s => { s with draft := s.draft.dropLast }
+  | .enter, s => { s with draft := [] }
   | .down, s => { s with list := true }
   | .esc, s => { s with list := false }
   | .toggle, s => s
@@ -179,24 +180,8 @@ def edit : Key → Ui → Ui
 def fresh (s : Ui) (id : Nat) : Ui :=
   { s with box := some ⟨id, none, none, false, !s.draft.isEmpty, none, none⟩ }
 
-/-- The veil after the box in front went: one that had the keyboard may
-still be on the terminal. -/
-def leave (s : Ui) : Veil :=
-  match s.box with
-  | none => s.veil
-  | some b => if b.gave.isSome then .left else s.veil
-
-def veilMade (v : Veil) (n : Nat) : Veil :=
-  match v with
-  | .left => .drew n
-  | v => v
-
-def veilWrote (v : Veil) (n now : Nat) : Veil :=
-  match v with
-  | .drew m => if m ≤ n then .since now else .drew m
-  | v => v
-
-/-- The box after frame `n` was made from this state. -/
+/-- The box after frame `n` was made from this state. A frame that draws
+it as waiting takes the keyboard from it. -/
 def drawn (s : Ui) (b : Box) (n now : Nat) : Box :=
   { b with
     drew := match b.drew with
@@ -206,7 +191,8 @@ def drawn (s : Ui) (b : Box) (n now : Nat) : Box :=
         (match b.said with
           | none => some n
           | some m => some m)
-      else none }
+      else none
+    gave := if ripe s b now then b.gave else none }
 
 /-- The box after the word that frame `n` is on the terminal. -/
 def heard (b : Box) (n now : Nat) : Box :=
@@ -225,13 +211,17 @@ def heard (b : Box) (n now : Nat) : Box :=
 /-- The box starts again: nothing on the terminal is known to show it. -/
 def again (b : Box) : Box := { b with drew := none, shown := none, said := none, gave := none }
 
+/-- The box when the terminal is ours again: one that `ctrl+g` gave the
+keyboard keeps it; one that came by itself earns it again. -/
+def returned (b : Box) : Box := if b.held then b else again b
+
 /-- Where a key goes that is not dropped. -/
 def route (s : Ui) (k : Key) (came read : Nat) : Ui × Out :=
   match s.box with
   | none => (settle (edit k (count s read)), .prompt)
   | some b =>
     if k = .toggle then
-      if !seen b came then (count s read, .nothing)
+      if !seen b came then (s, .nothing)
       else if b.held || b.gave.isSome then
         (count { s with box := some { b with held := false, waits := true, said := none, gave := none } } read,
           .given)
@@ -243,18 +233,17 @@ def route (s : Ui) (k : Key) (came read : Nat) : Ui × Out :=
 
 /-- Where an event goes, and the state after it. -/
 def step (s : Ui) : Event → Ui × Out
-  | .key k came read => if drops s came then (s, .nothing) else route s k came read
+  | .key k came read => if drops s k came then (s, .nothing) else route s k came read
   | .press read => (settle { count s read with list := true }, .prompt)
-  | .asks id =>
+  | .asks id now =>
     match s.box with
     | none => (fresh s id, .nothing)
-    | some b => if b.id = id then (s, .nothing) else (fresh { s with veil := leave s } id, .nothing)
-  | .made n now =>
-    ({ s with box := s.box.map fun b => drawn s b n now, veil := veilMade s.veil n }, .nothing)
-  | .wrote n now =>
-    ({ s with box := s.box.map fun b => heard b n now, veil := veilWrote s.veil n now }, .nothing)
-  | .back => ({ s with box := s.box.map again }, .nothing)
-  | .gone => ({ s with box := none, veil := leave s }, .nothing)
+    | some b =>
+      if b.id = id then (s, .nothing) else (fresh { s with guard := went s now } id, .nothing)
+  | .made n now => ({ s with box := s.box.map fun b => drawn s b n now }, .nothing)
+  | .wrote n now => ({ s with box := s.box.map fun b => heard b n now }, .nothing)
+  | .back _ => ({ s with box := s.box.map returned }, .nothing)
+  | .gone now => ({ s with box := none, guard := went s now }, .nothing)
 
 /-- The events of a session, in the order of the one queue. -/
 def run (s : Ui) : List Event → Ui × List Out
@@ -269,10 +258,10 @@ def saidOf (s : Ui) : Option Nat := s.box.bind (·.said)
 
 /-! ### The cases of a key, one equation each -/
 
-theorem step_key_drop {s : Ui} {k : Key} {came read : Nat} (hd : drops s came = true) :
+theorem step_key_drop {s : Ui} {k : Key} {came read : Nat} (hd : drops s k came = true) :
     step s (.key k came read) = (s, .nothing) := by simp [step, hd]
 
-theorem step_key_route {s : Ui} {k : Key} {came read : Nat} (hd : drops s came = false) :
+theorem step_key_route {s : Ui} {k : Key} {came read : Nat} (hd : drops s k came = false) :
     step s (.key k came read) = route s k came read := by simp [step, hd]
 
 theorem route_none {s : Ui} (hb : s.box = none) (k : Key) (came read : Nat) :
@@ -280,7 +269,7 @@ theorem route_none {s : Ui} (hb : s.box = none) (k : Key) (came read : Nat) :
 
 theorem route_early {s : Ui} {b : Box} {came : Nat} (hb : s.box = some b)
     (h1 : seen b came = false) (read : Nat) :
-    route s .toggle came read = (count s read, .nothing) := by simp [route, hb, h1]
+    route s .toggle came read = (s, .nothing) := by simp [route, hb, h1]
 
 theorem route_back {s : Ui} {b : Box} {came : Nat} (hb : s.box = some b)
     (h1 : seen b came = true) (h2 : (b.held || b.gave.isSome) = true) (read : Nat) :
@@ -305,6 +294,9 @@ theorem route_prompt {s : Ui} {b : Box} {k : Key} {came : Nat} (hb : s.box = som
     route s k came read = (settle (edit k (count s read)), .prompt) := by
   simp [route, hb, ht, hh]
 
+theorem toggle_is_not_dropped (s : Ui) (came : Nat) : drops s .toggle came = false := by
+  simp [drops]
+
 /-! ### The laws -/
 
 /-- A box is answered only by a key that came after a frame that drew it
@@ -313,7 +305,7 @@ and the prompt is as it was. -/
 theorem box_seen_first {s s' : Ui} {k k' : Key} {came read id : Nat}
     (h : step s (.key k came read) = (s', .box id k')) :
     ∃ b g, s.box = some b ∧ b.id = id ∧ b.gave = some g ∧ g ≤ came ∧ s' = s ∧ k' = k := by
-  cases hd : drops s came with
+  cases hd : drops s k came with
   | true => rw [step_key_drop hd] at h; simp at h
   | false =>
     rw [step_key_route hd] at h
@@ -355,33 +347,18 @@ theorem older_never_answers {s : Ui} {b : Box} {g : Nat} {k : Key} {came read : 
   cases hg'
   omega
 
-/-- A key reaches the prompt, a list or a box only if it came after a
-frame without the box that had the keyboard and is gone was on the
-terminal: until then it is dropped. -/
-theorem gone_box_keeps_its_keys {s s' : Ui} {k : Key} {came read : Nat} {o : Out}
-    (h : step s (.key k came read) = (s', o)) (ho : o ≠ .nothing) :
-    s.veil = .clear ∨ ∃ t, s.veil = .since t ∧ t ≤ came := by
-  cases hd : drops s came with
-  | true =>
-    rw [step_key_drop hd] at h
-    simp only [Prod.mk.injEq] at h
-    exact absurd h.2.symm ho
-  | false =>
-    unfold drops at hd
-    cases hv : s.veil with
-    | clear => exact Or.inl rfl
-    | left => simp [hv] at hd
-    | drew n => simp [hv] at hd
-    | since t =>
-      simp [hv] at hd
-      exact Or.inr ⟨t, rfl, by omega⟩
+/-- For a second after a box went that the terminal showed with the
+keyboard, or that a frame on its way drew so, an Enter that may be older
+than that is dropped: a doubled Enter does not send the draft. -/
+theorem enter_after_a_box_is_dropped {s : Ui} {b : Box} {now came : Nat} (hb : s.box = some b)
+    (hs : b.gave.isSome = true ∨ b.said.isSome = true) (hc : came < now + QUIET) (read : Nat) :
+    step (step s (.gone now)).1 (.key .enter came read) = ((step s (.gone now)).1, .nothing) := by
+  rcases hs with hs | hs <;> simp [step, hb, went, lit, hs, drops, hc]
 
-/-- A box that had the keyboard goes: the next key is dropped, whatever
-it is. -/
-theorem gone_drops {s : Ui} {b : Box} {g : Nat} (hb : s.box = some b) (hg : b.gave = some g)
-    (k : Key) (came read : Nat) :
-    step (step s .gone).1 (.key k came read) = ((step s .gone).1, .nothing) := by
-  simp [step, hb, hg, leave, drops]
+/-- Only an Enter: every other key goes on, a letter to the prompt. -/
+theorem only_enter_is_guarded (s : Ui) {k : Key} (hk : k ≠ .enter) (came : Nat) :
+    drops s k came = false := by
+  simp [drops, hk]
 
 theorem edit_box (k : Key) (s : Ui) (read : Nat) : (edit k (count s read)).box = s.box := by
   cases k <;> rfl
@@ -411,7 +388,7 @@ theorem route_gave (s : Ui) (k : Key) (came read : Nat) :
     by_cases ht : k = .toggle
     · subst ht
       cases h1 : seen b came with
-      | false => rw [route_early hb h1]; right; simp [gaveOf, count]
+      | false => rw [route_early hb h1]; right; rfl
       | true =>
         cases h2 : (b.held || b.gave.isSome) with
         | true => rw [route_back hb h1 h2]; left; simp [gaveOf, count]
@@ -428,10 +405,22 @@ theorem only_a_word_gives (s : Ui) (e : Event) (he : ∀ n now, e ≠ .wrote n n
     gaveOf (step s e).1 = none ∨ gaveOf (step s e).1 = gaveOf s := by
   cases e with
   | wrote n now => exact absurd rfl (he n now)
-  | gone => left; simp [step, gaveOf]
-  | back => left; simp only [step, gaveOf]; cases s.box <;> simp [again]
-  | made n now => right; simp only [step, gaveOf]; cases s.box <;> simp [drawn]
-  | asks id =>
+  | gone now => left; simp [step, gaveOf]
+  | back now =>
+    cases hb : s.box with
+    | none => left; simp [step, gaveOf, hb]
+    | some b =>
+      cases hh : b.held with
+      | true => right; simp [step, gaveOf, hb, returned, hh]
+      | false => left; simp [step, gaveOf, hb, returned, again, hh]
+  | made n now =>
+    cases hb : s.box with
+    | none => left; simp [step, gaveOf, hb]
+    | some b =>
+      by_cases hr : ripe s b now = true
+      · right; simp [step, gaveOf, hb, drawn, hr]
+      · left; simp [step, gaveOf, hb, drawn, hr]
+  | asks id now =>
     cases hb : s.box with
     | none => left; simp [step, hb, fresh, gaveOf]
     | some b =>
@@ -444,7 +433,7 @@ theorem only_a_word_gives (s : Ui) (e : Event) (he : ∀ n now, e ≠ .wrote n n
     rw [hb] at h
     simpa [step] using h
   | key k came read =>
-    cases hd : drops s came with
+    cases hd : drops s k came with
     | true => right; rw [step_key_drop hd]
     | false => rw [step_key_route hd]; exact route_gave s k came read
 
@@ -524,10 +513,7 @@ theorem sound_route {s : Ui} (hs : Sound s) (k : Key) (came read : Nat) :
     by_cases ht : k = .toggle
     · subst ht
       cases h1 : seen b0 came with
-      | false =>
-        rw [route_early hb h1]
-        intro b hb' hg
-        exact hs b (by simpa [count] using hb') hg
+      | false => rw [route_early hb h1]; exact hs
       | true =>
         cases h2 : (b0.held || b0.gave.isSome) with
         | true =>
@@ -549,15 +535,20 @@ theorem sound_route {s : Ui} (hs : Sound s) (k : Key) (came read : Nat) :
 /-- Every step keeps it. -/
 theorem sound_step {s : Ui} (hs : Sound s) (e : Event) : Sound (step s e).1 := by
   cases e with
-  | gone => intro b hb; simp [step] at hb
+  | gone now => intro b hb; simp [step] at hb
   | press read => exact sound_settle _
-  | back =>
+  | back now =>
     intro b hb hg
     simp only [step, Option.map_eq_some_iff] at hb
-    obtain ⟨b0, _, hb0⟩ := hb
-    subst hb0
-    simp [again] at hg
-  | asks id =>
+    obtain ⟨b0, hb0, hbe⟩ := hb
+    subst hbe
+    have hl : (step s (.back now)).1.list = s.list := rfl
+    have hd : (step s (.back now)).1.draft = s.draft := rfl
+    rw [hl, hd]
+    cases hh : b0.held with
+    | true => simpa [returned, hh] using hs b0 hb0 (by simpa [returned, hh] using hg)
+    | false => simp [returned, again, hh] at hg
+  | asks id now =>
     cases hb : s.box with
     | none =>
       intro b hb' hg
@@ -566,7 +557,7 @@ theorem sound_step {s : Ui} (hs : Sound s) (e : Event) : Sound (step s e).1 := b
       simp at hg
     | some b0 =>
       by_cases hi : b0.id = id
-      · have he : step s (.asks id) = (s, .nothing) := by simp [step, hb, hi]
+      · have he : step s (.asks id now) = (s, .nothing) := by simp [step, hb, hi]
         rw [he]; exact hs
       · intro b hb' hg
         simp [step, hb, hi, fresh] at hb'
@@ -588,8 +579,7 @@ theorem sound_step {s : Ui} (hs : Sound s) (e : Event) : Sound (step s e).1 := b
       rcases hr'.2 with h | h
       · exact Or.inl (by simpa [drawn] using h)
       · exact Or.inr ⟨by simpa [drawn] using h.1.1, h.1.2⟩
-    · have hg' : b0.gave.isSome = true := by simpa [drawn, hr] using hg
-      simpa [drawn] using hs b0 hb0 (Or.inl hg')
+    · simp [drawn, hr] at hg
   | wrote n now =>
     intro b hb hg
     simp only [step, Option.map_eq_some_iff] at hb
@@ -607,7 +597,7 @@ theorem sound_step {s : Ui} (hs : Sound s) (e : Event) : Sound (step s e).1 := b
         | none => simp [heard, hgv, hsd] at hg
     simpa [heard] using hs b0 hb0 hg'
   | key k came read =>
-    cases hd : drops s came with
+    cases hd : drops s k came with
     | true => rw [step_key_drop hd]; exact hs
     | false => rw [step_key_route hd]; exact sound_route hs k came read
 
@@ -624,6 +614,124 @@ theorem box_leaves_a_draft {s s' : Ui} (hs : Sound s) {k k' : Key} {came read id
   obtain ⟨b, g, hb, _, hg, _⟩ := box_seen_first h
   obtain ⟨hl, hd⟩ := hs b hb (Or.inl (by simp [hg]))
   exact ⟨hl, b, hb, hd.imp (fun h => h) (·.2)⟩
+
+/-- What every reachable state keeps as well: a box that the terminal
+shows with the keyboard is drawn so by the last frame that was made. -/
+def Drawn (s : Ui) : Prop :=
+  ∀ b, s.box = some b → b.gave.isSome = true → b.said.isSome = true
+
+theorem drawn_settle {s : Ui} (h : Drawn s) : Drawn (settle s) := by
+  intro b hb hg
+  simp only [settle, Option.map_eq_some_iff] at hb
+  obtain ⟨b0, hb0, hbe⟩ := hb
+  subst hbe
+  by_cases hk : keeps s b0 = true
+  · have h0 := h b0 hb0 (by simpa [settled, hk] using hg)
+    simpa [settled, hk] using h0
+  · simp [settled, hk] at hg
+
+theorem drawn_route {s : Ui} (h : Drawn s) (k : Key) (came read : Nat) :
+    Drawn (route s k came read).1 := by
+  cases hb : s.box with
+  | none =>
+    rw [route_none hb]
+    exact drawn_settle (fun b hb' => h b (by rw [edit_box] at hb'; exact hb'))
+  | some b0 =>
+    by_cases ht : k = .toggle
+    · subst ht
+      cases h1 : seen b0 came with
+      | false => rw [route_early hb h1]; exact h
+      | true =>
+        cases h2 : (b0.held || b0.gave.isSome) with
+        | true =>
+          rw [route_back hb h1 h2]
+          intro b hb' hg
+          simp only [count, Option.some.injEq] at hb'
+          subst hb'
+          simp at hg
+        | false =>
+          rw [route_take hb h1 h2]
+          intro b hb' hg
+          simp only [count, Option.some.injEq] at hb'
+          subst hb'
+          simp only [Bool.or_eq_false_iff] at h2
+          simp [h2.2] at hg
+    · cases hh : has b0 came with
+      | true => rw [route_box hb ht hh]; exact h
+      | false =>
+        rw [route_prompt hb ht hh]
+        exact drawn_settle (fun b hb' => h b (by rw [edit_box] at hb'; exact hb'))
+
+/-- Every step keeps it: a frame that draws the box as waiting takes the
+keyboard, and nothing else takes what a frame says without taking the
+keyboard too. -/
+theorem drawn_step {s : Ui} (h : Drawn s) (e : Event) : Drawn (step s e).1 := by
+  cases e with
+  | gone now => intro b hb; simp [step] at hb
+  | press read => exact drawn_settle (fun b hb => h b hb)
+  | back now =>
+    intro b hb hg
+    simp only [step, Option.map_eq_some_iff] at hb
+    obtain ⟨b0, hb0, hbe⟩ := hb
+    subst hbe
+    cases hh : b0.held with
+    | true => simpa [returned, hh] using h b0 hb0 (by simpa [returned, hh] using hg)
+    | false => simp [returned, again, hh] at hg
+  | asks id now =>
+    cases hb : s.box with
+    | none =>
+      intro b hb' hg
+      simp [step, hb, fresh] at hb'
+      subst hb'
+      simp at hg
+    | some b0 =>
+      by_cases hi : b0.id = id
+      · have he : step s (.asks id now) = (s, .nothing) := by simp [step, hb, hi]
+        rw [he]; exact h
+      · intro b hb' hg
+        simp [step, hb, hi, fresh] at hb'
+        subst hb'
+        simp at hg
+  | made n now =>
+    intro b hb hg
+    simp only [step, Option.map_eq_some_iff] at hb
+    obtain ⟨b0, _, hbe⟩ := hb
+    subst hbe
+    by_cases hr : ripe s b0 now = true
+    · cases hsd : b0.said <;> simp [drawn, hr, hsd]
+    · simp [drawn, hr] at hg
+  | wrote n now =>
+    intro b hb hg
+    simp only [step, Option.map_eq_some_iff] at hb
+    obtain ⟨b0, hb0, hbe⟩ := hb
+    subst hbe
+    cases hgv : b0.gave with
+    | some g => simpa [heard] using h b0 hb0 (by simp [hgv])
+    | none =>
+      cases hsd : b0.said with
+      | some m => simp [heard, hsd]
+      | none => simp [heard, hgv, hsd] at hg
+  | key k came read =>
+    cases hd : drops s k came with
+    | true => rw [step_key_drop hd]; exact h
+    | false => rw [step_key_route hd]; exact drawn_route h k came read
+
+theorem drawn_run {s : Ui} (h : Drawn s) (es : List Event) : Drawn (run s es).1 := by
+  induction es generalizing s with
+  | nil => simpa [run] using h
+  | cons e es ih => simpa [run] using ih (drawn_step h e)
+
+/-- A question that answers a key is drawn as having the keyboard by the
+last frame that was made, and so by the frame on the terminal and every
+frame since. -/
+theorem answer_is_drawn {s s' : Ui} (hd : Drawn s) {k k' : Key} {came read id : Nat}
+    (h : step s (.key k came read) = (s', .box id k')) :
+    ∃ b m, s.box = some b ∧ b.id = id ∧ b.said = some m := by
+  obtain ⟨b, g, hb, hi, hg, _⟩ := box_seen_first h
+  have hs := hd b hb (by simp [hg])
+  cases hsd : b.said with
+  | none => simp [hsd] at hs
+  | some m => exact ⟨b, m, hb, hi, hsd⟩
 
 /-- A list that a press opens takes the keyboard from the box in the step
 that opens it. -/
@@ -643,24 +751,22 @@ theorem down_takes_the_keyboard {s : Ui} {came read : Nat}
       gaveOf (step s (.key .down came read)).1 = none ∧
       saidOf (step s (.key .down came read)).1 = none := by
   have ht : Key.down ≠ .toggle := by simp
-  cases hd : drops s came with
-  | true => rw [step_key_drop hd] at h; simp at h
-  | false =>
-    rw [step_key_route hd] at h ⊢
-    cases hb : s.box with
-    | none =>
-      rw [route_none hb]
+  have hd : drops s .down came = false := only_enter_is_guarded s (by simp) came
+  rw [step_key_route hd] at h ⊢
+  cases hb : s.box with
+  | none =>
+    rw [route_none hb]
+    refine ⟨by simp [settle, edit, count], ?_, ?_⟩
+    · simp [gaveOf, settle, edit, count, hb]
+    · simp [saidOf, settle, edit, count, hb]
+  | some b =>
+    cases hp : has b came with
+    | true => rw [route_box hb ht hp] at h; simp at h
+    | false =>
+      rw [route_prompt hb ht hp]
       refine ⟨by simp [settle, edit, count], ?_, ?_⟩
-      · simp [gaveOf, settle, edit, count, hb]
-      · simp [saidOf, settle, edit, count, hb]
-    | some b =>
-      cases hp : has b came with
-      | true => rw [route_box hb ht hp] at h; simp at h
-      | false =>
-        rw [route_prompt hb ht hp]
-        refine ⟨by simp [settle, edit, count], ?_, ?_⟩
-        · simp [gaveOf, settle, edit, count, hb, settled, keeps]
-        · simp [saidOf, settle, edit, count, hb, settled, keeps]
+      · simp [gaveOf, settle, edit, count, hb, settled, keeps]
+      · simp [saidOf, settle, edit, count, hb, settled, keeps]
 
 /-- A key that goes to the prompt beside a box that `ctrl+g` did not ask
 for takes the keyboard back: the quiet time starts again. -/
@@ -669,7 +775,7 @@ theorem prompt_takes_back {s : Ui} {b : Box} {k : Key} {came read : Nat} (hb : s
     (h : (step s (.key k came read)).2 = .prompt) :
     gaveOf (step s (.key k came read)).1 = none ∧
       saidOf (step s (.key k came read)).1 = none := by
-  cases hd : drops s came with
+  cases hd : drops s k came with
   | true => rw [step_key_drop hd] at h; simp at h
   | false =>
     rw [step_key_route hd] at h ⊢
@@ -704,7 +810,7 @@ theorem waits_sticks {s : Ui} (hl : Locked s) {e : Event} (hp : plain e = true) 
   | key k came read =>
     have ht : k ≠ .toggle := by simpa [plain] using hp
     have hn : has b came = false := by simp [has, hg]
-    cases hd : drops s came with
+    cases hd : drops s k came with
     | true => rw [step_key_drop hd]; exact ⟨⟨b, hb, hw, hh, hg, hsd⟩, by simp⟩
     | false =>
       rw [step_key_route hd, route_prompt hb ht hn]
@@ -735,9 +841,9 @@ theorem waits_sticks {s : Ui} (hl : Locked s) {e : Event} (hp : plain e = true) 
     · simp [heard, hh]
     · simp [heard, hg, hsd]
     · simp [heard, hsd]
-  | asks id => simp [plain] at hp
-  | back => simp [plain] at hp
-  | gone => simp [plain] at hp
+  | asks id now => simp [plain] at hp
+  | back now => simp [plain] at hp
+  | gone now => simp [plain] at hp
 
 /-- A letter that went to the prompt beside a box that `ctrl+g` did not
 ask for leaves the box waiting for `ctrl+g`. -/
@@ -745,58 +851,52 @@ theorem typed_text_locks {s : Ui} {c came read : Nat} {b : Box} (hb : s.box = so
     (hh : b.held = false) (h : (step s (.key (.char c) came read)).2 = .prompt) :
     Locked (step s (.key (.char c) came read)).1 := by
   have ht : Key.char c ≠ .toggle := by simp
-  cases hd : drops s came with
-  | true => rw [step_key_drop hd] at h; simp at h
+  have hd : drops s (.char c) came = false := only_enter_is_guarded s (by simp) came
+  rw [step_key_route hd] at h ⊢
+  cases hp : has b came with
+  | true => rw [route_box hb ht hp] at h; simp at h
   | false =>
-    rw [step_key_route hd] at h ⊢
-    cases hp : has b came with
-    | true => rw [route_box hb ht hp] at h; simp at h
-    | false =>
-      rw [route_prompt hb ht hp]
-      refine ⟨settled (edit (.char c) (count s read)) b, ?_, ?_, ?_, ?_, ?_⟩
-      · simp [settle, edit, count, hb]
-      · simp [settled, edit, count]
-      · simp [settled, hh]
-      · simp [settled, keeps, hh]
-      · simp [settled, keeps, hh]
+    rw [route_prompt hb ht hp]
+    refine ⟨settled (edit (.char c) (count s read)) b, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [settle, edit, count, hb]
+    · simp [settled, edit, count]
+    · simp [settled, hh]
+    · simp [settled, keeps, hh]
+    · simp [settled, keeps, hh]
 
 /-- A box that comes over a draft waits for `ctrl+g` from the start. -/
-theorem asked_over_a_draft_waits {s : Ui} {id : Nat} (hb : s.box = none) (hd : s.draft ≠ []) :
-    Locked (step s (.asks id)).1 := by
+theorem asked_over_a_draft_waits {s : Ui} {id now : Nat} (hb : s.box = none) (hd : s.draft ≠ []) :
+    Locked (step s (.asks id now)).1 := by
   refine ⟨⟨id, none, none, false, true, none, none⟩, ?_, rfl, rfl, rfl, rfl⟩
   simp [step, hb, fresh, hd]
 
 /-- The next box starts again: it has nothing of the one before it. -/
-theorem next_box_starts_again {s : Ui} {b : Box} {id : Nat} (hb : s.box = some b)
+theorem next_box_starts_again {s : Ui} {b : Box} {id now : Nat} (hb : s.box = some b)
     (hi : b.id ≠ id) :
-    (step s (.asks id)).1.box = some ⟨id, none, none, false, !s.draft.isEmpty, none, none⟩ := by
+    (step s (.asks id now)).1.box = some ⟨id, none, none, false, !s.draft.isEmpty, none, none⟩ := by
   simp [step, hb, hi, fresh]
 
 /-- `ctrl+g` that came after the box's first frame asks the keyboard for
 it; a frame made after it draws that, and every key that comes after that
 frame is on the terminal is the box's. -/
 theorem ctrl_g_gives {s : Ui} {b : Box} {sh came read n n' made wrote later read' : Nat}
-    {k : Key} (hv : s.veil = .clear) (hb : s.box = some b) (hh : b.held = false)
+    {k : Key} (hgd : s.guard = none) (hb : s.box = some b) (hh : b.held = false)
     (hg : b.gave = none) (hsd : b.said = none) (hs : b.shown = some sh) (hp : sh ≤ came)
     (hn : n ≤ n') (hl : wrote ≤ later) (hk : k ≠ .toggle) :
     (step s (.key .toggle came read)).2 = .taken ∧
     (step (step (step (step s (.key .toggle came read)).1 (.made n made)).1
       (.wrote n' wrote)).1 (.key k later read')).2 = .box b.id k := by
-  have hd : drops s came = false := by simp [drops, hv]
   have h1 : seen b came = true := by simp [seen, hs, hp]
   have h2 : (b.held || b.gave.isSome) = false := by simp [hh, hg]
-  rw [step_key_route hd, route_take hb h1 h2]
+  rw [step_key_route (toggle_is_not_dropped s came), route_take hb h1 h2]
   refine ⟨rfl, ?_⟩
-  simp [step, route, drops, veilMade, veilWrote, hv, count, ripe, drawn, heard, has, hg, hsd,
-    hk, hl, hn]
+  simp [step, route, drops, hgd, count, ripe, drawn, heard, has, hg, hsd, hk, hl, hn]
 
 /-- A second `ctrl+g` gives the keyboard back, and the box waits. -/
-theorem ctrl_g_gives_back {s : Ui} {b : Box} {came read : Nat} (hv : s.veil = .clear)
-    (hb : s.box = some b) (hp : seen b came = true)
-    (hh : (b.held || b.gave.isSome) = true) :
+theorem ctrl_g_gives_back {s : Ui} {b : Box} {came read : Nat} (hb : s.box = some b)
+    (hp : seen b came = true) (hh : (b.held || b.gave.isSome) = true) :
     (step s (.key .toggle came read)).2 = .given ∧ Locked (step s (.key .toggle came read)).1 := by
-  have hd : drops s came = false := by simp [drops, hv]
-  rw [step_key_route hd, route_back hb hp hh]
+  rw [step_key_route (toggle_is_not_dropped s came), route_back hb hp hh]
   exact ⟨rfl, { b with held := false, waits := true, said := none, gave := none },
     by simp [count], rfl, rfl, rfl, rfl⟩
 
@@ -806,42 +906,37 @@ theorem ctrl_g_was_seen {s : Ui} {came read : Nat}
     (h : (step s (.key .toggle came read)).2 = .taken ∨
       (step s (.key .toggle came read)).2 = .given) :
     ∃ b sh, s.box = some b ∧ b.shown = some sh ∧ sh ≤ came := by
-  cases hd : drops s came with
-  | true => rw [step_key_drop hd] at h; simp at h
-  | false =>
-    rw [step_key_route hd] at h
-    cases hb : s.box with
-    | none => rw [route_none hb] at h; simp at h
-    | some b =>
-      cases h1 : seen b came with
-      | false => rw [route_early hb h1] at h; simp at h
-      | true =>
-        unfold seen at h1
-        cases hs : b.shown with
-        | none => simp [hs] at h1
-        | some sh =>
-          simp only [hs, decide_eq_true_eq] at h1
-          exact ⟨b, sh, rfl, hs, h1⟩
+  rw [step_key_route (toggle_is_not_dropped s came)] at h
+  cases hb : s.box with
+  | none => rw [route_none hb] at h; simp at h
+  | some b =>
+    cases h1 : seen b came with
+    | false => rw [route_early hb h1] at h; simp at h
+    | true =>
+      unfold seen at h1
+      cases hs : b.shown with
+      | none => simp [hs] at h1
+      | some sh =>
+        simp only [hs, decide_eq_true_eq] at h1
+        exact ⟨b, sh, rfl, hs, h1⟩
 
 /-- A `ctrl+g` that may be older than the box's first frame on the
-terminal gives nothing. -/
+terminal does nothing at all: it gives nothing and counts as no key. -/
 theorem old_ctrl_g_gives_nothing {s : Ui} {b : Box} {came read : Nat} (hb : s.box = some b)
-    (hp : seen b came = false) :
-    (step s (.key .toggle came read)).2 = .nothing ∧
-    (step s (.key .toggle came read)).1.box = some b := by
-  cases hd : drops s came with
-  | true => rw [step_key_drop hd]; exact ⟨rfl, hb⟩
-  | false =>
-    rw [step_key_route hd, route_early hb hp]
-    exact ⟨rfl, by simpa [count] using hb⟩
+    (hp : seen b came = false) : step s (.key .toggle came read) = (s, .nothing) := by
+  simp [step, drops, route, hb, hp]
 
-/-- After the terminal was given back no key answers until a new frame is
-made and is on the terminal. -/
-theorem back_starts_again (s : Ui) :
-    gaveOf (step s .back).1 = none ∧ saidOf (step s .back).1 = none := by
-  constructor
-  · simp only [step, gaveOf]; cases s.box <;> simp [again]
-  · simp only [step, saidOf]; cases s.box <;> simp [again]
+/-- When the terminal is ours again a box that came by itself earns the
+keyboard again, by a new first frame and its second. -/
+theorem back_starts_again {s : Ui} {b : Box} (hb : s.box = some b) (hh : b.held = false)
+    (now : Nat) :
+    (step s (.back now)).1.box = some { b with drew := none, shown := none, said := none, gave := none } := by
+  simp [step, hb, returned, again, hh]
+
+/-- One that `ctrl+g` gave the keyboard keeps it. -/
+theorem back_keeps_what_ctrl_g_gave {s : Ui} {b : Box} (hb : s.box = some b) (hh : b.held = true)
+    (now : Nat) : (step s (.back now)).1.box = some b := by
+  simp [step, hb, returned, hh]
 
 /-- A session is its events in order: running one list after another is
 running them joined. With `step` a function, a recording of the queue
@@ -964,10 +1059,10 @@ theorem rest_has_no_timer {s : Ui} (hb : s.box = none) : due s = none := by
 
 /-! ## Instances -/
 
-def idle : Ui := { draft := [], list := false, box := none, typed := none, veil := .clear }
+def idle : Ui := { draft := [], list := false, box := none, typed := none, guard := none }
 
 /-- A box that came, with its first frame on the terminal at 0. -/
-def asked : List Event := [.asks 1, .made 1 0, .wrote 1 0]
+def asked : List Event := [.asks 1 0, .made 1 0, .wrote 1 0]
 
 /-- A box that came by itself is answered by a key that came after the
 frame that says so is on the terminal, and that frame is not made before
@@ -1010,15 +1105,18 @@ the keyboard back with it: the next key is the prompt's too. -/
 example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .key .esc 900 1010,
     .key (.char 121) 1050 1050])).2
     = [.nothing, .nothing, .nothing, .nothing, .nothing, .prompt, .prompt] := by decide
+/-- A frame that draws the box as waiting takes the keyboard from it. -/
+example : (run idle [.asks 1 0, .made 1 100, .wrote 1 100, .made 2 1100, .wrote 2 1100,
+    .made 3 900, .wrote 3 1300, .key (.char 1) 1310 1311]).2
+    = List.replicate 7 Out.nothing ++ [.prompt] := by decide
 
 /-- A list keeps the key from the box, opened before the box or over it. -/
-example : (run idle [.key .down 0 0, .asks 1, .made 1 10, .wrote 1 10, .made 2 2000,
+example : (run idle [.key .down 0 0, .asks 1 5, .made 1 10, .wrote 1 10, .made 2 2000,
     .wrote 2 2000, .key (.char 121) 4000 4000]).2
     = [.prompt, .nothing, .nothing, .nothing, .nothing, .nothing, .prompt] := by decide
 example : (run idle (asked ++ [.made 2 1500, .wrote 2 1500, .press 2000,
     .key (.char 121) 4000 4000])).2
     = [.nothing, .nothing, .nothing, .nothing, .nothing, .prompt, .prompt] := by decide
-
 /-- A press that opens a list takes the keyboard also from a box that
 `ctrl+g` gave it to. -/
 example : (run idle (asked ++ [.key .toggle 100 100, .made 2 200, .wrote 2 200, .press 300,
@@ -1026,8 +1124,8 @@ example : (run idle (asked ++ [.key .toggle 100 100, .made 2 200, .wrote 2 200, 
     = [.nothing, .nothing, .nothing, .taken, .nothing, .nothing, .prompt, .prompt] := by decide
 
 /-- `ctrl+g` gives from the next frame and takes back; the word of a frame
-made before it gives nothing; one older than the box gives nothing. -/
-example : (run idle [.key (.char 97) 0 0, .asks 1, .made 1 10, .wrote 1 10, .made 2 4000,
+made before it gives nothing; one older than the box does nothing. -/
+example : (run idle [.key (.char 97) 0 0, .asks 1 5, .made 1 10, .wrote 1 10, .made 2 4000,
     .wrote 2 4000, .key (.char 121) 5000 5000, .key .toggle 6000 6000, .made 3 6001,
     .wrote 3 6001, .key (.char 121) 6002 6002, .key .toggle 6003 6003]).2
     = [.prompt, .nothing, .nothing, .nothing, .nothing, .nothing, .prompt, .taken, .nothing,
@@ -1035,10 +1133,15 @@ example : (run idle [.key (.char 97) 0 0, .asks 1, .made 1 10, .wrote 1 10, .mad
 example : (run idle (asked ++ [.made 2 400, .key .toggle 500 500, .wrote 2 502,
     .key (.char 121) 503 503])).2
     = [.nothing, .nothing, .nothing, .nothing, .taken, .nothing, .prompt] := by decide
-example : (run idle [.asks 1, .made 1 1000, .wrote 1 1000, .key .toggle 900 1100]).2
+example : (run idle [.asks 1 0, .made 1 1000, .wrote 1 1000, .key .toggle 900 1100]).2
     = [.nothing, .nothing, .nothing, .nothing] := by decide
+/-- An old `ctrl+g` counts as no key: the box keeps the keyboard that the
+frames give it. -/
+example : (run idle [.asks 1 0, .made 1 100, .wrote 1 100, .made 2 1100, .wrote 2 1100,
+    .key .toggle 50 1200, .made 3 1300, .wrote 3 1300, .key (.char 1) 1310 1311]).2
+    = List.replicate 8 Out.nothing ++ [.box 1 (.char 1)] := by decide
 /-- `ctrl+g` over an open list closes the list: the two never both have the keys. -/
-example : (run idle [.key .down 0 0, .asks 1, .made 1 10, .wrote 1 10, .key .toggle 100 100,
+example : (run idle [.key .down 0 0, .asks 1 5, .made 1 10, .wrote 1 10, .key .toggle 100 100,
     .made 2 200, .wrote 2 200, .key (.char 121) 300 300]).2
     = [.prompt, .nothing, .nothing, .nothing, .taken, .nothing, .nothing, .box 1 (.char 121)] := by
   decide
@@ -1047,40 +1150,48 @@ example : (run idle [.key .down 0 0, .asks 1, .made 1 10, .wrote 1 10, .key .tog
 example : (run idle (asked ++ [.key (.char 97) 500 500, .key .erase 600 600, .made 2 5000,
     .wrote 2 5000, .key (.char 121) 6000 6000])).2
     = [.nothing, .nothing, .nothing, .prompt, .prompt, .nothing, .nothing, .prompt] := by decide
-example : (run idle [.key (.char 97) 0 0, .asks 1, .made 1 10, .wrote 1 10, .key .erase 20 20,
+example : (run idle [.key (.char 97) 0 0, .asks 1 5, .made 1 10, .wrote 1 10, .key .erase 20 20,
     .made 2 5000, .wrote 2 5000, .key (.char 121) 6000 6000]).2
     = [.prompt, .nothing, .nothing, .nothing, .prompt, .nothing, .nothing, .prompt] := by decide
 
-/-- After the terminal was given back the box starts again. -/
-example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .back,
+/-- When the terminal is ours again a box that came by itself starts
+again; one that `ctrl+g` gave the keyboard keeps it. -/
+example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .back 1500,
     .key (.char 121) 2000 2000])).2
     = [.nothing, .nothing, .nothing, .nothing, .nothing, .nothing, .prompt] := by decide
+example : (run idle (asked ++ [.key .toggle 100 100, .made 2 200, .wrote 2 200, .back 1500,
+    .key (.char 121) 2000 2000])).2
+    = [.nothing, .nothing, .nothing, .taken, .nothing, .nothing, .nothing, .box 1 (.char 121)] := by
+  decide
 
-/-- A box that had the keyboard goes: keys are dropped until a frame
-without it is on the terminal, and one that may be older than that frame
-is dropped still. -/
-example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .gone, .key (.char 121) 1100 1100,
-    .made 3 1200, .key (.char 121) 1250 1250, .wrote 3 1300, .key (.char 121) 1290 1310,
-    .key (.char 121) 1300 1320])).2
-    = List.replicate 11 Out.nothing ++ [.prompt] := by decide
-/-- The next box does not get them either, nor the prompt. -/
-example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .asks 2,
-    .key (.char 121) 1100 1100])).2 = List.replicate 7 Out.nothing := by decide
-example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .asks 2, .made 3 1100,
-    .wrote 3 1100, .key (.char 121) 1200 1200])).2
-    = List.replicate 8 Out.nothing ++ [.prompt] := by decide
-/-- A box that did not have the keyboard goes: the keys were the prompt's
-and are. -/
-example : (run idle (asked ++ [.gone, .key (.char 121) 100 100])).2
+/-- A box over a draft that `ctrl+g` gave the keyboard is answered by an
+Enter and goes: a second Enter within the second is dropped, a letter
+goes to the prompt, and an Enter after the second sends. -/
+example : (run idle [.key (.char 97) 0 0, .asks 1 5, .made 1 10, .wrote 1 10, .key .toggle 100 100,
+    .made 2 200, .wrote 2 200, .key .enter 300 300, .gone 310, .key .enter 320 320,
+    .key (.char 98) 330 330, .key .enter 1309 1400, .key .enter 1310 1400]).2
+    = [.prompt, .nothing, .nothing, .nothing, .taken, .nothing, .nothing, .box 1 .enter, .nothing,
+      .nothing, .prompt, .nothing, .prompt] := by decide
+/-- A box goes while the frame that draws it with the keyboard is on its
+way: the Enter that comes after that frame is dropped as well. -/
+example : (run idle (asked ++ [.made 2 1000, .gone 1001, .wrote 2 1002,
+    .key .enter 1010 1010])).2 = List.replicate 7 Out.nothing := by decide
+/-- The next box gets nothing of the one before it, nor does the prompt
+get its Enter. -/
+example : (run idle (asked ++ [.made 2 1000, .wrote 2 1000, .asks 2 1050, .key .enter 1100 1100,
+    .made 3 1100, .wrote 3 1100, .key (.char 121) 1200 1200])).2
+    = List.replicate 9 Out.nothing ++ [.prompt] := by decide
+/-- A box that did not have the keyboard goes: an Enter is the prompt's. -/
+example : (run idle (asked ++ [.gone 50, .key .enter 100 100])).2
     = [.nothing, .nothing, .nothing, .nothing, .prompt] := by decide
 
 example : due (run idle asked).1 = some 1000 := by decide
-example : due (run idle [.key .esc 100 100, .asks 1, .made 1 0, .wrote 1 0]).1 = some 1100 := by
+example : due (run idle [.key .esc 100 100, .asks 1 0, .made 1 0, .wrote 1 0]).1 = some 1100 := by
   decide
-example : due (run idle [.key .esc 100 100, .asks 1, .made 1 500, .wrote 1 500]).1 = some 1500 := by
+example : due (run idle [.key .esc 100 100, .asks 1 0, .made 1 500, .wrote 1 500]).1 = some 1500 := by
   decide
 example : due (run idle (asked ++ [.key (.char 97) 500 500, .key .erase 600 600])).1 = none := by
   decide
-example : due (run idle [.asks 1, .made 1 0]).1 = none := by decide
+example : due (run idle [.asks 1 0, .made 1 0]).1 = none := by decide
 
 end Calculus.Screen

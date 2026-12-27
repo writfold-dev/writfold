@@ -35,7 +35,7 @@ CONSTANTS MaxTime,      \* how far the clock runs
 VARIABLES now,
           tty,          \* the keys that came and are not read: when each came
           came,         \* how many keys came
-          pc,           \* the reader: "look", "timed", "blocked"
+          pc,           \* the reader: "look", "looked", "timed", "blocked"
           fromWait,     \* it comes from a wait
           timer,        \* when a short turn ends
           lastEmpty,    \* the last look that found nothing
@@ -101,11 +101,20 @@ Read ==
     /\ stands' = (stands /\ ~Answers) /\ given' = (given /\ ~Answers)
     /\ UNCHANGED <<now, came, pc, timer, lastEmpty, gaveAt, wake, restTimed>>
 
-(* Nothing lies ready: this is a look that found nothing. The reader then
-   waits, in a short turn while a question stands, else with no timer. The
-   mistake "AlwaysLooks" takes short turns at rest as well.                *)
+(* Nothing lies ready: this is a look that found nothing, and its time is
+   the one taken before it, so the look and its time are one step here.
+   The reader then waits, in a short turn while a question stands, else
+   with no timer. The mistake "AlwaysLooks" takes short turns at rest as
+   well. "ClockAfterLook" looks first and reads the clock afterwards: a
+   key can come between the two.                                           *)
+Looks ==
+    /\ Mutant = "ClockAfterLook" /\ pc = "look" /\ tty = <<>>
+    /\ pc' = "looked"
+    /\ UNCHANGED <<now, tty, came, fromWait, timer, lastEmpty, lastRead, stands, given, gaveAt,
+                   wake, restTimed, read>>
 Empty ==
-    /\ pc = "look" /\ tty = <<>>
+    /\ \/ pc = "look" /\ tty = <<>> /\ Mutant # "ClockAfterLook"
+       \/ pc = "looked"
     /\ lastEmpty' = now
     /\ fromWait' = FALSE
     /\ IF stands \/ Mutant = "AlwaysLooks"
@@ -120,11 +129,11 @@ Wake ==
     /\ UNCHANGED <<now, tty, came, timer, lastEmpty, lastRead, stands, given, gaveAt,
                    restTimed, read>>
 
-Next == Arrive \/ Pass \/ Comes \/ Gives \/ Goes \/ Read \/ Empty \/ Wake
+Next == Arrive \/ Pass \/ Comes \/ Gives \/ Goes \/ Read \/ Looks \/ Empty \/ Wake
 Spec == Init /\ [][Next]_vars
 
 ----------------------------------------------------------------------------
-TypeOK == /\ pc \in {"look", "timed", "blocked"}
+TypeOK == /\ pc \in {"look", "looked", "timed", "blocked"}
           /\ now \in 0..MaxTime /\ came \in 0..MaxKeys
           /\ stands \in BOOLEAN /\ given \in BOOLEAN /\ wake \in BOOLEAN
 
