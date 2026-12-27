@@ -10,6 +10,7 @@ without a session: a write into a run taken from a pointer says which
 """
 import glob
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -87,6 +88,22 @@ for args in (('checkpoint', '--note', 'held'),
     said = made(0, *args)
     if 'index=behind' not in said or 'the write was made (' not in said:
         fail(f'{args} does not say the index is behind and what it wrote\n{said}')
+# A run the held index has never seen is found on disk (#1772).
+new = made(0, 'checkpoint', '--new-run', '--project', 'demo', '--task', 'unseen', '--note', 'a',
+           session='unseen')
+unseen = re.search(r'run-\d{8}T\d{6}Z-[0-9a-f]+', new).group(0)
+for args in (('checkpoint', '--note', 'b'), ('gate', 'run', 'passes'), ('plan', 'set', 'work'),
+             ('plan', 'advance')):
+    made(0, *args, session='unseen')
+if 'b' not in open(f'{KB}/runs/{unseen}/checkpoint.md').read().split():
+    fail('the entry is not in the run')
+if 'no run run-none in the KB' not in made(3, 'checkpoint', '--run', 'run-none', '--note', 'c'):
+    fail('a run that is not there is not refused as before')
+os.makedirs(f'{KB}/runs/run-empty')
+said = made(3, 'checkpoint', '--run', 'run-empty', '--note', 'c')
+if 'cannot tell whether run run-empty' not in said:
+    fail('a run that does not read is said not to be there')
+os.rmdir(f'{KB}/runs/run-empty')
 # A judgment that is not met stays 2.
 made(2, 'gate', 'run', 'breaks')
 for conn in held:

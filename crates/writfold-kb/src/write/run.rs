@@ -10,7 +10,9 @@
 use super::json::{Json, object};
 use super::{Op, Plan, artifact, atomic::digest, one_line};
 use crate::error::{KbError, Result};
+use crate::index::IndexState;
 use crate::index::query::{self, Rec};
+use crate::layout::Kind;
 use crate::runs::{self, SIDECAR};
 use crate::session::Session;
 use crate::time;
@@ -170,8 +172,52 @@ pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> 
     };
     match query::record(&session.conn, &id)? {
         Some(rec) if rec.kind == "run" => Ok(rec),
-        _ => Err(KbError::Refused(format!("no run {id} in the KB"))),
+        _ => on_disk(session, &id),
     }
+}
+
+/// The run `id` from its own files, for an index that does not hold it yet
+/// (#1772). "No run" is said only when its folder is not there.
+fn on_disk(session: &Session<'_>, id: &str) -> Result<Rec> {
+    let no_run = || KbError::Refused(format!("no run {id} in the KB"));
+    if id.contains(['/', '\\']) || matches!(id, "" | "." | "..") {
+        return Err(no_run());
+    }
+    let cannot = |why: String| {
+        KbError::Refused(format!(
+            "cannot tell whether run {id} can be written to: {why}; next: try again, or writfold kb lint --records"
+        ))
+    };
+    let dir = session.ws.root.join("runs").join(id);
+    match std::fs::symlink_metadata(&dir) {
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Err(no_run()),
+        Err(why) => return Err(cannot(why.to_string())),
+        Ok(_) => {}
+    }
+    if !matches!(session.index, IndexState::Behind(_)) {
+        return Err(cannot(
+            "the index does not take its folder for a run".into(),
+        ));
+    }
+    let path = format!("runs/{id}/manifest.json");
+    let bytes =
+        crate::files::bytes(session.ws.root.join(&path)).map_err(|why| cannot(why.to_string()))?;
+    let facts = crate::parse::parse(&path, Kind::Run, &bytes).map_err(&cannot)?;
+    let record = facts.record.filter(|record| record.id == id);
+    let record = record.ok_or_else(|| cannot(format!("{path} does not name it")))?;
+    Ok(Rec {
+        id: record.id,
+        kind: "run".into(),
+        path,
+        line: record.line,
+        title: record.title,
+        status: record.status,
+        project: record.project,
+        created: record.created,
+        updated: record.updated,
+        summary: record.summary,
+        extra: record.extra,
+    })
 }
 
 /// `--new-run`, with or without `--key`: create, continue or refuse, as
