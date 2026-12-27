@@ -15,6 +15,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a file found late under `@` takes no focus, and Enter during the first listing sends nothing** ([#1703](https://github.com/writfold-dev/writfold/issues/1703)). A row once in focus stays there until you move or type. While the files are still being listed and none holds your letters, Enter and Tab wait up to 200 ms and then only say so; before, Enter sent the half-typed prompt.
 
 - **fix: an Enter pressed twice on a decision box sends no draft** ([the decision box](harness.md#the-decision-box)). One in the second after your answer, with no other key between, is dropped.
+- **fix: a record Git left unmerged is reported, not read.** A Markdown record with `<<<<<<<`, `=======` and `>>>>>>>` lines was read as if nothing were wrong, a marker line shown as a note. It is unreadable now: `resume`, `runs`, `timeline` and `brief` show none of its text and name it, and `lint --records` reports the line and exits 2. Remove the markers and it reads again.
 
 ## v0.6.0-dev.91.7.3
 
