@@ -2,7 +2,7 @@
 # Check the drafts beside the RFC (docs/rfcs/2026-12-26-harness-calculus.md).
 #
 #   sh check.sh lean    # Term.lean, then every mutant of mutants.py
-#   sh check.sh tlc     # ChangeCrash.tla and JudgeStamp.tla: the designs, each mutant, each probe
+#   sh check.sh tlc     # ChangeCrash.tla, JudgeStamp.tla and ExchangeWindow.tla: the designs, each mutant, each probe
 #
 # Needs `lean` (4.35, core only) for the first and `java` with tla2tools.jar
 # for the second: both are in the project's proof and tools images. Set LEAN,
