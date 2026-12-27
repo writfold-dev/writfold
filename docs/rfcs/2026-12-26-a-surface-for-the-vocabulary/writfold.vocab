@@ -1,0 +1,58 @@
+-- How this repository's own house rules would read. An example: the
+-- repository keeps these rules by other code today and has no vocabulary.
+
+kind crate "A Rust crate of the workspace" {
+  layer: "kernel" | "library" | "program"
+  rank: int 0..9
+  does_io: bool
+}
+
+kind kernel "A decision function in writfold-core" {
+  home: crate via lives-in
+  out_reason?: text
+}
+
+kind law "A statement the proofs hold" {
+  status: "proved" | "tested" | "stated"
+}
+
+kind mutant "A planted mistake" { }
+
+kind site "A place in a program where a decision falls" {
+  home: crate via lives-in
+}
+
+relation lives-in: kernel | site -> crate "Where it is written" {
+  one target per source
+}
+
+relation depends-on: crate -> crate "A crate that uses another" {
+  acyclic
+}
+
+relation calls: site -> kernel "The site asks this kernel"
+
+relation states: law -> kernel "The law is about this kernel"
+
+relation breaks: mutant -> law "The law this planted mistake must break"
+
+rule kernels-are-pure "No kernel crate does IO or uses a crate that does" {
+  all c: crate |
+    c.layer = "kernel" implies c.does_io = false and no d: c.^depends-on | d.does_io = true
+}
+
+rule lower-layers-only "A crate uses only crates of its own rank or below" {
+  all c: crate, d: c.depends-on | d.rank <= c.rank
+}
+
+rule a-kernel-is-called "A kernel is called where its decision falls, or says why not" {
+  all k: kernel | some k.~calls or some k.out_reason
+}
+
+rule a-proved-law-has-a-mutant "Every proved law has a planted mistake that breaks it" {
+  all l: law | l.status = "proved" implies some l.~breaks
+}
+
+rule a-site-calls-its-own-layer "A site calls no kernel of a crate its own crate does not use" {
+  all s: site, k: s.calls | k.home = s.home or k.home in s.home.^depends-on
+}
