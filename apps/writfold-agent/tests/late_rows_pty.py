@@ -101,13 +101,16 @@ time.sleep(0.5)
 
 # In one write: no walk of this tree ends between the word and Enter.
 tmux('send-keys', '-l', 'see @zq1x', ';', 'send-keys', 'Enter')
+# Either the row came in time and was taken, or the draft stands and it is
+# said why. That note ends with the walk: it is looked for as it comes.
+taken = lambda: '@d000/zq1x_longer_name.txt' in screen()
+until(lambda: taken() or 'still being listed' in screen(), 'a word on what Enter did')
 time.sleep(1.5)
 if REQUESTS:
     fail('a prompt was sent half typed')
-if '@d000/zq1x_longer_name.txt' not in screen():
-    # The walk took longer than the wait: the draft stands, and it is said.
-    if 'still being listed' not in screen() or 'see @zq1x' not in screen():
-        fail('Enter was lost without a word')
+if not taken():
+    if 'see @zq1x' not in screen():
+        fail('the draft is gone')
     until(lambda: '❯ d000/zq1x_longer_name.txt' in screen(), 'the row')
     tmux('send-keys', 'Enter')
 until(lambda: 'see @d000/zq1x_longer_name.txt' in screen(), 'the pick stands in the prompt')
