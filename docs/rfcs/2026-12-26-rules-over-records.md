@@ -1,12 +1,12 @@
 ---
 rfc: "2026-12-26-rules-over-records"
-title: "Rules over records: one proved core for the ontology, named properties first, and a surface that elaborates into it"
+title: "Rules over records: one proved core for the ontology, its reader proved with it, keywords first and rules in the vocabulary language"
 status: draft
 implementation: not-started
 authors:
   - fable
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1733
 milestone: null
 supersedes: []
@@ -22,11 +22,86 @@ From an outside read of the ontology, each claim tested on v0.6.0-dev.91.7.1
 and dev.91.7.2. The read said the vocabulary cannot express real ontologies,
 that it should reach "stratified Datalog, which is PTIME", and that a small
 schema language reads better than the TOML. This page is the first thing to
-read; the rest of the RFC says what holds, what the core is and how it gets
-there. Two RFCs stand beside it:
-[the surface](2026-12-26-a-surface-for-the-vocabulary.md) (the languages
-studied, the experiment, the parser) and
+read: eight cases, in the notation the owner adopted on 27 December 2026
+beside three others. The rest says what holds, what the core is, what was
+wrong in the first draft, and how it gets there. Two RFCs stand beside it:
+[the vocabulary language](2026-12-26-a-surface-for-the-vocabulary.md) (its
+grammar, its reader, its editors) and
 [the record format and the layout](2026-12-26-record-format-and-layout.md).
+
+## The eight cases in the vocabulary language
+
+Each case as it would stand in a file of `.writfold/vocabulary/`; a case
+shows its own lines, not the whole vocabulary. The page is read by the
+prototype reader beside the surface RFC, as are the two whole examples
+there ([the harbor estate](2026-12-26-a-surface-for-the-vocabulary/harbor.vocab),
+[this repository's own rules](2026-12-26-a-surface-for-the-vocabulary/writfold.vocab)).
+
+```text
+-- 1. A kind under a parent, with fields; the parent is never a record's own kind
+abstract kind workload "Anything that runs" {
+  owner: team via owned-by
+}
+
+kind service is workload "A deployed process with an API" {
+  lifecycle service
+  locator: text
+  criticality?: "low" | "medium" | "high"
+  latency_budget_ms?: int 0..60000
+}
+
+-- 2. A lifecycle: a change that needs a gate, one only recorded, an end state, a path that must not exist
+lifecycle service {
+  planned    -> active
+  active     -> deprecated
+  deprecated -> active
+  deprecated -> retired    needs gate decommission
+  active     -> retired    on record
+  final retired
+  never retired -> active
+  all reach final
+}
+
+-- 3. At most one service writes a database
+relation writes: service -> database "A service that writes a database" {
+  at most one source per target
+}
+
+-- 4. No cycle of dependencies
+relation depends-on: workload -> workload "What a workload needs to work" {
+  acyclic
+}
+
+-- 5. Nothing in service depends on something retired
+rule no-live-use-of-retired "Nothing still in service depends on a retired workload" {
+  no a: workload, b: a.depends-on | a.state != "retired" and b.state = "retired"
+}
+
+-- 6. A field compared across a link
+rule same-env "A service and a database it depends on share an environment" {
+  all s: service, d: s.depends-on & database | s.env = d.env
+}
+
+-- 7. A rule over Writfold's own records
+extend kind decision {
+  risk?: "low" | "high"
+}
+
+rule no-accepted-on-retired "No accepted decision references a retired asset" {
+  no d: decision, a: d.references | d.state = "accepted" and a.state = "retired"
+}
+
+-- 8. A path with an exception
+rule public-through-gateway "A public service reaches a restricted store only through a gateway" {
+  no s: service, r: s.^depends-on not through gateway |
+    s.exposure = "public" and r in store and r.classification = "restricted"
+}
+```
+
+A word in quotes is a value; a bare word is a variable, a kind or a
+relation. `s.depends-on` is the records `s` links to, `^` is "over one hop
+or more", `&` is "and also of this kind". The whole language is on
+[one page](2026-12-26-a-surface-for-the-vocabulary/reference.md).
 
 ## The same eight cases in four notations
 
@@ -36,13 +111,15 @@ Four columns for each case:
 - **Today**: what v0.6.0-dev.91.7.2 reads, or "cannot be said" with what was
   run.
 - **Fuller TOML**: the best TOML this RFC can design: several declarations
-  in a file, inline tables, and rules as named shapes with no formula.
+  in a file, inline tables, and rules as named shapes with no formula. Shown
+  for comparison; it is not built.
 - **Alloy 6**: as an Alloy user would write it. Alloy searches for
   instances within a bound; the note under each says what does not carry
   over.
-- **Proposed**: the candidate language of the surface RFC. It is a
-  candidate: whether it replaces the TOML is decided by the experiment
-  there, and nothing in steps 1 to 3 of this RFC depends on it.
+- **The language**: the vocabulary language, adopted by the owner on 27
+  December 2026. Its grammar, its reader and its reasons are in
+  [the surface RFC](2026-12-26-a-surface-for-the-vocabulary.md); declarations
+  are typed records, rules are Alloy's formulas.
 
 ### 1. A kind under a parent, with fields; the parent is never a record's kind
 
@@ -124,11 +201,11 @@ sig Service extends Workload {
 fact { all s: Service | all n: s.latencyBudgetMs | n >= 0 and n <= 60000 }
 ```
 
-Proposed:
+The language:
 
 ```text
 abstract kind workload "Anything that runs" {
-  owner: text
+  owner: team via owned-by
 }
 
 kind service is workload "A deployed process with an API" {
@@ -138,6 +215,11 @@ kind service is workload "A deployed process with an API" {
   latency_budget_ms?: int 0..60000
 }
 ```
+
+The reference is one line and one link: `owner: team via owned-by` is the
+`ref` field of #1725 that names its relation. A kind may have several
+parents, `kind database is workload, audited { … }`, which today's `is_a`
+refuses.
 
 ### 2. A lifecycle, a change that needs a gate, and what must stay true of it
 
@@ -181,7 +263,7 @@ assert retiredStays { always all s: Service | s.state = Retired implies always s
 check retiredStays for 5 but 10 steps
 ```
 
-Proposed:
+The language:
 
 ```text
 lifecycle service {
@@ -229,7 +311,7 @@ sig Service { writes: set Database }
 fact { all d: Database | lone writes.d }
 ```
 
-Proposed:
+The language:
 
 ```text
 relation writes: service -> database "A service that writes a database" {
@@ -258,7 +340,7 @@ Alloy 6:
 fact { no w: Workload | w in w.^dependsOn }
 ```
 
-Proposed:
+The language:
 
 ```text
 relation depends-on: workload -> workload "What a workload needs to work" {
@@ -301,11 +383,12 @@ Alloy 6:
 fact { no a, b: Workload | b in a.dependsOn and a.state != Retired and b.state = Retired }
 ```
 
-Proposed:
+The language:
 
 ```text
-rule no-live-use-of-retired "Nothing still in service depends on a retired workload":
-  no a: workload, b: a.depends-on | a.state != retired and b.state = retired
+rule no-live-use-of-retired "Nothing still in service depends on a retired workload" {
+  no a: workload, b: a.depends-on | a.state != "retired" and b.state = "retired"
+}
 ```
 
 ### 6. A join over two fields: a service and a database it depends on are in the same environment
@@ -330,11 +413,12 @@ Alloy 6:
 fact { all s: Service, d: s.dependsOn & Database | s.env = d.env }
 ```
 
-Proposed:
+The language:
 
 ```text
-rule same-env "A service and a database it depends on share an environment":
-  all s: service, d: s.depends-on | d is database implies s.env = d.env
+rule same-env "A service and a database it depends on share an environment" {
+  all s: service, d: s.depends-on & database | s.env = d.env
+}
 ```
 
 ### 7. A kind of Writfold's own records: a decision with a field of the project's, and a rule about it
@@ -366,15 +450,16 @@ sig Decision { references: set Asset, risk: lone Risk, state: one DecisionState 
 fact { no d: Decision, a: d.references | d.state = Accepted and a.state = Retired }
 ```
 
-Proposed:
+The language:
 
 ```text
 extend kind decision {
   risk?: "low" | "high"
 }
 
-rule no-accepted-on-retired "No accepted decision references a retired asset":
-  no d: decision, a: d.references | d.state = accepted and a.state = retired
+rule no-accepted-on-retired "No accepted decision references a retired asset" {
+  no d: decision, a: d.references | d.state = "accepted" and a.state = "retired"
+}
 ```
 
 ### 8. A path with an exception: no public service reaches a restricted store except through a gateway
@@ -401,76 +486,79 @@ fact {
 }
 ```
 
-Proposed:
+The language:
 
 ```text
-rule public-through-gateway "A public service reaches a restricted store only through a gateway":
-  no s: service, r: store | s.exposure = public and r.classification = restricted
-    and s reaches r over depends-on not through gateway
+rule public-through-gateway "A public service reaches a restricted store only through a gateway" {
+  no s: service, r: s.^depends-on not through gateway |
+    s.exposure = "public" and r in store and r.classification = "restricted"
+}
 ```
 
 ### What the page shows
 
 Lines that are not blank, comments included, for the eight cases together:
 
-| | Today | Fuller TOML | Alloy 6 | Proposed |
+| | Today | Fuller TOML | Alloy 6 | The language |
 |---|---|---|---|---|
-| Lines | 58, for the four cases it says or half says | 56 | 28 | 37 |
+| Lines | 58, for the four cases it says or half says | 56 | 28 | 41 |
 | Cases said in full | 2 of 8 (cases 1 and 2), 2 more by a detour (3, and 5 for one record) | 8 | 7 (case 2 without its gated and on-record changes; no descriptions) | 8 |
 | Files | 6 | 1 | 1 | 1 |
 
-- **The named shapes carry further than expected.** `acyclic`, `each_to`,
-  `abstract` and one rule shape (forbid a link, or a path, between two
-  filtered ends, with `differ` and `not_through`) say all eight cases in
-  TOML with no formula. Of the nineteen rules found in the guides, the RFCs
-  and the read ([the list](#the-nineteen-rules)), the shapes say eighteen.
-- **Declarations are where the language reads better**: case 1 is 9 lines
-  against 12 in the fuller TOML and 30 today (the gate included), and a
-  field is one line that reads as "a key and what it takes".
-- **Rules are where TOML strains**: `from = "is:service exposure=public"`
-  is already a small language inside a string, and a rule outside the one
-  shape (two hops, "or" between two links) has no TOML form at all short of
-  a formula in a string.
-- **Alloy's own syntax is not the candidate.** Its integers, strings,
-  scopes and `check` commands belong to bounded search; its logic, a
-  quantifier over a set and a join with a closure, is what carries over,
-  and it is the core below.
+- **Declarations**: a field is one line that reads as "a key and what it
+  takes"; case 1 is 10 lines against 12 in the fuller TOML and 30 today.
+- **Rules**: a rule is a sentence with its records named. In TOML the
+  same rule is a table whose `from` and `to` are small languages in
+  strings, and a rule outside the one shape has no TOML form.
+- **Alloy's formulas, not Alloy.** A rule here is what an Alloy user would
+  write; `sig`, scopes, integers of a bit width and `check` belong to
+  bounded search and are not taken.
 
 ## Summary
 
 1. **The theory in the read is wrong in three places, and a smaller notion
    is the right target.** Stratified Datalog is not fixed-point logic and
    neither captures polynomial time on a KB without an order; a Kleene or
-   Fitting fixed point is the wrong third value. The target stated here is
-   **law Q**: a rule is a formula of Alloy's kernel logic (first-order,
-   every quantifier over a kind, with the closure of a relation), evaluated
-   on one finite KB of which parts may be unread. It always ends; a `yes` or
-   a `no` holds in every KB that the unread parts could turn out to be; on a
+   Fitting fixed point is the wrong third value. The target is **law Q**: a
+   rule is a formula of Alloy's kernel logic (first-order, every quantifier
+   over a set of records, with the closure of a relation), evaluated on one
+   finite KB of which parts may be unread. It always ends; a `yes` or a
+   `no` holds in every KB that the unread parts could turn out to be; on a
    KB read whole it is the usual answer; hiding a file never flips an
    answer; a broken rule names its records. It is **sound and not
-   complete**: it can answer `unknown` where the answer is in fact certain,
-   and the RFC says when.
+   complete**, and the RFC says when it loses an answer.
 2. **Of the six gaps, four are real.** Abstract kinds and the properties
-   of a relation (no cycles, a count at the `to` end) close with three keys
-   and no rule language. A link judged at both ends, a field compared
-   across a link and a path are real and need the core. Writfold's own
-   records are real and are #1725's. Several parents and composed values
-   are true and nobody has needed them. "No implication" is false.
-3. **One core, proved once; everything else elaborates into it.**
-   `rule::eval` in `writfold-core` over the instance, with `Calculus.Rule`
-   above it. A draft of the calculus is checked by Lean beside this RFC: 31
-   theorems, no `sorry`. The named properties and the rule shape are small
-   formulas of it; a formula surface, if one comes, adds nothing to prove.
-4. **N rules cost one read of the KB.** On 15,000 records a query gate run
+   of a relation (no cycles, a count at the far end) close with three
+   keywords. A link judged at both ends, a field compared across a link
+   and a path need the core. Writfold's own records are #1725's. Composed
+   values are true and nobody has needed them. Several parents had no case
+   and are taken at the owner's wish. "No implication" is false.
+3. **One core, and the premise it stands on is proved too.** The first
+   draft proved the rule over a *view* of the KB and assumed that the
+   reader builds such a view. A review showed that the assumption was
+   where the law could fail: which record an alias names, and what an
+   unread record file may link to, are not settled by the files that read.
+   The draft beside this RFC now has a model of the reader, from files to
+   view, and proves the premise from it (`interpret_completes`): 53
+   theorems, no `sorry`, and 18 planted mistakes that Lean refuses.
+4. **A law of what is computed includes how it is computed fast.** A
+   quantifier runs over the candidates its guard leaves, a condition is
+   judged before the loop it does not depend on, and a path to a set of
+   ends is one search back from them. Each is a law. With them the rule of
+   case 8 is one pass over the links, and without them it is 24 million
+   pairs, which the RFC's own limit would have refused.
+5. **N rules cost one read of the KB.** On 15,000 records a query gate run
    is 0.50 s, of which the query is 0.10 s. Ten rules as ten gates are 5 s;
    ten rules in one `vocab check` are one snapshot and about ten
-   milliseconds of evaluation.
-5. **One unreadable file should not turn every answer unknown.** Today it
-   does: one broken relationship file makes 3,668 of 3,668 "has no link"
-   answers undecided. The file's name gives its ends; the doubt can be one
-   pair.
-6. **The surface is a separate decision with an experiment.** Steps 1 to 3
-   ship in today's TOML and are needed whatever the surface is.
+   milliseconds of evaluation (a prototype's figure).
+6. **One unreadable file should not turn every answer unknown.** Today one
+   broken relationship file leaves 3,668 of 3,668 "has no link" answers
+   undecided. A file's name gives its record or its ends; the doubt can be
+   one pair, or one record's row.
+7. **Rules are written in the language**, adopted on 27 December 2026, and
+   in no second notation. Of 58 rules from two public rule libraries the
+   language says 50, the core 55; three need counting, which the core
+   does not have.
 
 This RFC **builds on**
 [one vocabulary, one graph](https://github.com/writfold-dev/writfold/pull/1727)
@@ -500,91 +588,111 @@ it would not be the right one: a language that captured polynomial time
 would let a rule do arithmetic on record identifiers, which nobody asked
 for and which no witness could explain.
 
+**What the core cannot say**, so that nobody finds out by trying:
+
+- *A count that comes from the data, a sum, a majority.* "A service with
+  `min_replicas = k` is hosted on at least `k` clusters", "more than half
+  of a release's dependencies are verified". First-order logic with
+  closure does not count. `lone` and `one` are in; if a real rule needs
+  "at least `k`", one counting quantifier is the addition, not Datalog.
+- *Reachability where a step needs all of several things* ("a service is
+  resilient if it is stateless or every group of its dependencies holds a
+  resilient one"). That is a recursion through "every", which the closure
+  of a relation is not. No rule found needs it.
+
 ### The six gaps, each run on the released binary
 
-| Gap | True? | Who needed it | Smaller than a rule language? |
+| Gap | True? | Who needed it | What closes it |
 |---|---|---|---|
-| 1. Several parents | True: `is_a = ["a", "b"]` is `key.type` | Nobody: no guide, RFC or field report asks; the read's own example is an invented service | Not taken. A second parent makes two lifecycles and two field tables meet; the present answer is a field (`pii = true`) and a rule about it |
-| 2. Abstract kinds | True as a key (`key.unknown`) | The ladder's `workload` | Yes: a gate `kind:workload --expect none` does it today (ran); one key `abstract = true` says it where it belongs |
-| 2. Disjoint kinds | Not a gap: a record has one kind and the kinds are a tree, so two kinds that are not on one line of descent are disjoint already | | |
-| 3. No cycles | True, and real: a two-cycle conforms (ran) | Every dependency graph; the module order of this repository (`boundaries.toml`) is the same rule kept by other code | One key, `acyclic = true`, and one small kernel |
-| 3. A count at the `to` end | True in that direction | "At most one primary writer" | Turning the relation round works today (ran); `each_to` is one key that reuses the proved `counted` |
-| 3. Symmetric, inverse, sub-relation | True | Asked once and declined with a reason in [vocabulary from adoption](2026-12-22-vocabulary-from-adoption.md) (a second name for a relation read from its other end); no new case | Not taken |
-| 4. Implication | False: "every A is B" is `A !B --expect none` (ran) | | A consequence with two parts is two gates |
-| 4. "Or" | Half true: for `--expect none` it is two gates, with the witnesses in two listings; for `--expect some` it cannot be said | No case found | Not taken alone; the core has it |
-| 4. The far end of a link, a field across a link, a path | True (ran). The growth rule sent such questions to SPARQL over an export that was removed on 18 December, so today they can be asked nowhere | The standing decommission rule; "no accepted decision references a retired asset" (#1725); "no service depends on a database another team owns" ([semantic core](2026-12-02-semantic-core.md), named there as the sentence that would reopen the question) | The rule shape, over the core |
-| 5. Composed values | True as a type (`"object"` is `value.unknown`) | Nobody yet. Flat keys work (`slo_p99_ms`, ran); an undeclared object is `free` and passes | Not taken. If a case comes: a dotted key, `[field."slo.p99_ms"]`, judged by the present field kernel |
+| 1. Several parents | True: `is_a = ["a", "b"]` is `key.type` | No guide, RFC or report; the owner asks for it (27 December) | Taken: `kind k is a, b`. A trait is an abstract kind. The laws and the cost are in [the surface RFC](2026-12-26-a-surface-for-the-vocabulary.md#three-decisions-the-owner-asked-for) |
+| 2. Abstract kinds | True as a key (`key.unknown`) | The ladder's `workload` | A gate `kind:workload --expect none` does it today (ran); one keyword says it where it belongs |
+| 2. Disjoint kinds | Not a gap: a record has one kind of its own | | |
+| 3. No cycles | True, and real: a two-cycle conforms (ran) | Every dependency graph; this repository keeps the rule for its modules by other code | One keyword, `acyclic`, and one small kernel |
+| 3. A count at the far end | True in that direction | "At most one primary writer" | Turning the relation round works today (ran); one keyword that reuses the proved `counted` |
+| 3. Symmetric, inverse, sub-relation | True | Declined once with a reason in [vocabulary from adoption](2026-12-22-vocabulary-from-adoption.md); no new case | In a rule `a.~r` reads a relation from its other end; nothing is declared |
+| 4. Implication | False: "every A is B" is `A !B --expect none` (ran) | | |
+| 4. "Or" | Half true: for `--expect none` it is two gates, with the witnesses in two listings; for `--expect some` it cannot be said | No case found | The core has it |
+| 4. The far end of a link, a field across a link, a path | True (ran). The growth rule sent such questions to SPARQL over an export that was removed on 18 December, so today they can be asked nowhere | The standing decommission rule; "no accepted decision references a retired asset" (#1725); "no service depends on a database another team owns" ([semantic core](2026-12-02-semantic-core.md)) | A rule, over the core |
+| 5. Composed values | True as a type (`"object"` is `value.unknown`) | Nobody yet. Flat keys work (`slo_p99_ms`, ran) | Not taken. If a case comes: a dotted key, judged by the present field kernel |
 | 6. Writfold's own records | True | #1725 | That RFC |
 
-A way round a rule was looked for and none was found. Probed on
-dev.91.7.1: a relationship file that does not parse under `!in:`, a
-lifecycle that does not read under `state:` and `out:R=ID`, an excess
-count, a typed comparison, the abstract gate. Each kept law U.
+### Rules people really write
 
-### The nineteen rules
+The first draft counted nineteen rule sentences from this project's own
+guides and RFCs and found that keywords and one rule shape said eighteen.
+That count is **withdrawn as evidence**: eight of the nineteen were said
+already, three by a keyword, and the seven that remain are the sentences
+the shape was made from. It shows that the shape fits its sample.
 
-Every rule sentence found in the guides, the RFCs of 1 to 3 December, #1725
-and the read, with what says it:
+A recount on rules nobody here chose: every example rule of two public
+rule libraries for dependency graphs, read as rules about records and
+links (a module or a class is a record, a kind of dependency is a
+relation, a package or a layer is a field or a record).
 
-| Rule | Today | Named property | Rule shape | Formula only |
-|---|---|---|---|---|
-| Every service runs on a cluster | yes | | | |
-| No service is without an owner | yes | | | |
-| At most one owner per service | yes | | | |
-| No record of a kind being phased out | yes | | | |
-| High criticality needs a runbook and a monitor | yes, two gates | | | |
-| A lifecycle's `never`, `through`, `reaches_final` | yes | | | |
-| A cache is retired only when no live service caches in it | yes, per record | | | |
-| Nothing in service depends on this record | yes, per record | | | |
-| The parent kind is never a record's kind | yes, a gate | `abstract` | | |
-| At most one primary writer per database | turned round | `each_to` | | |
-| No dependency cycles | | `acyclic` | | |
-| Nothing in service depends on a retired workload (standing) | | | forbid | |
-| No accepted decision references a retired asset | | | forbid | |
-| A production service does not depend on a staging database | | | forbid | |
-| A service and its database share an environment | | | forbid, `differ` | |
-| No service depends on a database another team owns | | | forbid, `differ` | |
-| Every kernel crate is governed by an accepted decision | | | require | |
-| No public service reaches a restricted store except through a gateway | | | forbid, closure, `not_through` | |
-| Every workload is placed: an active one on a cluster, a retired one in an archive | | | | yes |
+| | One record and its links (today) | A keyword | One link between two filtered ends | Only a formula | Not the core |
+|---|---|---|---|---|---|
+| dependency-cruiser's rules reference, 29 rules | 3 | 2 | 15 | 6 | 3 |
+| ArchUnit's user guide, sections 4 and 8, 29 rules | 4 | 0 | 15 | 10 | 0 |
+| Together, 58 | 7 | 2 | 30 | 16 | 3 |
 
-Eight are said today, three more by a named property, seven more by the one
-rule shape, and one needs a formula. That last one is constructed for this
-RFC (it is the example of what the evaluation cannot decide, below); no
-user has asked for it.
+- **"Only a formula"** (16): the same pair in two relations ("a
+  dependency declared under two types", "a module depends only on what its
+  list allows"), a cycle with an exception or within one component, reach
+  from a named record ("every module is reached from the entry point"),
+  an upper folder, a call within one owner, and five rules about cycles
+  between *groups* of records (slices).
+- **"Not the core"** (3): a number of dependents above a threshold, and a
+  metric compared across a link.
+- **The language says 50 of the 58.** The eight it does not: the three
+  that count, and the five about groups, which need the closure of a
+  relation that is itself defined by a formula. The core has that
+  (`reach` takes a formula); the first grammar closes a declared relation
+  only. It is the first thing a derived relation would be added for.
+- The five rules the review offered as realistic and outside the shape
+  (ownership by a link on both sides, a requirement that depends on a
+  second link, one pair in two relations, an order across a link, two
+  hops) are each one rule of the language; three of them are in the
+  example vocabularies beside the surface RFC.
+
+The classification is the author's, from the two pages as a summarising
+tool relayed them; the lists are in the tracker so that anyone can redo it.
 
 ## Law Q: what can be asked, and what an answer means
 
 **The rules.** A rule is a formula over the records: an atom about one
-record (its kind, its state, a field against a literal, as `find --where`
-reads them), an atom about two (a live link of a relation, a field of one
-equal to a field of the other), "the same record", `not`, `and`, "some
-record", and the closure of a formula with two free records ("reaches").
-`all`, `or`, `implies`, `no`, `at most one` and `acyclic` are written with
-these. This is the kernel logic of Alloy, first-order logic with transitive
-closure, and nothing else of Alloy. Every quantifier ranges over the
-records, restricted by a kind, so a rule always names its universe (the
-scope rule of #1725 holds by construction) and no rule needs a check for
-safety or for strata: there is nothing to stratify.
+record (its kind, its state, a field against a literal), an atom about two
+(a live link of a relation, a field of one equal to a field of the other),
+"the same record", `not`, `and`, "some record of this domain", and the
+closure of a formula with two free records. `all`, `or`, `implies`, `no`,
+`lone`, `acyclic` are written with these. This is the kernel logic of
+Alloy, first-order logic with transitive closure, and nothing else of
+Alloy. Every quantifier names the domain it ranges over, so a rule always
+names its universe (the scope rule of #1725 holds by construction) and no
+rule needs a check for safety or for strata.
 
-**The KB as it was read** is a view: the records that read, three-valued
-atoms, and one flag saying whether the list of records is whole. This is
-Kodkod's partial instance: what was read is a lower bound, what the unread
-files could add is the upper bound. A **completion** of a view is a KB with
-nothing unread that agrees with everything the view decided.
+**The KB as it was read** is a view: for each domain the names that were
+listed and whether that list is whole, and three-valued atoms. A domain is
+a family of records or a union of families, so one broken ticket does not
+take the assets' list down. This is Kodkod's partial instance: what was
+read is a lower bound, what the unread files could add is the upper bound.
+A **completion** of a view is a KB with nothing unread that agrees with
+everything the view decided.
 
 **The theorems** (in the Lean draft beside this RFC; the names are the
 draft's):
 
 | Law | Statement | Draft |
 |---|---|---|
-| It ends | The evaluation is structural over the formula and a search bounded by the number of records over the closure; a rule with `k` quantifiers that are not over a link costs at most records to the power `k` | the kernel's totality, open |
-| Sound | A `yes` holds in every completion and a `no` fails in every completion, under negation, under a quantifier and under the closure | `eval_sound` |
-| Unknown never admits | A rule that was not decided lets nothing through | `unknown_never_admits` |
+| The reader gives a view | The view built from the files is completed by every KB that agrees with what was read | `interpret_completes` |
+| Sound | A `yes` holds in every completion and a `no` fails in every completion, under negation, under a quantifier and under the closure; with the line above, of every KB the files could be | `eval_sound`, `told_holds` |
 | Absence needs the whole | "No record" is said only of a whole list, and "no path" only over a whole list and with no path even through the links in doubt | `someT_no`, `reachT_no`, `acyclic_needs_whole` |
-| Exact when whole | On a KB read whole no rule is undecided, so the answer is the two-valued one | `eval_whole` |
-| Hiding never flips | A view that knows less (a file or a folder unread) answers the same or `unknown`: never the other answer, and never an answer where the fuller view had none | `hiding_never_flips` |
+| Exact when whole | On a KB read whole no rule is undecided | `eval_whole` |
+| Hiding never flips | A view that knows less answers the same or `unknown` | `hiding_never_flips` |
 | A witness | A broken rule over every record names a record that breaks it; a relation said to have a cycle has one over links that are certain | `all_no_witness`, `cycle_is_witness` |
+| A name may be no record | A quantifier and a path are told `yes` only through names that certainly are records | `someR_yes`, `reachR_yes` |
+| Fast is the same | A guarded quantifier may run over the candidates alone; a condition may be judged before a loop it does not depend on, and then says the same or more | `guarded_some_candidates`, `hoist_refines` |
+| A path with an exception | "Reaches with no inner record of a kind" is a path whose inner records are not of the kind, also from a start that is | `avoid_paths`, `avoid_sat` |
+| It ends | Structural over the formula; a search bounded by the number of names | the kernel's totality, open |
 
 **What it is not: complete.** Soundness says a told answer is right. It
 does not say that every certain answer is told, and no polynomial
@@ -616,90 +724,149 @@ widely than this:
   proved here, and stated in the claims register as not proved), and a rule
   that uses a doubt twice may say `unknown` where the answer is certain.
 
+## The view the reader builds
+
+Law Q is about views. Whether it is about the program depends on one
+thing: that what the reader hands the kernel is a view some completion of
+the files really completes. The first draft listed that as open. It is
+where a review found the law could fail, in three ways, and each is now a
+line of the reader's model with a theorem:
+
+| What the files can do | What the reader must say | In the draft |
+|---|---|---|
+| **A second file could claim an alias, or an ID that an alias now stands for.** Which record a token names is settled only by all the record files together | An ID names its record when that record's file read. Anything resolved through an alias is told only on a *settled* KB: every folder of records listed and no record file unread. Otherwise it is `unknown` for every record | `resT`, `alias_needs_settled` |
+| **A record file that did not read may make links itself**: a `ref` field under #1727, `references:` in a decision | Every link from that record is in doubt, for every relation and every far end. Not "no link" | `fieldBinT`, `unread_record_never_no` |
+| **A listed file may turn out to be no record** (invalid, or gone between the listing and the read) | A name is not yet a record: "is a record" is an atom, in doubt for an unread file. Every quantifier and every hop of a path a rule writes carries it as a guard | `isRecord`, `F.someR`, `F.reachR` |
+| A relationship file did not read | That triple is in doubt, and no other | `liveT`, `fileBinT` |
+| A folder could not be listed | Its list is not whole: no "none" and no "no path" over it. The other families keep their lists | `View.whole d` |
+
+Two of these rest on a law of the layout, in
+[the record format RFC](2026-12-26-record-format-and-layout.md): **a
+record's ID is given by its path, and a relationship file's name is its
+triple.** Then two files cannot claim one ID, and a file that does not read
+is still a name. Where a family's ID stands only inside the file (a
+ticket's is the tracker's), an unread file of that family leaves that
+family's list not whole, as today, and nothing else.
+
+**Who owes what.**
+
+| Premise | Owed by |
+|---|---|
+| The three values are made by small pure functions from slots (`resT`, `liveT`, `fileBinT`, `fieldBinT`, `unT`), not by the SQL that fetches | kernels in `writfold-core`, linked to the draft's definitions (#1757) |
+| A slot is what the file is: a listing, a parse, a name that is an ID or a triple | the reader in `writfold-kb`: tested, held by the replay against the calculus |
+| The alias index of a settled KB is a function of its records | the law for records under unread files (#1660), whose repair is in progress; the two are to be one definition when both land |
+| A `ref` field's link is live while its record reads | #1727, which now also lets a relationship file of the same triple close it. That clause makes one link depend on two files; this RFC asks #1727 to drop it (to end a field's link, change the field) or to state `field_edge_live_iff` over both slots |
+
+**The atoms and the files each reads.** An atom is told only when all of
+them read:
+
+| Atom | Reads |
+|---|---|
+| `x in K` | `x`'s file; the kind files on a path from `x`'s kind to `K` (one path of read files is enough for `yes`; every kind file for `no`) |
+| `x.state = "s"`, `x.f = v`, `some x.f` | `x`'s file |
+| `x.f = y.g` | both files |
+| `b in a.r`, by a relationship file | that file; the files of the records its two tokens name, and for a token that is an alias every record file; the relation's lifecycle, when its links have states |
+| `b in a.r`, by a field of `a` | `a`'s file; the same for its token |
+| a quantifier over a domain | the listing of that domain |
+
+**A link whose end names no record** is no link to a rule; `kb lint`
+reports it, as today. A walk still shows it with its unresolved end.
+
+**One fact, one way to say it.** In a rule "`a` has no `depends-on` link"
+is always `no a.depends-on`, a quantifier over the binary atom. The unary
+`out:` and `in:` atoms of `find --where` are not atoms of a rule, so there
+are not two pieces of code with two notions of "whole" for one sentence.
+That `find --where`'s `out:R` equals `some a.R` is owed as a law
+(`out_is_some_bin`) when the core is linked.
+
+**"No rule is evaluated by SQL" is true of the formula and not of the
+slots.** Which files exist and which read is fetched by the index's SQL and
+the reader, which are tested. The kernel is proved over a view, the
+functions that make the view from slots are proved, and the slots are the
+tested part. If candidates ever come from the index, as #1726 does for
+`find --where`, the law is that a record left out would have been a `no`
+and not an `unknown`: the candidate query must return every record and
+pair in doubt as well (`anchor_complete`).
+
 ## Proof obligations
 
 - **Calculus** (`proofs/Calculus/Rule.lean`, from the draft): `View`,
-  `World`, `Completes`, `Hides`, the formula `F`, `eval`, `sat`, and the
-  laws above. To add when it is linked: `un` and `bin` are the atoms of
-  `Calculus/Where.lean` (`outAtom`, `inAtom`, `hasAtom`, `Query.holds`,
-  `fitAtom`), so that a rule and `find --where` read a record alike
-  (`rule_atom_is_where_atom`); `Hides` for a vocabulary is the one of
-  [#1660](https://github.com/writfold-dev/writfold/issues/1660)
-  (`Calculus/Hidden.lean`), reused and not restated.
+  `World`, `Completes`, `Hides`, the formula `F`, `eval`, `sat`; the
+  reader's model `Files`, `Fills`, `viewOf`, `worldOf`; and the laws
+  above. To add when it is linked: the atoms are those of
+  `Calculus/Where.lean` (`rule_atom_is_where_atom`); `Hides` for a
+  vocabulary is #1660's, reused and not restated.
 - **Kernels** (`crates/writfold-core/src/rule.rs` and `rule/`):
-  - `rule::eval(formula, view, env) -> Tri`, total, structural over the
-    formula; the quantifier is a loop over the view's records.
-  - `rule::reach(edges, start, goal, mode) -> Tri`: a search with the
-    number of records as fuel, once over the certain links and once over
-    the links not ruled out.
-  - `rule::witness(formula, view) -> Binding`: the first binding that
-    breaks a rule over every record, in ID order.
-  - `rule::shape(shape) -> Formula`: a named property or a rule shape as
-    its formula. Elaboration is in the kernel so that it is proved once.
-  - `rule::cost(formula, sizes) -> Cost`: the bound a lint refuses on.
-- **Theorems over the kernels:** `eval_is_calculus` (the kernel's word is
-  `Calculus.Rule.eval`'s); `reach_computes` (with the fuel of the record
-  count the search answers as `reachT`: a path found is a path, and a
-  search that ends with no path over the links not ruled out has none);
-  `witness_breaks` (the binding makes the body `no`); `shape_is_formula`
-  for each shape, and for the two that exist already `each_to_is_counted`
-  (the formula of `each_to` equals `Counted.counted` on the reversed links)
-  and `acyclic_refuses_at_write` (a link that closes a cycle over certain
-  links is refused, and a write is never refused on a doubt); `cost_bounds`
-  (the work counted is at most the bound).
-- **Mutants** (each in the draft as a small definition with the law it
-  breaks, and each to be planted in the Rust):
-  - negation that reads a doubt as a yes (`notBad`): breaks
-    `not_keeps_unknown`, `eval_sound`;
-  - "none" said of a list that is not whole (`someBad`): breaks `someT_no`,
-    `absence_needs_whole`;
-  - a record in doubt read as a "no" under a quantifier (`someLoose`):
-    breaks `all_yes_whole`, `eval_sound`;
-  - "no path" told from the certain links alone (`reachBad`): breaks
-    `reachT_no`, `hiding_never_flips`;
-  - a search that stops one round early: breaks `reach_computes`;
-  - `each_to` counted on the `from` end: breaks `each_to_is_counted`;
-  - a cycle refused at write over a link in doubt: breaks
-    `acyclic_refuses_at_write`.
-- **Tested and unproved:** building the view from the index (the reader),
-  the lines a broken rule prints, the TOML keys, the lint's cost message.
-  The reader is held to `Calculus.Instance` by the replay of
-  `scripts/instance-replay`, extended to rules.
+  - `rule::eval(plan, view, env) -> Tri`, total, structural over the plan.
+  - `rule::reach` and `rule::reach_back`: a search with the number of
+    names as fuel, from one start, or back from a set of ends; each once
+    over the certain links and once over the links not ruled out.
+  - `rule::view::{res, live, file_bin, field_bin, un}`: the reader's
+    functions from slots.
+  - `rule::plan(formula) -> Plan`: hoists a condition to the outermost
+    loop that binds its variables, and gives each quantifier its
+    candidates (a kind's records, the far ends of a link, a search).
+  - `rule::witness`, `rule::cost(plan, sizes)`.
+- **Theorems over the kernels:** `eval_is_calculus`; `reach_computes` and
+  `reach_back_computes` (the search's answer is `reachT`'s, and the set
+  searched back from the ends is the set of starts that reach one);
+  `plan_refines` (the plan's answer is the formula's or more, by
+  `guarded_some_candidates` and `hoist_refines`; a rule's answer is
+  defined as its plan's); `view_is_model` (the five functions are the
+  draft's); `witness_breaks`; `lone_is_counted`; for the keywords
+  `each_to_is_counted` and `acyclic_refuses_at_write`; `cost_bounds` (the
+  work counted is at most the bound, of the plan and not of the formula).
+- **Mutants.** `mutants.py` beside the draft changes one line of a
+  definition at a time and Lean must refuse the file; 18 today, each to be
+  planted in the Rust as well:
+  - in the rule: negation that reads a doubt as a yes; `and` of the left
+    operand alone; "none" of a list that is not whole; a doubt among the
+    records read as a `no`; a quantifier that ignores its list's flag; "no
+    path" from the certain links alone; "no path" over a list that is not
+    whole; a closure that walks links backwards; a quantifier without its
+    guard; a path with an exception that loses the first hop of a start
+    of the kind;
+  - in the reader: an alias told while a record file is unread; an unread
+    name read as no record; an unread relationship file read as no link;
+    "no link" of a listing that is not whole (twice: the file and the
+    list); an unread record that makes no link; an unread record with no
+    atom; an unlisted name read as no record.
+- **Tested and unproved:** listing and parsing into slots, the lines a
+  broken rule prints, the cost message. The reader is held to
+  `Calculus.Instance` by the replay of `scripts/instance-replay`, extended
+  to rules and to hidden files.
 - **Referent:** a rule's subject is the snapshot `kb vocab check` reads
-  (`kb=` and `identity=` in the trailer); a record in a witness is resolved
-  as a link's end is (law R). The answer carries both identities, so a
-  caller that judges again at another state can tell (asked for by the
-  harness calculus).
-- **Universe:** the records of the kinds the rule names, and the links of
-  the relations it names; the remainder is printed as the files not read
-  and the bindings not decided. One row per rule in the claims register.
+  (`kb=` and `identity=` in the trailer); a record in a witness is
+  resolved as a link's end is (law R).
+- **Universe:** the domains the rule names and the links of the relations
+  it names; the remainder is printed as the files not read and the
+  bindings not decided. One row per rule in the claims register.
 - **Site:** `kb vocab check` and the vocabulary gate. A rule is one more
-  member of `conforms`: a broken rule makes the word `misfit`, an undecided
-  one `unknown`. `record link` judges `acyclic` and `each_to` before it
-  writes and refuses only on a witness. No hook evaluates a rule; a hook
-  reads the gate's receipt, as today.
+  member of `conforms`: a broken rule makes the word `misfit`, an
+  undecided one `unknown`. No hook evaluates a rule; a hook reads the
+  gate's receipt, as today.
 
-**What is open in the draft**, with no `sorry` hidden: the kernel is not
-written; the closure is stated with a path and not computed; the view is
-given, not built from `Calculus.Instance`; counting is not tied to
-`Counted`; completeness for rules that use each doubt once is not proved.
-The file lists these at its end.
+**What is open in the draft**, with no `sorry` hidden: the kernels are not
+written; the closure is stated with a path and not computed; the reader's
+functions are a model and the slots are assumed to be what the files are;
+which record an alias names is any function of the records; counting is
+not tied to `Counted`; completeness for rules that use each doubt once is
+not proved. The file lists these at its end.
 
-**Size, counted.** The read says "about 250 lines". The draft's definitions
-are 82 lines of Lean, and the rest of its 476 lines are 31 theorems and
-their comments. The kernel is estimated
-at 350 lines of Rust (the formula and the view as slices 40, `eval` 90, the
-lookup of a pair 30, `reach` 70, `witness` 40, `shape` 60, `cost` 20), and
-the proofs over the extracted kernel at 600 to 900 lines, most of them
-`reach_computes`. So 250 is the right order for the evaluator alone, and
-the whole is about four times that. A general Datalog engine (safety,
-strata, joins by a fixed point) would be two to three times this kernel and
-is not needed: the closure is the only fixed point any of the nineteen
-rules uses.
+**Size, counted.** The read says "about 250 lines". The draft is 929 lines
+of Lean: 38 definitions and 53 theorems. The kernel is estimated at 500
+lines of Rust (the formula, the plan and the view as slices 60, `eval` 90,
+the lookup of a pair 30, `reach` and `reach_back` 110, the reader's five
+functions 70, `plan` 60, `witness` 40, `cost` 40), and the proofs over the
+extracted kernel at 900 to 1,200 lines, most of them the two searches. So
+250 is the right order for the evaluator alone, and the whole is five to
+six times that. A general Datalog engine (safety, strata, joins by a fixed
+point) would be larger again and is not needed: the closure is the only
+fixed point any rule found needs.
 
 ## Design
 
-### Named properties (step 1, in today's files)
+### Keywords first, in today's files
 
 ```toml
 # .writfold/vocabulary/relations/depends-on.toml
@@ -710,11 +877,12 @@ each_to = "at-most-one" # as each_from, counted at the other end
 abstract = true         # no record has this kind as its own; a subkind fits
 ```
 
-Each is a formula of the core and can be shipped before the core is, on
-the kernels that exist: `abstract` is one more place judged by `placed`;
-`each_to` is `counted` over the links read from their `to` end; `acyclic`
-is the one new kernel, `rule::reach`, with `cycle_is_witness` and
-`acyclic_needs_whole`.
+Each is a formula of the core and ships before the core, on the kernels
+that exist: `abstract` is one more place judged by `placed`; `each_to` is
+`counted` over the links read from their far end; `acyclic` is the one new
+kernel, `rule::reach`, with `cycle_is_witness` and `acyclic_needs_whole`.
+They become `acyclic`, `at most one source per target` and `abstract kind`
+when the language arrives, by the one command.
 
 ```text
 $ writfold kb vocab check
@@ -725,48 +893,45 @@ writfold kb: refused: depends-on is acyclic; api already reaches web (api -> web
 ```
 
 The cycle is printed as the path, checked by the proved `chain` before it
-is printed, as `kb path` does. With a relationship file unread the answer
-is `untyped` and names the file; a cycle over links that did read is still
-a misfit, because it is a witness.
+is printed. With a relationship file unread the answer is `untyped` and
+names the file; a cycle over links that did read is still a misfit,
+because it is a witness.
 
-### Rules (step 3)
+**Where a link is written.** `record link` judges `acyclic` and the counts
+before it writes and refuses only on a witness. With #1727 a link is also
+made by any write of a record with a `ref` field. One function judges
+both: every verb that writes a link calls it. A link that arrives by a
+merge or by hand is found by `vocab check`. `acyclic_refuses_at_write` is
+stated of that one function.
 
-A rule lives in the vocabulary, has a name and a description, and is one of
-two shapes (in today's TOML, one file per rule under
-`.writfold/vocabulary/rules/`):
+### Rules
 
-```toml
-schema = "writfold-rule/1"
-rule = "no-live-use-of-retired"
-description = "Nothing still in service depends on a retired workload"
-forbid = "depends-on"                # or "depends-on+" for a path of one hop or more
-from = "is:workload !state:retired"  # clauses of find --where, about the near record
-to = "is:workload state:retired"     # the same, about the far record
-# differ = ["env"]                   # and the two records differ in this field
-# not_through = "is:gateway"         # with "+": no inner record of the path matches
+A rule is a declaration of the vocabulary, in the language:
+
+```text
+rule no-live-use-of-retired "Nothing still in service depends on a retired workload" {
+  no a: workload, b: a.depends-on | a.state != "retired" and b.state = "retired"
+}
 ```
-
-`require = "hosts"` with `from` and `to` is the other shape: every record
-that matches `from` has a link to one that matches `to`. Both elaborate to
-a formula by `rule::shape`. The clauses are the atoms `find --where` has,
-read by the same reader, so a rule adds no atom and no second meaning.
 
 What a broken rule says, and an undecided one:
 
 ```text
 $ writfold kb vocab check
-rule no-live-use-of-retired [violated] Nothing still in service depends on a retired workload @.writfold/vocabulary/rules/no-live-use-of-retired.toml:2
-  breaks: api [active] depends-on db [retired] @inventory/relationships/depends-on__api__db.json:4
+rule no-live-use-of-retired [violated] Nothing still in service depends on a retired workload @.writfold/vocabulary/harbor.vocab:52
+  breaks: a=api [active] b=db [retired] by depends-on @inventory/relationships/depends-on__api__db.json:4
   breaks: 585 more; --rule no-live-use-of-retired lists them
-rule same-env [unknown] A service and a database it depends on share an environment @.writfold/vocabulary/rules/same-env.toml:2
-  undecided: web depends-on stg: web has no readable `env`
+rule same-env [unknown] A service and a database it depends on share an environment @.writfold/vocabulary/harbor.vocab:56
+  undecided: s=web d=stg: web's `env` is not told
   not read: inventory/assets/web.json (does not parse, line 3)
 # coverage=partial … vocabulary=misfit rules=2 held=0 violated=1 undecided=1 …
 ```
 
-Each `breaks:` line is a binding: the records, the link that joins them
-with its file and line. `kb vocab check --rule NAME` lists every binding,
-by ID, with a cursor as any listing.
+Each `breaks:` line is a binding: the records by their variables, and the
+link that joins them with its file and line. `kb vocab check --rule NAME`
+lists every binding, by ID, with a cursor as any listing. The trailer
+counts the rules that were read, so a rule that is missing from the count
+is seen.
 
 ### The doubt one unread file makes
 
@@ -782,27 +947,22 @@ $ writfold kb find --where 'is:service !out:depends-on'
 
 Before the file broke, 3,668 services matched. The broken file is a link
 between two databases. An asset file that does not parse does the same to
-2,377 of 2,377 databases. This is sound and it is far too coarse: under
-rules, one conflict marker in one file would turn every rule of the KB
-`unknown`.
+2,377 of 2,377 databases. This is sound and far too coarse: under rules,
+one conflict marker in one file would turn every rule of the KB `unknown`.
 
-The remedy: **a relationship file's name is its triple.** `record link`
-already names the file `<type>__<from>__<to>.json`. Make it the law of the
-layout: a file under `inventory/relationships/` whose content does not say
-the triple of its name is invalid (a misfit named by `kb lint --records`),
-never a link of another triple. Then a file that does not read can only be
-the link its name says, or nothing: one pair in doubt, with `whole` left
-up. In the view it is `bin q a b = unknown` for that pair and no more.
-The same for an asset: its file's stem is its ID, so an unreadable asset
-file is one record with every atom in doubt. A name that does not parse as
-a triple, an ID with `__` in it, or a folder that cannot be listed leaves
-the doubt as wide as today. Law: `named_file_bounds_doubt` (the view built
-with the named doubt is completed by every KB that agrees with what read
-and gives that file any content its name allows). Mutant: the unread file
-taken as no link (the doubt dropped).
+With the reader above, the doubt is what the name allows:
 
-With it, the case above answers 3,668 again, `coverage=partial`, and names
-the one file.
+| Unread | In doubt | Stays told |
+|---|---|---|
+| A relationship file | the pair its name says | every other pair; the list stays whole |
+| A record file | whether it is a record; its fields; every link it could make by a field; and every end that is named by an alias, anywhere | links by relationship files between IDs of records that read; the list stays whole |
+| A folder | "none" and "no path" over that family | every `yes`; the other families |
+
+The second row is wider than the first draft said ("one record"): a record
+file can hold links and can claim an alias. A KB whose links name IDs loses
+little; one that names its ends by aliases loses every such end while any
+record file is unread, and `vocab check` says so in one line. With it, the
+case above answers 3,668 again, `coverage=partial`, and names the one file.
 
 ### Cost, counted
 
@@ -822,52 +982,68 @@ its 20,000 records are beside them.
 | `gate run` of `argv = ["true"]`, the same scope | 0.40 s | |
 | `gate run` of `argv = ["true"]`, a scope of the vocabulary only | 0.40 s | |
 
-The work of each rule, from a prototype that reads the same index (Python,
-so each time is an upper bound for a kernel in Rust):
+**The plan is part of the law.** A formula read naively is a nest of loops
+over every record: case 5 would be 10,000 × 10,000 lookups and case 8, as
+the first draft wrote it, 6,000 × 4,000 searches. The prototype did not do
+that, and the first draft did not say what it did instead. It is three
+things, each a theorem, and a rule's answer is defined as the answer of
+its plan:
 
-| Rule | Work | Time |
-|---|---|---|
-| read records and live links once | 10,000 rows and 5,000 rows | 23 ms |
-| forbid over one hop (case 5) | 5,000 links, two lookups each | 1.1 ms |
-| a field across the hop (case 6) | 5,000 links | 0.8 ms |
-| `acyclic` (case 4) | each link once: 5,000 | 2.3 ms |
-| a path with an exception (case 8) | a search back from the far ends: 2,515 links | 1.7 ms |
-| ten hop rules on one snapshot | 50,000 lookups | 4.8 ms |
-| two quantifiers with no link between them | 2,770,801 pairs | refused by the lint, below |
+1. *Candidates.* A quantifier over `a.depends-on` runs over the links of
+   `a` that are not ruled out, and one over `service` over the services
+   (`guarded_some_candidates`). An end named by an alias while the KB is
+   not settled is a candidate for every record; such links are counted in
+   the cost.
+2. *Hoisting.* A condition that speaks only of outer variables is judged
+   before the inner loop (`hoist_refines`): in case 8, "the service is
+   public" before any path is sought.
+3. *A search back from the ends.* When the inner set is a closure from
+   the outer variable and what remains speaks only of the far end, the
+   kernel searches once, back from the ends that match, and marks every
+   start that reaches one (`reach_back_computes`, owed). Otherwise it is
+   one search for each start that passed its conditions.
+
+The work of each rule, from a prototype that reads the same index and
+follows these plans (Python, so each time is an upper bound for a kernel
+in Rust):
+
+| Rule | Plan | Work | Time |
+|---|---|---|---|
+| read records and live links once | | 10,000 rows and 5,000 rows | 23 ms |
+| nothing in service depends on a retired workload (case 5) | candidates | 5,000 links, two lookups each | 1.1 ms |
+| a field across the link (case 6) | candidates | 5,000 links | 0.8 ms |
+| `acyclic` (case 4) | one pass | each link once: 5,000 | 2.3 ms |
+| a path with an exception (case 8) | hoist, then one search back | each link at most once: 5,000 | 1.7 ms |
+| ten rules of one link on one snapshot | candidates | 50,000 lookups | 4.8 ms |
+| two quantifiers with no link between them | none | 24,000,000 pairs | refused |
 
 - **Where it is faster than today.** A rule as a query gate is one gate
   run: 0.50 s, of which the child process that asks the query is 0.10 s and
   the gate run itself 0.40 s (twelve Git processes, the same for
   `argv = ["true"]`). The read's "the subprocess is the cost" is a fifth of
-  it. The gain is elsewhere: **ten rules as ten gates are 5.0 s; ten rules
-  in the vocabulary are one `vocab check`**, one snapshot and about ten
-  milliseconds more, under one receipt of the vocabulary gate.
+  it. **Ten rules as ten gates are 5.0 s; ten rules in the vocabulary are
+  one `vocab check`**, one snapshot and about ten milliseconds more.
 - **Budgets on the KB above.** `vocab check` with ten rules: no more than
   0.55 s (0.46 s today). `record link` on an acyclic relation: one search
   from the new link's far end, no more than 5 ms over what it costs now. A
   hook call, `find` without `--where`, a turn's start, a refresh and a
-  rebuild: nothing added; a rule is read by `vocab check` and by the gate
-  and by nothing else.
-- **The bound.** `rule::cost` counts, for each quantifier, the links of the
-  relation it walks or, when it walks none, the records of its kind. `kb
-  lint` refuses a rule with two quantifiers that walk no link when the
-  product of their kinds' sizes is above ten million, and a rule with three
-  (`policy.cost`, with the product and the fix: join them by a relation).
-  At run time the work limit of `WRITFOLD_KB_WORK` applies as it does to
-  `path`: a rule cut by it is `unknown` with `reason=work-limit`, never
-  `holds`.
-- **SQL.** No rule is evaluated by SQL. The view is read from the index
-  once, as `vocab check` reads its snapshot now, and the proved kernel
-  judges every binding. If a later release wants candidates from the index
-  for one anchored atom, as #1726 does for `find --where`, it is the same
-  bargain: the index lists, the kernel judges, and the law is that a record
-  left out would have been a `no` (`anchor_complete`), with the equality
-  test of #1726. A second evaluator beside the proved one is what #1692
-  found in 29 places and is not added here.
+  rebuild: nothing added.
+- **The bound.** `rule::cost` counts the plan: for each loop its
+  candidates, for each search the links it can cross, times the starts it
+  is run from. `kb lint` refuses a rule whose count on the present KB is
+  above ten million (`policy.cost`, with the count and the fix: take the
+  second variable from the first). At run time the work limit of
+  `WRITFOLD_KB_WORK` applies as it does to `path`: a rule cut by it is
+  `unknown` with `reason=work-limit`, never `holds`.
+- **What `vocab check` costs today, unlooked at.** Its 0.46 s on 15,000
+  records is worth a look before rules share its snapshot: the place
+  judgement asks the index for each end of each link and parses a
+  record's JSON for each key (read in the code, not counted;
+  [#1817](https://github.com/writfold-dev/writfold/issues/1817)).
 - **In process or as a gate.** Both. A rule is judged in process by
-  `vocab check`; what makes its answer evidence is still the receipt of the
-  vocabulary gate over the vocabulary and the records. The fixed 0.40 s of
-  a gate run is its own finding (#1760).
+  `vocab check`; what makes its answer evidence is still the receipt of
+  the vocabulary gate over the vocabulary and the records. The fixed
+  0.40 s of a gate run is its own finding (#1760).
 
 ### Built-in kinds: a prelude that shows, and a part that stays closed
 
@@ -875,8 +1051,8 @@ so each time is an upper bound for a kernel in Rust):
 from seeing them as declarations: `kb vocab` lists `decision`, `ticket`,
 `investigation`, `signature`, `correction` and `runbook` beside its own
 kinds, each `[built-in]` with its fields, its states and the relations it
-is an end of, so that a rule and a query are written against something that
-can be read; `kb vocab --json` carries them in the normal form.
+is an end of, so that a rule is written against something that can be
+read; `kb vocab fmt --stdout` prints them as `kind` declarations.
 
 What must stay closed, because a proved decision or a verb stands on it:
 
@@ -888,16 +1064,14 @@ What must stay closed, because a proved decision or a verb stands on it:
 | The names of the built-in fields and what they index (`references`, `assets`, `tickets`, `superseded_by`) | the edges of `context`, `impact`, `uses`, `timeline` |
 | The ten built-in relation types' names | `record link`, the walk |
 
-So a project may **add** a field, **add** a rule over a built-in kind, and
-**narrow** a built-in field's values (an `enum` under the parent's, as a
-subkind does today). It may not rename, remove, retype or re-order a
-lifecycle of a built-in kind. In the calculus this is the law the
-vocabulary already has, said of one more parent: a declaration only
-withholds (`declaring_only_withholds`), and the built-in declaration is the
-parent every extension is under (`extension_only_narrows`: every record
-that fits the extended kind fits the built-in one). Mutant: an extension
-that widens a built-in field's `enum`. Subkinds of a built-in kind are
-#1725's open question and stay there.
+So a project may **add** a field (`extend kind decision { … }`), **add** a
+rule over a built-in kind, and **narrow** a built-in field's values. It may
+not rename, remove, retype or re-order a lifecycle of a built-in kind. In
+the calculus this is the law the vocabulary already has, said of one more
+parent: a declaration only withholds, and the built-in declaration is the
+parent every extension is under (`extension_only_narrows`). Mutant: an
+extension that widens a built-in field's values. Subkinds of a built-in
+kind are #1725's open question and stay there.
 
 ### Core or harness
 
@@ -909,105 +1083,100 @@ sees a requirement of a site whose standing is a `Tri` that Core supplied,
 folded into the site's `Decision` and carried into the authority as a
 `rule` statement, which can only withhold (`project_only_narrows`,
 `Calculus/Authority.lean`); a rule of the ontology never makes a call pass.
-The ontology is a second closed core beside the harness's calculus, and the
-seam is that one word with the identity of the snapshot it was said of.
-Definitions under `.writfold/` (gates, tools, profiles, guard rules) stay
-definitions and are not records a rule ranges over.
+
+Two things the harness calculus asks of that seam, written down as
+behaviour:
+
+- **What is compared when a call starts.** The identity a rule's verdict
+  read is the vocabulary gate's receipt: its subject and the digest of its
+  scope (the vocabulary and the records). Comparing it again is what `gate
+  status` does, 0.10 s on the KB above. Nothing cheaper is named here;
+  whether a session may keep the scope's digest between calls is a
+  question for that calculus.
+- **A write that breaks a rule.** A model's write to a record in the
+  gate's scope makes the receipt stale, as for any gate. Every later call
+  that requires it is refused until the gate is run again and passes. The
+  write verb says so in its trailer; the gate is run by whoever wrote, and
+  at the latest by the stop gate. Only `acyclic` and the counts are judged
+  at the write itself.
 
 ## The surface
 
-Once rules exist, something has to carry a formula. Three honest options:
-
-| | A. Named shapes in TOML, no formula | B. Rules in a language, declarations in TOML | C. Declarations and rules in one language |
-|---|---|---|---|
-| Says, of the nineteen rules | 18 | 19 | 19 |
-| New grammar | none: the clauses are `find --where`'s | a formula grammar | a formula grammar and a declaration grammar |
-| A person reads | one table per rule; the clauses are text in a string | two notations for one model: names declared in one, used in the other | one page |
-| Costs | three keys and one schema | a parser, a printer, places for diagnostics | the same, and a new reader for what 4,500 lines read today |
-| Its best case | every rule anyone has asked for, shipped first, nothing to maintain | none: it has the cost of C and the split of A | the model on one page; fields in one line each |
-
-**Recommendation.** Ship A first: it is needed under every option (the
-properties are declarations in any surface, and the shape is a formula the
-core must hold anyway). Then decide between staying at A and moving to C by
-the [experiment](2026-12-26-a-surface-for-the-vocabulary.md#the-experiment);
-B is not worth having. If models write, repair and read the candidate no
-worse than the TOML, adopt C for the vocabulary and its rules, and nothing
-else: the first step of C is a printer (`kb vocab print`), which is useful
-alone and is the one command that translates today's files.
-
-**The strongest argument against C** is A's own row: eighteen of nineteen
-rules with no grammar at all, and the record of this project, which has
-twice built a language of its own (Weft, Splicery) and then removed it
-from the product (#54). What is different here is weighed in the surface
-RFC: those languages were written by an agent in every task, against tools
-it knew; a vocabulary is written once and read often. That difference is
-an argument, not a measurement, which is why the experiment decides.
+Decided by the owner on 27 December 2026: the vocabulary and its rules are
+written in the vocabulary language; the experiment the first draft proposed
+is not run; the TOML rule shape of the first draft is not built, so there
+is never a second notation for rules. The design, its untested risk and
+what watches it are in
+[the surface RFC](2026-12-26-a-surface-for-the-vocabulary.md). Nothing in
+the core depends on it: a rule reaches the kernel as a formula.
 
 **The growth rule.** The [growth rule](../writfold/vocabulary-grammar.md#the-growth-rule)
 closed `find --where` to paths and joins and sent such questions to SPARQL
 over the export. The export was removed on 18 December 2026 (#488), so its
 second line points at nothing, and its trip-wire counts additions towards
 "reading SHACL", which was declined the same day. This RFC replaces it with
-one line: *a rule or a property is added only as a formula of the core,
-with the rule sentence that needed it in the list above.*
+one line: *a keyword or a form of the language is added only as a formula
+of the core, with the rule sentence that needed it.*
 
 ## How it stands to the work beside it
 
 - **[#1727](https://github.com/writfold-dev/writfold/pull/1727), one
   vocabulary, one graph: built on.** It owns the universe (every record
   kind), the scope rule, a `ref` field as an edge with an origin, declared
-  fields on built-in kinds, `vocab draft`, #1726 and #1729. A rule's `bin`
-  atom reads its edges of either origin (`origin_never_decides`), and a
-  rule names a kind in every quantifier. This RFC is blocked on it for
-  step 3 and not for steps 1 and 2.
+  fields on built-in kinds, `vocab draft`, #1726 and #1729. Three places
+  where the two texts must come to say one thing: the liveness of a
+  field's link (above); a list of refs, which this RFC and the layout RFC
+  take as "one value only" and #1727 leaves open, and until it is settled
+  a count over a field's links is defined for single-valued fields only;
+  and the filter on the far end that #1727 names as its follow-up, which a
+  rule replaces, so that line should go from #1727.
 - **Many writers, one KB** (a design beside this one): its measured merges
   decide the [record format](2026-12-26-record-format-and-layout.md); it
   owns `runs/` and the tracked proposals queue. It needs equal arguments to
   give equal bytes, which nothing here changes.
-- **The harness's calculus:** the seam above. Nothing changes in `Tri`,
-  `search`, `universal` or a gate's standing.
-- **[#1660](https://github.com/writfold-dev/writfold/issues/1660), hiding
-  never flips:** its `Hides` and `Kept` are for the vocabulary's files;
-  `Calculus.Rule.Hides` is the same order for records and links and is to
-  be stated over one definition when both land. Step 1 waits for #1660,
-  which changes `countPlaces`.
+- **The harness's calculus:** the seam above.
+- **[#1660](https://github.com/writfold-dev/writfold/issues/1660):** its
+  hiding law is for the vocabulary's files, and its companion for records
+  under unread files states for `find --where` what `resT` states here.
+  The keywords wait for it, since it changes the places of a relation.
 
 ## Compatibility and reversibility
 
 Nothing is owed to an older binary. A vocabulary that uses none of the new
-keys reads as it does today, with the same `identity=`. A KB with a cycle
-in a relation it then declares `acyclic` becomes a misfit, which is the
-point; `kb vocab check --if FILE` (#1729) shows it before the key is
-written. Reverting drops the keys and the `rules/` folder; no record
-changes.
+keywords reads as it does today, with the same `identity=`. A KB with a
+cycle in a relation it then declares `acyclic` becomes a misfit, which is
+the point; `kb vocab check --if FILE` (#1729) shows it before the keyword
+is written. Reverting drops the keywords and the rules; no record changes.
 
 ## Alternatives
 
 - **Stratified Datalog as the core**, as the read proposes. More to prove
   (safety, strata, a fixed point with joins), nothing more that any rule
-  found needs, and a three-valued fixed point that needs care the closure
-  does not. Declined.
-- **Only the properties, no core.** It closes three gaps and leaves the
+  found needs except counting, which it would not give either, and a
+  three-valued fixed point that needs care the closure does not. Declined.
+- **Only the keywords, no core.** It closes three gaps and leaves the
   standing decommission rule unsayable. It is step 1, not the end.
-- **A filter on the far end in `find --where`** (`out:R[is:database
-  state:retired]`), the follow-up #1727 names. It says cases 5 and 7 and
-  grows the string grammar that the read rightly counts against the TOML;
-  it has no place for `differ` or a path. The rule shape says the same and
-  more, with the two filters in two keys. `find --where` stays as it is.
+- **Rules as named shapes in TOML** (forbid or require a link between two
+  filtered ends), the first draft's step 3. Thirty of the 58 outside rules
+  and none of the sixteen that need a formula; and with the language
+  adopted it would be a second notation for rules. Not built.
+- **A filter on the far end in `find --where`**, the follow-up #1727
+  names. It grows the grammar in a string and has no place for a field
+  compared across the link or a path. A rule says the same and more.
 - **Each rule a query gate, as today.** Ten rules are ten gate runs and
   ten receipts, and a rule about two records cannot be asked.
-- **Do nothing.** The ladder's fourth rung keeps its guardrails to one
-  record and its links, and "no cycles" stays unsaid in a tool whose own
-  repository keeps that rule by other code.
 
 ## Evidence and tests
 
 The eight cases above as fixture vocabularies with a KB each, whole and
-with one file broken; the nineteen rules as a table test (each said, or
-refused with the reason); the replay against `Calculus.Rule` on generated
-KBs with hidden files, checking `hiding_never_flips` on the binary; the
-budgets as tests on the synthetic KB; the planted mistakes in
-`laws/core_mutants.py`.
+with one file broken of each sort in the table of doubts; the example
+vocabularies of the surface RFC; the replay against `Calculus.Rule` on
+generated KBs with hidden files, checking `hiding_never_flips` and
+`told_holds` on the binary; three KBs from the review as fixtures (an
+alias with a second claimant in an unread file, an ID behind an alias in
+an unlisted folder, an unread record that holds a link), each of which
+must answer `unknown`; the budgets as tests on the synthetic KB; the
+planted mistakes in `laws/core_mutants.py`.
 
 ## Rollout
 
@@ -1016,29 +1185,41 @@ studies together and one curation places them.
 
 1. **`acyclic`, `each_to`, `abstract`** in today's files
    ([#1755](https://github.com/writfold-dev/writfold/issues/1755),
-   [#1756](https://github.com/writfold-dev/writfold/issues/1756)). Small and
-   useful by itself: the first closes the most common graph rule there is.
-   `acyclic` brings `rule::reach` and its two laws and waits for a proof
-   run; the other two reuse proved kernels. After #1660.
-2. **The doubt of an unread file, bounded by its name**
-   ([#1757](https://github.com/writfold-dev/writfold/issues/1757)). A proof
-   run (`named_file_bounds_doubt`). Useful alone: `find --where` and
-   `each_from` gain from it today.
-3. **The core and the rule shape**
-   ([#1758](https://github.com/writfold-dev/writfold/issues/1758),
-   [#1759](https://github.com/writfold-dev/writfold/issues/1759)):
-   `Calculus.Rule` linked, `rule::eval`, `rules/*.toml`, the lines of a
-   broken rule. A proof run, with the mutants first. After #1727's edges.
-4. **`kb vocab print`** and the experiment
-   ([#1761](https://github.com/writfold-dev/writfold/issues/1761),
-   [#1762](https://github.com/writfold-dev/writfold/issues/1762)): no
-   decision logic; may ship at any time, also first.
-5. **The surface, as the experiment says**, and the prelude's listing
+   [#1756](https://github.com/writfold-dev/writfold/issues/1756)). Small
+   and useful by itself. `acyclic` brings `rule::reach` and waits for a
+   proof run; the other two reuse proved kernels. After #1660.
+2. **Several parents**
+   ([#1814](https://github.com/writfold-dev/writfold/issues/1814)): the
+   calculus over a graph of kinds, and `is_a` as a list. A proof run.
+   After #1660.
+3. **Names are identities, and the reader's kernels**
+   ([#1757](https://github.com/writfold-dev/writfold/issues/1757)): the
+   doubt of an unread file is what its name allows. A proof run. Useful
+   alone: `find --where` and the counts gain from it today.
+4. **The core**
+   ([#1758](https://github.com/writfold-dev/writfold/issues/1758)):
+   `Calculus.Rule` linked, `rule::eval`, the plan. A proof run, with the
+   mutants first.
+5. **The language, with rules in it**
+   ([#1761](https://github.com/writfold-dev/writfold/issues/1761) the
+   printer, at any time;
+   [#1815](https://github.com/writfold-dev/writfold/issues/1815) the
+   reader and the one command from TOML;
+   [#1759](https://github.com/writfold-dev/writfold/issues/1759) rules
+   judged by `vocab check`;
+   [#1816](https://github.com/writfold-dev/writfold/issues/1816) editors;
+   [#1762](https://github.com/writfold-dev/writfold/issues/1762) the
+   reference page and the count).
+6. **The built-in kinds listed**
    ([#1763](https://github.com/writfold-dev/writfold/issues/1763)).
 
+Alone, at any time: [#1760](https://github.com/writfold-dev/writfold/issues/1760),
+[#1764](https://github.com/writfold-dev/writfold/issues/1764),
+[#1765](https://github.com/writfold-dev/writfold/issues/1765),
+[#1817](https://github.com/writfold-dev/writfold/issues/1817).
+
 Issues this makes needless or changes: the far-end filter named as a
-follow-up in #1727 (said by the rule shape); the growth rule's second line
-and trip-wire ([#1764](https://github.com/writfold-dev/writfold/issues/1764));
+follow-up in #1727; the growth rule's second line and trip-wire (#1764);
 "counts above one, incoming direction" in the vocabulary guide's list of
 what is not built (the incoming direction is `each_to`).
 
@@ -1046,22 +1227,24 @@ what is not built (the incoming direction is `each_to`).
 
 For the owner, each with the default this RFC proceeds on.
 
-1. **Is the core a formula evaluator (this RFC) or only the three
-   properties?** Default: the core, after the properties.
-2. **Does a broken rule make `vocabulary=misfit`, or is it reported beside
-   it?** Default: it is one more member of `conforms`, so `misfit`: one
+1. **Is a record's ID given by its path, and a relationship file's name
+   its triple, by law?** Default: yes; a file whose content disagrees with
+   its name is invalid.
+2. **May a relationship file close a link that a field makes** (#1727)?
+   Default: no. A field's link is live while its record reads; to end it,
+   change the field.
+3. **Does a broken rule make `vocabulary=misfit`?** Default: yes: one
    word, one gate.
-3. **Is a relationship file's name its triple, by law?** Default: yes; a
-   file whose content disagrees with its name is invalid.
-4. **Several parents and composed values.** Default: not taken until a
-   project brings a case; the list above is where the case is added.
-5. **The surface.** Default: the shapes in TOML now; the experiment, then C
-   or stay.
+4. **Who runs the vocabulary gate again after a write that made it
+   stale?** Default: whoever wrote, at the latest the stop gate; the write
+   itself judges only `acyclic` and the counts.
+5. **Composed values.** Default: not taken until a project brings a case.
 
 ## Sources
 
-Checked on the web on 26 December 2026 through a tool that summarises
-pages; quotations are as relayed. Marked *memory* where not fetched.
+Checked on the web on 26 and 27 December 2026 through a tool that
+summarises pages; quotations are as relayed. Marked *memory* where not
+fetched.
 
 - Kolaitis, *The expressive power of stratified programs*, Information and
   Computation 90(1), 50-66, 1991: stratified programs are the existential
@@ -1081,13 +1264,26 @@ pages; quotations are as relayed. Marked *memory* where not fetched.
 - *How We Built Cedar: A Verification-Guided Approach*, arXiv 2407.01688:
   1,673 lines of Lean model, 5,714 of proofs, 24,915 of Rust; the Rust is
   checked against the model by differential random testing.
-- Alloy 6: `alloytools.org/alloy6.html` (`var`, the temporal operators, the
-  horizon in steps).
+- Alloy: the language reference at `alloytools.org/spec.html` (precedence,
+  comments, reserved words, `=<`) and `alloytools.org/alloy6.html`.
+- dependency-cruiser, `doc/rules-reference.md`; ArchUnit, the user guide,
+  sections 4 and 8: the 58 rules of the recount.
 - Runs: the v0.6.0-dev.91.7.1 and dev.91.7.2 release binaries on throwaway
   KBs; Lean 4 in the proofs image over the calculus of `main`.
 
 ## Decision log
 
 - 2026-12-26: Drafted from an outside read of the ontology, with the runs
-  and the Lean draft above. Left a draft: the owner accepts the studies of
-  this day together.
+  and the Lean draft. Left a draft: the owner accepts the studies of this
+  day together.
+- 2026-12-27: Revised after an outside review and a referee's reading.
+  Taken: the premise of law Q is proved from a model of the reader, with
+  aliases told only on a settled KB and an unread record's links in doubt;
+  a list is whole for each family; names that may be no record; the path
+  with an exception from a start of the kind; the plan as part of the law,
+  after case 8 was found to break the draft's own cost limit; planted
+  mistakes that change the definitions themselves; the count of eighteen
+  of nineteen withdrawn and replaced by a recount on 58 outside rules.
+  The owner ruled that rules are written in the vocabulary language; the
+  TOML rule shape is not built. Several parents are taken at the owner's
+  wish.
