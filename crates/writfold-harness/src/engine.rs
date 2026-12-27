@@ -142,10 +142,8 @@ pub(crate) struct Slot {
 /// One agent's state.
 #[derive(Debug)]
 pub(crate) struct Agent {
-    /// The path the host assigned: `main`, `main/reviewer`,
-    /// `main/reviewer#2`. Mail is routed by it, never by `name`.
+    /// The path the host assigned (`addresses`): mail goes by it.
     pub address: String,
-    /// What the former rule would have given it (`former_address`).
     pub former: String,
     /// What it may ask the operator for (#552), narrowed like its grants.
     pub askable: Grants,

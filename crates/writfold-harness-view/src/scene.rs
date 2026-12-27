@@ -4,6 +4,7 @@ use crate::{
     drawn::{command, drawn, reply},
 };
 use std::collections::{BTreeMap, BTreeSet};
+use writfold_harness::engine::spawn_args::shown;
 use writfold_harness::{
     did::Did,
     event::{Count, ModelChoice, Spent, View},
@@ -452,13 +453,7 @@ impl Scene {
                 agent,
                 parent,
                 name,
-            } => {
-                let called = match parent {
-                    Some(_) => writfold_harness::engine::spawn_args::plain(name),
-                    None => name.clone(),
-                };
-                self.added(*agent, *parent, &escape(&called));
-            }
+            } => self.added(*agent, *parent, &escape(&shown(*parent, name))),
             View::Owes { agent, what } => {
                 self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
             }

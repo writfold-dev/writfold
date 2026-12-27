@@ -2,6 +2,7 @@
 //! text, or a JSON object with `task`, `tree` (`"own"` or `"shared"`) and
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
+use crate::id::AgentId;
 use crate::profile::Profile;
 use writfold_core::native::{fleet::Admit, grants::Grants};
 
@@ -182,6 +183,14 @@ pub(super) fn refusal(
 
 /// The longest name a child is given for one that was not plain.
 const NAME: usize = 32;
+
+/// What a screen calls an agent: a child by its plain name.
+pub fn shown(parent: Option<AgentId>, name: &str) -> String {
+    match parent {
+        Some(_) => plain(name),
+        None => name.to_owned(),
+    }
+}
 
 /// What a child is called, for the name asked: in its address and on screen.
 /// A name of letters, digits, `-` and `_` is its own, as every profile ID
