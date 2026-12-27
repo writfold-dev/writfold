@@ -11,6 +11,11 @@ use writfold_kb::write::run::{Checkpoint, NewRun};
 use writfold_kb::write::{Step, Write};
 use writfold_kb::{Request, Verb};
 
+#[path = "kb_commits/left.rs"]
+mod left;
+#[path = "kb_commits/places.rs"]
+mod places;
+
 const CHILD: &str = "WRITFOLD_KB_COMMIT_CHILD";
 const SETTING: &str = "schema = \"writfold-kb/1\"\ncommit = \"each-write\"\nsign = false\n";
 
@@ -255,41 +260,6 @@ fn a_writer_killed_at_any_step_is_committed_by_the_next() -> TestResult {
 }
 
 #[test]
-fn what_the_person_staged_is_left_to_them() -> TestResult {
-    let w = committing()?;
-    made(&w, new_run("Mine", "First."))?;
-    let file = git(&w.kb, &["ls-files", "runs/*/checkpoint.md"])?;
-    let file = file.lines().last().ok_or("no checkpoint")?.to_owned();
-    let run = file.split('/').nth(1).ok_or("no run")?.to_owned();
-    let path = w.kb.join(&file);
-    std::fs::write(&path, std::fs::read_to_string(&path)? + "\nMy own line.\n")?;
-    git(&w.kb, &["add", &file])?;
-    let staged = git(&w.kb, &["diff", "--cached"])?;
-    let before = commits(&w.kb)?;
-    let said = made(
-        &w,
-        Write::Checkpoint(Checkpoint {
-            artifacts: Vec::new(),
-            run: Some(run),
-            new_run: None,
-            note: "Second.".into(),
-        }),
-    )?;
-    assert!(said.contains("written, not committed:"), "{said}");
-    assert!(said.contains("staged change"), "{said}");
-    assert_eq!(commits(&w.kb)?, before);
-    assert_eq!(git(&w.kb, &["diff", "--cached"])?, staged);
-    let (lint, _) = w.run(&w.request(Verb::Lint {
-        paths: Vec::new(),
-        repo: None,
-        deny_warnings: false,
-        records: false,
-    }))?;
-    assert!(lint.contains("written, not committed ("), "{lint}");
-    Ok(())
-}
-
-#[test]
 fn a_detached_head_or_an_open_merge_waits_for_the_next_write() -> TestResult {
     for (name, open, close) in [
         (
@@ -325,22 +295,6 @@ fn a_detached_head_or_an_open_merge_waits_for_the_next_write() -> TestResult {
 }
 
 #[test]
-fn a_change_after_the_write_is_never_committed_as_ours() -> TestResult {
-    let w = committing()?;
-    git(&w.kb, &["checkout", "-q", "--detach"])?;
-    made(&w, ticket("HBR-123"))?;
-    let file = git(&w.kb, &["status", "--porcelain", "--untracked-files=all"])?;
-    let file = file.trim_start_matches("?? ").to_owned();
-    let path = w.kb.join(&file);
-    std::fs::write(&path, std::fs::read_to_string(&path)? + "\nBy hand.\n")?;
-    git(&w.kb, &["checkout", "-q", "main"])?;
-    let said = made(&w, new_run("After", "Next."))?;
-    assert!(said.contains("changed after it was written"), "{said}");
-    assert_eq!(dirty(&w)?, format!("?? {file}"));
-    Ok(())
-}
-
-#[test]
 fn a_switch_at_the_last_moment_takes_the_commit_along() -> TestResult {
     let w = committing()?;
     let main = git(&w.kb, &["rev-parse", "main"])?;
@@ -367,68 +321,6 @@ fn a_detach_at_the_last_moment_keeps_the_commit_under_a_ref() -> TestResult {
         ],
     )?;
     assert_eq!(kept, git(&w.kb, &["rev-parse", "HEAD"])?);
-    Ok(())
-}
-
-#[test]
-fn a_held_index_gives_up_and_touches_nothing() -> TestResult {
-    let w = committing()?;
-    std::fs::write(w.kb.join(".git/index.lock"), "")?;
-    let index = std::fs::read(w.kb.join(".git/index"))?;
-    let before = commits(&w.kb)?;
-    let said = made(&w, ticket("HBR-124"))?;
-    assert!(said.contains("written, not committed:"), "{said}");
-    assert_eq!(std::fs::read(w.kb.join(".git/index"))?, index);
-    assert_eq!(commits(&w.kb)?, before);
-    std::fs::remove_file(w.kb.join(".git/index.lock"))?;
-    made(&w, new_run("After", "Next."))?;
-    assert_eq!(commits(&w.kb)?, before + 2);
-    assert_eq!(dirty(&w)?, "");
-    Ok(())
-}
-
-#[test]
-fn no_hook_runs_and_nothing_is_signed() -> TestResult {
-    let w = committing()?;
-    let ran = w.kb.join(".git/ran");
-    for hook in [
-        "pre-commit",
-        "commit-msg",
-        "post-commit",
-        "reference-transaction",
-    ] {
-        let file = w.kb.join(".git/hooks").join(hook);
-        std::fs::create_dir_all(w.kb.join(".git/hooks"))?;
-        std::fs::write(
-            &file,
-            format!("#!/bin/sh\necho {hook} >> '{}'\n", ran.display()),
-        )?;
-        std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
-    }
-    git(&w.kb, &["config", "commit.gpgsign", "true"])?;
-    git(&w.kb, &["config", "gpg.program", "/nonexistent"])?;
-    let said = made(&w, ticket("HBR-125"))?;
-    assert!(said.contains("committed "), "{said}");
-    assert!(!ran.exists(), "{}", std::fs::read_to_string(&ran)?);
-    assert!(!git(&w.kb, &["cat-file", "commit", "HEAD"])?.contains("gpgsig"));
-    Ok(())
-}
-
-#[test]
-fn an_ignored_path_is_said_once_and_left() -> TestResult {
-    let w = committing()?;
-    std::fs::write(w.kb.join(".gitignore"), "runs/\n")?;
-    git(&w.kb, &["add", ".gitignore"])?;
-    git(&w.kb, &["commit", "-qm", "ignore"])?;
-    let before = commits(&w.kb)?;
-    let said = made(&w, new_run("Ignored", "Note."))?;
-    assert!(said.contains("is ignored"), "{said}");
-    assert_eq!(commits(&w.kb)?, before);
-    let said = made(&w, ticket("HBR-126"))?;
-    assert!(
-        said.contains("committed ") && !said.contains("is ignored"),
-        "{said}"
-    );
     Ok(())
 }
 
@@ -505,185 +397,5 @@ fn a_plan_cut_between_two_files_is_committed_as_its_part() -> TestResult {
         let (text, _) = w.run(&w.request(verb))?;
         assert!(text.contains("is a part:"), "{text}");
     }
-    Ok(())
-}
-
-fn init(dir: &Path) -> TestResult<String> {
-    let verb = Verb::Init(writfold_kb::init::Init {
-        dir: None,
-        example: None,
-        dry_run: false,
-    });
-    let request = Request {
-        verb,
-        kb: None,
-        cwd: dir.to_path_buf(),
-        budget: writfold_kb::DEFAULT_BUDGET,
-        cursor: None,
-        json: false,
-        now: Some(support::NOW),
-        probe: writfold_kb::write::no_probe,
-        contain: Default::default(),
-    };
-    Ok(writfold_kb::run(&request)?.text)
-}
-
-fn fresh(dir: &Path) -> TestResult {
-    std::fs::create_dir_all(dir)?;
-    git(dir, &["init", "-q", "-b", "main"])?;
-    git(dir, &["config", "user.name", "Operator"])?;
-    git(dir, &["config", "user.email", "operator@example.invalid"])?;
-    Ok(())
-}
-
-#[test]
-fn init_switches_on_only_a_repository_of_the_kbs_own() -> TestResult {
-    let guard = writfold_runtime::testdir::Dir::new("commit-init")?;
-    let base = std::fs::canonicalize(&guard)?;
-    let own = base.join("own");
-    fresh(&own)?;
-    let said = init(&own)?;
-    assert!(said.contains("committed "), "{said}");
-    assert_eq!(commits(&own)?, 1);
-    assert_eq!(
-        git(&own, &["status", "--porcelain", "--untracked-files=all"])?,
-        ""
-    );
-    let shared = base.join("shared");
-    fresh(&shared)?;
-    std::fs::write(shared.join("code.rs"), "fn main() {}\n")?;
-    let said = init(&shared)?;
-    assert!(!said.contains("committed "), "{said}");
-    assert!(!shared.join(".writfold/kb.toml").exists());
-    Ok(())
-}
-
-#[test]
-fn a_kb_without_the_switch_is_offered_it_once_and_below_a_root_is_refused() -> TestResult {
-    let w = world(&[])?;
-    let lint = || Verb::Lint {
-        paths: Vec::new(),
-        repo: None,
-        deny_warnings: false,
-        records: false,
-    };
-    let (first, _) = w.run(&w.request(lint()))?;
-    let (second, _) = w.run(&w.request(lint()))?;
-    let offer = "writes are not committed by Writfold";
-    assert!(
-        first.contains(offer) && !second.contains(offer),
-        "{first}{second}"
-    );
-    assert!(!w.kb.join(".writfold/kb.toml").exists());
-
-    let guard = writfold_runtime::testdir::Dir::new("commit-below")?;
-    let top = std::fs::canonicalize(&guard)?;
-    fresh(&top)?;
-    let kb = top.join("kb");
-    std::fs::create_dir_all(kb.join("inventory/assets"))?;
-    std::fs::create_dir_all(kb.join(".writfold"))?;
-    std::fs::write(kb.join(".writfold/kb.toml"), SETTING)?;
-    git(&top, &["add", "-A"])?;
-    git(&top, &["commit", "-qm", "kb below the root"])?;
-    let mut request = w.request(Verb::Write(new_run("Below", "Note.")));
-    (request.kb, request.cwd) = (Some(kb.clone()), kb.clone());
-    let out = writfold_kb::run(&request)?;
-    assert!(!out.text.contains("committed "), "{}", out.text);
-    assert_eq!(commits(&top)?, 1);
-    request.verb = lint();
-    let out = writfold_kb::run(&request)?;
-    assert!(
-        out.text.contains("is read as commit = \"none\""),
-        "{}",
-        out.text
-    );
-    Ok(())
-}
-
-#[test]
-fn line_ends_and_filters_are_stored_as_git_add_stores_them() -> TestResult {
-    let w = committing()?;
-    std::fs::write(w.kb.join(".gitattributes"), "*.md text eol=crlf\n")?;
-    git(&w.kb, &["add", "-A"])?;
-    git(&w.kb, &["commit", "-qm", "attributes"])?;
-    let said = made(&w, new_run("Lines", "Note."))?;
-    assert!(said.contains("committed "), "{said}");
-    assert_eq!(dirty(&w)?, "");
-    let said = made(&w, ticket("HBR-127"))?;
-    assert!(said.contains("committed "), "{said}");
-    assert_eq!(dirty(&w)?, "");
-    Ok(())
-}
-
-#[test]
-fn a_skip_worktree_entry_is_not_committed() -> TestResult {
-    let w = committing()?;
-    made(&w, new_run("Skip", "First."))?;
-    let file = git(&w.kb, &["ls-files", "runs/*/checkpoint.md"])?;
-    let file = file.lines().last().ok_or("no checkpoint")?.to_owned();
-    let run = file.split('/').nth(1).ok_or("no run")?.to_owned();
-    git(&w.kb, &["update-index", "--skip-worktree", &file])?;
-    let before = commits(&w.kb)?;
-    let said = made(
-        &w,
-        Write::Checkpoint(Checkpoint {
-            artifacts: Vec::new(),
-            run: Some(run),
-            new_run: None,
-            note: "Second.".into(),
-        }),
-    )?;
-    assert!(said.contains("written, not committed:"), "{said}");
-    assert_eq!(commits(&w.kb)?, before, "{said}");
-    Ok(())
-}
-
-#[test]
-fn a_linked_work_tree_reads_its_own_state_of_git() -> TestResult {
-    let w = committing()?;
-    let linked = w.base.join("linked");
-    git(
-        &w.kb,
-        &[
-            "worktree",
-            "add",
-            "-q",
-            "-b",
-            "side",
-            &linked.display().to_string(),
-        ],
-    )?;
-    let head = git(&linked, &["rev-parse", "HEAD"])?;
-    let merge = git(&linked, &["rev-parse", "--git-path", "MERGE_HEAD"])?;
-    std::fs::write(&merge, format!("{head}\n"))?;
-    let write = |dir: &Path, task: &str| -> TestResult<String> {
-        let mut request = w.request(Verb::Write(new_run(task, "Note.")));
-        (request.kb, request.cwd) = (Some(dir.to_path_buf()), dir.to_path_buf());
-        Ok(writfold_kb::run(&request)?.text)
-    };
-    let said = write(&linked, "Linked")?;
-    assert!(said.contains("written, not committed:"), "{said}");
-    // The main work tree has no merge open.
-    let said = write(&w.kb, "Main")?;
-    assert!(said.contains("committed "), "{said}");
-    std::fs::remove_file(&merge)?;
-    let said = write(&linked, "Linked again")?;
-    assert_eq!(
-        git(&linked, &["status", "--porcelain", "--untracked-files=all"])?,
-        "",
-        "{said}"
-    );
-    Ok(())
-}
-
-#[test]
-fn a_persons_commit_between_two_steps_is_not_doubled() -> TestResult {
-    let w = committing()?;
-    let before = commits(&w.kb)?;
-    child_at(&w, "ticket", Step::Indexed, Some("git commit -qm mine"))?;
-    assert_eq!(commits(&w.kb)?, before + 1);
-    assert_eq!(git(&w.kb, &["log", "-1", "--format=%s"])?, "mine");
-    assert_eq!(dirty(&w)?, "");
-    assert_eq!(notes(&w.kb), 0);
     Ok(())
 }

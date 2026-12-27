@@ -2,13 +2,11 @@
 //!
 //! The KB is plain records in Git (the prototype's layout, read unchanged).
 //! A local SQLite file under the repository's Git directory is a derived
-//! index, rebuilt in full whenever the observed snapshot (HEAD plus the
-//! digests of dirty KB files) differs from the one it was built at. Every
-//! verb returns budgeted rows, each ending in its source position, and a
-//! trailer stating coverage, the KB pin and a resume cursor. Unreadable
-//! files are counted and listed, never dropped. The write verbs (`write`)
-//! change tracked files only through the atomic protocol and leave the
-//! work tree dirty for the user to commit.
+//! index, rebuilt whenever the observed snapshot (HEAD plus the digests of
+//! dirty KB files) differs from the one it was built at. Every verb returns
+//! budgeted rows with their source positions and a trailer (coverage, KB
+//! pin, cursor). Unreadable files are listed, never dropped. The write verbs
+//! change tracked files only through the atomic protocol (`write`).
 #![forbid(unsafe_code)]
 
 pub mod agents;
@@ -217,9 +215,6 @@ fn read(
     }
     recover::counted(&session, &request.verb)?;
     let (mut answer, name, args) = answer(&session, request)?;
-    if matches!(request.verb, Verb::Brief { .. }) {
-        answer.notes.extend(write::commit::said::unfinished(ws));
-    }
     answer
         .notes
         .extend(recovered.map(|(why, _)| why.to_owned()));

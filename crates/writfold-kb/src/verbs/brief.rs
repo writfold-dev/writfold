@@ -59,6 +59,9 @@ pub fn brief(session: &Session<'_>, home: &Home, budget: usize, all: bool) -> Re
     sections.push(("checkpoint", checkpoint));
     answer.notes.extend(left);
     answer.notes.extend(passed);
+    answer
+        .notes
+        .extend(crate::write::commit::said::unfinished(session.ws));
     sections.push(("open", open(session, scope)?));
     sections.push(("decisions", decisions(session, scope)?));
     let since = since.as_deref().and_then(boundary);
