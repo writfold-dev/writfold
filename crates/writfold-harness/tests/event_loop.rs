@@ -197,7 +197,7 @@ fn session(release: Option<&'static str>, slow: Vec<Answer>, quick: Vec<Answer>)
         tool("run", Kind::Shell, release),
         tool("read", Kind::Read, None),
     );
-    let (mut engine, _) = Engine::new();
+    let (mut engine, initial) = Engine::new();
     let mut policy = MockPolicy::default();
     let mut journal = MemoryJournal::default();
     let mut ports = Ports {
@@ -211,7 +211,9 @@ fn session(release: Option<&'static str>, slow: Vec<Answer>, quick: Vec<Answer>)
         agent: AgentId::MAIN,
         text: "go".into(),
     });
-    let shown = driver.settle(&mut engine, &mut ports, 1_000);
+    let mut shown = views(initial);
+    shown.extend(driver.settle(&mut engine, &mut ports, 1_000));
+    assert!(driver.idle(), "the session ran out of test fuel");
     Ran {
         log,
         journal,
@@ -240,6 +242,7 @@ fn a_quick_child_is_not_held_by_a_slow_siblings_answer() {
     );
     let log = &ran.log;
     assert!(before(log, "sent 2#2", "answered 1#1"), "{:?}", log.rows());
+    assert_replay(ran);
 }
 
 /// One child runs a command that ends when the other's next request is out.
@@ -278,16 +281,23 @@ fn a_request_leaves_while_a_siblings_command_runs() {
 
 #[test]
 fn a_replay_of_that_journal_shows_the_same() {
-    let ran = beside_a_command();
-    let (_, commands) = replay(ran.journal.events.clone());
-    let replayed: Vec<&View> = (commands.iter())
+    assert_replay(beside_a_command());
+}
+
+fn views(commands: Vec<Command>) -> Vec<View> {
+    commands
+        .into_iter()
         .filter_map(|command| match command {
             Command::Show(view) => Some(view),
             _ => None,
         })
-        .collect();
-    let shown: Vec<&View> = (ran.shown.iter())
-        .filter(|view| !matches!(view, View::Owes { .. }))
-        .collect();
-    assert!(replayed.ends_with(&shown), "{replayed:?}\n{shown:?}");
+        .collect()
+}
+
+fn assert_replay(mut ran: Ran) {
+    let (_, commands) = replay(ran.journal.events);
+    // The live driver also shows what the policy says is owed. Those rows
+    // are not engine commands and replay does not consult the policy.
+    ran.shown.retain(|view| !matches!(view, View::Owes { .. }));
+    assert_eq!(views(commands), ran.shown);
 }

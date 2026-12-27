@@ -81,6 +81,27 @@ fn eight_requests_are_out_and_the_next_leaves_in_order_when_one_ends() {
     assert_eq!(model.sent, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 }
 
+/// The queue moved from the adapter to the driver (#532, #1837). Keep the
+/// 64-child case here, releasing one slot at a time without a clock.
+#[test]
+fn sixty_four_children_ready_together_are_at_most_eight_in_flight_and_start_in_order() {
+    let (mut driver, mut model) = (asked(1..=64), Gates::default());
+    for child in 1..=64 {
+        launch(&mut driver, &mut model);
+        let last = (child + 7).min(64);
+        assert_eq!(model.sent, (1..=last).collect::<Vec<_>>());
+        assert!(driver.flights.out.len() <= 8);
+        let open = model.open.iter().find(|(agent, _)| *agent == child);
+        assert!(open.is_some_and(|(_, sender)| sender.send(()).is_ok()));
+        driver.flights.wait();
+        driver.flights.drain(&mut Vec::new());
+        let answer = driver.flights.arrival();
+        assert!(matches!(answer, Some((AgentId(id), Landed::Steps(steps)))
+            if id == child && matches!(steps.as_slice(), [ModelStep::Done])));
+    }
+    assert!(driver.idle());
+}
+
 #[test]
 fn eight_places_held_by_stopped_requests_are_said_once() {
     let (mut driver, mut model) = (asked(1..=8), Gates::default());
