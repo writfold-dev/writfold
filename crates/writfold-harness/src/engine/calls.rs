@@ -136,7 +136,10 @@ impl Engine {
         out: &mut Vec<Command>,
     ) {
         match output {
-            BatchOutput::Call(turn::Output::Judge(_, wait) | turn::Output::Record(_, wait)) => {
+            BatchOutput::Call(turn::Output::Judge(id, wait)) => {
+                self.judge_call(agent, pos, id, wait, out);
+            }
+            BatchOutput::Call(turn::Output::Record(_, wait)) => {
                 if let Some(site) = self.call_site(agent, pos) {
                     self.consult(agent, Some(pos), site, wait, out);
                 }
@@ -217,14 +220,14 @@ impl Engine {
                 (call, reached)
             })
             .collect();
-        self.leave(agent, out);
+        let given = self.leave(agent, how, out);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
         state.batch = batch::empty();
         state.turn = crate::turn::IDLE;
         state.deadline = None;
-        for (held, reached) in running {
+        for (held, reached) in running.into_iter().filter(|(c, _)| !given.contains(&c.id)) {
             let unsure = super::report::unsettled(&held, &reached);
             state.tally.stop(unsure);
             out.push(Command::Release(Release {
@@ -290,19 +293,8 @@ impl Engine {
                     parts: None,
                 }));
             }
+            self.withheld(agent, pos, &Verdict::expired(site));
             self.call_step(agent, pos, turn::Input::Expired(wait), out);
-        }
-    }
-
-    /// A site that itself says `ask` at pre-tool says something is owed
-    /// and was refused twice: the request is of kind `owed`, and the
-    /// reason and next step are kept for the box.
-    fn note_owed(&mut self, agent: AgentId, pos: usize, phase: Phase, verdict: &Verdict) {
-        if !matches!(phase, Phase::Judging(..)) || verdict.decision != Decision::Ask {
-            return;
-        }
-        if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
-            held.owed = Some((verdict.reason.clone(), verdict.fix.clone()));
         }
     }
 
@@ -394,6 +386,7 @@ impl Engine {
             }
         };
         self.inject(agent, verdict, out);
+        self.withheld(agent, pos, verdict);
         // A call that asks is not refused: it waits, and whoever settles the
         // request says how. Kept as a refusal, it would be what the model is
         // given in place of an approved call's result.
@@ -440,7 +433,7 @@ impl Engine {
 
 /// How many of a step's calls start a child: they share what is left (#525).
 fn spawns(wanted: &[Wanted]) -> u64 {
-    let spawns = wanted.iter().filter(|want| want.kind == Kind::Spawn);
+    let spawns = (wanted.iter()).filter(|want| !want.unread && want.kind == Kind::Spawn);
     u64::try_from(spawns.count()).unwrap_or(u64::MAX)
 }
 

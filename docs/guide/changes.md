@@ -20,6 +20,20 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a relation declared with `pairs` is not shown as joining "any kind"** ([#1854](https://github.com/writfold-dev/writfold/issues/1854)). `context relation:NAME` shows its ends as the judge reads them, and `context kind:NAME` lists a relation under every kind it names at an end and under their subkinds, also for `from` and `to`.
 
+## v0.6.0-dev.91.7.5
+
+**In the harness**
+
+- **fix: an address names one agent** ([#1822](https://github.com/writfold-dev/writfold/issues/1822)). A child asked for as `x#2`, `a/b`, `main`, `..` or an empty name is addressed by a plain name, where two agents could hold one address or one could read as another's child. Its profile is still found by the name as asked.
+
+- **fix: a child that had ended keeps its report when its parent is stopped** ([#1821](https://github.com/writfold-dev/writfold/issues/1821)). The parent was told it "made no report". A report the `subagent-return` site had not answered for is given and marked as not checked before the stop: it counts for nothing, and `read agent:N` says so too. If the site's answer comes before the next request it takes the mark's place. A report the site refused is told as refused, also when the refusal ended the parent's turn.
+
+- **fix: every end of a turn ends what the turn owns** ([#1850](https://github.com/writfold-dev/writfold/issues/1850), [#1835](https://github.com/writfold-dev/writfold/issues/1835)). A refused report ended the parent's turn and left its other children working, told as stopped. They are now stopped, and the rows say the turn ended. A child stopped with its parent no longer keeps a request held for `mail-deliver`: the mail goes back to its sender and nothing is sent for the child.
+
+- **fix: a call whose arguments do not read is refused alone** ([#1836](https://github.com/writfold-dev/writfold/issues/1836)). An unknown or doubled argument, a missing one, a wrong type or no JSON object ended the whole turn. Now that call is answered with a refusal that names the argument and the ones the tool takes, and the other calls of the response run. A tool name that no tool has, and a call without an ID, still fail the response.
+
+- **An answer writes about a sixth of the bytes to your terminal** ([#1807](https://github.com/writfold-dev/writfold/issues/1807), [the terminal](harness.md#the-terminal)). Rows that only moved are moved by the terminal, and a row that grew gets its new end; before, one new line rewrote every row over the prompt. You notice it over SSH. `[screen] moves = false` or `WRITFOLD_MOVES=0` brings the old way back.
+
 ## v0.6.0-dev.91.7.4
 
 - **One order for which KB, everywhere** ([#1676](https://github.com/writfold-dev/writfold/issues/1676), [where the KB is](kb-layout.md)): `--kb`, then `$WRITFOLD_KB`, then the project's `.writfold/kb.toml`, then the nearest KB above the working directory, then `~/kb`.

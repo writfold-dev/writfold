@@ -32,6 +32,7 @@ rustix = { version = "=1.1.4", features = ["event", "fs", "pipe", "process", "st
 signal-hook = "=0.3.18"
 clap.workspace = true
 crossterm.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 regex.workspace = true
 ring.workspace = true
@@ -50,3 +51,7 @@ workspace = true
 
 [dev-dependencies]
 writfold-harness = { path = "../../crates/writfold-harness", features = ["testing"] }
+# Counts what a frame allocates, on the thread that paints it (#1806).
+allocation-counter = "=0.8.1"
+# A terminal that is not ours, which the painters are checked against (#1807).
+vt100 = "=0.15.2"

@@ -34,6 +34,7 @@ fn question() -> Wanted {
     };
     Wanted {
         wants: None,
+        unread: false,
         net: false,
         shows: Vec::new(),
         commit: None,

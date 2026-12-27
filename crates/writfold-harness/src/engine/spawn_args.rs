@@ -2,6 +2,7 @@
 //! text, or a JSON object with `task`, `tree` (`"own"` or `"shared"`) and
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
+use crate::id::AgentId;
 use crate::profile::Profile;
 use writfold_core::native::{fleet::Admit, grants::Grants};
 
@@ -177,6 +178,38 @@ pub(super) fn refusal(
                 .to_owned(),
         ),
         _ => None,
+    }
+}
+
+/// The longest name a child is given for one that was not plain.
+const NAME: usize = 32;
+
+/// What a screen calls an agent: a child by its plain name.
+pub fn shown(parent: Option<AgentId>, name: &str) -> String {
+    match parent {
+        Some(_) => plain(name),
+        None => name.to_owned(),
+    }
+}
+
+/// What a child is called, for the name asked: in its address and on screen.
+/// A name of letters, digits, `-` and `_` is its own, as every profile ID
+/// is. Any other has the rest turned into `-`, so no name holds the `/` or
+/// `#` an address is made with; nothing left, or `main`, is `agent`.
+/// Profiles, rules and records read the name as asked.
+pub fn plain(name: &str) -> String {
+    let fine = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    if name != "main" && name.chars().all(fine) && name.chars().any(|c| c != '-') {
+        return name.to_owned();
+    }
+    let kept: String = (name.chars())
+        .map(|c| if fine(c) { c } else { '-' })
+        .collect();
+    let words: Vec<&str> = kept.split('-').filter(|word| !word.is_empty()).collect();
+    let short: String = words.join("-").chars().take(NAME).collect();
+    match short.trim_end_matches('-') {
+        "" | "main" => "agent".to_owned(),
+        word => word.to_owned(),
     }
 }
 

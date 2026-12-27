@@ -149,6 +149,7 @@ impl Table<'_> {
         make: Maker<'_>,
     ) -> io::Result<u8> {
         let how = crate::standings::screen(std::env::home_dir().as_deref());
+        self.screen.moves = how.moves;
         if how.full {
             self.screen.go_full(self.term.size().1)?;
         } else if let Some(row) = self.term.cursor_row() {

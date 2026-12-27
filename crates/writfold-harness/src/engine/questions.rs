@@ -9,7 +9,7 @@
 //! tool's worker: the call stays running while the box is open, and the
 //! answer is its result, recorded at post-tool and released like any.
 use super::refusals::refused;
-use super::{Engine, ask::Open};
+use super::{Engine, ask::Open, turns::Refused};
 use crate::did::Did;
 use crate::event::Count;
 use crate::standings::{Reach, Standings};
@@ -17,7 +17,7 @@ use crate::turn::Phase;
 use crate::{event::Event, site::Verdict};
 use crate::{
     event::{Closure, Command, View},
-    id::{Consult, RequestId},
+    id::{AgentId, CallId, Consult, RequestId},
     question::{Choice, Question},
     tool::{Call, Coverage, Kept, Kind, Status},
 };
@@ -164,6 +164,7 @@ impl Engine {
         self.standings = setup.standings;
         self.sat();
         self.own_trees = setup.own_trees;
+        self.former_addresses = setup.former_addresses;
         self.limits.root_fuel = setup.requests.unwrap_or(self.limits.given_fuel);
         self.no_operator = setup.no_operator;
     }
@@ -290,6 +291,34 @@ impl Engine {
         self.ask_wait_ms = standings.ask_wait_s.map(|s| s.saturating_mul(1000));
         self.standings = standings;
         self
+    }
+
+    /// An unread call is already refused (#1836). Answer its batch slot
+    /// locally: even asking a site can load a skill or record a rule hit.
+    pub(super) fn judge_call(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        id: CallId,
+        wait: Consult,
+        out: &mut Vec<Command>,
+    ) {
+        let Some(held) = self.agents.get(&agent).and_then(|s| s.calls.get(pos)) else {
+            return;
+        };
+        let site = super::effect::gate(held);
+        if !held.unread {
+            return self.consult(agent, Some(pos), site, wait, out);
+        }
+        let why = match &held.wants {
+            Some(Err(why)) => why.as_str(),
+            _ => "the call's arguments did not read",
+        };
+        let (reason, next) = why.split_once("; next: ").unwrap_or((why, ""));
+        let verdict = Verdict::deny(reason, next);
+        let input = crate::turn::Input::Judged(wait, verdict.decision.word());
+        self.explain(agent, site, Refused::Call(id, pos), verdict, out);
+        self.call_step(agent, pos, input, out);
     }
 
     /// The call at `pos` of `agent`'s batch, judged at pre-tool (#550).

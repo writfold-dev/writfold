@@ -34,7 +34,7 @@ Size is S, M or L for the whole release. "First" is what is proved or modelled b
 | dev.92.4 | A message from outside reaches any session; the hand-over; children ask | #1082 with #1083, #1840, #552, #1804 | L | no | (#1081, in dev.92.1) | | the fourteen cases of #1083 |
 | dev.92.5 | One owner of the screen: two races gone, Esc with a stalled terminal | #1795, #1796, #1797, #1794 · #1800, #1803 | L | no (a proof project of its own, minutes) | `Owner.lean` | #1795 at any time | a recording of the queue passes in every order |
 
-After these, in this order unless a lane is ready earlier: dev.92.6 the harness file in one grammar (it was dev.92.1), dev.92.7 the journal as a contract (dev.92.2), dev.92.8 pictures as content (dev.92.3), dev.93 a start and a screen that read well (with #1798 and #1802), dev.93.1 providers, dev.93.2 the installer, **dev.93.3 one `change` and the driver that is the proved one (the third proof run:** #1737, #1741, #1748, #1842, #1744, #1738, #1739, #1747, the rest of #919), then dev.94 to dev.97 and dev.101 as they were. dev.95 and dev.97 lose their proof runs: their laws ride dev.92.1 or dev.93.3.
+After these, in this order unless a lane is ready earlier: dev.92.6 the harness file in one grammar (it was dev.92.1), dev.92.7 the journal as a contract (dev.92.2), dev.92.8 pictures as content (dev.92.3), **dev.92.9 `compose`, the coding mode, first half** (#1864: a script that looks and answers; its guest is Monty, held to its bounds by tests, #1863, before dev.92.1 is frozen), dev.93 a start and a screen that read well (with #1798 and #1802), dev.93.1 providers, dev.93.2 the installer, **dev.93.3 one `change` and the driver that is the proved one (the third proof run:** #1737, #1741, #1748, #1842, #1744, #1738, #1739, #1747, the rest of #919), **dev.93.4 `compose`, the coding mode** second half (#1865: the edits of a script are one proposed change), then dev.94 to dev.97 and dev.101 as they were. dev.95 and dev.97 lose their proof runs: their laws ride dev.92.1 or dev.93.3.
 
 ## Why this order
 
@@ -72,6 +72,6 @@ After these, in this order unless a lane is ready earlier: dev.92.6 the harness 
 ## Not now
 
 - Closed: #1088 (part of #1082), #1830 (built inside #1757).
-- In the backlog, each with its reason on the milestone: `writfold count` (#1746), the exchange in place of the rename (#1832), styles as spans and links (#1801, #1805), a second opinion as a flow (#1791, after #1839).
+- In the backlog, each with its reason on the milestone: the exchange in place of the rename (#1832), styles as spans and links (#1801, #1805), a second opinion as a flow (#1791, after #1839).
 - In Later: `kb commit` for a KB inside a code repository (#1784, if asked for), closed runs out of the work tree (#1782, a study), two callers with no session (#1823), a shape gate for this repository (#1728), the measurement of a late skill (#1730).
 - Not taken, by the studies themselves: a grid of cells, a scripting guest, live messages between machines, a general Datalog engine, runs on refs of their own.

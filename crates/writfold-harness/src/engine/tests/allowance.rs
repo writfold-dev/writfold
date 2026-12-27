@@ -84,6 +84,7 @@ fn turn(requests: Option<u64>, mut model: Caller) -> (Vec<View>, Caller, Engine)
     driver.push(Event::Configure(Box::new(Setup {
         standings: Default::default(),
         own_trees: false,
+        former_addresses: false,
         no_operator: false,
         requests,
     })));

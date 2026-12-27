@@ -9,6 +9,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use writfold_harness::id::AgentId;
+use writfold_harness::port::ModelStep;
 use writfold_harness::tool::Kind;
 
 /// A call as the engine takes it.
@@ -23,7 +24,9 @@ pub struct Decoded {
 pub mod again;
 mod ask;
 mod fleet;
+mod unread;
 mod worktree;
+pub(in crate::provider) use unread::unread;
 
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
     json!({"type": "function", "name": name, "description": about, "strict": false,
@@ -346,13 +349,9 @@ pub(crate) fn declared(tool: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Read the model's call. Unknown names and unknown or ill-typed
-/// arguments are errors: nothing partial reaches the engine.
-pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
-    let value: Value = serde_json::from_str(arguments)
-        .map_err(|why| format!("{name}: arguments are not JSON: {why}"))?;
-    let given = value.as_object().ok_or("arguments are not an object")?;
-    let (tool, kind): (&'static str, Kind) = match name {
+/// The tool `name` declares and the kind of its calls.
+fn known(name: &str) -> Option<(&'static str, Kind)> {
+    Some(match name {
         "read" => ("read", Kind::Read),
         "search" => ("search", Kind::Read),
         "web" => ("web", Kind::Web),
@@ -369,8 +368,31 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
         "report" => ("report", Kind::Report),
-        other => return Err(format!("no tool named {other:?}")),
-    };
+        _ => return None,
+    })
+}
+
+impl From<Decoded> for ModelStep {
+    fn from(call: Decoded) -> Self {
+        Self::Call {
+            tool: call.tool.to_owned(),
+            kind: call.kind,
+            subject: call.subject,
+            args: call.args,
+        }
+    }
+}
+
+/// Read the model's call. Unknown names and unknown or ill-typed
+/// arguments are errors: nothing of such a call runs.
+pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
+    let invalid = |why| format!("{name}: arguments are not JSON: {why}");
+    let value: Value = serde_json::from_str(arguments).map_err(invalid)?;
+    let given = value.as_object().ok_or("arguments are not an object")?;
+    if let Some(key) = unread::doubled(arguments).map_err(invalid)? {
+        return Err(format!("{name}: argument {key:?} is given twice"));
+    }
+    let (tool, kind) = known(name).ok_or_else(|| format!("no tool named {name:?}"))?;
     // The arguments a tool takes are the properties it was declared with,
     // so the declaration and the reader cannot name different ones.
     // `ask` takes `goal` besides while one is open; its host refuses it else.

@@ -30,6 +30,7 @@ fn setup() -> Setup {
     Setup {
         standings: Standings::default().says(&[(Reach::Network, Standing::Ask)]),
         own_trees: true,
+        former_addresses: false,
         no_operator: false,
         requests: None,
     }

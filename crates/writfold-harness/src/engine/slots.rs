@@ -3,11 +3,11 @@
 use super::{Engine, effect::gate};
 use crate::{
     id::{AgentId, Consult},
-    site::Site,
+    site::{Site, Verdict},
     tool::Kind,
     turn::Phase,
 };
-use writfold_core::native::batch::Slot;
+use writfold_core::{guard::Decision, native::batch::Slot};
 
 impl Engine {
     /// The site the call at `pos` waits on, by where the batch has it.
@@ -48,6 +48,24 @@ impl Engine {
                 | Phase::Running(_)
                 | Phase::Stopping(_),
             ) => None,
+        }
+    }
+
+    /// A site that itself says `ask` at pre-tool says something is owed
+    /// and was refused twice: the request is of kind `owed`, and the
+    /// reason and next step are kept for the box.
+    pub(super) fn note_owed(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        phase: Phase,
+        verdict: &Verdict,
+    ) {
+        if !matches!(phase, Phase::Judging(..)) || verdict.decision != Decision::Ask {
+            return;
+        }
+        if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
+            held.owed = Some((verdict.reason.clone(), verdict.fix.clone()));
         }
     }
 }

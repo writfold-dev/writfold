@@ -20,6 +20,7 @@ fn asking_network() -> Setup {
     Setup {
         standings: Standings::default().says(&[(Reach::Network, Standing::Ask)]),
         own_trees: false,
+        former_addresses: false,
         no_operator: false,
         requests: None,
     }

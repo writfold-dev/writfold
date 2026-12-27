@@ -244,7 +244,12 @@ impl History {
                             (
                                 format!("call_resumed_{}", self.recalled),
                                 call.tool.clone(),
-                                again::encode(&call.tool, &call.subject, &call.args),
+                                // What did not read is shown again as it came.
+                                if call.unread {
+                                    call.args.clone()
+                                } else {
+                                    again::encode(&call.tool, &call.subject, &call.args)
+                                },
                             )
                         })
                         .collect()
