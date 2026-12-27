@@ -184,7 +184,11 @@ impl Engine {
     }
 
     fn sent(&mut self, to: AgentId, text: String, verdict: &Verdict, out: &mut Vec<Command>) {
-        let Some(address) = self.agents.get(&to).map(|state| state.address.clone()) else {
+        let Some(address) = self
+            .agents
+            .get(&to)
+            .map(|state| self.sitting_address(state).to_owned())
+        else {
             return;
         };
         let result = if verdict.decision == Decision::Pass {

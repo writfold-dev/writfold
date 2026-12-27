@@ -314,6 +314,9 @@ pub struct Engine {
     /// Whether the host can give a child a tree of its own. Until it can,
     /// a spawn that asks for one is refused, never run in the shared tree.
     pub(crate) own_trees: bool,
+    former_addresses: bool,
+    /// Historical commands are reconstructed but never performed.
+    pub(crate) replaying: bool,
     /// The operator queue (#546): the first request is the one shown.
     pub(crate) asks: Vec<ask::Open>,
     pub(crate) lit: Option<RequestId>,

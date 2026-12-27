@@ -164,6 +164,7 @@ impl Engine {
         self.standings = setup.standings;
         self.sat();
         self.own_trees = setup.own_trees;
+        self.former_addresses = setup.former_addresses;
         self.limits.root_fuel = setup.requests.unwrap_or(self.limits.given_fuel);
         self.no_operator = setup.no_operator;
     }

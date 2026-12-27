@@ -83,17 +83,56 @@ fn a_name_that_was_plain_is_kept() {
     assert_eq!(plain("tester.v2"), "tester-v2");
 }
 
+/// An alias created by the former rule must not take mail for a future
+/// canonical address. Only the host can assign the `#2` suffix.
+#[test]
+fn an_unassigned_suffix_cannot_route_to_a_hostile_name() {
+    let mut engine = started();
+    spawning(&mut engine, &["x#2"]);
+    assert!(engine.at_address("main/x#2").is_empty());
+    assert!(
+        engine
+            .queue(crate::bus::Sender::Operator, "main/x#2", "hello".into())
+            .is_err()
+    );
+    assert_eq!(engine.at_address("main/x-2").len(), 1);
+}
+
 /// Mail and `adopt` in a journal of 0.6.0-dev.91.7 name agents as that
 /// release addressed them.
 #[test]
 fn a_former_address_still_finds_its_agent() {
     let mut engine = started();
+    engine.former_addresses = true;
     spawning(&mut engine, &["a/b", "main"]);
     for (former, now) in [("main/a/b", "main/a-b"), ("main/main", "main/agent")] {
         let found = engine.at_address(former);
         assert_eq!(found.len(), 1, "{former}");
         assert_eq!(found[0].1.address, now);
     }
+}
+
+#[test]
+fn an_old_and_a_new_sitting_can_use_the_same_spelling_for_different_children() {
+    let mut engine = started();
+    let mut setup = crate::event::Setup {
+        standings: Default::default(),
+        own_trees: false,
+        former_addresses: true,
+        requests: None,
+        no_operator: false,
+    };
+    engine.step(Event::Configure(Box::new(setup.clone())));
+    spawning(&mut engine, &["a/b", "a-b"]);
+    let old = engine.at_address("main/a-b");
+    assert_eq!(old.len(), 1);
+    assert_eq!(old[0].1.address, "main/a-b#2");
+    setup.former_addresses = false;
+    engine.step(Event::Configure(Box::new(setup)));
+    let new = engine.at_address("main/a-b");
+    assert_eq!(new.len(), 1);
+    assert_eq!(new[0].1.former, "main/a/b");
+    assert!(engine.at_address("main/a/b").is_empty());
 }
 
 /// A profile is found by the name as asked, exactly, whatever that name
