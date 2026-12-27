@@ -18,6 +18,7 @@
 use super::look::{Look, Seen};
 use super::{Kind, Snapshot, Subject};
 use crate::error::{KbError, Result};
+use crate::workspace::look::SharedLook;
 use crate::workspace::{CANCELLED, budgets};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_runtime::git::start::Programs;
@@ -155,19 +156,27 @@ fn marks_off(entry: &IndexEntry) -> &'static str {
 }
 
 /// The snapshot of `subject` whose status is `status`. Only paths `wanted`
-/// accepts are looked at.
+/// accepts are looked at. When `look` is given, immutable commit trees and
+/// SHA-256-verified index listings are reused within the command (#1760).
 pub(super) fn read(
     git: &GitExecutable<'_>,
     subject: &Subject,
     wanted: &dyn Fn(&str) -> bool,
     status: KbStatus,
+    look: Option<&SharedLook>,
 ) -> Result<Snapshot> {
     let commit = status
         .head
         .ok_or_else(|| KbError::Refused(format!("{} has no commit yet", subject.top.display())))?;
-    let listed = gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?;
+    let listed = match look {
+        Some(look) => look.ls_tree(git, &subject.git_dir, &commit)?,
+        None => gate_ls_tree(git, &subject.git_dir, &commit, budgets()?, &CANCELLED)?,
+    };
     let (tree, kinds) = super::entries(listed);
-    let index = gate_index(git, subject.reads(), budgets()?, &CANCELLED)?;
+    let index = match look {
+        Some(look) => look.index_entries(git, subject.reads())?,
+        None => gate_index(git, subject.reads(), budgets()?, &CANCELLED)?,
+    };
     let marked: BTreeMap<&str, &IndexEntry> = (index.iter())
         .filter(|e| (e.assumed || e.skipped) && e.stage == 0 && wanted(&e.path))
         .map(|e| (e.path.as_str(), e))
