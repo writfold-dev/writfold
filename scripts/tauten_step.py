@@ -34,6 +34,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 
 STALE = ("tauten-check: proofs/claims.json was recorded at {commit}; crates/writfold-core, "
          "proofs or laws/core_mutants.py changed since. Run scripts/release claims and commit the record.")
@@ -78,20 +79,77 @@ def tauten(env: dict) -> list[str]:
     return [named, "tauten"] if named else ["cargo", "tauten"]
 
 
+# Largest workspace crates scheduled first so parallel `--package` workers
+# finish close together (#1890, RFC 2026-12-27-release-speed-3).
+HEAVY_FIRST = (
+    "writfold-kb",
+    "writfold-agent",
+    "writfold-harness-view",
+    "writfold-core",
+    "writfold-harness",
+)
+# Parallel `--package` workers for whole-workspace check inside the 12 GiB
+# container (#1874, #1890).
+PACKAGE_WORKERS = 3
+
+
+def workspace_packages(tree: Path) -> list[str]:
+    """Workspace member package names, heaviest crates first."""
+    manifest = tree / "Cargo.toml"
+    try:
+        root = tomllib.loads(manifest.read_text())
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    members = (root.get("workspace") or {}).get("members") or []
+    names: list[str] = []
+    for member in members:
+        try:
+            pkg = tomllib.loads((tree / member / "Cargo.toml").read_text())
+            name = (pkg.get("package") or {}).get("name")
+            if name:
+                names.append(name)
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+    order = {name: i for i, name in enumerate(HEAVY_FIRST)}
+    return sorted(names, key=lambda n: (order.get(n, len(HEAVY_FIRST)), n))
+
+
+def run_one(tree: Path, env: dict, timeout: int, extra: list[str]) -> tuple[int, str]:
+    try:
+        done = subprocess.run(
+            [*tauten(env), "check", "--manifest-path", str(tree / "Cargo.toml"),
+             "--format", "json", *extra],
+            cwd=tree, env=env, capture_output=True, text=True, timeout=timeout, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 125, f"tauten-check: {error}\n"
+    return done.returncode, done.stdout + done.stderr
+
+
 def check(tree: Path, git_dir: Path, env: dict, timeout: int, package: str | None = None) -> tuple[int, str]:
-    """The step on `tree`, or on one crate of it: exit status and what it printed."""
+    """The step on `tree`, or on one crate of it: exit status and what it printed.
+
+    When `package` is None (whole-workspace check), run `--structure-only` for
+    all workspace-scope rules (TAU-H001, TAU-T001, TAU-T002, TAU-P005) plus
+    `--package <crate>` across all workspace members in parallel so single-core
+    effects passes (#1199) run concurrently inside the 12 GiB container (#1890).
+    """
     message = stale_record(tree, git_dir)
     if message:
         return 1, message + "\n"
     env = dict(env, CARGO_NET_OFFLINE="true")
-    only = ["--package", package] if package else []
-    try:
-        done = subprocess.run([*tauten(env), "check", "--manifest-path", str(tree / "Cargo.toml"),
-                               "--format", "json", *only], cwd=tree, env=env, capture_output=True,
-                              text=True, timeout=timeout, check=False)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return 125, f"tauten-check: {error}\n"
-    return done.returncode, done.stdout + done.stderr
+    if package is not None:
+        return run_one(tree, env, timeout, ["--package", package])
+    packages = workspace_packages(tree)
+    if not packages:
+        return run_one(tree, env, timeout, [])
+    struct_code, struct_out = run_one(tree, env, timeout, ["--structure-only"])
+    with ThreadPoolExecutor(max_workers=PACKAGE_WORKERS) as pool:
+        results = list(pool.map(lambda pkg: run_one(tree, env, timeout, ["--package", pkg]), packages))
+    codes = [struct_code, *(code for code, _ in results)]
+    worst = next((code for code in codes if code != 0), 0)
+    combined = struct_out + "".join(out for _, out in results)
+    return worst, combined
 
 
 def copy(root: Path, into: Path) -> Path:

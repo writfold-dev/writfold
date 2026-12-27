@@ -1245,7 +1245,51 @@ class TautenStep(unittest.TestCase):
         import tauten_step
         by_name = {name: pkg for name, _plant, pkg, _held in tauten_step.CALIBRATIONS}
         self.assertEqual(by_name["committed-passes"], "writfold")
-        self.assertNotIn("tauten-check", [s.name for s in cut_mod.plan() if hasattr(s, "name")])
+        top_names = [s.name for s in cut_mod.plan() if hasattr(s, "name")]
+        self.assertNotIn("tauten-check", top_names)
+        self.assertNotIn("rustfmt", top_names)
+
+    def test_parallel_workspace_tauten_runs_structure_and_every_member(self):
+        import tauten_step
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "Cargo.toml").write_text('[workspace]\nmembers = ["crates/a", "crates/b"]\n')
+            for name in ("a", "b"):
+                (root / "crates" / name).mkdir(parents=True)
+                (root / "crates" / name / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
+            seen = []
+
+            def fake_run(tree, env, timeout, extra):
+                seen.append(tuple(extra))
+                return (1, "boom\n") if extra == ["--package", "b"] else (0, f"{extra}\n")
+
+            with mock.patch.object(tauten_step, "stale_record", return_value=None), \
+                    mock.patch.object(tauten_step, "run_one", fake_run):
+                code, out = tauten_step.check(root, root / ".git", {}, 60)
+            self.assertEqual(code, 1)
+            self.assertIn(("--structure-only",), seen)
+            self.assertIn(("--package", "a"), seen)
+            self.assertIn(("--package", "b"), seen)
+            self.assertIn("boom", out)
+
+    def test_nested_lanes_run_unit_beside_replay(self):
+        with tempfile.TemporaryDirectory() as t:
+            cut = engine(Path(t))
+            ran: list[str] = []
+            plan = [
+                cut_mod.Lanes("outer", [
+                    [marker_step("claims", cut, set(), ran)],
+                    [marker_step("build", cut, set(), ran),
+                     cut_mod.Lanes("inner", [
+                         [marker_step("unit", cut, set(), ran)],
+                         [marker_step("replay", cut, set(), ran)],
+                     ])],
+                ]),
+            ]
+            self.assertEqual(cut.run(plan), 0)
+            self.assertEqual(set(ran), {"claims", "build", "unit", "replay"})
+            self.assertLess(ran.index("build"), ran.index("unit"))
+            self.assertLess(ran.index("build"), ran.index("replay"))
 
     def test_preflight_defers_tauten_when_claims_fresh_and_skips_on_same_head(self):
         import release_preflight

@@ -11,14 +11,13 @@ Steps, in order (a lane of `side by side` runs in its own thread):
                    gate binds the checkout, so the record is written outside it);
                    at the ship level it stops at a plan of more than 200 mutants,
                    naming the inputs that moved, unless the cut has --many-mutants
-    build, unit,   the musl release build of R, then the unit gate run by that
-    replay         binary from main (its scope leaves proofs/claims.json out),
-                   then that binary against the model (instance-replay, #1670)
+    build, then    the musl release build of R, then unit and replay side by
+    unit || replay side (both consume that binary; unit leaves proofs/claims.json
+                   out, replay checks 1,500 KBs against the model, #1670, #1890)
   timing           the latency budget, after the others end (load-sensitive)
   claims-commit    "proofs: claims for vX"                             -> commit C
   laws-page        regenerated and committed only if it moved
-  rustfmt          `cargo fmt --all --check` (tauten runs once inside quality)
-  quality          the quality gate on C, from main (runs tauten-check once)
+  quality          the quality gate on C, from main (runs rustfmt + tauten-check)
   kb-commit        the receipts committed in the KB repository
   gates-commit     an empty commit with the first lines of `writfold kb gate lines`
   publish          tag C, GitHub pre-release, download verified   (not with --no-push)
@@ -573,44 +572,60 @@ class Cut:
         self.say(f"{step.name}: {seconds(entry)}" + (f": {entry['note']}" if entry["note"] else ""))
         return True
 
-    def lane(self, index: int, steps: list[Step], results: list[bool]) -> None:
+    def run_lanes(self, group: Lanes) -> bool:
+        if self.dry_run:
+            self.say(f"side by side ({group.name}):")
+            for lane in group.lanes:
+                for item in lane:
+                    if isinstance(item, Lanes):
+                        self.run_lanes(item)
+                    else:
+                        self.step(item)
+            return True
+        results: list[bool] = []
+        outer = getattr(self.where, "lane", None)
+        if outer is None:
+            self.lanes, self.halted_by, self.halt = len(group.lanes), None, threading.Event()
+        threads = [
+            threading.Thread(
+                target=self.lane,
+                args=(outer if outer is not None else i, lane, results),
+            )
+            for i, lane in enumerate(group.lanes)
+        ]
+        for thread in threads:
+            thread.start()
+        try:
+            for thread in threads:
+                thread.join()
+        except KeyboardInterrupt:
+            self.fail_lane(-1)
+            for thread in threads:
+                thread.join()
+            raise
+        return all(results) and len(results) == len(threads)
+
+    def lane(self, index: int, steps: list, results: list[bool]) -> None:
         self.where.lane = index
         ok = True
-        for step in steps:
+        for item in steps:
+            if isinstance(item, Lanes):
+                ok = ok and self.run_lanes(item)
+                continue
             if self.stopped():
                 why = f"not started: {self.why_stopped()}"
-                self.say(f"{step.name}: {why}")
-                self.record({"name": step.name, "commit": self.head(), "started": now(), "ended": now(),
+                self.say(f"{item.name}: {why}")
+                self.record({"name": item.name, "commit": self.head(), "started": now(), "ended": now(),
                              "seconds": 0, "outcome": "stopped", "note": why})
                 ok = False
                 continue
-            ok = ok and self.step(step)
+            ok = ok and self.step(item)
         results.append(ok)
 
     def run(self, plan: list) -> int:
         for item in plan:
             if isinstance(item, Lanes):
-                if self.dry_run:
-                    self.say(f"side by side ({item.name}):")
-                    for lane in item.lanes:
-                        for step in lane:
-                            self.step(step)
-                    continue
-                results: list[bool] = []
-                self.lanes, self.halted_by, self.halt = len(item.lanes), None, threading.Event()
-                threads = [threading.Thread(target=self.lane, args=(i, lane, results))
-                           for i, lane in enumerate(item.lanes)]
-                for thread in threads:
-                    thread.start()
-                try:
-                    for thread in threads:
-                        thread.join()
-                except KeyboardInterrupt:
-                    self.fail_lane(-1)
-                    for thread in threads:
-                        thread.join()
-                    raise
-                if not all(results) or len(results) != len(threads):
+                if not self.run_lanes(item):
                     return self.stop()
             elif item.pushes and self.no_push:
                 self.say(f"{item.name}: left out (--no-push); run `scripts/release cut {self.version}` again to finish")
@@ -1146,17 +1161,17 @@ def plan() -> list:
         step("preflight", "every cheap refusal", do_preflight, preflight_done),
         step("prepare", "bump the version", do_prepare, prepare_done),
         step("release-commit", "commit the bump", do_release_commit, prepare_done),
-        Lanes("claims beside the build and the unit gate", [
+        Lanes("claims beside build, then unit beside replay", [
             [step("claims", "the proofs gate in a worktree at this commit", do_claims, claims_done)],
             [step("build", "the musl release build of this commit", do_build, build_done),
-             step("unit", "the unit gate, run by that build, from main", do_gate("unit"), gate_done("unit")),
-             step("replay", "that build against the model over 1,500 KBs", do_replay, replay_done)],
+             Lanes("unit beside replay", [
+                 [step("unit", "the unit gate, run by that build, from main", do_gate("unit"), gate_done("unit"))],
+                 [step("replay", "that build against the model over 1,500 KBs", do_replay, replay_done)],
+             ])],
         ]),
         step("timing", "the latency budget, on a host the others have left", do_timing, timing_done),
         step("claims-commit", "commit proofs/claims.json", do_claims_commit, claims_commit_done),
         step("laws-page", "regenerate the laws page if it moved", do_laws, laws_done),
-        step("rustfmt", "cargo fmt --all --check", do_check("rustfmt", ["cargo", "fmt", "--all", "--check"]),
-             quality_covers),
         step("quality", "the quality gate on the claims commit, from main", do_gate("quality"), gate_done("quality")),
         step("kb-commit", "commit the receipts in the KB", do_kb, kb_done),
         step("gates-commit", "the empty commit naming the receipts", do_gates_commit, gates_done),
