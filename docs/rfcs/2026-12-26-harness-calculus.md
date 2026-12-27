@@ -339,7 +339,7 @@ weight:
 | `move_two_cells` | A move names its source and its target: it found the bytes at the one and nothing at the other, and they are not one cell. A move and a write of its source in one call name a cell twice | **a move read as its target alone** |
 | `cannot_tell`, `digest_cannot_tell_writer` | See "Complete" | **a look that shows the write generation** |
 | `tool_defined` | See "Complete" | |
-| `drives_iff_runs`, `one_op_row` | **The machine runs the term.** A tool is a function `next` of what it was shown so far; the machine that holds no term and asks `next` does exactly a run of the term `next` unfolds to. A tool of one operation stays within any bound that holds that operation | **what was shown is not fed to the tool** |
+| `drives_iff_runs`, `one_op_bound` | **The machine runs the term.** A tool is a function `next` of what it was shown so far; the machine that holds no term and asks `next` does exactly a run of the term `next` unfolds to. A tool of one operation stays within any bound that holds that operation | **what was shown is not fed to the tool** |
 | `observed_never_whole`, `whole_needs_whole_view` | A digest shown after a command renews a view for a splice that names its bytes, and is never a view of the whole file | **a digest read as a whole view** |
 | `surface_sound` | A surface adds no law | |
 
@@ -633,9 +633,10 @@ Decided here:
   child changed, kept preimages.
 - **For nearly every tool `shown so far` is empty**: the call is one
   operation, and the result is a function of what that operation showed.
-  Then the tool's row *is* the operation, and "a tool cannot leave its
-  row" is true by construction and needs no check as it runs
-  (`one_op_row`).
+  Then what the tool declares *is* the operation, and "a tool cannot
+  leave what it declared" is true by construction and needs no check as
+  it runs
+  (`one_op_bound`).
 - **The term exists in Lean only.** It is the unfolding of `next`. The
   machine holds what the tool was shown and asks `next` again; it stores
   no function, so it is first-order Rust and passes the extraction, which
