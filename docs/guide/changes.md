@@ -10,12 +10,23 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.91.7.4
 
+- **fix: a record Git left unmerged is reported, not read.** A Markdown record with `<<<<<<<`, `=======` and `>>>>>>>` lines was read as if nothing were wrong, a marker line shown as a note. It is unreadable now: `resume`, `runs`, `timeline` and `brief` show none of its text and name it, and `lint --records` reports the line and exits 2. Remove the markers and it reads again.
+- **fix: a write no longer says a run that exists is not in the KB.** With the index behind, a verb reads the run from its files. "no run" is said only when its folder is not there.
+- **A write says when the shared pointer chose its run** ([the current run](hooks.md#the-current-run-per-session-and-per-work-tree)). Without `--run`, a write that takes the run last made current by any caller on the clone names it on stderr. The answer and the exit code do not change, and nothing is refused: a script or another harness exports `WRITFOLD_SESSION` to have a current run of its own.
+- **fix: a write that was made answers exit 0** ([exit codes](json.md#exit-codes)). With the index held by another process, or another record unreadable, a write verb answered exit 2, which reads as "not done". `gate run` on a gate that did not pass is still 2.
+- **fix: a clone's Git configuration is read as Git reads it** ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). Every reader is now one reader.
+  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes, where a contained command can read them, and says when it could not read them all. Reads of the repository's configuration are bounded.
+  - **What the sandbox binds:** a submodule's work tree is what `core.worktree` names, as Git reads it (the last one, the key in any case), and no other `worktree =` line. A configuration with a line Git refuses names none.
+- **The three counts of a session's use agree.** `writfold sessions count` left out what the summary of a cut used; it reads it from the journal now, also from journals of earlier builds, so their totals rise by one request for each cut. `/usage` and the count say *answered* requests, and the session's table says how many failed. A child's budget reads `5 of 20 sent`, on a row under its counts.
+
 **In the harness**
 
 - **fix: a file found late under `@` takes no focus, and Enter during the first listing sends nothing** ([#1703](https://github.com/writfold-dev/writfold/issues/1703)). A row once in focus stays there until you move or type. While the files are still being listed and none holds your letters, Enter and Tab wait up to 200 ms and then only say so; before, Enter sent the half-typed prompt.
-
 - **fix: an Enter pressed twice on a decision box sends no draft** ([the decision box](harness.md#the-decision-box)). One in the second after your answer, with no other key between, is dropped.
-- **fix: a record Git left unmerged is reported, not read.** A Markdown record with `<<<<<<<`, `=======` and `>>>>>>>` lines was read as if nothing were wrong, a marker line shown as a note. It is unreadable now: `resume`, `runs`, `timeline` and `brief` show none of its text and name it, and `lint --records` reports the line and exits 2. Remove the markers and it reads again.
+- **The `kb` tool writes the KB** ([#1713](https://github.com/writfold-dev/writfold/issues/1713), [the `kb` tool](harness.md#the-kb-tool)): `record`, `cite make`, `propose`, `observe`, `deliver prepare` and the reads beside them run without a shell outside the sandbox. A file a line names is asked for as `read` asks for it. `find --eval` through the tool, and `/kb`, is refused now.
+- **fix: a statement through the `kb` tool is recorded as the model's** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). Before, the record said whatever the model put after `--by`, `operator` included. The host writes `model:<model id>` and refuses any other name. A rule or a reader that looks for a particular name no longer finds it on what a model did.
+- **fix: `cite make --kind` and `checker list` start their checkers as `stale` does**: in the sandbox, with the network only when the call holds it.
+- **`kb init --example strict` asks before a waiver, an attestation, a skipped step or a re-pin** (`no-self-waiver`).
 
 ## v0.6.0-dev.91.7.3
 
@@ -26,20 +37,6 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`/show-plan` draws the run's plan on the whole screen** ([#1654](https://github.com/writfold-dev/writfold/issues/1654), [#1655](https://github.com/writfold-dev/writfold/issues/1655)), and while the run has a plan a row over the status line says the step it is at ([harness](harness.md#the-plan-screen)). It reads only.
 
 - **With a goal open on a run that has a plan, the model is told the step it stands at and what it owes** ([#1650](https://github.com/writfold-dev/writfold/issues/1650)): in the goal's note and in the note of a refused end. With no plan both are what they were.
-## v0.6.0-dev.91.7.4
-
-- **fix: a write no longer says a run that exists is not in the KB.** With the index behind, a verb reads the run from its files. "no run" is said only when its folder is not there.
-- **A write says which pointer chose its run** ([the current run](hooks.md#the-current-run-per-session-and-per-work-tree)). Without `--run`, a write into a run names the run and whether the session, the work tree or the shared pointer chose it. A script or another harness exports `WRITFOLD_SESSION` to have a current run of its own.
-- **A write says when the shared pointer chose its run** ([the current run](hooks.md#the-current-run-per-session-and-per-work-tree)). Without `--run`, a write that takes the run last made current by any caller on the clone names it on stderr. The answer and the exit code do not change, and nothing is refused: a script or another harness exports `WRITFOLD_SESSION` to have a current run of its own.
-- **fix: a write that was made answers exit 0** ([exit codes](json.md#exit-codes)). With the index held by another process, or another record unreadable, a write verb answered exit 2, which reads as "not done". `gate run` on a gate that did not pass is still 2.
-## v0.6.0-dev.91.7.4
-
-**In the harness**
-
-- **The `kb` tool writes the KB** ([#1713](https://github.com/writfold-dev/writfold/issues/1713), [the `kb` tool](harness.md#the-kb-tool)): `record`, `cite make`, `propose`, `observe`, `deliver prepare` and the reads beside them run without a shell outside the sandbox. A file a line names is asked for as `read` asks for it. `find --eval` through the tool, and `/kb`, is refused now.
-- **fix: a statement through the `kb` tool is recorded as the model's** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). Before, the record said whatever the model put after `--by`, `operator` included. The host writes `model:<model id>` and refuses any other name. A rule or a reader that looks for a particular name no longer finds it on what a model did.
-- **fix: `cite make --kind` and `checker list` start their checkers as `stale` does**: in the sandbox, with the network only when the call holds it.
-- **`kb init --example strict` asks before a waiver, an attestation, a skipped step or a re-pin** (`no-self-waiver`).
 
 ## v0.6.0-dev.91.7.2
 
@@ -80,14 +77,6 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
   - **What you can notice:** if you have a gate whose command is `writfold kb find --where … --expect …` (a query gate) and a definition file under `.writfold/vocabulary/` did not read at some time, it may hold a pass it should not: the pass stays `satisfied` after the repair when the gate's scope does not cover that file, and while the file is still broken. You can see it: `writfold kb vocab check` names a file that does not read, and the gate's receipt in the run is older than your repair. Run the gate again: `writfold kb gate run NAME`.
-## v0.6.0-dev.91.7.4
-
-- **fix: a clone's Git configuration is read as Git reads it** ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). Every reader is now one reader.
-  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes, where a contained command can read them, and says when it could not read them all. Reads of the repository's configuration are bounded.
-  - **What the sandbox binds:** a submodule's work tree is what `core.worktree` names, as Git reads it (the last one, the key in any case), and no other `worktree =` line. A configuration with a line Git refuses names none.
-## v0.6.0-dev.91.7.4
-
-- **The three counts of a session's use agree.** `writfold sessions count` left out what the summary of a cut used; it reads it from the journal now, also from journals of earlier builds, so their totals rise by one request for each cut. `/usage` and the count say *answered* requests, and the session's table says how many failed. A child's budget reads `5 of 20 sent`, on a row under its counts.
 
 ## v0.6.0-dev.91.7.1
 
