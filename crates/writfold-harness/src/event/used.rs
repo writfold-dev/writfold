@@ -46,20 +46,21 @@ pub enum Reply {
 impl Reply {
     /// What `event` says of one agent's request; none for any other event.
     pub fn of(event: &Event) -> Option<(AgentId, Reply)> {
-        match event {
-            Event::ModelUsage { agent, used, .. } => {
-                let used = *used;
-                Some((
-                    *agent,
-                    Reply::Answered {
-                        used,
-                        summary: false,
-                    },
-                ))
-            }
-            Event::ModelFailed { agent, .. } => Some((*agent, Reply::Failed)),
-            Event::Digested { agent, digest } => Some((*agent, Reply::of_summary(digest)?)),
-            _ => None,
+        if let Event::ModelUsage { agent, used, .. } = event {
+            let used = *used;
+            Some((
+                *agent,
+                Reply::Answered {
+                    used,
+                    summary: false,
+                },
+            ))
+        } else if let Event::ModelFailed { agent, .. } = event {
+            Some((*agent, Reply::Failed))
+        } else if let Event::Digested { agent, digest } = event {
+            Some((*agent, Reply::of_summary(digest)?))
+        } else {
+            None
         }
     }
 

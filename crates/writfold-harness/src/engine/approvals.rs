@@ -79,8 +79,8 @@ impl Engine {
                 .any(|held| held == id)
         };
         let folder = |id: u64| self.work.iter().any(|held| held.id == id);
-        (yes.approvals.0..yes.approvals.1).any(|at| !standing(at + 1))
-            || (yes.work.0..yes.work.1).any(|at| !folder(at + 1))
+        (yes.approvals.0..yes.approvals.1).any(|at| !standing(at.saturating_add(1)))
+            || (yes.work.0..yes.work.1).any(|at| !folder(at.saturating_add(1)))
     }
 
     /// What a yes of `answer` leaves standing for the session. `once`:

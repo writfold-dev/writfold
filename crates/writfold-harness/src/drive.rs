@@ -62,8 +62,10 @@ pub struct Ports<'a> {
 /// away.
 fn place(waiting: &VecDeque<Event>) -> usize {
     let kept = |event: &Event| event.goes_first() || event.opens();
-    let last = waiting.iter().rposition(kept);
-    last.map_or(0, |at| at + 1)
+    match waiting.iter().rposition(kept) {
+        Some(last) => last.saturating_add(1), // behind the last one that keeps its place
+        None => 0,                            // none waits: to the front
+    }
 }
 
 /// Events waiting for the engine, in order.
