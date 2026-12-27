@@ -54,6 +54,19 @@ fn not_yours(by: &str) -> Unread {
     ))
 }
 
+fn names_somebody(words: &[String]) -> bool {
+    words
+        .iter()
+        .any(|word| word == "--by" || word.starts_with("--by="))
+}
+
+fn no_author(words: &[String]) -> Unread {
+    let verb = words.first().map_or("", String::as_str);
+    Unread::Not(format!(
+        "kb {verb}: `--by` records nothing for this line; leave it out"
+    ))
+}
+
 /// `flow show [ID] [--check FILE]`, `--check` against `cwd`.
 fn flow(words: &[String], cwd: &std::path::Path) -> Result<Line, Unread> {
     let mut args = words.get(1..).unwrap_or_default().to_vec();
@@ -83,6 +96,7 @@ fn signed(words: &[String], cwd: PathBuf, by: &str) -> Result<(Box<Request>, boo
                 return Err(refusal(words, withheld));
             }
             let offered = match request.verb.author() {
+                None if names_somebody(words) => return Err(no_author(words)),
                 None => false,
                 Some(Author::Required(said)) if said == by => false,
                 Some(Author::Optional(Some(said))) if said == by => false,

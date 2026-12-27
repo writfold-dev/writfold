@@ -15,28 +15,63 @@ pub(crate) fn reads(verb: &Verb) -> bool {
     verb.offer().hold == Hold::Reads
 }
 
-/// The grant a `kb` line needs (#1556): the gate's for a gate verb; the
-/// plan's for a plan verb, and for every verb that writes into the KB; the
-/// `kb` read grant for the rest. A line that is not run changes nothing:
-/// one that does not parse is judged by its first word.
-pub(crate) fn act(line: &str) -> Act {
+/// What one line does, from one reading of it: the grant it needs, and
+/// whether it starts the KB's checkers.
+#[derive(Clone, Copy)]
+pub(crate) struct Does {
+    pub act: Act,
+    pub checks: bool,
+}
+
+/// [`Does`] of a line already read.
+pub(crate) fn does_of(line: &Line) -> Does {
+    match line {
+        Line::Core { request, .. } => of_verb(&request.verb),
+        Line::Flow { .. } => Does {
+            act: Act::Kb,
+            checks: false,
+        },
+    }
+}
+
+fn of_verb(verb: &Verb) -> Does {
+    Does {
+        act: act_of(verb),
+        checks: verb.offer().checks,
+    }
+}
+
+/// [`Does`] of a line. A line that is not run changes nothing: a withheld one
+/// still has its verb's grant, and one that does not parse is judged by its
+/// first word.
+///
+/// The grant (#1556): the gate's for a gate verb; the plan's for a plan verb,
+/// and for every verb that writes into the KB; the `kb` read grant for the
+/// rest.
+pub(crate) fn does(line: &str) -> Does {
     let words = crate::tools::kb::words(line).unwrap_or_default();
     match judged(&words, std::path::PathBuf::from("/")) {
-        Ok(Line::Core { request, .. }) => act_of(&request.verb),
-        Ok(Line::Flow { .. }) => Act::Kb,
-        // A line that is withheld, or names somebody else, still has its
-        // verb's grant.
+        Ok(line) => does_of(&line),
         Err(Unread::Help(_) | Unread::Not(_)) => {
             match writfold_app::kb::args::parse(&words, std::path::PathBuf::from("/")) {
-                writfold_app::kb::args::Parsed::Request(request) => act_of(&request.verb),
-                _ => match words.first().map(String::as_str) {
-                    Some("gate") => Act::Gate,
-                    Some("plan" | "checkpoint") => Act::Plan,
-                    _ => Act::Kb,
+                writfold_app::kb::args::Parsed::Request(request) => of_verb(&request.verb),
+                _ => Does {
+                    act: match words.first().map(String::as_str) {
+                        Some("gate") => Act::Gate,
+                        Some("plan" | "checkpoint") => Act::Plan,
+                        _ => Act::Kb,
+                    },
+                    checks: false,
                 },
             }
         }
     }
+}
+
+/// The grant alone.
+#[cfg(test)]
+pub(crate) fn act(line: &str) -> Act {
+    does(line).act
 }
 
 fn act_of(verb: &Verb) -> Act {

@@ -123,7 +123,7 @@ macro_rules! strict {
 /// What `init` writes with `--example strict`: a policy that leaves
 /// nothing open (`kb policy` prints `left_open=0`), each mechanism in its
 /// soak form where it has one.
-const STRICT: [(&str, &str); 7] = [
+const STRICT: [(&str, &str); 8] = [
     strict!(".writfold/deliveries/guard.toml"),
     strict!(".writfold/guards.toml"),
     strict!(".writfold/runs.toml"),
@@ -131,6 +131,7 @@ const STRICT: [(&str, &str); 7] = [
     strict!(".writfold/guards/publish-before-stop.toml"),
     strict!(".writfold/guards/commit-needs-gates.toml"),
     strict!(".writfold/guards/no-self-waiver.toml"),
+    strict!(".writfold/guards/no-self-not-applicable.toml"),
 ];
 
 /// The examples `--example` names.

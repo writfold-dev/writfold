@@ -319,7 +319,7 @@ fn one_prompt(
     }
     let mut scene = shown(first);
     instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
-    crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
+    (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
     driver.push(Event::SessionStart);
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,

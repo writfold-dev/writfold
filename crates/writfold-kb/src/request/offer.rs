@@ -47,6 +47,8 @@ pub enum Named<'a> {
 pub struct Offer<'a> {
     pub hold: Hold,
     pub named: Vec<Named<'a>>,
+    /// The line starts the KB's checkers.
+    pub checks: bool,
 }
 
 /// Where a verb keeps who did it (`--by`).
@@ -83,6 +85,15 @@ fn row(hold: Hold) -> Offer<'static> {
     Offer {
         hold,
         named: Vec::new(),
+        checks: false,
+    }
+}
+
+/// [`row`] for a verb that starts the checkers.
+fn checking(hold: Hold) -> Offer<'static> {
+    Offer {
+        checks: true,
+        ..row(hold)
     }
 }
 
@@ -90,6 +101,7 @@ fn naming<'a>(hold: Hold, named: impl IntoIterator<Item = &'a Path>) -> Offer<'a
     Offer {
         hold,
         named: named.into_iter().map(Named::File).collect(),
+        checks: false,
     }
 }
 
@@ -107,7 +119,12 @@ impl Verb {
             Verb::Guard(GuardVerb::Log { .. }) | Verb::HandoffReceive(_) => {
                 row(kept(OPERATOR, SHELL))
             }
-            Verb::Checker(CheckerVerb::List | CheckerVerb::Make { .. }) => row(Hold::Reads),
+            Verb::Checker(CheckerVerb::List) => checking(Hold::Reads),
+            // `vocab` is Core's own: no checker is asked.
+            Verb::Checker(CheckerVerb::Make { kind, .. }) => match kind.as_str() {
+                "vocab" => row(Hold::Reads),
+                _ => checking(Hold::Reads),
+            },
             Verb::Agent(AgentVerb::Inspect(_)) => row(Hold::Reads),
             Verb::Agent(AgentVerb::Prepare(_)) => row(kept(
                 "it writes a package to a folder the line names",
@@ -127,7 +144,6 @@ impl Verb {
             | Verb::Path { .. }
             | Verb::VocabNext { .. }
             | Verb::Why { .. }
-            | Verb::Stale { .. }
             | Verb::Find { .. }
             | Verb::FindWhere { .. }
             | Verb::FindEach { .. }
@@ -140,13 +156,20 @@ impl Verb {
             | Verb::Runs { .. }
             | Verb::Resume { .. }
             | Verb::Packet { .. }
-            | Verb::Check { .. }
             | Verb::Policy
             | Verb::PolicyUse
             | Verb::PolicyPaths { .. }
             | Verb::Vocab { .. }
             | Verb::VocabSince { .. } => row(Hold::Reads),
-            Verb::StaleRecord { .. } | Verb::Attach { .. } => row(Hold::Writes),
+            Verb::Stale {
+                offline: false,
+                cached: false,
+                ..
+            }
+            | Verb::Check { .. } => checking(Hold::Reads),
+            Verb::Stale { .. } => row(Hold::Reads),
+            Verb::StaleRecord { .. } => checking(Hold::Writes),
+            Verb::Attach { .. } => row(Hold::Writes),
             Verb::Init(_) | Verb::IndexRebuild | Verb::IndexVerify => row(kept(OPERATOR, SHELL)),
             Verb::Report(_) => row(REPORTS),
             Verb::FindEval { .. }
@@ -277,6 +300,7 @@ fn written(write: &Write) -> Offer<'_> {
                 repo: &make.repo,
                 path: &make.path,
             }],
+            checks: false,
         },
         Write::Observe(observe) => naming(Hold::Writes, observe.snapshot.as_ref().map(Path::new)),
         Write::Checkpoint(_)

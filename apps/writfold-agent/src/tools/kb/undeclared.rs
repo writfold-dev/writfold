@@ -14,15 +14,15 @@ impl Kb {
         &self,
         request: &mut Request,
         free: bool,
-    ) -> Result<(writfold_kb::emit::Output, bool), String> {
+    ) -> Result<(writfold_kb::emit::Output, bool), writfold_kb::error::KbError> {
         let ran = writfold_kb::run_as(request, Some(&self.session));
         match ran {
             Err(_) if free && request.contain.undeclared.load(Ordering::SeqCst) => {
                 request.contain.door = writfold_core::native::run::Door::Cli;
                 let ran = writfold_kb::run_as(request, Some(&self.session));
-                ran.map(|out| (out, true)).map_err(|why| why.to_string())
+                ran.map(|out| (out, true))
             }
-            ran => ran.map(|out| (out, false)).map_err(|why| why.to_string()),
+            ran => ran.map(|out| (out, false)),
         }
     }
 }
