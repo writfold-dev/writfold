@@ -5,7 +5,7 @@
 //! it breaks only where the conversation or the model changes.
 use super::loopback::{Reply, ok, serve};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use serde_json::{Value, json};
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -82,7 +82,7 @@ fn tools() -> MockTools {
 
 struct Session {
     base: String,
-    model: OpenAi,
+    model: Adapter,
     engine: Engine,
     journal: MemoryJournal,
     policy: MockPolicy,
@@ -90,9 +90,9 @@ struct Session {
 }
 
 impl Session {
-    fn model(base: &str, id: &str) -> Result<OpenAi, String> {
+    fn model(base: &str, id: &str) -> Result<Adapter, String> {
         let endpoint = Endpoint::new(base.to_owned(), Secret::new(KEY.into())?);
-        Ok(OpenAi::new(endpoint, id.into()))
+        Ok(Adapter::new(endpoint, id.into()))
     }
 
     fn push(&mut self, events: Vec<Event>) {

@@ -2,7 +2,7 @@
 use super::loopback::{Reply, ok, serve};
 use super::*;
 use crate::provider::limits::{Head, READERS, reader};
-use crate::provider::{Endpoint, OpenAi, Secret, Tape};
+use crate::provider::{Adapter, Endpoint, Secret, Tape};
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -140,7 +140,7 @@ fn exchange(head: &str, tape: Tape) -> Result<(Vec<ModelStep>, String), String> 
     first.head = head.to_owned();
     let (base, seen) = serve(vec![first, ok(TEXT)]);
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    let mut model = OpenAi::new(endpoint, "test-model".into());
+    let mut model = Adapter::new(endpoint, "test-model".into());
     model.set_tape(tape);
     let say = |text: &str| [Released::Prompt { text: text.into() }];
     let steps = model.next(AgentId::MAIN, &say("one"));
@@ -171,7 +171,7 @@ fn a_statement_reaches_the_steps_and_no_request() -> TestResult {
     let (steps, without) = exchange("", Tape::Off)?;
     assert_eq!(stated(&steps), None);
     assert_eq!(with, without, "a statement changes no request");
-    let mut again = OpenAi::new(
+    let mut again = Adapter::new(
         Endpoint::new("replay".into(), Secret::new("replay".into())?),
         "test-model".into(),
     );
@@ -192,11 +192,11 @@ fn a_refused_request_states_its_windows() -> TestResult {
     };
     let (base, _) = serve(vec![refused()]);
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    let mut model = OpenAi::new(endpoint, "test-model".into());
+    let mut model = Adapter::new(endpoint, "test-model".into());
     let dir = writfold_runtime::testdir::Dir::new("limits-refused").map_err(|e| e.to_string())?;
     let at = dir.join("tape.jsonl");
     model.set_tape(Tape::record(&at)?);
-    let mut again = OpenAi::new(
+    let mut again = Adapter::new(
         Endpoint::new("replay".into(), Secret::new("replay".into())?),
         "test-model".into(),
     );
@@ -228,7 +228,7 @@ fn a_replayed_journal_states_the_same_windows() -> TestResult {
     first.head = "X-RateLimit-Reset-Tokens: 6m0s\r\n".to_owned();
     let (base, _) = serve(vec![first]);
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    let mut model = OpenAi::new(endpoint, "test-model".into());
+    let mut model = Adapter::new(endpoint, "test-model".into());
     let (mut engine, _) = Engine::new();
     let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
     let (tools, mut driver) = (MockTools { tools: Vec::new() }, Driver::default());
@@ -243,7 +243,7 @@ fn a_replayed_journal_states_the_same_windows() -> TestResult {
         journal: Some(&mut journal),
     };
     driver.settle(&mut engine, &mut ports, 100);
-    let mut again = OpenAi::new(
+    let mut again = Adapter::new(
         Endpoint::new("replay".into(), Secret::new("replay".into())?),
         "test-model".into(),
     );

@@ -496,6 +496,13 @@ pub enum View {
         agent: AgentId,
         text: String,
     },
+    /// `agent`'s request waits `seconds` for a busy provider before it is
+    /// sent again; 0 when the wait is over. A host-side view only, as
+    /// [`View::Delta`] is.
+    Resting {
+        agent: AgentId,
+        seconds: u64,
+    },
     CallStarted {
         agent: AgentId,
         call: CallId,

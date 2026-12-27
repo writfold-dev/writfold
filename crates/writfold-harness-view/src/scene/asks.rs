@@ -70,6 +70,7 @@ impl Scene {
             | View::Prompt { .. }
             | View::Text { .. }
             | View::Delta { .. }
+            | View::Resting { .. }
             | View::CallStarted { .. }
             | View::CallOutput { .. }
             | View::CallFinished { .. }

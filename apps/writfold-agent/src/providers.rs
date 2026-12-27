@@ -5,6 +5,9 @@
 
 pub mod key;
 pub mod models;
+#[cfg(test)]
+pub mod unoffered;
+pub mod wire;
 
 #[cfg(test)]
 mod tests;
@@ -55,6 +58,8 @@ pub struct Provider {
     /// address (a gateway). No file can.
     pub base_var: &'static str,
     pub oauth: Option<OauthRow>,
+    /// The form of its requests and streams.
+    pub wire: wire::Wire,
 }
 
 pub const OPENAI: Provider = Provider {
@@ -67,6 +72,7 @@ pub const OPENAI: Provider = Provider {
         issuer: "https://auth.openai.com",
         issuer_var: "WRITFOLD_OPENAI_OAUTH_ISSUER",
     }),
+    wire: wire::Wire::Responses,
 };
 
 /// The providers `/login` lists.

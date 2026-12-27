@@ -257,10 +257,16 @@ fn work(
 /// The words of a reply, painted as they arrive: views from the wire, never
 /// events, never journaled.
 fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
-    let words = seen.clone();
-    Arc::new(move |agent, text| {
-        let text = text.to_owned();
-        drop(words.send(vec![View::Delta { agent, text }]));
+    let painted = seen.clone();
+    Arc::new(move |agent, heard| {
+        let view = match heard {
+            crate::provider::Heard::Words(words) => View::Delta {
+                agent,
+                text: words.to_owned(),
+            },
+            crate::provider::Heard::Resting(seconds) => View::Resting { agent, seconds },
+        };
+        drop(painted.send(vec![view]));
     })
 }
 
@@ -386,7 +392,7 @@ fn maker(
     record: crate::usage::Record,
 ) -> Make {
     Box::new(move |sink| {
-        let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
+        let mut model = crate::provider::Adapter::from_source(choice, tape, source, false)?;
         model.set_live(sink);
         model.set_record(record);
         let cancel = model.canceller();

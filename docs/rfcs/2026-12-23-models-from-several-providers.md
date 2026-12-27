@@ -150,12 +150,25 @@ Today's adapter speaks OpenAI's Responses. It becomes
 | Part | `chat` |
 |---|---|
 | Request | The whole conversation each time, as messages; the tools as functions; keys in a fixed order, so the same events give the same bytes |
-| Stream | Server-sent `chat.completion.chunk`s to `[DONE]`; text deltas; tool calls gathered by their index until complete; the engine gets the same steps as today |
-| Tool results | A `tool` message for each call, by its id |
-| Reasoning | Reasoning text that arrives is shown as thinking is today. Whether it is sent back is the provider row's `keeps`, set from the provider's own pages and proved by a recorded exchange. Never sent to another provider |
-| Usage | The last chunk's counts, asked for with the stream; cached input when the provider reports it, else absent (never zero) |
-| Errors | 401 is a sign-in that failed; 429 with the provider's words is a limit and is not retried (`provider::plan::spent`'s rule, per provider); other failures before the first byte may be retried under the existing retry law |
+| Stream | Server-sent `chat.completion.chunk`s to `[DONE]`; text deltas; tool calls gathered by their index; the engine gets the same steps as today |
+| Finished | Only when the stream says so. `tool_calls` with at least one call, or `stop` with none. A call has an ID and a name, no two share an ID, and its arguments are whole JSON. Anything else (`stop` with calls, `tool_calls` with none, another or an unknown reason, an error object inside the stream, a stream that ends without a reason) is a failure with the provider's words that keeps the text and runs no call. A connection lost after the reason and before the counts leaves a finished answer whose usage is not reported |
+| Tool results | A `tool` message for each call, by its id, directly after the assistant message and in the calls' order; a note or mail that arrived between two results follows the last |
+| Reasoning | Not drawn, as today (the other wire draws none either, and the engine has no step for it); the working line runs as it does. Whether it is sent back is the provider row's `keeps`, set from the provider's own pages and proved by a recorded exchange. Never sent to another provider |
+| Effort | One the model is not documented to take is refused before anything is sent |
+| Usage | The last counts, asked for with the stream where the provider wants that; cached input when the provider reports it, else absent (never zero) |
+| Errors | 401 is a sign-in that failed. A 429 is final with the provider's words, unless its `error.code` or `error.type` is one the provider documents as passing (several requests at once, an overload): that one is asked again under the retry law as it stands, only before any byte, within its bounds and after `Retry-After`, and the working line says the wait, which `Esc` ends. The codes are data in the provider's row, each with its page and date |
 | Journal | The engine's own events, as today. A resumed session replays them and asks nobody |
+
+The codes that pass, read on 23 December 2026:
+
+| Provider | Passes | Final | Page |
+|---|---|---|---|
+| Kimi | `rate_limit_reached_error` (but not one that names `TPD`, the day's allowance), `engine_overloaded_error` | `exceeded_current_quota_error`, anything else | `https://platform.kimi.ai/docs/api/errors` (the platform's page; Kimi Code is checked by #1122) |
+| Z.ai | `1302`, `1305` | `1308`, `1310`, `1316` to `1321`, anything else | `https://docs.z.ai/api-reference/api-code` |
+
+A used-up allowance is final because waiting a few seconds cannot fill it.
+A short limit on requests at once is what several children starting
+together meet, and failing each of them for it would break that use.
 
 One adapter serves Kimi and GLM. GLM also has a Responses address; it is
 not used first, because the plan's key is documented for the Chat
@@ -656,3 +669,8 @@ For the owner; none blocks the work before it.
   before, to the character. The name is in full where a second provider is in
   play, in the journal and on the way to the adapter. The record of use keeps
   its two fields, the provider and the id, which are the name in full.
+- 2026-12-23: the Chat Completions wire (#1121). A 429 a provider documents
+  as passing is asked again under the retry law as it stands, and every other
+  one is final; before, every 429 was final. Reasoning is not drawn, since
+  nothing draws it today. `stop` with tool calls is a failure: neither
+  provider's pages show it.

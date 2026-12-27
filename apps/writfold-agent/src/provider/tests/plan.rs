@@ -7,7 +7,7 @@ use crate::auth::store::Store;
 use crate::auth::tests::Tmp;
 use crate::auth::{OPENAI, Source};
 use crate::provider::tape::Tape;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use serde_json::Value;
 use std::sync::Arc;
 use writfold_harness::event::Released;
@@ -17,12 +17,12 @@ use writfold_harness::port::{Model, ModelStep};
 type TestResult = Result<(), String>;
 
 /// A model signed in with ChatGPT, talking to `base`.
-fn model(tmp: &Tmp, base: String) -> Result<OpenAi, String> {
+fn model(tmp: &Tmp, base: String) -> Result<Adapter, String> {
     let store = Store::at(tmp.path().join("auth.json"));
     let source = Source::with(OPENAI, Some(store), Arc::new(|_| None), || 1_000, None);
     source.sign_in(&chatgpt(9_000, None)?)?;
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    let mut made = OpenAi::new(endpoint, "test-model".into());
+    let mut made = Adapter::new(endpoint, "test-model".into());
     made.source = Some(source);
     Ok(made)
 }
@@ -148,7 +148,7 @@ fn a_recorded_plan_session_replays_with_no_sign_in() -> TestResult {
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     assert!(!text.contains(SENTINEL), "the token is in the recording");
     let endpoint = Endpoint::new("http://127.0.0.1:1".into(), Secret::new(KEY.into())?);
-    let mut again = OpenAi::new(endpoint, "test-model".into());
+    let mut again = Adapter::new(endpoint, "test-model".into());
     again.tape = Tape::replay(&path)?;
     assert_eq!(again.next(AgentId(0), &prompt()), first);
     Ok(())

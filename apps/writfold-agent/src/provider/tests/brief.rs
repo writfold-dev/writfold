@@ -2,7 +2,7 @@
 //! developer's place, the same bytes after a cut, and no site's input.
 use super::loopback::{ok, serve};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use serde_json::{Value, json};
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -17,13 +17,13 @@ use writfold_harness::{
 type TestResult = Result<(), String>;
 const ROW: &str = "== PROJECT INSTRUCTIONS ==\nsay plover\n== END ==";
 
-fn model(base: String) -> Result<OpenAi, String> {
+fn model(base: String) -> Result<Adapter, String> {
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    Ok(OpenAi::new(endpoint, "test-model".into()))
+    Ok(Adapter::new(endpoint, "test-model".into()))
 }
 
-fn input(model: &OpenAi, agent: AgentId) -> Result<Vec<Value>, String> {
-    let body: Value = serde_json::from_str(&model.body(agent)).map_err(|e| e.to_string())?;
+fn input(model: &Adapter, agent: AgentId) -> Result<Vec<Value>, String> {
+    let body: Value = serde_json::from_str(&model.body(agent)?).map_err(|e| e.to_string())?;
     body["input"].as_array().cloned().ok_or("no input".into())
 }
 
@@ -49,7 +49,7 @@ fn every_agent_starts_with_the_row_and_a_cut_keeps_it() -> TestResult {
         assert_eq!(input(&model, agent)?.first(), Some(&row));
     }
     let body: Value =
-        serde_json::from_str(&model.body(AgentId::MAIN)).map_err(|e| e.to_string())?;
+        serde_json::from_str(&model.body(AgentId::MAIN)?).map_err(|e| e.to_string())?;
     assert!(!body["instructions"].to_string().contains("plover"));
     Ok(())
 }
