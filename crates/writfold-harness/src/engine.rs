@@ -31,7 +31,7 @@ mod carried;
 mod children;
 mod clock;
 mod compact;
-mod cut;
+pub(crate) mod cut;
 pub(crate) mod effect;
 mod instructions;
 mod judge;
@@ -155,6 +155,8 @@ pub(crate) struct Agent {
     /// What sealing its own tree came to, once it did: a child with a tree
     /// of its own can be adopted only after.
     pub sealed: Option<String>,
+    /// Its report, when its parent was stopped before a site judged it.
+    pub(crate) unchecked: Option<Box<cut::Unchecked>>,
     /// The next request, waiting for `mail-deliver`.
     pub hold: Option<Hold>,
     /// The parent agent and the spawn call this agent answers.
