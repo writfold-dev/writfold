@@ -51,6 +51,21 @@ pub const AT_VERBS: [&str; 8] = [
     "brief", "context", "why", "find", "status", "impact", "path", "uses",
 ];
 
+/// The write verbs that accept `--allow-secret-shape` (#1824).
+pub const SECRET_SHAPE_VERBS: [&str; 11] = [
+    "checkpoint",
+    "record",
+    "status",
+    "cite",
+    "gate",
+    "deliver",
+    "plan",
+    "observe",
+    "propose",
+    "proposals",
+    "stale",
+];
+
 /// The flags each verb accepts beyond the shared ones.
 pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
@@ -94,6 +109,9 @@ fn check_flags(verb: &str, common: &Common) -> Result<(), String> {
     }
     let extra = writes::allowed(verb);
     for flag in common.values.keys().chain(common.switches.iter()) {
+        if flag == "allow-secret-shape" && SECRET_SHAPE_VERBS.contains(&verb) {
+            continue;
+        }
         if !extra.contains(&flag.as_str()) {
             return Err(format!("--{flag} does not apply to {verb}"));
         }
@@ -167,6 +185,10 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
             verb: Box::new(built),
         };
     }
+    let mut contain = writfold_kb::gate::contain::Contain::default();
+    if common.switches.iter().any(|s| s == "allow-secret-shape") {
+        contain.allow_secret_shape = writfold_kb::workspace::SecretBypass::OperatorTyped;
+    }
     Ok(Request {
         verb: built,
         kb: common.kb,
@@ -176,7 +198,7 @@ fn request(verb: &str, sub: &clap::ArgMatches, cwd: PathBuf) -> Result<Request, 
         json: common.json,
         now: None,
         probe: writfold_kb::write::no_probe,
-        contain: Default::default(),
+        contain,
     })
 }
 

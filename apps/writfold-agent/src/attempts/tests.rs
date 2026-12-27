@@ -32,6 +32,7 @@ fn world(name: &str) -> World {
         hook: false,
         look: Default::default(),
         made: Default::default(),
+        secret_bypass: writfold_kb::workspace::SecretBypass::None,
     };
     World { ws, _dir: dir }
 }

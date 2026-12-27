@@ -17,6 +17,7 @@ fn world(name: &str) -> std::io::Result<(Dir, Workspace)> {
         hook: false,
         look: Default::default(),
         made: Default::default(),
+        secret_bypass: crate::workspace::SecretBypass::None,
     };
     Ok((dir, ws))
 }

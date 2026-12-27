@@ -50,6 +50,7 @@ pub fn run(
         seat: crate::workspace::seat::Seat::default(),
         hook: ws.hook,
         look: crate::workspace::look::SharedLook::default(),
+        secret_bypass: ws.secret_bypass,
     };
     let mut session = Session::open(&at_ws, None, false, now)?;
     // The scratch walk sees regular files only. Index the links as unreadable

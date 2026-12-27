@@ -142,7 +142,10 @@ pub(crate) fn read(words: &[String], cwd: PathBuf, by: &str) -> Result<Line, Unr
     if words.first().is_some_and(|word| word == "flow") {
         return flow(words, &cwd);
     }
-    let (request, offered_by) = signed(words, cwd, by)?;
+    let (mut request, offered_by) = signed(words, cwd, by)?;
+    if request.contain.allow_secret_shape != writfold_kb::workspace::SecretBypass::None {
+        request.contain.allow_secret_shape = writfold_kb::workspace::SecretBypass::Model;
+    }
     Ok(Line::Core {
         request,
         offered_by,

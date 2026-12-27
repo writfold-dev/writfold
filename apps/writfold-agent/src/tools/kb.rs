@@ -116,6 +116,7 @@ impl Kb {
                 // A call says what it holds; the operator's look is no call.
                 checkers: Checkers::Free,
                 undeclared: Default::default(),
+                allow_secret_shape: request.contain.allow_secret_shape,
             };
         }
         Ok(read)

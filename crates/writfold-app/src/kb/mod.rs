@@ -92,6 +92,7 @@ fn from_home(args: &[String], cwd: &std::path::Path) -> Option<std::path::PathBu
         [] => true,
         [first, rest @ ..] => {
             matches!(first.as_str(), "hook" | "init" | "help")
+                || (first == "vocab" && rest.first().is_some_and(|v| v == "help"))
                 || (first == "guard" && rest.first().is_some_and(|v| v == "check" || v == "record"))
                 || args.iter().any(|a| a == "--help" || a == "-h")
         }

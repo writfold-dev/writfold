@@ -7,6 +7,7 @@ mod message;
 pub mod note;
 mod publish;
 pub mod said;
+pub mod secret;
 mod steps;
 
 use super::{Op, Probe, Step, atomic};
@@ -118,6 +119,7 @@ pub fn made(ws: &Workspace, verb: &str, ops: &[Op]) -> Result<()> {
     let Some(repo) = (ws.repo.as_ref()).filter(|_| setting(ws) == Setting::EachWrite) else {
         return Ok(());
     };
+    secret::guard(ws, ops)?;
     let state = repo.git_dir.join("writfold");
     let lock = atomic::Lock::within(&state, TURN)?;
     let note = Note::planned(ws, repo, verb, ops);
@@ -132,6 +134,7 @@ pub fn apply(ws: &Workspace, state: &Path, verb: &str, ops: &[Op], probe: Probe)
     let Some(repo) = (ws.repo.as_ref()).filter(|_| setting(ws) == Setting::EachWrite) else {
         return atomic::apply(&ws.root, state, ops, probe);
     };
+    secret::guard(ws, ops)?;
     let lock = atomic::Lock::within(state, TURN)?;
     probe(Step::Locked);
     let with = steps::Commits::new(ws, repo, state, probe);

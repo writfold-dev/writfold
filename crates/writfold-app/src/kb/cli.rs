@@ -130,6 +130,7 @@ fn shown(verb: &str, flag: &str) -> bool {
     SHARED.contains(&flag)
         || super::args::allowed(verb).contains(&flag)
         || writes::allowed(verb).contains(&flag)
+        || (flag == "allow-secret-shape" && super::args::SECRET_SHAPE_VERBS.contains(&verb))
 }
 
 fn flag(verb: &str, name: &'static str) -> Arg {

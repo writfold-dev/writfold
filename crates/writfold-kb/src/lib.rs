@@ -141,6 +141,13 @@ fn seated(
     ws.seat.session = seat::session_id(session);
     ws.hook = hook;
     ws.look = look;
+    ws.secret_bypass = match request.contain.allow_secret_shape {
+        workspace::SecretBypass::None => workspace::SecretBypass::None,
+        workspace::SecretBypass::OperatorTyped if hook || session.is_some() => {
+            workspace::SecretBypass::Unwitnessed
+        }
+        other => other,
+    };
     let now = request.now.unwrap_or_else(time::now);
     let (first, reads) = match routed(&ws, request, now) {
         Some(done) => (done, false),

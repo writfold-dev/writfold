@@ -1,0 +1,32 @@
+# Honest writes corpus for #1824 (must never trip the strict secret finder)
+
+## Slugs and ticket IDs starting with token prefixes
+- Ticket SK-42: sk-survival guide for cold-start recovery
+- Branch sk-ticket-12345678901234567890-cleanup
+- Slug sk-short-word and sk-hyphenated-long-project-identifier
+- Doc ref ghp-notes-on-publishing and gho-overview
+- GitLab doc glpat-documentation-placeholder-slug
+- npm note npm-registry-offline-cache-layout
+- Hugging Face hf-dataset-card-format
+- Slack spec xoxb-format-documentation-notes
+- PyPI release pypi-wheel-publishing-checklist
+- AWS example prefix without digits: AKIAABCDEFGHIJKLMNOP and ASIAABCDEFGHIJKLMNOP
+
+## Writfold digests, citations, sessions, and run records
+- sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+- sha1:a35ac9ff041c23e546d79d2f990123456789abcd
+- session = "sess-20261227T180000Z-abcdef123456"
+- run = "run-20261227T180000Z-e07fc8"
+- receipt = "quality-20261227T184516Z-5bfef5.json"
+
+## Sign-in field names and non-secret configuration
+- token_type = "Bearer"
+- access_token field description in auth.json
+- refresh_token rotation policy
+- expires_in = 3600
+- GIT_AUTHOR_NAME = "Tarek Nawara"
+- GIT_COMMITTER_EMAIL = "tarek.nawara@gmail.com"
+- MAX_TOKENS = 100000
+- TOKEN_BUDGET = 1000000000000000
+- KEY_FILE = "/home/tarek/workspace/writfold/crates/writfold-kb/src/write/commit/secret.rs"
+- Base64-like CamelCase identifier: VeryLongCamelCaseIdentifierWith1234567890Digits

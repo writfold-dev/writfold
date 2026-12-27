@@ -14,6 +14,9 @@ pub enum KbError {
     ByWithoutNote,
     #[error("refused: {0}")]
     Refused(String),
+    /// A committing KB refused bytes that look like a secret (#1824): exit 2.
+    #[error("refused: {0}")]
+    Secret(String),
     #[error("{0}")]
     NoKb(String),
     /// A file a person or an agent wrote does not parse or check: every
@@ -120,10 +123,11 @@ impl From<writfold_sources::CodecError> for KbError {
 }
 
 impl KbError {
-    /// 3 for a refusal, 1 for anything else.
+    /// 3 for a refusal, 2 for a secret refusal (#1824), 1 for anything else.
     pub fn exit_code(&self) -> u8 {
         match self {
             Self::Refused(_) | Self::Cursor(_) | Self::Definition(_) => 3,
+            Self::Secret(_) => 2,
             _ => 1,
         }
     }

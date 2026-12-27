@@ -65,6 +65,8 @@ pub struct Contain {
     /// Set when a gate was refused because it declares no `outputs`, for a
     /// caller that may then run it from the command line's door (#1449).
     pub undeclared: Arc<AtomicBool>,
+    /// Who asked for `--allow-secret-shape` on this invocation (#1824).
+    pub allow_secret_shape: crate::workspace::SecretBypass,
 }
 
 impl Default for Contain {
@@ -78,6 +80,7 @@ impl Default for Contain {
             stop: None,
             checkers: Checkers::Free,
             undeclared: Arc::default(),
+            allow_secret_shape: crate::workspace::SecretBypass::None,
         }
     }
 }

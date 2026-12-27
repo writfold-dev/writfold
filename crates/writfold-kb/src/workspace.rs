@@ -56,6 +56,26 @@ impl Repo {
     }
 }
 
+/// Who asked for `--allow-secret-shape` (#1824, #1716): only the operator's
+/// own typed command or harness answer holds; from a model or unwitnessed
+/// it sets nothing aside.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SecretBypass {
+    #[default]
+    None,
+    OperatorTyped,
+    OperatorAnswer,
+    Model,
+    Unwitnessed,
+}
+
+impl SecretBypass {
+    /// Whether this caller's `--allow-secret-shape` sets the secret check aside.
+    pub fn holds(self) -> bool {
+        matches!(self, Self::OperatorTyped | Self::OperatorAnswer)
+    }
+}
+
 /// A located KB: its root and, when it is under Git, its repository.
 #[derive(Clone, Debug)]
 pub struct Workspace {
@@ -73,6 +93,8 @@ pub struct Workspace {
     pub look: look::SharedLook,
     /// The files this command wrote (`Workspace::apply`, in [`crate::write`]), by clones too.
     pub made: Made,
+    /// Who passed `--allow-secret-shape` for this invocation (#1824).
+    pub secret_bypass: SecretBypass,
 }
 
 /// What one command did that its answer has to say.
@@ -131,6 +153,7 @@ fn opened(explicit: Option<&Path>, cwd: &Path, asker: Asker) -> Result<Workspace
         hook: false,
         look: look::SharedLook::default(),
         made: Made::default(),
+        secret_bypass: SecretBypass::None,
     };
     ws.seat = seat::Seat::at(&ws, None, cwd);
     Ok(ws)

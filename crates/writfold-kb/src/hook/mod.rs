@@ -447,6 +447,20 @@ fn record(
     }
     d.insert(key.into(), value);
     d.insert("updated".into(), stamp.into());
+    if crate::write::commit::setting(ws) == crate::write::commit::Setting::EachWrite {
+        let rendered = serde_json::to_string_pretty(&d).unwrap_or_default();
+        let machine = crate::write::commit::secret::machine_secrets();
+        if let Some(hit) = crate::write::commit::secret::check_text(
+            &format!("drafts/{session}.json"),
+            &rendered,
+            &machine,
+        ) {
+            return Err(format!(
+                "refused: {} line {} looks like {}; nothing was written",
+                hit.path, hit.line, hit.kind
+            ));
+        }
+    }
     draft::save(&local, session, &d).map_err(|e| e.to_string())?;
     let stdout = if event == "pre-compact" {
         instructions(session)
