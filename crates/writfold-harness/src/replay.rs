@@ -50,6 +50,7 @@ pub fn replay_in(
     model: &mut dyn Model,
 ) -> (Engine, Vec<Command>) {
     let mut memory = Memory::default();
+    engine.replaying = true;
     for event in events {
         memory.heard(&event, model);
         let made = engine.step(event);
@@ -58,6 +59,7 @@ pub fn replay_in(
         }
         commands.extend(made);
     }
+    engine.replaying = false;
     memory.end(model);
     (engine, commands)
 }

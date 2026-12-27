@@ -9,6 +9,8 @@ use crate::{
     wants::{Act, Places, Wants},
 };
 
+mod unread;
+
 /// One call by the main agent, then the end of its turn.
 fn one_call(tool: &str, kind: Kind) -> Vec<View> {
     let (mut engine, _) = Engine::new();

@@ -217,6 +217,17 @@ impl Driver {
         for command in engine.step(event) {
             self.carry_out(command, ports, &mut shown);
         }
+        // A turn can end while its request waits (#1850). Keep the journaled
+        // rows in its conversation, as on replay, but never send the request.
+        self.requests.retain(|(agent, released)| {
+            if engine.phase(*agent) == Some(crate::turn::Phase::Model) {
+                return true;
+            }
+            ports
+                .model
+                .recall(*agent, crate::port::Past::Released(released));
+            false
+        });
         Some(shown)
     }
 

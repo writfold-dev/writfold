@@ -31,7 +31,7 @@ mod carried;
 mod children;
 mod clock;
 mod compact;
-mod cut;
+pub(crate) mod cut;
 pub(crate) mod effect;
 mod instructions;
 mod judge;
@@ -142,9 +142,9 @@ pub(crate) struct Slot {
 /// One agent's state.
 #[derive(Debug)]
 pub(crate) struct Agent {
-    /// The path the host assigned: `main`, `main/reviewer`,
-    /// `main/reviewer#2`. Mail is routed by it, never by `name`.
+    /// The path the host assigned (`addresses`): mail goes by it.
     pub address: String,
+    pub former: String,
     /// What it may ask the operator for (#552), narrowed like its grants.
     pub askable: Grants,
     /// A child whose turn has ended for good.
@@ -155,6 +155,8 @@ pub(crate) struct Agent {
     /// What sealing its own tree came to, once it did: a child with a tree
     /// of its own can be adopted only after.
     pub sealed: Option<String>,
+    /// Its report, when its parent was stopped before a site judged it.
+    pub(crate) unchecked: Option<Box<cut::Unchecked>>,
     /// The next request, waiting for `mail-deliver`.
     pub hold: Option<Hold>,
     /// The parent agent and the spawn call this agent answers.
@@ -264,6 +266,8 @@ pub(crate) struct Held {
     pub yes: approvals::Yes, // What its box left standing.
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
+    /// The call's arguments did not read (#1836).
+    pub unread: bool,
 }
 
 /// A session's state.
@@ -310,6 +314,9 @@ pub struct Engine {
     /// Whether the host can give a child a tree of its own. Until it can,
     /// a spawn that asks for one is refused, never run in the shared tree.
     pub(crate) own_trees: bool,
+    former_addresses: bool,
+    /// Historical commands are reconstructed but never performed.
+    pub(crate) replaying: bool,
     /// The operator queue (#546): the first request is the one shown.
     pub(crate) asks: Vec<ask::Open>,
     pub(crate) lit: Option<RequestId>,

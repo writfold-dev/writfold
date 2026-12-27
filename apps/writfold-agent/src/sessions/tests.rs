@@ -155,6 +155,7 @@ fn sitting(operator: bool) -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: Default::default(),
         own_trees: false,
+        former_addresses: false,
         no_operator: !operator,
         requests: None,
     }))

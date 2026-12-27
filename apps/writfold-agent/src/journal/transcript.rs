@@ -82,6 +82,8 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     if !said.is_empty() {
         rows(&mut out, "said: ", &said);
     }
+    // What the parent was told of a report nothing judged (#1821).
+    out.extend(parents.engine.report_note(agent));
     if out.is_empty() {
         return None;
     }
@@ -187,6 +189,12 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
         Line::Applied(Event::ModelCalls { agent: who, calls }) if *who == agent => {
             for call in calls {
                 asked(out, &call.tool, &call.subject, &call.args);
+                // An unread call never reached a site, so no Verdict row follows.
+                if call.unread
+                    && let Some(Err(reason)) = &call.wants
+                {
+                    rows(out, "refused: ", reason);
+                }
             }
         }
         Line::Applied(Event::Verdict {
@@ -278,6 +286,23 @@ mod tests {
                 },
             },
         })
+    }
+
+    #[test]
+    fn an_unread_child_call_has_one_refusal_without_a_site_verdict() {
+        let mut call = writfold_harness::event::Wanted::spawn("child".into(), "{}".into());
+        call.unread = true;
+        call.wants = Some(Err("spawn: missing task".into()));
+        let lines = [Line::Applied(Event::ModelCalls {
+            agent: AgentId(1),
+            calls: vec![call],
+        })];
+        let text = of(&lines, AgentId(1)).unwrap_or_default();
+        assert_eq!(
+            text,
+            "asked: spawn child {}\nrefused: spawn: missing task\n"
+        );
+        assert!(of(&lines, AgentId(2)).is_none());
     }
 
     #[test]

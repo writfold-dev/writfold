@@ -26,6 +26,9 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "modes": modes(&s.modes),
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
     });
+    if !setup.former_addresses {
+        line["plain_addresses"] = Value::Bool(true);
+    }
     // Only where a file sets it: a journal without it reads as before.
     if let Some(requests) = setup.requests {
         line["requests"] = Value::from(requests);
@@ -157,6 +160,11 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
         // A journal that names no number is from when it was 100 (#1581).
         requests: v["requests"].as_u64().or(Some(100)),
         own_trees: v["own_trees"].as_bool().ok_or("configure: no own_trees")?,
+        former_addresses: match v.get("plain_addresses") {
+            None => true,
+            Some(Value::Bool(true)) => false,
+            Some(_) => return Err("configure: invalid plain_addresses".into()),
+        },
         no_operator: v["no_operator"]
             .as_bool()
             .ok_or("configure: no no_operator")?,

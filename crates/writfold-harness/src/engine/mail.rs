@@ -20,36 +20,19 @@ use writfold_core::{
     native::mail::{self, Route},
 };
 
+mod addresses;
+
 fn count(items: usize) -> u32 {
     u32::try_from(items).unwrap_or(u32::MAX)
 }
 
 impl Engine {
-    /// The address the host gives a new agent: its parent's address, a
-    /// slash and its name; a second agent of the same name under the same
-    /// parent is `name#2`, a third `name#3`. An address is never reused,
-    /// not after its agent has ended.
-    pub(crate) fn address_for(&self, parent: Option<AgentId>, name: &str) -> String {
-        let base = match parent.and_then(|id| self.agents.get(&id)) {
-            Some(parent) => format!("{}/{name}", parent.address),
-            None => name.to_owned(),
-        };
-        let tagged = format!("{base}#");
-        let taken = (self.agents.values())
-            .filter(|state| state.address == base || state.address.starts_with(&tagged))
-            .count();
-        match taken {
-            0 => base,
-            more => format!("{base}#{}", more.saturating_add(1)),
-        }
-    }
-
     /// Who an address names, and what the kernel answers about it.
     fn route_to(&self, address: &str) -> (Route, Option<AgentId>) {
         let held = |ended: bool| {
-            (self.agents.iter())
-                .filter(|(_, state)| state.address == address && state.finished == ended)
-                .map(|(id, _)| *id)
+            (self.at_address(address).into_iter())
+                .filter(|(_, state)| state.finished == ended)
+                .map(|(id, _)| id)
                 .collect::<Vec<_>>()
         };
         let (live, gone) = (held(false), held(true));
@@ -89,8 +72,8 @@ impl Engine {
 
     /// Mail to a child that ended says where to read what it did (#1064).
     fn ended_address(&self, address: &str) -> String {
-        let number = (self.agents.iter())
-            .filter(|(_, state)| state.finished && state.address == address)
+        let number = (self.at_address(address).into_iter())
+            .filter(|(_, state)| state.finished)
             .map(|(id, _)| id.0)
             .max();
         match number {
@@ -201,7 +184,11 @@ impl Engine {
     }
 
     fn sent(&mut self, to: AgentId, text: String, verdict: &Verdict, out: &mut Vec<Command>) {
-        let Some(address) = self.agents.get(&to).map(|state| state.address.clone()) else {
+        let Some(address) = self
+            .agents
+            .get(&to)
+            .map(|state| self.sitting_address(state).to_owned())
+        else {
             return;
         };
         let result = if verdict.decision == Decision::Pass {

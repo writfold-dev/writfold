@@ -145,7 +145,7 @@ fn a_paste_goes_after_what_the_loop_wrote() -> io::Result<()> {
 }
 
 /// A turn that asked `text` and ended.
-fn turned(text: &str) -> io::Result<Table> {
+pub(super) fn turned(text: &str) -> io::Result<Table> {
     use writfold_harness::{event::View, id::AgentId, turn::Ended};
     let mut table = table(text)?;
     table.key(KeyCode::Enter)?;

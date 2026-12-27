@@ -22,7 +22,7 @@ use crate::{
 };
 
 /// A session with main working and one child, `worker`, in a model turn.
-fn session() -> (Engine, AgentId) {
+pub(super) fn session() -> (Engine, AgentId) {
     let (mut engine, _) = Engine::new();
     let opening = must(prompted(&mut engine), "the prompt was not judged");
     engine.step(pass(AgentId::MAIN, Site::PromptSubmit, opening, None));
@@ -30,14 +30,14 @@ fn session() -> (Engine, AgentId) {
     (engine, child)
 }
 
-fn consult_for(commands: &[Command], want: Site) -> Option<Consult> {
+pub(super) fn consult_for(commands: &[Command], want: Site) -> Option<Consult> {
     commands.iter().find_map(|command| match command {
         Command::Consult { site, consult, .. } if *site == want => Some(*consult),
         _ => None,
     })
 }
 
-fn views(commands: &[Command]) -> Vec<&View> {
+pub(super) fn views(commands: &[Command]) -> Vec<&View> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Show(view) => Some(view),
@@ -48,7 +48,7 @@ fn views(commands: &[Command]) -> Vec<&View> {
 
 /// One call by `agent`, judged and recorded, so its next request is
 /// assembled: what that last step returned.
-fn round_trip(engine: &mut Engine, agent: AgentId) -> Vec<Command> {
+pub(super) fn round_trip(engine: &mut Engine, agent: AgentId) -> Vec<Command> {
     let asked = engine.step(wants(agent, "read", Kind::Read, "f"));
     let (judged, call) = asked
         .iter()
@@ -90,7 +90,7 @@ fn asked_post(commands: &[Command]) -> Option<Consult> {
     consult_for(commands, Site::PostTool)
 }
 
-fn send(engine: &mut Engine, to: AgentId, text: &str) -> Vec<Command> {
+pub(super) fn send(engine: &mut Engine, to: AgentId, text: &str) -> Vec<Command> {
     let sent = engine.step(Event::OperatorMail {
         to,
         text: text.into(),

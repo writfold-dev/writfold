@@ -20,6 +20,9 @@ pub struct Screen {
     pub light: bool,
     /// When the terminal is rung (#1589).
     pub bell: Bell,
+    /// Rows that only changed place are moved by the terminal (#1807); off,
+    /// every row that changed is written again.
+    pub moves: bool,
 }
 
 impl Default for Screen {
@@ -32,6 +35,7 @@ impl Default for Screen {
             markdown: true,
             light: false,
             bell: Bell::All,
+            moves: true,
         }
     }
 }
@@ -68,6 +72,7 @@ impl Screen {
             "tips" => &mut self.tips,
             "motion" => &mut self.motion,
             "markdown" => &mut self.markdown,
+            "moves" => &mut self.moves,
             _ => return Err(format!("`{key}` is not a key of `[screen]`")),
         };
         *on = value
@@ -78,8 +83,8 @@ impl Screen {
 
     /// The same, with what the environment says: `WRITFOLD_SCREEN` is
     /// `full` or `inline`, `WRITFOLD_THEME` is `dark` or `light`,
-    /// `WRITFOLD_MOUSE=0` leaves the mouse to the terminal and
-    /// `WRITFOLD_BELL=0` rings none.
+    /// `WRITFOLD_MOUSE=0` leaves the mouse to the terminal,
+    /// `WRITFOLD_BELL=0` rings none and `WRITFOLD_MOVES=0` moves no row.
     pub fn with(mut self, var: impl Fn(&str) -> Option<String>) -> Self {
         match var("WRITFOLD_SCREEN").as_deref() {
             Some("full") => self.full = true,
@@ -97,6 +102,9 @@ impl Screen {
         if var("WRITFOLD_BELL").as_deref() == Some("0") {
             self.bell = Bell::Off;
         }
+        if var("WRITFOLD_MOVES").as_deref() == Some("0") {
+            self.moves = false;
+        }
         self
     }
 }
@@ -107,7 +115,7 @@ mod tests {
 
     #[test]
     fn the_file_sets_each_key_and_the_environment_counts_over_it() -> Result<(), String> {
-        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\nbell = false\n";
+        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\ntheme = \"light\"\nbell = false\nmoves = false\n";
         let set = crate::roots::parse(&format!("schema = \"writfold-harness/1\"\n{text}"))?;
         let (screen, line) = set.screen.ok_or("no [screen]")?;
         let none = Screen {
@@ -118,6 +126,7 @@ mod tests {
             markdown: false,
             light: true,
             bell: Bell::Off,
+            moves: false,
         };
         assert_eq!((screen, line), (none, 3));
         assert_eq!(set.operators_only(), Some(("`[screen]`", 3)));

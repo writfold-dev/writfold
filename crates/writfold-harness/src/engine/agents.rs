@@ -50,6 +50,14 @@ pub(super) fn report(status: Status, text: String) -> Outcome {
     reported(status, text, None)
 }
 
+/// The child's status is known before its report is sealed, counted or judged.
+pub(super) fn child_status(how: Ended) -> Status {
+    match how {
+        Ended::Settled => Status::Ok,
+        Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
+    }
+}
+
 /// A report, with the agent it came from as the receipt's source.
 fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
     Outcome {
@@ -94,15 +102,23 @@ impl Engine {
     ) -> (AgentId, Vec<Command>) {
         let agent = AgentId(self.next_agent);
         self.next_agent = self.next_agent.saturating_add(1);
-        let address = self.address_for(parent.map(|(id, _)| id), name);
+        let above = parent.map(|(id, _)| id);
+        let called = match above {
+            Some(_) => super::spawn_args::plain(name),
+            None => name.to_owned(),
+        };
+        let address = self.address_for(above, &called);
+        let former = self.former_address(above, name);
         self.agents.insert(
             agent,
             Agent {
                 address,
+                former,
                 askable: grants,
                 finished: false,
                 sealing: None,
                 sealed: None,
+                unchecked: None,
                 hold: None,
                 parent,
                 turn: crate::turn::IDLE,
@@ -314,10 +330,16 @@ impl Engine {
     /// The parent learns where its child can be reached, and what it may ask.
     fn tell_parent(&mut self, call: &Call, child: AgentId, given: &str) {
         let address = self.agents.get(&child).map(|state| state.address.clone());
+        let asked = &call.subject;
+        let called = super::spawn_args::plain(asked);
+        let named = match called == *asked {
+            true => called,
+            false => format!("{called} (asked for as {asked:?})"),
+        };
         if let (Some(address), Some(parent)) = (address, self.agents.get_mut(&call.agent)) {
             parent.released.push(Released::Note {
                 source: "spawn".to_owned(),
-                text: format!("{} is at address {address}; {given}", call.subject),
+                text: format!("{named} is at address {address}; {given}"),
             });
         }
     }
@@ -412,10 +434,7 @@ impl Engine {
         if !self.is_running(parent, call) {
             return;
         }
-        let status = match how {
-            Ended::Settled => Status::Ok,
-            Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
-        };
+        let status = child_status(how);
         if let Some(held) = (self.agents.get_mut(&parent))
             .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
         {

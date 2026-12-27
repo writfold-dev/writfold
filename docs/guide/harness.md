@@ -1583,9 +1583,12 @@ tips = false     # no tip under the working line
 motion = false   # its glyph stands still
 markdown = false # the model's answers are shown as it wrote them
 bell = "asking"  # ring only for a question; false never rings
+moves = false    # write every changed row again (see below)
 ```
 
 `WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session, and `WRITFOLD_BELL=0` rings nothing.
+
+When the transcript moves up, the terminal is told to move its rows, and of a row that only grew the new end is written ([#1807](https://github.com/writfold-dev/writfold/issues/1807)). That is a fraction of the bytes, which counts over SSH. If your terminal shows rows in the wrong place, `moves = false`, or `WRITFOLD_MOVES=0` for one session, writes each changed row whole.
 
 ### The title and the bell
 
@@ -1631,6 +1634,8 @@ The terminal is given back on every exit path, including a panic on any thread: 
 A session whose terminal closes leaves, as with Ctrl+C twice, also under `nohup`: the last journal lines are written, the command that runs is stopped and the process ends ([#1178](https://github.com/writfold-dev/writfold/issues/1178)). `SIGHUP` alone does the same and gives the terminal back.
 
 `writfold --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
+
+What a frame may cost is a table, `apps/writfold-agent/tests/screen_budget.json` ([#1806](https://github.com/writfold-dev/writfold/issues/1806)). Its first part is counted by a unit test: the bytes and the allocations of an unchanged frame, a key and a token in a session of 100, 1,000 and 5,000 blocks, of a change of width, and the bytes of a streamed answer. Its second part is counted by `python3 apps/writfold-agent/tests/screen_budget_pty.py path/to/writfold-agent path/to/writfold`, on a pseudo-terminal: how often the program wakes while nothing happens, how often while a question stands, the bytes a word costs and how long it takes to arrive. A count over its budget fails. A time fails at twice its budget and a rate at half, for a busy machine changes them. `moved_rows_tmux.py` beside it plays random sessions in tmux and compares the screens with rows moved and with rows written.
 
 ### The model's markdown
 
@@ -1751,11 +1756,13 @@ The other rows of keys look the same, `esc` first: under a pager, under `/usage`
 
 ### The agent rows
 
-While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.
+While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. A name of letters, digits, `-` and `_` is its own in the address and the rows, as every profile ID is; in any other the rest is turned into `-` (at most 32 characters), and one with nothing left, or `main`, is called `agent`. A profile is still found by the name as asked. The model is told the name and address its child got. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.
 
 ## Spawning by profile
 
 `spawn NAME` with a declared agent profile (`.writfold/agents/NAME.toml`, in the KB or in the repository you work in) runs `agent prepare` in process at the `subagent-start` site: the closure, the `needs`, the packet and the invocation are the ones the CLI makes. A refusal there is the spawn's refusal, in prepare's own words with its `next:` line. The profile's `tools` say what the child asks for (by the last word of each name: `read`, `edit`, `run`, `kb`, `skill`, and so on; a name the table does not know asks for nothing), `fuel` is its request budget and `tree = "own"` asks for a tree of its own. The proved kernel still narrows the ask by what the parent holds (`native::grants::child`, Lean `profile_only_asks`): a profile never grants more than the parent has. The profile's instructions and each skill's are the child's context before its task. A name that is not a declared profile is a spawn with what the call itself asks, read-only by default.
+
+Use the address the host gives the child, not the name you asked for. For example, asking for `x#2` gives `main/x-2`, not the address reserved for the second `x`. A replay reads older sessions with their original address rule; a new sitting uses only the addresses shown now. An ambiguous address cannot select a child for `adopt`.
 
 The model is told the declared skills and profiles once, when the session starts: each ID with its file's `description`, at most 20 of each. A `profile` no file declares starts nothing, and the refusal lists the declared ones ([#915](https://github.com/writfold-dev/writfold/issues/915)).
 

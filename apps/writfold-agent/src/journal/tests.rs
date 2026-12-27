@@ -102,6 +102,7 @@ fn configured() -> Event {
             ..Standings::default().says(&[(Reach::Network, Standing::Off)])
         },
         own_trees: true,
+        former_addresses: false,
         no_operator: true,
         requests: Some(300),
     }))

@@ -204,6 +204,8 @@ name = "HarnessFleet"
 pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
 [model.violates]
 "HarnessFleet.mutant-AskAny.cfg" = "AskWithin"
+"HarnessFleet.mutant-CountUnjudged.cfg" = "CountsJudged"
+"HarnessFleet.mutant-DropEnded.cfg" = "ReportKept"
 "HarnessFleet.mutant-KeepBox.cfg" = "NoOrphanBox"
 "HarnessFleet.mutant-OrphanOnInterrupt.cfg" = "NoOrphan"
 "HarnessFleet.mutant-RefundTwice.cfg" = "BudgetConserved"
@@ -212,8 +214,10 @@ pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
 "HarnessFleet.mutant-ResumeChildren.cfg" = "AfterCrash"
 "HarnessFleet.mutant-StopSiblings.cfg" = "StopIsLocal"
 "HarnessFleet.mutant-TwoWriters.cfg" = "OneWriter"
+"HarnessFleet.probe-DenialCascade.cfg" = "ProbeDenialCascade"
 "HarnessFleet.probe-FinishWhileInterrupt.cfg" = "ProbeFinishWhileInterrupt"
 "HarnessFleet.probe-MailBounces.cfg" = "ProbeBounce"
+"HarnessFleet.probe-Unchecked.cfg" = "ProbeUnchecked"
 [model.idle]
 "HarnessFleet.cfg" = { actions = ["Arrive"], because = "JoinMode is \"call\": a join in the order of arrival is the mutant ReleaseOnArrival" }
 "HarnessFleet.live.cfg" = { actions = ["Arrive"], because = "JoinMode is \"call\": a join in the order of arrival is the mutant ReleaseOnArrival" }
