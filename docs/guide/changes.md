@@ -57,6 +57,11 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a definition file that does not read is never read as no definition** ([#1659](https://github.com/writfold-dev/writfold/issues/1659)). While one does not read, nothing it could decide is told: an asset is `untyped`, `find --where` is partial, `--expect` answers `unknown` where it would have said `holds`, `vocab check` does not say `conforms`, and each names the file ([vocabulary](vocabulary.md)).
   - **What you can notice:** if you have a gate whose command is `writfold kb find --where … --expect …` (a query gate) and a definition file under `.writfold/vocabulary/` did not read at some time, it may hold a pass it should not: the pass stays `satisfied` after the repair when the gate's scope does not cover that file, and while the file is still broken. You can see it: `writfold kb vocab check` names a file that does not read, and the gate's receipt in the run is older than your repair. Run the gate again: `writfold kb gate run NAME`.
+## v0.6.0-dev.91.7.4
+
+- **fix: a clone's Git configuration is read as Git reads it** ([#1674](https://github.com/writfold-dev/writfold/issues/1674)). Every reader is now one reader.
+  - **What you can notice:** a remote written `[Remote "origin"]`, on the header's line or with a comment after its URL was not found, or was found at a URL that matched nothing; a citation into such a clone may now be judged against that remote, and a gate that records the clone's URLs may record one it left out. The warning about a password in a remote's address also covers the files the configuration includes, where a contained command can read them, and says when it could not read them all. Reads of the repository's configuration are bounded.
+  - **What the sandbox binds:** a submodule's work tree is what `core.worktree` names, as Git reads it (the last one, the key in any case), and no other `worktree =` line. A configuration with a line Git refuses names none.
 
 ## v0.6.0-dev.91.7.1
 

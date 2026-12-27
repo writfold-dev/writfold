@@ -69,6 +69,44 @@ fn plain_read(path: &str) -> bool {
     )
 }
 
+/// The one reader of Git's configuration files (#1674), and the module that
+/// starts Git and pins those files for it.
+const GIT_CONFIG: &str = "crates/writfold-runtime/src/gitconfig.rs";
+const GIT_CALLS: &str = "crates/writfold-runtime/src/git/";
+
+/// A second reader of a configuration file has to name the file or a section
+/// of it: `join("config")`, or text that starts a `[remote` header. Both are
+/// refused in the two crates that read Git's state, outside the owner.
+pub fn git_config(audit: &mut Audit<'_>, call: &syn::ExprMethodCall) {
+    let named = call.method == "join"
+        && matches!(call.args.first(), Some(syn::Expr::Lit(arg))
+            if matches!(&arg.lit, syn::Lit::Str(name) if name.value() == "config"));
+    if named && reads_git(audit) {
+        audit.emit(
+            "git-config-read",
+            call.span(),
+            format!("a Git configuration file is read through {GIT_CONFIG}"),
+        );
+    }
+}
+
+pub fn git_section(audit: &mut Audit<'_>, text: &syn::LitStr) {
+    if text.value().starts_with("[remote") && reads_git(audit) {
+        audit.emit(
+            "git-config-read",
+            text.span(),
+            format!("a section of a Git configuration is matched in {GIT_CONFIG} only"),
+        );
+    }
+}
+
+fn reads_git(audit: &Audit<'_>) -> bool {
+    matches!(audit.package, "writfold-kb" | "writfold-runtime")
+        && !audit.test
+        && audit.path != GIT_CONFIG
+        && !audit.path.starts_with(GIT_CALLS)
+}
+
 pub fn inspect(audit: &mut Audit<'_>, path: &str, span: proc_macro2::Span) {
     if audit.package == "writfold-kb" && !audit.test && audit.path != READS && plain_read(path) {
         audit.emit(

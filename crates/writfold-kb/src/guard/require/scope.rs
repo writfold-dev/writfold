@@ -96,7 +96,8 @@ pub(super) fn asks_declared(repos: &[String]) -> bool {
 /// its remotes, so remotes or declarations that did not read are a doubt,
 /// never "not declared".
 pub(super) fn declared_fact(root: &Path, subject: &Subject) -> Fact {
-    let config = crate::stale::repos::common_dir(&subject.git_dir).join("config");
+    let config =
+        writfold_runtime::gitconfig::file(&crate::stale::repos::common_dir(&subject.git_dir));
     let (Ok(text), Ok(all)) = (crate::files::text(config), crate::declared::read(root)) else {
         return search(false, false);
     };
