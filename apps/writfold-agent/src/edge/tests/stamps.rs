@@ -191,7 +191,8 @@ fn a_key_the_reader_was_too_late_for_is_not_new() {
 #[test]
 fn a_key_between_the_two_steps_of_a_closing_list_is_not_the_boxs() {
     use writfold_harness_view::picker::Mode;
-    let ways: [(&str, fn(&Shared), fn(&Shared)); 4] = [
+    type Says = fn(&Shared);
+    let ways: [(&str, Says, Says); 4] = [
         ("it empties", |s| s.moved(Mode::List), Shared::close),
         (
             "a press on the root",

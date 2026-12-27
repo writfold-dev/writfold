@@ -5,7 +5,8 @@
 //! bounded queue that never drops: a full queue makes the reader wait, it
 //! does not lose a key. The loop does at most [`PASS_EVENTS`] events or
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
-//! with no timer when nothing is due, so an idle session wakes for nothing.
+//! until something is due. The input thread looks for keys in short turns
+//! (`board`), so that it knows since when one can have been there.
 use crate::editor::{Draft, Pastes, Refused};
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};

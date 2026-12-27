@@ -215,6 +215,8 @@ def raised(case, draft, name):
     time.sleep(1.4)
     GO.set()
     until(lambda: case.box in screen(), 'the box')
+    # A person sees it before a key for it: `ctrl+g` in the same moment is not.
+    time.sleep(0.2)
 
 
 def stands(case, what):
