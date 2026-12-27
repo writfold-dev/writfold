@@ -81,10 +81,10 @@ without a new name.
 |---|---|---|---|
 | `read` | a file, `agent:N` | and `git:REV:PATH`, `kb:ID`, `task:N` | `look` |
 | `search` | text or paths in the tree | unchanged | `look` |
-| `web` | a page | unchanged | `tell` the outside an address, with an answer |
+| `web` | a page | unchanged | `tell` the outside an address, with an answer; in open one more for each redirect to another origin, five at most; with a store attached, a `change` of records to file the page |
 | `skill` | a declared skill | unchanged | `look` |
 | `edit` | replace, several in one file, create | and write whole, delete, move, several files, undo | `change` of files |
-| `commit` | named paths, a new branch | unchanged | `change` of a ref |
+| `commit` | named paths, a new branch | unchanged | `look` at what the paths hold, then `change` of a ref |
 | `worktree` | make | and remove | `change` of refs and a tree |
 | `merge` | `adopt` only | forward, merge, from a child, from a command's own tree | `change` of a ref or of files |
 | `run` | a command | and what changed while it ran; `tree: own`; in the background | `exec`; with `outside`, a process without a box |
@@ -146,8 +146,8 @@ format is safe by construction:
 
 - A patch format (`*** Update File`, `*** Delete File`, `*** Move to`) is
   a second way of reading arguments into the same `change`. It is a line
-  of the table; the kernel is not touched, and `surface_sound` says it
-  adds no law.
+  of the table; the kernel is not touched, and `sound` holds of whatever
+  it asks for: it adds no law.
 - A provider whose models were trained on a whole-file write gets `write`
   as its documented first form of `edit`; the preimage rule is the same.
 - Names stay ours. A provider's model that calls `bash` or `apply_patch`
@@ -176,7 +176,7 @@ operation itself; there is no second declaration that could say less.
 |---|---|---|---|
 | `drives_iff_runs` | [Term.lean](2026-12-26-harness-calculus/Term.lean), checked | the machine that asks a tool's `next` does exactly a run of the term `next` unfolds to | what was shown is not fed to the tool |
 | `one_op_bound` | Term.lean, checked | a tool that asks for one operation and is done with what it is shown stays within any bound that holds that operation | |
-| `expand_within`, `surface_sound` | Term.lean, checked | terms over tools that keep to what they declare expand to terms within the union of it; whatever runs was judged | |
+| `tool_bound` | Term.lean, checked | a tool of several operations stays within what each of its requests is within; a term over several tools is `bind` of their unfoldings, and `within_bind` and `runs_bind` say the rest | |
 | `outside_bound_is_fault` | `proofs/Calculus/Turn.lean`, to write | for a tool of more than one operation: one outside its declared bound is refused and ends the call with a fault; it is never performed | performed and reported afterwards |
 | `conservative` | `proofs/Calculus/Term.lean`, to write | the laws of the core are stated over operations only; adding a tool changes no judgement of a term that does not use it | |
 
@@ -268,7 +268,7 @@ arguments. Nothing else changes for a model that uses today's forms.
 
 ## Evidence and tests
 
-- `expand_within` and `surface_sound` check.
+- `drives_iff_runs`, `one_op_bound` and `tool_bound` check. There is one notion of a tool, `next`; the first draft's second one (a surface of named terms) is gone.
 - Accepted when the table is printed and held; when a tool planted
   without a line fails `xtask quality`; when a tool of two operations
   planted to ask for one outside its bound is refused as it runs with a
@@ -306,3 +306,6 @@ For the owner; a default is taken for each.
   line cannot say less than the tool does. `deliver` checks a candidate
   and prepares none; preparing is #1713's. `web` is a `tell` to the
   outside with an answer.
+- 2026-12-27, later: one notion of a tool. `web` and `commit` are tools
+  of more than one operation, found in the code by the outside reviewer;
+  their lines say so.
