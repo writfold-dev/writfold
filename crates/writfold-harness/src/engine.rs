@@ -411,6 +411,10 @@ impl Engine {
         let mut out = Vec::new();
         match event {
             Event::Tick { now_ms } => self.tick(now_ms, &mut out),
+            Event::TickBeside { now_ms, unasked } => {
+                self.delay_sites(now_ms, &unasked);
+                self.tick(now_ms, &mut out);
+            }
             Event::Prompt { agent, text } => self.prompted(agent, text, &mut out),
             Event::Attach(attach) => self.told_attach(*attach),
             Event::Verdict {
@@ -530,13 +534,6 @@ impl Engine {
         state.turn = next;
         state.deadline = None;
         self.carry_out(agent, output, out);
-    }
-
-    /// A fresh token for one wait on a site, never given before in this
-    /// session.
-    pub(crate) fn fresh(&mut self) -> Consult {
-        self.next_consult = self.next_consult.saturating_add(1);
-        Consult(self.next_consult)
     }
 
     /// Ask a site under the wait `consult`, with the deadline after which

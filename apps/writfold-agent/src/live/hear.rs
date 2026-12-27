@@ -1,22 +1,23 @@
 //! Hearing the operator while a turn runs (#871, #872): between its steps,
 //! and while a request or a call is out.
-use super::Msg;
+use super::{Clock, Msg};
 use crate::cancels::Cancels;
-use std::collections::VecDeque;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 use writfold_harness::{
     drive::{Aside, Driver, Heard, Ports},
     engine::Engine,
     event::{Event, View, WorkAsk},
-    id::AgentId,
+    id::{AgentId, RequestId},
     turn::Ended,
 };
 
 /// Whether an event counts in the middle of a turn. What may take something
-/// away does ([`Event::goes_first`]). Every other one is named here, so that
-/// a new one is not left to the turn's end by being forgotten.
-fn during(event: &Event) -> bool {
+/// away does ([`Event::goes_first`]). A reply names a request that can expire
+/// during the turn, so it too passes what waits for the turn to end.
+fn during(event: &Event, later: &VecDeque<Msg>) -> bool {
     match event {
         event if event.goes_first() => true,
         // They add to what the turn has, or choose what it asks next.
@@ -25,10 +26,9 @@ fn during(event: &Event) -> bool {
         | Event::Prompt { .. }
         | Event::Attach(_)
         | Event::TakeBack
-        | Event::OperatorMail { .. } => true,
-        // An answer to a box or a question: what waits on it does not start
-        // without it, whenever it is read.
-        Event::OperatorAnswer { .. } | Event::OperatorChose { .. } | Event::WayOut { .. } => false,
+        | Event::OperatorMail { .. } => later.is_empty(),
+        Event::OperatorAnswer { .. } | Event::OperatorChose { .. } => true,
+        Event::WayOut { .. } => false,
         // They rewrite or end the conversation the turn is in.
         Event::Compact { .. }
         | Event::Rewind { .. }
@@ -48,6 +48,7 @@ fn during(event: &Event) -> bool {
         | Event::Profiles(_) => false,
         // The host's and the driver's own, never typed.
         Event::Tick { .. }
+        | Event::TickBeside { .. }
         | Event::Verdict { .. }
         | Event::ModelText { .. }
         | Event::ModelCall { .. }
@@ -89,18 +90,83 @@ pub(super) struct Waiting {
     /// The skills a prompt named: they are loaded before the next request,
     /// which that prompt goes with (#1669).
     pub named: Vec<String>,
+    routes: Routes,
+}
+
+/// Which stops reach each box. A queued verdict can open a new box during
+/// a call, so follow both the pump's views and the ones shown beside it.
+#[derive(Default)]
+struct Routes {
+    parents: BTreeMap<AgentId, AgentId>,
+    open: BTreeMap<RequestId, AgentId>,
+}
+
+impl Routes {
+    fn saw(&mut self, views: &[View]) {
+        for view in views {
+            match view {
+                View::AgentAdded {
+                    agent,
+                    parent: Some(parent),
+                    ..
+                } => {
+                    self.parents.insert(*agent, *parent);
+                }
+                View::Asked { request, agent, .. } => {
+                    self.open.insert(*request, *agent);
+                }
+                View::Closed { request, .. } => {
+                    self.open.remove(request);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn stopped(&self, request: RequestId, after: &[Msg]) -> bool {
+        let owner = self.open.get(&request).copied();
+        after.iter().any(|msg| match msg {
+            Msg::Event(Event::Interrupt { agent }) => {
+                // An unknown request never passes a stop.
+                owner.is_none()
+                    || std::iter::successors(owner, |id| self.parents.get(id).copied())
+                        .any(|id| id == *agent)
+            }
+            _ => false,
+        })
+    }
+}
+
+impl Waiting {
+    pub(super) fn opened(views: Vec<View>, seen: &Sender<Vec<View>>) -> Self {
+        let mut waiting = Self::default();
+        waiting.routes.saw(&views);
+        drop(seen.send(views));
+        waiting
+    }
+}
+
+/// Sample at admission, not at the last idle wake or the next pump.
+pub(super) fn push(event: Event, driver: &mut Driver, clock: Clock) {
+    if matches!(
+        event,
+        Event::OperatorAnswer { .. } | Event::OperatorChose { .. }
+    ) {
+        driver.push_time(clock.now());
+    }
+    driver.push(event);
 }
 
 /// Take what the operator sent between two steps of a turn. A stop goes
-/// before everything; what is behind something that waits, waits too.
-pub(super) fn hear(msg: Msg, driver: &mut Driver, cancel: &Cancels, waiting: &mut Waiting) {
+/// before everything, including replies.
+fn hear(msg: Msg, driver: &mut Driver, cancel: &Cancels, waiting: &mut Waiting, clock: Clock) {
     match msg {
         Msg::Event(Event::Interrupt { agent }) => {
             cancel.settle(agent);
             driver.interrupt(agent);
         }
         Msg::Event(event) if event.goes_first() => driver.ahead(event),
-        Msg::Event(event) if waiting.later.is_empty() && during(&event) => driver.push(event),
+        Msg::Event(event) if during(&event, &waiting.later) => push(event, driver, clock),
         Msg::Named(skills) if waiting.later.is_empty() => waiting.named.extend(skills),
         // The driver's own, already looked at.
         Msg::Wake => {}
@@ -112,18 +178,21 @@ pub(super) fn hear(msg: Msg, driver: &mut Driver, cancel: &Cancels, waiting: &mu
     }
 }
 
-/// What of `msg`, heard while work is out, the driver takes at once. A stop
-/// is not: it is kept in `stops` for [`hear`], which puts the flags down.
-fn beside(
-    msg: Msg,
-    later: &mut VecDeque<Msg>,
-    named: &mut Vec<String>,
-    stops: &mut Vec<Msg>,
-) -> Option<Event> {
+/// A stop is kept for [`hear`], which puts the flags down after this step.
+/// A reply heard behind it must not grant anything before the stop applies.
+fn beside(msg: Msg, waiting: &mut Waiting, after: &mut Vec<Msg>) -> Option<Event> {
+    let Waiting {
+        later,
+        named,
+        routes,
+    } = waiting;
     match msg {
-        stop @ Msg::Event(Event::Interrupt { .. }) => stops.push(stop),
+        stop @ Msg::Event(Event::Interrupt { .. }) => after.push(stop),
+        reply @ Msg::Event(
+            Event::OperatorAnswer { request, .. } | Event::OperatorChose { request, .. },
+        ) if routes.stopped(request, after) => after.push(reply),
         Msg::Event(event) if event.goes_first() => return Some(event),
-        Msg::Event(event) if later.is_empty() && during(&event) => return Some(event),
+        Msg::Event(event) if during(&event, later) => return Some(event),
         Msg::Named(skills) if later.is_empty() => named.extend(skills),
         Msg::Work(words) if dropped(&words).is_some() => return dropped(&words),
         msg => later.push_back(msg),
@@ -133,16 +202,11 @@ fn beside(
 
 /// What the driver hears of `msg`. A kept stop and a named skill need the
 /// loop's top: no request leaves until the step returns (#1837).
-fn heard(
-    msg: Msg,
-    later: &mut VecDeque<Msg>,
-    named: &mut Vec<String>,
-    stops: &mut Vec<Msg>,
-) -> Heard {
-    let before = (named.len(), stops.len());
-    match beside(msg, later, named, stops) {
+fn heard(msg: Msg, waiting: &mut Waiting, after: &mut Vec<Msg>) -> Heard {
+    let before = (waiting.named.len(), after.len());
+    match beside(msg, waiting, after) {
         Some(event) => Heard::Event(event),
-        None if (named.len(), stops.len()) != before => Heard::Yield,
+        None if (waiting.named.len(), after.len()) != before => Heard::Yield,
         None => Heard::Woken,
     }
 }
@@ -162,6 +226,15 @@ pub(super) struct Ear<'a> {
 }
 
 impl Ear<'_> {
+    /// Take everything already waiting between two steps.
+    pub fn drain(&mut self, driver: &mut Driver) {
+        while let Ok(msg) = self.from.try_recv() {
+            if let Some(msg) = self.goal.heard(msg, self.seen) {
+                hear(msg, driver, self.cancel, self.waiting, self.pulse.0);
+            }
+        }
+    }
+
     /// One step of the driver. A stop heard during it is given to the driver
     /// after it, before the next call: the terminal has already cancelled
     /// the work.
@@ -171,8 +244,9 @@ impl Ear<'_> {
         engine: &mut Engine,
         ports: &mut Ports<'_>,
     ) -> Option<Vec<View>> {
-        let mut stops = Vec::new();
-        let Waiting { later, named } = &mut *self.waiting;
+        let mut after = Vec::new();
+        // The driver calls `show` and `next` in turn on this thread.
+        let waiting = RefCell::new(self.waiting);
         let (goal, seen) = (self.goal, self.seen);
         let clock = self.pulse.0;
         let mut next = |due: Option<u64>| {
@@ -191,11 +265,14 @@ impl Ear<'_> {
             };
             match goal.heard(msg, seen) {
                 Some(Msg::Wake) | None => Heard::Woken,
-                Some(msg) => heard(msg, later, named, &mut stops),
+                Some(msg) => heard(msg, &mut waiting.borrow_mut(), &mut after),
             }
         };
         let mut now = || clock.now();
-        let mut show = |views| drop(self.seen.send(views));
+        let mut show = |views: Vec<View>| {
+            waiting.borrow_mut().routes.saw(&views);
+            drop(self.seen.send(views));
+        };
         let mut aside = Aside {
             heard: &mut next,
             show: &mut show,
@@ -203,8 +280,12 @@ impl Ear<'_> {
             now: &mut now,
         };
         let shown = driver.pump_beside(engine, ports, Some(&mut aside));
-        for stop in stops {
-            hear(stop, driver, self.cancel, self.waiting);
+        let waiting = waiting.into_inner();
+        if let Some(views) = &shown {
+            waiting.routes.saw(views);
+        }
+        for msg in after {
+            hear(msg, driver, self.cancel, waiting, clock);
         }
         shown
     }
@@ -219,6 +300,9 @@ pub(super) fn main_ended(views: &[View]) -> Option<Ended> {
 }
 
 #[cfg(test)]
+mod answers;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use writfold_harness::event::Mode;
@@ -230,15 +314,14 @@ mod tests {
     fn a_stop_heard_beside_work_is_kept_for_after_the_step() {
         for agent in [AgentId::MAIN, AgentId(1)] {
             let (mut waiting, mut stops) = (Waiting::default(), Vec::new());
-            let Waiting { later, named } = &mut waiting;
             let stop = Msg::Event(Event::Interrupt { agent });
-            assert_eq!(beside(stop, later, named, &mut stops), None);
+            assert_eq!(beside(stop, &mut waiting, &mut stops), None);
             let revoke = Msg::Event(Event::Revoke { approval: 1 });
-            assert!(beside(revoke, later, named, &mut stops).is_some());
+            assert!(beside(revoke, &mut waiting, &mut stops).is_some());
             let (mut driver, cancel) = (Driver::default(), Cancels::default());
             cancel.stop(agent, &[agent]);
             for stop in stops {
-                hear(stop, &mut driver, &cancel, &mut waiting);
+                hear(stop, &mut driver, &cancel, &mut waiting, Clock::from(0));
             }
             let up = cancel.flag(agent);
             assert!(!up.load(std::sync::atomic::Ordering::Relaxed), "{agent:?}");
@@ -258,7 +341,10 @@ mod tests {
             Event::Work(WorkAsk::Gone { path: "/a".into() }),
         ];
         for event in take {
-            assert!(event.goes_first() && during(&event), "{event:?}");
+            assert!(
+                event.goes_first() && during(&event, &VecDeque::new()),
+                "{event:?}"
+            );
         }
         assert_eq!(
             dropped("drop 3"),

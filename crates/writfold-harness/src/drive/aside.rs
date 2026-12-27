@@ -20,6 +20,9 @@ use crate::{
     tool::{Allowed, Call, Outcome, Tool},
 };
 
+#[cfg(test)]
+mod clocks;
+
 /// What the edge heard while the driver waited.
 #[derive(Debug, Eq, PartialEq)]
 pub enum Heard {
@@ -57,27 +60,37 @@ impl Drop for Over {
 }
 
 impl Driver {
-    /// The time, given to the engine before what has just come. Never while
-    /// a consultation waits for a call to end: the engine would count its
-    /// deadline out before it was asked.
+    fn unasked(&self) -> Vec<crate::id::Consult> {
+        self.held
+            .iter()
+            .filter_map(|command| match command {
+                Command::Consult { consult, .. } => Some(*consult),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Keep the IDs on the last tick even when the next pump has already
+    /// drained the held commands by the time it applies that tick.
     pub(super) fn stamp(&mut self, aside: Option<&mut Aside<'_>>) {
-        let unasked = |command: &Command| matches!(command, Command::Consult { .. });
-        if let Some(aside) = aside
-            && !self.held.iter().any(unasked)
-        {
+        if let Some(aside) = aside {
             self.clock = None;
-            self.push_time((aside.now)());
+            let now_ms = (aside.now)();
+            let unasked = self.unasked();
+            if unasked.is_empty() {
+                self.push_time(now_ms);
+            } else {
+                self.push(Event::TickBeside { now_ms, unasked });
+            }
         }
     }
 
-    /// When the engine next wants the clock. Never while a consultation
-    /// waits for a call to end, which no clock is given for.
     pub(super) fn due(&self, engine: &Engine) -> Option<u64> {
-        let unasked = |command: &Command| matches!(command, Command::Consult { .. });
-        match self.held.iter().any(unasked) {
-            true => None,
-            false => engine.expires_at(),
+        // A stop waits for the command; a tick behind it cannot be applied.
+        if matches!(self.queue.front(), Some(Event::Interrupt { .. })) {
+            return None;
         }
+        engine.expires_beside(&self.unasked())
     }
 
     /// Put what the edge heard where the driver takes it from.
@@ -148,7 +161,9 @@ impl Driver {
                 return;
             }
             // An edge with a stop of its own to give takes no answer first.
-            let mut did = !self.yielded && self.land(ports, (true, aside.as_deref_mut()));
+            let mut did = self.queue.is_empty()
+                && !self.yielded
+                && self.land(ports, (true, aside.as_deref_mut()));
             // A stop waits for the call, and everything behind it with it.
             while !matches!(self.queue.front(), None | Some(Event::Interrupt { .. })) {
                 let Some(event) = self.queue.pop_front() else {
@@ -177,6 +192,23 @@ impl Driver {
         }
     }
 
+    /// A tick queued as one command finished can be applied beside the
+    /// next. Keep both sets of consultations and count each ID once.
+    fn beside_tick(&self, event: Event) -> Event {
+        let (now_ms, mut unasked) = match event {
+            Event::Tick { now_ms } => (now_ms, Vec::new()),
+            Event::TickBeside { now_ms, unasked } => (now_ms, unasked),
+            other => return other,
+        };
+        unasked.extend(self.unasked());
+        if unasked.is_empty() {
+            return Event::Tick { now_ms };
+        }
+        unasked.sort_unstable();
+        unasked.dedup();
+        Event::TickBeside { now_ms, unasked }
+    }
+
     /// Apply one event beside a running call. What it shows is shown now.
     fn apart(
         &mut self,
@@ -185,6 +217,7 @@ impl Driver {
         ports: &mut Ports<'_>,
         (aside, kept): (Option<&mut Aside<'_>>, &mut Vec<View>),
     ) {
+        let event = self.beside_tick(event);
         let mut shown = Vec::new();
         self.note(&event, ports.journal.as_deref_mut(), &mut shown);
         for command in engine.step(event) {

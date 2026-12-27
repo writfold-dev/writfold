@@ -117,8 +117,8 @@ pub(super) struct Sitting {
     notes: Notes,
 }
 
-pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
-    let at = Where {
+pub(super) fn session(world: &World) -> Where {
+    Where {
         kb: world.at.clone(),
         run: world.run.clone(),
         cwd: world.at.clone(),
@@ -127,7 +127,11 @@ pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> Te
         instructions: false,
         work: Vec::new(),
         mode: None,
-    };
+    }
+}
+
+pub(super) fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Sitting> {
+    let at = session(world);
     let notes = Notes::default();
     let mut model = ScriptedModel::default();
     for (agent, script) in scripts {

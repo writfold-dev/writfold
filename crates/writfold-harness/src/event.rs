@@ -66,8 +66,11 @@ pub struct Setup {
 /// One state change. The edge builds these; the engine never does IO.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Event {
-    /// Time, sampled by the edge. The only way a clock enters.
+    /// Time, sampled by the edge.
     Tick { now_ms: u64 },
+    /// Time beside a running command. Only the named site clocks have not
+    /// started yet. Replay cannot infer that from the worker's timing.
+    TickBeside { now_ms: u64, unasked: Vec<Consult> },
     /// The operator submitted a prompt to an agent.
     Prompt { agent: AgentId, text: String },
     /// What the prompt that follows brings with it (#1043).

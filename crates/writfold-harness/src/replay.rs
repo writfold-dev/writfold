@@ -100,6 +100,7 @@ impl Memory {
             }
             Event::ItemsDropped { agent, .. } => model.recall(*agent, Past::Dropped),
             Event::Tick { .. }
+            | Event::TickBeside { .. }
             | Event::Prompt { .. }
             | Event::Attach(..)
             | Event::Verdict { .. }

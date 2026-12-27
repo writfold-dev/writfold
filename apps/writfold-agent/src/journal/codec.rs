@@ -37,6 +37,15 @@ pub(super) fn kind_name(kind: Kind) -> &'static str {
 /// What is asked of the answers the session holds.
 fn about_answers(event: &Event) -> Value {
     match event {
+        Event::OperatorAnswer {
+            request,
+            answer,
+            words,
+            said,
+            folders,
+            digest,
+        } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
+                    "words": words, "said": said, "folders": folders, "digest": digest}}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::Starting { agent, call } => {
             json!({"starting": {"agent": agent.0, "call": call.0}})
@@ -126,6 +135,9 @@ fn outcome(outcome: &Outcome) -> Value {
 pub fn applied(event: &Event) -> Value {
     let body = match event {
         Event::Tick { now_ms } => json!({"tick": now_ms}),
+        Event::TickBeside { now_ms, unasked } => json!({"tick_beside": {
+            "now_ms": now_ms, "unasked": unasked.iter().map(|wait| wait.0).collect::<Vec<_>>()
+        }}),
         Event::Prompt { agent, text } => json!({"prompt": {"agent": agent.0, "text": text}}),
         Event::Attach(attach) => json!({"attach": {"text": attach.text,
             "reads": calls_json(&attach.reads), "unlooked": attach.unlooked, "places": attach.places}}),
@@ -168,15 +180,7 @@ pub fn applied(event: &Event) -> Value {
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
         Event::Rewind { .. } | Event::Rewound { .. } => rewind_json(event),
         Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),
-        Event::OperatorAnswer {
-            request,
-            answer,
-            words,
-            said,
-            folders,
-            digest,
-        } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
-                    "words": words, "said": said, "folders": folders, "digest": digest}}),
+        Event::OperatorAnswer { .. } => about_answers(event),
         Event::Compact { .. }
         | Event::Weighed { .. }
         | Event::Digested { .. }

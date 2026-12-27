@@ -223,6 +223,9 @@ fn a_question_after_a_slow_answer_stands_for_its_whole_wait() {
     assert_eq!(engine.expires_at(), Some(65_000));
 }
 
+#[path = "event_loop_edge/resumed.rs"]
+mod resumed;
+
 /// An answer that takes a minute of the edge's clock.
 struct Slow {
     clock: Arc<AtomicU64>,
@@ -241,7 +244,7 @@ impl Model for Slow {
     fn start(&mut self, agent: AgentId, released: &[Released]) -> Flight {
         let (steps, clock) = (self.next(agent, released), self.clock.clone());
         Flight::Away(Box::new(move || {
-            clock.store(60_000, Ordering::SeqCst);
+            clock.fetch_add(60_000, Ordering::SeqCst);
             Landed::Steps(steps)
         }))
     }
