@@ -9,6 +9,7 @@ mod identity;
 mod path;
 mod read;
 mod regular;
+mod replace;
 mod root;
 mod space;
 
@@ -20,5 +21,6 @@ pub use regular::{
     changed_while_read, open_regular_file, open_regular_file_unlinked, read_file,
     read_file_to_string,
 };
+pub use replace::{Keep, Step, lock, replace, replace_probed};
 pub use root::{ContainedRoot, PinnedFile};
 pub use space::free_bytes;

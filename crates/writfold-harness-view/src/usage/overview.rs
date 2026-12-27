@@ -99,10 +99,18 @@ fn this_session(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
             Tone::Amber
         };
         let spent = &row.spent;
-        let requests = match spent.granted {
-            Some(granted) => format!("{} of {granted}", spent.requests),
-            None if spent.requests == 1 => "1 request".to_owned(),
-            None => format!("{} requests", spent.requests),
+        // A budget is read in what spends it, here as in the table.
+        let sent = super::session::sent(spent);
+        let requests = match (spent.granted, sent) {
+            (Some(_), Some(sent)) => sent,
+            (_, sent) => {
+                let answered = [Some(format!("{} answered", spent.answered)), sent];
+                answered
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            }
         };
         let read = match spent.used.input {
             Some(input) => format!("{} in", short(input)),

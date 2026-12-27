@@ -11,7 +11,9 @@ fn run(line: &str) -> (String, String, u8) {
 
 #[test]
 fn a_missing_required_argument_prints_the_sub_verbs_lines() {
-    let (stdout, stderr, code) = run("gate cover");
+    // A named KB: without one, a machine with a ~/kb says first that it
+    // answers from there (#1676).
+    let (stdout, stderr, code) = run("gate cover --kb .");
     assert_eq!((stdout.as_str(), code), ("", 1));
     assert!(
         stderr.starts_with("writfold kb: usage: gate run"),

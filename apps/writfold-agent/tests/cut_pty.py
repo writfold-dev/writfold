@@ -206,7 +206,7 @@ def answered():
     check('auto: the call is counted as uncertain', '1 uncertain call' in session.text(), session.text()[-600:])
     # The first answer on offer is the one chosen when the box opens: no
     # receipt was found, so reconciling is not on offer.
-    session.until(lambda: False, 1)
+    check('auto: the box takes the answer', session.shows('enter sends this answer'), session.text()[-1500:])
     os.write(session.fd, b'\r')
     check('auto: the answer is carried out', session.shows('recorded as failed and closed'),
           session.text()[-1500:])

@@ -8,6 +8,7 @@ mod judge;
 mod list;
 mod measure;
 mod refs;
+mod renames;
 mod resolve;
 #[cfg(test)]
 mod tests;
@@ -113,6 +114,18 @@ pub fn check(root: &Path, members: &[Member], whole: bool) -> Result<Outcome, St
                         inside a macro's arguments, held in a variable or built from pieces, \
                         one a shell or another program starts, or what a dependency starts";
             outcome.say("git-start", &path, *line, what.to_owned());
+        }
+        for (path, line) in &measured.renames {
+            let path = path.strip_prefix(root).unwrap_or(path);
+            let what = "renames or links a file: a file is replaced through \
+                        `writfold_runtime::fs::replace`; a move or a new name is listed \
+                        with why in the xtask's `boundaries/renames.rs`";
+            outcome.say(
+                "file-replace",
+                &path.display().to_string(),
+                *line,
+                what.to_owned(),
+            );
         }
     }
     if whole {
