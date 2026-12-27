@@ -189,3 +189,11 @@ fn asset_fields_arrive_separately_before_the_writer_checks_duplicates() -> Resul
     assert!(req("record asset item --kind db, --name Item --field n:integer=1").is_err());
     Ok(())
 }
+
+#[test]
+fn vocab_help_prints_the_reference_page_without_a_kb() {
+    let args = ["vocab", "help"].map(str::to_owned);
+    let done = crate::kb::main(&args, std::path::PathBuf::from("/"));
+    assert_eq!((done.code, done.stderr.as_str()), (0, ""));
+    assert!(done.stdout.starts_with("# Your vocabulary on one page"));
+}

@@ -4,7 +4,7 @@
 use crate::{
     engine::{Parameters, Quote, Table, quote},
     language::Language,
-    rules,
+    rules, words,
 };
 
 const PLAIN: Table = Table {
@@ -260,6 +260,18 @@ const LEAN: Table = Table {
     ..PLAIN
 };
 
+const VOCAB: Table = Table {
+    rule: rules::vocab,
+    line: &["--", "//"],
+    quotes: &[DOUBLE],
+    keywords: words::KEYWORDS,
+    types: words::TYPES,
+    constants: words::VALUES,
+    names: "kind relation lifecycle rule",
+    operators: "=<>|&!+^~.->?",
+    ..PLAIN
+};
+
 const MARKDOWN: Table = Table {
     rule: rules::markdown,
     ..PLAIN
@@ -285,5 +297,6 @@ pub(crate) fn of(language: Language) -> &'static Table {
         Language::Sql => &SQL,
         Language::Markdown => &MARKDOWN,
         Language::Lean => &LEAN,
+        Language::Vocab => &VOCAB,
     }
 }

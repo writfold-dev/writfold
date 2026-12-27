@@ -54,7 +54,7 @@
     },
     {
       "name": "keyword.other.writfold-vocab",
-      "match": "(?<![A-Za-z0-9_/.-])(?:acyclic|after|at|fact|final|from|gate|list|most|needs|never|of|per|reach|source|state|target|the|through|via)(?![A-Za-z0-9_/-])"
+      "match": "(?<![A-Za-z0-9_/.-])(?:via|list|of|acyclic|source|target|per|at|most|starts|state|final|never|through|reach|from|after|the|fact|needs|gate)(?![A-Za-z0-9_/-])"
     },
     {
       "name": "support.type.writfold-vocab",

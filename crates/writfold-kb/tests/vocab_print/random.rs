@@ -185,7 +185,8 @@ impl Random {
         let mut body = format!(
             "schema = \"writfold-lifecycle/1\"\nlifecycle = \"l{at}\"\nstates = {}\n\
              edges = {}\npast = {}\nfinal = [\"gone\"]\n\n[needs]\n",
-            array(&self.set(states.clone())),
+            // Where a record starts is not a turn's to choose.
+            array(&[&states[..1], &self.set(states[1..].to_vec())].concat()),
             array(&self.set(edges)),
             array(&self.set(past)),
         );

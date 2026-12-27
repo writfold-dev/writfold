@@ -6,11 +6,13 @@ mod markup;
 mod script;
 mod shell;
 mod systems;
+mod vocab;
 
 pub(crate) use markup::{css, html, markdown, toml, yaml};
 pub(crate) use script::{jsx, script};
 pub(crate) use shell::shell;
 pub(crate) use systems::{c, python, rust};
+pub(crate) use vocab::vocab;
 
 fn listed(list: &str, word: &[u8]) -> bool {
     list.split(' ').any(|one| one.as_bytes() == word)

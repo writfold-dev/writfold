@@ -203,4 +203,4 @@ order = [
 against = []
 
 [crate.writfold-syntax]
-order = ["engine", "language", "rules", "tables", "crate"]
+order = ["engine", "language", "words", "rules", "tables", "crate"]

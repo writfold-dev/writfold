@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use support::vocab::put;
 use support::{TestResult, git, world};
 use writfold_kb::Verb;
-use writfold_kb::vocab::{Vocabulary, load, normal, print, print_words};
+use writfold_kb::vocab::{Vocabulary, load, normal, print};
 use writfold_runtime::testdir::Dir;
 
 fn root() -> PathBuf {
@@ -82,6 +82,10 @@ fn meaning(v: &Vocabulary) -> Value {
             };
             map.remove("at");
             map.remove("def");
+            // The first state is where a record starts; the rest are a set.
+            if let Some(first) = map.get("states").and_then(|s| s.get(0)).cloned() {
+                map.insert("starts".into(), first);
+            }
             for key in ["required", "fields", "states", "from", "to", "pairs"] {
                 map.get_mut(key).into_iter().for_each(sort);
             }
@@ -259,32 +263,6 @@ fn the_guide_shows_the_page_of_its_example() -> TestResult {
 }
 
 #[test]
-fn the_editor_grammar_colours_every_word_of_the_language() -> TestResult {
-    use print_words::{DECLARATION, INSIDE, RESERVED, TYPES};
-    let path = root().join("editors/vscode/vocab.tmLanguage.json");
-    let grammar: Value = serde_json::from_str(&std::fs::read_to_string(path)?)?;
-    let mut coloured = std::collections::BTreeSet::new();
-    for pattern in grammar["patterns"].as_array().ok_or("no patterns")? {
-        let name = pattern["name"].as_str().unwrap_or_default();
-        let kinds = ["keyword.", "support.", "constant.language"];
-        if kinds.iter().any(|k| name.starts_with(k)) {
-            let rule = pattern["match"].as_str().ok_or("no match")?;
-            coloured.extend(
-                rule.split(|c: char| !c.is_ascii_lowercase())
-                    .map(str::to_owned),
-            );
-        }
-    }
-    let words = [&RESERVED[..], &TYPES, &DECLARATION, &INSIDE].concat();
-    let missing: Vec<&str> = words
-        .into_iter()
-        .filter(|w| !coloured.contains(*w))
-        .collect();
-    assert!(missing.is_empty(), "not in the grammar: {missing:?}");
-    Ok(())
-}
-
-#[test]
 fn the_verb_prints_the_page_alone_and_writes_nothing() -> TestResult {
     let w = world(&[])?;
     let (text, exit) = w.run(&w.request(Verb::VocabFmt))?;
@@ -327,5 +305,27 @@ fn the_ladders_vocabulary_reads_back() -> TestResult {
     assert_eq!(read.back, read.meaning, "{}", read.page);
     assert_eq!(read.again, read.page);
     println!("{}", read.page);
+    Ok(())
+}
+
+#[test]
+fn a_ring_is_read_from_where_a_record_starts() -> TestResult {
+    let life = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"l\"\n\
+                states = [\"open\", \"closed\"]\nedges = [\"closed -> open\", \"open -> closed\"]\n";
+    let files = Files::from([("lifecycles/l.toml".into(), life.into())]);
+    let page = print::page(&loaded(&files)?);
+    let block = "lifecycle l {\n  starts open\n  open -> closed\n  closed -> open\n}\n";
+    assert!(page.starts_with(block), "{page}");
+    Ok(())
+}
+
+#[test]
+fn the_printers_words_are_the_tables() -> TestResult {
+    use writfold_kb::vocab::print_words::{RESERVED, TYPES};
+    let table = std::fs::read_to_string(root().join("crates/writfold-syntax/src/words.rs"))?;
+    let (formula, values) = RESERVED.split_at(RESERVED.find(" true").ok_or("no values")?);
+    for list in [formula, values.trim_start(), TYPES] {
+        assert!(table.contains(&format!("\"{list}\"")), "{list}");
+    }
     Ok(())
 }

@@ -25,7 +25,28 @@ This is a printed view of your vocabulary. Writfold does not read `.vocab` files
 your vocabulary is still the TOML under `.writfold/vocabulary/`, so editing `model.vocab`
 changes nothing.
 
-## Other editors
+## Vim and Neovim
 
-Editors that read TextMate grammars can use `vscode/vocab.tmLanguage.json` as it is. Vim
-and Neovim do not read them, and there is no syntax file for them yet.
+Copy the two folders of `editors/vim` into your configuration:
+
+```sh
+cp -r editors/vim/ftdetect editors/vim/syntax ~/.vim/
+```
+
+For Neovim the target is `~/.config/nvim/`. Other editors that read TextMate grammars can
+use `vscode/vocab.tmLanguage.json` as it is.
+
+## A Git forge
+
+One line in `.gitattributes` colours `.vocab` files as Alloy, the nearest language a forge
+knows. It leaves `kind`, `relation` and `lifecycle` plain.
+
+```text
+*.vocab linguist-language=Alloy
+```
+
+`writfold kb init --example vocabulary` writes it.
+
+## Chats and the harness
+
+The Writfold harness colours a code block marked `vocab`.

@@ -2,27 +2,16 @@
 //! or in backticks, a text in quotes, and the note for what the language
 //! cannot say yet. Tested IO.
 
-/// The words of a formula and the two values: never a bare name.
-pub const RESERVED: [&str; 14] = [
-    "all", "some", "no", "lone", "one", "disj", "and", "or", "not", "implies", "iff", "in", "true",
-    "false",
-];
+/// The words of a formula and the two values: never a bare name. The
+/// table is `writfold_syntax::words`, which Core does not link: a test
+/// holds these two lists to it.
+pub const RESERVED: &str = "all some no lone one disj and or not implies iff in true false";
 /// The type words: no kind's name.
-pub const TYPES: [&str; 6] = ["text", "int", "bool", "null", "any", "ref"];
-/// The other words: of a declaration, and inside a block.
-pub const DECLARATION: [&str; 7] = [
-    "abstract",
-    "kind",
-    "extend",
-    "is",
-    "relation",
-    "lifecycle",
-    "rule",
-];
-pub const INSIDE: [&str; 22] = [
-    "via", "list", "of", "acyclic", "source", "target", "per", "at", "most", "state", "final",
-    "never", "through", "reach", "from", "after", "the", "fact", "needs", "gate", "one", "some",
-];
+pub const TYPES: &str = "text int bool null any ref";
+
+fn listed(list: &str, word: &str) -> bool {
+    list.split(' ').any(|one| one == word)
+}
 
 /// Whether `word` is letters, digits and `_` with single hyphens inside,
 /// not starting with a digit.
@@ -35,7 +24,7 @@ fn word(word: &str) -> bool {
 
 /// Whether the bare form can write `name`.
 pub fn bare(name: &str) -> bool {
-    name.split('/').all(word) && !RESERVED.contains(&name)
+    name.split('/').all(word) && !listed(RESERVED, name)
 }
 
 /// Whether the language can write `name` at all, bare or in backticks.
@@ -59,6 +48,11 @@ pub fn set<'a>(names: impl IntoIterator<Item = &'a str>, sep: &str) -> String {
     all.dedup();
     let all: Vec<String> = all.into_iter().map(name).collect();
     all.join(sep)
+}
+
+/// Whether `name` is a type word, which no kind can be called.
+pub fn type_word(name: &str) -> bool {
+    listed(TYPES, name)
 }
 
 /// A character a page never holds as it is: a control character, or one

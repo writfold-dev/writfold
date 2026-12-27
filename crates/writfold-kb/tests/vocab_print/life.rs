@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 #[derive(Default)]
 struct Life {
+    starts: Option<String>,
     states: BTreeSet<String>,
     edges: Vec<String>,
     past: Vec<String>,
@@ -53,7 +54,11 @@ impl Life {
         if p.next_is("->") {
             return self.change(p);
         }
-        if p.word("state") {
+        if p.word("starts") {
+            if self.starts.replace(p.name()?).is_some() {
+                return Err("starts is said twice".into());
+            }
+        } else if p.word("state") {
             self.states.extend(p.names()?);
         } else if p.word("final") {
             let names = p.names()?;
@@ -88,7 +93,14 @@ pub fn lifecycle(p: &mut impl Words) -> Result<String, String> {
     while !p.sym("}") {
         life.line(p)?;
     }
-    let states: Vec<String> = life.states.into_iter().collect();
+    // Where a record starts is the first of `states`.
+    let mut rest = life.states;
+    match &life.starts {
+        Some(first) => _ = rest.remove(first),
+        None if rest.is_empty() => {}
+        None => return Err("a lifecycle with states says where it starts".into()),
+    }
+    let states: Vec<String> = life.starts.into_iter().chain(rest).collect();
     let mut out = format!(
         "states = {}\nedges = {}\npast = {}\nfinal = {}\n",
         array(&states),

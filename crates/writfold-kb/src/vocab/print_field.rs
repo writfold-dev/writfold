@@ -1,7 +1,7 @@
 //! A kind as the page writes it ([`super::print`]): its lifecycle, then a
 //! field a line, the required ones first, each group by key. What the
 //! type of a field cannot say is a comment above its line. Tested IO.
-use super::print_words::{TYPES, missing, name, set, text};
+use super::print_words::{missing, name, set, text, type_word};
 use super::{Allowed, FieldDecl, FieldType, Kind};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -150,7 +150,7 @@ fn member(key: &str, kind: &Kind, refs: &Refs, above: &Above) -> Vec<String> {
 pub fn kind(qname: &str, kind: &Kind, refs: &Refs, above: &Above) -> String {
     let mut out = Vec::new();
     let short = qname.rsplit('/').next().unwrap_or(qname);
-    if TYPES.contains(&short) {
+    if type_word(short) {
         out.push(missing(&format!("a kind named `{short}`, which is a type")));
     }
     let described = text(&kind.description);

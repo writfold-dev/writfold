@@ -1,6 +1,6 @@
 use super::*;
 
-const ALL: [Language; 18] = [
+const ALL: [Language; 19] = [
     Language::Rust,
     Language::Python,
     Language::JavaScript,
@@ -19,6 +19,7 @@ const ALL: [Language; 18] = [
     Language::Sql,
     Language::Markdown,
     Language::Lean,
+    Language::Vocab,
 ];
 
 /// What [`highlight`] promises of its spans, for any text.
@@ -35,7 +36,7 @@ fn holds(text: &str, language: Language) -> bool {
 /// is found, so its table is its own.
 #[test]
 fn every_language_colours_its_sample() {
-    let samples: [(Language, &str, &str, Class); 18] = [
+    let samples: [(Language, &str, &str, Class); 19] = [
         (Language::Rust, "fn f() { \"a\" }", "fn", Class::Keyword),
         (
             Language::Python,
@@ -87,6 +88,12 @@ fn every_language_colours_its_sample() {
             Language::Lean,
             "theorem t : True := by trivial",
             "theorem",
+            Class::Keyword,
+        ),
+        (
+            Language::Vocab,
+            "relation depends-on: a -> b {\n  one target per source\n}",
+            "relation",
             Class::Keyword,
         ),
     ];
@@ -294,4 +301,24 @@ fn go_cpp_and_java_read_their_own_shapes() {
     let java = "class A<T extends B> {\n  String s = \"\"\"\n    \"q\" // no\n    \"\"\";\n  char c = '\"'; // yes\n}\n";
     assert_eq!(spanned(java, Language::Java, Class::Comment), ["// yes"]);
     assert!(spanned(java, Language::Java, Class::Type).contains(&"String"));
+}
+
+/// In the vocabulary language a hyphenated name is one word, a name before
+/// `:` is a key and a word in backticks is a name.
+#[test]
+fn a_vocabulary_name_is_not_taken_apart_into_words() {
+    let text = "kind k {\n  of?: int 0..9\n  b: in-use | `in`\n}";
+    let classed: Vec<(&str, Class)> = (highlight(text, Language::Vocab).iter())
+        .filter_map(|s| Some((text.get(s.start..s.end)?, s.class)))
+        .filter(|(_, class)| *class != Class::Keyword)
+        .collect();
+    let wanted = [
+        ("k", Class::Type),
+        ("of", Class::Variable),
+        ("int", Class::Type),
+        ("0", Class::Number),
+        ("9", Class::Number),
+        ("b", Class::Variable),
+    ];
+    assert_eq!(classed, wanted);
 }

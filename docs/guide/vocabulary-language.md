@@ -31,6 +31,7 @@ kind service is workload "A deployed process" {
 }
 
 lifecycle service {
+  starts planned
   planned -> active
   active -> deprecated
   active -> retired after the fact
@@ -82,6 +83,9 @@ record may leave it out.
 **`list of text`** is a list. Several choices for each item go in brackets:
 `list of ("eu" | "us")`. **`| null`** says the value may be `null`.
 
+**`starts planned`** says which state a new record has when none is given. It is the first
+line of every lifecycle.
+
 **`planned -> active`** is a change anyone may make. **`after the fact`** marks a change
 that is only recorded once it has happened, with a note saying why.
 
@@ -110,9 +114,15 @@ be at each end. `any` is any kind; `a -> b, c -> d` allows only those pairs. A
 
 ## What the page does not keep
 
-The order in your files. Kinds come by name, a kind before the kinds below it; required
-fields before optional ones; changes from the starting states onward. The same vocabulary
-always prints the same page. The values of a `"a" | "b"` choice stay in the order you
-wrote them.
+Only the order in your files where it decides nothing. Kinds come by name, a kind before
+the kinds below it; required fields before optional ones; changes from the starting state
+onward. The same vocabulary always prints the same page. Two orders are kept: the state
+you listed first in `states`, as `starts`, and the choices of a `"a" | "b"` as you wrote
+them, so that `low`, `medium`, `high` stays a scale.
 
-To colour the page in an editor, see [editors](../../editors/README.md).
+`writfold kb vocab help` prints this page. Colours ([how](../../editors/README.md)):
+
+- **VS Code:** copy `editors/vscode` into your extensions folder. The Writfold harness
+  colours a `vocab` code block by itself.
+- **Vim and Neovim:** copy the two folders of `editors/vim` into your configuration.
+- **A Git forge:** `*.vocab linguist-language=Alloy` in `.gitattributes`.

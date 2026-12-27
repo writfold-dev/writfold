@@ -67,8 +67,8 @@ verbs:
   policy --use                     what names each declared skill, gate, agent profile, delivery mode,
                                    tool and guard rule, and which records on this clone name it
                                    (no record on this clone, never unused); always exit 0
-  vocab [fmt --stdout]             the kinds, relations and lifecycles .writfold/vocabulary/ declares,
-                                   with instance counts and identity= (fmt: one page; none: unknown, exit 2)
+  vocab [fmt --stdout | help]      the kinds, relations and lifecycles .writfold/vocabulary/ declares,
+                                   with instance counts and identity= (fmt: one page; help: how to read it)
   vocab check [--since REV]        every asset and relationship that does not fit, and
                                    vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read);
                                    --since: state words that left their lifecycle since REV (!vocab=off-table)

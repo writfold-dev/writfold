@@ -13,6 +13,9 @@ use crate::emit::{Answer, Output};
 use crate::session::Session;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The reference page of the language, what `kb vocab help` prints.
+pub const REFERENCE: &str = include_str!("../../../../docs/guide/vocabulary-language.md");
+
 /// The kinds that read, a parent before its subkinds, each with its
 /// place among the files.
 fn tree(v: &Vocabulary) -> Vec<usize> {

@@ -9,15 +9,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type Change<'a> = (&'a str, &'a str);
 
-/// The states of the changes in reading order: those nothing leads to,
-/// then what they reach, breadth first; a ring starts at its first name.
-fn reading<'a>(changes: &BTreeSet<Change<'a>>) -> Vec<&'a str> {
+/// The states of the changes in reading order: from where a record
+/// starts, then from the states nothing leads to, each with what it
+/// reaches, breadth first; a ring left over begins at its first name.
+fn reading<'a>(start: Option<&'a str>, changes: &BTreeSet<Change<'a>>) -> Vec<&'a str> {
     let mut left: BTreeSet<&str> = changes.iter().flat_map(|(a, b)| [*a, *b]).collect();
     let entered: BTreeSet<&str> = changes.iter().map(|c| c.1).collect();
-    let mut out: Vec<&str> = left.difference(&entered).copied().collect();
-    for state in &out {
-        left.remove(state);
-    }
+    let roots: Vec<&str> = left.difference(&entered).copied().collect();
+    let mut out: Vec<&str> = start.into_iter().filter(|s| left.remove(s)).collect();
     let mut at = 0;
     loop {
         while let Some(&state) = out.get(at) {
@@ -26,10 +25,12 @@ fn reading<'a>(changes: &BTreeSet<Change<'a>>) -> Vec<&'a str> {
             out.extend(new);
             at += 1;
         }
-        let Some(first) = left.pop_first() else {
+        let root = roots.iter().copied().find(|r| left.contains(r));
+        let Some(next) = root.or_else(|| left.first().copied()) else {
             return out;
         };
-        out.push(first);
+        left.remove(next);
+        out.push(next);
     }
 }
 
@@ -64,7 +65,8 @@ fn changes(life: &Lifecycle) -> Vec<String> {
         .map(|(a, b)| (a.as_str(), b.as_str()))
         .collect();
     let mut out = Vec::new();
-    for state in reading(&all) {
+    let start = life.states.first().map(String::as_str);
+    for state in reading(start, &all) {
         for &(from, to) in all.iter().filter(|c| c.0 == state) {
             let key = (from.to_owned(), to.to_owned());
             let (after, lost) = needs(life, (from, to));
@@ -95,9 +97,8 @@ fn marks(life: &Lifecycle) -> Vec<String> {
     let named: BTreeSet<&str> = (life.edges.iter().chain(&life.past))
         .flat_map(|(a, b)| [a.as_str(), b.as_str()])
         .collect();
-    let alone = life
-        .states
-        .iter()
+    // The first state is said by `starts`.
+    let alone = (life.states.iter().skip(1))
         .map(String::as_str)
         .filter(|s| !named.contains(s));
     let alone: Vec<&str> = alone.collect();
@@ -139,9 +140,12 @@ fn marks(life: &Lifecycle) -> Vec<String> {
 
 /// One lifecycle's declaration.
 pub fn lifecycle(qname: &str, life: &Lifecycle) -> String {
-    let mut body = changes(life);
+    let mut body = Vec::new();
+    body.extend((life.states.first()).map(|s| format!("  starts {}", name(s))));
+    body.extend(changes(life));
+    let changed = !body.is_empty();
     let marks = marks(life);
-    if !body.is_empty() && !marks.is_empty() {
+    if changed && !marks.is_empty() {
         body.push(String::new());
     }
     body.extend(marks);

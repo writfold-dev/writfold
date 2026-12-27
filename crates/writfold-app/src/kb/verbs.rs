@@ -226,7 +226,7 @@ fn vocab(common: &Common, positional: &[String]) -> Result<Verb, String> {
         ([c], None) if c == "check" => Ok(Verb::Vocab { check: true }),
         ([c], Some(since)) if c == "check" => Ok(Verb::VocabSince { since }),
         _ => Err(
-            "usage: vocab | vocab fmt --stdout | vocab check [--since REV] | \
+            "usage: vocab | vocab fmt --stdout | vocab help | vocab check [--since REV] | \
              vocab next ID [--run ID] [--repo DIR]"
                 .into(),
         ),

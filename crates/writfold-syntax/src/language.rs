@@ -20,10 +20,12 @@ pub enum Language {
     Sql,
     Markdown,
     Lean,
+    /// Writfold's vocabulary language.
+    Vocab,
 }
 
 /// The names a fence or a file's ending may say.
-const NAMES: [(Language, &[&str]); 18] = [
+const NAMES: [(Language, &[&str]); 19] = [
     (Language::Rust, &["rs", "rust"]),
     (Language::Python, &["py", "python", "pyi"]),
     (
@@ -45,6 +47,7 @@ const NAMES: [(Language, &[&str]); 18] = [
     (Language::Sql, &["sql"]),
     (Language::Markdown, &["md", "markdown"]),
     (Language::Lean, &["lean", "lean4"]),
+    (Language::Vocab, &["vocab", "writfold-vocab"]),
 ];
 
 impl Language {
