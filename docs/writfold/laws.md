@@ -1419,6 +1419,46 @@ no_view (r : Shown) (recorded whole : Bool) : saw recorded whole r = false
 - No Rust link: The new page definition has no Rust link (#1744).
 - Caught by: `search-page-gives-view`
 
+## Skill lookup without a plan change
+
+From `proofs/Calculus/SkillTool.lean`.
+
+### `Calculus.Look.keeps`
+
+A look preserves a projection of the world if the performer and the refusal note do. The ledger itself need not be preserved.
+
+```lean
+keeps {Q Other Answer Shown W Value : Type} {m : Model (sig Q Other Answer Shown) W} {g q fallback w ds r v} (project : W → Value) (perform : ∀ a u, m.can (.inl q) u a → project (m.apply (.inl q) a u) = project u) (note : ∀ u, project (m.note (.inl q) u) = project u) (h : Drives m g (next q) fallback 2 [] w ds r v) : project v = project w
+```
+
+- Scope: A projection is unchanged only under explicit performer and refusal-note premises; even a look can update a ledger.
+- No Rust link: The model does not implement the driver (#1744).
+- Caught by: `look-assumes-performer-keeps`, `look-assumes-refusal-keeps`
+
+### `Calculus.SkillTool.lookup_exact`
+
+The one line is the requested skill, even when the response names a plan.
+
+```lean
+lookup_exact (h : Drives m g (next id) fallback 2 [] w ds r v) : ∃ ran, ds = [⟨.inl id, r, ran, w⟩]
+```
+
+- Scope: The resolved skill ID reaches the only look; the performer must still verify the declaration and digest.
+- No Rust link: No link to skill loading or plan changes (#1744).
+- Caught by: `skill-wrong-id`
+
+### `Calculus.SkillTool.keeps_plan`
+
+Under the look-only contract neither success nor refusal changes the plan. A performer that splices the template cannot assume this premise.
+
+```lean
+keeps_plan {PlanState : Type} (plan : W → PlanState) (perform : ∀ a u, m.can (.inl id) u a → plan (m.apply (.inl id) a u) = plan u) (note : ∀ u, plan (m.note (.inl id) u) = plan u) (h : Drives m g (next id) fallback 2 [] w ds r v) : plan v = plan w
+```
+
+- Scope: Both the performer and the refusal note must leave the plan untouched; the host’s optional plan splice is outside this law.
+- No Rust link: A plan splice is not a lookup (#1487, #1744).
+- Caught by: `skill-wrong-id`, `look-assumes-performer-keeps`, `look-assumes-refusal-keeps`
+
 ## Words, decisions and admission
 
 From `proofs/Calculus/Word.lean`.

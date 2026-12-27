@@ -34,6 +34,9 @@ def claims : List Name := [
   ``Calculus.SearchTool.search_exact,
   ``Calculus.SearchTool.page_complete,
   ``Calculus.SearchTool.no_view,
+  ``Calculus.Look.keeps,
+  ``Calculus.SkillTool.lookup_exact,
+  ``Calculus.SkillTool.keeps_plan,
   -- Terms, machines and interleaved runs (#1735)
   ``Calculus.Term.apart_indep,
   ``Calculus.Term.apart_symm,

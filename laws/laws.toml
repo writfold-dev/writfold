@@ -5582,6 +5582,22 @@ law = "Calculus.SearchTool.no_view"
 scope = "A page or refusal gives no file view; this does not implement the host’s record keeping."
 why = "The new page definition has no Rust link (#1744)."
 
+# Skill lookup only (#1734).
+[[out]]
+law = "Calculus.Look.keeps"
+scope = "A projection is unchanged only under explicit performer and refusal-note premises; even a look can update a ledger."
+why = "The model does not implement the driver (#1744)."
+
+[[out]]
+law = "Calculus.SkillTool.lookup_exact"
+scope = "The resolved skill ID reaches the only look; the performer must still verify the declaration and digest."
+why = "No link to skill loading or plan changes (#1744)."
+
+[[out]]
+law = "Calculus.SkillTool.keeps_plan"
+scope = "Both the performer and the refusal note must leave the plan untouched; the host’s optional plan splice is outside this law."
+why = "A plan splice is not a lookup (#1487, #1744)."
+
 # Harness terms (#1735): statements about the model, not the Rust driver.
 
 [[out]]
