@@ -307,7 +307,10 @@ planted mistakes; two probes (a file tree is no transaction; a look says
 what stands and not what happened). It does not model
 the window between comparing a file and renaming over it;
 `spec/HarnessEdit.tla` keeps that (`WindowLoss`), and the work tree still
-must have one writer besides commands in their box.
+must have one writer besides commands in their box. A last step that
+finds and keeps such a write, without refusing it beforehand, is
+proposed in [#1832](https://github.com/writfold-dev/writfold/issues/1832)
+and described in the calculus under "What a store owes".
 
 ### Tested and unproved
 
