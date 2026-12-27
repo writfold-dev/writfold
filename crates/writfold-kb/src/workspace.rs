@@ -71,6 +71,31 @@ pub struct Workspace {
     /// What this command has seen of the tree (#1228); shares nothing
     /// unless the command only reads.
     pub look: look::SharedLook,
+    /// The files this command wrote (`Workspace::apply`, in [`crate::write`]), by clones too.
+    pub made: Made,
+}
+
+/// What one command did that its answer has to say.
+#[derive(Debug, Default)]
+pub struct Trace {
+    /// The files it wrote, relative to the KB's root.
+    pub written: Vec<String>,
+    /// The run it took from a pointer, naming none, and the pointer (#1718).
+    pub chose: Option<(String, &'static str)>,
+}
+
+pub type Made = std::sync::Arc<std::sync::Mutex<Trace>>;
+
+impl Workspace {
+    /// The files this command wrote so far.
+    pub fn written(&self) -> Vec<String> {
+        self.trace().written.clone()
+    }
+
+    /// What it did so far.
+    pub fn trace(&self) -> std::sync::MutexGuard<'_, Trace> {
+        self.made.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
@@ -103,6 +128,7 @@ fn opened(explicit: Option<&Path>, cwd: &Path, asker: Asker) -> Result<Workspace
         seat: seat::Seat::default(),
         hook: false,
         look: look::SharedLook::default(),
+        made: Made::default(),
     };
     ws.seat = seat::Seat::at(&ws, None, cwd);
     Ok(ws)

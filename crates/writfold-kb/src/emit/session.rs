@@ -3,6 +3,7 @@
 //! the session is given the two methods here.
 use super::{Answer, Frame, Output, Scope};
 use crate::error::Result;
+use crate::index::IndexState;
 use crate::index::{self, query};
 use crate::session::Session;
 
@@ -65,6 +66,24 @@ impl Answers for Session<'_> {
                 &faulted
             }
         };
+        let written = self.ws.written();
+        let made;
+        let answer = match written.is_empty() {
+            true => answer,
+            false => {
+                let mut copy = answer.clone();
+                copy.made = true;
+                if matches!(self.index, IndexState::Behind(_)) {
+                    copy.notes.push(format!(
+                        "the write was made ({}); the index is behind and a later command brings it up to date",
+                        written.join(", ")
+                    ));
+                }
+                copy.notes.extend(taken(&self.ws.trace()));
+                made = copy;
+                &made
+            }
+        };
         let (examined, total, unreadable) = match answer.pinned_scope {
             Some(scope) => scope,
             None => query::scope(&self.conn)?,
@@ -78,4 +97,22 @@ impl Answers for Session<'_> {
         };
         super::emit(answer, frame, &scope)
     }
+}
+
+/// What a write into a run it was not given says: which pointer chose the run
+/// (#1718). A caller without a session or a work tree of its own reads the
+/// shared pointer, which the last caller on the clone set.
+fn taken(trace: &crate::workspace::Trace) -> Option<String> {
+    let (run, level) = trace.chose.as_ref()?;
+    let under = format!("runs/{run}/");
+    if !trace.written.iter().any(|path| path.starts_with(&under)) {
+        return None;
+    }
+    let shared = match *level {
+        "shared" => ", which any caller on this clone sets",
+        _ => "",
+    };
+    Some(format!(
+        "no --run: run {run} was selected by the {level} pointer{shared}"
+    ))
 }

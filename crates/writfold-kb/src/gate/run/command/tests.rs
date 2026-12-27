@@ -16,6 +16,7 @@ fn world(name: &str) -> std::io::Result<(Dir, Workspace)> {
         seat: crate::workspace::seat::Seat::default(),
         hook: false,
         look: Default::default(),
+        made: Default::default(),
     };
     Ok((dir, ws))
 }
