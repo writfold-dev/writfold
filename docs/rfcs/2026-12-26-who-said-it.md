@@ -6,9 +6,9 @@ implementation: not-started
 authors:
   - fable
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 issue: https://github.com/writfold-dev/writfold/issues/1715
-milestone: null
+milestone: "v0.6.0-dev.91.8"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -562,3 +562,9 @@ kernel against its laws before the Lean proofs. `kb policy` golden rows.
   adds none later, that a changed record falls out of it, and that it keeps
   only what stood, which is why it is worth the same from any author.
   Checked with the rest: 39 theorems, twenty-six mutants.
+- 2026-12-27: placed at the curation of the six studies of 26 and 27
+  December 2026 (the owner accepts by default and reviews afterwards). The
+  kernel (#1717) is a rider of the first proof run and takes the rows of
+  #1780 and #1776 into its table first; the wiring is #1846
+  (v0.6.0-dev.91.8.1) and #1847 (v0.6.0-dev.91.8.2). First release:
+  v0.6.0-dev.91.8; the order is in `docs/writfold/release-plan.md`.
