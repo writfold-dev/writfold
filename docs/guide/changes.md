@@ -8,6 +8,18 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.7
+
+**In the vocabulary**
+
+- **The vocabulary prints on one page** ([#1761](https://github.com/writfold-dev/writfold/issues/1761)). `kb vocab fmt --stdout` writes what `.writfold/vocabulary/` declares in the [vocabulary language](vocabulary-language.md), and `kb vocab help` prints how to read it. Both only print: the vocabulary is still the TOML, and no `.vocab` file is read.
+
+- **`kb init --example vocabulary` also writes `.gitattributes`** ([#1816](https://github.com/writfold-dev/writfold/issues/1816)), one line that lets a Git forge colour `.vocab` files. A file that is there already is kept as it is.
+
+- **Colours** ([#1816](https://github.com/writfold-dev/writfold/issues/1816)): a ```` ```vocab ```` block is coloured in the harness, and `editors/` has a VS Code folder and Vim files.
+
+- **fix: a relation declared with `pairs` is not shown as joining "any kind"** ([#1854](https://github.com/writfold-dev/writfold/issues/1854)). `context relation:NAME` shows its ends as the judge reads them, and `context kind:NAME` lists a relation under every kind it names at an end and under their subkinds, also for `from` and `to`.
+
 ## v0.6.0-dev.91.7.6
 
 **In the harness**

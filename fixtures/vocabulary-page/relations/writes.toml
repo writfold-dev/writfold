@@ -1,0 +1,6 @@
+schema = "writfold-relation/1"
+relation = "writes"
+description = "A service that writes a database"
+from = ["service"]
+to = ["database"]
+each_from = "at-most-one"

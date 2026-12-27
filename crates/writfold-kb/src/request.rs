@@ -208,6 +208,9 @@ pub enum Verb {
     Vocab {
         check: bool,
     },
+    /// `vocab fmt --stdout`: the vocabulary on one page, in the
+    /// vocabulary language (#1761).
+    VocabFmt,
     /// `vocab check --since REV`: `vocab check`, and the state words that
     /// left their table since REV (#278).
     VocabSince {

@@ -209,7 +209,13 @@ fn vocab(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let given = ["run", "repo"]
         .iter()
         .any(|k| common.values.contains_key(*k));
+    let stdout = common.switches.iter().any(|s| s == "stdout");
     match (positional, since) {
+        ([f], None) if f == "fmt" && !given => match stdout {
+            true => Ok(Verb::VocabFmt),
+            false => Err("vocab fmt writes no file yet: give --stdout".into()),
+        },
+        _ if stdout => Err("--stdout goes with vocab fmt".into()),
         ([n, id], None) if n == "next" => Ok(Verb::VocabNext {
             id: id.clone(),
             run: super::writes::get(common, "run"),
@@ -220,7 +226,8 @@ fn vocab(common: &Common, positional: &[String]) -> Result<Verb, String> {
         ([c], None) if c == "check" => Ok(Verb::Vocab { check: true }),
         ([c], Some(since)) if c == "check" => Ok(Verb::VocabSince { since }),
         _ => Err(
-            "usage: vocab | vocab check [--since REV] | vocab next ID [--run ID] [--repo DIR]"
+            "usage: vocab | vocab fmt --stdout | vocab help | vocab check [--since REV] | \
+             vocab next ID [--run ID] [--repo DIR]"
                 .into(),
         ),
     }

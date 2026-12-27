@@ -111,6 +111,14 @@ fn routed(args: &[String], cwd: std::path::PathBuf, styles: &Styles) -> Outcome 
         [help, verb] if help == "help" && verb == "export" => {
             return export::main(&["--help".to_owned()], cwd);
         }
+        // The language's reference page: no KB is asked.
+        [vocab, help] if vocab == "vocab" && help == "help" => {
+            return Outcome {
+                stdout: writfold_kb::vocab::print::REFERENCE.to_owned(),
+                stderr: String::new(),
+                code: 0,
+            };
+        }
         _ => {}
     }
     if let [first, rest @ ..] = args

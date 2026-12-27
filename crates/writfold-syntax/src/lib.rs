@@ -15,6 +15,7 @@ mod engine;
 mod language;
 mod rules;
 mod tables;
+pub mod words;
 
 pub use engine::{Class, Span};
 pub use language::Language;

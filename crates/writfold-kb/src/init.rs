@@ -101,13 +101,15 @@ macro_rules! vocabulary {
 
 /// What `init` writes with `--example vocabulary`: the bytes of
 /// `fixtures/kb/vocabulary-example/`, which are the user's after `init`.
-const VOCABULARY: [(&str, &str); 6] = [
+const VOCABULARY: [(&str, &str); 7] = [
     vocabulary!(".writfold/vocabulary/kinds/service.toml"),
     vocabulary!(".writfold/vocabulary/kinds/database.toml"),
     vocabulary!(".writfold/vocabulary/kinds/cluster.toml"),
     vocabulary!(".writfold/vocabulary/relations/hosts.toml"),
     vocabulary!(".writfold/vocabulary/relations/depends-on.toml"),
     vocabulary!(".writfold/vocabulary/lifecycles/service.toml"),
+    // A Git forge colours `.vocab` files as Alloy (#1816).
+    vocabulary!(".gitattributes"),
 ];
 
 /// One file of the strict example (#394), at the same path in the new KB.

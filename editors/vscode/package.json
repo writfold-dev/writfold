@@ -1,0 +1,35 @@
+{
+  "name": "writfold-vocab",
+  "displayName": "Writfold vocabulary",
+  "description": "Colours for the Writfold vocabulary language (.vocab files)",
+  "version": "0.1.0",
+  "publisher": "writfold",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "writfold-vocab",
+        "aliases": [
+          "Writfold vocabulary"
+        ],
+        "extensions": [
+          ".vocab"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "writfold-vocab",
+        "scopeName": "source.writfold-vocab",
+        "path": "./vocab.tmLanguage.json"
+      }
+    ]
+  }
+}

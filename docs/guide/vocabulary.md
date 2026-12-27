@@ -14,6 +14,8 @@ The same words in order, as four rungs (taxonomy, ontology, knowledge base, guar
 
 The exact grammar of the three files, of the records they judge and of what is planned next is the reference page [the vocabulary grammar](../writfold/vocabulary-grammar.md); each block there is marked shipped or planned.
 
+`writfold kb vocab fmt --stdout` prints the whole vocabulary [on one page](vocabulary-language.md), and `writfold kb vocab help` prints how to read it.
+
 ## Try it
 
 `kb init --example vocabulary` writes an editable example, create-new, never committing:
@@ -27,10 +29,11 @@ wrote .writfold/vocabulary/kinds/cluster.toml
 wrote .writfold/vocabulary/relations/hosts.toml
 wrote .writfold/vocabulary/relations/depends-on.toml
 wrote .writfold/vocabulary/lifecycles/service.toml
+wrote .gitattributes
 # note: the kinds, relations and lifecycle are an example: these files are yours to edit or delete; delete the directory and nothing is judged again
 # note: next: writfold kb checkpoint --new-run --project NAME --task TEXT --note TEXT
 # note: written to the work tree; commit it to share it
-# coverage=complete wrote=7 kept=0 dry_run=false
+# coverage=complete wrote=8 kept=0 dry_run=false
 $ writfold kb lint
 # coverage=complete files=6 clean=6 invalid=0 errors=0 warnings=0
 ```

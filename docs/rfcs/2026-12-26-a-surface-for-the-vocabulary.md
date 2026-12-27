@@ -62,10 +62,17 @@ it writes from its table of words.
 
 ## The language
 
-The [reference page](2026-12-26-a-surface-for-the-vocabulary/reference.md)
-is the description; it is what `kb vocab help` prints. The two example
-vocabularies are the long form. This section is what the page leaves out:
-the grammar and the reasons.
+The description is a page. `kb vocab help` prints
+[the guide's](../guide/vocabulary-language.md), which covers the
+declarations; [the drafted reference page](2026-12-26-a-surface-for-the-vocabulary/reference.md)
+adds the rules, and the two example vocabularies are the long form. This
+section is what the pages leave out: the grammar and the reasons.
+
+**Amended on 27 December 2026, when the printer was built**
+([#1761](https://github.com/writfold-dev/writfold/issues/1761)). The grammar
+and the text below are the current word. The prototype reader, its grammar
+file, the drafted reference page and the two examples are kept as drafted:
+they write `on record`, have no `starts`, and take `list of a | b`.
 
 ### What is Alloy's, and what is not
 
@@ -101,10 +108,14 @@ Module    ::= Decl*
 Decl      ::= "abstract"? "kind" Name ( "is" Name ( "," Name )* )? Text? "{" Member* "}"
             | "extend" "kind" Name "{" Member* "}"
             | "relation" Name ":" Pair ( "," Pair )* Text? ( "{" RelProp* "}" )?
-            | "lifecycle" Name "{" ( Change | Mark )* "}"
+            | "lifecycle" Name "{" ( "starts" Name ( Change | Mark )* )? "}"
             | "rule" Name Text? "{" Formula "}"
 Member    ::= "lifecycle" Name
-            | Name "?"? ":" ( "list" "of" )? Alt ( "|" Alt )* ( "via" Name )?
+            | Name "?"? ":" Type ( "via" Name )?
+            | Name                                      /* required here; a parent types it */
+Type      ::= Alt ( "|" Alt )*
+            | "list" "of" Elem ( "|" "null" )?          /* the list may be null */
+Elem      ::= Alt | "(" Alt ( "|" Alt )* ")"            /* `list of (a | null)`: null items */
 Alt       ::= Text | Int | "text" ( "(" Name ")" )? | "bool" | "null" | "any" | "ref"
             | "int" ( Int ".." Int | Int ".." | ".." Int )?
             | Name                                      /* a record of that kind */
@@ -113,7 +124,7 @@ End       ::= Name ( "|" Name )*                       /* "any": a record of any
 RelProp   ::= "acyclic" | "lifecycle" Name
             | ( "one" | "some" | "at" "most" "one" )
               ( "source" "per" "target" | "target" "per" "source" )
-Change    ::= Name "->" Name ( "on" "record" )? ( "needs" "gate" Name ( "," Name )* )?
+Change    ::= Name "->" Name ( "after" "the" "fact" )? ( "needs" "gate" Name ( "," Name )* )?
 Mark      ::= "state" Name ( "," Name )*               /* a state no change names */
             | "final" Name ( "," Name )*
             | "never" Name "->" Name
@@ -146,7 +157,8 @@ Name      ::= Bare | "`" [A-Za-z0-9_./-]+ "`"
 Bare      ::= Word ( "/" Word )*                       /* and no word of a formula */
 Word      ::= [A-Za-z_] [A-Za-z0-9_]* ( "-" [A-Za-z0-9_]+ )*
 Int       ::= "-"? [0-9]+
-Text      ::= '"' ( [^"\] | "\" any )* '"'             /* on one line */
+Text      ::= '"' ( [^"\] | "\" Escape )* '"'          /* on one line */
+Escape    ::= "\" | '"' | "n" | "t" | "u{" Hex+ "}"
 ```
 
 A quantifier takes everything to its right, so it is the last operand of
@@ -166,7 +178,9 @@ Lexical rules:
   of a formula (`` `2fa` ``, `` `a.b` ``, `` `in` ``). Every name today's
   vocabularies allow can be written; `fmt` adds the backticks and takes
   away those that are not needed.
-- A **text** is in double quotes on one line. A **comment** is `--` or
+- A **text** is in double quotes on one line. Its escapes are `\\`, `\"`,
+  `\n`, `\t` and `\u{…}`; a backslash before anything else is refused, and
+  so is a raw control character, so a tab is written `\t`. A **comment** is `--` or
   `//` to the end of its line. Nothing else is dropped.
 - **A line ends at a line feed**, alone or after a carriage return. A
   carriage return alone, another control character, or one of the Unicode
@@ -176,6 +190,12 @@ Lexical rules:
 - **A whole number** may have a sign. There is no minus: `5-3` is refused.
 - **Layout means nothing.** A declaration ends at its closing brace, or,
   for a relation without one, where the next declaration starts.
+- **`starts STATE` is the first line of a lifecycle** that has states, and
+  is always printed: where a record begins, and where reachability is
+  measured from. A lifecycle with a circle could not show it otherwise.
+- **A field's name alone** says it is required here and typed by a parent.
+  A field nobody types is `k: any`. A field named `lifecycle` or `via`
+  standing alone is in backticks.
 - **Three tokens of lookahead, at four places**: `some x: S | F` against
   `some S` (a name, then `:` or `,`, or `disj`); a field named `lifecycle`
   or `via`, or a kind named `list` before a field named `of` (the next
@@ -191,7 +211,7 @@ this grammar, and what each is now (each is a test of the prototype reader):
 | No precedence | Alloy's, written into the grammar's levels above |
 | `final a b` swallowed the next line's state | `final a, b`: a list with commas |
 | A change and a "through" mark began alike | Every mark begins with its word: `through b: a -> c`. A state may still be named `final`: the second token decides (`final -> x` is a change) |
-| `list of a \| b`, and names that are also words | `list of` takes the whole list of alternatives; `null` is an alternative. Words are reserved as below |
+| `list of a \| b`, and names that are also words | `list of` binds one alternative; several stand in brackets, and `list of a \| b` is refused with both forms shown. Words are reserved as below |
 
 **Words.** The words of a formula are never a bare name: `all`, `some`,
 `no`, `lone`, `one`, `disj`, `and`, `or`, `not`, `implies`, `iff`, `in`,
@@ -540,7 +560,7 @@ form, checked against the accepted fixtures of that grammar:
 |---|---|
 | a name with a leading digit, a `.`, two hyphens, or a word of a formula | in backticks |
 | a subdirectory as a namespace | the same: a `.vocab` file in a subdirectory declares in that namespace, and a short name resolves as today |
-| `required = ["k"]` with no `[field.k]` | `k: any` |
+| `required = ["k"]` with no `[field.k]` | `k: any`; `k` alone where a parent types it |
 | `[field.k]` not in `required` | `k?: …` |
 | `type = "ref"` with no `to`; with `to` | `ref`; the kinds, with a bar between |
 | `minimum`, `maximum`, either alone, with a sign | `int -5..`, `int ..10`, `int 0..9` |
@@ -548,8 +568,9 @@ form, checked against the accepted fixtures of that grammar:
 | `format`; `nullable`; `items` | `text(date)`; `\| null`; `list of` |
 | a relation with no `from` or no `to`; `pairs` | `any` at that end; pairs with a comma between |
 | `each_from` | a count of `target per source` |
-| `states` that no edge names | `state a, b` |
-| `past` | `on record` |
+| the first of `states` | `starts a` |
+| any other state that no edge names | `state b, c` |
+| `past` | `after the fact` |
 | `[needs]` with `gate:<id>` | `needs gate id` |
 | `never`, `through`, `reaches_final = ["*"]`, `reaches_final = ["a"]` | `never a -> b`, `through z: a -> b`, `all reach final`, `reach final from a` |
 
@@ -642,3 +663,13 @@ For the owner, each with its default.
   file; the files of a vocabulary change once, in v0.6.0-dev.92.2, through
   `kb migrate`. First release: v0.6.0-dev.91.7.7; the order is in
   `docs/writfold/release-plan.md`.
+- 2026-12-27: amended as the printer was built (#1761), the owner having
+  read the printed page: `list of` binds one alternative and several stand
+  in brackets; `after the fact` for `on record`; `starts STATE` is the first
+  line of a lifecycle, because the first of `states` is where a record
+  begins; a field's name alone is required here and typed by a parent; the
+  escapes of a text are listed and no others are read. Printed: changes,
+  a blank line, then `state`, `final`, `never`, `through`, `all reach final`,
+  `reach final from`. The order of an enum's values is kept, as a scale;
+  what a sorted normal form does to today's digests is settled with the
+  change of the files (#1783, #1815).

@@ -208,3 +208,74 @@ fn an_end_of_a_relation_with_pairs_is_no_citation() -> TestResult {
     }
     Ok(())
 }
+
+/// Why the printed page may write one pair as `a -> b` (#1761): every
+/// link fits, is written and is counted as with `from` and `to`. Only the
+/// words of a refusal and the `#end:` citations tell the two apart.
+#[test]
+fn one_pair_judges_and_counts_as_from_and_to() -> TestResult {
+    let each = "each_from = \"at-most-one\"\n";
+    let ends = format!("from = [\"repo\"]\nto = [\"service\"]\n{each}");
+    let pair = format!("pairs = [\"repo -> service\"]\n{each}");
+    let (ends, pair) = (declared(&ends)?, declared(&pair)?);
+    let records = ["repo-a", "mono-b", "svc-a", "loose", "nowhere"];
+    for from in records {
+        for to in records {
+            let (one, other) = (judged(&ends, from, to)?, judged(&pair, from, to)?);
+            assert_eq!(one.0, other.0, "{from} -> {to}");
+        }
+    }
+    put_asset(&ends, "svc-b", "service", "active")?;
+    put_asset(&pair, "svc-b", "service", "active")?;
+    for (from, to) in [
+        ("svc-a", "repo-a"),
+        ("repo-a", "svc-a"),
+        ("repo-a", "svc-b"),
+    ] {
+        let took = |w| -> TestResult<bool> { Ok(written(w, from, to)? == "written") };
+        assert_eq!(took(&ends)?, took(&pair)?, "{from} -> {to}");
+    }
+    let summary = |w| -> TestResult<String> {
+        let (text, _) = verb(w, Verb::Vocab { check: true })?;
+        let trailer = text.lines().last().unwrap_or_default();
+        let counts = trailer.split(' ').filter(|word| {
+            ["vocabulary=", "judged=", "fits=", "misfit=", "untyped="]
+                .iter()
+                .any(|key| word.starts_with(key))
+        });
+        Ok(counts.collect::<Vec<_>>().join(" "))
+    };
+    assert_eq!(summary(&ends)?, summary(&pair)?);
+    Ok(())
+}
+
+/// The lines of `context <reference>` under `words`.
+fn shown(w: &World, reference: &str, words: &[&str]) -> TestResult<Vec<String>> {
+    let (text, _) = context(w, reference)?;
+    let lines = text.lines().map(str::trim);
+    let wanted = lines.filter(|l| words.iter().any(|word| l.starts_with(word)));
+    Ok(wanted.map(str::to_owned).collect())
+}
+
+/// What a relation is said to join is what the judge goes by (#1854):
+/// one pair reads as `from` and `to`, several read as pairs, and the
+/// relation is listed under every kind that may stand at an end.
+#[test]
+fn a_relation_of_pairs_is_shown_as_it_judges() -> TestResult {
+    let ends = declared("from = [\"repo\"]\nto = [\"service\"]\n")?;
+    let one = declared("pairs = [\"repo -> service\"]\n")?;
+    let several = declared(PAIRS)?;
+    let of = |w: &World| shown(w, "relation:depends-on", &["from", "to", "pairs"]);
+    assert_eq!(of(&ends)?, of(&one)?);
+    assert_eq!(of(&one)?, ["from: repo", "to: service"]);
+    assert_eq!(of(&several)?, ["pairs: repo -> repo, service -> service"]);
+    let under = |w: &World, kind: &str| shown(w, &format!("kind:{kind}"), &["relation: depends"]);
+    // `mono` is a `repo`.
+    for kind in ["repo", "mono", "service"] {
+        assert_eq!(under(&ends, kind)?, under(&one, kind)?, "{kind}");
+        assert_eq!(under(&several, kind)?.len(), 2, "{kind}");
+    }
+    assert_eq!(under(&one, "mono")?, ["relation: depends-on (out)"]);
+    assert_eq!(under(&one, "service")?, ["relation: depends-on (in)"]);
+    Ok(())
+}
