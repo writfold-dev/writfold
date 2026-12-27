@@ -33,6 +33,19 @@ fn every_way_arguments_fail_to_read_names_the_argument_and_what_the_tool_takes()
     assert_eq!(unread("nothing", "{}", "why"), None);
 }
 
+#[test]
+fn an_edit_key_may_recur_in_another_replacement_but_not_in_the_same_one() {
+    let good = r#"{"path":"a","edits":[{"before":"a","after":"b"},{"before":"b","after":"c"}]}"#;
+    assert!(decode("edit", good).is_ok());
+    for after in ["after", r#"\u0061fter"#] {
+        let bad = good.replace(r#""after":"c""#, &format!(r#""after":"c","{after}":"d""#));
+        assert_eq!(
+            decode("edit", &bad),
+            Err("edit: argument \"after\" is given twice".to_owned())
+        );
+    }
+}
+
 /// On a resume an unread call is shown as it came; a call that reads is
 /// encoded from what it named, whatever that name is.
 #[test]
