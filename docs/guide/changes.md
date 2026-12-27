@@ -27,8 +27,6 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a statement through the `kb` tool is recorded as the model's** ([#1714](https://github.com/writfold-dev/writfold/issues/1714)). Before, the record said whatever the model put after `--by`, `operator` included. The host writes `model:<model id>` and refuses any other name. A rule or a reader that looks for a particular name no longer finds it on what a model did.
 - **fix: `cite make --kind` and `checker list` start their checkers as `stale` does**: in the sandbox, with the network only when the call holds it.
 - **`kb init --example strict` asks before a waiver, an attestation, a skipped step or a re-pin** (`no-self-waiver`).
-**In the harness**
-
 - **fix: what you take back while a turn runs holds from then**. `/forget N` and `/work drop N` typed during a turn are read at once, and a call that waits does not start on what they took. One box's yes is asked again as a whole when a part of it was taken back.
 
 ## v0.6.0-dev.91.7.3
