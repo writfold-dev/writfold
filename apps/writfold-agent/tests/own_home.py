@@ -60,19 +60,30 @@ os.environ['OPENAI_BASE_URL'] = 'http://127.0.0.1:9/v1'
 # source drew it raw (#1461): a script that saw one has failed.
 NET_LOG = os.path.join(ROOT, 'net.log')
 os.environ['WRITFOLD_NET_LOG'] = NET_LOG
+# And here each frame that only the interface's longest sleep brought (#1793):
+# its source did not wake the loop, or its deadline was not named.
+LATE_LOG = os.path.join(ROOT, 'late.log')
+os.environ['WRITFOLD_LATE_LOG'] = LATE_LOG
+LOGS = ((NET_LOG, 'rows held what a terminal acts on, drawn raw'),
+        (LATE_LOG, 'frames waited for the end of the longest sleep'))
 
 
-def _net(owner):
-    if os.getpid() != owner or not os.path.exists(NET_LOG):
+def _logs(owner):
+    if os.getpid() != owner:
         return
-    with open(NET_LOG, errors='replace') as log:
-        rows = log.read().splitlines()
-    print(f'FAIL: {len(rows)} rows held what a terminal acts on, drawn raw: {rows[:5]}', flush=True)
-    _remove(ROOT, owner)
-    os._exit(1)
+    failed = False
+    for name, what in LOGS:
+        if os.path.exists(name):
+            with open(name, errors='replace') as log:
+                rows = log.read().splitlines()
+            print(f'FAIL: {len(rows)} {what}: {rows[:5]}', flush=True)
+            failed = True
+    if failed:
+        _remove(ROOT, owner)
+        os._exit(1)
 
 
-atexit.register(_net, os.getpid())
+atexit.register(_logs, os.getpid())
 
 
 def binary(position):

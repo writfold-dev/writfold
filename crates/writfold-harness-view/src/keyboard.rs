@@ -158,12 +158,18 @@ impl Keyboard {
     /// Whether the box has had [`QUIET_MS`] with no key, whatever the prompt
     /// holds. Without a box, no.
     pub fn quiet(&self, now: u64) -> bool {
-        self.front.is_some_and(|front| {
-            let past = |at: u64, wait: u64| now >= at.saturating_add(wait);
-            let asked = front.asked == Some(self.keys) && past(front.shown, ASKED_MS);
-            let typed = self.typed.is_none_or(|at| past(at, QUIET_MS));
-            !front.unseen && (asked || (past(front.shown, QUIET_MS) && typed))
-        })
+        self.quiet_at().is_some_and(|at| now >= at)
+    }
+
+    /// When that is, if no key comes before. None while the box waits for a
+    /// frame.
+    pub fn quiet_at(&self) -> Option<u64> {
+        let front = self.front.filter(|front| !front.unseen)?;
+        let last = self.typed.map_or(front.shown, |at| at.max(front.shown));
+        let quiet = last.saturating_add(QUIET_MS);
+        let asked = front.asked == Some(self.keys);
+        let sooner = front.shown.saturating_add(ASKED_MS);
+        Some(if asked { quiet.min(sooner) } else { quiet })
     }
 
     /// Whether a list is open, by either side's word.

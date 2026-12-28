@@ -98,6 +98,23 @@ impl<T: Merge> Queue<T> {
         }
     }
 
+    /// Queue a word that merges with one that waits, and never wait for room:
+    /// a taker with a full queue is not asleep, and needs no word.
+    pub fn nudge(&self, stream: u64, item: T) {
+        let Some(mut state) = self.lock() else {
+            return;
+        };
+        if !state.closed && state.intake.push(Class::Stream(stream), item).is_ok() {
+            drop(state);
+            self.shared.queued.notify_one();
+        }
+    }
+
+    /// Whether an item waits.
+    pub fn waiting(&self) -> bool {
+        self.lock().is_some_and(|state| !state.intake.is_empty())
+    }
+
     /// The oldest item, waiting for one; `None` once the queue is closed
     /// and drained.
     pub fn recv(&self) -> Option<T> {
@@ -117,7 +134,11 @@ impl<T: Merge> Queue<T> {
 
     /// [`Queue::recv`], giving up after `limit`.
     pub fn recv_timeout(&self, limit: Duration) -> Taken<T> {
-        let deadline = Instant::now() + limit;
+        self.recv_until(Instant::now() + limit)
+    }
+
+    /// [`Queue::recv`], giving up at `deadline`.
+    pub fn recv_until(&self, deadline: Instant) -> Taken<T> {
         let Some(mut state) = self.lock() else {
             return Taken::Closed;
         };
@@ -246,6 +267,34 @@ mod scenarios {
         assert!(sender.join().is_ok());
         assert_eq!(got, Taken::Item(Digits(7)));
     }
+
+    /// Two sources put an item each and then nudge; the taker takes a nudge
+    /// first and then looks at the items. However they fall, a taker that
+    /// saw too few is nudged again: one that sleeps with an item waiting is
+    /// a deadlock to loom.
+    pub fn a_nudge_after_an_item_leaves_none_unseen() {
+        let queue = Queue::new(1);
+        let items = Arc::new(Mutex::new(0));
+        let sources: Vec<_> = (0..2)
+            .map(|_| {
+                let (queue, items) = (queue.clone(), items.clone());
+                thread::spawn(move || {
+                    if let Ok(mut items) = items.lock() {
+                        *items += 1;
+                    }
+                    queue.nudge(0, Digits(0));
+                })
+            })
+            .collect();
+        let mut seen = 0;
+        while seen < 2 {
+            assert!(queue.recv().is_some());
+            seen = items.lock().map_or(2, |items| *items);
+        }
+        for source in sources {
+            assert!(source.join().is_ok());
+        }
+    }
 }
 
 #[cfg(all(test, not(loom)))]
@@ -268,6 +317,11 @@ mod tests {
     }
 
     #[test]
+    fn a_nudge_after_an_item_leaves_none_unseen_on_real_threads() {
+        a_nudge_after_an_item_leaves_none_unseen();
+    }
+
+    #[test]
     fn a_timeout_racing_a_push_loses_nothing_and_misses_no_wake_on_real_threads() {
         a_timeout_racing_a_push_loses_nothing_and_misses_no_wake();
     }
@@ -277,6 +331,11 @@ mod tests {
 #[cfg(all(test, loom))]
 mod interleavings {
     use super::scenarios::*;
+
+    #[test]
+    fn a_nudge_after_an_item_leaves_none_unseen_in_every_interleaving() {
+        loom::model(a_nudge_after_an_item_leaves_none_unseen);
+    }
 
     #[test]
     fn a_full_queue_makes_the_producer_wait_and_loses_nothing_in_every_interleaving() {

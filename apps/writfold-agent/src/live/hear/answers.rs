@@ -262,7 +262,7 @@ fn a_late_permission_expires_before_the_top_drain_or_idle_reply() -> std::io::Re
         let clock = Clock::from(51);
         if drain {
             let (to, from) = mpsc::channel();
-            let (seen, _shown) = mpsc::channel();
+            let (seen, _shown) = crate::wake::channel(&Default::default());
             assert!(to.send(Msg::Wake).is_ok());
             assert!(to.send(Msg::Event(reply)).is_ok());
             Ear {

@@ -1,10 +1,10 @@
 //! Hearing the operator while a turn runs (#871, #872): between its steps,
 //! and while a request or a call is out.
 use super::{Clock, Msg};
-use crate::cancels::Cancels;
+use crate::{cancels::Cancels, wake::Post};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 use writfold_harness::{
     drive::{Aside, Driver, Heard, Ports},
@@ -138,7 +138,7 @@ impl Routes {
 }
 
 impl Waiting {
-    pub(super) fn opened(views: Vec<View>, seen: &Sender<Vec<View>>) -> Self {
+    pub(super) fn opened(views: Vec<View>, seen: &Post<Vec<View>>) -> Self {
         let mut waiting = Self::default();
         waiting.routes.saw(&views);
         drop(seen.send(views));
@@ -214,7 +214,7 @@ fn heard(msg: Msg, waiting: &mut Waiting, after: &mut Vec<Msg>) -> Heard {
 /// The worker's side of the terminal during one step.
 pub(super) struct Ear<'a> {
     pub from: &'a Receiver<Msg>,
-    pub seen: &'a Sender<Vec<View>>,
+    pub seen: &'a Post<Vec<View>>,
     pub cancel: &'a Cancels,
     pub waiting: &'a mut Waiting,
     /// The session's goal: in a turn, what the operator says of it holds at

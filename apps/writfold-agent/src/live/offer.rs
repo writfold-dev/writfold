@@ -7,10 +7,11 @@ use super::Live;
 use crate::{
     present::Present,
     roots::{First, Machine, is_browsers, is_registry, named_library, shown},
+    wake::{Bell, channel},
 };
 use std::{
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver, TryRecvError},
+    sync::mpsc::{Receiver, TryRecvError},
 };
 use writfold_harness::event::Mode;
 use writfold_harness_view::{
@@ -35,8 +36,8 @@ pub(super) struct FirstStart {
 impl FirstStart {
     /// Look on a thread: it walks folders, and the first frame and the keys
     /// do not wait for it.
-    pub fn look(live: &Live) -> Self {
-        let (send, looking) = mpsc::channel();
+    pub fn look(live: &Live, wake: &Bell) -> Self {
+        let (send, looking) = channel(wake);
         let roots = live.facts.roots.clone();
         std::thread::spawn(move || {
             let found = roots.first(&Machine::here());

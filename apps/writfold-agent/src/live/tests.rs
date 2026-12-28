@@ -1,4 +1,5 @@
 use super::*;
+use std::time::Duration;
 
 #[test]
 fn only_the_main_agents_turn_end_is_the_sessions() {
@@ -28,7 +29,7 @@ fn a_model_that_cannot_be_made_stops_the_session_before_it_starts() {
         mode: None,
     };
     let make: Make = Box::new(|_| Err("OPENAI_API_KEY is not set".into()));
-    let started = Live::spawn(at, make, 0);
+    let started = Live::spawn(at, make, 0, &Default::default());
     let why = started.err().map(|e| e.to_string()).unwrap_or_default();
     assert!(
         why.contains("cannot start the model: OPENAI_API_KEY"),
@@ -79,7 +80,7 @@ impl Model for ChangedStandings {
 /// even a worker that wrongly enters the loop can return from this test.
 fn startup(at: Where, make: Make, ready: Sender<Started>) -> rows::TestResult {
     let (to, from) = mpsc::channel();
-    let (seen, views) = mpsc::channel();
+    let (seen, views) = crate::wake::channel(&Default::default());
     to.send(Msg::Quit)?;
     let wake: Wake = Arc::new(move || drop(to.send(Msg::Wake)));
     let up = Arc::new(AtomicBool::new(false));

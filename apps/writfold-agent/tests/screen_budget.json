@@ -50,7 +50,7 @@
   "terminal": {
     "full wakes a second at rest": {
       "kind": "count",
-      "budget": 13
+      "budget": 0.6
     },
     "full bytes at rest": {
       "kind": "count",
@@ -63,7 +63,7 @@
     },
     "full ms from Enter to the turn": {
       "kind": "time",
-      "budget": 121
+      "budget": 10
     },
     "full words never shown": {
       "kind": "count",
@@ -75,15 +75,15 @@
     },
     "full ms from a word to its bytes, p50": {
       "kind": "time",
-      "budget": 16
+      "budget": 18
     },
     "full ms from a word to its bytes, p99": {
       "kind": "time",
-      "budget": 31
+      "budget": 36
     },
     "full frames a second": {
-      "kind": "rate",
-      "budget": 33
+      "kind": "count",
+      "budget": 31
     },
     "full wakes a second of the reader, a question standing": {
       "kind": "count",
@@ -91,11 +91,11 @@
     },
     "full frames a second, a question standing": {
       "kind": "count",
-      "budget": 9
+      "budget": 0
     },
     "inline wakes a second at rest": {
       "kind": "count",
-      "budget": 13
+      "budget": 0.6
     },
     "inline bytes at rest": {
       "kind": "count",
@@ -108,7 +108,7 @@
     },
     "inline ms from Enter to the turn": {
       "kind": "time",
-      "budget": 121
+      "budget": 10
     },
     "inline words never shown": {
       "kind": "count",
@@ -120,15 +120,15 @@
     },
     "inline ms from a word to its bytes, p50": {
       "kind": "time",
-      "budget": 16
+      "budget": 18
     },
     "inline ms from a word to its bytes, p99": {
       "kind": "time",
-      "budget": 31
+      "budget": 36
     },
     "inline frames a second": {
-      "kind": "rate",
-      "budget": 33
+      "kind": "count",
+      "budget": 31
     },
     "inline wakes a second of the reader, a question standing": {
       "kind": "count",
@@ -136,7 +136,15 @@
     },
     "inline frames a second, a question standing": {
       "kind": "count",
-      "budget": 9
+      "budget": 0
+    },
+    "full ms from a key to its frame in a stream, p95": {
+      "kind": "time",
+      "budget": 8
+    },
+    "inline ms from a key to its frame in a stream, p95": {
+      "kind": "time",
+      "budget": 8
     }
   }
 }

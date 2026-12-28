@@ -23,7 +23,7 @@ use writfold_harness::{
 };
 use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
-    clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
+    clock::{Cause, FrameClock},
     live::Composer,
     scene::Scene,
 };
@@ -126,7 +126,7 @@ pub fn run(width: usize, seconds: u64, mix: Mix) -> io::Result<Report> {
     let mut scene = agents();
     let mut composer = Composer::default();
     let mut screen = Inline::new(io::sink());
-    let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
+    let mut clock = FrameClock::default();
     let room = Room {
         draw: writfold_harness_view::cells::Draw::Full,
         width,

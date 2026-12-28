@@ -11,10 +11,11 @@ use crate::{
     provider::plan,
     providers::models,
     select::{Pane, Picking, Unit},
+    wake::{Bell, channel},
 };
 use std::{
     io::{self, Write},
-    sync::mpsc::{self, Receiver, TryRecvError},
+    sync::mpsc::{Receiver, TryRecvError},
 };
 use writfold_harness_view::cells::Measure;
 use writfold_harness_view::{
@@ -41,7 +42,7 @@ pub(super) struct Open {
 }
 
 impl Open {
-    fn new(record: crate::usage::Record) -> Self {
+    fn new(record: crate::usage::Record, wake: &Bell) -> Self {
         // A record that is off has no file to read.
         if !record.keeps() {
             return Open {
@@ -50,7 +51,7 @@ impl Open {
                 ..Open::default()
             };
         }
-        let (send, receive) = mpsc::channel();
+        let (send, receive) = channel(wake);
         // A screen closed before the read ends hears nothing: no harm.
         std::thread::spawn(move || drop(send.send(record.shown())));
         Open {
@@ -153,6 +154,7 @@ impl Present {
         // The status line says times and starts no program to paint.
         crate::usage::day::learn_zone();
         self.codex = codex;
+        self.codex.wake = self.wake.clone();
     }
 
     /// The account Writfold is signed in to.
@@ -192,7 +194,7 @@ impl Present {
             return Ok(step);
         }
         self.ask_left();
-        self.usage = Some(Open::new(self.record.clone()));
+        self.usage = Some(Open::new(self.record.clone(), &self.wake));
         self.shared.set_screen(true);
         screen.overlay(true)?;
         Ok(Step::Continue)

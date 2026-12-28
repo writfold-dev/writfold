@@ -15,9 +15,9 @@ use writfold_harness_view::{
 /// taken for what they are: a key held down does not lock it for ever.
 const HUSH_CAP_MS: u64 = 5_000;
 
-/// The loop turns several times in this long, so a longer time without a turn
-/// or a finished frame is one the program stood still in: stopped, or given
-/// no processor.
+/// A longer time in which the loop neither turned nor finished a frame, past
+/// the end it gave its sleep, or in which a reader that looks in turns did not
+/// look, is one the program stood still in: stopped, or given no processor.
 const STILL: Duration = Duration::from_millis(500);
 
 /// The keyboard and the clock it is read by: the loop's last time, and when
@@ -28,14 +28,24 @@ pub struct Board {
     clock: Option<(u64, Instant)>,
     /// When the loop last turned or finished a frame.
     alive: Option<Instant>,
+    /// The end of the sleep it is in, if it is.
+    sleeps: Option<Instant>,
+    /// When the reader last looked for a key, while it looks in turns.
+    looked: Option<Instant>,
 }
+
+/// The reader has looked again by then, unless it is held up.
+const LOOKED_MS: u64 = 25;
+/// And when it was, how soon the loop asks again.
+const AGAIN_MS: u64 = 5;
 
 impl Board {
     /// Whether the loop was at work shortly before `when`; if not, the box
     /// counts as not seen until its next frame.
     fn follow(&mut self, when: Instant) {
-        let still = |alive: Instant| when.saturating_duration_since(alive) > STILL;
-        if self.alive.is_some_and(still) {
+        let still = |since: Instant| when.saturating_duration_since(since) > STILL;
+        let stood = self.alive.is_some_and(still) && self.sleeps.is_none_or(still);
+        if stood || self.looked.is_some_and(still) {
             self.keys.lapses();
         }
     }
@@ -79,8 +89,27 @@ impl Shared {
         if let Ok(mut board) = self.board.lock() {
             let now = Instant::now();
             (board.clock, board.alive) = (Some((now_ms, now)), Some(now));
+            board.sleeps = None;
         }
         unseen
+    }
+
+    /// The loop sleeps until `at` unless something comes: until then it does
+    /// not stand still.
+    pub fn sleeps(&self, at: Instant) {
+        if let Ok(mut board) = self.board.lock() {
+            board.sleeps = Some(at);
+        }
+    }
+
+    /// The reader looked at `at` and looks again in a moment; none when it
+    /// sleeps until a key comes, or is gone.
+    pub(super) fn looks(&self, at: Option<Instant>) {
+        // What passed since its last look is judged before it is forgotten.
+        self.board(|_, _| ());
+        if let Ok(mut board) = self.board.lock() {
+            board.looked = at;
+        }
     }
 
     /// The loop's clock read `now_ms` at `when`.
@@ -209,6 +238,21 @@ impl Shared {
     /// Whether a second has passed with the box on the screen and no key.
     pub fn quiet(&self) -> bool {
         self.board(|keys, now| keys.quiet(now))
+    }
+
+    /// When to draw that the box has the keyboard, if no key comes before:
+    /// once the reader has looked for a key after it had it. One pressed on
+    /// seeing that frame is then not taken for an older one.
+    pub fn gives_at(&self) -> Option<u64> {
+        let quiet = self.board(|keys, _| keys.quiet_at())?;
+        let board = self.board.lock().ok()?;
+        let looked = board.looked.is_none_or(|looked| board.at(looked) >= quiet);
+        let soon = quiet.saturating_add(LOOKED_MS);
+        let now = board.at(Instant::now());
+        Some(match looked || now < soon {
+            true => soon,
+            false => now.saturating_add(AGAIN_MS),
+        })
     }
 }
 

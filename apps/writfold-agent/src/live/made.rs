@@ -1,7 +1,7 @@
 //! How a session's thread makes its model.
 use super::{Cancels, Make, Model, OpenedSession, Where};
-use crate::providers::reported::Reported;
-use std::sync::{Arc, mpsc::Sender};
+use crate::{providers::reported::Reported, wake::Post};
+use std::sync::Arc;
 use writfold_harness::event::{ModelChoice, View};
 
 /// How a session's thread makes its model.
@@ -29,7 +29,7 @@ type StartedSession = (Box<dyn Model>, Arc<Cancels>, OpenedSession);
 pub(super) fn start(
     at: &Where,
     make: Make,
-    seen: &Sender<Vec<View>>,
+    seen: &Post<Vec<View>>,
 ) -> Result<StartedSession, String> {
     let (mut model, cancel) =
         make(sink(seen)).map_err(|why| format!("cannot start the model: {why}"))?;
@@ -39,7 +39,7 @@ pub(super) fn start(
 
 /// The words of a reply, painted as they arrive: views from the wire, never
 /// events, never journaled.
-fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
+fn sink(seen: &Post<Vec<View>>) -> crate::provider::Sink {
     let words = seen.clone();
     Arc::new(move |agent, text| {
         let text = text.to_owned();

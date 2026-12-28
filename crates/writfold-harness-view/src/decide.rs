@@ -259,6 +259,12 @@ impl Box {
         self.armed && self.drawn_at.is_some_and(ripe)
     }
 
+    /// When it will, if it has the keyboard and does not yet.
+    pub fn live_at(&self) -> Option<u64> {
+        let at = self.drawn_at.filter(|_| self.armed && !self.live())?;
+        Some(at.saturating_add(ARM_MS))
+    }
+
     /// Open `tab`. `alone`: it opened by itself, not by the operator's key.
     fn move_to(&mut self, tab: Tab, alone: bool) {
         self.open = tab;

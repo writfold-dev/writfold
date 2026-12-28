@@ -74,6 +74,8 @@ struct State {
 pub struct Codex {
     ground: Option<Arc<Ground>>,
     state: Arc<Mutex<State>>,
+    /// Told once an answer is kept.
+    pub wake: crate::wake::Bell,
 }
 
 fn held(state: &Mutex<State>) -> MutexGuard<'_, State> {
@@ -90,6 +92,7 @@ impl Codex {
         Codex {
             ground: Some(Arc::new(ground)),
             state: Arc::default(),
+            wake: Default::default(),
         }
     }
 
@@ -126,6 +129,7 @@ impl Codex {
             state.asked = Some(crate::auth::now());
         }
         let (ground, state) = (ground.clone(), self.state.clone());
+        let wake = self.wake.clone();
         std::thread::spawn(move || {
             let answer = ask(&ground, &state);
             super::day::learn_zone();
@@ -137,6 +141,8 @@ impl Codex {
                 state.stated = Some((at, said.clone()));
             }
             state.kept = Some(Kept { at, answer });
+            drop(state);
+            wake.wake();
         });
     }
 

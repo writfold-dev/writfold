@@ -2,6 +2,7 @@
 //! own when the session starts, after a call that can change the tree and
 //! when a turn ends. Never on a timer. At most one runs; asked again while
 //! it runs, it runs once more after.
+use crate::wake::Post;
 use std::{
     collections::BTreeSet,
     io::Read,
@@ -34,7 +35,7 @@ pub(super) struct Watch {
 impl Watch {
     /// A reader of `cwd` that says what it finds to `seen`. It ends with
     /// the watch.
-    pub(super) fn over(cwd: &Path, seen: Sender<Vec<View>>) -> Self {
+    pub(super) fn over(cwd: &Path, seen: Post<Vec<View>>) -> Self {
         let (ask, asked) = mpsc::channel();
         let cwd = cwd.to_owned();
         std::thread::Builder::new()
@@ -79,7 +80,7 @@ impl Watch {
     }
 }
 
-fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Sender<Vec<View>>) {
+fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Post<Vec<View>>) {
     let mut told = false;
     while asked.recv().is_ok() {
         // Every question so far has the one answer.

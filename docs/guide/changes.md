@@ -8,6 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.7.8
+
+**In the harness**
+
+- **The interface wakes for what came, and sleeps otherwise** ([#1793](https://github.com/writfold-dev/writfold/issues/1793)). It looked for news 8 times a second at rest and 33 times while a turn ran. Now Enter shows the running turn within a few milliseconds, a key pressed while an answer arrives does not wait for the answer's next frame, and a session at rest wakes the processor once every two seconds. What comes by itself is drawn at most 30 times a second, so a slow line is not sent more than before; what you do, at up to 60. No setting. If a change ever waits for that slow look, `/status` counts it in a row `screen`.
+- **The report drafts and the plan's folder are read off the interface's thread**, so a slow disk holds up no key.
+- **Every list after a command takes its rows from one matcher and highlights the matched letters** ([#1685](https://github.com/writfold-dev/writfold/issues/1685)). Commands, skills, files, models, sessions, report drafts, and agents all rank through `words::rank` and paint matched letters in `Tone::Accent`.
+- **fix: the idle worker sleeps until the engine's nearest deadline instead of polling every 250 ms** ([#1828](https://github.com/writfold-dev/writfold/issues/1828)), completing the engine clock work beside the driver and resume changes from `v0.6.0-dev.91.7.6`.
+- **fix: "is already at effort high" has no stray mark at its end.**
+
 ## v0.6.0-dev.91.7.7
 
 **In the KB and gates**

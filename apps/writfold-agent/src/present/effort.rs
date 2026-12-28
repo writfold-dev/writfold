@@ -137,7 +137,7 @@ impl Present {
             };
             let end = end.map_or_else(String::new, |end| format!(" · {end}"));
             // The empty row under the line, as under the slider.
-            self.note = Some(format!("{id} is already at {at}{end}\n"));
+            self.note = Some(format!("{id} is already at {at}{end}"));
             return Step::Continue;
         }
         // What the loop refuses is never in use, so it is not waited for.

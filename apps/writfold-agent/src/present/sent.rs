@@ -48,6 +48,12 @@ impl Sent {
         std::mem::replace(&mut self.due, due) != due
     }
 
+    /// When the next of them has stood long enough.
+    pub(super) fn next(&self) -> Option<u64> {
+        let (_, at) = self.texts.get(self.due)?;
+        Some(at.saturating_add(SOON_MS))
+    }
+
     pub(super) fn rows(&self, room: Room) -> Vec<Line> {
         let mut rows: Vec<Line> = (self.texts.iter().take(self.due))
             .map(|(text, _)| {

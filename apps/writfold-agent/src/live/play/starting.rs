@@ -56,6 +56,11 @@ impl Starting {
         present.clock.mark(Cause::Stream);
     }
 
+    /// When the start has taken long enough for a word.
+    pub(super) fn due(&self, scene: &Scene) -> Option<u64> {
+        (!self.over && !scene.starting).then_some(SHORT_MS)
+    }
+
     /// The waiting prompts as they are sent, each after what it brings.
     fn queued(&mut self, waiting: Vec<String>) -> Vec<Msg> {
         let mut brings = std::mem::take(&mut self.brings).into_iter();

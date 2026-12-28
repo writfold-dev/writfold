@@ -9,15 +9,16 @@ use crate::{
     cancels::Cancels,
     core_policy::CorePolicy,
     session::{self, Where},
+    wake::{Bell, Post, channel},
 };
 use std::io;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
-    mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    mpsc::{self, Receiver, Sender},
 };
 use std::thread::JoinHandle;
-use std::time::Duration;
+use waited::{Next, is_up, quiet};
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -28,11 +29,8 @@ use writfold_harness::{
     turn::Ended,
 };
 
-/// How long an idle worker waits before it lets the engine's clock move.
-const IDLE: Duration = Duration::from_millis(250);
-
 /// A job on a report draft, and where its answer goes.
-pub type ReportRequest = (reports::Job, Sender<reports::Said>);
+pub type ReportRequest = (reports::Job, Post<reports::Said>);
 
 /// What the terminal tells the worker.
 pub enum Msg {
@@ -89,9 +87,10 @@ pub struct Live {
 impl Live {
     /// Start the session: `Err` says why it could not (a model that cannot
     /// be made, a policy that cannot be read, a run that cannot resume).
-    pub fn spawn(at: Where, make: Make, limit: u64) -> io::Result<Live> {
+    /// What it shows wakes the loop with `wake`.
+    pub fn spawn(at: Where, make: Make, limit: u64, wake: &Bell) -> io::Result<Live> {
         let (to, from) = mpsc::channel();
-        let (seen, views) = mpsc::channel();
+        let (seen, views) = channel(wake);
         let (ready, started) = mpsc::channel();
         let up = Arc::new(AtomicBool::new(false));
         let quiet = up.clone();
@@ -172,7 +171,7 @@ fn work(
     at: Where,
     make: Make,
     limit: u64,
-    (from, seen, wake): (Receiver<Msg>, Sender<Vec<View>>, Wake),
+    (from, seen, wake): (Receiver<Msg>, Post<Vec<View>>, Wake),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel, opened) = match made::start(&at, make, &seen) {
@@ -210,6 +209,7 @@ fn work(
         ear.drain(&mut driver);
         loads::load_named(&mut policy, &mut ear.waiting.named, &mut driver);
         held.outlived(&engine, &mut driver, pulse.0);
+        // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
             model: &mut *model,
@@ -236,13 +236,14 @@ fn work(
             stand(&policy, &mut file);
             break;
         }
-        up.store(true, Ordering::SeqCst);
-        match waited(&mut waiting, &from, (&mut policy, &cancel)) {
+        is_up(&up, &seen);
+        let time = (&pulse.0, &mut driver, &engine);
+        match quiet(&mut waiting, &from, (&mut policy, &cancel), time) {
             Next::Event(event) => hear::push(event, &mut driver, pulse.0),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
             Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
-            Next::Tick => driver.beat(pulse.0.now(), &engine),
+            Next::Tick => {}
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -252,55 +253,12 @@ fn work(
     Ok(ended)
 }
 
-/// What a quiet worker does next.
-enum Next {
-    Event(Event),
-    Report(ReportRequest),
-    Work(String),
-    Goal(goal::Op),
-    Tick,
-    Over,
-}
-
-/// The next thing the operator sent, or a tick when nothing comes.
-fn waited(
-    waiting: &mut Waiting,
-    from: &Receiver<Msg>,
-    (policy, cancel): (&mut CorePolicy, &Cancels),
-) -> Next {
-    match waiting
-        .later
-        .pop_front()
-        .map_or_else(|| from.recv_timeout(IDLE), Ok)
-    {
-        Ok(Msg::Event(event)) => {
-            if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
-                cancel.settle(*agent);
-            }
-            Next::Event(event)
-        }
-        Ok(Msg::Load(id)) => Next::Event(loads::load(policy, id)),
-        Ok(Msg::Settle(unsure)) => Next::Event(policy.settle_asked(&unsure)),
-        Ok(Msg::Report(asked)) => Next::Report(asked),
-        Ok(Msg::Work(words)) => Next::Work(words),
-        Ok(Msg::Goal(op)) => Next::Goal(op),
-        Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
-        // The skills are loaded at the loop's top, before their prompt.
-        Ok(Msg::Named(skills)) => {
-            waiting.named.extend(skills);
-            Next::Tick
-        }
-        // Left over from a step that has returned.
-        Ok(Msg::Wake) | Err(RecvTimeoutError::Timeout) => Next::Tick,
-    }
-}
-
 /// What the operator typed after `/work`: the folder it names is resolved
 /// and looked at here, and the engine decides.
 fn work_typed(
     words: &str,
     (at, set, engine): (&Where, &crate::tools::CoreTools, &Engine),
-    (driver, seen): (&mut Driver, &Sender<Vec<View>>),
+    (driver, seen): (&mut Driver, &Post<Vec<View>>),
 ) {
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
     let roots = set.run.roots.now();
@@ -464,6 +422,7 @@ mod reports;
 mod sessions;
 mod signin;
 pub(crate) mod tree;
+mod waited;
 
 #[cfg(test)]
 mod tests;

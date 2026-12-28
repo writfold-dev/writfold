@@ -10,7 +10,8 @@ a provider on this machine that notes when it sends each word. Counted:
 - how often the thread that reads the keys wakes while a question stands,
   and how many frames are drawn then;
 - how often the session thread wakes while the provider holds a request;
-- the bytes and the frames of an answer of 600 words, 5 ms apart.
+- the bytes and the frames of an answer of 600 words, 5 ms apart, and how
+  soon a key pressed during one is shown.
 
 A count over its budget in `screen_budget.json` fails. What a busy machine
 changes is printed and fails only far from its budget, for load must not fail
@@ -248,12 +249,33 @@ def streamed(session, rows):
     rows['frames a second'] = sum(got.count(FRAME) for _, got in stream) / (done - SENT['w000'])
 
 
+def typed(session, rows):
+    """Keys pressed while an answer streams: none waits for its next frame."""
+    ANSWERS.append('words')
+    SENT.clear()
+    os.write(session.fd, b'again\r')
+    session.until(lambda: len(SENT) > 20, 'the second answer streams')
+    waits = []
+    for n in range(20):
+        # Against the frames of the stream at another moment each time.
+        session.wakes(0.05 + n * 0.0017)
+        at, pressed = len(session.read), time.monotonic()
+        os.write(session.fd, b'z')
+        session.until(lambda: 'z' in session.text(at), 'the letter')
+        waits.append((session.read[-1][0] - pressed) * 1000)
+    if len(SENT) == WORDS:
+        sys.exit('FAIL: the answer ended before the keys')
+    rows['ms from a key to its frame in a stream, p95'] = middle(waits, 0.95)
+
+
 def measured(screen):
     rows = {}
     session = Session(screen, f's-{screen}', 'auto')
     rows['wakes a second at rest'], wrote = session.wakes(REST)
     rows['bytes at rest'] = len(wrote)
     streamed(session, rows)
+    session.quiet()
+    typed(session, rows)
     session.end()
     session = Session(screen, f'q-{screen}', 'confirm')
     ANSWERS.append('edit')

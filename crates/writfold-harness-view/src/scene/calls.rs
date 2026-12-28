@@ -59,8 +59,8 @@ impl Scene {
     /// The time now, for the agents and for the calls that run (#871): whether a call's row of
     /// how long it has taken is a new one.
     pub fn clock(&mut self, now_ms: u64) -> bool {
+        let mut moved = self.agents_second().is_some_and(|at| at <= now_ms);
         self.time_agents(now_ms);
-        let mut moved = false;
         let running = |block: &&mut Block| block.open && block.kind == BlockKind::Call;
         for block in self.blocks.iter_mut().filter(running) {
             let since = *block.since.get_or_insert(now_ms);
@@ -72,6 +72,17 @@ impl Scene {
             }
         }
         moved
+    }
+
+    /// When a row of how long a call or an agent has taken is another one.
+    pub fn next_second(&self) -> Option<u64> {
+        let running = |block: &&Block| block.open && block.kind == BlockKind::Call;
+        let due = |block: &Block| {
+            let ran = block.ran_s.saturating_add(1).max(RUNS_LONG);
+            Some(block.since?.saturating_add(ran.saturating_mul(1_000)))
+        };
+        let calls = self.blocks.iter().filter(running).filter_map(due);
+        calls.chain(self.agents_second()).min()
     }
 
     pub(super) fn output(&mut self, call: CallId, chunk: &str) {

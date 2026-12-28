@@ -6,10 +6,11 @@ use crate::{
     look::{self, Sheet},
     present::{Present, Size},
     tools::Kb,
+    wake::{Bell, Post, channel},
 };
 use std::io::{self, Stdout};
 use std::path::Path;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::Receiver;
 use writfold_harness_view::{
     clock::Cause,
     scene::{Fact, Scene},
@@ -19,13 +20,13 @@ use writfold_harness_view::{
 const BLOCK: usize = 12;
 
 pub struct Looks {
-    to: Sender<Result<Sheet, String>>,
+    to: Post<Result<Sheet, String>>,
     from: Receiver<Result<Sheet, String>>,
 }
 
 impl Looks {
-    pub fn new() -> Self {
-        let (to, from) = channel();
+    pub fn new(wake: &Bell) -> Self {
+        let (to, from) = channel(wake);
         Looks { to, from }
     }
 
@@ -53,30 +54,38 @@ impl Looks {
     /// Show what has been read. While the pager is open an answer waits.
     pub fn poll(
         &self,
-        present: &mut Present,
-        scene: &mut Scene,
+        (present, scene): (&mut Present, &mut Scene),
         screen: &mut Inline<Stdout>,
-        (width, height): (usize, usize),
+        size: Size,
     ) -> io::Result<()> {
-        if present.paging() {
-            return Ok(());
-        }
-        let Ok(found) = self.from.try_recv() else {
-            return Ok(());
-        };
-        present.clock.mark(Cause::Input);
-        match found {
-            Err(why) => present.say(why),
-            Ok(page) if page.name == "kb" && page.rows.len() <= BLOCK => {
-                let fact = |text: &String| Fact {
-                    text: writfold_harness_view::decide::escape(text),
-                    ..Fact::default()
-                };
-                let title = format!("kb {}", page.title);
-                scene.report(&title, page.rows.iter().map(fact).collect());
-            }
-            Ok(page) => present.read(page, screen, scene, Size { width, height })?,
+        // All that waits is taken: one wake may stand for two answers.
+        while !present.paging()
+            && let Ok(found) = self.from.try_recv()
+        {
+            shown(found, (present, scene), screen, size)?;
         }
         Ok(())
     }
+}
+
+fn shown(
+    found: Result<Sheet, String>,
+    (present, scene): (&mut Present, &mut Scene),
+    screen: &mut Inline<Stdout>,
+    size: Size,
+) -> io::Result<()> {
+    present.clock.mark(Cause::Input);
+    match found {
+        Err(why) => present.say(why),
+        Ok(page) if page.name == "kb" && page.rows.len() <= BLOCK => {
+            let fact = |text: &String| Fact {
+                text: writfold_harness_view::decide::escape(text),
+                ..Fact::default()
+            };
+            let title = format!("kb {}", page.title);
+            scene.report(&title, page.rows.iter().map(fact).collect());
+        }
+        Ok(page) => present.read(page, screen, scene, size)?,
+    }
+    Ok(())
 }

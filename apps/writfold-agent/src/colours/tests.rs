@@ -32,14 +32,14 @@ fn an_edit_is_coloured_off_the_loop_and_then_written() -> Result<(), Box<dyn std
         width: 80,
         measure: tape::cells,
     };
-    let mut colours = Colours::new(dir.to_path_buf());
+    let mut colours = Colours::new(dir.to_path_buf(), &Default::default());
     let mut composer = Composer::default();
     colours.poll(&mut scene);
     let held = composer.compose(&scene, room, 20);
     assert!(held.commit.is_empty(), "{held:?}");
     let started = Instant::now();
     while !colours.poll(&mut scene) && started.elapsed() < Duration::from_secs(5) {
-        std::thread::sleep(SOON);
+        std::thread::sleep(Duration::from_millis(5));
     }
     let written = composer.compose(&scene, room, 20);
     let keywords = (written.commit.iter())

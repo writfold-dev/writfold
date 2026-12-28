@@ -67,7 +67,7 @@ pub(crate) fn lines(out: &mut Vec<Line>, block: &Block, room: Room) {
     }
 }
 
-fn fact(label: &str, text: impl Into<String>) -> Fact {
+pub fn fact(label: &str, text: impl Into<String>) -> Fact {
     Fact {
         label: label.to_owned(),
         text: text.into(),

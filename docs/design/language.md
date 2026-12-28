@@ -232,6 +232,12 @@ From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); dr
   busiest day. No rate, no average, no forecast.
 - **A time is written as a time** (`resets 22 Dec 17:40`), never as a countdown: nothing on a
   screen has a timer of its own.
+- **What changes by itself is named in one place.** The interface sleeps until something comes or
+  until the nearest time at which a frame would differ: `Present::due` in
+  `apps/writfold-agent/src/present/due.rs` names each of those times (the running line's beat, a
+  call's and an agent's seconds, a box that takes the keyboard, a word that goes). A design with a
+  new one adds it there. What a thread finds is no such time: it comes through `wake::channel`,
+  which wakes the loop.
 - **Numbers stand in columns**, right-aligned, in a table of a screen as on an agent row.
 
 ## The model's text, and what a receipt leads with

@@ -7,8 +7,8 @@ use crate::{
     cancels::Cancels,
     goal::{Happened, How, Shared},
     journal::log::Log,
+    wake::Post,
 };
-use std::sync::mpsc::Sender;
 use writfold_harness::{
     drive::Driver,
     engine::Engine,
@@ -62,7 +62,7 @@ impl Held {
 
     /// Take `msg` here when it speaks of the goal while a turn runs, else
     /// give it back.
-    pub fn heard(&self, msg: Msg, seen: &Sender<Vec<View>>) -> Option<Msg> {
+    pub fn heard(&self, msg: Msg, seen: &Post<Vec<View>>) -> Option<Msg> {
         match msg {
             Msg::Goal(op) if self.running => {
                 take(op, (&self.goal, &self.log), seen, true);
@@ -89,7 +89,7 @@ impl Held {
         &self,
         op: Op,
         cancel: &Cancels,
-        (driver, seen): (&mut Driver, &Sender<Vec<View>>),
+        (driver, seen): (&mut Driver, &Post<Vec<View>>),
     ) {
         cancel.settle(AgentId::MAIN);
         let Some(happened) = take(op, (&self.goal, &self.log), seen, false) else {
@@ -134,7 +134,7 @@ impl Held {
 fn take(
     op: Op,
     (goal, log): (&Shared, &Log),
-    seen: &Sender<Vec<View>>,
+    seen: &Post<Vec<View>>,
     running: bool,
 ) -> Option<Happened> {
     let happened = match op {
@@ -169,7 +169,7 @@ mod tests {
         let journal = FileJournal::full()?;
         let goal = Shared::default();
         goal.restore(Some(Stated::default()));
-        let (seen, shown) = std::sync::mpsc::channel();
+        let (seen, shown) = crate::wake::channel(&Default::default());
         take(Op::End(How::Dropped), (&goal, &journal.log()), &seen, false);
         let views = shown.try_recv()?;
         let said = matches!(views.last(), Some(View::Notice { text, .. })

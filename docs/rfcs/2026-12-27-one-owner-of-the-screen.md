@@ -357,7 +357,7 @@ are in `keyboard.rs` and its tests.
 
 **2. TLA+**, two models, checked with TLC.
 
-[`HarnessWake.tla`](2026-12-27-one-owner-of-the-screen/HarnessWake.tla) (planned),
+[`HarnessWake.tla`](../../spec/HarnessWake.tla),
 the loop's sleep: 420,454 states for the design, 432,420 with the timeout
 kept.
 
@@ -380,7 +380,7 @@ the queue's lock is; a wake that only a sleeper hears is the planted
 mistake. The bound of the timeout shows only as far as the model's clock
 runs.
 
-[`HarnessStamp.tla`](2026-12-27-one-owner-of-the-screen/HarnessStamp.tla) (planned),
+[`HarnessStamp.tla`](../../spec/HarnessStamp.tla),
 the reader's stamp: 3,283,500 states.
 
 | Invariant | Says | The mistake that breaks it |

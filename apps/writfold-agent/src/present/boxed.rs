@@ -34,6 +34,9 @@ pub(super) struct Asking {
     pub hits: Vec<(usize, usize)>,
     /// The live region's row where the box begins.
     pub top: usize,
+    /// When the box of the last frame takes the keyboard, or keys that
+    /// answer.
+    pub ripe: Option<u64>,
 }
 
 /// A box that is no request: which it is, and how many keys there were at
@@ -313,8 +316,8 @@ impl Present {
 
     /// The frame is on the screen: the box in it stands from now on. One
     /// that takes the keyboard, or keys that answer, a while after its frame
-    /// is drawn again until it does: with no turn running nothing else asks
-    /// for a frame (#956).
+    /// is drawn again then: with no turn running nothing else asks for a
+    /// frame (#956).
     pub(super) fn drawn(&mut self, scene: &Scene) {
         self.files.list.drawn();
         let (front, asked) = self.ask.drawn.unzip();
@@ -324,17 +327,32 @@ impl Present {
             self.shared.unhush();
         }
         let now = self.shared.now();
-        let mut ripens = false;
+        let mut ripe = None;
         if let Some(boxed) = self.ask.boxed.as_mut() {
             boxed.tick(now, true);
-            ripens = boxed.armed() && !boxed.answered() && !boxed.live();
+            ripe = boxed.live_at().filter(|_| !boxed.answered());
         }
+        if self.shared.soon() || self.shared.hush_stage() == 1 {
+            let gives = self.shared.gives_at();
+            ripe = ripe.into_iter().chain(gives).min();
+        }
+        self.ask.ripe = ripe;
         // A screen that covered the box is gone, or the second ended while the
         // frame was painted: the rows say who has the keyboard.
-        ripens |= self.front(scene).is_some() && self.holds(scene) == self.surface.waits();
-        if ripens || self.shared.soon() || self.shared.hush_stage() == 1 {
+        let stale = self.front(scene).is_some() && self.holds(scene) == self.surface.waits();
+        if stale || ripe.is_some_and(|at| at <= now) {
             self.clock.mark(Cause::Stream);
         }
+    }
+
+    /// Whether the box is due to be drawn again. Not while the reader has
+    /// yet to look since the box had the keyboard: then a little later.
+    pub(super) fn ripened(&mut self, now_ms: u64) -> bool {
+        if self.ask.ripe.is_none_or(|at| at > now_ms) {
+            return false;
+        }
+        self.ask.ripe = self.shared.gives_at().filter(|at| *at > now_ms);
+        self.ask.ripe.is_none()
     }
 
     /// A press on one of the box's rows, made no earlier than `at`: it focuses, and a
