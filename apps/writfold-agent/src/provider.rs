@@ -454,11 +454,7 @@ impl Model for OpenAi {
         // It outlives the step that sent it: it is counted until it ends,
         // and a stop ends it. Named so it does not inherit the session
         // thread's name on Linux (#1829).
-        if std::thread::Builder::new()
-            .name("provider".to_owned())
-            .spawn(job)
-            .is_err()
-        {
+        if !writfold_runtime::threads::spawn_named("provider", job) {
             // A thread that cannot start leaves the job dropped; the caller
             // sees no arrival and can stop cleanly.
         }

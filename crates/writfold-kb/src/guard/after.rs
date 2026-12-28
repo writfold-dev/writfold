@@ -46,7 +46,7 @@ fn within<T: Send + 'static>(f: impl FnOnce() -> Option<T> + Send + 'static) -> 
     let (send, answer) = std::sync::mpsc::channel();
     let limit = crate::hook::site::deadline(WITHIN_MS);
     let ends = Some(reads::abandoned(limit));
-    std::thread::spawn(move || {
+    writfold_runtime::threads::spawn(move || {
         let _reads = Reads::until(ends);
         #[expect(
             clippy::let_underscore_must_use,

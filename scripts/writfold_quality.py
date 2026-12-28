@@ -115,20 +115,16 @@ class Producer:
     def fixture(self, name: str, source: str, package: str = "writfold-domain", main: bool = False) -> Path:
         root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
         self.fixtures.append(root)
-        workspace, placement = '[workspace]\n', ''
+        workspace = '[workspace]\n'
         if package in {'writfold-domain', 'writfold'}:
-            tree, layer = ('apps', 'application') if package == 'writfold' else ('crates', 'domain')
-            metadata = tomllib.loads((self.root / 'Cargo.toml').read_text())['workspace']['metadata']
-            layers = json.dumps(metadata['tauten']['layers'])
-            (root / 'Cargo.toml').write_text(f'[workspace]\nresolver="3"\nmembers=["{tree}/{package}"]\n'
-                                              f'[workspace.metadata.tauten]\nlayers={layers}\n')
+            tree = 'apps' if package == 'writfold' else 'crates'
+            (root / 'Cargo.toml').write_text(f'[workspace]\nresolver="3"\nmembers=["{tree}/{package}"]\n')
             root = root / tree / package
-            placement = f'[package.metadata.tauten]\nlayer="{layer}"\n'
             workspace = ''
         (root / "src").mkdir(parents=True)
         (root / "src" / ("main.rs" if main else "lib.rs")).write_text(source)
         (root / "Cargo.toml").write_text(
-            f'{workspace}[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n{placement}')
+            f'{workspace}[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n')
         return root
 
     def syntax_calibrations(self) -> None:
@@ -236,16 +232,12 @@ class Producer:
         ]:
             root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
             self.fixtures.append(root)
-            metadata = tomllib.loads((self.root / "Cargo.toml").read_text())["workspace"]["metadata"]
-            layers = json.dumps(metadata["tauten"]["layers"])
             (root / "Cargo.toml").write_text(
-                '[workspace]\nresolver="3"\nmembers=["apps/writfold-agent"]\n'
-                f"[workspace.metadata.tauten]\nlayers={layers}\n")
+                '[workspace]\nresolver="3"\nmembers=["apps/writfold-agent"]\n')
             package = root / "apps/writfold-agent"
             (package / "src/tools").mkdir(parents=True)
             (package / "Cargo.toml").write_text(
-                '[package]\nname="writfold-agent"\nversion="0.0.0"\nedition="2024"\n'
-                '[package.metadata.tauten]\nlayer="application"\n')
+                '[package]\nname="writfold-agent"\nversion="0.0.0"\nedition="2024"\n')
             (package / "src/main.rs").write_text("mod tools;\nfn main() {}\n")
             (package / "src/tools.rs").write_text(f"pub mod {module};\n")
             (package / f"src/tools/{module}.rs").write_text(
@@ -418,22 +410,12 @@ class Producer:
         else:
             self.record("checker-calibration", False, reason="xtask build failed; no calibration executed")
         self.nominal_calibrations()
-        # Every mutant's site matches its kernel file exactly once (#92):
-        # seconds here, instead of a refused claims run.
-        self.simple("mutant-sites", [sys.executable, "proofs/mutants.py", "--check-sites"])
-        # The same for the calculus's core mutants, kept outside proofs/ so
-        # that a new one changes no kernel mutant's inputs (#361).
+        # Calculus core mutants static checks (#361).
         self.simple("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"])
-        # Every kernel mutant is declared to tauten as proofs/mutants.py
-        # defines it (#365): none missing, extra or changed.
-        self.simple("claims-mutants", [sys.executable, "scripts/claims_mutants.py", "--check"])
-        # Which core mutants a ship run calibrates: those whose entry or
-        # calculus import cone changed since the record (#390).
         self.simple("core-mutant-cones-self-test", [sys.executable, "laws/core_mutants.py", "--self-test"])
-        # Every required theorem is claimed or in a backlog that only
-        # shrinks (#124).
+        # Every required theorem is in Calibrate.lean or in the shrinking backlog (#124, #1898).
         self.simple("claims-coverage", [sys.executable, "laws/claims_coverage.py"])
-        # The tauten lint and a fresh proof record (#173), with calibrations.
+        # tauten 2.0 compiler-backed MIR/HIR analysis with calibrations (#1898).
         tauten_step.run(self)
         self.simple("law-coverage", [sys.executable, "laws/law_coverage.py"])
         self.simple("laws-page", [sys.executable, "laws/laws_page.py"])
@@ -458,10 +440,6 @@ class Producer:
         self.simple("rfc-frontmatter", [sys.executable, "scripts/rfc_frontmatter.py"])
         # The translation splitter keeps every declaration (#95).
         self.simple("split-translation", [sys.executable, "proofs/split.py", "--self-test"])
-        # The cone replay scripts/release prints before a claims run (#361, #362).
-        self.simple("mutant-cones-self-test", [sys.executable, "scripts/mutant_cones.py", "--self-test"])
-        # The `lean:` binding replay it prints too (#400).
-        self.simple("lean-bindings-self-test", [sys.executable, "scripts/lean_bindings.py", "--self-test"])
         # Every model, Kani harness and loom test is declared and has a record
         # of its current inputs; no tool runs here (#1390).
         self.simple("bounded-tests", [sys.executable, "scripts/test_bounded.py"])

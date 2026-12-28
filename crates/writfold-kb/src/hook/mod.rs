@@ -326,7 +326,7 @@ fn verb_within(
     let (ws, cwd) = (ws.clone(), cwd.to_path_buf());
     let (send, answer) = std::sync::mpsc::channel();
     let ends = Some(reads::abandoned(deadline));
-    std::thread::spawn(move || {
+    writfold_runtime::threads::spawn(move || {
         let _reads = Reads::until(ends);
         // The receiver is gone once the deadline passed; the late answer is
         // dropped on purpose (#69).

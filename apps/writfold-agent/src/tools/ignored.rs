@@ -51,11 +51,11 @@ fn answer(
         .ok()?;
     // Both ends on threads: neither pipe may fill while the other waits.
     let to = child.stdin.take()?;
+    let mut from = child.stdout.take()?;
     let wrote = std::thread::spawn(move || {
         let mut to = to;
         to.write_all(&input).is_ok()
     });
-    let mut from = child.stdout.take()?;
     let read = std::thread::spawn(move || {
         let mut said = Vec::new();
         from.read_to_end(&mut said).map(|_| said)
@@ -70,9 +70,10 @@ fn answer(
             }
         }
     };
-    let said = read.join().ok()?.ok()?;
+    let said = read.join().ok().and_then(Result::ok);
+    let written = wrote.join().ok().unwrap_or(false);
     let good = status?.code().is_some_and(|code| good.contains(&code));
-    (wrote.join().ok()? && good).then_some(said)
+    (written && good).then_some(said?)
 }
 
 /// The names between the NULs.

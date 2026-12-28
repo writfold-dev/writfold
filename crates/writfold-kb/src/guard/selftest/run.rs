@@ -47,24 +47,33 @@ pub(super) fn probe(event: &str, named: &str, hook: &Value, args: &Args) -> Resu
             .unwrap_or_default()
     });
     let end = Instant::now() + Duration::from_secs(seconds);
-    let status = loop {
-        match child.try_wait().map_err(|e| e.to_string())? {
-            Some(status) => break status,
-            None if Instant::now() >= end => {
+    let waited = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Ok(status),
+            Ok(None) if Instant::now() >= end => {
                 if let Err(e) = child.kill() {
-                    return Err(format!(
+                    break Err(format!(
                         "no answer within {seconds} s and it would not stop: {e}"
                     ));
                 }
-                child.wait().map_err(|e| e.to_string())?;
-                return Err(format!("no answer within the registration's {seconds} s"));
+                if let Err(e) = child.wait() {
+                    break Err(e.to_string());
+                }
+                break Err(format!("no answer within the registration's {seconds} s"));
             }
-            None => std::thread::sleep(Duration::from_millis(10)),
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(e) => {
+                child.kill().ok();
+                child.wait().ok();
+                break Err(e.to_string());
+            }
         }
     };
     let text = reader
         .join()
-        .map_err(|e| format!("the reader panicked: {e:?}"))?;
+        .map_err(|e| format!("the reader panicked: {e:?}"));
+    let status = waited?;
+    let text = text?;
     let line = text.lines().next().unwrap_or("");
     let want = format!("{ANSWER} site={event} ");
     match line.starts_with(&want) {

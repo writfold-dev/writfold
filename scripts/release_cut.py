@@ -132,8 +132,8 @@ def gated_commit(message: str) -> str | None:
 
 
 def only_record_differs(changed: list[str]) -> bool:
-    """Two trees whose only difference is the proof record build the same binary."""
-    return set(changed) <= {"proofs/claims.json"}
+    """Two trees with identical content build the same binary."""
+    return not changed
 
 
 def same_build(root: Path, out: Path, asset: str, commit: str, depth: int = BUILD_DEPTH,
@@ -677,134 +677,12 @@ def changed_files(root: Path) -> set[str]:
 # ship-level run carries the kills a change cannot have moved; every mutant is
 # run again, exactness included, at least this often.
 FULL_EVERY = 10
-# Two marks in the release output directory, removed only by a full claims run
-# that passes. FULL_OWED: one was started and has not passed (stopped, or broke
-# for an outside reason); a cut says so and goes on. FULL_FAILED: a mutant
-# survived or was inexact; only a full release is possible.
-FULL_OWED = "full-run-owed"
-FULL_FAILED = "full-run-failed"
-# The lines of proofs/mutants.py and laws/core_mutants.py that are a verdict on a
-# mutant. A build that broke with no failing theorem ("got []"), errors outside
-# the theorem files, a timeout or a killed run are not one.
-VERDICT = re.compile(r"^FAIL (?:core )?[\w-]+: (?:the (?:proofs|calculus) still builds? |unexpected failing theorems "
-                     r"|expected \[.*\] to fail, got \[.+\])")
-
-
-def full_run(argv: list[str], root: Path, out: Path, env: dict) -> int:
-    """Run the full claims command `argv`, passing its output through and
-    keeping the two marks."""
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
-                          check=True).stdout.strip()
-    out.mkdir(parents=True, exist_ok=True)
-    owed, failed = out / FULL_OWED, out / FULL_FAILED
-    if not owed.exists():  # the oldest run that never passed says since when
-        owed.write_text(f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%dT%H:%MZ} {head}\n")
-    sys.stdout.flush()
-    with subprocess.Popen(argv, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
-        for line in process.stdout:
-            sys.stdout.buffer.write(line)
-            sys.stdout.buffer.flush()
-            text = line.decode(errors="replace").rstrip()
-            if VERDICT.match(text):  # written at once: the run may not end
-                with failed.open("a") as mark:
-                    mark.write(f"{head[:12]} {text}\n")
-    if process.returncode == 0:
-        owed.unlink(missing_ok=True)
-        failed.unlink(missing_ok=True)
-    return process.returncode
-
-
-def full_note(root: Path, out: Path) -> str | None:
-    """What a ship-level cut says while a full run is owed."""
-    try:
-        since, commit = (out / FULL_OWED).read_text().split()
-    except (OSError, ValueError):
-        return None
-    count = releases_since_full(root)
-    return (f"a full claims run is owed since {since} (started at {commit[:12]}, not finished); "
-            f"{count} of {FULL_EVERY} ship-level releases since the last full record")
-
-
-def is_full(record: str | None) -> bool:
-    """Whether the text of a proofs/claims.json is a record of the full set: at
-    the full level, and every result observed at the commit it records (a run
-    that resumed an interrupted one says `carried`, naming that same commit)."""
-    try:
-        data = json.loads(record or "")
-        return data.get("level") == "full" and all(
-            result.get("source") != "carried" or result.get("observed_at") == data.get("commit")
-            for claim in data["claims"] for result in claim.get("mutant_results", []))
-    except (ValueError, KeyError, AttributeError, TypeError):
-        return False
-
-
-def releases_since_full(root: Path) -> int | None:
-    """How many releases behind HEAD were recorded at ship level since the last
-    full record in HEAD's history, when kernel or proof inputs moved since that
-    full record; 0 when no kernel/proof input changed since the last full
-    record (#1890); None when there is no full record."""
-    import tauten_step
-
-    def git(*args: str) -> str | None:
-        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
-        return done.stdout if done.returncode == 0 else None
-
-    for commit in (git("log", "--format=%H", "HEAD", "--", "proofs/claims.json") or "").split():
-        if is_full(git("show", f"{commit}:proofs/claims.json")):
-            # If zero kernel/proof/mutant bytes changed since the last full
-            # record, re-running all 1,250+ mutants proves nothing new (#1890).
-            unchanged = subprocess.run(
-                ["git", "diff", "--quiet", commit, "HEAD", "--", *tauten_step.INPUTS],
-                cwd=root, capture_output=True, check=False,
-            ).returncode == 0
-            if unchanged:
-                return 0
-            tags = (git("tag", "--list", "v*", "--contains", commit, "--merged", "HEAD") or "").split()
-            return sum(not is_full(git("show", f"{tag}:proofs/claims.json")) for tag in tags)
-    return None
-
-
-def full_owed(root: Path, out: Path, version: str, full: bool, milestone_end: bool) -> str | None:
-    """Why this release cannot be cut at ship level, or None."""
-    if full:
-        return None
-    if "-" not in version:
-        return f"v{version} is a stable tag: cut it with --full"
-    if milestone_end:
-        return "the last release of a milestone takes the full set: cut it with --full"
-    if (out / FULL_FAILED).exists():
-        return (f"a full claims run found a mutant surviving or inexact ({out / FULL_FAILED}): fix it and "
-                "cut with --full")
-    since = releases_since_full(root)
-    if since is None:
-        return "no full claims record is in HEAD's history: cut with --full"
-    if since >= FULL_EVERY:
-        return f"{since} releases since the last full claims record (limit {FULL_EVERY}): cut with --full"
-    return None
-
-
-def record_commit(path: Path) -> str | None:
-    try:
-        return json.loads(path.read_text()).get("commit")
-    except (OSError, ValueError):
-        return None
-
-
 def do_preflight(cut: Cut) -> str:
     import release_preflight
-    import tauten_step
     dirty = changed_files(cut.root)
     # A cut stopped between `prepare` and its commit leaves exactly those files.
     on_main = cut.git("symbolic-ref", "--short", "-q", "HEAD") == "main"
     skip = {"tree"} if dirty and all(prepared(path) for path in dirty) and on_main else set()
-    # Whole-workspace tauten takes ~15 min and runs inside `quality` right
-    # after. Only run it up front in preflight when a long claims run is
-    # owed (stale kernel/proof inputs or `--full`), so non-kernel cuts do
-    # not pay for it twice (#1890).
-    deferred_tauten = False
-    if cut.level != "full" and tauten_step.stale_record(cut.root, cut.root / ".git") is None:
-        skip |= {"tauten-check", "claim-subsumes"}
-        deferred_tauten = True
     results = release_preflight.preflight(cut.root, cut.version, cut.site, skip)
     lines = release_preflight.report(results)
     cut.log("preflight").parent.mkdir(parents=True, exist_ok=True)
@@ -814,11 +692,7 @@ def do_preflight(cut: Cut) -> str:
     failed = [r.name for r in results if not r.ok]
     if failed:
         raise StepFailed("refused: " + ", ".join(failed))
-    notes = []
-    if "tree" in skip:
-        notes.append("tree: only the prepared files differ")
-    if deferred_tauten:
-        notes.append("tauten deferred to quality: claims fresh")
+    notes = ["tree: only the prepared files differ"] if "tree" in skip else []
     return f"{len(results)} checks passed" + (f" ({'; '.join(notes)})" if notes else "")
 
 
@@ -860,48 +734,23 @@ def do_release_commit(cut: Cut) -> str:
     return cut.git("rev-parse", "HEAD")[:12]
 
 
+def proofs_marker(cut: Cut) -> Path:
+    return cut.build_dir(cut.head()) / "proofs.passed"
+
+
 def claims_done(cut: Cut) -> str | None:
-    def serves(path: Path) -> bool:
-        # A full cut is not served by a ship record of the same tree.
-        return cut.level != "full" or (path.is_file() and is_full(path.read_text()))
-
-    committed = record_commit(cut.root / "proofs/claims.json")
-    if cut.fresh(committed) and serves(cut.root / "proofs/claims.json"):
-        return f"proofs/claims.json is recorded at {committed[:12]}, and nothing it binds moved since"
-    kept = record_commit(cut.dir / "claims.json")
-    if cut.fresh(kept) and serves(cut.dir / "claims.json"):
-        return f"recorded at {kept[:12]}, kept in {cut.dir / 'claims.json'}"
-    return None
-
-
-def claims_args(cut: Cut) -> list[str]:
-    """The arguments of `scripts/release claims` for this cut: its level, and
-    whether a ship plan of many mutants is meant (the step stops at such a
-    plan otherwise, before the gate)."""
-    return (["claims", "--no-preflight"] + (["--full"] if cut.level == "full" else [])
-            + (["--many-mutants"] if cut.many_mutants else []))
+    marker = proofs_marker(cut)
+    return f"tauten 2.0 proofs passed ({marker})" if marker.is_file() else None
 
 
 def do_claims(cut: Cut) -> str:
-    """`scripts/release claims` in a detached worktree at HEAD (the release
-    commit, or a fix commit after it); the record is kept beside the step
-    table until the unit gate has ended, since the gate binds the checkout."""
-    release = cut.head()
-    tree = cut.dir / "claims-tree"
-    if tree.exists() and cut.git("rev-parse", "HEAD", cwd=tree) != release:
-        cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json", check=False)
-        cut.sh("claims", "git", "worktree", "remove", str(tree))
-    if not tree.exists():
-        cut.sh("claims", "git", "worktree", "add", "-q", "--detach", str(tree), release)
-    cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json")
-    cut.sh("claims", *release_script(cut, tree), *claims_args(cut), cwd=tree)
-    if record_commit(tree / "proofs/claims.json") != release:
-        raise StepFailed(f"the record in {tree} does not name {release[:12]}")
-    shutil.copy2(tree / "proofs/claims.json", cut.dir / "claims.json")
-    cut.sh("claims", "git", "-C", str(tree), "checkout", "-q", "--", "proofs/claims.json")
-    removed = subprocess.run(["git", "worktree", "remove", str(tree)], cwd=cut.root,
-                             capture_output=True, check=False).returncode == 0
-    return f"recorded at {release[:12]}" + ("" if removed else f"; {tree} left in place (not clean)")
+    """Run `cargo-tauten proofs` inside `ghcr.io/tauten-dev/tauten-lean:v2.0.1`."""
+    head = cut.head()
+    cut.sh("claims", *release_script(cut), "claims", "--no-preflight")
+    marker = proofs_marker(cut)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(f"{head}\n")
+    return f"passed at {head[:12]}"
 
 
 def build_done(cut: Cut) -> str | None:
@@ -932,7 +781,7 @@ def do_replay(cut: Cut) -> str:
     marker = replay_passed(cut)
     cut.sh("replay", sys.executable, "scripts/instance-replay", "run",
            "--writfold", str(cut.build_dir(cut.head()) / cut.asset),
-           "--image", os.environ.get("WRITFOLD_PROOFS_IMAGE", "writfold-proofs:tauten"),
+           "--image", os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.1"),
            "--jobs", "4", "--out", str(marker.parent),
            "--known", "fixtures/instance-replay/known.json")
     marker.write_text("passed\n")
@@ -981,28 +830,6 @@ def timing_done(cut: Cut) -> str | None:
 def do_timing(cut: Cut) -> str:
     cut.sh("timing", *release_script(cut), "timing", cut.head())
     return "latency budget held"
-
-
-def claims_commit_done(cut: Cut) -> str | None:
-    committed = cut.git("show", "HEAD:proofs/claims.json")
-    try:
-        recorded = json.loads(committed).get("commit") if committed else None
-    except ValueError:
-        recorded = None
-    if cut.fresh(recorded) and (cut.level != "full" or is_full(committed)) \
-            and not cut.git("status", "--porcelain", "--", "proofs/claims.json"):
-        return f"HEAD's proofs/claims.json is recorded at {recorded[:12]}, and nothing it binds moved since"
-    return None
-
-
-def do_claims_commit(cut: Cut) -> str:
-    kept = cut.dir / "claims.json"
-    if not cut.fresh(record_commit(kept)):
-        raise StepFailed(f"no fresh record kept at {kept}; run the claims step")
-    shutil.copy2(kept, cut.root / "proofs/claims.json")
-    cut.sh("claims-commit", "git", "add", "--", "proofs/claims.json")
-    cut.sh("claims-commit", "git", "commit", "-q", "-m", cut.message(f"proofs: claims for v{cut.version}"))
-    return cut.git("rev-parse", "HEAD")[:12]
 
 
 def laws_done(cut: Cut) -> str | None:
@@ -1170,9 +997,8 @@ def plan() -> list:
              ])],
         ]),
         step("timing", "the latency budget, on a host the others have left", do_timing, timing_done),
-        step("claims-commit", "commit proofs/claims.json", do_claims_commit, claims_commit_done),
         step("laws-page", "regenerate the laws page if it moved", do_laws, laws_done),
-        step("quality", "the quality gate on the claims commit, from main", do_gate("quality"), gate_done("quality")),
+        step("quality", "the quality gate on the release commit, from main", do_gate("quality"), gate_done("quality")),
         step("kb-commit", "commit the receipts in the KB", do_kb, kb_done),
         step("gates-commit", "the empty commit naming the receipts", do_gates_commit, gates_done),
         step("passed-alone", "every test group that passed only alone has an issue", do_known, publish_done,

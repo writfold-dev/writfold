@@ -8,10 +8,6 @@ repository.workspace = true
 license.workspace = true
 publish.workspace = true
 
-[package.metadata.tauten]
-tier = "edge"
-layer = "application"
-
 [features]
 # The measurements `measure.sh` runs, which need folders it makes. Off in
 # every build and test run; the quality gate's all-features clippy compiles them.

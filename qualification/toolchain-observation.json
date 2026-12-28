@@ -407,13 +407,22 @@
     {
       "argv": [
         "cargo-tauten",
-        "tauten",
-        "--version"
+        "--help"
       ],
       "executable": "/opt/tauten/bin/cargo-tauten",
       "name": "cargo-tauten",
-      "sha256": "d3bb458b4b3515e02ef19846ff30d2fae4424df09fbd0168284e4b58d5d54a8c",
-      "version_output": "cargo-tauten 0.12.0"
+      "sha256": "4750a0091a7b5c5a9f8b9ebdaae6b8cf34037cbe4b6a257822b12bbba6fb1393",
+      "version_output": "usage: tauten-v2 <subcommand> [options] [-- <cargo args>]\n\nsubcommands:\nextract    Extract compiler-resolved MIR Fact Graphs (.facts.json)\ncheck      Run all v2 Lean-proved + MIR protocol/boundary/persisted checks\naudit      Transitive unsafe and extern \"C\" reachability audit (Sovel A40/A43)\neffects    Bottom-up effect/capability propagation (--lock [PATH], --record)\npersisted  Transitive persisted ADT shape lock (#140, --record)\nmodules    Intra-crate module cycles & component boundaries (#193, --write-ratchet PATH)\nemit-lean  Emit idiomatic OCaml-style Lean 4 for pure value-oriented Rust (#218)\ninit       Infer workspace effects and generate starter tauten.v2.toml (--write, --force)\nproofs     Run proofs/gate.sh (or --script PATH) and verify calibration summary\n\ncommon flags:\n--manifest-path PATH   Path to workspace Cargo.toml\n--config PATH          Path to tauten.v2.toml\n--facts-dir DIR        Directory containing/receiving *.facts.json\n--target-dir DIR       Isolated cargo target directory (default: target/tauten-v2)\n--no-extract           Analyze existing --facts-dir without invoking cargo\n--all-targets          Extract tests/bins/examples as well\n--json                 Emit machine-readable JSON"
+    },
+    {
+      "argv": [
+        "tauten-driver",
+        "--version"
+      ],
+      "executable": "/opt/tauten/bin/tauten-driver",
+      "name": "tauten-driver",
+      "sha256": "39dfcd92d53567860723cadd6da4e1bc1bb8c4962eb7f2a5a11210293d9aca1e",
+      "version_output": "rustc 1.98.0 (88d9e12ae 2026-08-18)"
     },
     {
       "artifact": "/opt/tla/tla2tools.jar",

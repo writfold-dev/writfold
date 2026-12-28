@@ -93,7 +93,7 @@ pub fn pre_tool_use(
         home.map(PathBuf::from),
     );
     let (send, told) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
+    writfold_runtime::threads::spawn(move || {
         let (ws, input, cwd, home) = owned;
         let tell = |had: Had| {
             #[expect(

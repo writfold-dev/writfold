@@ -1,15 +1,26 @@
 #!/bin/sh
-# Regenerate proofs/Extracted/ from crates/writfold-core inside the pinned
-# proofs image and copy the result out as host-owned files. Commit the result;
-# the gate refuses any drift between the crate and the committed translation.
+# Regenerate proofs/Extracted/ (Charon+Aeneas) and proofs/Domain/WritfoldDomain.lean
+# (cargo-tauten emit-lean) inside ghcr.io/tauten-dev/tauten-lean:v2.0.1 and copy
+# them out as host-owned files. Commit the result; proofs/gate.sh refuses drift.
 set -eu
 cd "$(dirname "$0")/.."
-docker compose -f compose.proofs.yaml build proofs
+IMAGE="${WRITFOLD_LEAN_IMAGE:-ghcr.io/tauten-dev/tauten-lean:v2.0.1}"
 fresh="$(mktemp)"
 trap 'rm -f "$fresh"' EXIT
-docker compose -f compose.proofs.yaml run --rm -T --no-deps proofs \
-    sh -c 'sh proofs/extract.sh crates/writfold-core /tmp/fresh >&2 && tar -C /tmp/fresh -cf - .' > "$fresh"
-rm -rf proofs/Extracted
-mkdir -p proofs/Extracted
-tar -C proofs/Extracted -xf "$fresh"
-echo "refreshed: proofs/Extracted ($(find proofs/Extracted -name '*.lean' | wc -l) Lean files)"
+docker run --rm -i \
+    -v "$PWD:/workspace:ro" \
+    -v "${HOME}/.cargo/registry:/opt/cargo/registry:ro" \
+    -w /workspace \
+    "$IMAGE" \
+    sh -c '
+        set -eu
+        sh proofs/extract.sh crates/writfold-core /tmp/fresh/Extracted >&2
+        mkdir -p /tmp/fresh/Domain
+        cargo-tauten emit-lean --manifest-path /workspace/Cargo.toml \
+            --target-dir /tmp/emit-target --out-dir /tmp/fresh/Domain \
+            -- -p writfold-domain --offline >&2
+        tar -C /tmp/fresh -cf - Extracted Domain
+    ' > "$fresh"
+rm -rf proofs/Extracted proofs/Domain
+tar -C proofs -xf "$fresh"
+echo "refreshed: proofs/Extracted ($(find proofs/Extracted -name '*.lean' | wc -l) files) and proofs/Domain/WritfoldDomain.lean"

@@ -446,8 +446,7 @@ pub fn input_with(shared: Arc<Shared>, recall: Recall, wake: &Bell) -> Keys {
     gone::watch(queue.clone());
     let keys = Keys(queue, history, shared.clone());
     let read = move || reader(&to, shared, recall);
-    let named = std::thread::Builder::new().name("keys".to_owned());
-    if named.spawn(read).is_err() {
+    if !writfold_runtime::threads::spawn_named("keys", read) {
         // With no reader nothing can be typed: the closed queue ends the loop.
         keys.0.close();
     }

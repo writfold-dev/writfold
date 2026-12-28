@@ -278,10 +278,7 @@ impl Endpoint {
         attempts(cancel, || {
             let (tx, rx) = mpsc::channel();
             let (me, text, flag) = (self.clone(), body.to_owned(), cancel.clone());
-            std::thread::Builder::new()
-                .name("transport".to_owned())
-                .spawn(move || me.send(&text, &tx, &flag))
-                .ok();
+            writfold_runtime::threads::spawn_named("transport", move || me.send(&text, &tx, &flag));
             self.collect(&rx, cancel, tap)
         })
     }

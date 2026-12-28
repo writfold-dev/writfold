@@ -172,7 +172,7 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let read = |p: &str| std::fs::read_to_string(root.join(p)).map_err(|e| format!("{p}: {e}"));
         let page = read("docs/guide/assurance.md")?;
-        let claims = read("proofs/claims.toml")?;
+        let claims = read("proofs/Calibrate.lean")?;
         let start = page.find("## Claims register").ok_or("no register")?;
         let end = page[start..]
             .find("\n## ")
@@ -208,7 +208,7 @@ mod tests {
                 return Err(format!("{word}: no theorem and not marked tested only"));
             }
             for t in theorems {
-                if !claims.contains(&format!(".{t}\"")) {
+                if !claims.contains(&format!(".{t}")) {
                     return Err(format!("{word}: {t} is not a claimed theorem"));
                 }
             }

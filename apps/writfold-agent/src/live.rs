@@ -99,12 +99,20 @@ impl Live {
         let worker = std::thread::Builder::new()
             .name("session".to_owned())
             .spawn(move || work(at, make, limit, (from, seen, wake), (ready, quiet)))?;
-        let (cancel, stops, facts) = started
+        let started = started
             .recv()
             .map_err(|why| {
                 io::Error::other(format!("the session thread ended before it started: {why}"))
-            })?
-            .map_err(io::Error::other)?;
+            })
+            .and_then(|res| res.map_err(io::Error::other));
+        let (cancel, stops, facts) = match started {
+            Ok(started) => started,
+            Err(why) => {
+                drop(to);
+                drop(worker.join());
+                return Err(why);
+            }
+        };
         Ok(Live {
             to,
             views,

@@ -12,9 +12,10 @@
 # the TLA+ models leaves a quality receipt satisfied; a change to a
 # crate, a Cargo file, a toolchain pin, the
 # gate scripts, the Docker inputs or the qualification files the gate
-# reads makes it stale. Since #173 the quality gate also runs `cargo tauten
-# check` and refuses a proof record older than the kernel, so a change to
-# proofs/ or to tauten-baseline.json makes it stale too; since #361 the
+# reads makes it stale. Since #173 and #1898 the quality gate also runs
+# `cargo-tauten check` (tauten 2.0, `tauten.v2.toml`), so a change to
+# `proofs/`, `tauten.v2.toml`, `tauten-modules-ratchet.toml` or
+# `tauten-persisted.lock` makes it stale too; since #361 the
 # laws registry and the core mutants live in laws/, which it also reads. Since #223 it checks
 # the RFC frontmatter, so docs/rfcs/ is in scope. If quality starts
 # reading another path, add it here.
@@ -40,7 +41,9 @@ scope = [
   "qualification/**",
   "proofs/**",
   "laws/**",
-  "tauten-baseline.json",
+  "tauten.v2.toml",
+  "tauten-modules-ratchet.toml",
+  "tauten-persisted.lock",
   "boundaries.toml",
   "docs/rfcs/**",
 ]

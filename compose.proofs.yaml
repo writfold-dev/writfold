@@ -1,12 +1,28 @@
-# Aeneas proofs over crates/writfold-core (docs/writfold/aeneas.md):
-# regenerate the translation, refuse drift against proofs/Extracted/,
-# lake build, axiom audit, mutant calibration.
-#   docker compose -f compose.proofs.yaml run --build --rm proofs
-#   sh proofs/refresh.sh      # regenerate and copy out proofs/Extracted/
+# Proofs gate over crates/writfold-core and crates/writfold-domain using the
+# shared tauten 2.0 toolchain image (ghcr.io/tauten-dev/tauten-lean:v2.0.1;
+# closes #176 and the toolchain-image debt of #490, #1898).
+#
+#   docker compose -f compose.proofs.yaml run --rm proofs
+#   sh proofs/refresh.sh      # regenerate proofs/Extracted/ and proofs/Domain/
 services:
   proofs:
+    image: ghcr.io/tauten-dev/tauten-lean:v2.0.1
     platform: linux/amd64
-    build:
-      context: .
-      dockerfile: proofs/Dockerfile
-      target: gate
+    working_dir: /workspace
+    volumes:
+      - type: bind
+        source: .
+        target: /workspace
+        read_only: true
+      - proofs-lake:/cache/lake
+      - cargo-registry:/opt/cargo/registry
+    environment:
+      WRITFOLD_LAKE_CACHE: /cache/lake
+      CARGO_NET_OFFLINE: "true"
+    command: ["cargo-tauten", "proofs", "--manifest-path", "/workspace/Cargo.toml"]
+
+volumes:
+  proofs-lake:
+    name: writfold-proofs-lake
+  cargo-registry:
+    name: writfold-rust-1.98.0-registry

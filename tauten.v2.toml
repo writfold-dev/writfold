@@ -1,0 +1,337 @@
+# tauten 2.0 configuration for the Writfold workspace (#1898).
+# Pure crates are locked to `effects = []`; intra-crate components quarantine
+# the writfold-kb and writfold-harness module cycles via tauten-modules-ratchet.toml.
+
+# --- Pure crates (locked to zero effects) ---
+
+[components.writfold_core]
+match = ["writfold_core"]
+effects = []
+allowed_deps = []
+
+[components.writfold_domain]
+match = ["writfold_domain"]
+effects = []
+allowed_deps = []
+
+[components.writfold_syntax]
+match = ["writfold_syntax"]
+effects = []
+allowed_deps = []
+
+# --- Adapters & records ---
+# Note: writfold_records, writfold_sources, writfold_harness*, and
+# writfold_harness_view inherit workspace-wide `dyn::std::ops::Fn/FnMut`
+# effects until tauten-dev/tauten#226 lands; tighten once #226 ships.
+
+[components.writfold_runtime]
+match = ["writfold_runtime"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = ["writfold_domain"]
+
+[components.writfold_sources]
+match = ["writfold_sources"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = ["writfold_domain", "writfold_core"]
+
+[components.writfold_records]
+match = ["writfold_records"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = ["writfold_sources", "writfold_domain", "writfold_core"]
+
+# --- writfold-kb intra-crate components (quarantining 336/582-module cycle) ---
+
+[components.writfold_kb_records]
+match = [
+  "writfold_kb::time::**",
+  "writfold_kb::shell::**",
+  "writfold_kb::files::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_records",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_core",
+]
+
+[components.writfold_kb_index]
+match = [
+  "writfold_kb::index::**",
+  "writfold_kb::workspace::**",
+  "writfold_kb::error::**",
+  "writfold_kb::published::**",
+  "writfold_kb::tmpdir::**",
+  "writfold_kb::draft::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_records",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_core",
+  "writfold_kb_records",
+]
+
+[components.writfold_kb_kb]
+match = [
+  "writfold_kb::verbs::**",
+  "writfold_kb::stale::**",
+  "writfold_kb::vocab::**",
+  "writfold_kb::write::**",
+  "writfold_kb::proposal::**",
+  "writfold_kb::matching::**",
+  "writfold_kb::revision::**",
+  "writfold_kb::history::**",
+  "writfold_kb::catalog::**",
+  "writfold_kb::declared::**",
+  "writfold_kb::store::**",
+  "writfold_kb::delta::**",
+  "writfold_kb::observe::**",
+  "writfold_kb::at::**",
+  "writfold_kb::emit::**",
+  "writfold_kb::emit_json::**",
+  "writfold_kb::defs::**",
+  "writfold_kb::session::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_records",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_core",
+  "writfold_kb_records",
+  "writfold_kb_index",
+]
+
+[components.writfold_kb_run]
+match = [
+  "writfold_kb::gate::**",
+  "writfold_kb::plan::**",
+  "writfold_kb::deliver::**",
+  "writfold_kb::runs::**",
+  "writfold_kb::handoff::**",
+  "writfold_kb::agents::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_records",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_core",
+  "writfold_kb_records",
+  "writfold_kb_index",
+  "writfold_kb_kb",
+]
+
+[components.writfold_kb_guard]
+match = [
+  "writfold_kb::guard::**",
+  "writfold_kb::hook::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_records",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_core",
+  "writfold_kb_records",
+  "writfold_kb_index",
+  "writfold_kb_kb",
+  "writfold_kb_run",
+]
+
+[components.writfold_kb_surface]
+match = [
+  "writfold_kb",
+  "writfold_kb::request::**",
+  "writfold_kb::check::**",
+  "writfold_kb::init::**",
+  "writfold_kb::report::**",
+  "writfold_kb::recover::**",
+  "writfold_kb::printed::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_records",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_core",
+  "writfold_kb_records",
+  "writfold_kb_index",
+  "writfold_kb_kb",
+  "writfold_kb_run",
+  "writfold_kb_guard",
+]
+
+# --- writfold-harness intra-crate components (quarantining 48/93-module cycle) ---
+
+[components.writfold_harness_model]
+match = [
+  "writfold_harness::argv::**",
+  "writfold_harness::compaction::**",
+  "writfold_harness::did::**",
+  "writfold_harness::id::**",
+  "writfold_harness::wants::**",
+  "writfold_harness::instructions::**",
+  "writfold_harness::intake::**",
+  "writfold_harness::names::**",
+  "writfold_harness::children::**",
+  "writfold_harness::profile::**",
+  "writfold_harness::question::**",
+  "writfold_harness::site::**",
+  "writfold_harness::tool::**",
+  "writfold_harness::digest::**",
+  "writfold_harness::standings::**",
+  "writfold_harness::rung::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = ["writfold_core"]
+
+[components.writfold_harness_flow]
+match = [
+  "writfold_harness::detail::**",
+  "writfold_harness::turn::**",
+  "writfold_harness::event::**",
+  "writfold_harness::bus::**",
+  "writfold_harness::web::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = ["writfold_core", "writfold_harness_model"]
+
+[components.writfold_harness_engine]
+match = [
+  "writfold_harness",
+  "writfold_harness::engine::**",
+  "writfold_harness::port::**",
+  "writfold_harness::drive::**",
+  "writfold_harness::mock::**",
+  "writfold_harness::replay::**",
+]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_core",
+  "writfold_harness_model",
+  "writfold_harness_flow",
+]
+
+# --- Fetch & presentation ---
+
+[components.writfold_fetch]
+match = ["writfold_fetch"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = ["writfold_core", "writfold_sources", "writfold_domain"]
+
+[components.writfold_app]
+match = ["writfold_app"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_core",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_records",
+  "writfold_runtime",
+  "writfold_kb_records",
+  "writfold_kb_index",
+  "writfold_kb_kb",
+  "writfold_kb_run",
+  "writfold_kb_guard",
+  "writfold_kb_surface",
+]
+
+[components.writfold_harness_view]
+match = ["writfold_harness_view"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_core",
+  "writfold_domain",
+  "writfold_syntax",
+  "writfold_harness_model",
+  "writfold_harness_flow",
+  "writfold_harness_engine",
+]
+
+# --- Applications & tools ---
+
+[components.writfold]
+match = ["writfold"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_app",
+  "writfold_kb_records",
+  "writfold_kb_index",
+  "writfold_kb_kb",
+  "writfold_kb_run",
+  "writfold_kb_guard",
+  "writfold_kb_surface",
+  "writfold_records",
+  "writfold_sources",
+  "writfold_runtime",
+  "writfold_domain",
+  "writfold_core",
+]
+
+[components.writfold_agent]
+match = ["writfold_agent"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = [
+  "writfold_core",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_records",
+  "writfold_runtime",
+  "writfold_syntax",
+  "writfold_fetch",
+  "writfold_kb_records",
+  "writfold_kb_index",
+  "writfold_kb_kb",
+  "writfold_kb_run",
+  "writfold_kb_guard",
+  "writfold_kb_surface",
+  "writfold_app",
+  "writfold_harness_model",
+  "writfold_harness_flow",
+  "writfold_harness_engine",
+  "writfold_harness_view",
+]
+
+[components.writfold_crawl]
+match = ["writfold_crawl"]
+effects = ["fs.read", "fs.write", "net", "clock", "env"]
+allowed_deps = [
+  "writfold_core",
+  "writfold_domain",
+  "writfold_sources",
+  "writfold_fetch",
+]
+
+[components.writfold_xtask]
+match = ["writfold_xtask"]
+effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+allowed_deps = []
+
+[protocol]
+deny_join_handle_drop = true
+deny_extern_c_unwind = true
+
+[persisted]
+lock_file = "tauten-persisted.lock"
+types = [
+  "writfold_records::model::Record",
+  "writfold_records::model::Facts",
+  "writfold_records::cursor::Cursor",
+  "writfold_kb::gate::receipt::Receipt",
+  "writfold_kb::gate::receipt::Filed",
+]
+
+[modules]
+cycle_warn_lines = 10000
+cycle_warn_share = 0.50
+require_component_coverage = true
+ratchet_file = "tauten-modules-ratchet.toml"

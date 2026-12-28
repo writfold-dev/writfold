@@ -25,7 +25,7 @@ pub fn system() -> Resolve {
     Arc::new(|netloc: &str| {
         let (done, found) = std::sync::mpsc::channel();
         let netloc = netloc.to_owned();
-        std::thread::spawn(move || {
+        writfold_runtime::threads::spawn(move || {
             done.send(netloc.to_socket_addrs().map(Iterator::collect))
                 .ok();
         });

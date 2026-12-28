@@ -28,20 +28,244 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable, Iterable, TypeVar
 import ast
+import concurrent.futures
+import math
 import os
+import queue
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROOFS = ROOT / "proofs"
-sys.path.insert(0, str(PROOFS))
-import mutants as kernel  # noqa: E402 (proofs/mutants.py: the kernel mutants' names)
-from lean_build import calibrate_all, failing_theorems, run, selection  # noqa: E402
+
+ERROR = re.compile(r"^error:\s*(?P<file>[^\s:]+\.lean):(?P<line>\d+):(?P<col>\d+):", re.M)
+DECLARATION = re.compile(
+    r"^(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+)?(?:theorem|lemma|def|abbrev|instance)\s+(?P<name>[^\s:(]+)",
+    re.M,
+)
+NAMESPACE = re.compile(r"^namespace\s+(?P<name>\S+)", re.M)
+IMPORT = re.compile(r"^(?:(?:public|private|meta)\s+)*import\s+(?:all\s+)?([\w.]+)", re.M)
+HEADER = {"import", "module", "prelude"}
+_worker = threading.local()
+
+
+def _declarations(path: Path) -> list[tuple[int, str]]:
+    stack: list[str] = []
+    found = []
+    doc: int | None = None
+    for number, line in enumerate(path.read_text().splitlines(), start=1):
+        if match := NAMESPACE.match(line):
+            stack.append(match.group("name"))
+            doc = None
+            continue
+        if line.startswith("end ") and stack:
+            stack.pop()
+            doc = None
+            continue
+        if line.startswith("/--") and doc is None:
+            doc = number
+        if match := DECLARATION.match(line):
+            prefix = "".join(f"{n}." for n in stack)
+            found.append((doc or number, prefix + match.group("name")))
+            doc = None
+        elif not line.strip():
+            doc = None
+    return found
+
+
+def failing_theorems(output: str, project: Path) -> tuple[set[str], list[str]]:
+    failures: set[str] = set()
+    unattributed: list[str] = []
+    for match in ERROR.finditer(output):
+        file = (project / match.group("file")).resolve()
+        try:
+            relative = file.relative_to(project)
+        except ValueError:
+            unattributed.append(match.group(0))
+            continue
+        if relative.parts[0] not in ("Writfold", "Calculus") or not file.exists():
+            unattributed.append(str(relative))
+            continue
+        enclosing = None
+        line_no = int(match.group("line"))
+        for start, name in _declarations(file):
+            if start <= line_no:
+                enclosing = name
+        if enclosing is None:
+            unattributed.append(str(relative))
+        else:
+            failures.add(enclosing)
+    return failures, unattributed
+
+
+def _usable_cpus() -> list[int]:
+    cpus = sorted(os.sched_getaffinity(0))
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+        if quota != "max":
+            cpus = cpus[: max(1, math.ceil(int(quota) / int(period)))]
+    except (OSError, ValueError):
+        pass
+    return cpus
+
+
+_CPUS = _usable_cpus()
+_WIDTH = max(1, int(os.environ.get("WRITFOLD_MUTANT_WIDTH", "") or 2))
+_JOBS = max(1, int(os.environ.get("WRITFOLD_MUTANT_JOBS", "") or max(1, len(_CPUS) // _WIDTH)))
+_PIN = os.environ.get("WRITFOLD_MUTANT_PIN", "1") != "0"
+_THREADS = (
+    {}
+    if "LEAN_NUM_THREADS" in os.environ
+    else {"LEAN_NUM_THREADS": str(max(1, len(_CPUS) // _JOBS))}
+)
+
+
+def run(command: list[str], cwd: Path, step: str = "build") -> subprocess.CompletedProcess:
+    cpus = getattr(_worker, "cpus", None)
+    threads = dict(_THREADS)
+    if cpus:
+        command = ["taskset", "-c", ",".join(map(str, cpus)), *command]
+        if "LEAN_NUM_THREADS" not in os.environ:
+            threads = {"LEAN_NUM_THREADS": str(len(cpus))}
+    started = time.monotonic()
+    try:
+        return subprocess.run(
+            command,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=1800,
+            env=dict(os.environ, **threads),
+        )
+    finally:
+        times = getattr(_worker, "times", None)
+        if times is not None:
+            times[step] = times.get(step, 0.0) + time.monotonic() - started
+
+
+T = TypeVar("T")
+
+
+def calibrate_all(
+    items: Iterable[T],
+    label: Callable[[T], str],
+    work: Callable[[T], None],
+) -> tuple[list[str], list[str]]:
+    items = list(items)
+    free: queue.Queue = queue.Queue()
+    if _PIN:
+        width = max(1, len(_CPUS) // _JOBS)
+        slices = [[_CPUS[(i * width + k) % len(_CPUS)] for k in range(width)] for i in range(_JOBS)]
+    else:
+        slices = [None] * _JOBS
+    for cpus in slices:
+        free.put(cpus)
+    started = time.monotonic()
+
+    def one(item: T) -> tuple[str, str]:
+        cpus = free.get()
+        _worker.cpus, _worker.times = cpus, {}
+        begun = time.monotonic()
+        outcome = "ok"
+        try:
+            work(item)
+        except SystemExit as error:
+            print(error, flush=True)
+            outcome = "failed"
+        except subprocess.TimeoutExpired as error:
+            print(f"FAIL {label(item)}: a step ran past its {error.timeout} s limit", flush=True)
+            outcome = "failed"
+        finally:
+            steps = ", ".join(f"{step} {sec:.1f} s" for step, sec in _worker.times.items())
+            print(
+                f"[{time.monotonic() - started:.0f}s] {label(item)}: {steps or 'no step'}, "
+                f"total {time.monotonic() - begun:.1f} s",
+                flush=True,
+            )
+            _worker.cpus, _worker.times = None, None
+            free.put(cpus)
+        return outcome, item.name
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=_JOBS) as pool:
+        results = list(pool.map(one, items))
+    failed = [name for outcome, name in results if outcome == "failed"]
+    return failed, []
+
+
+def selection(argv: list[str]) -> tuple[bool, set[str] | None]:
+    if argv == ["--check-sites"]:
+        return True, set()
+    if argv[:1] == ["--only"]:
+        if len(argv) != 2:
+            raise SystemExit("usage: --only NAME[,NAME...]")
+        return False, {n for n in argv[1].split(",") if n}
+    return False, set(argv) or None
+
+
+class _ImportGraph:
+    def __init__(self, files: dict[str, str], roots: list[str]):
+        def code(text: str) -> str:
+            return re.sub(r"--.*", "", re.sub(r"/-.*?-/", "", text, flags=re.S))
+
+        def only_imports(text: str) -> bool:
+            for line in code(text).splitlines():
+                words = line.split()
+                if not words:
+                    continue
+                if words[0] in HEADER or (
+                    words[0] in ("public", "private", "meta") and words[1:2] == ["import"]
+                ):
+                    continue
+                return False
+            return True
+
+        self.imports = {p: IMPORT.findall(code(t)) for p, t in files.items()}
+        self.only = {p: only_imports(t) for p, t in files.items()}
+        self.roots = roots
+
+    def edges(self, path: str) -> list[str]:
+        return [
+            f
+            for mod in self.imports.get(path, [])
+            if (f := mod.replace(".", "/") + ".lean") in self.imports
+        ]
+
+    def closure(self, start: list[str]) -> set[str]:
+        seen: set[str] = set()
+        todo = list(start)
+        while todo:
+            path = todo.pop()
+            if path not in seen:
+                seen.add(path)
+                todo.extend(self.edges(path))
+        return seen
+
+    def importers(self, changed: list[str]) -> set[str]:
+        built = self.closure(self.roots) if self.roots else set(self.imports)
+        importers = set(changed)
+        grew = True
+        while grew:
+            grew = False
+            for path in built | set(changed):
+                if path not in importers and any(i in importers for i in self.edges(path)):
+                    importers.add(path)
+                    grew = True
+        return importers
+
+    def cone(self, changed: list[str]) -> set[str] | None:
+        if not changed or any(p not in self.imports for p in changed):
+            return None
+        starts = [p for p in self.importers(changed) if p in changed or not self.only[p]]
+        return self.closure(starts) | set(changed)
 
 @dataclass(frozen=True)
 class CoreMutant:
@@ -2843,9 +3067,9 @@ def unclaimed() -> list[str]:
 
 def bad_sites() -> list[str]:
     """Each core mutant whose site does not occur exactly once in its
-    calculus file, and each name used twice, here or by a kernel mutant."""
+    calculus file, and each name used twice."""
     bad = []
-    seen = {m.name for m in kernel.MUTANTS}
+    seen: set[str] = set()
     for m in CORE_MUTANTS:
         if m.name in seen:
             bad.append(f"{m.name}: the name is used by two mutants")
@@ -2859,11 +3083,10 @@ def bad_sites() -> list[str]:
 
 
 # What every core mutant's calibration reads besides its own entry and cone
-# (#390): the Lake pins, the image and gate scripts, the build reading shared
-# with kernel mutants, and this file outside CORE_MUTANTS and DERIVED (DERIVED
-# feeds only the static checks, which run on every gate run).
+# (#390): the Lake pins, the gate script, and this file outside CORE_MUTANTS
+# and DERIVED (DERIVED feeds only the static checks, which run on every gate run).
 SHARED_INPUTS = ("proofs/lakefile.toml", "proofs/lean-toolchain", "proofs/lake-manifest.json",
-                 "proofs/Dockerfile", "proofs/gate.sh", "proofs/lean_build.py")
+                 "proofs/gate.sh")
 
 
 def entries(source: str) -> dict[str, tuple]:
@@ -2899,8 +3122,6 @@ def stale(old: dict[str, str], new: dict[str, str]) -> list[str] | None:
     reads its entry and the import cone of its file over the calculus (the
     importers, the file, and everything they import: tauten's rule for kernel
     mutants, replayed by scripts/mutant_cones.py), besides what all read."""
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import mutant_cones  # the cone rule, one implementation (#361)
     if any(old.get(p) != new.get(p) for p in SHARED_INPUTS):
         return None
     path = "laws/core_mutants.py"
@@ -2908,10 +3129,10 @@ def stale(old: dict[str, str], new: dict[str, str]) -> list[str] | None:
         return None
     before, after = entries(old[path]), entries(new[path])
 
-    def calculus(tree: dict[str, str]) -> tuple[dict[str, str], mutant_cones.Graph]:
+    def calculus(tree: dict[str, str]) -> tuple[dict[str, str], _ImportGraph]:
         files = {p.removeprefix("proofs/"): t for p, t in tree.items()
                  if p == "proofs/Calculus.lean" or p.startswith("proofs/Calculus/")}
-        return files, mutant_cones.Graph(files, ["Calculus.lean"])
+        return files, _ImportGraph(files, ["Calculus.lean"])
 
     (fo, go), (fn, gn) = calculus(old), calculus(new)
     out = []

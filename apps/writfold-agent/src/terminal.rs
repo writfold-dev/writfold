@@ -6,7 +6,6 @@ use crossterm::terminal;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::thread;
 use std::time::Duration;
 
 pub const PASTE_ON: &str = "\x1b[?2004h";
@@ -75,11 +74,11 @@ pub fn give_back() {
     let leave = if overlay { LEAVE_OVERLAY } else { "" };
     let text = format!("{leave}{MOUSE_OFF}{PASTE_OFF}{SHOW_CURSOR}{TITLE_BACK}");
     let (wrote, written) = mpsc::channel();
-    let spawned = thread::Builder::new().spawn(move || {
+    let spawned = writfold_runtime::threads::try_spawn(move || {
         let _ = rustix::io::write(rustix::stdio::stdout(), text.as_bytes());
         let _ = wrote.send(());
     });
-    if spawned.is_ok() {
+    if spawned {
         let _ = written.recv_timeout(PATIENCE);
     }
     let _ = terminal::disable_raw_mode();

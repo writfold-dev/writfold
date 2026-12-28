@@ -130,7 +130,7 @@ impl Codex {
         }
         let (ground, state) = (ground.clone(), self.state.clone());
         let wake = self.wake.clone();
-        std::thread::spawn(move || {
+        writfold_runtime::threads::spawn(move || {
             let answer = ask(&ground, &state);
             super::day::learn_zone();
             let mut state = held(&state);
@@ -321,7 +321,7 @@ struct Talk {
 /// The lines of `output`, read off this thread so that a wait can end.
 fn lines(output: ChildStdout) -> Receiver<String> {
     let (send, receive) = mpsc::channel();
-    std::thread::spawn(move || {
+    writfold_runtime::threads::spawn(move || {
         let mut output = BufReader::new(output);
         loop {
             let mut line = Vec::new();

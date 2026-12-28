@@ -1,6 +1,22 @@
 # tauten adoption
 
-## Current state (cargo-tauten 0.12.0, 28 December 2026)
+## Current state (tauten 2.0 / v2.0.1, 28 December 2026)
+
+Completed the full clean-slate migration to **tauten 2.0 (`v2.0.1`, commit `44afdc0`)** ([#1898](https://github.com/writfold-dev/writfold/issues/1898)):
+
+- **Declarative config (`tauten.v2.toml`):** Replaced all 0.x `[workspace.metadata.tauten]` / `[package.metadata.tauten]` entries across 15 manifests, `tauten-baseline.json`, and `AGENTS.tauten.md` with [`tauten.v2.toml`](../../tauten.v2.toml), [`tauten-modules-ratchet.toml`](../../tauten-modules-ratchet.toml), and [`tauten-persisted.lock`](../../tauten-persisted.lock).
+  - Pure crates locked to `effects = []`: `writfold-core`, `writfold-domain`, `writfold-syntax` (`writfold-records`, `writfold-sources`, `writfold-harness`, and `writfold-harness-view` wait on [tauten-dev/tauten#226](https://github.com/tauten-dev/tauten/issues/226) for global `dyn::std::ops::Fn/FnMut` scoping).
+  - Intra-crate components with `require_component_coverage = true` quarantine the `writfold-kb` (6 layers) and `writfold-harness` (3 layers) module cycles in shrink-only `tauten-modules-ratchet.toml`.
+  - Transitive persisted schema lock (`TAU-P001`): 5 on-disk roots (`Record`, `Facts`, `Cursor`, `Receipt`, `Filed`) covering 26 local ADTs in `tauten-persisted.lock`.
+- **Zero `TAU-A020` waivers (`deny_join_handle_drop = true`):** Audited and fixed all 50 detached `JoinHandle` drops across `writfold-runtime`, `writfold-kb`, and `writfold-agent` — fixing early-return `?` handle drops (`gh.rs`, `selftest/run.rs`, `live.rs`, `commit/git.rs`, `ignored.rs`, `live/tree.rs`), adding RAII `JoinGuard` for channel/pipe-stopped workers (`colours.rs`, `held.rs`, `plan/watch.rs`), and routing deadline-bounded / OS-blocked threads through `writfold_runtime::threads` supervision that reaps finished handles via `.join()`.
+- **Compiler-backed MIR/HIR checks (`~24s` vs `11m42s` in 0.12.0):** `docker/Dockerfile.tools` copies `cargo-tauten`, `tauten-driver`, `tauten-v2`, and the pinned `nightly-2026-09-17` sysroot from `ghcr.io/tauten-dev/tauten-cli:v2.0.1`. `scripts/tauten-check` and `scripts/tauten_step.py` run offline inside `writfold-tools` with 4 calibrations (`committed-passes`, `pure-effect-named` → `TAU-E001`, `join-handle-drop-named` → `TAU-A020`, `persisted-drift-named` → `TAU-P001`).
+- **Shared Lean image, `emit-lean`, and Lean-native calibration (`cargo-tauten proofs`):**
+  - Replaced bespoke `proofs/Dockerfile` with `ghcr.io/tauten-dev/tauten-lean:v2.0.1` in `compose.proofs.yaml` (closing [#176](https://github.com/writfold-dev/writfold/issues/176) and the toolchain-image debt of [#490](https://github.com/writfold-dev/writfold/issues/490)).
+  - Wired `cargo-tauten emit-lean -p writfold-domain` into `proofs/Domain/WritfoldDomain.lean` (`0.22s` emit + `0.834s` bare Lean 4.35 typecheck) with drift checking in `proofs/gate.sh`.
+  - Replaced `proofs/mutants.py`, `proofs/calibrate.py`, `proofs/tauten_gate.py`, `proofs/tauten-gate.sh`, `proofs/claims.toml`, `proofs/claims.json`, `proofs/lean_build.py`, `proofs/total_check.py`, `scripts/claims_mutants.py`, `scripts/mutant_cones.py`, `scripts/ship_control.py`, and `scripts/lean_bindings.py` with Lean-native `proofs/Calibrate.lean` (built on `TautenMachine.Calibrate` at `v2.0.1`) driven by `cargo-tauten proofs`.
+- **Upstream feedback filed on `tauten-dev/tauten`:** [#226](https://github.com/tauten-dev/tauten/issues/226) (`dyn::Fn/FnMut` workspace tainting), [#227](https://github.com/tauten-dev/tauten/issues/227) (multi-`proofLibs` + `Option`/`List` perturbations in `TautenMachine.Calibrate`), [#228](https://github.com/tauten-dev/tauten/issues/228) (`emit-lean` warm target-dir no-op), [#229](https://github.com/tauten-dev/tauten/issues/229) (`--version` and `<subcmd> --help`), [#230](https://github.com/tauten-dev/tauten/issues/230) (`TAU-A020` `MutexGuard`/`Result Err(_)` false positives), [#231](https://github.com/tauten-dev/tauten/issues/231) (unqualified local ADT `def_path` cross-crate collisions).
+
+### Prior state (cargo-tauten 0.12.0, 28 December 2026)
 
 Moved the pin from `cargo-tauten 0.9.1` to `0.12.0` (`v0.12.0`, `c2c08a8`, following `tauten/docs/MIGRATING-0.12.md`, Refs [#1890](https://github.com/writfold-dev/writfold/issues/1890)):
 

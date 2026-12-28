@@ -381,21 +381,35 @@ fn bounded(mut command: GitCommand, input: &str, bound: Duration) -> Result<Said
     };
     let out = drained(child.stdout.take());
     let err = drained(child.stderr.take());
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(input.as_bytes()).map_err(failed)?;
-    }
-    let began = Instant::now();
-    while !ended(group).map_err(failed)? {
-        if began.elapsed() > bound {
-            stop(&mut child, Some(watched)).map_err(failed)?;
-            return Err(format!("git ran for {} s and was stopped", bound.as_secs()));
+    let join_both = |out: std::thread::JoinHandle<Vec<u8>>,
+                     err: std::thread::JoinHandle<Vec<u8>>| {
+        (
+            out.join().unwrap_or_default(),
+            err.join().unwrap_or_default(),
+        )
+    };
+    let waited: Result<(), String> = (|| {
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin.write_all(input.as_bytes()).map_err(failed)?;
         }
-        std::thread::sleep(Duration::from_millis(5));
+        let began = Instant::now();
+        while !ended(group).map_err(failed)? {
+            if began.elapsed() > bound {
+                return Err(format!("git ran for {} s and was stopped", bound.as_secs()));
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        Ok(())
+    })();
+    if let Err(why) = waited {
+        let stopped = stop(&mut child, Some(watched)).map_err(failed);
+        drop(join_both(out, err));
+        stopped?;
+        return Err(why);
     }
     // What Git started may still hold its pipes: the watcher stays over the
     // group until they close, and goes before Git is reaped.
-    let joined = |thread: std::thread::JoinHandle<Vec<u8>>| thread.join().unwrap_or_default();
-    let (out, err) = (joined(out), joined(err));
+    let (out, err) = join_both(out, err);
     drop(watched);
     let status = child.wait().map_err(failed)?;
     Ok(Said {

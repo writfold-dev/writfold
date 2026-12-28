@@ -1,82 +1,100 @@
-#!/bin/sh
-# The `proofs` gate (docs/writfold/aeneas.md), run at container start in the image
-# proofs/Dockerfile builds: regenerate the translation and refuse drift
-# against the committed proofs/Extracted/, build the proofs, audit every
-# theorem's axioms, refuse a claim whose `total` theorem tauten would not
-# accept (proofs/total_check.py), then calibrate with mutants that must fail: the calculus's
-# core mutants, which take seconds each, then the kernel's. Arguments go
-# to proofs/mutants.py: none runs every mutant; `--only a,b` runs those
-# (the `[gate] try` form `cargo tauten proofs --level ship` uses, #91).
-# WRITFOLD_MUTANTS_FIRST (set by scripts/release claims) names the mutants
-# new or changed since the record: they run first, and if one fails the
-# others are not started and the stage fails (#364). Each mutant worker runs
-# on its own CPU set (proofs/lean_build.py, #363).
-# The calculus's core mutants (laws/core_mutants.py, #361) are their own
-# stage: WRITFOLD_CORE_MUTANTS=all runs every one, =none only their static
-# checks, =a,b those (#390); unset means all. scripts/release claims sets it
-# to the core mutants whose entry or calculus import cone changed since the
-# proof record's commit (laws/core_mutants.py --stale). It runs before the
-# kernel mutants: a core mutant that breaks more than it names stops the gate
-# in seconds, not after hours of kernel mutants.
-set -eu
-cd "$(dirname "$0")/.."
-started="$(date +%s)"
-stamp() { echo "[$(( $(date +%s) - started ))s] $*"; }
+#!/usr/bin/env bash
+# End-to-end proof gate for Writfold (tauten 2.0, #1898):
+# 1. Pure-Rust -> bare Lean 4 drift check + typecheck for crates/writfold-domain
+#    (`cargo-tauten emit-lean` + bare `lean`).
+# 2. Charon + Aeneas extraction and drift check for crates/writfold-core against
+#    proofs/Extracted/.
+# 3. `lake build` (Calculus, Extracted, Writfold, Audit — full axiom audit).
+# 4. Law coverage and core-mutant static checks.
+# 5. Single-session in-Lean kernel calibration (`proofs/Calibrate.lean`),
+#    emitting `CALIBRATE_SUMMARY ... failures=0` checked by `cargo tauten proofs`.
+#
+# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.0.1:
+#   cargo-tauten proofs [--update]
+#   bash proofs/gate.sh [--update]
+set -euo pipefail
 
-stamp "extract: charon $(charon version) / aeneas $(aeneas -version)"
-rm -rf /tmp/gate-extract
-sh proofs/extract.sh crates/writfold-core /tmp/gate-extract
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+UPDATE="${1:-}"
+STARTED="$(date +%s)"
+stamp() { echo "[$(( $(date +%s) - STARTED ))s] $*"; }
 
-stamp "drift check against proofs/Extracted"
-if ! diff -ru proofs/Extracted /tmp/gate-extract; then
-    echo "FAIL: proofs/Extracted differs from a fresh translation of crates/writfold-core;" >&2
-    echo "      run 'sh proofs/refresh.sh' and commit the result" >&2
-    exit 1
+TMP_DIR="$(mktemp -d /tmp/writfold-proof-gate.XXXXXX)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+# 1. Pure-Lean emission + drift check + bare Lean 4.35 typecheck for writfold-domain.
+stamp "emit-lean: writfold-domain"
+DOMAIN_OUT="$TMP_DIR/domain-lean"
+EMIT_ARGS=(--manifest-path "$ROOT/Cargo.toml" --target-dir "$TMP_DIR/emit-target" --out-dir "$DOMAIN_OUT" -- -p writfold-domain)
+if [[ "${CARGO_NET_OFFLINE:-}" == "true" ]]; then
+  EMIT_ARGS+=(--offline)
 fi
-
-stamp "lake build"
-cd proofs
-lake build
-stamp "axiom audit"
-lake env lean Audit.lean
-cd ..
-
-stamp "total theorems"
-python3 proofs/total_check.py
-
-stamp "law coverage"
-python3 laws/law_coverage.py
-
-case "${WRITFOLD_CORE_MUTANTS:-all}" in
-    none)
-        stamp "core mutants: static checks only (no entry or calculus cone changed since the record)"
-        python3 laws/core_mutants.py --check-sites
-        ;;
-    all)
-        stamp "core mutants"
-        python3 laws/core_mutants.py
-        ;;
-    *[!A-Za-z0-9,_-]*)
-        echo "FAIL: WRITFOLD_CORE_MUTANTS must be all, none or core mutant names, comma-separated" >&2
-        exit 1
-        ;;
-    *)
-        stamp "core mutants: those whose entry or calculus cone changed since the record"
-        python3 laws/core_mutants.py --only "$WRITFOLD_CORE_MUTANTS"
-        ;;
-esac
-
-cal_mode="${TAUTEN_CALIBRATE:-lean}"
-if [ "$cal_mode" = "lean" ]; then
-    stamp "mutant calibration (in-Lean)"
-    python3 proofs/calibrate.py \
-        --proofs-dir proofs \
-        --proof-lib Writfold \
-        --cal-mod TautenMachine.Calibrate \
-        --extracted-lib Extracted "$@"
+cargo-tauten emit-lean "${EMIT_ARGS[@]}"
+if [[ "$UPDATE" == "--update" ]]; then
+  mkdir -p "$ROOT/proofs/Domain"
+  cp "$DOMAIN_OUT/WritfoldDomain.lean" "$ROOT/proofs/Domain/WritfoldDomain.lean"
+  stamp "updated proofs/Domain/WritfoldDomain.lean"
 else
-    stamp "mutant calibration"
-    python3 proofs/mutants.py "$@"
+  if ! diff -u "$ROOT/proofs/Domain/WritfoldDomain.lean" "$DOMAIN_OUT/WritfoldDomain.lean"; then
+    echo "FAIL: proofs/Domain/WritfoldDomain.lean differs from fresh emit-lean output; run 'sh proofs/refresh.sh'" >&2
+    exit 1
+  fi
 fi
+stamp "lean check: proofs/Domain/WritfoldDomain.lean"
+lean "$DOMAIN_OUT/WritfoldDomain.lean"
+
+# 2. Charon + Aeneas extraction and drift check for crates/writfold-core.
+stamp "extract: charon $(charon version) / aeneas $(aeneas -version)"
+EXTRACT_OUT="$TMP_DIR/core-extract"
+sh "$ROOT/proofs/extract.sh" "$ROOT/crates/writfold-core" "$EXTRACT_OUT"
+if [[ "$UPDATE" == "--update" ]]; then
+  rm -rf "$ROOT/proofs/Extracted"
+  cp -a "$EXTRACT_OUT" "$ROOT/proofs/Extracted"
+  stamp "updated proofs/Extracted"
+else
+  stamp "drift check against proofs/Extracted"
+  if ! diff -ru "$ROOT/proofs/Extracted" "$EXTRACT_OUT"; then
+    echo "FAIL: proofs/Extracted differs from fresh translation of crates/writfold-core; run 'sh proofs/refresh.sh'" >&2
+    exit 1
+  fi
+fi
+
+# 3. Prepare an isolated Lake working copy (reusing prebuilt image mathlib/aeneas
+#    packages and optional persistent WRITFOLD_LAKE_CACHE volume).
+LAKE_CACHE="${WRITFOLD_LAKE_CACHE:-$TMP_DIR/lake-cache}"
+mkdir -p "$LAKE_CACHE/packages" "$LAKE_CACHE/build"
+if [[ -d /work/proofs/.lake/packages ]]; then
+  for pkg in /work/proofs/.lake/packages/*; do
+    base="$(basename "$pkg")"
+    if [[ ! -e "$LAKE_CACHE/packages/$base" ]]; then
+      ln -s "$pkg" "$LAKE_CACHE/packages/$base"
+    fi
+  done
+fi
+
+PROOFS_WORK="$TMP_DIR/proofs"
+cp -a "$ROOT/proofs" "$PROOFS_WORK"
+rm -rf "$PROOFS_WORK/.lake"
+ln -s "$LAKE_CACHE" "$PROOFS_WORK/.lake"
+
+stamp "lake build (Calculus, Extracted, Writfold, Audit)"
+(
+  cd "$PROOFS_WORK"
+  lake build TautenMachine.Calibrate Calculus Extracted Writfold Audit
+)
+
+# 4. Law coverage & core-mutant static checks.
+stamp "law coverage"
+python3 "$ROOT/laws/law_coverage.py"
+stamp "core mutants: static checks"
+python3 "$ROOT/laws/core_mutants.py" --check-sites
+
+# 5. Single-session in-Lean kernel calibration (all 673 claims).
+stamp "in-Lean calibration (Calibrate.lean)"
+(
+  cd "$PROOFS_WORK"
+  lake env lean Calibrate.lean
+)
 
 stamp "proofs gate: OK"

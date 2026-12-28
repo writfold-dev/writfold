@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Every required theorem is in a tauten claim, or on a list that only shrinks (#124).
+"""Every required theorem is in a calibrated claim, or on a list that only shrinks (#124, #1898).
 
-`proofs/Audit.lean`'s `claims` list names the required theorems (every
-theorem a mutant names, and each kernel's headline statements). Each must
-appear in some `[[claim]]` of `proofs/claims.toml`, or be listed in
-`laws/unclaimed.txt`, the committed backlog of #102. The check fails on a
-required theorem in neither, and on a backlog line that is now claimed or
-no longer required, so the backlog can only shrink. It reads three text
-files and needs neither Docker nor Lean.
+`proofs/Audit.lean`'s `claims` list names the required theorems (each kernel's
+headline statements). Each non-`Calculus.*` theorem must appear in some
+`ClaimSpec` of `proofs/Calibrate.lean`, or be listed in `laws/unclaimed.txt`,
+the committed backlog of #102. The check fails on a required theorem in
+neither, and on a backlog line that is now claimed or no longer required, so
+the backlog can only shrink. It reads three text files and needs neither
+Docker nor Lean.
 
     python3 laws/claims_coverage.py            check
     python3 laws/claims_coverage.py --write    rewrite unclaimed.txt (only to shrink it)
 """
 import re
 import sys
-import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,16 +25,20 @@ def required() -> list[str]:
     text = (PROOFS / "Audit.lean").read_text()
     start = text.index("def claims : List Name := [")
     end = text.index("\n]", start)
-    # The calculus (proofs/Calculus, #205) is about no Rust function, so no
-    # tauten claim can hold it; mutants.py requires each of its claims to be
-    # named by a core mutant or listed as derived instead.
+    # The calculus (proofs/Calculus, #205) is about no Rust function, so it is
+    # calibrated by laws/core_mutants.py rather than Calibrate.lean's kernel claims.
     found = re.findall(r"``([\w.']+)", text[start:end])
     return [name for name in found if not name.startswith("Calculus.")]
 
 
 def claimed() -> set[str]:
-    plan = tomllib.loads((PROOFS / "claims.toml").read_text())
-    return {t for c in plan.get("claim", []) for t in c.get("theorems", [])}
+    text = (PROOFS / "Calibrate.lean").read_text()
+    out: set[str] = set()
+    for match in re.finditer(r"theorems\s*:=\s*\[([^\]]*)\]", text):
+        out.update(re.findall(r"`([\w.']+)", match.group(1)))
+    if m := re.search(r"def pureMathHelpers : List Name := \[([^\]]*)\]", text):
+        out.update(re.findall(r"`([\w.']+)", m.group(1)))
+    return out
 
 
 def backlog() -> list[str]:

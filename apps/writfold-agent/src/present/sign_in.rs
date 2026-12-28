@@ -122,7 +122,9 @@ impl Present {
             }
             Move::Do(Task::Open(url)) => {
                 // The program may take a while.
-                std::thread::spawn(move || browser::open(&url));
+                writfold_runtime::threads::spawn(move || {
+                    let _ = browser::open(&url);
+                });
                 Step::Continue
             }
             Move::Do(Task::Models) => {

@@ -36,12 +36,12 @@ where
         return;
     }
     let (done, drafting) = mpsc::channel();
-    let spawned = std::thread::Builder::new().spawn(move || {
+    let spawned = writfold_runtime::threads::try_spawn(move || {
         draft(&file, line);
         // Nobody waits any more: nothing to tell.
         done.send(()).ok();
     });
-    if spawned.is_ok() {
+    if spawned {
         // An error is a draft given up, and the process goes on to end.
         drafting.recv_timeout(WAIT).ok();
     }

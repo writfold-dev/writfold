@@ -47,10 +47,10 @@ ADD --checksum=sha256:068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2c
 RUN mkdir /tmp/vale && tar -xzf /tmp/vale.tar.gz -C /tmp/vale \
     && install -m 755 /tmp/vale/vale /usr/local/bin/vale \
     && rm -rf /tmp/vale.tar.gz /tmp/vale
-# cargo-tauten (MIT), pinned release tag v0.12.0 with its own lockfile
-# (#100, MIGRATING-0.12.md); cargo verifies every dependency checksum.
-RUN cargo install --locked --git https://github.com/tauten-dev/tauten --tag v0.12.0 cargo-tauten --root /opt/tauten \
-    && rm -rf /opt/cargo/registry/cache /opt/cargo/registry/src /opt/cargo/git/checkouts /opt/cargo/git/db
+# tauten 2.0 (v2.0.1): MIR driver, CLI, and pinned nightly-2026-09-17 sysroot
+# from the published tauten-cli image (#1898).
+COPY --from=ghcr.io/tauten-dev/tauten-cli:v2.0.1 /usr/local/bin/cargo-tauten /usr/local/bin/tauten-driver /usr/local/bin/tauten-v2 /opt/tauten/bin/
+COPY --from=ghcr.io/tauten-dev/tauten-cli:v2.0.1 /opt/rustup/toolchains/nightly-2026-09-17-x86_64-unknown-linux-gnu /opt/rustup/toolchains/nightly-2026-09-17-x86_64-unknown-linux-gnu
 ENV PATH=/opt/tauten/bin:$PATH
 WORKDIR /work/writfold
 RUN git config --system user.email writfold-qualification@example.invalid \

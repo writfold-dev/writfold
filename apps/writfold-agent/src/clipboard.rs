@@ -176,7 +176,7 @@ enum Refused {
 fn first_line(child: &mut Child) -> mpsc::Receiver<String> {
     let (to, from) = mpsc::channel();
     if let Some(errors) = child.stderr.take() {
-        thread::spawn(move || {
+        writfold_runtime::threads::spawn(move || {
             let mut line = Vec::new();
             let read = BufReader::new(errors).read_until(b'\n', &mut line);
             if read.is_ok() {
@@ -225,7 +225,9 @@ fn give(program: &Program, text: &str, patience: Duration) -> Result<(), Refused
     let bytes = program.reads.bytes(text);
     let wrote = child.stdin.take().map(|mut to| {
         let (done, told) = mpsc::channel();
-        thread::spawn(move || done.send(to.write_all(&bytes).is_ok()).ok());
+        writfold_runtime::threads::spawn(move || {
+            done.send(to.write_all(&bytes).is_ok()).ok();
+        });
         told
     });
     let status = ended(&mut child, patience).map_err(|why| said(why.to_string()))?;

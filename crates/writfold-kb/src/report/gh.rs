@@ -120,6 +120,10 @@ impl Gh {
                 Ok(None) | Err(_) => {
                     child.kill().ok();
                     child.wait().ok();
+                    drop(reading.join());
+                    if let Some(writing) = writing {
+                        drop(writing.join());
+                    }
                     return Err(failed("gh did not answer in time"));
                 }
             }

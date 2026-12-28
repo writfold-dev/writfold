@@ -183,11 +183,12 @@ fn within<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
 ) -> Option<T> {
     let (said, heard) = mpsc::sync_channel(1);
-    let thread = std::thread::Builder::new().spawn(move || {
+    if !crate::threads::try_spawn(move || {
         // Nobody listens any more once the wait is over.
         drop(said.send(work()));
-    });
-    thread.ok()?;
+    }) {
+        return None;
+    }
     heard.recv_timeout(wait).ok()
 }
 

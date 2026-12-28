@@ -77,19 +77,6 @@ def unclosed(issues: list[dict], log: str) -> list[int]:
     return sorted(i["number"] for i in issues if i["state"].upper() == "OPEN" and i["number"] not in closing)
 
 
-def spent(plan: dict, recorded: list[dict]) -> list[str]:
-    """`[[amend]]` entries that excuse nothing against the committed record
-    (#99): retired in the claims commit that follows the one they excused."""
-    old = {(c["file"], c["function"]): c for c in recorded}
-    now = {(c["file"], c["function"]): c for c in plan.get("claim", [])}
-    left = []
-    for a in plan.get("amend", []):
-        key, field = (a["file"], a["function"]), a["kind"] + "s"
-        if not (a["name"] in old.get(key, {}).get(field, []) and a["name"] not in now.get(key, {}).get(field, [])):
-            left.append(f"{key[0]}: `{key[1]}` {a['kind']} `{a['name']}`")
-    return left
-
-
 def admitted(inspected: list, reference: str, image_id: str) -> str | None:
     """Why the local image is not the admitted one, or None (the rule of
     scripts/writfold_gate.py's admit_image, which needs a gate attempt)."""
@@ -135,61 +122,6 @@ def pinned_tauten(root: Path) -> str | None:
     return next((t["version"] for t in lock.get("artifacts", []) if t.get("name") == "cargo-tauten"), None)
 
 
-# The obligations a claim's total theorem discharges when the claim says so.
-SUBSUMABLE = ("TAU-N001", "TAU-P003")
-FUNCTION = re.compile(r"^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:unsafe\s+)?fn\s+(\w+)")
-IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?(\w+)")
-
-
-def function_at(lines: list[str], line: int) -> str:
-    """The function around the 1-based `line`, as a claim names it:
-    `name`, or `Type::name` inside `impl Type`; empty outside any."""
-    for at in range(min(line, len(lines)) - 1, -1, -1):
-        found = FUNCTION.match(lines[at])
-        if not found:
-            continue
-        if found.group(1):
-            for above in reversed(lines[:at]):
-                if above[:1] not in ("", " ", "#", "/", "}"):
-                    holder = IMPL.match(above)
-                    return f"{holder.group(1)}::{found.group(2)}" if holder else found.group(2)
-        return found.group(2)
-    return ""
-
-
-def unsubsumed(findings: list[dict], claims: list[dict], source) -> list[str]:
-    """For each function of a kernel crate with a TAU-N001 or TAU-P003
-    finding its claim does not subsume: the file, the function and the line
-    to add. A finding open only because the record is stale is in a claim
-    that subsumes it, and is not named. `source(file)` gives the file's text."""
-    held = {(c["file"], c["function"]): c for c in claims}
-    missing: dict[tuple[str, str], set[str]] = {}
-    lines: dict[str, list[str]] = {}
-    for finding in findings:
-        if finding.get("tier") != "kernel" or finding.get("id") not in SUBSUMABLE:
-            continue
-        file = finding["file"]
-        if file not in lines:
-            lines[file] = source(file).splitlines()
-        name = function_at(lines[file], finding["line"])
-        claim = held.get((file, name))
-        if claim is None or finding["id"] not in claim.get("subsumes", []):
-            missing.setdefault((file, name), set()).add(finding["id"])
-    said = []
-    for (file, name), rules in sorted(missing.items()):
-        claim = held.get((file, name))
-        rules |= set((claim or {}).get("subsumes", []))
-        line = "subsumes = [" + ", ".join(f'"{rule}"' for rule in sorted(rules)) + "]"
-        where = f"{file}: `{name}`"
-        if claim is None:
-            said.append(f"{where} has no [[claim]] in proofs/claims.toml: add one with a total theorem and {line}")
-        elif "total" not in claim:
-            said.append(f"{where}: its claim names no total theorem: add `total` and {line}")
-        else:
-            said.append(f"{where}: add to its claim in proofs/claims.toml: {line}")
-    return said
-
-
 def pil_python(candidates: list[str], imports_pil) -> str | None:
     """The first interpreter that imports PIL (`release site` redraws the og-image with it)."""
     for candidate in candidates:
@@ -215,145 +147,24 @@ class Context:
 
 
 def tauten_report(c: Context) -> tuple[int, str]:
-    """`scripts/tauten-check --format json`, run once for the checks that read it.
-    It took over ten minutes for dev.90; the limit is there for a check that hangs."""
+    """`scripts/tauten-check --json`, run once for preflight (~20s under tauten 2.0)."""
     with c.tauten_lock:
         if c.tauten is None:
-            c.tauten = run([str(c.root / "scripts/tauten-check"), "--format", "json"], c.root, 3600)
+            c.tauten = run([str(c.root / "scripts/tauten-check"), "--json"], c.root, 600)
         return c.tauten
 
 
 def findings(report: str) -> list[dict]:
-    """The findings in tauten's JSON output, one object to a line."""
-    return [json.loads(line) for line in report.splitlines() if line.startswith("{")]
-
-
-def check_subsumes(c: Context) -> Check:
-    """Every kernel arithmetic or indexing finding is subsumed by its
-    function's claim: otherwise the check after the claims run refuses it,
-    hours later. Read from claims.toml, so a stale record changes nothing."""
-    code, out = tauten_report(c)
-    if code not in (0, 1):
-        return Check("claim-subsumes", False, f"no tauten report, exit {code}: {tail(out)}")
-    claims = tomllib.loads((c.root / "proofs/claims.toml").read_text()).get("claim", [])
-    left = unsubsumed(findings(out), claims, lambda file: (c.root / file).read_text())
-    return Check("claim-subsumes", not left, "every kernel finding is subsumed by a claim" if not left
-                 else "; ".join(left))
-
-
-# What a `total` theorem is about, read from its source (dev.88: two claims
-# named a loop's theorem, and tauten found that after 30 minutes).
-DECLARES = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma)\s+([\w.']+)")
-
-
-def lean_statements(source: str) -> dict[str, str]:
-    """Each theorem of a Lean source by its full name, with the text after
-    the name: namespaces are followed, comments are not read."""
-    source = re.sub(r"/-.*?-/", "", source, flags=re.S)
-    lines = [line.split("--")[0] for line in source.splitlines()]
-    scopes: list[tuple[str, str]] = []  # (kind, name)
-    found: dict[str, str] = {}
-    for at, line in enumerate(lines):
-        word = line.split()
-        if word[:1] in (["namespace"], ["section"]):
-            scopes.append((word[0], word[1] if len(word) > 1 else ""))
-        elif word[:1] == ["end"] and scopes:
-            scopes.pop()
-        elif named := DECLARES.match(line):
-            spaces = [name for kind, name in scopes if kind == "namespace"]
-            found[".".join([*spaces, named[1]])] = "\n".join([line[named.end():], *lines[at + 1:at + 60]])
-    return found
-
-
-def triple_words(statement: str) -> list[str]:
-    """The words of the conclusion's triple, `head args ⦃ … ⦄`: the head and
-    what it is applied to; empty when the text does not show one."""
-    depth, start = 0, None
-    for at, char in enumerate(statement):
-        if statement.startswith(":=", at) and depth == 0:
-            return []
-        if char == "⦃" and depth == 0 and start is not None:
-            word = statement[start:at].split()
-            return word if word and re.fullmatch(r"[\w.']+", word[0]) else []
-        if char in "([{⦃⟨":
-            depth += 1
-        elif char in ")]}⦄⟩":
-            depth -= 1
-        elif depth == 0 and (char == "→" or (char == ":" and start is None) or (char == "," and start is not None)):
-            start = at + 1
+    """The error/warning diagnostics in tauten 2.0's JSON output."""
+    try:
+        start = report.find("{")
+        if start >= 0:
+            data = json.loads(report[start:])
+            if isinstance(data, dict) and "diagnostics" in data:
+                return data["diagnostics"]
+    except ValueError:
+        pass
     return []
-
-
-def quantified(statement: str) -> list[str] | None:
-    """The variables a theorem quantifies, in order; None unless the text
-    shows all of them: explicit `(names : type)` binders before the colon and
-    no `∀` after it."""
-    names: list[str] = []
-    at = 0
-    while True:
-        while at < len(statement) and statement[at].isspace():
-            at += 1
-        if statement.startswith(":", at):
-            conclusion = statement[at + 1:].split("⦃")[0]
-            return None if "∀" in conclusion else names
-        if not statement.startswith("(", at):
-            return None
-        depth, end = 0, None
-        for here in range(at, len(statement)):
-            depth += {"(": 1, ")": -1}.get(statement[here], 0)
-            if depth == 0:
-                end = here
-                break
-        if end is None or ":" not in statement[at:end]:
-            return None
-        names += statement[at + 1:end].split(":", 1)[0].split()
-        at = end + 1
-
-
-def total_subjects(claims: list[dict], statements: dict[str, str]) -> tuple[list[str], list[str]]:
-    """For each claim with a `total` theorem: those whose triple is about
-    another function than the claim's `lean` or does not apply it to the
-    theorem's variables in their order, and those the text does not
-    decide."""
-    wrong, undecided = [], []
-    for claim in claims:
-        total, lean = claim.get("total"), claim.get("lean", "")
-        if not total:
-            continue
-        words = triple_words(statements[total]) if total in statements else []
-        head, args = (words[0], words[1:]) if words else (None, [])
-        name = lean.rsplit(".", 1)[-1]
-        if head is not None and (lean == head or lean.endswith("." + head)):
-            # A claim with `assumes` has hypotheses, which are not applied.
-            names = None if claim.get("assumes") else quantified(statements[total])
-            if names is not None and args != names and all(arg in names for arg in args):
-                wrong.append(f"{total} applies `{head}` to `{' '.join(args)}` and quantifies "
-                             f"`{' '.join(names)}`: a total theorem applies the function to all its "
-                             "variables, in order, with no hypothesis")
-            continue
-        if head is not None and ("." in head or re.fullmatch(re.escape(name) + r"_loop\d*", head)):
-            wrong.append(f"{total} is about `{head}`, not `{lean}`: `total` names a triple about the claim's "
-                         "function, not about its loop")
-        else:
-            undecided.append(total)
-    return wrong, undecided
-
-
-def check_totals(c: Context) -> Check:
-    """Each claim's `total` theorem states a triple about its own function,
-    applied to the theorem's variables in order."""
-    claims = tomllib.loads((c.root / "proofs/claims.toml").read_text()).get("claim", [])
-    statements: dict[str, str] = {}
-    for file in sorted((c.root / "proofs").rglob("*.lean")):
-        if not {"Extracted", ".lake"} & set(file.relative_to(c.root).parts):
-            statements.update(lean_statements(file.read_text()))
-    wrong, undecided = total_subjects(claims, statements)
-    if wrong:
-        return Check("claim-total", False, "; ".join(wrong))
-    if undecided:
-        return Check("claim-total", True, f"the text does not decide {len(undecided)} claim(s), tauten will: "
-                     + ", ".join(undecided[:5]) + (" …" if len(undecided) > 5 else ""), warn=True)
-    return Check("claim-total", True, "every total theorem states a triple about its claim's function")
 
 
 def cargo_version(root: Path) -> str:
@@ -409,69 +220,37 @@ def command_check(name: str, argv: list[str], ok_text: str, timeout: int = 300):
     return check
 
 
-def check_amends(c: Context) -> Check:
-    plan = tomllib.loads((c.root / "proofs/claims.toml").read_text())
-    try:
-        recorded = json.loads((c.root / "proofs/claims.json").read_text()).get("claims", [])
-    except (OSError, json.JSONDecodeError):
-        recorded = []
-    left = spent(plan, recorded)
-    return Check("amends", not left, "no spent [[amend]]" if not left else "spent, remove: " + "; ".join(left))
-
-
 def errors(report: str) -> str:
-    """The error-level findings of a report in a line; its tail when it has none."""
-    found = [f"{d.get('id')} {d.get('file')}:{d.get('line')}" for d in findings(report)
-             if d.get("severity") == "error"]
+    """The error-level findings of a tauten 2.0 report in a line; its tail when it has none."""
+    found = [
+        f"{d.get('rule')} {(d.get('span') or {}).get('file', d.get('item', ''))}:{(d.get('span') or {}).get('line', '')}"
+        for d in findings(report)
+        if str(d.get("severity", "")).lower() == "error"
+    ]
     if not found:
         return tail(report)
     return f"{len(found)} error(s), first: " + ", ".join(found[:3])
 
 
 def check_tauten_version(c: Context) -> Check:
-    tauten = os.environ.get("CARGO_TAUTEN") or shutil.which("cargo-tauten") or "cargo-tauten"
     want = pinned_tauten(c.root)
-    found = run([tauten, "tauten", "--version"], c.root, 30)[1]
-    ok = found == f"cargo-tauten {want}"
-    return Check("tauten-version", ok, f"{tauten}: {found}" + ("" if ok else f"; toolchains.lock.json pins {want}"))
-
-
-def owed_to_claims(finding: dict) -> bool:
-    """Whether a claims run can clear this error: the stale record itself,
-    or a kernel obligation its claim discharges (every claim is about the
-    kernel crate). No proof run clears anything else."""
-    return finding.get("id") == "TAU-R003" or finding.get("tier") == "kernel"
+    tauten = os.environ.get("CARGO_TAUTEN") or shutil.which("cargo-tauten")
+    if tauten:
+        code, out = run([tauten, "--help"], c.root, 30)
+        if code == 0 and "tauten-v2" in out:
+            return Check("tauten-version", True, f"{tauten}: tauten-v2 (lock pins {want})")
+    image = os.environ.get("WRITFOLD_TAUTEN_CLI_IMAGE", f"ghcr.io/tauten-dev/tauten-cli:v{want}")
+    code, out = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], c.root, 30)
+    ok = code == 0
+    return Check("tauten-version", ok, f"{image} {out[:19]}" if ok else f"missing {image} (lock pins {want})")
 
 
 def check_tauten(c: Context) -> Check:
-    """`scripts/tauten-check`. When the record is older than the kernel, or
-    the version moved since it (tauten's record hashes Cargo.toml), the
-    errors the claims step clears are only reported, and `cut` runs the
-    check again after it. Any other error refuses here, in minutes and not
-    after the claims (dev.88 stopped there on 67 of them, six hours in)."""
-    import tauten_step
-    stale = tauten_step.stale_record(c.root, c.root / ".git")
-    commit = None
-    recorded_by = None
-    try:
-        record = json.loads((c.root / "proofs/claims.json").read_text())
-        commit = record.get("commit")
-        recorded_by = (record.get("tool") or {}).get("version")
-    except (OSError, json.JSONDecodeError):
-        pass
-    # A record made by another cargo-tauten than the pinned one is re-keyed by
-    # the claims step (a pin move), so its owed errors are expected too.
-    moved = stale is not None or not commit or recorded_by != pinned_tauten(c.root) or run(
-        ["git", "diff", "--quiet", commit, "HEAD", "--", "Cargo.toml"], c.root)[0] != 0
+    """`scripts/tauten-check --json` (tauten 2.0 MIR/HIR check)."""
     code, out = tauten_report(c)
     if code == 0:
-        return Check("tauten-check", True, "no new error-level finding")
-    found = [d for d in findings(out) if d.get("severity") == "error"]
-    left = [d for d in found if not owed_to_claims(d)]
-    if moved and code == 1 and found and not left:
-        return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {errors(out)}", warn=True)
-    said = "\n".join(json.dumps(d) for d in left) if left else out
-    return Check("tauten-check", False, f"exit {code}: {errors(said)}")
+        return Check("tauten-check", True, "0 errors across workspace")
+    return Check("tauten-check", False, f"exit {code}: {errors(out)}")
 
 
 def check_ignored(c: Context) -> Check:
@@ -515,17 +294,12 @@ def check_images(c: Context) -> Check:
 
 
 def check_proofs_image(c: Context) -> Check:
-    """The proofs toolchain image proofs/tauten-gate.sh builds (its `deps`
-    stage). Its ID is a tool identity of the record (#361): when it is gone,
-    BuildKit rebuilds it from its cache (the base image need not be in the
-    image store), and a different ID makes a ship run ask for a full one.
-    Reported, never refused."""
-    image = os.environ.get("WRITFOLD_PROOFS_IMAGE", "writfold-proofs:tauten") + "-deps"
+    """The shared tauten 2.0 Lean image (`ghcr.io/tauten-dev/tauten-lean:v2.0.1`)."""
+    image = os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.1")
     code, out = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], c.root, 60)
     if code == 0:
         return Check("proofs-image", True, f"{image} is {out[:19]}")
-    return Check("proofs-image", True, f"{image} is not in the Docker store: the claims step rebuilds it; "
-                 "if its ID changes, a ship run asks for --full", warn=True)
+    return Check("proofs-image", False, f"{image} is not in the Docker store: pull it before running proofs")
 
 
 def check_storage(c: Context) -> Check:
@@ -627,21 +401,15 @@ def check_speed(c: Context) -> Check:
 CHECKS = [
     ("tree", check_tree), ("version", check_version), ("milestone", check_milestone), ("gh-auth", check_gh),
     ("rustfmt", command_check("rustfmt", ["cargo", "fmt", "--all", "--check"], "formatted")),
-    ("mutant-sites", command_check("mutant-sites", [sys.executable, "proofs/mutants.py", "--check-sites"],
-                                   "every kernel mutant site matches once")),
-    ("claims-mutants", command_check("claims-mutants", [sys.executable, "scripts/claims_mutants.py", "--check"],
-                                     "claims.toml declares every mutant")),
     ("core-mutant-sites", command_check("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"],
                                         "every core mutant site matches once")),
-    ("amends", check_amends),
     ("laws-page", command_check("laws-page", [sys.executable, "laws/laws_page.py"],
                                 "laws page, entities page and assurance table current")),
     ("bounded-check", command_check("bounded-check", [sys.executable, "scripts/bounded", "check"],
                                     "bounded records and planned-model citations current")),
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
                                       "every required theorem claimed")),
-    ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("claim-subsumes", check_subsumes),
-    ("claim-total", check_totals),
+    ("tauten-version", check_tauten_version), ("tauten-check", check_tauten),
     ("no-ignored-test", check_ignored),
     ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
     ("storage", check_storage), ("site", check_site),

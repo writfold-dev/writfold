@@ -69,7 +69,7 @@ impl Source {
     fn ask(&self, first: bool, wake: &Bell) -> Receiver<Result<PlanView, String>> {
         let (send, receive) = channel(wake);
         let source = self.clone();
-        std::thread::spawn(move || {
+        writfold_runtime::threads::spawn(move || {
             // A loop that has gone hears nothing.
             if first {
                 drop(send.send(source.read(false)));
@@ -107,6 +107,8 @@ fn moved(before: &PlanView, after: &PlanView) -> Option<String> {
     Some(format!("{} {how}, {} is next", left.name, next.name))
 }
 
+type StopHandle = (OwnedFd, Option<writfold_runtime::threads::JoinGuard>);
+
 pub(in super::super) struct Watch {
     pub(super) source: Source,
     pub(super) view: Option<PlanView>,
@@ -123,7 +125,7 @@ pub(in super::super) struct Watch {
     seen: u64,
     /// The run whose `plan/` folder a thread follows, the pipe whose end
     /// ends that thread, and what it says of a change.
-    listed: Option<(String, Option<OwnedFd>, Receiver<()>)>,
+    listed: Option<(String, Option<StopHandle>, Receiver<()>)>,
     wake: Bell,
     /// When the last read found the index busy.
     busy: Option<Instant>,
@@ -192,8 +194,9 @@ impl Watch {
             // With no pipe or no thread the plan is still read at each
             // turn's and call's end.
             let stop = rustix::pipe::pipe().ok().map(|(stopped, stop)| {
-                folder_told::follow(&folder, stopped, post);
-                stop
+                let guard = folder_told::follow(&folder, stopped, post)
+                    .map(writfold_runtime::threads::JoinGuard::new);
+                (stop, guard)
             });
             (run.to_owned(), stop, moved)
         });
@@ -213,8 +216,7 @@ impl Watch {
             self.touch();
         }
         self.list();
-        let moved =
-            |(_, _, moved): &(String, Option<OwnedFd>, Receiver<()>)| moved.try_iter().count();
+        let moved = |(_, _, moved): &(_, _, Receiver<()>)| moved.try_iter().count();
         if self.listed.as_ref().map_or(0, moved) > 0 {
             self.touch();
         }

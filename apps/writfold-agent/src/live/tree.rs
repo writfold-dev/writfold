@@ -38,10 +38,7 @@ impl Watch {
     pub(super) fn over(cwd: &Path, seen: Post<Vec<View>>) -> Self {
         let (ask, asked) = mpsc::channel();
         let cwd = cwd.to_owned();
-        std::thread::Builder::new()
-            .name("tree".to_owned())
-            .spawn(move || read_on(&asked, &cwd, &seen))
-            .ok();
+        writfold_runtime::threads::spawn_named("tree", move || read_on(&asked, &cwd, &seen));
         let watch = Watch {
             ask,
             open: BTreeSet::new(),
@@ -121,18 +118,21 @@ fn heard(spawned: Option<Child>, limit: Duration) -> Tree {
         return Tree::Unknown;
     };
     let (done, wait) = mpsc::channel();
-    if let Some(mut out) = child.stdout.take() {
+    let reader = child.stdout.take().map(|mut out| {
         std::thread::spawn(move || {
             let mut said = Vec::new();
             let read = out.read_to_end(&mut said);
             drop(done.send(read.map(|_| said)));
-        });
-    }
+        })
+    });
     let said = wait.recv_timeout(limit);
     if said.is_err() {
         drop(child.kill());
     }
     let ended = child.wait();
+    if let Some(reader) = reader {
+        drop(reader.join());
+    }
     match said {
         Err(_) => Tree::Uncounted,
         Ok(Ok(said)) if ended.is_ok_and(|status| status.success()) => {

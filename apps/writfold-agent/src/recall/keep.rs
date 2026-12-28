@@ -51,7 +51,7 @@ impl Keeper {
         let (to, from) = channel::<Change>();
         let pending = Pending::default();
         let made = pending.clone();
-        std::thread::spawn(move || {
+        writfold_runtime::threads::spawn(move || {
             for change in from {
                 #[expect(
                     clippy::let_underscore_must_use,

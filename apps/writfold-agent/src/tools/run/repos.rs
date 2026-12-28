@@ -213,7 +213,7 @@ pub type Session = Arc<Mutex<Kept>>;
 pub fn remember(tree: &Path, kb: &Path, session: &Session) {
     let (tree, kb, session) = (tree.to_owned(), kb.to_owned(), Arc::clone(session));
     let (held, taken) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
+    writfold_runtime::threads::spawn(move || {
         let Ok(mut before) = session.lock() else {
             return;
         };

@@ -23,6 +23,7 @@ pub(crate) struct Colours {
     from: Receiver<(Job, Painted)>,
     out: usize,
     since: Option<Instant>,
+    _worker: writfold_runtime::threads::JoinGuard,
 }
 
 /// The text of the file `path` names under `cwd`: a plain file of UTF-8 no
@@ -47,7 +48,7 @@ impl Colours {
     pub(crate) fn new(cwd: PathBuf, wake: &Bell) -> Self {
         let (to, jobs) = channel::<Job>();
         let (done, from) = crate::wake::channel(wake);
-        std::thread::spawn(move || {
+        let worker = std::thread::spawn(move || {
             for job in jobs {
                 let file = job.want.path().and_then(|path| text(&cwd, path));
                 let painted = job.want.paint(file.as_deref());
@@ -61,6 +62,7 @@ impl Colours {
             from,
             out: 0,
             since: None,
+            _worker: writfold_runtime::threads::JoinGuard::new(worker),
         }
     }
 

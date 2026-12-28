@@ -225,7 +225,9 @@ impl Web {
             now: self.clock.unwrap_or_else(writfold_kb::time::now),
         };
         let (done, page) = std::sync::mpsc::channel();
-        std::thread::spawn(move || done.send(fetch.page()).ok());
+        writfold_runtime::threads::spawn(move || {
+            done.send(fetch.page()).ok();
+        });
         loop {
             if stop.load(Ordering::SeqCst) {
                 return Err("stopped by the operator before it finished".into());

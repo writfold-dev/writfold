@@ -41,10 +41,18 @@ pub(super) struct Held {
     pub(super) rules: Rules,
     /// Asks for a look, and what the looks found; none unless drafts are
     /// posted without a box. The thread ends when its asker is dropped.
-    looks: Option<(Sender<()>, Receiver<String>)>,
+    looks: Option<(
+        Sender<()>,
+        Receiver<String>,
+        writfold_runtime::threads::JoinGuard,
+    )>,
     /// Says that a draft was made, by whatever process; it is followed until
     /// the pipe's end is dropped.
-    made: Option<(OwnedFd, Receiver<()>)>,
+    made: Option<(
+        OwnedFd,
+        Option<writfold_runtime::threads::JoinGuard>,
+        Receiver<()>,
+    )>,
 }
 
 /// Whether `record` is a draft `session` made.
@@ -76,8 +84,9 @@ impl Held {
         let made = drafts.as_ref().and_then(|drafts| {
             let (stopped, stop) = rustix::pipe::pipe().ok()?;
             let (post, made) = channel(wake);
-            folder_told::follow(&drafts.folder(), stopped, post);
-            Some((stop, made))
+            let guard = folder_told::follow(&drafts.folder(), stopped, post)
+                .map(writfold_runtime::threads::JoinGuard::new);
+            Some((stop, guard, made))
         });
         let looks = drafts.map(|drafts| {
             // What is there as the session starts is none that it made.
@@ -86,7 +95,7 @@ impl Held {
             let (ask, asked) = mpsc::channel::<()>();
             let (post, found) = channel(wake);
             let session = at.session.clone();
-            std::thread::spawn(move || {
+            let worker = std::thread::spawn(move || {
                 while asked.recv().is_ok() {
                     // Every question so far has the one answer.
                     while asked.try_recv().is_ok() {}
@@ -97,7 +106,11 @@ impl Held {
                     }
                 }
             });
-            (ask, found)
+            (
+                ask,
+                found,
+                writfold_runtime::threads::JoinGuard::new(worker),
+            )
         });
         Held { rules, looks, made }
     }
@@ -108,10 +121,11 @@ impl Reports {
     /// has said something and no turn runs, and when one was made
     /// while none runs: another process may make one for this session.
     pub(super) fn held(&mut self, live: &Live, (busy, came): (bool, bool)) {
-        let Some((ask, found)) = &self.held.looks else {
+        let Some((ask, found, _)) = &self.held.looks else {
             return;
         };
-        let made = (self.held.made.as_ref()).is_some_and(|(_, made)| made.try_iter().count() > 0);
+        let made =
+            (self.held.made.as_ref()).is_some_and(|(_, _, made)| made.try_iter().count() > 0);
         if (came || made) && !busy {
             // A thread that is gone looks for nothing.
             ask.send(()).ok();

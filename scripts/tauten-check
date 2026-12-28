@@ -1,35 +1,30 @@
 #!/usr/bin/env bash
-# The tauten strictness check (docs/writfold/tauten-adoption.md), the same
-# `cargo tauten check` the quality gate runs as its `tauten-check` step
-# (#173, scripts/tauten_step.py). Findings recorded in tauten-baseline.json
-# are accepted; a new error-level finding, or a stale baseline slot
-# (TAU-R001), exits non-zero. Extra arguments go to `cargo tauten check`
-# (for example `--format json` or `--warnings`).
+# The tauten 2.0 compiler-backed MIR/HIR check (docs/writfold/tauten-adoption.md,
+# #1898), the same `cargo-tauten check` the quality gate runs as its
+# `tauten-check` step (`scripts/tauten_step.py`).
 #
-# The binary must be the cargo-tauten version toolchains.lock.json pins
-# (#174); another version exits 2 naming both. `--any-version` runs it anyway,
-# for trying a newer tauten; no gate step passes it. Recording
-# proofs/claims.json is `scripts/release claims`. Set CARGO_TAUTEN to the
-# binary's path if it is not on PATH.
+# Uses `CARGO_TAUTEN` (or `cargo-tauten` on PATH with nightly-2026-09-17);
+# otherwise runs the pinned `ghcr.io/tauten-dev/tauten-cli:v2.0.1` container
+# image against this checkout.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tauten=${CARGO_TAUTEN:-cargo-tauten}
-if ! command -v "$tauten" >/dev/null 2>&1; then
-    echo "tauten-check: $tauten not found; install the pinned cargo-tauten or set CARGO_TAUTEN" >&2
-    exit 2
+toolchain=${TAUTEN_DRIVER_TOOLCHAIN:-nightly-2026-09-17}
+
+if command -v "$tauten" >/dev/null 2>&1 && "$tauten" --help 2>&1 | grep -q "tauten-v2"; then
+    exec env RUSTUP_TOOLCHAIN="$toolchain" \
+        "$tauten" check --manifest-path "$root/Cargo.toml" "$@"
 fi
-any=false
-args=()
-for arg in "$@"; do
-    if [ "$arg" = "--any-version" ]; then any=true; else args+=("$arg"); fi
-done
-want=$(python3 -c 'import json,sys
-lock = json.load(open(sys.argv[1]))
-print(next((t["version"] for t in lock["artifacts"] if t.get("name") == "cargo-tauten"), ""))' \
-    "$root/toolchains.lock.json")
-found=$("$tauten" tauten --version 2>/dev/null || true)
-if [ "$found" != "cargo-tauten $want" ] && [ "$any" = false ]; then
-    echo "tauten-check: $tauten is '$found'; toolchains.lock.json pins cargo-tauten $want (--any-version runs it anyway)" >&2
-    exit 2
-fi
-exec "$tauten" tauten check --manifest-path "$root/Cargo.toml" "${args[@]+"${args[@]}"}"
+
+image=${WRITFOLD_TAUTEN_CLI_IMAGE:-ghcr.io/tauten-dev/tauten-cli:v2.0.1}
+exec docker run --rm \
+    -v "$root:/workspace:ro" \
+    -v "${HOME}/.cargo/registry:/root/.cargo/registry:ro" \
+    -v writfold-tauten-v2-target:/cache/tauten-v2 \
+    -w /workspace \
+    "$image" \
+    cargo-tauten check \
+        --manifest-path /workspace/Cargo.toml \
+        --target-dir /cache/tauten-v2 \
+        --facts-dir /cache/tauten-v2/facts \
+        "$@"

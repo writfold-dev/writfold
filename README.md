@@ -70,7 +70,9 @@ gate unit [stale] … !stale
 - [A tour](docs/guide/tour.md): sourced answers, runs and plans, gates,
   your policy, delivery checks, guard rules, and what works today.
 - [The guides](docs/guide/README.md), one page per area.
-- [What is proved](docs/guide/assurance.md): the decisions are proved in Lean,
+- [What is proved](docs/guide/assurance.md): the decisions are proved in Lean
+  (`cargo tauten proofs` over `writfold-core` and `writfold-domain`),
+  effects/boundaries/concurrency checked by [tauten 2.0](docs/writfold/tauten-adoption.md),
   the protocols model-checked in TLA+, and the limits.
 - [Mission](docs/writfold/mission.md), [design](docs/writfold/design.md)
   and [RFCs](docs/rfcs/README.md).

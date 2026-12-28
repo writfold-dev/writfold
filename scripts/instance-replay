@@ -49,6 +49,7 @@ and the proofs image; no network.
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -325,7 +326,7 @@ def main() -> int:
         r = sub.add_parser(name)
         r.add_argument("--writfold", required=True)
         r.add_argument("--seeds", action="append")
-        r.add_argument("--image", default="writfold-proofs:latest")
+        r.add_argument("--image", default=os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.1"))
         r.add_argument("--jobs", type=int, default=6)
         r.add_argument("--reproducers", default=str(REPRODUCERS))
         if name == "run":

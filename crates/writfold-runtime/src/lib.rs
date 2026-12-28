@@ -11,3 +11,4 @@ pub mod gitconfig;
 mod own_home;
 pub mod process;
 pub mod testdir;
+pub mod threads;

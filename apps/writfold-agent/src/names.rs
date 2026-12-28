@@ -66,7 +66,7 @@ impl Held {
         }
         self.walking = true;
         let (tree, back) = (self.tree.clone(), self.back.clone());
-        std::thread::spawn(move || {
+        writfold_runtime::threads::spawn(move || {
             let stop = AtomicBool::new(false);
             let walked = walk::files(&tree, &tree, None, &Bounds::standard(&stop));
             drop(back.send(Ask::Walked(walked)));
@@ -140,7 +140,7 @@ pub fn start(tree: PathBuf, to: Queue<Input>, shared: Arc<Shared>) -> Names {
         fresh: None,
         letters: String::new(),
     };
-    std::thread::spawn(move || {
+    writfold_runtime::threads::spawn(move || {
         while let Ok(ask) = asked.recv() {
             held.take(ask);
         }

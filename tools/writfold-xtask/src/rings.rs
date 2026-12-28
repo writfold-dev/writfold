@@ -17,19 +17,6 @@ enum Ring {
     Tool,
 }
 
-// The positions are the discriminants of Ring. TAU-T004 alone cannot
-// detect removal of the workspace opt-in or a move to another legal layer.
-pub const LAYERS: [&str; 8] = [
-    "kernel",
-    "domain",
-    "adapter",
-    "records",
-    "composition",
-    "presentation",
-    "application",
-    "tool",
-];
-
 pub struct Place {
     ring: Ring,
     imports: &'static [&'static str],
@@ -101,10 +88,6 @@ pub fn place(name: &str) -> Option<Place> {
 }
 
 impl Place {
-    pub fn layer(&self) -> Option<&'static str> {
-        LAYERS.get(self.ring as usize).copied()
-    }
-
     pub fn located(&self, root: &Path, name: &str, manifest: &Path) -> bool {
         let tree = match self.ring {
             Ring::Application => "apps",
@@ -151,12 +134,10 @@ mod tests {
         use serde_json::json;
         let mut metadata = json!({
             "workspace_root": "/work",
-            "metadata": {"tauten":{"layers":LAYERS}},
             "workspace_members": ["cli"],
             "packages": [
                 {"id":"cli", "name":"writfold", "dependencies":[],
                  "targets":[{"kind":["bin"], "name":"writfold"}],
-                 "metadata":{"tauten":{"layer":"application"}},
                  "manifest_path":"/work/apps/writfold/Cargo.toml"},
                 {"id":"lib", "name":"clap"},
                 {"id":"transitive", "name":"syn"}
@@ -170,12 +151,6 @@ mod tests {
         let mut findings = Vec::new();
         crate::graph::check(&metadata, &mut findings)?;
         assert!(findings.is_empty());
-        metadata["metadata"]["tauten"]["layers"] = json!([]);
-        metadata["packages"][0]["metadata"]["tauten"]["layer"] = json!("tool");
-        crate::graph::check(&metadata, &mut findings)?;
-        assert!(findings.iter().any(|d| d["rule"] == "layer-order"));
-        assert!(findings.iter().any(|d| d["rule"] == "layer-owner"));
-        findings.clear();
         metadata["packages"][0]["targets"] = json!([
             {"kind":["bin"], "name":"writfold"}, {"kind":["bin"], "name":"extra"}
         ]);
@@ -196,12 +171,10 @@ mod tests {
         let metadata = |name: &str, dir: &str| {
             json!({
                 "workspace_root": "/work",
-                "metadata": {"tauten":{"layers":LAYERS}},
                 "workspace_members": ["app"],
                 "packages": [
                     {"id":"app", "name":name, "dependencies":[],
                      "targets":[{"kind":["bin"], "name":name}],
-                     "metadata":{"tauten":{"layer":"application"}},
                      "manifest_path":format!("/work/{dir}/Cargo.toml")},
                     {"id":"http", "name":"ureq"},
                     {"id":"tls", "name":"rustls"}

@@ -87,7 +87,7 @@ pub fn at_signal(stop: impl Fn() + Send + 'static) {
         if !taken.is_empty()
             && let Ok(signals) = Signals::new(&taken)
         {
-            std::thread::spawn(move || watching(signals));
+            writfold_runtime::threads::spawn(move || watching(signals));
         }
     });
 }

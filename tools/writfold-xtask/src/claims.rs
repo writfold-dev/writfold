@@ -1,23 +1,11 @@
-//! A mutant that no stage runs is no evidence, and nothing else says so
-//! (#1378). The claims stage runs the kernel mutants the claims of
-//! `proofs/claims.toml` name, and the core mutants stage runs the entries of
-//! `CORE_MUTANTS`. This refuses a kernel mutant no claim names, and a mutant
-//! written outside the list its stage reads.
-//!
-//! Both Python files are read as text: an entry is `Mutant("name"` or
-//! `CoreMutant("name"` in code. That `claims.toml` declares each kernel
-//! mutant as `proofs/mutants.py` has it is `scripts/claims_mutants.py`'s
-//! check.
+//! Every core mutant in `laws/core_mutants.py` must live inside `CORE_MUTANTS`
+//! so the proofs gate runs it, and `proofs/Calibrate.lean` must list the
+//! calibrated claims (#1378, #1898).
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{fs, path::Path};
 
-/// The kernel mutants that are outside the claims on purpose, each with its
-/// reason. This is the one place for an exception.
-const EXEMPT: &[(&str, &str)] = &[];
-
-const KERNEL: &str = "proofs/mutants.py";
 const CORE: &str = "laws/core_mutants.py";
-const CLAIMS: &str = "proofs/claims.toml";
+const CALIBRATE: &str = "proofs/Calibrate.lean";
 
 /// An entry of a mutant file.
 struct Entry {
@@ -29,67 +17,38 @@ struct Entry {
 }
 
 /// Every finding under `root`. A tree without proofs, as the calibration
-/// fixtures are, has none; a tree with some of the three files must have all.
+/// fixtures are, has none; a tree with either file must have both.
 pub fn check(root: &Path, diagnostics: &mut Vec<Value>) -> Result<(), String> {
-    let files = [KERNEL, CORE, CLAIMS];
+    let files = [CORE, CALIBRATE];
     if !files.iter().any(|file| root.join(file).exists()) {
         return Ok(());
     }
     let read = |file: &str| {
         fs::read_to_string(root.join(file)).map_err(|error| format!("{file}: {error}"))
     };
-    let kernel = entries(&read(KERNEL)?, "Mutant", "MUTANTS = (");
     let core = entries(&read(CORE)?, "CoreMutant", "CORE_MUTANTS = (");
-    let claimed = claimed(&read(CLAIMS)?)?;
+    let calibrate = read(CALIBRATE)?;
     // A reader that finds nothing would pass everything.
-    if kernel.is_empty() || core.is_empty() || claimed.is_empty() {
-        return Err(format!("no mutant read from {KERNEL}, {CORE} or {CLAIMS}"));
+    if core.is_empty() || !calibrate.contains("runWritfoldCalibration") {
+        return Err(format!(
+            "no mutant or calibration read from {CORE} or {CALIBRATE}"
+        ));
     }
-    diagnostics.extend(findings(&kernel, &core, &claimed, EXEMPT));
+    diagnostics.extend(findings(&core));
     Ok(())
 }
 
-fn findings(
-    kernel: &[Entry],
-    core: &[Entry],
-    claimed: &BTreeSet<String>,
-    exempt: &[(&str, &str)],
-) -> Vec<Value> {
+fn findings(core: &[Entry]) -> Vec<Value> {
     let mut out = Vec::new();
-    let mut say = |path: &str, line: usize, message: String| {
-        out.push(
-            json!({"rule": "mutant-never-run", "path": path, "line": line,
-            "message": message, "severity": "error"}),
-        );
-    };
-    for (path, list, entries) in [(KERNEL, "MUTANTS", kernel), (CORE, "CORE_MUTANTS", core)] {
-        for entry in entries.iter().filter(|entry| !entry.listed) {
-            let name = &entry.name;
-            say(
-                path,
-                entry.line,
-                format!("the mutant {name} is outside {list}, so no stage runs it"),
-            );
-        }
-    }
-    let excused = |name: &str| exempt.iter().any(|(exempt, _)| *exempt == name);
-    for entry in kernel.iter().filter(|entry| entry.listed) {
+    for entry in core.iter().filter(|entry| !entry.listed) {
         let name = &entry.name;
-        if !claimed.contains(name) && !excused(name) {
-            let message = format!(
-                "no claim of {CLAIMS} names the mutant {name}, so no release runs it: name it in \
-                 the `mutants` of the claim of the function it changes, or list it with a reason \
-                 in EXEMPT (tools/writfold-xtask/src/claims.rs)"
-            );
-            say(KERNEL, entry.line, message);
-        }
-    }
-    for (name, _) in exempt {
-        let there = kernel.iter().any(|entry| entry.name == *name);
-        if !there || claimed.contains(*name) {
-            let message = format!("EXEMPT lists {name}, which is claimed or is no mutant");
-            say(KERNEL, 1, message);
-        }
+        out.push(json!({
+            "rule": "mutant-never-run",
+            "path": CORE,
+            "line": entry.line,
+            "message": format!("the mutant {name} is outside CORE_MUTANTS, so no stage runs it"),
+            "severity": "error"
+        }));
     }
     out
 }
@@ -127,45 +86,6 @@ fn entries(text: &str, call: &str, opens: &str) -> Vec<Entry> {
         }
     }
     out
-}
-
-/// The names in the `mutants` arrays of the `[[claim]]` tables.
-fn claimed(text: &str) -> Result<BTreeSet<String>, String> {
-    let mut names = BTreeSet::new();
-    let (mut claim, mut open) = (false, false);
-    for (index, raw) in text.lines().enumerate() {
-        let line = bare(raw);
-        let value = if open {
-            line
-        } else if line.starts_with('[') {
-            claim = line == "[[claim]]";
-            continue;
-        } else {
-            match line.split_once('=') {
-                Some((key, value)) if claim && key.trim() == "mutants" => value.trim(),
-                Some(_) | None => continue,
-            }
-        };
-        if !open && !value.starts_with('[') {
-            let at = index + 1;
-            return Err(format!("{CLAIMS}:{at}: `mutants` must be an array"));
-        }
-        open = !value.ends_with(']');
-        names.extend(value.split('"').skip(1).step_by(2).map(str::to_owned));
-    }
-    Ok(names)
-}
-
-/// The line without its comment and outer space.
-fn bare(line: &str) -> &str {
-    let mut quoted = false;
-    let end = line.char_indices().find(|&(_, c)| {
-        quoted ^= c == '"';
-        c == '#' && !quoted
-    });
-    line.get(..end.map_or(line.len(), |(index, _)| index))
-        .unwrap_or(line)
-        .trim()
 }
 
 #[cfg(test)]
