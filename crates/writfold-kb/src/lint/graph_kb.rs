@@ -3,7 +3,7 @@
 //! directory. One place gathers them for the verbs that read the graph
 //! outside the lint (`kb policy --use`), so they agree with `kb lint`.
 use super::graph::{Graph, Handoff};
-use super::lint::{File, enclosing, files, queries};
+use super::{File, enclosing, files, queries};
 use crate::agents::Def;
 use crate::gate::def::Origin;
 use std::path::Path;
@@ -18,9 +18,9 @@ pub struct Read {
 pub fn read(kb: &Path, cwd: &Path) -> Read {
     let mut all: Vec<File> = files(kb, Origin::Kb, "");
     all.extend(queries(kb));
-    all.extend(super::lint_site::file(kb));
-    all.extend(super::lint_runs::file(kb));
-    all.extend(super::lint_links::file(kb));
+    all.extend(super::site::file(kb));
+    all.extend(super::runs::file(kb));
+    all.extend(super::links::file(kb));
     if let Some(top) = enclosing(kb, cwd) {
         let name = top
             .file_name()
@@ -28,6 +28,6 @@ pub fn read(kb: &Path, cwd: &Path) -> Read {
         all.extend(files(&top, Origin::Repo, &format!("{name}:")));
     }
     let defs = crate::agents::refs::read(&all);
-    let graph = Graph::build_from(&all, &Handoff::Absent, &defs);
+    let graph = super::graph::build_from(&all, &Handoff::Absent, &defs);
     Read { graph, defs }
 }

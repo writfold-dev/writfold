@@ -1,11 +1,11 @@
 //! References in instruction text (#749): the reader's corpus, and
 //! `text.ref-undefined` and `text.path-missing` in a skill's inline
 //! instructions, a skill's file, a profile's file and a gate's file.
-use writfold_kb::defs::graph::{Graph, Handoff, NodeKind, Via};
-use writfold_kb::defs::lint::files;
 use writfold_kb::defs::md_refs::{Form, read};
-use writfold_kb::defs::text_lint;
 use writfold_kb::gate::def::Origin;
+use writfold_kb::lint::files;
+use writfold_kb::lint::graph::{self, Handoff, NodeKind, Via};
+use writfold_kb::lint::text_lint;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -92,7 +92,7 @@ fn skill_with(id: &str, instructions: &str) -> String {
 
 fn warnings(d: &Dir, repo: bool) -> Vec<(String, String, String)> {
     let all = files(d.path(), Origin::Kb, "");
-    let graph = Graph::build(&all, &Handoff::Absent);
+    let graph = graph::build(&all, &Handoff::Absent);
     let found = text_lint::check(&all, &graph, repo);
     let mut out = Vec::new();
     for (_, r) in &found.reports {
@@ -245,7 +245,7 @@ fn text_references_are_edges_of_kind_text() -> TestResult {
         &skill_with("review", "`skill:diagrams`"),
     )?;
     let all = files(d.path(), Origin::Kb, "");
-    let g = Graph::build(&all, &Handoff::Absent);
+    let g = graph::build(&all, &Handoff::Absent);
     let to = g.find(NodeKind::Skill, "diagrams").ok_or("no node")?;
     let edge = g.named_by(to).next().ok_or("no edge")?;
     assert_eq!(edge.via, Via::Text);

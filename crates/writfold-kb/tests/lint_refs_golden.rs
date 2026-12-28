@@ -3,8 +3,8 @@
 //! with a golden file. Answered from the definition graph (#766); the
 //! golden file is what they were before, so the output is byte for byte
 //! the same. Regenerate with `UPDATE_GOLDEN=1`.
-use writfold_kb::defs::lint::files;
 use writfold_kb::gate::def::Origin;
+use writfold_kb::lint::files;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -168,7 +168,7 @@ fn reference_faults_with_a_repository_in_view() -> TestResult {
     let (kb, repo) = fixture()?;
     let mut all = files(kb.path(), Origin::Kb, "");
     all.extend(files(repo.path(), Origin::Repo, "code:"));
-    let report = writfold_kb::defs::lint_refs::check(&all, true);
+    let report = writfold_kb::lint::refs::check(&all, true);
     compare("lint_refs_repo.txt", &render(&report))
 }
 
@@ -176,6 +176,6 @@ fn reference_faults_with_a_repository_in_view() -> TestResult {
 fn reference_faults_without_a_repository() -> TestResult {
     let (kb, _) = fixture()?;
     let all = files(kb.path(), Origin::Kb, "");
-    let report = writfold_kb::defs::lint_refs::check(&all, false);
+    let report = writfold_kb::lint::refs::check(&all, false);
     compare("lint_refs_kb.txt", &render(&report))
 }

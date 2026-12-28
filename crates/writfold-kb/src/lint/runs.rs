@@ -2,8 +2,8 @@
 //! keys, and each `close_requires` word, which must be a requirement a
 //! close reads the same on every clone (`gates.met`, `gate:<id>`,
 //! `step.met`, `step.settled`).
-use super::lint::{File, Kind};
-use super::{Check, Problem};
+use super::{File, Kind};
+use crate::defs::{Check, Problem};
 use crate::gate::def::Origin;
 use crate::runs::policy::{FILE, parse_policy};
 use std::path::Path;
@@ -34,7 +34,7 @@ pub fn file(kb: &Path) -> Option<File> {
     if !path.is_file() {
         return None;
     }
-    let (text, report) = match super::read_text(&path, FILE) {
+    let (text, report) = match crate::defs::read_text(&path, FILE) {
         Ok(text) => {
             let report = report(&text);
             (text, report)

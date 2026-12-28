@@ -8,9 +8,9 @@
 //! for a name no declaration speaks of, `value.form` for text that is not
 //! an expression), each at the `argv` item that holds it. Diagnostics
 //! only: no decision changes.
-use super::lint::{File, Kind};
-use super::lint_refs::{Names, clean, gate_ref, push};
-use super::{Sink, Slot, Value, toml};
+use super::refs::{Names, clean, gate_ref, push};
+use super::{File, Kind};
+use crate::defs::{Sink, Slot, Value, toml};
 use crate::gate::def::Definition;
 use crate::matching::{check::validate, expr::parse};
 use crate::vocab::decl_life;

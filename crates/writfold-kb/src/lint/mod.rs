@@ -5,58 +5,39 @@
 //! no command, no checker, no Git, no index, nothing written. Exit 0
 //! without errors; 2 with an error (or a warning under
 //! `--deny-warnings`); 1 for a usage or IO error; never 3.
-use super::Problem;
-use super::graph::{Graph, Handoff};
-use super::text_lint;
+pub mod agents_from;
+pub mod covers;
+pub mod cycles;
+pub mod flow;
+pub mod graph;
+mod graph_edges;
+mod graph_flow;
+pub mod graph_kb;
+mod graph_plan;
+pub mod graph_reach;
+mod graph_route;
+mod guardrails;
+pub mod items_from;
+pub mod links;
+pub mod looks;
+pub mod out;
+pub mod policy;
+pub mod refs;
+pub mod runs;
+pub mod site;
+pub mod text_lint;
+pub mod unreferenced;
+pub mod vocab;
+pub mod wired;
+mod wired_records;
+
+pub use crate::defs::files::{File, Kind, enclosing};
+use crate::defs::{Origin, Problem};
 use crate::emit::Output;
 use crate::error::{KbError, Result};
-use crate::gate::def::Origin;
+use graph::Handoff;
 use std::path::{Path, PathBuf};
 use writfold_core::diag::Report;
-
-/// What a file is.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Kind {
-    Gate,
-    Guard,
-    Flow,
-    /// An instructions file that repeats the flow text (#721).
-    FlowText,
-    Template,
-    Required,
-    Mode,
-    Deny,
-    Delivery,
-    Source,
-    Store,
-    Repo,
-    Queries,
-    Record,
-    Catalog,
-    Harness,
-    Site,
-    Tool,
-    Skill,
-    Agent,
-    RunPolicy,
-    VocabKind,
-    VocabRelation,
-    VocabLifecycle,
-    Links,
-}
-
-/// One file read: where it is, how it is shown, its text and its faults.
-pub struct File {
-    pub kind: Kind,
-    pub origin: Origin,
-    /// The directory holding it.
-    pub dir: PathBuf,
-    pub stem: String,
-    /// As rows show it: `.writfold/gates/unit.toml`, `<repo>:.writfold/…`.
-    pub shown: String,
-    pub text: String,
-    pub report: Report,
-}
 
 /// Pairs of words: a namespace and a file name, or a path and why.
 type Pairs = Vec<(String, String)>;
@@ -97,7 +78,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
         Kind::Source => crate::stale::kind_check::check(text, stem, shown).err(),
         Kind::Store => crate::store::check::check(text, stem, shown).err(),
         Kind::Repo => crate::declared::check::check(text, stem, shown).err(),
-        Kind::Queries => super::queries::lint(text, shown),
+        Kind::Queries => crate::defs::queries::lint(text, shown),
         Kind::Record => None,
         Kind::Links => crate::history::links::check(text, shown).err(),
         Kind::Catalog => crate::catalog::decl::check(text, stem, shown).err(),
@@ -106,9 +87,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
         Kind::VocabRelation => crate::vocab::decl::relation(text, stem, shown).err(),
         Kind::VocabLifecycle => crate::vocab::decl_life::lifecycle(text, stem, shown).err(),
         Kind::Site => crate::guard::posture::check(text, shown).err(),
-        Kind::RunPolicy => {
-            Some(super::lint_runs::report(text)).filter(|r| !r.diagnostics.is_empty())
-        }
+        Kind::RunPolicy => Some(runs::report(text)).filter(|r| !r.diagnostics.is_empty()),
         Kind::Tool | Kind::Skill | Kind::Agent => {
             let top = crate::agents::inspect::top_of(dir);
             (crate::agents::refs::def_kind(kind))
@@ -203,7 +182,7 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
                 false => format!("{ns}/"),
             };
             let shown = format!("{prefix}{rel}/{place}{name}");
-            let (text, report) = match super::read_text(&dir.join(&name), &shown) {
+            let (text, report) = match crate::defs::read_text(&dir.join(&name), &shown) {
                 Ok(text) => {
                     let report = check(kind, origin, &dir, &stem, &shown, &text);
                     (text, report)
@@ -226,12 +205,12 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
 
 /// `.writfold/queries.jsonl` of the KB root, when it exists.
 pub(super) fn queries(kb: &Path) -> Option<File> {
-    let shown = super::queries::DEFAULT;
+    let shown = crate::defs::queries::DEFAULT;
     let path = kb.join(shown);
     if !path.is_file() {
         return None;
     }
-    let (text, report) = match super::read_text(&path, shown) {
+    let (text, report) = match crate::defs::read_text(&path, shown) {
         Ok(text) => {
             let dir = path.parent().unwrap_or(kb);
             let report = check(Kind::Queries, Origin::Kb, dir, "queries", shown, &text);
@@ -267,14 +246,6 @@ fn repository(kb: &Path, cwd: &Path, repo: Option<&Path>) -> Result<Option<PathB
     Ok(enclosing(kb, cwd))
 }
 
-/// The top of the Git repository holding `cwd` (the nearest directory
-/// with a `.git` entry), when it is not the KB root's.
-pub fn enclosing(kb: &Path, cwd: &Path) -> Option<PathBuf> {
-    let kb = std::fs::canonicalize(kb).ok();
-    let top = cwd.ancestors().find(|d| d.join(".git").exists())?;
-    (std::fs::canonicalize(top).ok() != kb).then(|| top.to_path_buf())
-}
-
 /// The paths, the repository, `--deny-warnings` and `--records`.
 pub type Given<'a> = (&'a [PathBuf], Option<&'a Path>, bool, bool);
 
@@ -290,15 +261,15 @@ pub fn execute(
         false => repository(kb, &request.cwd, repo)?,
     };
     let mut all = match records {
-        true => super::records::files(kb),
+        true => crate::defs::records::files(kb),
         false => files(kb, Origin::Kb, ""),
     };
     if !records {
         all.extend(queries(kb));
-        all.extend(super::lint_site::file(kb));
-        all.extend(super::lint_runs::file(kb));
-        all.extend(super::lint_links::file(kb));
-        all.extend(super::lint_flow::texts(kb, &request.cwd, repo.as_deref()));
+        all.extend(site::file(kb));
+        all.extend(runs::file(kb));
+        all.extend(links::file(kb));
+        all.extend(flow::texts(kb, &request.cwd, repo.as_deref()));
     }
     if let Some(top) = &repo {
         let name = top
@@ -310,10 +281,10 @@ pub fn execute(
     let (mut report, texts) = match records {
         true => (Report::default(), text_lint::Found::none()),
         false => {
-            let graph = Graph::build(&all, &Handoff::Absent);
-            let found = text_lint::check(&all, &graph, repo.is_some());
-            let mut report = super::lint_refs::check_with(&all, repo.is_some(), &graph);
-            let un = super::lint_unreferenced::check(&all, &graph);
+            let g = graph::build(&all, &Handoff::Absent);
+            let found = text_lint::check(&all, &g, repo.is_some());
+            let mut report = refs::check_with(&all, repo.is_some(), &g);
+            let un = unreferenced::check(&all, &g);
             report.extend(un.report);
             note = un.note;
             (report, found)
@@ -339,18 +310,18 @@ pub fn execute(
         .sort_by_key(|s| order.iter().position(|o| *o == s.file));
     report.sort();
     if !records && paths.is_empty() {
-        report.extend(super::lint_looks::check(kb));
-        report.extend(super::lint_covers::check(kb));
+        report.extend(looks::check(kb));
+        report.extend(covers::check(kb));
     }
     let label = if records { "record" } else { "definition" };
-    Ok(super::lint_out::output(
+    Ok(out::output(
         &all,
         report,
         request.json,
         (
             deny,
             label,
-            super::lint_out::Read {
+            out::Read {
                 texts: texts.texts,
                 refs: texts.refs,
                 note,

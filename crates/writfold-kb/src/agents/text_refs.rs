@@ -2,12 +2,11 @@
 //! agent, with the references [`super::md_refs`] read in it. One reading
 //! shared by the definition graph (edges of kind `text`) and `kb lint`'s
 //! `text.ref-undefined` and `text.path-missing`.
-use super::graph::NodeKind;
-use super::graph_edges::words;
-use super::lint::{File, Kind};
-use super::md_refs::{self, Found};
 use crate::agents::{DefKind, Instructions};
-use crate::gate::def::Origin;
+use crate::defs::Origin;
+use crate::defs::files::{File, Kind, words};
+use crate::defs::graph::NodeKind;
+use crate::defs::md_refs::{self, Found};
 use std::path::PathBuf;
 use writfold_core::diag::Span;
 

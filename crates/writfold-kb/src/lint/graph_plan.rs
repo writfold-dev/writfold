@@ -1,9 +1,9 @@
 //! The edges the plan files draw in the definition graph: a template's
 //! steps (gates, modes, `use`) and the required-templates list. Split from
 //! [`super::graph_edges`] to keep that module within its budget.
+use super::File;
 use super::graph::{Graph, NodeKind};
 use super::graph_edges::{Out, Want, at_file};
-use super::lint::File;
 
 /// The names a template's steps make.
 pub(super) fn template_raws(g: &Graph, f: &File, out: &mut Out) {

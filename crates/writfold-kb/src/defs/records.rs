@@ -4,9 +4,9 @@
 //! that is missing or never closed, a key given twice, a required key
 //! absent, a citation token that does not read, and a token missing a
 //! field its kind declares (with the written field it may mean).
+use super::Origin;
 use super::Sink;
-use super::lint::{File, Kind as FileKind};
-use crate::gate::def::Origin;
+use super::files::{File, Kind as FileKind};
 use crate::layout::{Kind, classify};
 use crate::stale::kinds::Kinds;
 use crate::vocab::cited::Lookup;

@@ -1,6 +1,6 @@
 //! What `kb lint` prints: the rendering (drawn by the application on
 //! stdout) and the trailer, or the JSON envelope with one row per file.
-use super::lint::File;
+use super::File;
 use crate::emit::Output;
 use serde_json::json;
 use writfold_core::diag::Report;
@@ -83,7 +83,7 @@ pub fn output(
         trailer["note"] = json!(note);
     }
     let body = json!({"writfold_kb": 1, "verb": "lint", "rows": rows, "notes": read.standing,
-        "trailer": trailer, "diagnostics": super::json(&report)});
+        "trailer": trailer, "diagnostics": crate::defs::json(&report)});
     Output {
         text: format!("{body}\n"),
         exit,

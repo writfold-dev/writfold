@@ -22,7 +22,7 @@ pub fn check(c: &mut Check<'_>) {
 
 /// Whether a definition file's text says `called_by = "person"`.
 pub fn is_person(text: &str) -> bool {
-    super::graph_edges::words(text, KEY)
+    super::files::words(text, KEY)
         .iter()
         .any(|(w, _)| w == PERSON)
 }

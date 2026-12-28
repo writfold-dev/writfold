@@ -107,12 +107,7 @@ fn named(g: &Graph, i: usize) -> (String, Vec<Value>, bool) {
 }
 
 /// One row of the table.
-fn row(
-    g: &Graph,
-    reached: &[Option<crate::defs::graph_reach::Reached>],
-    at: usize,
-    r: &Records,
-) -> Row {
+fn row(g: &Graph, reached: &[Option<super::graph_reach::Reached>], at: usize, r: &Records) -> Row {
     let none = Tally::default();
     let n: &Node = &g.nodes[at];
     let (shown, edges, text_only) = named(g, at);
@@ -207,7 +202,7 @@ fn instructions(defs: &[crate::agents::Def]) -> Instructions {
 
 /// The `kb policy --use` answer.
 pub fn answer(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
-    let read = crate::defs::graph_kb::read(&session.ws.root, cwd);
+    let read = super::graph_kb::read(&session.ws.root, cwd);
     let records = read_records(session.ws, &instructions(&read.defs));
     let g = &read.graph;
     let mut roots = g.starts();

@@ -61,7 +61,7 @@ pub fn runs(root: &Path, out: &mut Vec<Place>) -> bool {
 
 /// `unskippable` in the required file, listed only when there is one.
 pub fn required(root: &Path, cwd: &Path, out: &mut Vec<Place>) -> bool {
-    let top = crate::defs::lint::enclosing(root, cwd);
+    let top = crate::defs::files::enclosing(root, cwd);
     let repo = top.as_deref().map(|t| (t, ""));
     let Ok(required) = crate::plan::required::find(root, repo) else {
         return false;

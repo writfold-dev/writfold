@@ -1,20 +1,12 @@
-//! The definition graph (#766): one reading of what names what among the
-//! definitions `kb lint` read. Nodes are definitions (tool, skill, agent
-//! profile, gate, delivery mode, guard rule, plan template, the run
-//! policy, `handoff.toml`, a route of the delivery guard); an edge is a
+//! The definition graph (#766): pure data types and reference resolution for
+//! what names what among the definitions read. Nodes are definitions (tool,
+//! skill, agent profile, gate, delivery mode, guard rule, plan template, the
+//! run policy, `handoff.toml`, a route of the delivery guard); an edge is a
 //! name, with the file, line and column that holds it and its kind
-//! ([`Via::Key`] now, [`Via::Text`] with #749).
+//! ([`Via::Key`], [`Via::Text`]).
 //!
-//! The words that name a whole kind are edges too: `gates.met` to every
-//! gate whose subject is a repository, `delivery.ready` with no mode to
-//! every mode, a `spawns` pattern to each profile it takes.
-//!
-//! The graph says which files it could not read ([`Graph::unread`]), so a
-//! caller passes [`Graph::whole`] to `account::search` and never claims
-//! "nothing names it" from a partial reading. Reading is tested; the
-//! traversal ([`super::graph_reach`]) is compared with a reference search.
-use super::graph_edges::{self, Raw, Want};
-use super::lint::File;
+//! Full project graph construction lives in `crate::lint::graph`; the
+//! run-level subset for agent closure inspection lives in `crate::agents::refs`.
 use writfold_core::diag::Span;
 
 /// What a node is.
@@ -35,15 +27,6 @@ pub enum NodeKind {
 }
 
 impl NodeKind {
-    /// The node kind of a tool, skill or profile.
-    pub fn of(kind: crate::agents::DefKind) -> NodeKind {
-        match kind {
-            crate::agents::DefKind::Tool => NodeKind::Tool,
-            crate::agents::DefKind::Skill => NodeKind::Skill,
-            crate::agents::DefKind::Agent => NodeKind::Agent,
-        }
-    }
-
     /// The word a row or a message calls it.
     pub fn word(self) -> &'static str {
         match self {
@@ -126,6 +109,27 @@ pub struct Edge {
     pub whole: bool,
 }
 
+/// What a reference names before resolution.
+pub(crate) enum Want {
+    One(NodeKind, String),
+    /// `gates.met`: each gate whose subject is a repository.
+    AllGates,
+    /// `delivery.ready` with no mode: each mode.
+    AllModes,
+    /// A pattern over the ids of a kind (`spawns`, `saw:skill:`).
+    Glob(NodeKind, String),
+}
+
+/// A reference before it is resolved.
+pub(crate) struct Raw {
+    pub from: usize,
+    pub want: Want,
+    pub key: &'static str,
+    pub via: Via,
+    pub at: Place,
+    pub span: Option<Span>,
+}
+
 /// What the graph holds.
 #[derive(Clone, Debug, Default)]
 pub struct Graph {
@@ -147,10 +151,10 @@ pub enum Handoff {
 }
 
 /// The file `handoff.toml`, as rows show it.
-pub const HANDOFF: &str = crate::handoff::policy::FILE;
+pub const HANDOFF: &str = ".writfold/handoff.toml";
 
 /// The line and column of `span` in `text`.
-pub(super) fn place(file: &str, text: &str, span: Option<Span>) -> Place {
+pub(crate) fn place(file: &str, text: &str, span: Option<Span>) -> Place {
     let at = span.map(|s| writfold_core::diag::lines::LineIndex::new(text).at(text, s));
     Place {
         file: file.to_owned(),
@@ -160,23 +164,6 @@ pub(super) fn place(file: &str, text: &str, span: Option<Span>) -> Place {
 }
 
 impl Graph {
-    /// The graph of the files `kb lint` read and the KB root's `handoff.toml`.
-    pub fn build(all: &[File], handoff: &Handoff) -> Graph {
-        let defs = crate::agents::refs::read(all);
-        Graph::build_from(all, handoff, &defs)
-    }
-
-    /// [`Graph::build`] over definitions already read.
-    pub fn build_from(all: &[File], handoff: &Handoff, defs: &[crate::agents::Def]) -> Graph {
-        let mut graph = Graph::default();
-        graph_edges::nodes(&mut graph, all, handoff, defs);
-        let raws = graph_edges::raws(&graph, all, handoff, defs);
-        for raw in raws {
-            graph.resolve(raw);
-        }
-        graph
-    }
-
     /// The first node of `kind` named `id`, read or not.
     pub fn find(&self, kind: NodeKind, id: &str) -> Option<usize> {
         (self.nodes.iter()).position(|n| n.kind == kind && n.id == id)
@@ -227,7 +214,7 @@ impl Graph {
     }
 
     /// A file of `kind` that could not be read.
-    pub(super) fn miss(&mut self, kind: NodeKind, file: &str, stem: &str) {
+    pub(crate) fn miss(&mut self, kind: NodeKind, file: &str, stem: &str) {
         self.unread.push(file.to_owned());
         if !self.unread_kinds.contains(&kind) {
             self.unread_kinds.push(kind);
@@ -265,7 +252,7 @@ impl Graph {
         self.edges.iter().filter(|e| e.to.is_none())
     }
 
-    fn resolve(&mut self, raw: Raw) {
+    pub(crate) fn resolve(&mut self, raw: Raw) {
         let Raw {
             from,
             want,

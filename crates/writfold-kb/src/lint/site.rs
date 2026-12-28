@@ -3,8 +3,8 @@
 //! `.writfold/guards/` is `ref.undefined` (the site would leave every
 //! event undecided), and one in audit mode is warned
 //! (`policy.required-audit`: it never decides a call).
-use super::lint::{File, Kind};
-use super::{Check, Problem};
+use super::{File, Kind};
+use crate::defs::{Check, Problem};
 use crate::gate::def::Origin;
 use crate::guard::posture::{self, FILE};
 use crate::guard::rules;
@@ -60,7 +60,7 @@ pub fn file(kb: &Path) -> Option<File> {
     if !path.is_file() {
         return None;
     }
-    let (text, report) = match super::read_text(&path, FILE) {
+    let (text, report) = match crate::defs::read_text(&path, FILE) {
         Ok(text) => {
             let report = report(kb, &text);
             (text, report)

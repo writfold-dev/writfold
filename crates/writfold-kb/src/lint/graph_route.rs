@@ -1,8 +1,8 @@
 //! The edges a delivery route draws in the definition graph (its mode).
 //! Split from [`super::graph_edges`] to keep that module within its budget.
+use super::File;
 use super::graph::{Graph, NodeKind};
 use super::graph_edges::{Out, Want, routes_of};
-use super::lint::File;
 use writfold_core::diag::Span;
 
 pub(super) fn route_raws(g: &Graph, f: &File, out: &mut Out) {

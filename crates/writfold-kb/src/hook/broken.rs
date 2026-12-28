@@ -50,7 +50,7 @@ pub fn block(lines: &[String]) -> String {
 /// definitions of the KB root and of the repository around `cwd`.
 pub fn here(ws: &Workspace, cwd: &Path) -> String {
     let (_, guards) = crate::guard::rules::all(&ws.root, cwd);
-    let top = crate::defs::lint::enclosing(&ws.root, cwd);
+    let top = crate::defs::files::enclosing(&ws.root, cwd);
     let (_, gates) = crate::gate::def::all(&ws.root, top.as_deref());
     let mut lines: Vec<String> = guards.iter().map(|p| entry(p, GUARD)).collect();
     lines.extend(gates.iter().map(|(_, p)| entry(p, GATE)));

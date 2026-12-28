@@ -33,6 +33,7 @@ pub mod hook;
 pub use writfold_index::index;
 pub mod init;
 pub use writfold_records::layout;
+pub mod lint;
 pub mod matching;
 pub use writfold_records::model;
 pub mod observe;
@@ -267,7 +268,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             Vec::new(),
         ),
         Verb::PolicyUse => (
-            verbs::wired::answer(session, &request.cwd)?,
+            lint::wired::answer(session, &request.cwd)?,
             "policy",
             vec!["--use".to_owned()],
         ),

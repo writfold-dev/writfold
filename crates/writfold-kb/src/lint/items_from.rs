@@ -4,8 +4,8 @@
 //! narrower than `**` is the author's claim that no related record lives
 //! outside it: a record added there leaves the scope current. That is
 //! advice, never an error. Tested, not proved.
-use super::lint::{File, Kind};
-use super::{Sink, Slot, toml};
+use super::{File, Kind};
+use crate::defs::{Sink, Slot, toml};
 use crate::gate::def::{Definition, Origin};
 use writfold_core::diag::{Report, Severity, Span};
 

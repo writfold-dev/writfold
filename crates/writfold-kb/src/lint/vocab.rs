@@ -4,7 +4,7 @@
 //! errors is not reported again. (The faults inside one file, such as an
 //! edge out of a final state, are the readers': [`crate::vocab::decl`],
 //! [`crate::vocab::decl_life`].)
-use super::lint::{File, Kind};
+use super::{File, Kind};
 use crate::vocab::sema::{Ent, Input};
 use crate::vocab::{decl, decl_life};
 use writfold_core::diag::Report;

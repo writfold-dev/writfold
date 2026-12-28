@@ -1,8 +1,8 @@
 //! `kb lint`: a checklist's `evidence_from` word `agent:<profile>` (#233)
 //! names an agent profile that is defined (`.writfold/agents/<id>.toml`);
 //! one that is not is `ref.undefined`. File reading and matching, tested.
-use super::lint::{File, Kind};
-use super::{Sink, Slot, toml};
+use super::{File, Kind};
+use crate::defs::{Sink, Slot, toml};
 use writfold_core::diag::{Report, Severity};
 
 /// The fault for one gate file, if a profile it names is not defined.

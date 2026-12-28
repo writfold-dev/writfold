@@ -15,7 +15,7 @@ use writfold_core::native::grants::Grants;
 use writfold_harness::profile::{Profile, grants_named};
 use writfold_harness_view::declared::Def;
 use writfold_kb::agents::{DefKind, inspect, refs::Table};
-use writfold_kb::defs::lint::enclosing;
+use writfold_kb::defs::files::enclosing;
 
 /// The effect a tool name asks for, by its last word; `None` for a name
 /// the table does not know.

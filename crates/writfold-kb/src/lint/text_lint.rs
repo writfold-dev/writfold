@@ -6,10 +6,11 @@
 //! `account::search`: when a definition file of that kind did not parse,
 //! the reference is not reported. A KB-root text that names something a
 //! repository could define is not reported when no repository is in view.
+use super::File;
 use super::graph::{Graph, NodeKind};
-use super::md_refs::Form;
-use super::text_refs::{Source, node_kind, sources, within};
-use super::{Sink, lint::File};
+use crate::agents::text_refs::{Source, node_kind, sources, within};
+use crate::defs::Sink;
+use crate::defs::md_refs::Form;
 use writfold_core::account::search;
 use writfold_core::diag::suggest::{did_you_mean, suggest};
 use writfold_core::diag::{Report, Severity, Span};
@@ -45,7 +46,12 @@ fn line_in(s: &Source, at: usize) -> usize {
     s.text.get(..at).map_or(1, |t| t.matches('\n').count() + 1)
 }
 
-fn undefined(g: &Graph, s: &Source, repo: bool, found: &super::md_refs::Found) -> Option<Report> {
+fn undefined(
+    g: &Graph,
+    s: &Source,
+    repo: bool,
+    found: &crate::defs::md_refs::Found,
+) -> Option<Report> {
     let kind = node_kind(found.form)?;
     let covered = s.origin == crate::gate::def::Origin::Kb && !repo && kind != NodeKind::Mode;
     let defined = g.find(kind, &found.target).is_some();
@@ -72,7 +78,7 @@ fn undefined(g: &Graph, s: &Source, repo: bool, found: &super::md_refs::Found) -
     Some(sink.report())
 }
 
-fn named(s: &Source, text: &str, found: &super::md_refs::Found) -> String {
+fn named(s: &Source, text: &str, found: &crate::defs::md_refs::Found) -> String {
     let at = match s.inline {
         Some(_) => format!(" (line {} of the text)", line_in(s, found.start)),
         None => String::new(),
@@ -85,7 +91,7 @@ fn named(s: &Source, text: &str, found: &super::md_refs::Found) -> String {
     )
 }
 
-fn path_missing(s: &Source, found: &super::md_refs::Found) -> Option<Report> {
+fn path_missing(s: &Source, found: &crate::defs::md_refs::Found) -> Option<Report> {
     let base = match found.form {
         Form::Path => std::path::PathBuf::new(),
         Form::Link => s.dir.clone(),

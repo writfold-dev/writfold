@@ -25,21 +25,7 @@ pub const CHECKLIST: &str = "checklist";
 /// Every class, in the order the guide lists them.
 pub const CLASSES: [&str; 5] = ["mechanical", "observed", ATTESTED, RUN_RECORD, CHECKLIST];
 
-/// Which root a definition was read from.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Origin {
-    Kb,
-    Repo,
-}
-
-impl Origin {
-    pub fn name(self) -> &'static str {
-        match self {
-            Origin::Kb => "kb",
-            Origin::Repo => "repo",
-        }
-    }
-}
+pub use crate::defs::Origin;
 
 /// What a gate judges: the subject repository (`gate run`, `gate status`)
 /// or a delivery candidate (a delivery mode's `gates`, `deliver check`).

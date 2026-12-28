@@ -33,7 +33,7 @@ pub fn digest_of(bytes: &[u8]) -> String {
 /// What declares the skill `id`, looked up from `cwd` (`kb`, the KB root, and the
 /// repository enclosing `cwd`).
 pub fn declared(kb: &Path, cwd: &Path, id: &str) -> Decl {
-    let top = crate::defs::lint::enclosing(kb, cwd);
+    let top = crate::defs::files::enclosing(kb, cwd);
     let table = table_at(kb, top.as_deref());
     let Some(def) = table.find(DefKind::Skill, id) else {
         return Decl::Undeclared;

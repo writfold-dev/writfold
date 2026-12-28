@@ -193,7 +193,7 @@ fn flow_lines(root: &Path, top: Option<&Path>, lines: &mut Vec<String>) {
 /// The `kb policy` answer.
 pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     let root = &session.ws.root;
-    let top = crate::defs::lint::enclosing(root, cwd);
+    let top = crate::defs::files::enclosing(root, cwd);
     let mut answer = Answer::default();
     // Listed whether or not a policy is configured.
     report_settings_row(root, &mut answer.rows);

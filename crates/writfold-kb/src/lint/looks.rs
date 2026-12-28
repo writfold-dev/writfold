@@ -6,7 +6,7 @@
 //! observation files and the declarations' names, nothing else. A warning,
 //! not an error: an undeclared kind is valid, and its looks behave as
 //! before v0.6.0-dev.9.
-use super::Sink;
+use crate::defs::Sink;
 use std::collections::BTreeMap;
 use std::path::Path;
 use writfold_core::diag::{Report, Severity};

@@ -3,11 +3,20 @@
 //! them. A reference to a file that exists but has errors is not reported
 //! again by the lint (its own faults are); `agent inspect` refuses on it.
 use super::{Def, DefKind};
-use crate::defs::graph::{Graph, Handoff, NodeKind};
-use crate::defs::lint::{File, Kind};
+use crate::defs::files::{File, Kind, clean, span_of, words};
+use crate::defs::graph::{Graph, Node, NodeKind, Raw, Via, Want, place};
 use crate::defs::{Sink, Slot, Value, toml};
 use writfold_core::compose::{RefFact, Refusal, closure, covers};
 use writfold_core::diag::{Report, Severity, Span};
+
+/// The graph node kind of a tool, skill or agent profile.
+pub fn node_kind(kind: DefKind) -> NodeKind {
+    match kind {
+        DefKind::Tool => NodeKind::Tool,
+        DefKind::Skill => NodeKind::Skill,
+        DefKind::Agent => NodeKind::Agent,
+    }
+}
 
 /// Every tool, skill and profile in both roots, and what names what
 /// among all the definitions read ([`Graph`]).
@@ -43,17 +52,132 @@ pub fn read(all: &[File]) -> Vec<Def> {
     defs
 }
 
-/// The table of every file `kb lint` read.
+/// The run-level table of definitions `agent inspect` and `agents::refs` read
+/// (tools, skills, profiles, gates, templates, modes) with their key and
+/// instruction-text references.
 pub fn table(all: &[File]) -> Table {
     let defs = read(all);
-    let graph = Graph::build_from(all, &Handoff::Absent, &defs);
+    let graph = run_graph(all, &defs);
     Table { defs, graph }
+}
+
+fn run_node(kind: NodeKind, id: &str, file: &str, candidate: bool) -> Node {
+    Node {
+        kind,
+        id: id.to_owned(),
+        file: file.to_owned(),
+        candidate,
+        read: true,
+        person: false,
+    }
+}
+
+fn run_nodes(g: &mut Graph, all: &[File], defs: &[Def]) {
+    for f in all {
+        if let Some(kind) = def_kind(f.kind) {
+            let found = defs.iter().find(|d| d.kind == kind && d.shown == f.shown);
+            match found {
+                Some(d) => g
+                    .nodes
+                    .push(run_node(node_kind(kind), &d.id, &f.shown, false)),
+                None => g.miss(node_kind(kind), &f.shown, &f.stem),
+            }
+            continue;
+        }
+        let kind = match f.kind {
+            Kind::Gate => NodeKind::Gate,
+            Kind::Template => NodeKind::Template,
+            Kind::Mode => NodeKind::Mode,
+            _ => continue,
+        };
+        if !clean(f) {
+            g.miss(kind, &f.shown, &f.stem);
+            continue;
+        }
+        let candidate = if f.kind == Kind::Gate {
+            match crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok() {
+                Some(d) => d.on_candidate(),
+                None => {
+                    g.miss(NodeKind::Gate, &f.shown, &f.stem);
+                    continue;
+                }
+            }
+        } else {
+            false
+        };
+        g.nodes.push(run_node(kind, &f.stem, &f.shown, candidate));
+    }
+    for mode in crate::deliver::mode::MODES {
+        if g.find(NodeKind::Mode, mode).is_none() {
+            g.nodes
+                .push(run_node(NodeKind::Mode, mode, "built-in", false));
+        }
+    }
+}
+
+fn run_graph(all: &[File], defs: &[Def]) -> Graph {
+    let mut g = Graph::default();
+    run_nodes(&mut g, all, defs);
+    let at_file = |g: &Graph, kind: NodeKind, file: &str| {
+        (g.nodes.iter()).position(|n| n.kind == kind && n.file == file)
+    };
+    let mut raws = Vec::new();
+    for d in defs {
+        let Some(f) = all.iter().find(|f| f.shown == d.shown) else {
+            continue;
+        };
+        let Some(from) = at_file(&g, node_kind(d.kind), &d.shown) else {
+            continue;
+        };
+        for (key, ids, kind) in [
+            ("skills", d.skills.as_slice(), NodeKind::Skill),
+            ("tools", d.tools.as_slice(), NodeKind::Tool),
+            ("needs", d.needs.as_slice(), NodeKind::Gate),
+            ("plan", d.plan.as_slice(), NodeKind::Template),
+        ] {
+            let found = words(&f.text, key);
+            for id in ids {
+                let span = span_of(&found, id);
+                raws.push(Raw {
+                    from,
+                    want: Want::One(kind, id.clone()),
+                    key,
+                    via: Via::Key,
+                    at: place(&f.shown, &f.text, span),
+                    span,
+                });
+            }
+        }
+    }
+    for s in super::text_refs::sources(all) {
+        let Some(from) = at_file(&g, s.kind, &s.owner) else {
+            continue;
+        };
+        for found in &s.refs {
+            let Some(kind) = super::text_refs::node_kind(found.form) else {
+                continue;
+            };
+            let span = Some(s.inline.unwrap_or(Span::new(found.start, found.end)));
+            raws.push(Raw {
+                from,
+                want: Want::One(kind, found.target.clone()),
+                key: found.form.word(),
+                via: Via::Text,
+                at: place(&s.shown, &s.text, span),
+                span,
+            });
+        }
+    }
+    for raw in raws {
+        g.resolve(raw);
+    }
+    g
 }
 
 impl Table {
     /// What a reference to `id` as a `kind` finds.
     pub fn fact(&self, kind: DefKind, id: &str) -> RefFact {
-        self.graph.fact(NodeKind::of(kind), id)
+        self.graph.fact(node_kind(kind), id)
     }
 
     pub fn find(&self, kind: DefKind, id: &str) -> Option<&Def> {
@@ -219,7 +343,7 @@ pub fn lint(all: &[File]) -> Report {
 
 /// Whether a gate definition file named `id` is among those read.
 fn gate_defined(all: &[File], id: &str) -> bool {
-    (all.iter()).any(|f| matches!(f.kind, crate::defs::lint::Kind::Gate) && f.stem == id)
+    (all.iter()).any(|f| matches!(f.kind, Kind::Gate) && f.stem == id)
 }
 
 fn skill_refs(t: &Table, s: &Def) -> Vec<Ref> {

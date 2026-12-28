@@ -1,9 +1,9 @@
 //! `use=` cycles among plan templates, found without splicing: a template
 //! that includes itself through others, or nests past the kernel's
 //! bound, is reported at the `use=` word that closes the cycle.
-use super::Sink;
+use super::File;
 use super::graph::{Graph, NodeKind};
-use super::lint::File;
+use crate::defs::Sink;
 use writfold_core::diag::{Diagnostic, Span};
 
 /// Each `use=` edge of a template: the word, and the span that writes it.

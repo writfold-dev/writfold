@@ -8,7 +8,7 @@
 //! not an error: two records may share a word on purpose. Reads the
 //! records as the index does; tested.
 use super::Sink;
-use super::lint::File;
+use super::files::File;
 use std::collections::BTreeSet;
 use writfold_core::diag::{Severity, Span};
 use writfold_core::find::{norm, tokens};

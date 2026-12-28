@@ -37,7 +37,7 @@ pub struct Loaded {
 impl Skills {
     /// The definitions in the KB root and the repository enclosing `cwd`.
     pub fn open(kb: &Path, cwd: &Path) -> Self {
-        let top = writfold_kb::defs::lint::enclosing(kb, cwd);
+        let top = writfold_kb::defs::files::enclosing(kb, cwd);
         Skills {
             table: table_at(kb, top.as_deref()),
         }

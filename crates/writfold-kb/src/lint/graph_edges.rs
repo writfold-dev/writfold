@@ -1,52 +1,15 @@
 //! Reading the files `kb lint` read into [`super::graph::Graph`]'s nodes
-//! and raw edges: every reference [`super::lint_refs`] and
+//! and raw edges: every reference [`super::refs`] and
 //! [`crate::agents::refs`] resolve forwards, written once.
-use super::graph::{Graph, HANDOFF, Handoff, Node, NodeKind, Place, Via, place};
-use super::lint::{File, Kind};
-use super::lint_refs::clean;
-use super::{Sink, Slot, Value, toml};
+pub(super) use super::graph::Want;
+use super::graph::{Graph, HANDOFF, Handoff, Node, NodeKind, Raw, Via, place};
+use super::{File, Kind};
 use crate::agents::{Def, DefKind};
+use crate::defs::files::clean;
+pub(super) use crate::defs::files::{span_of, words};
 use crate::guard::event::Kind as Event;
 use crate::guard::rules::Require;
 use writfold_core::diag::Span;
-
-/// What a reference names.
-pub(super) enum Want {
-    One(NodeKind, String),
-    /// `gates.met`: each gate whose subject is a repository.
-    AllGates,
-    /// `delivery.ready` with no mode: each mode.
-    AllModes,
-    /// A pattern over the ids of a kind (`spawns`, `saw:skill:`).
-    Glob(NodeKind, String),
-}
-
-/// A reference before it is resolved.
-pub(super) struct Raw {
-    pub from: usize,
-    pub want: Want,
-    pub key: &'static str,
-    pub via: Via,
-    pub at: Place,
-    pub span: Option<Span>,
-}
-
-/// The words under `key` (a list, or one string) with where each is written.
-pub(super) fn words(text: &str, key: &str) -> Vec<(String, Span)> {
-    let doc = toml::read(text, &mut Sink::new("", text));
-    match doc.get(key).map(|e| &e.value) {
-        Some(Slot::Value(v)) => match &v.value {
-            Value::List(items) => items.iter().map(|i| (i.str().to_owned(), i.span)).collect(),
-            Value::Str(t) => vec![(t.text.clone(), v.span)],
-            _ => Vec::new(),
-        },
-        _ => Vec::new(),
-    }
-}
-
-pub(super) fn span_of(found: &[(String, Span)], word: &str) -> Option<Span> {
-    found.iter().find(|(w, _)| w == word).map(|(_, s)| *s)
-}
 
 fn node(kind: NodeKind, id: &str, file: &str, candidate: bool) -> Node {
     Node {
@@ -72,7 +35,10 @@ pub(super) fn nodes(g: &mut Graph, all: &[File], handoff: &Handoff, defs: &[Def]
         }
         file_node(g, f);
     }
-    for f in all.iter().filter(|f| super::called_by::is_person(&f.text)) {
+    for f in all
+        .iter()
+        .filter(|f| crate::defs::called_by::is_person(&f.text))
+    {
         for n in g.nodes.iter_mut().filter(|n| n.file == f.shown && n.read) {
             n.person = !matches!(
                 n.kind,
@@ -229,10 +195,10 @@ pub(super) fn raws(g: &Graph, all: &[File], handoff: &Handoff, defs: &[Def]) -> 
 
 /// The references in instruction text, as edges of kind `text`.
 fn text_raws(g: &Graph, all: &[File], out: &mut Out) {
-    for s in super::text_refs::sources(all) {
+    for s in crate::agents::text_refs::sources(all) {
         let from = at_file(g, s.kind, &s.owner);
         for found in &s.refs {
-            let Some(kind) = super::text_refs::node_kind(found.form) else {
+            let Some(kind) = crate::agents::text_refs::node_kind(found.form) else {
                 continue;
             };
             let span = Some(s.inline.unwrap_or(Span::new(found.start, found.end)));

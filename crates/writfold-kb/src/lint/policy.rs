@@ -3,8 +3,8 @@
 //! delivery mode that lists `references.denied` or a mechanical gate while
 //! taking a waiver of it. Each is then one waive from being moot. A
 //! warning, not an error: a team may want exactly that.
-use super::lint::{File, Kind};
-use super::{Sink, Slot, toml};
+use super::{File, Kind};
+use crate::defs::{Sink, Slot, toml};
 use writfold_core::diag::{Report, Severity};
 
 /// The warning for one file, if it applies.
@@ -358,7 +358,7 @@ pub fn check(all: &[File]) -> Report {
                     unmeetable_here(f, all),
                     skill_undeclared(f, all),
                     child_stop_run(f),
-                    super::lint_flow::restated(f),
+                    super::flow::restated(f),
                 ]
                 .into_iter()
                 .flatten()

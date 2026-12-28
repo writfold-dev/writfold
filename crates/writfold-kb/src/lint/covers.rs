@@ -4,7 +4,7 @@
 //! it parses each row's JSON for its references' recorded paths and asks
 //! whether each exists. A `runs/` (or a run's `covers/`) that cannot be
 //! listed is `file.unlisted`, never silence.
-use super::Sink;
+use crate::defs::Sink;
 use std::path::Path;
 use writfold_core::diag::{Report, Severity};
 

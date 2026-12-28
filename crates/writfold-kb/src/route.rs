@@ -61,5 +61,5 @@ fn lint(ws: &Workspace, request: &Request) -> Result<Output> {
     };
     let given = (paths.as_slice(), repo.as_deref(), *deny_warnings, *records);
     let standing = write::commit::said::standing(ws);
-    crate::defs::lint::execute(&ws.root, &request.place(), (given, standing))
+    crate::lint::execute(&ws.root, &request.place(), (given, standing))
 }

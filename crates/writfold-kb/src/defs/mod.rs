@@ -7,37 +7,30 @@ use writfold_core::diag::{Diagnostic, Report, Severity};
 
 pub mod called_by;
 pub mod discover;
+pub mod files;
 pub mod graph;
-mod graph_edges;
-mod graph_flow;
-pub mod graph_kb;
-mod graph_plan;
-pub mod graph_reach;
-mod graph_route;
 pub mod jsonl;
-pub mod lint;
-pub mod lint_agents_from;
 pub mod lint_aliases;
-pub mod lint_covers;
-pub mod lint_cycles;
-pub mod lint_flow;
-mod lint_guardrails;
-pub mod lint_items_from;
-pub mod lint_links;
-pub mod lint_looks;
-pub mod lint_out;
-pub mod lint_policy;
-pub mod lint_refs;
-pub mod lint_runs;
-pub mod lint_site;
-pub mod lint_unreferenced;
-pub mod lint_vocab;
 pub mod md_refs;
 pub(crate) mod queries;
 pub mod records;
 mod records_vocab;
-pub mod text_lint;
-pub mod text_refs;
+
+/// Which root a definition was read from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Origin {
+    Kb,
+    Repo,
+}
+
+impl Origin {
+    pub fn name(self) -> &'static str {
+        match self {
+            Origin::Kb => "kb",
+            Origin::Repo => "repo",
+        }
+    }
+}
 
 pub use writfold_sources::defs::{Sink, array, closed, doc, fields, lex, table, toml, why};
 

@@ -1,7 +1,7 @@
 //! `kb lint` of `.writfold/links.toml` (#31): the tracker vocabulary's
 //! schema, its keys, the trailer keys and each form.
-use super::Problem;
-use super::lint::{File, Kind};
+use super::{File, Kind};
+use crate::defs::Problem;
 use crate::gate::def::Origin;
 use crate::history::links::{PATH, check};
 use std::path::Path;
@@ -13,7 +13,7 @@ pub fn file(kb: &Path) -> Option<File> {
     if !path.is_file() {
         return None;
     }
-    let (text, report) = match super::read_text(&path, PATH) {
+    let (text, report) = match crate::defs::read_text(&path, PATH) {
         Ok(text) => {
             let mut report: Report = check(&text, PATH).err().unwrap_or_default();
             if report.sources.is_empty() {

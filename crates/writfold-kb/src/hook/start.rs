@@ -311,7 +311,7 @@ fn startup_parts(
     let broken = (!broken.is_empty()).then(|| format!("\n{broken}"));
     // `resume` carries the no-policy line when a run is current; a hook that
     // could read nothing else stays silent.
-    let top = crate::defs::lint::enclosing(&ws.root, cwd);
+    let top = crate::defs::files::enclosing(&ws.root, cwd);
     let none = (current.is_none()
         && !parts.is_empty()
         && !crate::gate::policy::configured(&ws.root, top.as_deref()))

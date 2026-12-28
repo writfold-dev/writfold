@@ -35,23 +35,102 @@ fn table(kb: &Path, cwd: &Path, repo: Option<&Path>) -> Result<Table> {
                 r.display()
             )));
         }
-        None => crate::defs::lint::enclosing(kb, cwd),
+        None => crate::defs::files::enclosing(kb, cwd),
     };
     Ok(table_at(kb, repo.as_deref()))
+}
+
+/// The run-level definition files `agent inspect` needs (tools, skills,
+/// profiles, gates, templates, modes), read without crossing up into `guard`
+/// or `surface`.
+fn run_files(top: &Path, origin: Origin, prefix: &str) -> Vec<crate::defs::files::File> {
+    use crate::defs::files::{File, Kind};
+    let dirs = [
+        (crate::gate::def::DIR, Kind::Gate),
+        (crate::plan::template::DIR, Kind::Template),
+        (crate::deliver::config::DIR, Kind::Mode),
+        (crate::agents::TOOLS, Kind::Tool),
+        (crate::agents::SKILLS, Kind::Skill),
+        (crate::agents::AGENTS, Kind::Agent),
+    ];
+    let mut out = Vec::new();
+    for (rel, kind) in dirs {
+        if origin == Origin::Repo && kind == Kind::Mode {
+            continue;
+        }
+        let dir = top.join(rel);
+        let (_, mut names, why) =
+            crate::defs::discover::classify(&dir, crate::defs::discover::list);
+        if let Some(why) = why {
+            let shown = format!("{prefix}{rel}");
+            let report = crate::defs::discover::unlisted(rel, &shown, &why).report;
+            out.push(File {
+                kind,
+                origin,
+                dir: dir.clone(),
+                stem: String::new(),
+                shown,
+                text: String::new(),
+                report,
+            });
+        }
+        names.retain(|n| n.ends_with(".toml") && !n.starts_with('.'));
+        names.sort();
+        for name in names {
+            let stem = name.trim_end_matches(".toml").to_owned();
+            let kind = match (kind, stem.as_str()) {
+                (Kind::Template, crate::plan::template::RESERVED) => continue,
+                (Kind::Mode, "guard") => continue,
+                (Kind::Mode, s) if s.starts_with("deny-") => continue,
+                _ => kind,
+            };
+            let shown = format!("{prefix}{rel}/{name}");
+            let (text, report) = match crate::defs::read_text(&dir.join(&name), &shown) {
+                Ok(text) => {
+                    let failed = match kind {
+                        Kind::Gate => {
+                            crate::gate::def_check::check(&text, &stem, origin, &dir, &shown).err()
+                        }
+                        Kind::Template => {
+                            crate::plan::template::check(&text, Some(&stem), &shown).err()
+                        }
+                        Kind::Mode => {
+                            crate::deliver::config::check_file(&dir, &stem, &shown, &text).err()
+                        }
+                        Kind::Tool | Kind::Skill | Kind::Agent => {
+                            let root = top_of(&dir);
+                            refs::def_kind(kind).and_then(|k| {
+                                super::manifest::check(k, &text, &stem, &shown, &root).err()
+                            })
+                        }
+                        _ => None,
+                    };
+                    (text, failed.unwrap_or_default())
+                }
+                Err(p) => (String::new(), p.report),
+            };
+            out.push(File {
+                kind,
+                origin,
+                dir: dir.clone(),
+                stem,
+                shown,
+                text,
+                report,
+            });
+        }
+    }
+    out
 }
 
 /// Every definition file in the KB root and, when given, the repository
 /// whose root is `top` (once, when that repository is the KB itself).
 pub fn table_at(kb: &Path, top: Option<&Path>) -> Table {
-    let mut all = crate::defs::lint::files(kb, Origin::Kb, "");
+    let mut all = run_files(kb, Origin::Kb, "");
     let same = |t: &Path| std::fs::canonicalize(t).ok() == std::fs::canonicalize(kb).ok();
     if let Some(top) = top.filter(|t| !same(t)) {
         let name = (top.file_name()).map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        all.extend(crate::defs::lint::files(
-            top,
-            Origin::Repo,
-            &format!("{name}:"),
-        ));
+        all.extend(run_files(top, Origin::Repo, &format!("{name}:")));
     }
     refs::table(&all)
 }

@@ -3,10 +3,10 @@
 //! to from a rule, a plan template, the run policy, `handoff.toml`, a route
 //! or a definition a person calls; the note when a file did not parse; and
 //! the agreement of the backward and the forward reading.
-use writfold_kb::defs::graph::{Graph, Handoff, NodeKind};
-use writfold_kb::defs::lint::{File, files};
-use writfold_kb::defs::lint_unreferenced::check;
 use writfold_kb::gate::def::Origin;
+use writfold_kb::lint::graph::{self, Handoff, NodeKind};
+use writfold_kb::lint::unreferenced::check;
+use writfold_kb::lint::{File, files};
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -52,7 +52,7 @@ fn rule(require: &str) -> String {
 
 fn judge(d: &Dir) -> (Vec<(String, String)>, Option<String>, Vec<File>) {
     let all = files(d.path(), Origin::Kb, "");
-    let g = Graph::build(&all, &Handoff::Absent);
+    let g = graph::build(&all, &Handoff::Absent);
     let found = check(&all, &g);
     let named = (found.report.diagnostics.iter())
         .map(|x| (x.file.clone(), x.message.clone()))
@@ -294,7 +294,7 @@ fn the_backward_reading_agrees_with_the_forward_reading() -> TestResult {
     )?;
     put(&d, ".writfold/tools/t.toml", &tool("t", ""))?;
     let all = files(d.path(), Origin::Kb, "");
-    let g = Graph::build(&all, &Handoff::Absent);
+    let g = graph::build(&all, &Handoff::Absent);
     for (i, n) in g.nodes.iter().enumerate() {
         for e in g.named_by(i) {
             // Every edge a definition is named by was written as its name,

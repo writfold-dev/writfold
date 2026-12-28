@@ -2,10 +2,10 @@
 //! written, the words that name a whole kind, the files it could not read,
 //! and a chain per reached definition that `walk::chain` accepts. The
 //! graph agrees with `kb lint`'s forward checks on a fixture KB.
-use writfold_kb::defs::graph::{Graph, Handoff, NodeKind};
-use writfold_kb::defs::graph_reach::reach;
-use writfold_kb::defs::lint::{File, files};
 use writfold_kb::gate::def::Origin;
+use writfold_kb::lint::graph::{self, Graph, Handoff, NodeKind};
+use writfold_kb::lint::graph_reach::reach;
+use writfold_kb::lint::{File, files};
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -113,8 +113,8 @@ fn kb() -> Result<Dir, Box<dyn std::error::Error>> {
 fn graph(d: &Dir, handoff: &Handoff) -> (Graph, Vec<File>) {
     let all = files(d.path(), Origin::Kb, "");
     let mut all = all;
-    all.extend(writfold_kb::defs::lint_runs::file(d.path()));
-    (Graph::build(&all, handoff), all)
+    all.extend(writfold_kb::lint::runs::file(d.path()));
+    (graph::build(&all, handoff), all)
 }
 
 fn idx(g: &Graph, kind: NodeKind, id: &str) -> usize {
@@ -238,7 +238,7 @@ fn the_graph_finds_every_undefined_name_lint_reports() -> TestResult {
         &agent("writer", "skills = [\"ghost\"]\nneeds = [\"nogate\"]\n"),
     )?;
     let (g, all) = graph(&d, &Handoff::Absent);
-    let report = writfold_kb::defs::lint_refs::check(&all, false);
+    let report = writfold_kb::lint::refs::check(&all, false);
     let mut seen = 0;
     for diag in report
         .diagnostics

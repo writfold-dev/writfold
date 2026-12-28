@@ -25,6 +25,7 @@ pub mod refs;
 pub use read::check_read;
 pub mod shown;
 mod target;
+pub mod text_refs;
 
 use std::path::PathBuf;
 

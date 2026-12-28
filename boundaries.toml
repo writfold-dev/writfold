@@ -25,13 +25,6 @@ against = [
   { from = "at", to = "crate", sites = 1 },
   { from = "at", to = "plan", sites = 3 },
   { from = "at", to = "request", sites = 2 },
-  { from = "defs", to = "agents", sites = 26 },
-  { from = "defs", to = "deliver", sites = 13 },
-  { from = "defs", to = "gate", sites = 32 },
-  { from = "defs", to = "guard", sites = 35 },
-  { from = "defs", to = "handoff", sites = 1 },
-  { from = "defs", to = "plan", sites = 13 },
-  { from = "defs", to = "runs", sites = 2 },
   { from = "deliver", to = "crate", sites = 4 },
   { from = "deliver", to = "guard", sites = 4 },
   { from = "deliver", to = "request", sites = 4 },
@@ -42,10 +35,10 @@ against = [
   { from = "plan", to = "guard", sites = 2 },
   { from = "revision", to = "plan", sites = 1 },
   { from = "runs", to = "guard", sites = 1 },
-  { from = "verbs", to = "agents", sites = 5 },
-  { from = "verbs", to = "deliver", sites = 11 },
-  { from = "verbs", to = "gate", sites = 19 },
-  { from = "verbs", to = "guard", sites = 19 },
+  { from = "verbs", to = "agents", sites = 1 },
+  { from = "verbs", to = "deliver", sites = 9 },
+  { from = "verbs", to = "gate", sites = 18 },
+  { from = "verbs", to = "guard", sites = 11 },
   { from = "verbs", to = "plan", sites = 18 },
   { from = "verbs", to = "report", sites = 2 },
   { from = "verbs", to = "request", sites = 4 },
@@ -63,7 +56,7 @@ kb = [
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
-surface = ["request", "route", "check", "init", "report", "recover", "printed", "crate"]
+surface = ["request", "route", "check", "lint", "init", "report", "recover", "printed", "crate"]
 
 [crate.writfold-agent]
 order = [

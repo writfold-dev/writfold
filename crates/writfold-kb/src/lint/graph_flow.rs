@@ -1,8 +1,8 @@
 //! The edges a flow's rows draw in the definition graph, split from
 //! [`super::graph_edges`] to keep that module within its budget.
+use super::File;
 use super::graph::{Graph, NodeKind};
 use super::graph_edges::{Out, Want, require_want, span_of, words};
-use super::lint::File;
 
 /// The names a flow's rows make: each row's requirements and spawns, from
 /// the row's own node.

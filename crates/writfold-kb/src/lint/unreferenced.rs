@@ -7,9 +7,9 @@
 //! is said through `account::search`, only when every file that could
 //! have named it was read. A reference in instruction text counts. A
 //! warning; it reads definitions only.
+use super::File;
 use super::graph::{Graph, NodeKind};
-use super::lint::File;
-use super::{Sink, graph_edges::words};
+use crate::defs::{Sink, files::words};
 use writfold_core::account::search;
 use writfold_core::diag::{Report, Severity};
 use writfold_core::guard::Fact;
