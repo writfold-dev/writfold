@@ -3,8 +3,8 @@
   "admitted": true,
   "scope": "Exact executable/image identity admitted for local development qualification. This is not a passed WF01 offline-closure or product proof claim.",
   "image": {
-    "reference": "writfold-tools@sha256:2ba7c1c9fba3cf751ffd6d6cc5283ff9224b730233af16b3183c6cfdf18dd805",
-    "id": "sha256:2ba7c1c9fba3cf751ffd6d6cc5283ff9224b730233af16b3183c6cfdf18dd805",
+    "reference": "writfold-tools@sha256:876bb0e3fe4b72e328cc2ff6128aadfe57175dba80866b3f31b7f48f7ba64172",
+    "id": "sha256:876bb0e3fe4b72e328cc2ff6128aadfe57175dba80866b3f31b7f48f7ba64172",
     "platform": "linux/amd64",
     "base": "ubuntu:24.04@sha256:a61567bd31828687156d735ea8eb01ba4e37636e225dd6a48ba94136a70d9d61",
     "dockerfile_frontend": "docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e",
@@ -12,7 +12,7 @@
   },
   "observation": {
     "path": "qualification/toolchain-observation.json",
-    "sha256": "fe49394261af3469aa126dab770a120091c8e605cb8cdf008cde0b0ff46293d0"
+    "sha256": "67c087e9673ec853d3a5991bf588addba424467ca17e642f51dec7f5885657f0"
   },
   "target": "x86_64-unknown-linux-musl",
   "compiler": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
@@ -119,13 +119,13 @@
     },
     {
       "name": "cargo-tauten",
-      "version": "0.9.1",
+      "version": "0.12.0",
       "platform": "linux/amd64",
-      "url": "https://crates.io/crates/cargo-tauten/0.9.1",
+      "url": "https://github.com/tauten-dev/tauten/releases/tag/v0.12.0",
       "archive_sha256": null,
-      "executable_sha256": "c84059db8937cb2945c464178b648ec7fa70764b8da4d76bc7ade55a3cb2ac67",
+      "executable_sha256": "d3bb458b4b3515e02ef19846ff30d2fae4424df09fbd0168284e4b58d5d54a8c",
       "license": "MIT",
-      "provenance": "Built in docker/Dockerfile.tools by `cargo install --locked` from the crates.io release; cargo checks each crate against the registry index checksum. Executed identity retained in qualification/toolchain-observation.json."
+      "provenance": "Built in docker/Dockerfile.tools by `cargo install --locked --git https://github.com/tauten-dev/tauten --tag v0.12.0` (commit c2c08a861e7776fc9554cc2871c6d3fcbf634842); cargo checks every dependency checksum against Cargo.lock. Executed identity retained in qualification/toolchain-observation.json."
     },
     {
       "name": "kani",
@@ -148,7 +148,7 @@
       "provenance": "A crates.io release locked in Cargo.lock under `cfg(loom)` only (#471): the default build never compiles it, and the registry index checksum is enforced by cargo."
     }
   ],
-  "distro_packages_sha256": "f7948475c22632baa61663fd5cdc279eaf9e923981c26cf76d9905fe491a1cf0",
+  "distro_packages_sha256": "df6d8fbcc62df4a57ea6b7ddff9639ed3c2d25f88f9e205e48c23b72408a5d3f",
   "changed_candidate": {
     "tool": "TLAPS",
     "rejected_sha256": "a2860384bc89c4c5b2c73ec367e29f44d829e4d4a2698ab295139f829219331c",

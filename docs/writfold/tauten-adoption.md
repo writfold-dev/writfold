@@ -1,6 +1,17 @@
 # tauten adoption
 
-## Current state (cargo-tauten 0.9.1, 13 December 2026)
+## Current state (cargo-tauten 0.12.0, 28 December 2026)
+
+Moved the pin from `cargo-tauten 0.9.1` to `0.12.0` (`v0.12.0`, `c2c08a8`, following `tauten/docs/MIGRATING-0.12.md`, Refs [#1890](https://github.com/writfold-dev/writfold/issues/1890)):
+
+- **Pinned CLI & tools image:** `docker/Dockerfile.tools` installs `cargo-tauten 0.12.0` (`--locked --git https://github.com/tauten-dev/tauten --tag v0.12.0`), admitted as `writfold-tools@sha256:876bb0e3fe4b72e328cc2ff6128aadfe57175dba80866b3f31b7f48f7ba64172` in `toolchains.lock.json` and `qualification/toolchain-observation.json`. `AGENTS.tauten.md` refreshed via `cargo tauten init --refresh-profile`.
+- **Lint scoping & calibrations:** `TAU-N001`, `TAU-N002`, and `TAU-P003` are now `kernel`-tier only (`TAU-H001` remains workspace-wide); `TAU-F001` is deprecated. `tauten-baseline.json` already has `0` entries. `scripts/tauten_step.py`'s `core`-tier negative calibration is now `ambient-io-named` (planted `std::fs::read` in `writfold-sources` → `TAU-A001`, verified in `13.7s`).
+- **In-Lean proof calibration & `TautenMachine`:** `proofs/lakefile.toml` and `proofs/lake-manifest.json` require `TautenMachine` at `v0.12.0` (`subDir = "lean/tauten-machine"`, prebuilt in `proofs/Dockerfile`'s `deps` stage). `proofs/gate.sh`, `proofs/tauten-gate.sh`, `proofs/tauten_gate.py`, and `proofs/calibrate.py` default to `TAUTEN_CALIBRATE=lean` (with `TAUTEN_CALIBRATE=rust` preserving legacy Rust-source replay) and emit per-theorem axiom closures.
+- **Measured `0.12.0` timings on Writfold (`673` claims, `1,253` mutants, `7,397` theorems):**
+  - `lake build`: `203–215s`; `calibrate.py --self-test` (4 vacuous/unanchored cases): all 4 rejected (`185s`, ~`46s` each).
+  - Full 673-claim / 1,253-mutant single-session calibration (`calSpecs` chunked in 40-item lists to avoid Lean's `maxRecDepth` 512 limit): **`402s` (6m42s)** on 1 thread (~30×–45× faster than sequential Rust replay). `673/673` had all extracted-code theorems killed; `645/673` passed end-to-end (`28` pure-model companion theorems over `Calculus.*` enums / `Option` / `List` wait on a multi-`proofLibs` + `Option`/`List` calibration follow-up or `tauten 2.0` cutover before refreshing `proofs/claims.json` under `TAUTEN_CALIBRATE=lean`).
+
+### Prior state (cargo-tauten 0.9.1, 13 December 2026)
 
 The [toolchain rings](../rfcs/2026-12-13-toolchain-monorepo.md) are also
 Tauten layers (#415). `[workspace.metadata.tauten]` orders `kernel`, `domain`,

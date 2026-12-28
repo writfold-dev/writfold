@@ -85,7 +85,7 @@ COPY proofs/lean-toolchain proofs/lakefile.toml proofs/lake-manifest.json ./
 RUN --mount=type=cache,target=/root/.cache/mathlib,sharing=locked \
     lake exe cache get \
     && mkdir -p Extracted Kernel && printf 'import Aeneas\n' > Audit.lean \
-    && lake build Audit \
+    && lake build Audit TautenMachine.Calibrate \
     && rm -f Audit.lean
 
 # The gate: the kernel crate, the committed translation and the theorems.

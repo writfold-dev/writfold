@@ -55,6 +55,7 @@ FILES = re.compile(r"^MUTANT-FILES (?P<name>\S+) (?P<json>\{.*\})$", re.M)
 KILLED = re.compile(r"^calibration: (?P<name>\S+) rejected by (?P<broken>.+)$", re.M)
 FAILED = re.compile(r"^FAIL (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
 NOT_RUN = re.compile(r"^NOT-RUN ", re.M)
+TAUTEN_LINE = re.compile(r"^TAUTEN-PROOFS\s+(?P<json>\{.*\})$", re.M)
 CORE_FAILED = re.compile(r"^FAIL core (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
 # The stamps gate.sh prints when the core mutant stage starts and when the
 # kernel mutants, which follow it, do.
@@ -137,13 +138,14 @@ def main() -> int:
             # Lake replays a module's messages (`info: Audit.lean:…: AXIOMS …`)
             # beside the audit's own lines: each theorem is reported once,
             # failing if any of its lines names another axiom.
-            audited: dict[str, bool] = {}
+            audited: dict[str, tuple[bool, set[str]]] = {}
             for match in AXIOMS.finditer(output):
                 axioms = {a.strip() for a in match.group("axioms").split(",") if a.strip()}
                 name = match.group("name")
-                audited[name] = audited.get(name, True) and axioms <= ALLOWED
-            for name, ok in audited.items():
-                emit(theorem=name, status="ok" if ok else "fail")
+                prev_ok, prev_axioms = audited.get(name, (True, set()))
+                audited[name] = (prev_ok and axioms <= ALLOWED, prev_axioms | axioms)
+            for name, (ok, axioms) in audited.items():
+                emit(theorem=name, status="ok" if ok else "fail", axioms=sorted(axioms))
             # What each theorem's proof uses of the translation (#94, #361),
             # once per theorem (Lake replays the audit's messages).
             used: dict[str, list[str]] = {}
@@ -161,13 +163,21 @@ def main() -> int:
                     emit(total=match.group("theorem"), function=match.group("function"))
         if stage == "audit" and reached:
             files = {m.group("name"): json.loads(m.group("json")) for m in FILES.finditer(output)}
+            emitted_mutants: set[str] = set()
+            for match in TAUTEN_LINE.finditer(output):
+                record = json.loads(match.group("json"))
+                if "mutant" in record:
+                    emitted_mutants.add(record["mutant"])
+                    emit(**record)
             for match in KILLED.finditer(output):
-                broken = sorted(t.strip() for t in match.group("broken").split(","))
-                emit(mutant=match.group("name"), status="killed", broken=broken,
-                     **files.get(match.group("name"), {}))
+                if match.group("name") not in emitted_mutants:
+                    broken = sorted(t.strip() for t in match.group("broken").split(","))
+                    emit(mutant=match.group("name"), status="killed", broken=broken,
+                         **files.get(match.group("name"), {}))
             for match in FAILED.finditer(output):
-                emit(mutant=match.group("name"), status="survived", detail=match.group("detail"),
-                     **files.get(match.group("name"), {}))
+                if match.group("name") not in emitted_mutants:
+                    emit(mutant=match.group("name"), status="survived", detail=match.group("detail"),
+                         **files.get(match.group("name"), {}))
         emit(stage=stage, status="ok" if reached else "fail")
         if not reached:
             break

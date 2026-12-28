@@ -47,10 +47,10 @@ ADD --checksum=sha256:068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2c
 RUN mkdir /tmp/vale && tar -xzf /tmp/vale.tar.gz -C /tmp/vale \
     && install -m 755 /tmp/vale/vale /usr/local/bin/vale \
     && rm -rf /tmp/vale.tar.gz /tmp/vale
-# cargo-tauten (MIT), a released version from crates.io with its
-# own lockfile (#100); cargo verifies each crate's registry checksum.
-RUN cargo install --locked cargo-tauten --version 0.9.1 --root /opt/tauten \
-    && rm -rf /opt/cargo/registry/cache /opt/cargo/registry/src
+# cargo-tauten (MIT), pinned release tag v0.12.0 with its own lockfile
+# (#100, MIGRATING-0.12.md); cargo verifies every dependency checksum.
+RUN cargo install --locked --git https://github.com/tauten-dev/tauten --tag v0.12.0 cargo-tauten --root /opt/tauten \
+    && rm -rf /opt/cargo/registry/cache /opt/cargo/registry/src /opt/cargo/git/checkouts /opt/cargo/git/db
 ENV PATH=/opt/tauten/bin:$PATH
 WORKDIR /work/writfold
 RUN git config --system user.email writfold-qualification@example.invalid \

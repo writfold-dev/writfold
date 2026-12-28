@@ -11,10 +11,10 @@ else: they are not run. No step here writes
 `tauten-baseline.json` or `proofs/claims.json`.
 
 Four calibrations run on copies of the tracked tree: an application moved
-inside its dependencies fails with TAU-T004; a planted unchecked `+`
-in `writfold-sources` fails and names TAU-N001 and the file; a comment edit
-under `crates/writfold-core/src/` fails with the stale-record message; the
-copy as committed passes.
+inside its dependencies fails with TAU-T004; planted ambient IO
+(`std::fs::read`) in `writfold-sources` (`core` tier) fails and names TAU-A001
+and the file; a comment edit under `crates/writfold-core/src/` fails with the
+stale-record message; the copy as committed passes.
 
 One whole-workspace check takes 11 to 15 minutes on one core (#1199: tauten's
 effects pass expands a declared type again at every mention). Running a
@@ -179,8 +179,12 @@ def move_inward(tree: Path) -> None:
     (tree / APP).write_text(manifest.replace('layer = "application"', 'layer = "domain"'))
 
 
-def unchecked_add(tree: Path) -> None:
-    append(tree / PLANTED, "\n#[doc(hidden)]\npub fn tauten_calibration(a: u32, b: u32) -> u32 {\n    a + b\n}\n")
+def ambient_io(tree: Path) -> None:
+    append(
+        tree / PLANTED,
+        "\n#[doc(hidden)]\npub fn tauten_calibration() -> std::io::Result<Vec<u8>> {\n"
+        "    std::fs::read(\"tauten-calibration\")\n}\n",
+    )
 
 
 def refused(*words: str):
@@ -198,7 +202,7 @@ CALIBRATIONS = [
     ("committed-passes", None, "writfold", lambda code, out: code == 0),
     ("stale-record-named", stale_comment, "writfold-sources", refused("recorded at", "scripts/release claims")),
     ("outward-layer-named", move_inward, "writfold", refused("TAU-T004")),
-    ("unchecked-add-named", unchecked_add, "writfold-sources", refused("TAU-N001", "writfold-sources")),
+    ("ambient-io-named", ambient_io, "writfold-sources", refused("TAU-A001", "writfold-sources")),
 ]
 
 

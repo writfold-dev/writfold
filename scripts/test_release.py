@@ -1347,7 +1347,7 @@ class TautenStep(unittest.TestCase):
         self.assertEqual(records.pop("tauten-calibration-stale-record-named"), (True, {}))
         self.assertEqual(records.pop("tauten-check"), (False, {"reason": stale, "tool": "cargo-tauten 1"}))
         self.assertEqual(records, {f"tauten-calibration-{name}": (False, {"reason": stale})
-                                   for name in ("committed-passes", "outward-layer-named", "unchecked-add-named")})
+                                   for name in ("committed-passes", "outward-layer-named", "ambient-io-named")})
 
 
 class CoreMutants(unittest.TestCase):

@@ -66,7 +66,17 @@ case "${WRITFOLD_CORE_MUTANTS:-all}" in
         ;;
 esac
 
-stamp "mutant calibration"
-python3 proofs/mutants.py "$@"
+cal_mode="${TAUTEN_CALIBRATE:-lean}"
+if [ "$cal_mode" = "lean" ]; then
+    stamp "mutant calibration (in-Lean)"
+    python3 proofs/calibrate.py \
+        --proofs-dir proofs \
+        --proof-lib Writfold \
+        --cal-mod TautenMachine.Calibrate \
+        --extracted-lib Extracted "$@"
+else
+    stamp "mutant calibration"
+    python3 proofs/mutants.py "$@"
+fi
 
 stamp "proofs gate: OK"

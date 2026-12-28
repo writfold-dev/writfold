@@ -38,6 +38,7 @@ toolchain=$(docker image inspect --format '{{.Id}}' "$image-deps") \
 docker build --provenance=false --sbom=false -f proofs/Dockerfile --target gate -t "$image" . >&2 \
     || missing "building the proofs image failed (see stderr)"
 exec docker run --rm --network none -e TAUTEN_PROOFS_IMAGE_ID="$toolchain" \
+    -e TAUTEN_CALIBRATE="${TAUTEN_CALIBRATE:-lean}" \
     -e WRITFOLD_CORE_MUTANTS="${WRITFOLD_CORE_MUTANTS:-all}" \
     -e WRITFOLD_MUTANTS_FIRST="${WRITFOLD_MUTANTS_FIRST:-}" \
     -e WRITFOLD_MUTANT_WIDTH -e WRITFOLD_MUTANT_JOBS -e WRITFOLD_MUTANT_PIN \
