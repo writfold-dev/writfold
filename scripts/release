@@ -579,7 +579,7 @@ def cut(args: list[str]) -> int:
     parser.add_argument("--milestone-end", action="store_true",
                         help="the last release of a milestone: refused without --full")
     parser.add_argument("--many-mutants", action="store_true",
-                        help=f"a ship plan of more than {SHIP_MUTANTS} mutants is meant: do not stop at it")
+                        help="allow a release cut when many mutants changed")
     parser.add_argument("--no-push", action="store_true", help="stop after the gates commit, before publish")
     parser.add_argument("--dry-run", action="store_true", help="say what each step would do; change nothing")
     parser.add_argument("--refs", help="issues the commits name (default: the milestone's)")
