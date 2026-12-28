@@ -282,3 +282,36 @@ impl Run<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, UNIX_EPOCH};
+    use tauten::durable::SharedManualClock;
+    use writfold_core::crawl::{self, Action};
+    use writfold_core::verdict::Lifetime;
+
+    #[test]
+    fn shared_manual_clock_drives_deterministic_ttl_expiry() {
+        let clock = SharedManualClock::at_secs(1_700_000_000);
+        let held = &clock;
+        let unix_secs = |c: &SharedManualClock| {
+            i64::try_from(
+                c.now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs()),
+            )
+            .unwrap_or(i64::MAX)
+        };
+        let fetched_at = unix_secs(held);
+        let ttl = Lifetime::Token(3600);
+        assert_eq!(
+            crawl::action(false, Some(fetched_at), ttl, unix_secs(held)),
+            Action::Reuse
+        );
+        clock.advance(Duration::from_secs(3601));
+        assert_eq!(
+            crawl::action(false, Some(fetched_at), ttl, unix_secs(held)),
+            Action::Fetch
+        );
+    }
+}

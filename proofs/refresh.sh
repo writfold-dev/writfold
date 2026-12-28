@@ -10,6 +10,7 @@ trap 'rm -f "$fresh"' EXIT
 docker run --rm -i \
     -v "$PWD:/workspace:ro" \
     -v "${HOME}/.cargo/registry:/opt/cargo/registry:ro" \
+    -v "${HOME}/.cargo/git:/opt/cargo/git:ro" \
     -w /workspace \
     "$IMAGE" \
     sh -c '

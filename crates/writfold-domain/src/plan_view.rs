@@ -76,6 +76,7 @@ pub struct Plan {
 impl Plan {
     /// The current step's place in the whole list, from one, and the
     /// list's length; `None` when every step is closed.
+    #[tauten::ensures(result.is_none_or(|(at, total)| at >= 1 && at <= total))]
     pub fn place(&self) -> Option<(usize, usize)> {
         let at = self.steps.iter().position(|s| s.how == How::Current)?;
         Some((at.saturating_add(1), self.steps.len()))

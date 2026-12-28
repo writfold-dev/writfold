@@ -104,6 +104,8 @@ fn known(name: &str) -> bool {
             // parsing, #55): they configure the derived parser only.
             | "command"
             | "arg"
+            // tauten 2.0 Sovel macros and MIR markers (#1899).
+            | "tauten"
             | "verifier"
             | "rustfmt"
     )
@@ -158,6 +160,8 @@ fn derives(audit: &mut Audit<'_>, list: &MetaList) {
                             // clap (#55): the argument parser of `writfold`.
                             | "Parser"
                             | "Subcommand"
+                            // tauten 2.0 revision-stamped workflow state (#1899).
+                            | "Marked"
                     )
                 ) {
                     audit.emit(

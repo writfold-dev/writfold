@@ -194,6 +194,7 @@ impl Options {
     }
 }
 
+#[tauten::startup]
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     if args == ["--licenses"] {

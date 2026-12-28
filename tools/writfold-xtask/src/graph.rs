@@ -343,6 +343,9 @@ fn pure_dependency(name: &str) -> bool {
             | "indexmap"
             | "hashbrown"
             | "equivalent"
+            | "tauten"
+            | "tauten-macros"
+            | "tauten-pool-kernel"
     )
 }
 

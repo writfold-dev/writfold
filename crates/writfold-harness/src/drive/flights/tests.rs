@@ -211,3 +211,14 @@ fn deferred_answers_land_in_arrival_order_before_new_arrivals() {
     assert_eq!(order, [2, 1, 3]);
     assert!(!driver.flights.busy());
 }
+
+#[test]
+fn withdrawing_an_in_flight_turn_stales_its_stamp_and_drops_arrival() {
+    let mut cell = StateCell::new(FlightState {
+        revision: Rev::INITIAL,
+        withdrawn: false,
+    });
+    let stamp = cell.stamp(|_| AgentId(7));
+    cell.mutate(|s| s.withdrawn = true);
+    assert!(cell.commit(stamp, |_, agent| agent).is_err());
+}

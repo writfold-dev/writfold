@@ -56,6 +56,9 @@ shlex
 smallvec
 strsim
 syn
+tauten
+tauten-macros
+tauten-pool-kernel
 thiserror
 thiserror-impl
 tikv-jemalloc-sys

@@ -18,7 +18,9 @@ use clap::Parser;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use tauten::cap::{HttpEndpoint, RedirectPolicy, WallClock, WriteDir};
 use writfold_core::crawl::{self, Exit, Outcome};
+use writfold_fetch::url;
 use writfold_sources::snapshot::Report;
 
 #[derive(Parser)]
@@ -55,10 +57,35 @@ enum Command {
 /// The license notices of what the three released binaries link (#1275).
 const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES");
 
-fn now() -> i64 {
-    std::time::SystemTime::now()
+fn now(clock: &WallClock) -> i64 {
+    clock
+        .now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
+
+/// Mint origin-pinned HTTP capabilities and output directory authority at
+/// startup (`TAU-S050`, Sovel A54/A62).
+#[tauten::startup]
+fn mint_caps(
+    origins: &[String],
+    out: &std::path::Path,
+) -> Result<(Vec<HttpEndpoint>, WallClock, WriteDir), String> {
+    let mut endpoints = Vec::with_capacity(origins.len());
+    for origin in origins {
+        let (scheme, host, port) =
+            url::parse_origin(origin).ok_or_else(|| format!("invalid origin `{origin}`"))?;
+        let ep = HttpEndpoint::new(
+            scheme,
+            host,
+            port,
+            RedirectPolicy::SameOriginMaxHops(net::HOPS_CAP),
+        )
+        .map_err(|e| e.to_string())?;
+        endpoints.push(ep);
+    }
+    let out_dir = WriteDir::open(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    Ok((endpoints, WallClock::system(), out_dir))
 }
 
 fn load(args: &Command) -> Result<(config::Config, Option<world::World>), String> {
@@ -83,8 +110,12 @@ fn execute(args: &Command) -> Result<Exit, String> {
         offline,
         ..
     } = args;
-    let now = world.as_ref().and_then(|w| w.now).unwrap_or_else(now);
-    let net = net::Net::new(&cfg.allow, cfg.max_bytes, cfg.timeout);
+    let (endpoints, clock, out_dir) = mint_caps(&cfg.allow, out)?;
+    let now = world
+        .as_ref()
+        .and_then(|w| w.now)
+        .unwrap_or_else(|| now(&clock));
+    let net = net::Net::new(&endpoints, cfg.max_bytes, cfg.timeout);
     let source: Option<&dyn fetch::Fetch> = match (&world, offline) {
         (Some(w), _) => Some(w),
         (None, false) => Some(&net),
@@ -105,12 +136,13 @@ fn execute(args: &Command) -> Result<Exit, String> {
         .map(|(_, r)| r.locator.clone())
         .collect();
     let report = Report::new(done.into_iter().map(|(_, r)| r).collect(), not_examined);
-    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let path = out.join("report.json");
-    std::fs::write(&path, report.to_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+    out_dir
+        .write("report.json", report.to_bytes())
+        .map_err(|e| format!("{}: {e}", out.join("report.json").display()))?;
     Ok(crawl::exit(&outcomes))
 }
 
+#[tauten::startup]
 fn main() -> ExitCode {
     if std::env::args_os().skip(1).eq(["--licenses"]) {
         return match std::io::stdout().lock().write_all(NOTICES.as_bytes()) {

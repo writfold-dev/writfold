@@ -15,6 +15,7 @@ writfold-fetch = { path = "../../crates/writfold-fetch" }
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tauten.workspace = true
 
 [dev-dependencies]
 writfold-sources = { path = "../../crates/writfold-sources" }

@@ -58,12 +58,32 @@ fn host_and_port(authority: &str) -> Result<(&str, Option<&str>), String> {
 }
 
 /// `scheme://host[:port]` of a key.
+#[tauten::ensures(result.len() <= key.len())]
 pub fn origin(key: &str) -> &str {
     let after = key.find("://").map_or(0, |at| at + 3);
     match key[after..].find('/') {
         Some(at) => &key[..after + at],
         None => key,
     }
+}
+
+/// Split a canonical origin (`scheme://host[:port]`) into `(scheme, host, port)`
+/// with default ports (`80` for `http`, `443` for `https`) resolved for
+/// [`tauten::cap::HttpEndpoint`].
+pub fn parse_origin(origin: &str) -> Option<(&str, &str, u16)> {
+    let (scheme, authority) = origin.split_once("://")?;
+    if scheme != "http" && scheme != "https" {
+        return None;
+    }
+    let default_port = if scheme == "https" { 443 } else { 80 };
+    let (host, port) = match authority.rfind(':') {
+        Some(at) if !authority[at..].contains(']') => {
+            let port = authority[at + 1..].parse::<u16>().ok()?;
+            (&authority[..at], port)
+        }
+        _ => (authority, default_port),
+    };
+    (!host.is_empty()).then_some((scheme, host, port))
 }
 
 /// The key a `Location` header names, resolved against the page it came
@@ -156,6 +176,18 @@ mod tests {
     fn an_origin_is_scheme_and_authority() {
         assert_eq!(origin("https://a.test:8080/p/q"), "https://a.test:8080");
         assert_eq!(origin("https://a.test"), "https://a.test");
+        assert_eq!(
+            super::parse_origin("https://a.test"),
+            Some(("https", "a.test", 443))
+        );
+        assert_eq!(
+            super::parse_origin("http://127.0.0.1:8080"),
+            Some(("http", "127.0.0.1", 8080))
+        );
+        assert_eq!(
+            super::parse_origin("http://[::1]:8080"),
+            Some(("http", "[::1]", 8080))
+        );
     }
 
     #[test]

@@ -20,6 +20,7 @@ image=${WRITFOLD_TAUTEN_CLI_IMAGE:-ghcr.io/tauten-dev/tauten-cli:v2.0.3}
 exec docker run --rm \
     -v "$root:/workspace:ro" \
     -v "${HOME}/.cargo/registry:/root/.cargo/registry:ro" \
+    -v "${HOME}/.cargo/git:/root/.cargo/git:ro" \
     -v writfold-tauten-v2-target:/cache/tauten-v2 \
     -w /workspace \
     "$image" \

@@ -24,8 +24,9 @@ use std::sync::{
     mpsc::RecvTimeoutError,
 };
 use std::time::Duration;
+use tauten::cap::{HttpEndpoint, RedirectPolicy};
 use writfold_fetch::snapshot::{SUFFIX, Snapshot};
-use writfold_fetch::{config, net::Net, run::Run, url};
+use writfold_fetch::{config, net, net::Net, run::Run, url};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
@@ -161,6 +162,25 @@ impl From<&str> for Lost {
     }
 }
 
+/// Mint origin-pinned HTTP capabilities for the allowlisted/operator-approved
+/// origins of a single web fetch (`TAU-S050`, Sovel A54).
+#[tauten::startup]
+fn mint_endpoints(origins: &[String]) -> Vec<HttpEndpoint> {
+    origins
+        .iter()
+        .filter_map(|origin| {
+            let (scheme, host, port) = url::parse_origin(origin)?;
+            HttpEndpoint::new(
+                scheme,
+                host,
+                port,
+                RedirectPolicy::SameOriginMaxHops(net::HOPS_CAP),
+            )
+            .ok()
+        })
+        .collect()
+}
+
 impl Fetch {
     /// Fetch into the store: the page, or why there is none.
     fn page(&self) -> Result<Page, Lost> {
@@ -176,8 +196,9 @@ impl Fetch {
                 ttl: None,
             }],
         };
+        let endpoints = mint_endpoints(&cfg.allow);
         let resolve = Arc::clone(&self.resolve);
-        let net = Net::resolving(&cfg.allow, cfg.max_bytes, cfg.timeout, resolve);
+        let net = Net::resolving(&endpoints, cfg.max_bytes, cfg.timeout, resolve);
         let run = Run {
             cfg: &cfg,
             store,

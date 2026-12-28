@@ -1,8 +1,19 @@
 //! Facts derived from one file alone (Phase A of the index).
 use crate::layout::Kind;
 
+/// A non-empty record identity (`!value.is_empty()`), verified at construction
+/// and on Serde deserialization via Sovel's decidable refinement DSL (`A82`).
+#[tauten::refined(!value.is_empty(), serde)]
+pub struct RecordId(String);
+
+/// A one-based line number (`value >= 1`), verified at construction and on
+/// Serde deserialization via Sovel's decidable refinement DSL (`A82`).
+#[tauten::refined(value >= 1, serde)]
+pub struct LineNumber(u32);
+
 /// One record: its identity, where it lives, and its common fields. Every
 /// other authored field is kept verbatim in `extra` (a JSON object).
+#[tauten::persisted]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Record {
     pub id: String,
@@ -65,6 +76,7 @@ pub struct Reference {
 }
 
 /// Everything one file contributes.
+#[tauten::persisted]
 #[derive(Clone, Debug, Default)]
 pub struct Facts {
     pub record: Option<Record>,
@@ -84,4 +96,21 @@ pub struct Facts {
 pub struct Unreadable {
     pub path: String,
     pub reason: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LineNumber, RecordId};
+
+    #[test]
+    fn refined_record_types_reject_invalid_values_including_serde() {
+        assert_eq!(RecordId::try_new(String::new()), None);
+        assert!(serde_json::from_str::<RecordId>("\"\"").is_err());
+        let id: RecordId = serde_json::from_str("\"DEC-001\"").unwrap_or_else(|_| unreachable!());
+        assert_eq!(id.get(), "DEC-001");
+
+        assert_eq!(LineNumber::try_new(0), None);
+        assert!(serde_json::from_str::<LineNumber>("0").is_err());
+        assert_eq!(LineNumber::lit::<1>().get(), 1);
+    }
 }

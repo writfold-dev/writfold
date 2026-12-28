@@ -43,3 +43,21 @@ impl TryFrom<u64> for ByteCount {
         Self::new(value)
     }
 }
+
+/// A one-based source line number (`value >= 1`), checked by Sovel's decidable
+/// refinement predicate (`A82`).
+#[tauten::refined(value >= 1)]
+pub struct OneBasedLine(u32);
+
+#[cfg(test)]
+mod tests {
+    use super::OneBasedLine;
+
+    #[test]
+    fn one_based_line_enforces_positive_refinement() {
+        assert_eq!(OneBasedLine::try_new(0), None);
+        assert_eq!(OneBasedLine::lit::<1>().get(), 1);
+        assert_eq!(OneBasedLine::try_new(42).map(OneBasedLine::get), Some(42));
+        assert_eq!(OneBasedLine::PREDICATE_LEAN, "(value ≥ 1)");
+    }
+}

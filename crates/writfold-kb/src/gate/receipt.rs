@@ -180,6 +180,7 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
 }
 
 /// A valid receipt, as read back.
+#[tauten::persisted]
 #[derive(Clone, Debug)]
 pub struct Receipt {
     /// Verified over the full object, including unknown fields.
@@ -415,6 +416,7 @@ pub fn ended(r: &Receipt) -> String {
 }
 
 /// One receipt file of a run.
+#[tauten::persisted]
 pub struct Filed {
     /// KB-relative path.
     pub path: String,

@@ -83,8 +83,14 @@ impl Binding<'_> {
     }
 }
 
+/// An 8-character cursor segment (`value.len() == 8`), checked at construction
+/// and on Serde deserialization (`Sovel A82`).
+#[tauten::refined(value.len() == 8, serde)]
+pub struct ShortHex(String);
+
 /// A parsed or issued resume cursor. Its only constructors are [`Cursor::issue`]
 /// and [`Cursor::parse`]; `Display` is the canonical text.
+#[tauten::persisted]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Cursor {
     program: String,

@@ -158,6 +158,10 @@ structure ByteCount where
   f0 : Nat
 deriving Repr, BEq
 
+structure OneBasedLine where
+  f0 : Nat
+deriving Repr, BEq
+
 structure QuantityError where
   kind : String
 deriving Repr, BEq
@@ -216,6 +220,9 @@ def _plan_view_Template_as_std_cmp_PartialEq__eq (self : Template) (other : Temp
 def _units_ByteCount_as_std_cmp_PartialEq__eq (self : ByteCount) (other : ByteCount) : Bool :=
   ((self.f0) == (other.f0))
 
+def _units_OneBasedLine_as_std_cmp_PartialEq__eq (self : OneBasedLine) (other : OneBasedLine) : Bool :=
+  ((self.f0) == (other.f0))
+
 def _units_QuantityError_as_std_cmp_PartialEq__eq (self : QuantityError) (other : QuantityError) : Bool :=
   ((self.kind) == (other.kind))
 
@@ -246,8 +253,17 @@ def plan_view_Closed_word (self : Closed) : String :=
 def units_ByteCount_get (self : ByteCount) : Nat :=
   (self.f0)
 
+def units_OneBasedLine_check (value : Nat) : Bool :=
+  (let v := value; let _ := v; (value >= 1))
+
+def units_OneBasedLine_get (self : OneBasedLine) : Nat :=
+  (self.f0)
+
+def units_OneBasedLine_into_inner (self : OneBasedLine) : Nat :=
+  (self.f0)
+
 def units_QuantityError_kind (self : QuantityError) : String :=
   (self.kind)
 
--- tauten-emit-lean summary: types=22 pure_fns=29 skipped_impure_fns=109
+-- tauten-emit-lean summary: types=23 pure_fns=33 skipped_impure_fns=119
 end WritfoldDomain

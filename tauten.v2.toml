@@ -290,6 +290,20 @@ allowed_deps = []
 [protocol]
 deny_join_handle_drop = true
 deny_extern_c_unwind = true
+must_finish = [
+  "writfold_index::atomic::StagedFile",
+]
+
+[startup]
+enabled = true
+entry = [
+  "writfold::main",
+  "writfold::launch",
+  "writfold_crawl::main",
+  "writfold_crawl::mint_caps",
+  "writfold_agent::main",
+  "writfold_agent::tools::web::mint_endpoints",
+]
 
 [persisted]
 lock_file = "tauten-persisted.lock"

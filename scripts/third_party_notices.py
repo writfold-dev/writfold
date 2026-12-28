@@ -243,8 +243,10 @@ def in_image() -> str:
 
     image = json.loads((ROOT / "toolchains.lock.json").read_text())["image"]["reference"]
     volume = os.environ.get("WRITFOLD_REGISTRY_VOLUME", release_preflight.REGISTRY)
+    git_volume = os.environ.get("WRITFOLD_GIT_VOLUME", "writfold-rust-1.98.0-git")
     result = subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{ROOT}:/work/writfold:ro",
-                             "-v", f"{volume}:/opt/cargo/registry:ro", "-w", "/work/writfold", image,
+                             "-v", f"{volume}:/opt/cargo/registry:ro",
+                             "-v", f"{git_volume}:/opt/cargo/git:ro", "-w", "/work/writfold", image,
                              "python3", "scripts/third_party_notices.py", "--stdout"],
                             stdout=subprocess.PIPE, check=False)
     if result.returncode != 0:

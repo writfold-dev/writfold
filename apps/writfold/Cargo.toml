@@ -13,6 +13,7 @@ writfold-app = { path = "../../crates/writfold-app" }
 unicode-width = "=0.2.0"
 rustix = { version = "=1.1.4", features = ["termios"] }
 clap.workspace = true
+tauten.workspace = true
 
 # The musl build's allocator (#1211): jemalloc under C's own names, so SQLite's
 # allocations and Rust's go to it. musl's maps and unmaps made an index rebuild

@@ -13,10 +13,12 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::time::Duration;
+use tauten::cap::HttpEndpoint;
 use writfold_core::crawl::{self, Robots};
 
-/// Redirects followed for one seed.
-const HOPS: u32 = 5;
+/// Redirects followed for one seed (also the `RedirectPolicy::SameOriginMaxHops` cap).
+pub const HOPS_CAP: u8 = 5;
+const HOPS: u32 = HOPS_CAP as u32;
 /// The most of a `robots.txt` that is read (RFC 9309 asks for 500 KiB).
 const ROBOTS_BYTES: u64 = 512 * 1024;
 const AGENT: &str = concat!("writfold-crawl/", env!("CARGO_PKG_VERSION"));
@@ -35,7 +37,7 @@ pub type Resolve =
 
 pub struct Net<'a> {
     agent: ureq::Agent,
-    allowed: &'a [String],
+    endpoints: &'a [HttpEndpoint],
     max_bytes: u64,
     files: RefCell<BTreeMap<String, File>>,
     /// The address a redirect named that the list does not hold.
@@ -47,22 +49,22 @@ fn header(response: &ureq::Response, name: &str) -> Option<String> {
 }
 
 impl<'a> Net<'a> {
-    pub fn new(allowed: &'a [String], max_bytes: u64, timeout_secs: u64) -> Self {
+    pub fn new(endpoints: &'a [HttpEndpoint], max_bytes: u64, timeout_secs: u64) -> Self {
         let agent = Self::builder(timeout_secs).build();
-        Self::with_agent(agent, allowed, max_bytes)
+        Self::with_agent(agent, endpoints, max_bytes)
     }
 
     /// The same, with every host looked up by `resolve`: the client connects
     /// to what it answers and to nothing else (#1355).
     pub fn resolving(
-        allowed: &'a [String],
+        endpoints: &'a [HttpEndpoint],
         max_bytes: u64,
         timeout_secs: u64,
         resolve: Resolve,
     ) -> Self {
         let builder = Self::builder(timeout_secs);
         let agent = builder.resolver(move |netloc: &str| resolve(netloc));
-        Self::with_agent(agent.build(), allowed, max_bytes)
+        Self::with_agent(agent.build(), endpoints, max_bytes)
     }
 
     /// The client's settings: no redirects, a user agent, the time caps.
@@ -76,10 +78,10 @@ impl<'a> Net<'a> {
 
     /// A fetcher over `agent` (the TLS tests give it a client that trusts a
     /// test certificate; the crawler itself trusts the web roots only).
-    fn with_agent(agent: ureq::Agent, allowed: &'a [String], max_bytes: u64) -> Self {
+    fn with_agent(agent: ureq::Agent, endpoints: &'a [HttpEndpoint], max_bytes: u64) -> Self {
         Self {
             agent,
-            allowed,
+            endpoints,
             max_bytes,
             files: RefCell::new(BTreeMap::new()),
             left: RefCell::new(None),
@@ -145,9 +147,10 @@ impl<'a> Net<'a> {
             match response.status() {
                 200..=299 => return Self::rules(response),
                 300..=399 => {
+                    let hop = u8::try_from(hops).unwrap_or(u8::MAX);
                     let next = header(&response, "location")
                         .and_then(|l| url::join(&key, &l).ok())
-                        .filter(|k| self.listed(k));
+                        .filter(|k| self.redirect_permitted(k, hop));
                     match next {
                         Some(k) if crawl::follow(true, hops, HOPS) => key = k,
                         _ => return File::Failed,
@@ -173,8 +176,19 @@ impl<'a> Net<'a> {
     }
 
     fn listed(&self, key: &str) -> bool {
-        let origin = url::origin(key);
-        self.allowed.iter().any(|a| a == origin)
+        let Some((scheme, host, port)) = url::parse_origin(url::origin(key)) else {
+            return false;
+        };
+        let canonical = format!("{scheme}://{host}:{port}");
+        self.endpoints.iter().any(|ep| ep.origin() == canonical)
+    }
+
+    /// Whether any admitted [`HttpEndpoint`] capability permits redirecting to
+    /// `target` at hop `hop` under its [`tauten::cap::RedirectPolicy`] (A54).
+    fn redirect_permitted(&self, target: &str, hop: u8) -> bool {
+        self.endpoints
+            .iter()
+            .any(|ep| ep.check_redirect(target, hop).is_ok())
     }
 
     /// What robots.txt says about `key`'s path.
@@ -212,7 +226,9 @@ impl Fetch for Net<'_> {
                 return Got::Failed("a redirect without a usable location".to_owned());
             };
             let listed = self.listed(&next);
-            if !crawl::follow(listed, hops, HOPS) {
+            let hop = u8::try_from(hops).unwrap_or(u8::MAX);
+            let cap_allows = self.redirect_permitted(&next, hop);
+            if !crawl::follow(listed, hops, HOPS) || !cap_allows {
                 if listed {
                     return Got::Hops;
                 }

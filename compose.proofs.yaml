@@ -16,6 +16,7 @@ services:
         read_only: true
       - proofs-lake:/cache/lake
       - cargo-registry:/opt/cargo/registry
+      - cargo-git:/opt/cargo/git
     environment:
       WRITFOLD_LAKE_CACHE: /cache/lake
       CARGO_NET_OFFLINE: "true"
@@ -26,3 +27,5 @@ volumes:
     name: writfold-proofs-lake
   cargo-registry:
     name: writfold-rust-1.98.0-registry
+  cargo-git:
+    name: writfold-rust-1.98.0-git

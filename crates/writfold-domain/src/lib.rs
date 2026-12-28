@@ -13,4 +13,4 @@ pub use ids::{
     ContentDigest, DesignRevision, GitObjectFormat, GitObjectId, IdentityError,
     ProposalMaterialRevision,
 };
-pub use units::{ByteCount, QuantityError};
+pub use units::{ByteCount, OneBasedLine, QuantityError};

@@ -95,8 +95,59 @@ fn discard(path: &Path) {
     let _ = std::fs::remove_file(path);
 }
 
+/// A synced temporary file awaiting atomic publication or explicit discard
+/// (`TAU-R006`, Sovel A17/A18). Every normal and `?` path must finish it via
+/// [`Self::publish_create`], [`Self::publish_replace`], or [`Self::discard`].
+#[tauten::must_finish]
+struct StagedFile {
+    path: PathBuf,
+}
+
+impl StagedFile {
+    fn publish_create(self, target: &Path, label: &str, probe: Probe) -> Result<()> {
+        let Self { path } = self;
+        probe(Step::Rechecked);
+        let linked = std::fs::hard_link(&path, target);
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best-effort cleanup; link decides"
+        )]
+        let _ = std::fs::remove_file(&path);
+        match linked {
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                Err(conflict(format!("{label} already exists")))
+            }
+            other => {
+                other?;
+                Ok(())
+            }
+        }
+    }
+
+    fn publish_replace(
+        self,
+        target: &Path,
+        label: &str,
+        expected: &str,
+        probe: Probe,
+    ) -> Result<()> {
+        let Self { path } = self;
+        let now = crate::files::whole(target).unwrap_or_default();
+        if digest(&now) != expected {
+            discard(&path);
+            return Err(conflict(format!("{label} changed since it was read")));
+        }
+        probe(Step::Rechecked);
+        if let Err(error) = std::fs::rename(&path, target) {
+            discard(&path);
+            return Err(error.into());
+        }
+        Ok(())
+    }
+}
+
 /// A synced temporary file in `dir`.
-fn temporary(dir: &Path, bytes: &[u8], probe: Probe) -> Result<PathBuf> {
+fn temporary(dir: &Path, bytes: &[u8], probe: Probe) -> Result<StagedFile> {
     temporary_with(dir, probe, |file| file.write_all(bytes))
 }
 
@@ -106,7 +157,7 @@ fn temporary_with(
     dir: &Path,
     probe: Probe,
     fill: impl FnOnce(&mut File) -> std::io::Result<()>,
-) -> Result<PathBuf> {
+) -> Result<StagedFile> {
     let path = dir.join(temporary_name());
     let mut file = OpenOptions::new()
         .write(true)
@@ -122,7 +173,7 @@ fn temporary_with(
         return Err(error.into());
     }
     probe(Step::TempSynced);
-    Ok(path)
+    Ok(StagedFile { path })
 }
 
 fn parent(path: &Path) -> Result<&Path> {
@@ -188,20 +239,8 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
             let target = root.join(path);
             directories(root, &target)?;
             let dir = parent(&target)?;
-            let temp = temporary(dir, bytes, probe)?;
-            probe(Step::Rechecked);
-            let linked = std::fs::hard_link(&temp, &target);
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "best-effort cleanup; link decides"
-            )]
-            let _ = std::fs::remove_file(&temp);
-            match linked {
-                Err(error) if error.kind() == ErrorKind::AlreadyExists => {
-                    return Err(conflict(format!("{path} already exists")));
-                }
-                other => other?,
-            }
+            let staged = temporary(dir, bytes, probe)?;
+            staged.publish_create(&target, path, probe)?;
             probe(Step::Published);
             sync_dir(dir)?;
             probe(Step::DirSynced);
@@ -214,17 +253,8 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
         } => {
             let target = root.join(path);
             let dir = parent(&target)?;
-            let temp = temporary(dir, bytes, probe)?;
-            let now = crate::files::whole(&target).unwrap_or_default();
-            if digest(&now) != *expected {
-                discard(&temp);
-                return Err(conflict(format!("{path} changed since it was read")));
-            }
-            probe(Step::Rechecked);
-            if let Err(error) = std::fs::rename(&temp, &target) {
-                discard(&temp);
-                return Err(error.into());
-            }
+            let staged = temporary(dir, bytes, probe)?;
+            staged.publish_replace(&target, path, expected, probe)?;
             probe(Step::Published);
             sync_dir(dir)?;
             probe(Step::DirSynced);

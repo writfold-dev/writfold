@@ -17,6 +17,7 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{Arc, mpsc},
 };
+use tauten::stamped::{Rev, Stamped, StateCell};
 
 /// How many requests may be out at once.
 pub(super) const OUT: usize = 8;
@@ -60,10 +61,22 @@ struct Waiting {
     refused: bool,
 }
 
+/// Revision-tracked state of one in-flight model request (`tauten::stamped`).
+/// Withdrawing the turn mutates the cell and advances `revision`, invalidating
+/// the [`Stamped<AgentId>`] captured when the flight left so a late arrival
+/// cannot commit to a finished turn.
+#[derive(tauten::Marked)]
+struct FlightState {
+    revision: Rev,
+    withdrawn: bool,
+}
+
 struct Out {
     agent: AgentId,
-    /// The turn that asked has ended: what comes back is dropped unread.
-    withdrawn: bool,
+    state: StateCell<FlightState>,
+    /// Captured before the request left the session thread; committed only if
+    /// `state` has not been mutated (withdrawn) in the meantime.
+    stamp: Stamped<AgentId>,
 }
 
 pub(super) struct Flights {
@@ -173,9 +186,10 @@ impl Flights {
     /// The next answer of a turn that still waits for it.
     pub(super) fn arrival(&mut self) -> Option<(AgentId, Landed)> {
         while let Some((ticket, landed)) = self.arrived.pop_front() {
-            match self.out.remove(&ticket) {
-                Some(out) if !out.withdrawn => return Some((out.agent, landed)),
-                Some(_) | None => {}
+            if let Some(mut out) = self.out.remove(&ticket)
+                && let Ok(agent) = out.state.commit(out.stamp, |_, agent| agent)
+            {
+                return Some((agent, landed));
             }
         }
         None
@@ -207,8 +221,8 @@ impl Flights {
             false
         });
         for out in self.out.values_mut() {
-            if !out.withdrawn && over(out.agent) {
-                out.withdrawn = true;
+            if !out.state.read().withdrawn && over(out.agent) {
+                out.state.mutate(|s| s.withdrawn = true);
                 model.withdraw(out.agent);
             }
         }
@@ -219,7 +233,7 @@ impl Flights {
     pub(super) fn full(&mut self) -> Option<View> {
         let stuck = self.out.len() >= OUT
             && !self.waiting.is_empty()
-            && self.out.values().all(|out| out.withdrawn);
+            && self.out.values().all(|out| out.state.read().withdrawn);
         let first = stuck && !self.told_full;
         self.told_full = stuck;
         first.then(|| View::Notice {
@@ -236,8 +250,19 @@ impl Flights {
     ) {
         self.next = self.next.saturating_add(1);
         let ticket = self.next;
-        let withdrawn = false;
-        self.out.insert(ticket, Out { agent, withdrawn });
+        let state = StateCell::new(FlightState {
+            revision: Rev::INITIAL,
+            withdrawn: false,
+        });
+        let stamp = state.stamp(|_| agent);
+        self.out.insert(
+            ticket,
+            Out {
+                agent,
+                state,
+                stamp,
+            },
+        );
         match flight {
             Flight::Here(steps) => {
                 self.arrived.push_back((ticket, Landed::Steps(steps)));

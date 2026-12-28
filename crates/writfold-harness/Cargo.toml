@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 writfold-core = { path = "../writfold-core" }
+tauten.workspace = true
 
 [features]
 # A tool's own tests run it without judging its claims. Only a

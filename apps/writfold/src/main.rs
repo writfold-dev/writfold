@@ -61,6 +61,7 @@ enum Top {
     },
 }
 
+#[tauten::startup]
 fn main() -> ExitCode {
     let Some(all) = env::args_os()
         .map(|a| a.into_string().ok())
@@ -142,20 +143,21 @@ writfold: add it with: curl -fsSL https://writfold.dev/install.sh | sh
 
 /// Start the harness, under the name `writfold` so that its usage and errors
 /// say what the operator typed; the Core CLI does not depend on it.
+#[tauten::startup]
 fn launch(args: &[String]) -> ExitCode {
     let own = env::current_exe().ok();
-    let found = agent_path(
+    let Some(agent) = agent_path(
         own.as_deref().and_then(Path::parent),
         env::var_os("PATH").as_deref(),
-    );
-    let Some(agent) = found else {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "stderr itself failed; nowhere to report"
-        )]
+    ) else {
+        #[expect(clippy::let_underscore_must_use, reason = "stderr failed")]
         let _ = io::stderr().lock().write_all(CORE_ALONE.as_bytes());
         return ExitCode::FAILURE;
     };
+    let program = agent.to_string_lossy();
+    if !tauten::cap::Subprocess::allow([program.as_ref()]).is_allowed(program.as_ref()) {
+        return failure(&format!("program not allowed: {}", agent.display()));
+    }
     let mut command = std::process::Command::new(&agent);
     command.args(args);
     #[cfg(unix)]

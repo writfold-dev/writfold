@@ -28,7 +28,7 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.151", features = ["arbitrary_precision"] }
 sha2 = "=0.11.0"
 # Git names objects by SHA-1 in most repositories: the id of a link's text
@@ -59,6 +59,9 @@ clap = { version = "=4.6.7", default-features = false, features = ["std", "help"
 ureq = { version = "=2.12.1", default-features = false, features = ["tls"] }
 proc-macro2 = { version = "=1.0.107", features = ["span-locations"] }
 syn = { version = "=2.0.119", features = ["full", "visit"] }
+# tauten 2.0 runtime library & Sovel macros (#1899): narrow capabilities,
+# decidable refinement types, revision-stamped workflow state, and MIR markers.
+tauten = { git = "https://github.com/tauten-dev/tauten", tag = "v2.0.3" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

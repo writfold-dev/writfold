@@ -390,12 +390,12 @@ scopeguard 1.2.0
   authors: bluss
   texts: LICENSE-APACHE [9], LICENSE-MIT [69]
 
-serde 1.0.229
+serde 1.0.230
   license: MIT OR Apache-2.0
   authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
   texts: LICENSE-APACHE [45], LICENSE-MIT [13]
 
-serde_core 1.0.229
+serde_core 1.0.230
   license: MIT OR Apache-2.0
   authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
   texts: LICENSE-APACHE [45], LICENSE-MIT [13]
@@ -449,6 +449,14 @@ subtle 2.6.1
   license: BSD-3-Clause
   authors: Isis Lovecruft <isis@patternsinthevoid.net>, Henry de Valence <hdevalence@hdevalence.ca>
   texts: LICENSE [75]
+
+tauten 2.0.3
+  license: MIT OR Apache-2.0
+  texts: none
+
+tauten-pool-kernel 2.0.3
+  license: MIT OR Apache-2.0
+  texts: none
 
 thiserror 1.0.69
   license: MIT OR Apache-2.0
@@ -566,6 +574,8 @@ zmij 1.0.23
 
 LLVM libunwind: the toolchain has no copyright lines of its own for it
 compiler-builtins: the toolchain has no copyright lines of its own for it
+tauten 2.0.3: ships no license file
+tauten-pool-kernel 2.0.3: ships no license file
 
 == Texts ==
 

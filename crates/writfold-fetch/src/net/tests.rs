@@ -2,8 +2,9 @@
 //! self-signed certificate from `tests/data/tls`; the client trusts exactly
 //! the certificate a test names and nothing else, so no real network and no
 //! system trust store is involved.
-use super::Net;
+use super::{HOPS_CAP, Net};
 use crate::fetch::{Fetch, Got};
+use crate::url;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, Stream};
@@ -11,6 +12,7 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use tauten::cap::{HttpEndpoint, RedirectPolicy};
 use writfold_core::crawl::Robots;
 
 macro_rules! fixture {
@@ -81,7 +83,7 @@ fn answer(mut tcp: std::net::TcpStream, config: Arc<ServerConfig>, served: &Atom
 /// A fetcher that trusts exactly `trusted` (PEM) and nothing else.
 fn fetcher<'a>(
     trusted: &[u8],
-    allowed: &'a [String],
+    endpoints: &'a [HttpEndpoint],
 ) -> Result<Net<'a>, Box<dyn std::error::Error>> {
     let mut roots = RootCertStore::empty();
     for cert in certs(trusted) {
@@ -92,7 +94,22 @@ fn fetcher<'a>(
         .with_root_certificates(roots)
         .with_no_client_auth();
     let agent = Net::builder(10).tls_config(Arc::new(config)).build();
-    Ok(Net::with_agent(agent, allowed, 1 << 20))
+    Ok(Net::with_agent(agent, endpoints, 1 << 20))
+}
+
+fn endpoints_for(origins: &[String]) -> Result<Vec<HttpEndpoint>, Box<dyn std::error::Error>> {
+    origins
+        .iter()
+        .map(|origin| {
+            let (scheme, host, port) = url::parse_origin(origin).ok_or("invalid test origin")?;
+            Ok(HttpEndpoint::new(
+                scheme,
+                host,
+                port,
+                RedirectPolicy::SameOriginMaxHops(HOPS_CAP),
+            )?)
+        })
+        .collect()
 }
 
 /// A failed handshake: robots.txt, the first request, cannot be read, so the
@@ -103,8 +120,8 @@ fn refused(got: &Got) -> bool {
 
 fn get(server: (&[u8], &[u8]), trusted: &[u8]) -> Result<(Got, usize), Box<dyn std::error::Error>> {
     let (origin, served) = serve(server.0, server.1)?;
-    let allowed = [origin.clone()];
-    let net = fetcher(trusted, &allowed)?;
+    let endpoints = endpoints_for(std::slice::from_ref(&origin))?;
+    let net = fetcher(trusted, &endpoints)?;
     let got = net.get(&format!("{origin}/page"), None);
     Ok((got, served.load(Ordering::SeqCst)))
 }
@@ -136,6 +153,30 @@ fn a_certificate_for_another_hostname_is_refused_before_any_request()
     let (got, served) = get(wrong, wrong.0)?;
     assert!(refused(&got), "a wrong name must not be fetched");
     assert_eq!(served, 0, "no request crossed the failed handshake");
+    Ok(())
+}
+
+#[test]
+fn http_endpoint_redirect_policy_blocks_cross_origin_and_excess_hops()
+-> Result<(), Box<dyn std::error::Error>> {
+    let ep = HttpEndpoint::new(
+        "https",
+        "example.org",
+        443,
+        RedirectPolicy::SameOriginMaxHops(HOPS_CAP),
+    )?;
+    let net = Net::new(std::slice::from_ref(&ep), 1 << 20, 10);
+    assert!(net.listed("https://example.org/spec"));
+    assert!(!net.listed("https://other.org/spec"));
+    assert!(net.redirect_permitted("https://example.org/next", 0));
+    assert!(net.redirect_permitted("https://example.org/next", HOPS_CAP - 1));
+    assert!(!net.redirect_permitted("https://example.org/next", HOPS_CAP));
+    assert!(!net.redirect_permitted("http://169.254.169.254/latest/meta-data", 0));
+
+    let deny = HttpEndpoint::new("https", "example.org", 443, RedirectPolicy::Deny)?;
+    let deny_net = Net::new(std::slice::from_ref(&deny), 1 << 20, 10);
+    assert!(deny_net.listed("https://example.org/spec"));
+    assert!(!deny_net.redirect_permitted("https://example.org/next", 0));
     Ok(())
 }
 
