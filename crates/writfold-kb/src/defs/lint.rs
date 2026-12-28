@@ -137,12 +137,12 @@ fn listing(top: &Path, rel: &str, kind: Kind) -> (Pairs, Pairs) {
         Kind::VocabKind | Kind::VocabRelation | Kind::VocabLifecycle
     );
     if vocab {
-        let found = crate::vocab::walk::walk(top, rel, crate::gate::def::list);
+        let found = crate::vocab::walk::walk(top, rel, crate::defs::discover::list);
         let names = found.files.into_iter().map(|e| (e.ns, e.name)).collect();
         return (names, found.unlisted);
     }
     let dir = top.join(rel);
-    let (_, names, why) = crate::gate::def::classify(&dir, crate::gate::def::list);
+    let (_, names, why) = crate::defs::discover::classify(&dir, crate::defs::discover::list);
     let names = names.into_iter().map(|n| (String::new(), n)).collect();
     let whys = why.map(|w| (rel.to_owned(), w)).into_iter().collect();
     (names, whys)
@@ -166,7 +166,7 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
             let dir = top.join(&at);
             // A directory that cannot be listed is a fault at its path (#56).
             let shown = format!("{prefix}{at}");
-            let report = crate::gate::def::unlisted(&at, &shown, &why).report;
+            let report = crate::defs::discover::unlisted(&at, &shown, &why).report;
             out.push(File {
                 kind,
                 origin,

@@ -17,7 +17,7 @@ use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::Workspace;
-use crate::{gate::frame, place::Place};
+use crate::{emit::frame, place::Place};
 use slots::{ASSETS, Planned, World};
 
 /// Where declarations live.
@@ -38,7 +38,7 @@ pub enum CatalogVerb {
 /// that cannot be listed is a fault, never "no catalogs".
 fn declarations(root: &std::path::Path, global: &mut Vec<String>) -> Vec<(String, String)> {
     let dir = root.join(DIR);
-    let (_, mut names, why) = crate::gate::discover::classify(&dir, crate::gate::discover::list);
+    let (_, mut names, why) = crate::defs::discover::classify(&dir, crate::defs::discover::list);
     if let Some(why) = why {
         global.push(format!("{DIR} could not be listed in full ({why})"));
     }
@@ -57,7 +57,7 @@ fn declarations(root: &std::path::Path, global: &mut Vec<String>) -> Vec<(String
 /// Every asset record: bytes and the catalog its marker names.
 fn assets(root: &std::path::Path, world: &mut World) {
     let dir = root.join(ASSETS);
-    let (_, names, why) = crate::gate::discover::classify(&dir, crate::gate::discover::list);
+    let (_, names, why) = crate::defs::discover::classify(&dir, crate::defs::discover::list);
     if let Some(why) = why {
         world
             .global

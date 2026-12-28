@@ -12,8 +12,8 @@ use super::decl_field::tables;
 use super::decl_invariants::invariants;
 use super::decl_needs::needs;
 use super::{Decl, LIFECYCLE_SCHEMA, Lifecycle};
+use crate::defs::schema;
 use crate::defs::{Check, Dialect, Field, Spanned, Text};
-use crate::gate::def_check::schema;
 use writfold_core::diag::{Report, Span};
 
 /// The keys a lifecycle file may have.

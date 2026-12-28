@@ -10,8 +10,8 @@
 use super::decl_field::{fields, tables};
 use super::names::is_qname;
 use super::{Decl, EachFrom, KIND_SCHEMA, Kind, RELATION_SCHEMA, Relation, Words};
+use crate::defs::schema;
 use crate::defs::{Check, Dialect, Field, Spanned};
-use crate::gate::def_check::schema;
 use writfold_core::diag::{Report, Span};
 
 /// The keys a kind file may have (the grammar page is held to them).

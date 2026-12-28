@@ -6,6 +6,7 @@
 use writfold_core::diag::{Diagnostic, Report, Severity};
 
 pub mod called_by;
+pub mod discover;
 pub mod graph;
 mod graph_edges;
 mod graph_flow;
@@ -42,6 +43,34 @@ pub use writfold_sources::defs::{Sink, array, closed, doc, fields, lex, table, t
 
 pub use fields::{Check, Field};
 pub use toml::{Dialect, Doc, Entry, Slot, Spanned, Table, Text, Value};
+
+/// `schema`, which every kind of file states exactly.
+pub fn schema(c: &mut Check<'_>, want: &str) {
+    let Some(schema) = c.need_text("schema", &format!("schema = \"{want}\"")) else {
+        return;
+    };
+    if schema.str() != want {
+        let why = format!("`schema` must be \"{want}\"");
+        let d = c.error("value.unknown", Some(schema.span), why);
+        d.label("not this file's schema");
+        d.help(format!("write schema = \"{want}\""));
+    }
+}
+
+/// An optional one-line `description`.
+pub fn description(c: &mut Check<'_>) -> Option<Option<String>> {
+    match c.text("description") {
+        Field::Absent => Some(None),
+        Field::Bad => None,
+        Field::Got(d) if d.str().contains(['\n', '\r']) => {
+            let why = "`description` must be one line".into();
+            c.error("value.form", Some(d.span), why)
+                .label("holds a line break");
+            None
+        }
+        Field::Got(d) => Some(Some(d.value.text)),
+    }
+}
 
 /// A file that could not be used: where it is and why.
 #[derive(Clone, Debug)]

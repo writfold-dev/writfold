@@ -157,6 +157,17 @@ pub struct Frame {
     pub json: bool,
 }
 
+/// Build a [`Frame`] from a [`crate::place::Place`] for one verb call.
+pub(crate) fn frame(request: &crate::place::Place, verb: &str, args: Vec<String>) -> Frame {
+    Frame {
+        verb: verb.to_owned(),
+        args,
+        budget: request.budget,
+        cursor: request.cursor.clone(),
+        json: request.json,
+    }
+}
+
 /// The snapshot the answer was read at.
 pub struct Scope<'a> {
     pub pin: &'a Pin,

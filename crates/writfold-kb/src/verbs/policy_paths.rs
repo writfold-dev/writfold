@@ -7,8 +7,8 @@
 use crate::emit::{Answer, Row};
 use crate::error::{KbError, Result};
 use crate::gate::def;
-use crate::gate::subject::{locate, snapshot};
 use crate::session::Session;
+use crate::subject::{locate, snapshot};
 use std::path::Path;
 use writfold_core::scope::in_scope;
 

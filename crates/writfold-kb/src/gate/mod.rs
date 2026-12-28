@@ -36,7 +36,7 @@ pub mod policy;
 pub mod premises;
 pub mod receipt;
 pub mod record;
-pub mod repos;
+pub use crate::subject::repos;
 pub mod retain;
 mod run;
 pub mod saw;
@@ -46,14 +46,14 @@ pub mod set_aside;
 pub mod set_aside_verb;
 pub mod statement;
 pub mod status;
-pub mod subject;
+pub use crate::subject;
 pub mod toml;
 pub mod unknown_exit;
 mod verify;
 mod verify_tree;
 
 use crate::emit::Answers as _;
-use crate::emit::{Answer, Frame, Output, Row};
+use crate::emit::{Answer, Output, Row};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::session::Session;
@@ -162,15 +162,7 @@ pub fn execute(
     }
 }
 
-pub(crate) fn frame(request: &Place, verb: &str, args: Vec<String>) -> Frame {
-    Frame {
-        verb: verb.to_owned(),
-        args,
-        budget: request.budget,
-        cursor: request.cursor.clone(),
-        json: request.json,
-    }
-}
+pub(crate) use crate::emit::frame;
 
 /// The run named, else the current-run pointer.
 pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> {

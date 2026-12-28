@@ -247,12 +247,12 @@ fn entry_json(e: &Entry) -> String {
 /// file skipped. Another checker's receipts are left out without a note.
 pub fn read_kind(root: &Path, kind: &str, checker: &str) -> (Vec<Receipt>, Vec<String>) {
     let dir = root.join(DIR).join(kind);
-    let (names, fault) = crate::gate::discover::evidence(&dir, crate::gate::discover::list);
+    let (names, fault) = crate::defs::discover::evidence(&dir, crate::defs::discover::list);
     let (mut found, mut notes) = (Vec::new(), Vec::new());
     if let Some(why) = fault {
         notes.push(format!(
             "{DIR}/{kind}/: {}",
-            crate::gate::discover::unlisted_evidence(&why)
+            crate::defs::discover::unlisted_evidence(&why)
         ));
     }
     for name in names {

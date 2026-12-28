@@ -8,7 +8,7 @@ use super::names::{self, Found};
 use super::{DIR, KINDS, Kind, LIFECYCLES, Lifecycle, RELATIONS, Relation};
 use super::{KIND_SCHEMA, LIFECYCLE_SCHEMA, RELATION_SCHEMA};
 use crate::defs::Problem;
-use crate::gate::discover::{Lister, list, unlisted};
+use crate::defs::discover::{Lister, list, unlisted};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::diag::Report;

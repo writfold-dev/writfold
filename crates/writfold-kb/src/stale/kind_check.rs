@@ -2,7 +2,7 @@
 //! the file, each at its position.
 use super::kinds::{BUILT_IN, Freshness, Kind, OWNED, SCHEMA, is_word};
 use crate::defs::{Check, Field, Spanned, Text};
-use crate::gate::def_check::{description, schema};
+use crate::defs::{description, schema};
 use crate::time;
 use writfold_core::diag::Report;
 

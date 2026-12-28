@@ -121,33 +121,7 @@ fn class(c: &mut Check<'_>) -> Option<String> {
     None
 }
 
-/// `schema`, which every kind of file states exactly.
-pub fn schema(c: &mut Check<'_>, want: &str) {
-    let Some(schema) = c.need_text("schema", &format!("schema = \"{want}\"")) else {
-        return;
-    };
-    if schema.str() != want {
-        let why = format!("`schema` must be \"{want}\"");
-        let d = c.error("value.unknown", Some(schema.span), why);
-        d.label("not this file's schema");
-        d.help(format!("write schema = \"{want}\""));
-    }
-}
-
-/// An optional one-line `description`.
-pub fn description(c: &mut Check<'_>) -> Option<Option<String>> {
-    match c.text("description") {
-        Field::Absent => Some(None),
-        Field::Bad => None,
-        Field::Got(d) if d.str().contains(['\n', '\r']) => {
-            let why = "`description` must be one line".into();
-            c.error("value.form", Some(d.span), why)
-                .label("holds a line break");
-            None
-        }
-        Field::Got(d) => Some(Some(d.value.text)),
-    }
-}
+pub use crate::defs::{description, schema};
 
 /// `subject`: `repository` (the default) or `candidate`. A candidate gate
 /// lives in the KB root, where delivery modes look for it.

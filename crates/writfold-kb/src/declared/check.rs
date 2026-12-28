@@ -2,7 +2,7 @@
 //! file, each at its position.
 use super::{Declared, SCHEMA};
 use crate::defs::{Check, Field};
-use crate::gate::def_check::{description, schema};
+use crate::defs::{description, schema};
 use crate::stale::kinds::is_word;
 use writfold_core::diag::Report;
 

@@ -12,7 +12,7 @@
 //! proved.
 use crate::defs::Check;
 use crate::defs::fields::Field;
-use crate::gate::def_check::schema;
+use crate::defs::schema;
 use regex::Regex;
 use std::path::Path;
 use writfold_core::diag::Report;

@@ -7,7 +7,7 @@
 //! ([`crate::stale::repos::resolve_in`]) and read at its target commit
 //! (`origin/HEAD`, else `HEAD`): committed bytes only, never its work
 //! tree, never fetched. Its in-scope paths join the scope digest
-//! ([`super::subject::Snapshot::scoped`]). A store that is not declared,
+//! ([`super::Snapshot::scoped`]). A store that is not declared,
 //! not found here, a partial clone, or unreadable makes the digest empty,
 //! and empty present content is never the same content
 //! ([`writfold_core::gate::evidence`], proved): such a gate is not met, and
@@ -81,7 +81,7 @@ fn tree(git: &GitExecutable<'_>, ws: &Workspace, name: &str) -> Option<Vec<(Stri
     // Each path as the store's tree holds it: its mode, which says what
     // it is, and its object.
     let held = |e: writfold_runtime::git::GateEntry| {
-        let kind = super::subject::Kind::of(e.mode);
+        let kind = super::Kind::of(e.mode);
         (e.path, format!("{}\0{}", kind.mode(), e.id))
     };
     Some(entries.into_iter().map(held).collect())

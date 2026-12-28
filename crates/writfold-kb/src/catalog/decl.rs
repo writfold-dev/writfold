@@ -5,8 +5,8 @@
 //! read by the same reader, the other half blanked so positions hold.
 //! Tested, not proved: parsing.
 use super::SCHEMA;
+use crate::defs::schema;
 use crate::defs::{Check, Field};
-use crate::gate::def_check::schema;
 use writfold_core::diag::Report;
 
 const KEYS: [&str; 3] = ["schema", "input", "items"];

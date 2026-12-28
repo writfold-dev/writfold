@@ -3,7 +3,7 @@
 //! name is a slug opens a namespace, read the same way. A name that
 //! starts with `.` is not read, nor is a subdirectory that is not a
 //! slug. Shared by the loader and `kb lint`. Tested IO.
-use crate::gate::discover::{Lister, classify};
+use crate::defs::discover::{Lister, classify};
 use std::path::Path;
 
 /// Namespaces nest no deeper than this (a link loop ends here).

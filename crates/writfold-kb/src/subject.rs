@@ -13,7 +13,7 @@
 //! opened or read, in the tree or outside it, and only regular files are
 //! handed to Git to hash ([`look`]).
 use crate::error::{KbError, Result};
-use crate::stale::repos;
+use crate::stale::repos as stale_repos;
 use crate::workspace::look::SharedLook;
 use crate::workspace::{CANCELLED, Workspace, budgets, find_repo, is_root};
 use sha2::{Digest, Sha256};
@@ -30,6 +30,7 @@ use writfold_runtime::git::{
 mod blob;
 mod form;
 mod look;
+pub mod repos;
 mod state;
 pub use form::{FORM, form_of, form_why, form_word};
 pub(crate) use look::Kind;
@@ -108,9 +109,9 @@ pub fn locate(
         return Ok(None);
     };
     // Named by the map, else by its declaration or first remote (#198).
-    let name = repos::mapped_name(Some(ws), &repo.work_tree)
+    let name = stale_repos::mapped_name(Some(ws), &repo.work_tree)
         .or_else(|| crate::declared::clone_name(&ws.root, &repo.git_dir))
-        .or_else(|| repos::main_name(&repo.git_dir))
+        .or_else(|| stale_repos::main_name(&repo.git_dir))
         .or_else(|| {
             repo.work_tree
                 .file_name()
@@ -157,8 +158,8 @@ pub struct Snapshot {
     left_out: Vec<String>,
     /// The submodules the last commit or the index registers.
     registered: Vec<String>,
-    /// The stores `repo:` scope entries name ([`super::repos`]).
-    others: super::repos::Trees,
+    /// The stores `repo:` scope entries name ([`repos`]).
+    others: repos::Trees,
 }
 
 impl Snapshot {
@@ -243,7 +244,7 @@ pub fn at_commit(
         hidden: Vec::new(),
         left_out: Vec::new(),
         registered,
-        others: super::repos::Trees::new(),
+        others: repos::Trees::new(),
     })
 }
 
@@ -270,18 +271,18 @@ impl Snapshot {
         ws: &Workspace,
         scopes: impl IntoIterator<Item = &'a str>,
     ) {
-        let names = super::repos::named(scopes);
+        let names = repos::named(scopes);
         let missing: std::collections::BTreeSet<String> = (names.into_iter())
             .filter(|n| !self.others.contains_key(n))
             .collect();
-        self.others.extend(super::repos::read(git, ws, &missing));
+        self.others.extend(repos::read(git, ws, &missing));
     }
 
     /// The scope digest and counts for one gate's patterns: the subject's
     /// own paths, then each `repo:` store's, folded in. A store that was not
     /// read makes the digest empty (never the same content).
     pub fn scoped(&self, patterns: &[&str]) -> Scoped {
-        let (local, stores) = super::repos::split(patterns);
+        let (local, stores) = repos::split(patterns);
         let mut out = self.local(&local);
         if stores.is_empty() {
             return out;
@@ -307,7 +308,7 @@ impl Snapshot {
     /// subject's own (committed, then dirty; deleted ones gone), then each
     /// `repo:` store's as `<store>:<path>`; and the stores not read.
     pub fn listed(&self, patterns: &[&str]) -> (Vec<String>, Vec<String>) {
-        let (local, stores) = super::repos::split(patterns);
+        let (local, stores) = repos::split(patterns);
         let mut out: Vec<String> = self
             .present(&local)
             .into_keys()

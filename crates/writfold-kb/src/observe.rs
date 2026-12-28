@@ -172,7 +172,7 @@ pub struct Filed {
 /// oldest first (the names start with the UTC time).
 pub fn filed(root: &Path, run_dir: &str) -> Vec<Filed> {
     let (names, fault) =
-        crate::gate::discover::evidence(&root.join(run_dir).join(DIR), crate::gate::discover::list);
+        crate::defs::discover::evidence(&root.join(run_dir).join(DIR), crate::defs::discover::list);
     let mut filed: Vec<Filed> = names
         .into_iter()
         .map(|name| {
@@ -185,7 +185,7 @@ pub fn filed(root: &Path, run_dir: &str) -> Vec<Filed> {
         .collect();
     filed.extend(fault.map(|why| Filed {
         path: format!("{run_dir}/{DIR}"),
-        parsed: Err(crate::gate::discover::unlisted_evidence(&why)),
+        parsed: Err(crate::defs::discover::unlisted_evidence(&why)),
     }));
     filed
 }

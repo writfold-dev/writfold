@@ -231,7 +231,7 @@ pub(super) fn read(
         hidden: found.hidden,
         left_out: found.left_out,
         registered: registered.into_iter().collect(),
-        others: super::super::repos::Trees::new(),
+        others: super::repos::Trees::new(),
     })
 }
 
