@@ -1,4 +1,12 @@
 use super::*;
+use crate::{
+    declared::{self, Declared},
+    drafts::{self, Drafts},
+    models::Models,
+    sessions::{self, Sessions},
+};
+use std::collections::BTreeSet;
+use writfold_harness::event::Granted;
 
 fn held(id: u64, once: bool) -> Granted {
     Granted {
@@ -206,7 +214,7 @@ fn effort_takes_one_word_and_thinking_is_read_as_it() {
 }
 
 #[test]
-fn plan_lists_show_plan_and_every_list_ranks_and_marks_through_words() {
+fn plan_lists_show_plan_and_models_rank_through_words() {
     // `/plan` matches `/show-plan` (decision 6) and marks `plan` inside `/show-plan`.
     let plan_rows = rows("/plan", &[]);
     assert_eq!(ids(&plan_rows), ["/show-plan"]);
@@ -255,6 +263,10 @@ fn plan_lists_show_plan_and_every_list_ranks_and_marks_through_words() {
     );
     assert_eq!(model_rows[0].marks, [(0, 3)]);
     assert_eq!(model_rows[3].marks, [(2, 5)]);
+}
+
+#[test]
+fn declared_sessions_and_drafts_rank_and_mark_through_words() {
     // Skills & agents: shorter first then by name; empty keeps source order.
     let def = |id: &str| declared::Def {
         id: id.into(),
@@ -265,39 +277,30 @@ fn plan_lists_show_plan_and_every_list_ranks_and_marks_through_words() {
         agents: vec![def("sub-check"), def("check")],
     };
     let loaded = BTreeSet::new();
+    fn labels(rows: &[Row]) -> Vec<&str> {
+        rows.iter().map(|r| r.label.as_str()).collect()
+    }
     let empty_skills = declared::rows(&declared, &loaded, "/skills ")
         .map(|(_, r)| r)
         .unwrap_or_default();
     assert_eq!(
-        empty_skills
-            .iter()
-            .map(|r| r.label.as_str())
-            .collect::<Vec<_>>(),
+        labels(&empty_skills),
         ["z-long-review", "rev-b", "rev-a", "rev"]
     );
     let skill_rows = declared::rows(&declared, &loaded, "/skills REV")
         .map(|(_, r)| r)
         .unwrap_or_default();
     assert_eq!(
-        skill_rows
-            .iter()
-            .map(|r| r.label.as_str())
-            .collect::<Vec<_>>(),
+        labels(&skill_rows),
         ["rev", "rev-a", "rev-b", "z-long-review"]
     );
     assert_eq!(skill_rows[3].marks, [(7, 10)]);
     let agent_rows = declared::rows(&declared, &loaded, "/agents CHECK")
         .map(|(_, r)| r)
         .unwrap_or_default();
-    assert_eq!(
-        agent_rows
-            .iter()
-            .map(|r| r.label.as_str())
-            .collect::<Vec<_>>(),
-        ["check", "sub-check"]
-    );
+    assert_eq!(labels(&agent_rows), ["check", "sub-check"]);
     assert_eq!(agent_rows[1].marks, [(4, 9)]);
-    // Sessions & reports: best class across fields, newest first inside a class (length does not reorder).
+    // Sessions & reports: best class across fields, newest first inside a class.
     let sessions = Sessions {
         header: "s".into(),
         all: vec![
@@ -321,10 +324,7 @@ fn plan_lists_show_plan_and_every_list_ranks_and_marks_through_words() {
     let srows = sessions::rows(&sessions, "/resume FIX")
         .map(|(_, r)| r)
         .unwrap_or_default();
-    assert_eq!(
-        srows.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(),
-        ["1111", "9999-longer", "fix-id"]
-    );
+    assert_eq!(labels(&srows), ["1111", "9999-longer", "fix-id"]);
     assert_eq!(srows[2].marks, [(0, 3)]);
     let drafts = Drafts {
         header: "d".into(),
@@ -346,8 +346,5 @@ fn plan_lists_show_plan_and_every_list_ranks_and_marks_through_words() {
     let drows = drafts::rows(&drafts, "/reports ALPHA")
         .map(|(_, r)| r)
         .unwrap_or_default();
-    assert_eq!(
-        drows.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(),
-        ["bbbb", "aaaa-long"]
-    );
+    assert_eq!(labels(&drows), ["bbbb", "aaaa-long"]);
 }
