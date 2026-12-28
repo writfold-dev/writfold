@@ -1,7 +1,7 @@
 == 80 (35 rows)
 B|❯ why?
  :ddSSSS
- |● Why Auto still asks you ✅
+ |▸ Why Auto still asks you ✅
  :aaSSSSSSSSSSSSSSSSSSSSSSSSS
  |  ──────────────────────────
  :  ffffffffffffffffffffffffff
@@ -59,7 +59,7 @@ B|❯ thanks
 == 60 (41 rows)
 B|❯ why?
  :ddSSSS
- |● Why Auto still asks you ✅
+ |▸ Why Auto still asks you ✅
  :aaSSSSSSSSSSSSSSSSSSSSSSSSS
  |  ──────────────────────────
  :  ffffffffffffffffffffffffff
@@ -129,7 +129,7 @@ B|❯ thanks
 == ascii (35 rows)
 B|> why?
  :ddSSSS
- |* # Why Auto still asks you ✅
+ |> # Why Auto still asks you ✅
  :aa
  |  ----------------------------
  :  ffffffffffffffffffffffffffff

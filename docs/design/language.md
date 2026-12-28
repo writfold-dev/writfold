@@ -119,8 +119,9 @@ Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background
   function the box uses. A line end keeps its meaning, a tab is drawn as four spaces (#1325: in a
   reply's fenced block and in output a copy of all four gives the tab back), and a carriage return
   at the end of a line is dropped. The model and the journal keep the bytes.
-- **A running call shows its last four rows** under `⎿`, with `… N earlier lines` above. Reason:
-  the open block has a fixed height, so the frame stays still.
+- **A running call shows its last four rows** under a quiet `│` continuation rail, with
+  `│ … N earlier lines` above; `⎿` is reserved for the closing receipt, live running status and
+  child cost. Reason: eliminates gutter stutter while keeping the open block fixed-height.
 - **One receipt line ends every result**, and it says first what happened: `exit 1`, `edited`,
   `created · 51 lines`, `stopped by you`. A read, a search or a KB answer states its coverage
   first instead: `complete`, `partial` or `unknown`. Then come the extent or source, what is left,
@@ -169,10 +170,15 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
 - **After the answer the box is gone** and the call is one block whose receipt says how it was
   approved (`approved once by you (#N)`). A run outside the sandbox is never `complete`: what it
   changed outside the work tree was not observed.
-- **Open on the right**, like the status box: `╭─ title`, `│ rows`, `╰─ keys`.
+- **Open on the right**, with square Swiss corners: `┌─ tabs`, `│ rows`, `├───` before choices,
+  `└─ keys`. High-blast-radius requests (`OUTSIDE` and `PUBLISH`) paint their open tab in
+  `TabDanger` and their upper-left border rail (`┌─ `, `│`) in `Bad` crimson, with the `$ command`
+  on `Band`.
 - **A row of filled tabs** is the box's title ([#966](https://github.com/writfold-dev/writfold/issues/966), [approval.md](approval.md)),
-  one per waiting request; a wider grant is a checkbox apart from Yes; several answers are reviewed
-  and sent together; the last row says what Enter does now.
+  one per waiting request with uppercase micro-labels (`✓ COMMIT`, `! OUTSIDE`, `? QUESTION`,
+  `REVIEW`); choices are `[1] YES`, `[2] NO`, `[3] OTHER` with `▸ ` focus; a wider grant is a
+  checkbox apart from Yes; several answers are reviewed and sent together; the last row says what
+  Enter does now.
 
 ## Colour means something
 
@@ -203,15 +209,16 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
 [usage.md](usage.md). All of it is built.
 
-- **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
+- **A meter is `▪▫`**, amber on faint, as the context meter is. It shows a share the provider
   stated, or a share of counts the harness summed, and the row says which. A limit's meter shows
-  what is **left** and empties (`38% left`); the context's shows what is used and fills. No cell is lit at 0 and
-  all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
-  Colour marks no threshold, but for what is left (next).
-- **On the status line both shares say what is left**: `weekly 38% left` and `context 74% left`,
-  both meters empty, both are yellow from 20% left and red from 5%, with a `!` before the number. The
-  context's share is of the cut, or of the window where no cut is set; at 0% the next request cuts it.
-  One glance must not have to know which meter runs which way.
+  what is **left** and empties; the context's shows what is used and fills in `/usage`. No cell is
+  lit at 0 and all are lit only at 100%, so the meter never says "empty" or "full" unless the
+  number does. Colour marks no threshold, but for what is left (next).
+- **On the status line both shares use compact uppercase micro-labels** (`WK 38%`, `CTX 74%`) and
+  square meters (`▪▫`), reclaiming ~10 cells at 60 columns so `↓ fleet` survives on narrow panes.
+  Both are yellow from 20% left and red from 5%, with a `!` before the number. Changed files read
+  `2Δ`, modes read `CONFIRM` / `AUTO` / `FLOW` / `OPEN`, and a quiet faint divider separates the
+  status footer from the fleet rows (`WAIT` / `RUN` / `DONE` / `FAIL`).
 - **In `/usage` the context meter fills, a limit's meter empties.** The meter of a provider's limit
   shows what is **left**, and the words `38% left` always stand beside it, so the two are never told
   apart by the cells alone. From 20% left the number and the cells are in the warning tone, and at 0%

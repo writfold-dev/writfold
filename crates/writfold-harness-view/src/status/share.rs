@@ -27,6 +27,16 @@ pub(super) fn tone(level: Level) -> Tone {
     }
 }
 
+/// The compact uppercase Swiss label for a share (`WK`, `CTX`, `5H`).
+pub(super) fn short_label(label: &str) -> String {
+    match label {
+        "weekly" | "WK" => "WK".to_owned(),
+        "context" | "CTX" => "CTX".to_owned(),
+        "5-hour" | "5 hours" | "5H" => "5H".to_owned(),
+        other => other.to_ascii_uppercase(),
+    }
+}
+
 impl Share {
     /// The share from the right column's first cell.
     pub(super) fn draw(&self, row: &mut Row, columns: Columns, room: Room) {
@@ -36,6 +46,7 @@ impl Share {
             true => (tone(level), tone(level), tone(level)),
             false => (Tone::Plain, Tone::Dim, Tone::Amber),
         };
+        let label = short_label(&self.label);
         let at = columns.right;
         if self.alone
             && let Some(words) = &self.instead
@@ -45,7 +56,7 @@ impl Share {
             let cells = wide(words, room.measure);
             if columns.news() >= cells::LABEL.saturating_add(cells) {
                 row.to(at);
-                row.push(Tone::Dim, &cut(&self.label, cells::LABEL, room.measure));
+                row.push(Tone::Dim, &cut(&label, cells::LABEL, room.measure));
                 row.to(at.saturating_add(cells::LABEL));
             } else {
                 row.to(at.min(columns.edge().saturating_sub(cells)));
@@ -54,7 +65,7 @@ impl Share {
             return;
         }
         row.to(at);
-        row.push(Tone::Dim, &cut(&self.label, cells::LABEL, room.measure));
+        row.push(Tone::Dim, &cut(&label, cells::LABEL, room.measure));
         row.to(at.saturating_add(cells::LABEL));
         if low {
             row.push(number, "!");
@@ -76,12 +87,11 @@ impl Share {
             row.push(word, &format!(" {words}"));
             return;
         }
-        row.push(word, " left");
         if wide_form {
             let full = cells::lit(self.left);
-            row.to(end.saturating_add(5).saturating_add(cells::BEFORE_METER));
-            row.push(lit, &"▰".repeat(full));
-            row.push(Tone::Faint, &"▱".repeat(cells::METER.saturating_sub(full)));
+            row.to(end.saturating_add(cells::BEFORE_METER));
+            row.push(lit, &"▪".repeat(full));
+            row.push(Tone::Faint, &"▫".repeat(cells::METER.saturating_sub(full)));
         }
     }
 }

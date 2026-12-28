@@ -290,6 +290,7 @@ fn tone_letter(tone: Tone) -> char {
         Tone::Subhead => 's',
         Tone::Slant => 'i',
         Tone::TabOpen => 'O',
+        Tone::TabDanger => 'D',
         Tone::TabWait => 'W',
         Tone::TabYes => 'Y',
         Tone::TabNo => 'N',

@@ -7,9 +7,9 @@
  :aa       WWWWWWWWWWWWWWW
  |────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffff
- |  harbor  fix/load-batches
- :  SSSSSS
- |  auto     gpt-6.3-astra  medium
+ |  ~/src/harbor  fix/load-batches
+ :  ddddddSSSSSS
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   ✓ pasted 180 lines
- :         ddddddd   gggggggggggggggggg
+ |  ESC×2 rewind        ✓ pasted 180 lin…
+ :       ddddddd        ggggggggggggggggf

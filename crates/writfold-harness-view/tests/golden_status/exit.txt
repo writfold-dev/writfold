@@ -1,136 +1,136 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                                                                                                            dddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                                                                                                                           dddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                                                                    dddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                                                                                   dddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                           dddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                                          dddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                   ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                         dddddddddddddd
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                  ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                                        dddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         auto     asks beyond the work tree      weekly     38% left
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context    74% left
- :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                                              ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                                    dddddddddddddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                         ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                                               dddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     auto     asks beyond the work tree      weekly     38% left
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context    74% left
- :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                          ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                dddddddddddddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
+ :                       dd          SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                     ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                           dddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    auto                    weekly     38% left
- :  ddddddSSSSSS                                    gggg                    dddddd        ddddd
- |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context    74% left
- :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                         ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                               dddddddddddddd
+ |  ~/src/harbor                                    AUTO                    WK    38%
+ :  ddddddSSSSSS                                    gggg                    dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
+ :                       dd                         SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                    ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                          dddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly     38% left
- :  ddddddSSSSSS                     gggg                    dddddd        ddddd
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
- :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                dddddddddddddd
+ |  ~/src/harbor                     AUTO                    WK    38%
+ :  ddddddSSSSSS                     gggg                    dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
+ :                       dd          SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                           dddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2 changed            weekly     38% left
- :  ddddddSSSSSS                       ddddddddd            dddddd        ddddd
- |  auto     gpt-6.3-astra  medium                          context    74% left
- :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output         ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd               dddddddddddddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
+ :  ddddddSSSSSS                       dd                      dd
+ |  AUTO     gpt-6.3-astra  medium                             CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       ctrl+c again to …
+ :       ddddddd        ddddd     dddddd                             ddddddddddf
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-…  2 changed     weekly     38% left
- :  SSSSSS                 ddddddddd     dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      ctrl+c again to exit
- :         ddddddd            ddddd            dddddddddddddd
+ |  harbor  fix/timeout-default  2Δ         WK    38%
+ :  SSSSSS                       dd         dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ctrl+c again to …
+ :       ddddddd        ddddd     dddddd          ddddddddddf
 ######## 59
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2 changed
- :  ddddddSSSSSS                       ddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  ~/src/harbor  fix/timeout-default  2Δ
+ :  ddddddSSSSSS                       dd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   shift+tab mode     ctrl+c again to exit
- :         ddddddd            ddddd           dddddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager   ctrl+c again to …
+ :       ddddddd        ddddd     dddddd         ddddddddddf
 ######## 40
 == status (3 rows)
- |  harbor  fix/timeout-def…  2 changed
- :  SSSSSS                    ddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  harbor  fix/timeout-default  2Δ
+ :  SSSSSS                       dd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   ctrl+c again to exit
- :         ddddddd         dddddddddddddd
+ |  ESC×2 rewind        ctrl+c again to …
+ :       ddddddd              ddddddddddf
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
- :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                                           dddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                                                          dddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly     38% left
- :  ddddddSSSSSS                     gggg                    dddddd        ddddd
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
- :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          ctrl+c again to exit
- :         ddddddd            ddddd         ddddddd                dddddddddddddd
+ |  ~/src/harbor                     AUTO                    WK    38%
+ :  ddddddSSSSSS                     gggg                    dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
+ :                       dd          SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     ctrl+c again to exit
+ :       ddddddd        ddddd     dddddd                           dddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-~  2 changed     weekly     38% left
- :  SSSSSS                 ddddddddd     dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      ctrl+c again to exit
- :         ddddddd            ddddd            dddddddddddddd
+ |  harbor  fix/timeout-default  2d         WK    38%
+ :  SSSSSS                       dd         dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ctrl+c again to ~
+ :       ddddddd        ddddd     dddddd          ddddddddddf
 ######## 119x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ctrl+c again to exit
- :  gggg            ddddddd            ddddd         ddddddd                                  dddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           ctrl+c again to exit
+ :  gggg          ddddddd        ddddd     dddddd                                                 dddddddddddddd
 ######## 80x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 ctrl+c again to exit
- :  gggg            ddddddd            ddddd                       dddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            ctrl+c again to exit
+ :  gggg          ddddddd        ddddd     dddddd                  dddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  auto                     ctrl+c again to exit
- :  gggg                           dddddddddddddd
+ |  AUTO     ESC×2 rewind       ctrl+c again to …
+ :  gggg          ddddddd             ddddddddddf
 ######## 80x12 ascii
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 ctrl+c again to exit
- :  gggg            ddddddd            ddddd                       dddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            ctrl+c again to exit
+ :  gggg          ddddddd        ddddd     dddddd                  dddddddddddddd

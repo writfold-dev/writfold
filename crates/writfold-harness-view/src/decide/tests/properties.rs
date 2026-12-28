@@ -195,9 +195,12 @@ fn tabs_and_hints_fit_any_width_and_the_open_tab_shows() {
         }
         let tabs = painted.lines.first().cloned();
         let tabs = tabs.unwrap_or_else(|| crate::line::Line::new(crate::line::Tone::Plain, ""));
-        let open = tabs
-            .runs()
-            .any(|(tone, text)| tone == crate::line::Tone::TabOpen && text.ends_with("  "));
+        let open = tabs.runs().any(|(tone, text)| {
+            matches!(
+                tone,
+                crate::line::Tone::TabOpen | crate::line::Tone::TabDanger
+            ) && text.ends_with("  ")
+        });
         assert!(open, "{width}: {}", tabs.text);
         // Nothing under the tabs is cut: it wraps.
         for line in painted.lines.iter().skip(1) {

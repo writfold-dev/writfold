@@ -169,7 +169,15 @@ fn agent_rows_sit_below_the_status_box() {
             .iter()
             .rev()
             .nth(1)
-            .is_some_and(|l| l.text.starts_with("  esc esc rewind"))
+            .is_some_and(|l| l.text == "─".repeat(40))
+    );
+    assert!(
+        frame
+            .live
+            .iter()
+            .rev()
+            .nth(2)
+            .is_some_and(|l| l.text.starts_with("  ESC×2 rewind"))
     );
 }
 
@@ -181,5 +189,5 @@ fn a_long_prompt_scrolls_to_its_cursor_and_the_footer_stays() {
     assert_eq!(frame.live.len(), PROMPT_ROWS + CHROME_ROWS);
     assert_eq!(frame.cursor, Some((PROMPT_ROWS, 2)));
     let footer = frame.live.last();
-    assert!(footer.is_some_and(|l| l.text.starts_with("  esc esc rewind")));
+    assert!(footer.is_some_and(|l| l.text.starts_with("  ESC×2 rewind")));
 }

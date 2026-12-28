@@ -4,19 +4,15 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (18 rows)
- |╭─   ! tester · change                                                                     1 request
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (14 rows)
+ |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ cat > notes.md <<'END'
  :fffddSSSSSSSSSSSSSSSSSSSSSS
  |│    first line
@@ -29,22 +25,18 @@ B|❯ push it
  :fffffSSS
  |│    git add notes.md && git commit -m "notes: what the loader does when the file is not there"
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  scope    only once: no wider approval can cover this call
+ |│  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no   o other
- :fff   ddd                ddddddddd     ddddd    dddd    ddd    dddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no   o other
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd    dddddd
 == pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -68,19 +60,15 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (19 rows)
- |╭─   ! tester · change                             1 request
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ cat > notes.md <<'END'
  :fffddSSSSSSSSSSSSSSSSSSSSSS
  |│    first line
@@ -95,22 +83,18 @@ B|❯ push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    rows 1-6 of 7
  :fffddddddddddddddd
- |│
- :f
- |│  scope    only once: no wider approval can cover this call
+ |│  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     after the last row · PgDn shows 1 more of 7
- :fffaadddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   pgdn more
- :fff   ddd                ddddddddd     ddddd       ddddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    after the last row · PgDn shows 1 more of 7
+ :fffaaddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   pgdn more
+ :fff   ddd              ddddddddd     ddddd       ddddd
 == pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -134,19 +118,15 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (18 rows)
- |+-   ! tester - change                                                                     1 request
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (14 rows)
+ |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||
- :f
  ||  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ cat > notes.md <<'END'
  :fffddSSSSSSSSSSSSSSSSSSSSSS
  ||    first line
@@ -159,22 +139,18 @@ B|> push it
  :fffffSSS
  ||    git add notes.md && git commit -m "notes: what the loader does when the file is not there"
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||  scope    only once: no wider approval can cover this call
+ ||  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter sends No   up/down move   y yes   n no   o other
- :fff   ddd                ddddddddd          ddddd    dddd    ddd    dddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F||  > [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no         enter sends No   up/down move   y yes   n no   o other
+ :fff   ddd              ddddddddd          ddddd    dddd    ddd    dddddd
 == pager (8 rows)
 B|> push it
  :ddSSSSSSS

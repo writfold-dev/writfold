@@ -4,29 +4,25 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                         33s
- :aaggSSSS          dddddddd                                                         ddd
- |    ○ tester      waiting for the operator                                  1/20 · 33s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                  ddddfffdddfffddddddddddd
-== box (15 rows)
- |╭─   ✓ tester · change     ! tester · change     ? tester · question     Review      1 of 3 answered
- :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
- |│
- :f
+ |  ● main          RUN   thinking                                                   33s
+ :aaggSSSS          mmmmmmdddddddd                                                   ddd
+ |    ● tester      WAIT  waiting for the operator                            1/20 · 33s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                            ddddfffdddfffddddddddddd
+== box (12 rows)
+ |┌─   ✓ tester · CHANGE     ! tester · CHANGE     ? tester · QUESTION     REVIEW         1/3 ANSWERED
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW       dddddddddddd
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
-F|│  ❯ 3  Other   use the copy in tests/fixtures█
- :fffaadddSSSSSSSS
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+F|│  ▸ [3] OTHER  use the copy in tests/fixtures█
+ :fffaaddddSSSSSSS
  |│               the call does not run; the agent gets these words
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -35,10 +31,8 @@ F|│  ❯ 3  Other   use the copy in tests/fixtures█
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  |│    4  [ ] This command  starts with `npm publish`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter keeps No, with these words   ↑ back to the choices
- :fff   ddd                ddddddddddddddddddddddddddd    dddddddddddddddddddd
+ |└─ esc no         enter keeps No, with these words   ↑ back to the choices
+ :fff   ddd              ddddddddddddddddddddddddddd    dddddddddddddddddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -52,29 +46,25 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                 33s
- :aaggSSSS          dddddddd                 ddd
- |    ○ tester      waiting for the…  1/20 · 33s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmm  ddddfffdddfffddddddddddd
-== box (18 rows)
- |╭─   ✓ tester     ! tester · change     ? tester   +1
+ |  ● main          RUN   thinking           33s
+ :aaggSSSS          mmmmmmdddddddd           ddd
+ |    ● tester      WAIT  waiting f…  1/20 · 33s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmm  ddddfffdddfffddddddddddd
+== box (15 rows)
+ |┌─   ✓ tester     ! tester · CHANGE     ? tester   +1
  :fffYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWW dd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
-F|│  ❯ 3  Other   use the copy in tests/fixtures█
- :fffaadddSSSSSSSS
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+F|│  ▸ [3] OTHER  use the copy in tests/fixtures█
+ :fffaaddddSSSSSSS
  |│               the call does not run; the agent gets these
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |│               words
@@ -89,10 +79,8 @@ F|│  ❯ 3  Other   use the copy in tests/fixtures█
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
  |│                         the same reach
  :fffddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter keeps No, with these words
- :fff   ddd                ddddddddddddddddddddddddddd
+ |└─ esc no         enter keeps No, with these words
+ :fff   ddd              ddddddddddddddddddddddddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -106,29 +94,25 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                         33s
- :aaggSSSS          dddddddd                                                         ddd
- |    o tester      waiting for the operator                                  1/20 - 33s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                  ddddfffdddfffddddddddddd
-== box (15 rows)
- |+-   v tester - change     ! tester - change     ? tester - question     Review      1 of 3 answered
- :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
- ||
- :f
+ |  * main          RUN   thinking                                                   33s
+ :aaggSSSS          mmmmmmdddddddd                                                   ddd
+ |    * tester      WAIT  waiting for the operator                            1/20 - 33s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                            ddddfffdddfffddddddddddd
+== box (12 rows)
+ |+-   v tester - CHANGE     ! tester - CHANGE     ? tester - QUESTION     REVIEW         1/3 ANSWERED
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW       dddddddddddd
  ||  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
- ||    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
-F||  > 3  Other   use the copy in tests/fixtures_
- :fffaadddSSSSSSSS
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+ ||    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+F||  > [3] OTHER  use the copy in tests/fixtures_
+ :fffaaddddSSSSSSS
  ||               the call does not run; the agent gets these words
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  ||
@@ -137,10 +121,8 @@ F||  > 3  Other   use the copy in tests/fixtures_
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  ||    4  [ ] This command  starts with `npm publish`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter keeps No, with these words   up/ back to the choices
- :fff   ddd                ddddddddddddddddddddddddddd      dddddddddddddddddddd
+ |+- esc no         enter keeps No, with these words   up/ back to the choices
+ :fff   ddd              ddddddddddddddddddddddddddd      dddddddddddddddddddd
 == pager (3 rows)
 B|> push it
  :ddSSSSSSS

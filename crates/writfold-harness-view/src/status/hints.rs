@@ -16,12 +16,12 @@ const fn hint(pressed: &'static [Pressed], keys: &'static str, does: &'static st
 
 /// Where the whole request is, while a box says its other keys itself.
 pub fn whole_request() -> Hint {
-    hint(&[Pressed::Output], "ctrl+o", "the whole request")
+    hint(&[Pressed::Output], "^O", "whole request")
 }
 
 /// While a selection is held: what drops it.
 pub(super) fn drop_it() -> Hint {
-    hint(&[Pressed::Close], "esc", "drop it")
+    hint(&[Pressed::Close], "ESC", "drop it")
 }
 
 /// The keys that act in this state, and only those.
@@ -29,16 +29,16 @@ pub fn hints(held: Held) -> Vec<Hint> {
     match held {
         Held::Prompt { working, rows } => {
             let esc = match working {
-                true => hint(&[Pressed::Interrupt], "esc", "interrupt"),
-                false => hint(&[Pressed::Interrupt], "esc esc", "rewind"),
+                true => hint(&[Pressed::Interrupt], "ESC", "stop"),
+                false => hint(&[Pressed::Interrupt], "ESC×2", "rewind"),
             };
             let mut out = vec![
                 esc,
-                hint(&[Pressed::Mode], "shift+tab", "mode"),
-                hint(&[Pressed::Output], "ctrl+o", "output"),
+                hint(&[Pressed::Mode], "S-TAB", "mode"),
+                hint(&[Pressed::Output], "^O", "pager"),
             ];
             // Last, so that no key moves when an agent starts.
-            out.extend(rows.then(|| hint(&[Pressed::Pick(Key::Down)], "↓", "agents")));
+            out.extend(rows.then(|| hint(&[Pressed::Pick(Key::Down)], "↓", "fleet")));
             out
         }
         Held::List => vec![

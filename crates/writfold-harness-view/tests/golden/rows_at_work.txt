@@ -16,16 +16,16 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 6s
  :ffffdddddddddddd
- |  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
- :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
- |    ○ reviewer    writing                                               9/20 · 1m 05s · 48.7k tokens
- :aa  ffmmmmmmmm    ddddddd                                               ddddfffddddddfffdddddddddddd
- |    ○ tester      Run(cargo test -p harbor timeout)                     4/20 · 1m 05s ·  9.9k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                     ddddfffddddddfff ddddddddddd
- |      ○ fixer     starting                                                         0s
- :aa    ffmmmmm     dddddddd                                                         dd
- |    ○ scout       thinking                                                         6s
- :aa  ffmmmmm       dddddddd                                                         dd
+ |  ● main          WAIT  waiting on 3 agents                                    4m 12s · 19.4k tokens
+ :aaggSSSS          mmmmmmddddddddddddddddddd                                    ddddddfffdddddddddddd
+ |    ● reviewer    RUN   writing                                         9/20 · 1m 05s · 48.7k tokens
+ :aa  mmmmmmmmmm    mmmmmmddddddd                                         ddddfffddddddfffdddddddddddd
+ |    ● tester      RUN   Run(cargo test -p harbor timeout)               4/20 · 1m 05s ·  9.9k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd               ddddfffddddddfff ddddddddddd
+ |      ○ fixer     IDLE  starting                                                   0s
+ :aa    ffmmmmm     dddddddddddddd                                                   dd
+ |    ● scout       RUN   thinking                                                   6s
+ :aa  mmmmmmm       mmmmmmdddddddd                                                   dd
 == pager (11 rows)
 B|❯ go
  :ddSS
@@ -37,7 +37,7 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 1m 05s
  :ffffdddddddddddddddd
- |reviewer │ ● The override still wins.
+ |reviewer │ ▸ The override still wins.
  :fffffffffffaa
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -69,14 +69,14 @@ B|❯ go
  :ffffdddddddddddd
  |  ● main          waiting on …         4m 12s · 19.4k tokens
  :aaggSSSS          dddddddddddd         ddddddfffdddddddddddd
- |    ○ reviewer    writing       9/20 · 1m 05s · 48.7k tokens
- :aa  ffmmmmmmmm    ddddddd       ddddfffddddddfffdddddddddddd
- |    ○ tester      Run(cargo t…  4/20 · 1m 05s ·  9.9k tokens
- :aa  ffmmmmmm      dddddddddddd  ddddfffddddddfff ddddddddddd
+ |    ● reviewer    writing       9/20 · 1m 05s · 48.7k tokens
+ :aa  mmmmmmmmmm    ddddddd       ddddfffddddddfffdddddddddddd
+ |    ● tester      Run(cargo t…  4/20 · 1m 05s ·  9.9k tokens
+ :aa  mmmmmmmm      dddddddddddd  ddddfffddddddfff ddddddddddd
  |      ○ fixer     starting                 0s
  :aa    ffmmmmm     dddddddd                 dd
- |    ○ scout       thinking                 6s
- :aa  ffmmmmm       dddddddd                 dd
+ |    ● scout       thinking                 6s
+ :aa  mmmmmmm       dddddddd                 dd
 == pager (11 rows)
 B|❯ go
  :ddSS
@@ -88,7 +88,7 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 1m 05s
  :ffffdddddddddddddddd
- |reviewer │ ● The override still wins.
+ |reviewer │ ▸ The override still wins.
  :fffffffffffaa
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -118,16 +118,16 @@ B|> go
  :mmSSSSS
  |  | running - 6s
  :ffffdddddddddddd
- |  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens
- :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
- |    o reviewer    writing                                               9/20 - 1m 05s - 48.7k tokens
- :aa  ffmmmmmmmm    ddddddd                                               ddddfffddddddfffdddddddddddd
- |    o tester      Run(cargo test -p harbor timeout)                     4/20 - 1m 05s -  9.9k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                     ddddfffddddddfff ddddddddddd
- |      o fixer     starting                                                         0s
- :aa    ffmmmmm     dddddddd                                                         dd
- |    o scout       thinking                                                         6s
- :aa  ffmmmmm       dddddddd                                                         dd
+ |  * main          WAIT  waiting on 3 agents                                    4m 12s - 19.4k tokens
+ :aaggSSSS          mmmmmmddddddddddddddddddd                                    ddddddfffdddddddddddd
+ |    * reviewer    RUN   writing                                         9/20 - 1m 05s - 48.7k tokens
+ :aa  mmmmmmmmmm    mmmmmmddddddd                                         ddddfffddddddfffdddddddddddd
+ |    * tester      RUN   Run(cargo test -p harbor timeout)               4/20 - 1m 05s -  9.9k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd               ddddfffddddddfff ddddddddddd
+ |      o fixer     IDLE  starting                                                   0s
+ :aa    ffmmmmm     dddddddddddddd                                                   dd
+ |    * scout       RUN   thinking                                                   6s
+ :aa  mmmmmmm       mmmmmmdddddddd                                                   dd
 == pager (11 rows)
 B|> go
  :ddSS
@@ -139,7 +139,7 @@ B|> go
  :mmSSSSS
  |  | running - 1m 05s
  :ffffdddddddddddddddd
- |reviewer | * The override still wins.
+ |reviewer | > The override still wins.
  :fffffffffffaa
  |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS

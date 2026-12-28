@@ -4,39 +4,33 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          2s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 2s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (14 rows)
- |╭─   ✓ tester · change   [ ! tester · change ]   ? tester · question     Review      1 of 3 answered
- :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
- |│
- :f
+ |  ● main          RUN   thinking                                                    2s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 2s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (11 rows)
+ |┌─   ✓ tester · CHANGE   [ ! tester · CHANGE ]   ? tester · QUESTION     REVIEW         1/3 ANSWERED
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW       dddddddddddd
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  |│    4  [ ] This command  starts with `npm publish`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter keeps No   ←→ request   ↑↓ move   y yes   n no   o other
- :fff   ddd                ddddddddd     dddddddd     ddddd    dddd    ddd    dddddd
+ |└─ esc no         enter keeps No   ←→ request   ↑↓ move   y yes   n no   o other
+ :fff   ddd              ddddddddd     dddddddd     ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -48,29 +42,25 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  2s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 2s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (16 rows)
- |╭─   ✓ tester   [ ! tester · change ]   ? tester   +1
+ |  ● main          RUN   thinking            2s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 2s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (13 rows)
+ |┌─   ✓ tester   [ ! tester · CHANGE ]   ? tester   +1
  :fffYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWW dd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call
@@ -81,10 +71,8 @@ F|│  ❯ 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
  |│                         the same reach
  :fffddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter keeps No   ←→ request   ↑↓ move
- :fff   ddd                ddddddddd     dddddddd     ddddd
+ |└─ esc no         enter keeps No   ←→ request   ↑↓ move
+ :fff   ddd              ddddddddd     dddddddd     ddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -96,39 +84,33 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          2s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 2s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (14 rows)
- |+-   v tester - change   [ ! tester - change ]   ? tester - question     Review      1 of 3 answered
- :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
- ||
- :f
+ |  * main          RUN   thinking                                                    2s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 2s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (11 rows)
+ |+-   v tester - CHANGE   [ ! tester - CHANGE ]   ? tester - QUESTION     REVIEW         1/3 ANSWERED
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW       dddddddddddd
  ||  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F||  > [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  ||    4  [ ] This command  starts with `npm publish`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter keeps No   left/right request   up/down move   y yes   n no   o other
- :fff   ddd                ddddddddd             dddddddd          ddddd    dddd    ddd    dddddd
+ |+- esc no         enter keeps No   left/right request   up/down move   y yes   n no   o other
+ :fff   ddd              ddddddddd             dddddddd          ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

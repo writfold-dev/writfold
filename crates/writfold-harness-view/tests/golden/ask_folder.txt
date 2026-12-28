@@ -4,25 +4,21 @@ B|❯ open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
  |
 == live (0 rows)
-== box (9 rows)
- |╭─   ? main · folder                                                                       1 request
+== box (7 rows)
+ |┌─   ? main · FOLDER                                                                       1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
- |│
- :f
  |│  gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in this
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  project, until you remove it?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
  |│    1  Yes    kept in ~/.config/writfold/added-tool-roots
  :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 2  No     not now
+F|│  ▸ 2  No     not now
  :fffaadddbb
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y to Yes   n no
- :fff   ddd                ddddddddd     ddddd    ddddddd    ddd
+ |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no
+ :fff   ddd              ddddddddd     ddddd    ddddddd    ddd
 == pager (1 rows)
 B|❯ open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
@@ -32,27 +28,23 @@ B|❯ open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
  |
 == live (0 rows)
-== box (10 rows)
- |╭─   ? main · folder                               1 request
+== box (8 rows)
+ |┌─   ? main · FOLDER                               1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                             ddddddddd
- |│
- :f
  |│  gh is installed at ~/.local/bin, which commands cannot
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  see. Show that folder read-only in this project, until
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  you remove it?
  :fffSSSSSSSSSSSSSS
- |│
- :f
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
  |│    1  Yes    kept in ~/.config/writfold/added-tool-roots
  :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 2  No     not now
+F|│  ▸ 2  No     not now
  :fffaadddbb
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y to Yes
- :fff   ddd                ddddddddd     ddddd    ddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no
+ :fff   ddd              ddddddddd     ddddd    ddddddd    ddd
 == pager (1 rows)
 B|❯ open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
@@ -62,25 +54,21 @@ B|> open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS
  |
 == live (0 rows)
-== box (9 rows)
- |+-   ? main - folder                                                                       1 request
+== box (7 rows)
+ |+-   ? main - FOLDER                                                                       1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
- ||
- :f
  ||  gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in this
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  project, until you remove it?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
  ||    1  Yes    kept in ~/.config/writfold/added-tool-roots
  :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
 F||  > 2  No     not now
  :fffaadddbb
- ||
- :f
- |+- esc no           enter sends No   up/down move   y to Yes   n no
- :fff   ddd                ddddddddd          ddddd    ddddddd    ddd
+ |+- esc no         enter sends No   up/down move   y to Yes   n no
+ :fff   ddd              ddddddddd          ddddd    ddddddd    ddd
 == pager (1 rows)
 B|> open the pull request
  :ddSSSSSSSSSSSSSSSSSSSSS

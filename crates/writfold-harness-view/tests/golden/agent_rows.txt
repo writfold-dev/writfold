@@ -4,10 +4,10 @@ B|❯ go
  :ddSS
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    ● tester      RUN   Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (2 rows)
 B|❯ go
  :ddSS
@@ -19,10 +19,10 @@ B|❯ go
  :ddSS
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    ● tester      RUN   Run(cargo test …  1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmdddddddddddddddd  ddddfffddddddddddd
 == pager (2 rows)
 B|❯ go
  :ddSS
@@ -34,10 +34,10 @@ B|> go
  :ddSS
  |
 == live (2 rows)
- |  * main          thinking
- :aaggSSSS          dddddddd
- |    o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  * main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    * tester      RUN   Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (2 rows)
 B|> go
  :ddSS

@@ -287,7 +287,7 @@ impl Offer {
             .enumerate()
         {
             let focused = at == self.at();
-            let mark = if focused { "❯ " } else { "  " };
+            let mark = if focused { "▸ " } else { "  " };
             let text = format!("{}. {label}", at.saturating_add(1));
             let line = gutter(&[(Tone::Accent, mark), (Tone::Strong, &text)]);
             let line = match focused {
@@ -301,7 +301,7 @@ impl Offer {
             push(&mut out, room, keyboard::row(room));
             return out;
         }
-        push(&mut out, room, Line::new(Tone::Faint, "╰─"));
+        push(&mut out, room, Line::new(Tone::Faint, "└─"));
         let hint = match self.reading.typing {
             true => "typing does not answer: ↑ or ↓ first · esc asks again next time",
             false => "enter answers · esc asks again next time",

@@ -36,6 +36,8 @@ pub enum Tone {
     Slant,
     /// The open tab of a decision box, on its own fill, with its padding.
     TabOpen,
+    /// The open tab of a high-blast-radius (`outside` / `publish`) decision box.
+    TabDanger,
     /// A tab with no answer yet, and Review; the mode `flow`.
     TabWait,
     /// A tab whose answer is a kept yes, or an answered question.

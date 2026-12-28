@@ -4,45 +4,37 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ! tester · owed                                                                       1 request
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (13 rows)
+ |┌─   ! tester · OWED                                                                       1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
- |│
- :f
  |│  tester wants to run: this step is owed and was refused twice
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  owed     the unit gate has not passed on this change
+ |│  OWED     the unit gate has not passed on this change
  :fffddddddddd
- |│  next     run `writfold kb gate run unit`
+ |│  NEXT     run `writfold kb gate run unit`
  :fffddddddddd
- |│  if yes   it is not met: the rule still refuses the next call it matches, and the turn does not
+ |│  IF YES   it is not met: the rule still refuses the next call it matches, and the turn does not
  :fffddddddddd
  |│           end settled until it is met
  :fffddddddddd
- |│  scope    only once: no wider approval can cover this call
+ |│  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no   o other
- :fff   ddd                ddddddddd     ddddd    dddd    ddd    dddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no   o other
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -54,49 +46,41 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (19 rows)
- |╭─   ! tester · owed                               1 request
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ! tester · OWED                               1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                             ddddddddd
- |│
- :f
  |│  tester wants to run: this step is owed and was refused
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  twice
  :fffSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  owed     the unit gate has not passed on this change
+ |│  OWED     the unit gate has not passed on this change
  :fffddddddddd
- |│  next     run `writfold kb gate run unit`
+ |│  NEXT     run `writfold kb gate run unit`
  :fffddddddddd
- |│  if yes   it is not met: the rule still refuses the next
+ |│  IF YES   it is not met: the rule still refuses the next
  :fffddddddddd
  |│           call it matches, and the turn does not end
  :fffddddddddd
  |│           settled until it is met
  :fffddddddddd
- |│  scope    only once: no wider approval can cover this call
+ |│  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no
- :fff   ddd                ddddddddd     ddddd    dddd    ddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -108,45 +92,37 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |+-   ! tester - owed                                                                       1 request
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (13 rows)
+ |+-   ! tester - OWED                                                                       1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
- ||
- :f
  ||  tester wants to run: this step is owed and was refused twice
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||  owed     the unit gate has not passed on this change
+ ||  OWED     the unit gate has not passed on this change
  :fffddddddddd
- ||  next     run `writfold kb gate run unit`
+ ||  NEXT     run `writfold kb gate run unit`
  :fffddddddddd
- ||  if yes   it is not met: the rule still refuses the next call it matches, and the turn does not
+ ||  IF YES   it is not met: the rule still refuses the next call it matches, and the turn does not
  :fffddddddddd
  ||           end settled until it is met
  :fffddddddddd
- ||  scope    only once: no wider approval can cover this call
+ ||  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter sends No   up/down move   y yes   n no   o other
- :fff   ddd                ddddddddd          ddddd    dddd    ddd    dddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F||  > [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no         enter sends No   up/down move   y yes   n no   o other
+ :fff   ddd              ddddddddd          ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

@@ -6,38 +6,38 @@ B|❯ run
 == live (6 rows)
  |● Run(cargo test -p harbor)
  :mmSSS
- |  ⎿ … 5 earlier lines
+ |  │ … 5 earlier lines
  :ffffddddddddddddddddd
- |  ⎿ test timeout::case_6 ... ok
+ |  │ test timeout::case_6 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_7 ... ok
+ |  │ test timeout::case_7 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_8 ... ok
+ |  │ test timeout::case_8 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_9 ... ok
+ |  │ test timeout::case_9 ... ok
  :ffffddddddddddddddddddddddddddd
 == pager (11 rows)
 B|❯ run
  :ddSSS
  |● Run(cargo test -p harbor)
  :mmSSS
- |  ⎿ test timeout::case_1 ... ok
+ |  │ test timeout::case_1 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_2 ... ok
+ |  │ test timeout::case_2 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_3 ... ok
+ |  │ test timeout::case_3 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_4 ... ok
+ |  │ test timeout::case_4 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_5 ... ok
+ |  │ test timeout::case_5 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_6 ... ok
+ |  │ test timeout::case_6 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_7 ... ok
+ |  │ test timeout::case_7 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_8 ... ok
+ |  │ test timeout::case_8 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_9 ... ok
+ |  │ test timeout::case_9 ... ok
  :ffffddddddddddddddddddddddddddd
 ######## 60
 == scrollback (2 rows)
@@ -47,38 +47,38 @@ B|❯ run
 == live (6 rows)
  |● Run(cargo test -p harbor)
  :mmSSS
- |  ⎿ … 5 earlier lines
+ |  │ … 5 earlier lines
  :ffffddddddddddddddddd
- |  ⎿ test timeout::case_6 ... ok
+ |  │ test timeout::case_6 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_7 ... ok
+ |  │ test timeout::case_7 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_8 ... ok
+ |  │ test timeout::case_8 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_9 ... ok
+ |  │ test timeout::case_9 ... ok
  :ffffddddddddddddddddddddddddddd
 == pager (11 rows)
 B|❯ run
  :ddSSS
  |● Run(cargo test -p harbor)
  :mmSSS
- |  ⎿ test timeout::case_1 ... ok
+ |  │ test timeout::case_1 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_2 ... ok
+ |  │ test timeout::case_2 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_3 ... ok
+ |  │ test timeout::case_3 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_4 ... ok
+ |  │ test timeout::case_4 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_5 ... ok
+ |  │ test timeout::case_5 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_6 ... ok
+ |  │ test timeout::case_6 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_7 ... ok
+ |  │ test timeout::case_7 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_8 ... ok
+ |  │ test timeout::case_8 ... ok
  :ffffddddddddddddddddddddddddddd
- |  ⎿ test timeout::case_9 ... ok
+ |  │ test timeout::case_9 ... ok
  :ffffddddddddddddddddddddddddddd
 ######## ascii
 == scrollback (2 rows)

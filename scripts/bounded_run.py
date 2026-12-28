@@ -231,6 +231,7 @@ def run_kani(root: Path, run: Run, version: str, limit: int) -> dict:
                "--cpus", "4", "--memory", "12g",
                "-v", f"{cache()}:/kani", "-v", f"{root}:/w",
                "-v", f"{Path.home()}/.cargo/registry:/usr/local/cargo/registry",
+               "-v", f"{Path.home()}/.cargo/git:/usr/local/cargo/git",
                "-e", f"KANI_VERSION={version}", "-e", f"PACKAGE={run.more['package']}",
                "-e", f"HARNESS={run.more['harness']}", "-e", f"LIMIT={limit}", image, "sh", "-c", KANI]
     started = time.monotonic()

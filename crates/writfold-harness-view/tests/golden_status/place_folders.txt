@@ -1,136 +1,136 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
- |  main  7 changed  +2 folders  ahead 2  behind 1                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :        ddddddddd  dddddddddd  ddddddddddddddddd                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
+ |  main  7Δ  +2 folders  ahead 2  behind 1                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        dd  dddddddddd  ddddddddddddddddd                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
- |  main  7 changed  +2 folders  ahead 2  behind 1                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :        ddddddddd  dddddddddd  ddddddddddddddddd                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
+ |  main  7Δ  +2 folders  ahead 2  behind 1                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        dd  dddddddddd  ddddddddddddddddd                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  main  7 changed  +2 folders                gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :        ddddddddd  dddddddddd                SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  main  7Δ  +2 folders  ahead 2  behind 1        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        dd  dddddddddd  ddddddddddddddddd        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  main  7 changed  +2 folders              gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :        ddddddddd  dddddddddd              SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  main  7Δ  +2 folders  ahead 2  behind 1      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :        dd  dddddddddd  ddddddddddddddddd      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         auto     asks beyond the work tree      weekly     38% left
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  main  7 changed  +2 folders  ahead 2  behind 1       gpt-6.3-astra  medium                   context    74% left
- :        ddddddddd  dddddddddd  ddddddddddddddddd       SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
+ |  main  7Δ  +2 folders  ahead 2  behind 1              gpt-6.3-astra  medium                   CTX   74%
+ :        dd  dddddddddd  ddddddddddddddddd              SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     auto     asks beyond the work tree      weekly     38% left
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  main  7 changed  +2 folders      gpt-6.3-astra  medium                   context    74% left
- :        ddddddddd  dddddddddd      SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
+ |  main  7Δ  +2 folders             gpt-6.3-astra  medium                   CTX   74%
+ :        dd  dddddddddd             SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    auto                    weekly     38% left
- :  ddddddSSSSSS                                    gggg                    dddddd        ddddd
- |  main  7 changed  +2 folders                     gpt-6.3-astra  medium   context    74% left
- :        ddddddddd  dddddddddd                     SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
+ |  ~/src/harbor                                    AUTO                    WK    38%
+ :  ddddddSSSSSS                                    gggg                    dd
+ |  main  7Δ  +2 folders  ahead 2  behind 1         gpt-6.3-astra  medium   CTX   74%
+ :        dd  dddddddddd  ddddddddddddddddd         SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly     38% left
- :  ddddddSSSSSS                     gggg                    dddddd        ddddd
- |  main  7 changed  +2 folders      gpt-6.3-astra  medium   context    74% left
- :        ddddddddd  dddddddddd      SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+ |  ~/src/harbor                     AUTO                    WK    38%
+ :  ddddddSSSSSS                     gggg                    dd
+ |  main  7Δ  +2 folders             gpt-6.3-astra  medium   CTX   74%
+ :        dd  dddddddddd             SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  main  7 changed  +2 folders               weekly     38% left
- :  ddddddSSSSSS        ddddddddd  dddddddddd               dddddd        ddddd
- |  auto     gpt-6.3-astra  medium                          context    74% left
- :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
+ |  ~/src/harbor  main  7Δ  +2 folders  ahead 2  behind 1      WK    38%
+ :  ddddddSSSSSS        dd  dddddddddd  ddddddddddddddddd      dd
+ |  AUTO     gpt-6.3-astra  medium                             CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       ChatGPT plan
+ :       ddddddd        ddddd     dddddd                       dddddddddddd
 ######## 60
 == status (3 rows)
- |  ha…  main  7 changed  +2 folders     weekly     38% left
- :  SSS        ddddddddd  dddddddddd     dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  ~/src/harbor  main  7Δ  +2 folders      WK    38%
+ :  ddddddSSSSSS        dd  dddddddddd      dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd
 ######## 59
 == status (3 rows)
- |  ~/src/harbor  main  7 changed  +2 folders
- :  ddddddSSSSSS        ddddddddd  dddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  ~/src/harbor  main  7Δ  +2 folders  ahead 2  behind 1
+ :  ddddddSSSSSS        dd  dddddddddd  ddddddddddddddddd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   shift+tab mode     Using ChatGPT plan
- :         ddddddd            ddddd     dddddddddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager   ChatGPT plan
+ :       ddddddd        ddddd     dddddd   dddddddddddd
 ######## 40
 == status (3 rows)
- |  harbor  main  7 changed  +2 folders
- :  SSSSSS        ddddddddd  dddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  ~/src/harbor  main  7Δ  +2 folders
+ :  ddddddSSSSSS        dd  dddddddddd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   Using ChatGPT plan
- :         ddddddd   dddddddddddddddddd
+ |  ESC×2 rewind        ChatGPT plan
+ :       ddddddd        dddddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  main  7 changed  +2 folders                gpt-6.3-astra  medium                    context    74% left   #######...
- :        ddddddddd  dddddddddd                SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  main  7d  +2 folders  ahead 2  behind 1        gpt-6.3-astra  medium                    CTX   74%  #######...
+ :        dd  dddddddddd  ddddddddddddddddd        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly     38% left
- :  ddddddSSSSSS                     gggg                    dddddd        ddddd
- |  main  7 changed  +2 folders      gpt-6.3-astra  medium   context    74% left
- :        ddddddddd  dddddddddd      SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+ |  ~/src/harbor                     AUTO                    WK    38%
+ :  ddddddSSSSSS                     gggg                    dd
+ |  main  7d  +2 folders             gpt-6.3-astra  medium   CTX   74%
+ :        dd  dddddddddd             SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  ha~  main  7 changed  +2 folders     weekly     38% left
- :  SSS        ddddddddd  dddddddddd     dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  ~/src/harbor  main  7d  +2 folders      WK    38%
+ :  ddddddSSSSSS        dd  dddddddddd      dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd
 ######## 119x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            Using ChatGPT plan
- :  gggg            ddddddd            ddddd         ddddddd                            dddddddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           Using ChatGPT plan
+ :  gggg          ddddddd        ddddd     dddddd                                           dddddddddddddddddd
 ######## 80x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
- :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            Using ChatGPT plan
+ :  gggg          ddddddd        ddddd     dddddd            dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  auto                     Using ChatGPT plan
- :  gggg                     dddddddddddddddddd
+ |  AUTO     ESC×2 rewind       ChatGPT plan
+ :  gggg          ddddddd       dddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
- :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            Using ChatGPT plan
+ :  gggg          ddddddd        ddddd     dddddd            dddddddddddddddddd

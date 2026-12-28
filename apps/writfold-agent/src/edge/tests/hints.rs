@@ -150,7 +150,7 @@ fn a_hint_is_shown_only_for_keys_that_do_something_now() {
     assert!(
         (idle.iter())
             .filter(|hint| hint.pressed.contains(&Pressed::Interrupt))
-            .all(|hint| hint.text() == "esc esc rewind"),
+            .all(|hint| hint.text() == "ESC×2 rewind"),
         "idle, Esc interrupts nothing: it only starts a rewind"
     );
     assert!(

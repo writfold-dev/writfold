@@ -3,7 +3,7 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
-  ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  4% used   41.2k tokens · a cut is due at 120k
+  ▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫  4% used   41.2k tokens · a cut is due at 120k
 
   This session                                  requests and tokens, as the provider reported them
   agent       answered    tokens in    of them cached    tokens out
@@ -22,13 +22,13 @@
 
 
 
-  esc back         ←→ tab                                                       usage · session
+  esc back       ←→ tab                                                         usage · session
 ######## 60x24
   Usage       Overview   ❯ Session     Models
 ────────────────────────────────────────────────────────────
 
   Context  main · gpt-6.3-astra · a window of 1.05M tokens
-  ▰▱▱▱▱▱▱▱▱▱▱▱  4% used   41.2k · a cut is due at 120k
+  ▪▫▫▫▫▫▫▫▫▫▫▫  4% used   41.2k · a cut is due at 120k
 
   This session                 as the provider reported it
   agent       answered        in      out
@@ -47,7 +47,7 @@
 
 
 
-  esc back         ←→ tab               usage · session
+  esc back       ←→ tab                    usage · session
 ######## 100x24 ascii
   Usage       Overview   > Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -72,13 +72,13 @@
 
 
 
-  esc back         left/right tab                                               usage - session
+  esc back       left/right tab                                                 usage - session
 ######## 40x24
   Usage     Overview ❯ Session   Models
 ────────────────────────────────────────
 
   Context     main · a window of 1.05M
-  ▰▱▱▱▱▱▱▱▱▱▱▱  4% used
+  ▪▫▫▫▫▫▫▫▫▫▫▫  4% used
   41.2k · a cut is due at 120k
 
   This session
@@ -97,4 +97,4 @@
 
 
 
-  esc back          usage · session
+  esc back             usage · session

@@ -1,30 +1,30 @@
 ######## 100
 == scrollback (0 rows)
 == live (2 rows)
- |  ● main          idle
- :aaggSSSS          dddd
-F|❯   ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  ● main          IDLE  idle
+ :aaggSSSS          dddddddddd
+F|▸   ● tester      RUN   Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (1 rows)
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
 ######## 60
 == scrollback (0 rows)
 == live (2 rows)
- |  ● main          idle
- :aaggSSSS          dddd
-F|❯   ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
+ |  ● main          IDLE  idle
+ :aaggSSSS          dddddddddd
+F|▸   ● tester      RUN   Run(cargo test …  1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmdddddddddddddddd  ddddfffddddddddddd
 == pager (1 rows)
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
 ######## ascii
 == scrollback (0 rows)
 == live (2 rows)
- |  * main          idle
- :aaggSSSS          dddd
-F|>   o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  * main          IDLE  idle
+ :aaggSSSS          dddddddddd
+F|>   * tester      RUN   Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (1 rows)
  |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS

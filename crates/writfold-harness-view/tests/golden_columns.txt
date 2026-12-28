@@ -1,13 +1,13 @@
 ######## 100
-  ● main                            waiting on 3 agents                                  3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
-    ○ docs        zai/glm-5.4·max   writing                                       3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agents                            3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.rs)                     3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)                      3/20 · 3.2k tokens
+    ● docs        zai/glm-5.4·max   RUN   writing                                 3/20 · 3.2k tokens
 --
-  ● main                            waiting on 3 agents                                  3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   done                                          3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agents                            3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.rs)                     3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)                      3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   DONE  done                                    3/20 · 3.2k tokens
 --
 --
   This session                                  requests and tokens, as the provider reported them
@@ -18,15 +18,15 @@
     not reported
     3 of 20 sent
 ######## 80
-  ● main                            waiting on 3 agents              3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
-    ○ docs        zai/glm-5.4·max   writing                   3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agen…         3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.r…  3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)  3/20 · 3.2k tokens
+    ● docs        zai/glm-5.4·max   RUN   writing             3/20 · 3.2k tokens
 --
-  ● main                            waiting on 3 agents              3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   done                      3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agen…         3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.r…  3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)  3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   DONE  done                3/20 · 3.2k tokens
 --
 --
   This session              requests and tokens, as the provider reported them
@@ -37,15 +37,15 @@
     not reported
     3 of 20 sent
 ######## 60
-  ● main                waiting on 3 ag…         3.2k tokens
-    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
-    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
-    ○ docs        zai   writing           3/20 · 3.2k tokens
+  ● main                WAIT  waiting o…         3.2k tokens
+    ● reviewer          RUN   Read(src/…  3/20 · 3.2k tokens
+    ● scout       kimi  RUN   Search(ti…  3/20 · 3.2k tokens
+    ● docs        zai   RUN   writing     3/20 · 3.2k tokens
 --
-  ● main                waiting on 3 ag…         3.2k tokens
-    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
-    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
-    ✓ docs        zai   done              3/20 · 3.2k tokens
+  ● main                WAIT  waiting o…         3.2k tokens
+    ● reviewer          RUN   Read(src/…  3/20 · 3.2k tokens
+    ● scout       kimi  RUN   Search(ti…  3/20 · 3.2k tokens
+    ✓ docs        zai   DONE  done        3/20 · 3.2k tokens
 --
 --
   agent                                  answered   in   out
@@ -56,15 +56,15 @@
     3 of 20 sent
   scout               kimi/k3.2-flash           3
 ######## 100 ascii
-  ● main                            waiting on 3 agents                                  3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
-    ○ docs        zai/glm-5.4·max   writing                                       3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agents                            3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.rs)                     3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)                      3/20 · 3.2k tokens
+    ● docs        zai/glm-5.4·max   RUN   writing                                 3/20 · 3.2k tokens
 --
-  ● main                            waiting on 3 agents                                  3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   done                                          3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agents                            3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.rs)                     3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)                      3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   DONE  done                                    3/20 · 3.2k tokens
 --
 --
   This session                                  requests and tokens, as the provider reported them
@@ -75,15 +75,15 @@
     not reported
     3 of 20 sent
 ######## 80 ascii
-  ● main                            waiting on 3 agents              3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
-    ○ docs        zai/glm-5.4·max   writing                   3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agen…         3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.r…  3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)  3/20 · 3.2k tokens
+    ● docs        zai/glm-5.4·max   RUN   writing             3/20 · 3.2k tokens
 --
-  ● main                            waiting on 3 agents              3.2k tokens
-    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
-    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   done                      3/20 · 3.2k tokens
+  ● main                            WAIT  waiting on 3 agen…         3.2k tokens
+    ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.r…  3/20 · 3.2k tokens
+    ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)  3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   DONE  done                3/20 · 3.2k tokens
 --
 --
   This session              requests and tokens, as the provider reported them
@@ -94,15 +94,15 @@
     not reported
     3 of 20 sent
 ######## 60 ascii
-  ● main                waiting on 3 ag…         3.2k tokens
-    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
-    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
-    ○ docs        zai   writing           3/20 · 3.2k tokens
+  ● main                WAIT  waiting o…         3.2k tokens
+    ● reviewer          RUN   Read(src/…  3/20 · 3.2k tokens
+    ● scout       kimi  RUN   Search(ti…  3/20 · 3.2k tokens
+    ● docs        zai   RUN   writing     3/20 · 3.2k tokens
 --
-  ● main                waiting on 3 ag…         3.2k tokens
-    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
-    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
-    ✓ docs        zai   done              3/20 · 3.2k tokens
+  ● main                WAIT  waiting o…         3.2k tokens
+    ● reviewer          RUN   Read(src/…  3/20 · 3.2k tokens
+    ● scout       kimi  RUN   Search(ti…  3/20 · 3.2k tokens
+    ✓ docs        zai   DONE  done        3/20 · 3.2k tokens
 --
 --
   agent                                  answered   in   out

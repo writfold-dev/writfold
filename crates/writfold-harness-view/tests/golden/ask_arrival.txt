@@ -4,39 +4,33 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          2s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 2s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (14 rows)
- |╭─   ! tester · change     ! tester · change · new                                        2 requests
+ |  ● main          RUN   thinking                                                    2s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 2s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (11 rows)
+ |┌─   ! tester · CHANGE     ! tester · CHANGE · NEW                                        2 REQUESTS
  :fffOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWWWWWW                                      dddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  |│    4  [ ] This command  starts with `git push`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no   o other   ←→ request
- :fff   ddd                ddddddddd     ddddd    dddd    ddd    dddddd     dddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no   o other   ←→ request
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd    dddddd     dddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -48,29 +42,25 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  2s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 2s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (16 rows)
- |╭─   ! tester · change     ! tester · change · new  
+ |  ● main          RUN   thinking            2s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 2s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (13 rows)
+ |┌─   ! tester · CHANGE     ! tester · CHANGE · NEW  
  :fffOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWWWWWW
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call
@@ -81,10 +71,8 @@ F|│  ❯ 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
  |│                         same reach
  :fffddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no
- :fff   ddd                ddddddddd     ddddd    dddd    ddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -96,39 +84,33 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          2s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 2s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (14 rows)
- |+-   ! tester - change     ! tester - change - new                                        2 requests
+ |  * main          RUN   thinking                                                    2s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 2s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (11 rows)
+ |+-   ! tester - CHANGE     ! tester - CHANGE - NEW                                        2 REQUESTS
  :fffOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWWWWWW                                      dddddddddd
- ||
- :f
  ||  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F||  > [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  ||    4  [ ] This command  starts with `git push`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter sends No   up/down move   y yes   n no   o other   left/right request
- :fff   ddd                ddddddddd          ddddd    dddd    ddd    dddddd             dddddddd
+ |+- esc no         enter sends No   up/down move   y yes   n no   o other   left/right request
+ :fff   ddd              ddddddddd          ddddd    dddd    ddd    dddddd             dddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

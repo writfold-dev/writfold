@@ -1,136 +1,136 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                                                                   weekly   !  0% until Sat 14:00
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd   b  bbbbbbbbbbbbbbbbbb
- |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context  !  0% a cut is due
- :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd  b  bbbbbbbbbbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK  !  0% until Sat 14:00
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd  b  bbbbbbbbbbbbbbbbbb
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX !  0% a cut is due
+ :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd b  bbbbbbbbbbbbbbb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly   !  0% until Sat 14:00
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd   b  bbbbbbbbbbbbbbbbbb
- |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context  !  0% a cut is due
- :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd  b  bbbbbbbbbbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK  !  0% until Sat 14:00
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd  b  bbbbbbbbbbbbbbbbbb
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX !  0% a cut is due
+ :                       dd                                         SSSSSSSSSSSSS                                                    ddd b  bbbbbbbbbbbbbbb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly   !  0% until Sat 14:00
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd   b  bbbbbbbbbbbbbbbbbb
- |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context  !  0% a cut is due
- :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd  b  bbbbbbbbbbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK  !  0% until Sat 14:00
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd  b  bbbbbbbbbbbbbbbbbb
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX !  0% a cut is due
+ :                       dd                        SSSSSSSSSSSSS                            ddd b  bbbbbbbbbbbbbbb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                             auto     asks beyond the work tree       weekly   !  0% until Sat 14:00
- :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd   b  bbbbbbbbbbbbbbbbbb
- |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context  !  0% a cut is due
- :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd  b  bbbbbbbbbbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK  !  0% until Sat 14:00
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd  b  bbbbbbbbbbbbbbbbbb
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX !  0% a cut is due
+ :                       dd                      SSSSSSSSSSSSS                            ddd b  bbbbbbbbbbbbbbb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         auto     asks beyond the work tree      weekly   !  0% left
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd   b  bbbbbbb
- |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context  !  0% left
- :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK  !  0%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd  b  bb
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX !  0%
+ :                       dd                              SSSSSSSSSSSSS                           ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     auto     asks beyond the work tree      weekly   !  0% left
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd   b  bbbbbbb
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context  !  0% left
- :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
+ |  ~/src/harbor                     AUTO     asks beyond the work tree      WK  !  0%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd  b  bb
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX !  0%
+ :                       dd          SSSSSSSSSSSSS                           ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    auto                    weekly   !  0% left
- :  ddddddSSSSSS                                    gggg                    dddddd   b  bbbbbbb
- |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context  !  0% left
- :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
+ |  ~/src/harbor                                    AUTO                    WK  !  0%
+ :  ddddddSSSSSS                                    gggg                    dd  b  bb
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX !  0%
+ :                       dd                         SSSSSSSSSSSSS           ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly   !  0% left
- :  ddddddSSSSSS                     gggg                    dddddd   b  bbbbbbb
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context  !  0% left
- :                       ddddddddd   SSSSSSSSSSSSS           ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+ |  ~/src/harbor                     AUTO                    WK  !  0%
+ :  ddddddSSSSSS                     gggg                    dd  b  bb
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX !  0%
+ :                       dd          SSSSSSSSSSSSS           ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2 changed            weekly   !  0% left
- :  ddddddSSSSSS                       ddddddddd            dddddd   b  bbbbbbb
- |  auto     gpt-6.3-astra  medium                          context  !  0% left
- :  gggg     SSSSSSSSSSSSS                                  ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
+ |  ~/src/harbor  fix/timeout-default  2Δ                      WK  !  0%
+ :  ddddddSSSSSS                       dd                      dd  b  bb
+ |  AUTO     gpt-6.3-astra  medium                             CTX !  0%
+ :  gggg     SSSSSSSSSSSSS                                     ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       ChatGPT plan
+ :       ddddddd        ddddd     dddddd                       dddddddddddd
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-…  2 changed     weekly   !  0% left
- :  SSSSSS                 ddddddddd     dddddd   b  bbbbbbb
- |  auto     gpt-6.3-astra  medium       context  !  0% left
- :  gggg     SSSSSSSSSSSSS               ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  harbor  fix/timeout-default  2Δ         WK  !  0%
+ :  SSSSSS                       dd         dd  b  bb
+ |  AUTO     gpt-6.3-astra  medium          CTX !  0%
+ :  gggg     SSSSSSSSSSSSS                  ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd
 ######## 59
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2 changed
- :  ddddddSSSSSS                       ddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  ~/src/harbor  fix/timeout-default  2Δ
+ :  ddddddSSSSSS                       dd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   shift+tab mode     ! weekly 0% left
- :         ddddddd            ddddd     bbbbbbbbbbbbbbbb
+ |  ESC×2 rewind   S-TAB mode   ^O pager   ! WK 0%
+ :       ddddddd        ddddd     dddddd   bbbbbbb
 ######## 40
 == status (3 rows)
- |  harbor  fix/timeout-def…  2 changed
- :  SSSSSS                    ddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  harbor  fix/timeout-default  2Δ
+ :  SSSSSS                       dd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   ! weekly 0% left
- :         ddddddd   bbbbbbbbbbbbbbbb
+ |  ESC×2 rewind        ! WK 0%
+ :       ddddddd        bbbbbbb
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly   !  0% until Sat 14:00
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd   b  bbbbbbbbbbbbbbbbbb
- |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context  !  0% a cut is due
- :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd  b  bbbbbbbbbbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK  !  0% until Sat 14:00
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd  b  bbbbbbbbbbbbbbbbbb
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX !  0% a cut is due
+ :                       dd                        SSSSSSSSSSSSS                            ddd b  bbbbbbbbbbbbbbb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly   !  0% left
- :  ddddddSSSSSS                     gggg                    dddddd   b  bbbbbbb
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context  !  0% left
- :                       ddddddddd   SSSSSSSSSSSSS           ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+ |  ~/src/harbor                     AUTO                    WK  !  0%
+ :  ddddddSSSSSS                     gggg                    dd  b  bb
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX !  0%
+ :                       dd          SSSSSSSSSSSSS           ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-~  2 changed     weekly   !  0% left
- :  SSSSSS                 ddddddddd     dddddd   b  bbbbbbb
- |  auto     gpt-6.3-astra  medium       context  !  0% left
- :  gggg     SSSSSSSSSSSSS               ddddddd  b  bbbbbbb
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  harbor  fix/timeout-default  2d         WK  !  0%
+ :  SSSSSS                       dd         dd  b  bb
+ |  AUTO     gpt-6.3-astra  medium          CTX !  0%
+ :  gggg     SSSSSSSSSSSSS                  ddd b  bb
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd
 ######## 119x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ! weekly 0% left
- :  gggg            ddddddd            ddddd         ddddddd                            bbbbbbbbbbbbbbbb
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           ! WK 0%
+ :  gggg          ddddddd        ddddd     dddddd                                           bbbbbbb
 ######## 80x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 ! weekly 0% left
- :  gggg            ddddddd            ddddd                 bbbbbbbbbbbbbbbb
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            ! WK 0%
+ :  gggg          ddddddd        ddddd     dddddd            bbbbbbb
 ######## 48x12
 == status (1 rows)
- |  auto                     ! weekly 0% left
- :  gggg                     bbbbbbbbbbbbbbbb
+ |  AUTO     ESC×2 rewind       ! WK 0%
+ :  gggg          ddddddd       bbbbbbb
 ######## 80x12 ascii
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 ! weekly 0% left
- :  gggg            ddddddd            ddddd                 bbbbbbbbbbbbbbbb
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            ! WK 0%
+ :  gggg          ddddddd        ddddd     dddddd            bbbbbbb

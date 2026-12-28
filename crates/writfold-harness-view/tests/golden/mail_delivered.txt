@@ -7,10 +7,10 @@ B|❯ go
  :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    ● tester      RUN   Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == opened (10 rows)
  |main › tester · Run(cargo test -p harbor timeout)                                        3.2k tokens
  :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd                                        ddddddddddd
@@ -22,15 +22,15 @@ B|❯ go
  :ffffdddddddddddddddddddddddd
  |◆ Mail(operator → tester) · delivered with this request
  :hhSSSS                   dddddddddddddddddddddddddddddd
- |                                       auto     asks beyond the work tree
+ |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–4 of 4
- :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
- |  ● main          thinking
- :aaggSSSS          dddddddd
-F|❯   ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–4 of 4
+ :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+F|▸   ● tester      RUN   Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (6 rows)
 B|❯ go
  :ddSS
@@ -53,10 +53,10 @@ B|❯ go
  :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    ● tester      RUN   Run(cargo test …  1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmdddddddddddddddd  ddddfffddddddddddd
 == opened (11 rows)
  |main › tester · Run(cargo test -p harbor timeo…  3.2k tokens
  :ddddfffmmmmmmfffddddddddddddddddddddddddddddddf  ddddddddddd
@@ -71,14 +71,14 @@ B|❯ go
  |◆ Mail(operator → tester) · delivered with this request
  :hhSSSS                   dddddddddddddddddddddddddddddd
  |  
- |  auto
+ |  AUTO
  :  gggg
- |  esc back         ↑↓ scroll           1–5 of 5
- :     ddddd           ddddddd           dddddddd
- |  ● main          thinking
- :aaggSSSS          dddddddd
-F|❯   ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
+ |  esc back       ↑↓ scroll                1–5 of 5
+ :     ddddd         ddddddd                dddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+F|▸   ● tester      RUN   Run(cargo test …  1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmdddddddddddddddd  ddddfffddddddddddd
 == pager (8 rows)
 B|❯ go
  :ddSS
@@ -105,10 +105,10 @@ B|> go
  :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
- |  * main          thinking
- :aaggSSSS          dddddddd
- |    o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  * main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    * tester      RUN   Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == opened (10 rows)
  |main > tester - Run(cargo test -p harbor timeout)                                        3.2k tokens
  :ddddfffmmmmmmfffddddddddddddddddddddddddddddddddd                                        ddddddddddd
@@ -120,15 +120,15 @@ B|> go
  :ffffdddddddddddddddddddddddd
  |+ Mail(operator -> tester) - delivered with this request
  :hhSSSS                    dddddddddddddddddddddddddddddd
- |                                       auto     asks beyond the work tree
+ |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-4 of 4
- :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
- |  * main          thinking
- :aaggSSSS          dddddddd
-F|>   o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-4 of 4
+ :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
+ |  * main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+F|>   * tester      RUN   Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (6 rows)
 B|> go
  :ddSS

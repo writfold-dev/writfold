@@ -85,7 +85,10 @@ fn text(lines: &[crate::line::Line]) -> String {
 fn a_row_names_a_childs_model_only_when_it_differs_and_drops_it_first() {
     let scene = scene();
     let wide = text(&agent_rows(&scene, room(100), None));
-    assert!(wide.contains("scout       small·low  thinking"), "{wide}");
+    assert!(
+        wide.contains("scout       small·low  RUN   thinking"),
+        "{wide}"
+    );
     assert!(!wide.contains("twin  big"), "{wide}");
     assert!(!wide.contains("main  big"), "{wide}");
     let narrow = text(&agent_rows(&scene, room(34), None));

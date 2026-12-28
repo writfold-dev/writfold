@@ -136,8 +136,8 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
             meter,
         );
         line.push(Tone::Plain, "  ");
-        line.push(Tone::Amber, &"▰".repeat(full));
-        line.push(Tone::Faint, &"▱".repeat(meter.saturating_sub(full)));
+        line.push(Tone::Amber, &"▪".repeat(full));
+        line.push(Tone::Faint, &"▫".repeat(meter.saturating_sub(full)));
         line.push(Tone::Plain, "  ");
         line.push(Tone::Strong, &right(&format!("{share}%"), 4, room));
         for column in &columns {

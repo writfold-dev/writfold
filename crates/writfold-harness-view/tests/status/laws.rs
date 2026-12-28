@@ -95,7 +95,7 @@ fn the_mode_and_a_low_number_are_whole_from_forty_columns() {
         let [first, second, third] = drawn(&state, width);
         let all = format!("{}\n{}\n{}", first.text, second.text, third.text);
         assert!(all.contains(" OPEN "), "{width}: {all}");
-        assert!(all.contains("4% left"), "{width}: {all}");
+        assert!(all.contains("4%"), "{width}: {all}");
         assert!(all.contains('!'), "{width}: {all}");
     }
 }
@@ -108,9 +108,9 @@ fn starts(fields: &Fields, held: Held, width: usize) -> Vec<Option<usize>> {
     let mode_row = if two { &second } else { &first };
     let branch_row = if two { &first } else { &second };
     let mode = match fields.mode {
-        Mode::Confirm => cell_of(mode_row, "confirm"),
-        Mode::Auto => cell_of(mode_row, "auto "),
-        Mode::Flow => cell_of(mode_row, "flow"),
+        Mode::Confirm => cell_of(mode_row, "CONFIRM"),
+        Mode::Auto => cell_of(mode_row, "AUTO "),
+        Mode::Flow => cell_of(mode_row, "FLOW"),
         Mode::Open => cell_of(mode_row, "OPEN"),
     };
     vec![
@@ -118,10 +118,12 @@ fn starts(fields: &Fields, held: Held, width: usize) -> Vec<Option<usize>> {
         mode,
         cell_of(branch_row, "fix/"),
         cell_of(&second, "gpt-"),
-        cell_of(&first, "weekly"),
-        cell_of(&second, "context"),
-        cell_of(&third, "esc"),
-        cell_of(&third, "Using ").or_else(|| cell_of(&third, "API key")),
+        cell_of(&first, "WK"),
+        cell_of(&second, "CTX"),
+        cell_of(&third, "ESC").or_else(|| cell_of(&third, "esc")),
+        cell_of(&third, "Using ")
+            .or_else(|| cell_of(&third, "ChatGPT plan"))
+            .or_else(|| cell_of(&third, "API key")),
     ]
 }
 
@@ -202,9 +204,16 @@ fn only_a_third_digit_of_the_count_can_shorten_the_path() {
 fn the_columns_are_where_the_pictures_have_them() {
     for width in 40..=200 {
         let got = starts(&states::base(), IDLE, width);
-        let right = width - if width >= 117 { 33 } else { 21 };
+        let right = width
+            - if width >= 117 {
+                29
+            } else if width >= 80 {
+                21
+            } else {
+                18
+            };
         let middle = match width {
-            117.. => Some((width - 74).min(66)),
+            117.. => Some((width - 70).min(66)),
             96.. => Some((width - 61).min(66)),
             80.. => Some(width - 45),
             _ => None,
@@ -226,11 +235,11 @@ fn esc_stays_at_every_width_from_forty() {
             let [_, _, third] = drawn(&state, width);
             let has_esc = status::hints(state.held)
                 .iter()
-                .any(|hint| hint.keys.starts_with("esc"));
+                .any(|hint| hint.keys.starts_with("esc") || hint.keys.starts_with("ESC"));
             let decides = matches!(state.held, Held::Decide(_));
             if has_esc && !decides && state.name != "copy_failed" {
                 assert!(
-                    third.text.contains("esc"),
+                    third.text.contains("esc") || third.text.contains("ESC"),
                     "{width} {}: {}",
                     state.name,
                     third.text
@@ -259,11 +268,20 @@ fn a_short_terminal_has_one_row_that_holds_still() {
         }
     }
     for width in 40..=200 {
-        let right = width - if width >= 117 { 33 } else { 21 };
+        let right = width
+            - if width >= 117 {
+                29
+            } else if width >= 80 {
+                21
+            } else {
+                18
+            };
         let starts = |fields: &Fields, held| {
             let row = short(fields, held, None, width);
-            let news = cell_of(&row, "Using ").or_else(|| cell_of(&row, "! "));
-            (cell_of(&row, "esc"), news)
+            let news = cell_of(&row, "Using ")
+                .or_else(|| cell_of(&row, "ChatGPT plan"))
+                .or_else(|| cell_of(&row, "! "));
+            (cell_of(&row, "ESC").or_else(|| cell_of(&row, "esc")), news)
         };
         for (name, fields, held) in changes() {
             let (keys, news) = starts(&fields, held);
@@ -274,8 +292,8 @@ fn a_short_terminal_has_one_row_that_holds_still() {
             );
         }
         let row = short(&states::base(), IDLE, None, width);
-        assert_eq!(cell_of(&row, "auto "), Some(2), "{width}");
-        assert_eq!(cell_of(&row, "esc"), (width >= 49).then_some(11), "{width}");
+        assert_eq!(cell_of(&row, "AUTO "), Some(2), "{width}");
+        assert_eq!(cell_of(&row, "ESC"), (width >= 44).then_some(11), "{width}");
     }
 }
 
@@ -289,7 +307,9 @@ fn esc_is_the_first_key_wherever_it_acts() {
     held.extend([false, true].map(|levels| Held::Models { levels }));
     for held in held {
         let keys = status::hints(held);
-        let esc = keys.iter().position(|hint| hint.keys.starts_with("esc"));
+        let esc = keys
+            .iter()
+            .position(|hint| hint.keys.starts_with("esc") || hint.keys.starts_with("ESC"));
         assert!(esc.is_none_or(|at| at == 0), "{held:?}");
     }
     for (held, names) in [(Held::Pager, "q, ctrl+o"), (Held::Usage, "q")] {

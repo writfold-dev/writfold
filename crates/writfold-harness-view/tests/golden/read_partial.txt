@@ -5,9 +5,9 @@ B|❯ read
  |
  |● Read(src/config.rs)
  :ggSSSS
- |  ⎿ 90  fn timeout() -> Duration {
+ |  │ 90  fn timeout() -> Duration {
  :ffffdddddddddddddddddddddddddddddd
- |  ⎿ 91      env::var("TIMEOUT_MS")
+ |  │ 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
  |  ⎿ partial · L90-L95 · 178 lines left · #4
  :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
@@ -18,9 +18,9 @@ B|❯ read
  :ddSSSS
  |● Read(src/config.rs)
  :ggSSSS
- |  ⎿ 90  fn timeout() -> Duration {
+ |  │ 90  fn timeout() -> Duration {
  :ffffdddddddddddddddddddddddddddddd
- |  ⎿ 91      env::var("TIMEOUT_MS")
+ |  │ 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
  |  ⎿ partial · L90-L95 · 178 lines left · #4
  :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
@@ -33,9 +33,9 @@ B|❯ read
  |
  |● Read(src/config.rs)
  :ggSSSS
- |  ⎿ 90  fn timeout() -> Duration {
+ |  │ 90  fn timeout() -> Duration {
  :ffffdddddddddddddddddddddddddddddd
- |  ⎿ 91      env::var("TIMEOUT_MS")
+ |  │ 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
  |  ⎿ partial · L90-L95 · 178 lines left · #4
  :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
@@ -46,9 +46,9 @@ B|❯ read
  :ddSSSS
  |● Read(src/config.rs)
  :ggSSSS
- |  ⎿ 90  fn timeout() -> Duration {
+ |  │ 90  fn timeout() -> Duration {
  :ffffdddddddddddddddddddddddddddddd
- |  ⎿ 91      env::var("TIMEOUT_MS")
+ |  │ 91      env::var("TIMEOUT_MS")
  :ffffdddddddddddddddddddddddddddddd
  |  ⎿ partial · L90-L95 · 178 lines left · #4
  :ffffmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm

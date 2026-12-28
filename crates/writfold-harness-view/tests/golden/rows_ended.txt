@@ -16,16 +16,16 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 10m 54s
  :ffffddddddddddddddddd
- |  ● main          waiting on 3 agents                                         15m 00s · 19.4k tokens
- :aaggSSSS          ddddddddddddddddddd                                         dddddddfffdddddddddddd
- |    ✗ reviewer    stopped by you                                       9/20 ·  1m 13s · 48.7k tokens
- :aa  bbdddddddd    dddddddddddddd                                       ddddfff ddddddfffdddddddddddd
- |    ✗ tester      ended with work owed                                 4/20 ·  1m 13s ·  9.9k tokens
- :aa  bbdddddd      dddddddddddddddddddd                                 ddddfff ddddddfff ddddddddddd
- |      ○ fixer     starting                                             2/10 · 10m 48s ·  1.2M tokens
- :aa    ffmmmmm     dddddddd                                             ddddfffdddddddfff ddddddddddd
- |    ✓ scout       done                                                            14s
- :aa  ggddddd       dddd                                                            ddd
+ |  ● main          WAIT  waiting on 3 agents                                   15m 00s · 19.4k tokens
+ :aaggSSSS          mmmmmmddddddddddddddddddd                                   dddddddfffdddddddddddd
+ |    ✗ reviewer    FAIL  stopped by you                                 9/20 ·  1m 13s · 48.7k tokens
+ :aa  bbdddddddd    bbbbbbdddddddddddddd                                 ddddfff ddddddfffdddddddddddd
+ |    ✗ tester      FAIL  ended with work owed                           4/20 ·  1m 13s ·  9.9k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddddddddd                           ddddfff ddddddfff ddddddddddd
+ |      ○ fixer     IDLE  starting                                       2/10 · 10m 48s ·  1.2M tokens
+ :aa    ffmmmmm     dddddddddddddd                                       ddddfffdddddddfff ddddddddddd
+ |    ✓ scout       DONE  done                                                      14s
+ :aa  ggddddd       ggggggdddd                                                      ddd
 == pager (11 rows)
 B|❯ go
  :ddSS
@@ -37,7 +37,7 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 11m 53s
  :ffffddddddddddddddddd
- |reviewer │ ● The override still wins.
+ |reviewer │ ▸ The override still wins.
  :fffffffffffaa
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -88,7 +88,7 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 11m 53s
  :ffffddddddddddddddddd
- |reviewer │ ● The override still wins.
+ |reviewer │ ▸ The override still wins.
  :fffffffffffaa
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -118,16 +118,16 @@ B|> go
  :mmSSSSS
  |  | running - 10m 54s
  :ffffddddddddddddddddd
- |  * main          waiting on 3 agents                                         15m 00s - 19.4k tokens
- :aaggSSSS          ddddddddddddddddddd                                         dddddddfffdddddddddddd
- |    x reviewer    stopped by you                                       9/20 -  1m 13s - 48.7k tokens
- :aa  bbdddddddd    dddddddddddddd                                       ddddfff ddddddfffdddddddddddd
- |    x tester      ended with work owed                                 4/20 -  1m 13s -  9.9k tokens
- :aa  bbdddddd      dddddddddddddddddddd                                 ddddfff ddddddfff ddddddddddd
- |      o fixer     starting                                             2/10 - 10m 48s -  1.2M tokens
- :aa    ffmmmmm     dddddddd                                             ddddfffdddddddfff ddddddddddd
- |    v scout       done                                                            14s
- :aa  ggddddd       dddd                                                            ddd
+ |  * main          WAIT  waiting on 3 agents                                   15m 00s - 19.4k tokens
+ :aaggSSSS          mmmmmmddddddddddddddddddd                                   dddddddfffdddddddddddd
+ |    x reviewer    FAIL  stopped by you                                 9/20 -  1m 13s - 48.7k tokens
+ :aa  bbdddddddd    bbbbbbdddddddddddddd                                 ddddfff ddddddfffdddddddddddd
+ |    x tester      FAIL  ended with work owed                           4/20 -  1m 13s -  9.9k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddddddddd                           ddddfff ddddddfff ddddddddddd
+ |      o fixer     IDLE  starting                                       2/10 - 10m 48s -  1.2M tokens
+ :aa    ffmmmmm     dddddddddddddd                                       ddddfffdddddddfff ddddddddddd
+ |    v scout       DONE  done                                                      14s
+ :aa  ggddddd       ggggggdddd                                                      ddd
 == pager (11 rows)
 B|> go
  :ddSS
@@ -139,7 +139,7 @@ B|> go
  :mmSSSSS
  |  | running - 11m 53s
  :ffffddddddddddddddddd
- |reviewer | * The override still wins.
+ |reviewer | > The override still wins.
  :fffffffffffaa
  |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS

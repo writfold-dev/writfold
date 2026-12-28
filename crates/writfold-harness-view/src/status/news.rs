@@ -133,7 +133,8 @@ fn hidden(Unseen { control, invisible }: Unseen) -> Vec<Form_> {
 fn low(share: &Share) -> Option<Vec<Form_>> {
     let level = cells::level(share.left);
     (level != Level::Fine).then(|| {
-        let left = format!("! {} {}% left", share.label, share.left);
+        let label = super::share::short_label(&share.label);
+        let left = format!("! {label} {}%", share.left);
         let alone = share.instead.as_ref().filter(|_| share.alone);
         (alone.map(|words| format!("! {words}")).into_iter())
             .chain([left])
@@ -214,7 +215,10 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
     };
     let pay = || {
         news.pay.map(|pay| match pay {
-            Pay::Plan => one(Tone::Dim, "Using ChatGPT plan"),
+            Pay::Plan => vec![
+                vec![(Tone::Dim, "Using ChatGPT plan".to_owned())],
+                vec![(Tone::Dim, "ChatGPT plan".to_owned())],
+            ],
             Pay::Key => one(Tone::Dim, "API key"),
         })
     };

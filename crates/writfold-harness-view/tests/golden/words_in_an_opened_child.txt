@@ -4,32 +4,32 @@ B|❯ go
  :ddSS
  |
 == live (3 rows)
- |● spawning
+ |▸ spawning
  :aa
- |  ● main          writing
- :aaggSSSS          ddddddd
- |    ○ tester      writing                                                         1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
+ |  ● main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+ |    ● tester      RUN   writing                                                   1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddd                                                   ddddfffddddddddddd
 == opened (7 rows)
  |main › tester · writing                                                                  3.2k tokens
  :ddddfffmmmmmmfffddddddd                                                                  ddddddddddd
- |● Checking the override path
+ |▸ Checking the override path
  :aa
- |                                       auto     asks beyond the work tree
+ |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–1 of 1
- :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
- |  ● main          writing
- :aaggSSSS          ddddddd
-F|❯   ○ tester      writing                                                         1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
+ |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–1 of 1
+ :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
+ |  ● main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+F|▸   ● tester      RUN   writing                                                   1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddd                                                   ddddfffddddddddddd
 == pager (3 rows)
 B|❯ go
  :ddSS
- |● spawning
+ |▸ spawning
  :aa
- |tester │ ● Checking the override path
+ |tester │ ▸ Checking the override path
  :fffffffffaa
 ######## 60
 == scrollback (2 rows)
@@ -37,32 +37,32 @@ B|❯ go
  :ddSS
  |
 == live (3 rows)
- |● spawning
+ |▸ spawning
  :aa
- |  ● main          writing
- :aaggSSSS          ddddddd
- |    ○ tester      writing                 1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddd                 ddddfffddddddddddd
+ |  ● main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+ |    ● tester      RUN   writing           1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddd           ddddfffddddddddddd
 == opened (7 rows)
  |main › tester · writing                          3.2k tokens
  :ddddfffmmmmmmfffddddddd                          ddddddddddd
- |● Checking the override path
+ |▸ Checking the override path
  :aa
  |  
- |  auto
+ |  AUTO
  :  gggg
- |  esc back         ↑↓ scroll           1–1 of 1
- :     ddddd           ddddddd           dddddddd
- |  ● main          writing
- :aaggSSSS          ddddddd
-F|❯   ○ tester      writing                 1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddd                 ddddfffddddddddddd
+ |  esc back       ↑↓ scroll                1–1 of 1
+ :     ddddd         ddddddd                dddddddd
+ |  ● main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+F|▸   ● tester      RUN   writing           1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddd           ddddfffddddddddddd
 == pager (3 rows)
 B|❯ go
  :ddSS
- |● spawning
+ |▸ spawning
  :aa
- |tester │ ● Checking the override path
+ |tester │ ▸ Checking the override path
  :fffffffffaa
 ######## ascii
 == scrollback (2 rows)
@@ -70,30 +70,30 @@ B|> go
  :ddSS
  |
 == live (3 rows)
- |* spawning
+ |> spawning
  :aa
- |  * main          writing
- :aaggSSSS          ddddddd
- |    o tester      writing                                                         1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
+ |  * main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+ |    * tester      RUN   writing                                                   1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddd                                                   ddddfffddddddddddd
 == opened (7 rows)
  |main > tester - writing                                                                  3.2k tokens
  :ddddfffmmmmmmfffddddddd                                                                  ddddddddddd
- |* Checking the override path
+ |> Checking the override path
  :aa
- |                                       auto     asks beyond the work tree
+ |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-1 of 1
- :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
- |  * main          writing
- :aaggSSSS          ddddddd
-F|>   o tester      writing                                                         1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
+ |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-1 of 1
+ :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
+ |  * main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+F|>   * tester      RUN   writing                                                   1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddd                                                   ddddfffddddddddddd
 == pager (3 rows)
 B|> go
  :ddSS
- |* spawning
+ |> spawning
  :aa
- |tester | * Checking the override path
+ |tester | > Checking the override path
  :fffffffffaa

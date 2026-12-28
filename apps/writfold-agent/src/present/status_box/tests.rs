@@ -61,9 +61,9 @@ fn the_line_follows_the_branch_and_the_context() {
     ];
     let want = [
         None,
-        Some("context    74% left"),
-        Some("context  !  1% left"),
-        Some("context  !  0% a cut is due"),
+        Some("CTX   74%"),
+        Some("CTX !  1%"),
+        Some("CTX !  0% a cut is due"),
         None,
     ];
     for (view, want) in views.iter().zip(want) {
@@ -72,7 +72,7 @@ fn the_line_follows_the_branch_and_the_context() {
         assert!(second.starts_with("  fix/a "), "{second}");
         match want {
             Some(want) => assert!(second.contains(want), "{second}"),
-            None => assert!(!second.contains("context"), "{second}"),
+            None => assert!(!second.contains("CTX"), "{second}"),
         }
         assert!(!third.contains("cut"), "{third}");
     }
@@ -147,8 +147,8 @@ fn what_is_left_of_a_stated_limit_is_on_the_line() {
         used: Some(used),
         ..Window::default()
     };
-    assert!(said(used(4_000)).ends_with("5 hours    60% left"));
-    assert!(said(used(9_000)).ends_with("5 hours  ! 10% left"));
+    assert!(said(used(4_000)).ends_with("5H    60%"));
+    assert!(said(used(9_000)).ends_with("5H  ! 10%"));
     let ended = Window {
         resets: Some(Resets::At(1_000)),
         ..used(9_900)
@@ -173,7 +173,7 @@ fn the_line_takes_its_form_from_the_terminals_width() {
     present.fields.place.folder = Some("~/kb".into());
     for (terminal, beside) in [(80, true), (79, false)] {
         let rows = texts(&present, &scene, terminal - 1);
-        assert_eq!(rows[0].contains(" auto"), beside, "{terminal}: {rows:?}");
+        assert_eq!(rows[0].contains(" AUTO"), beside, "{terminal}: {rows:?}");
         for row in &rows {
             assert!(row.chars().count() < terminal, "{terminal}: {row}");
         }

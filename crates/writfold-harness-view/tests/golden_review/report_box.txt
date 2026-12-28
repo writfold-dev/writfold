@@ -1,7 +1,7 @@
 == 100 (37 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |╭─ you asked
+ |┌─ you asked
  :ffffffffffff
  |│  report: post this as a public issue on writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -65,18 +65,18 @@
  :fffdddddddddddd
  |│    1. Yes, post this report
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
-F|│  ❯ 2. No, keep the draft
+F|│  ▸ 2. No, keep the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSS
  |│    3. No, and drop the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    4. No, and edit it first
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |╰─
+ |└─
  :ff
 == 59 (42 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |╭─ you asked
+ |┌─ you asked
  :ffffffffffff
  |│  report: post this as a public issue on
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -150,13 +150,13 @@ F|│  ❯ 2. No, keep the draft
  :fffdddddddddddd
  |│    1. Yes, post this report
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
-F|│  ❯ 2. No, keep the draft
+F|│  ▸ 2. No, keep the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSS
  |│    3. No, and drop the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    4. No, and edit it first
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |╰─
+ |└─
  :ff
 == 100 ascii (37 rows)
  |* Report(send 3fa9c1d2e07b44aa)

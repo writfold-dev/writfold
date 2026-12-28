@@ -119,8 +119,8 @@ fn context(out: &mut Vec<Line>, scene: &Scene, about: &About, (none, room): (boo
     let size = if wide { METER.0 } else { METER.1 };
     let full = lit(used, window, size);
     let mut line = Line::new(Tone::Plain, " ".repeat(MARGIN));
-    line.push(Tone::Amber, &"▰".repeat(full));
-    line.push(Tone::Faint, &"▱".repeat(size.saturating_sub(full)));
+    line.push(Tone::Amber, &"▪".repeat(full));
+    line.push(Tone::Faint, &"▫".repeat(size.saturating_sub(full)));
     if let Some(share) = percent(used, window) {
         line.push(Tone::Plain, "  ");
         line.push(Tone::Strong, &format!("{share}%"));

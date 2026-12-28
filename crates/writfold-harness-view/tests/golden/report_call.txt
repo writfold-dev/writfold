@@ -5,30 +5,30 @@ B|❯ count the unwraps
  |
  |● Report(search · bug)
  :ggSSSSSS
- |  ⎿ A second call returns fewer rows than its receipt says
+ |  │ A second call returns fewer rows than its receipt says
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2 paths, your home folder
+ |  │ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2 paths, your home folder
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · kept on this machine, not sent · /reports · #41
  :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
  |
 == live (1 rows)
- |● I noted the mismatch as a draft report. I will count the rows myself and go on.
+ |▸ I noted the mismatch as a draft report. I will count the rows myself and go on.
  :aa
 == pager (7 rows)
 B|❯ count the unwraps
  :ddSSSSSSSSSSSSSSSSS
  |● Report(search · bug)
  :ggSSSSSS
- |  ⎿ A second call returns fewer rows than its receipt says
+ |  │ A second call returns fewer rows than its receipt says
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2 paths, your home folder
+ |  │ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2 paths, your home folder
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · kept on this machine, not sent · /reports · #41
  :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
  |    # coverage=complete source=report:3fa9c1d2e4b07a55 record=ledger:s-1#41
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |● I noted the mismatch as a draft report. I will count the rows myself and go on.
+ |▸ I noted the mismatch as a draft report. I will count the rows myself and go on.
  :aa
 ######## 60
 == scrollback (9 rows)
@@ -37,9 +37,9 @@ B|❯ count the unwraps
  |
  |● Report(search · bug)
  :ggSSSSSS
- |  ⎿ A second call returns fewer rows than its receipt says
+ |  │ A second call returns fewer rows than its receipt says
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2
+ |  │ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    paths, your home folder
  :ffffddddddddddddddddddddddd
@@ -49,7 +49,7 @@ B|❯ count the unwraps
  :ffffggg
  |
 == live (2 rows)
- |● I noted the mismatch as a draft report. I will count the
+ |▸ I noted the mismatch as a draft report. I will count the
  :aa
  |  rows myself and go on.
 == pager (11 rows)
@@ -57,9 +57,9 @@ B|❯ count the unwraps
  :ddSSSSSSSSSSSSSSSSS
  |● Report(search · bug)
  :ggSSSSSS
- |  ⎿ A second call returns fewer rows than its receipt says
+ |  │ A second call returns fewer rows than its receipt says
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2
+ |  │ draft 3fa9c1d2e4b07a55 · seen 2 times · replaced: 2
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    paths, your home folder
  :ffffddddddddddddddddddddddd
@@ -71,7 +71,7 @@ B|❯ count the unwraps
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    d=ledger:s-1#41
  :ffffddddddddddddddd
- |● I noted the mismatch as a draft report. I will count the
+ |▸ I noted the mismatch as a draft report. I will count the
  :aa
  |  rows myself and go on.
 ######## ascii
@@ -89,7 +89,7 @@ B|> count the unwraps
  :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
  |
 == live (1 rows)
- |* I noted the mismatch as a draft report. I will count the rows myself and go on.
+ |> I noted the mismatch as a draft report. I will count the rows myself and go on.
  :aa
 == pager (7 rows)
 B|> count the unwraps
@@ -104,5 +104,5 @@ B|> count the unwraps
  :ffffgggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
  |    # coverage=complete source=report:3fa9c1d2e4b07a55 record=ledger:s-1#41
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |* I noted the mismatch as a draft report. I will count the rows myself and go on.
+ |> I noted the mismatch as a draft report. I will count the rows myself and go on.
  :aa

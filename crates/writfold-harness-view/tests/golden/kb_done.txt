@@ -5,7 +5,7 @@ B|❯ kb
  |
  |● Kb(gate run unit)
  :ggSS
- |  ⎿ running 144 tests
+ |  │ running 144 tests
  :ffffddddddddddddddddd
  |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
  :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
@@ -16,7 +16,7 @@ B|❯ kb
  :ddSS
  |● Kb(gate run unit)
  :ggSS
- |  ⎿ running 144 tests
+ |  │ running 144 tests
  :ffffddddddddddddddddd
  |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
  :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
@@ -29,7 +29,7 @@ B|❯ kb
  |
  |● Kb(gate run unit)
  :ggSS
- |  ⎿ running 144 tests
+ |  │ running 144 tests
  :ffffddddddddddddddddd
  |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
  :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg
@@ -40,7 +40,7 @@ B|❯ kb
  :ddSS
  |● Kb(gate run unit)
  :ggSS
- |  ⎿ running 144 tests
+ |  │ running 144 tests
  :ffffddddddddddddddddd
  |  ⎿ complete · runs/run-demo/gates/unit-0001.json · #11
  :ffffggggggggggggggggggggggggggggggggggggggggggggggggggg

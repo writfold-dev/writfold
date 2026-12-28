@@ -31,4 +31,4 @@
 
 
 
-  esc back         ↑↓ move   enter use it                   mode · open
+  esc back       ↑↓ move   enter use it                     mode · open

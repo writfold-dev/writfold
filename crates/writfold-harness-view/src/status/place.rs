@@ -42,7 +42,7 @@ impl Place {
             Tree::Unknown => String::new(),
             Tree::Uncounted => "changes not counted".to_owned(),
             Tree::Counted { changed: 0, .. } => "clean".to_owned(),
-            Tree::Counted { changed, .. } => format!("{changed} changed"),
+            Tree::Counted { changed, .. } => format!("{changed}Δ"),
         }
     }
 

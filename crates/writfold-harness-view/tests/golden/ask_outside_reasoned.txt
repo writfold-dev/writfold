@@ -4,45 +4,37 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ! tester · outside                                                                    1 request
- :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- |│
- :f
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (13 rows)
+ |┌─   ! tester · OUTSIDE                                                                    1 REQUEST
+ :bbbDDDDDDDDDDDDDDDDDDDDDD                                                                  ddddddddd
  |│  tester wants to run outside the sandbox
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  $ gh pr create --fill --base main
- :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  reaches  everything you can do: your files, your network, your credentials
- :fffdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- |│  why      "the pull request needs the operator's login" · the agent's words
- :fffddddddddd
- |│  without  a read-only system, a hidden home folder, no network, the work tree writable only by a
- :fffddddddddd
+ :bbbmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+B|│  $ gh pr create --fill --base main
+ :bbbddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  REACHES  everything you can do: your files, your network, your credentials
+ :bbbdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│  WHY      "the pull request needs the operator's login" · the agent's words
+ :bbbddddddddd
+ |│  WITHOUT  a read-only system, a hidden home folder, no network, the work tree writable only by a
+ :bbbddddddddd
  |│           write call
- :fffddddddddd
- |│  scope    asked every time
- :fffddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y to Yes   n no   o other
- :fff   ddd                ddddddddd     ddddd    ddddddd    ddd    dddddd
+ :bbbddddddddd
+ |│  SCOPE    asked every time
+ :bbbddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no   o other
+ :fff   ddd              ddddddddd     ddddd    ddddddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -54,51 +46,43 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (20 rows)
- |╭─   ! tester · outside                            1 request
- :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
- |│
- :f
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (16 rows)
+ |┌─   ! tester · OUTSIDE                            1 REQUEST
+ :bbbDDDDDDDDDDDDDDDDDDDDDD                          ddddddddd
  |│  tester wants to run outside the sandbox
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  $ gh pr create --fill --base main
- :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  reaches  everything you can do: your files, your network,
- :fffdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ :bbbmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+B|│  $ gh pr create --fill --base main
+ :bbbddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  REACHES  everything you can do: your files, your network,
+ :bbbdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |│           your credentials
- :fffdddddddddwwwwwwwwwwwwwwww
- |│  why      "the pull request needs the operator's login" ·
- :fffddddddddd
+ :bbbdddddddddwwwwwwwwwwwwwwww
+ |│  WHY      "the pull request needs the operator's login" ·
+ :bbbddddddddd
  |│           the agent's words
- :fffddddddddd
- |│  without  a read-only system, a hidden home folder, no
- :fffddddddddd
+ :bbbddddddddd
+ |│  WITHOUT  a read-only system, a hidden home folder, no
+ :bbbddddddddd
  |│           network, the work tree writable only by a write
- :fffddddddddd
+ :bbbddddddddd
  |│           call
- :fffddddddddd
- |│  scope    asked every time
- :fffddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y to Yes
- :fff   ddd                ddddddddd     ddddd    ddddddd
+ :bbbddddddddd
+ |│  SCOPE    asked every time
+ :bbbddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y to Yes   n no
+ :fff   ddd              ddddddddd     ddddd    ddddddd    ddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -110,45 +94,37 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |+-   ! tester - outside                                                                    1 request
- :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- ||
- :f
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (13 rows)
+ |+-   ! tester - OUTSIDE                                                                    1 REQUEST
+ :bbbDDDDDDDDDDDDDDDDDDDDDD                                                                  ddddddddd
  ||  tester wants to run outside the sandbox
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||  $ gh pr create --fill --base main
- :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||  reaches  everything you can do: your files, your network, your credentials
- :fffdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- ||  why      "the pull request needs the operator's login" - the agent's words
- :fffddddddddd
- ||  without  a read-only system, a hidden home folder, no network, the work tree writable only by a
- :fffddddddddd
+ :bbbmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+B||  $ gh pr create --fill --base main
+ :bbbddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  REACHES  everything you can do: your files, your network, your credentials
+ :bbbdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||  WHY      "the pull request needs the operator's login" - the agent's words
+ :bbbddddddddd
+ ||  WITHOUT  a read-only system, a hidden home folder, no network, the work tree writable only by a
+ :bbbddddddddd
  ||           write call
- :fffddddddddd
- ||  scope    asked every time
- :fffddddddddddddddddddddddddd
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter sends No   up/down move   y to Yes   n no   o other
- :fff   ddd                ddddddddd          ddddd    ddddddd    ddd    dddddd
+ :bbbddddddddd
+ ||  SCOPE    asked every time
+ :bbbddddddddddddddddddddddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F||  > [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no         enter sends No   up/down move   y to Yes   n no   o other
+ :fff   ddd              ddddddddd          ddddd    ddddddd    ddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

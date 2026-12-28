@@ -20,11 +20,14 @@ pub(super) const PROMPT: [Pressed; 5] = [
     Pressed::Clear,
 ];
 
+fn is_esc(keys: &str) -> bool {
+    keys.starts_with("esc") || keys.starts_with("ESC")
+}
+
 /// The order the keys leave in: those of `first`, then the rest from the
 /// right. `esc` never goes.
 fn leaving(first: &[Pressed], hints: &[&Hint]) -> Vec<usize> {
-    let esc =
-        |hint: &Hint| hint.pressed.contains(&Pressed::Interrupt) || hint.keys.starts_with("esc");
+    let esc = |hint: &Hint| hint.pressed.contains(&Pressed::Interrupt) || is_esc(hint.keys);
     let mut order: Vec<usize> = (first.iter())
         .filter_map(|pressed| hints.iter().position(|h| h.pressed.contains(pressed)))
         .collect();
@@ -60,7 +63,7 @@ pub(super) fn draw(
             let cells = wide(keys, room.measure)
                 .saturating_add(1)
                 .saturating_add(wide(hint.does, room.measure));
-            match index == 0 && keys.starts_with("esc") {
+            match index == 0 && is_esc(keys) {
                 true => cells.max(cells::ESC),
                 false => cells,
             }

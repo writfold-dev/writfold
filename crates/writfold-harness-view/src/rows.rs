@@ -37,6 +37,9 @@ struct Row {
     spans: bool,
     /// `✉ 2`, while mail waits.
     flag: String,
+    /// Uppercase Swiss state tag (`WAIT  ` / `RUN   `) before the words.
+    badge: &'static str,
+    badge_tone: Tone,
     words: String,
     tone: Tone,
     /// The request count, the time and the tokens, each when known.
@@ -63,11 +66,12 @@ pub(crate) fn spent(scene: &Scene, row: &AgentRow) -> (Option<String>, Option<St
 
 /// The lane, the glyph by state and the name.
 fn left(row: &AgentRow, depth: usize, focused: bool) -> Line {
-    let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
+    let mut line = Line::new(Tone::Accent, if focused { "▸ " } else { "  " });
     line.push(Tone::Plain, &"  ".repeat(depth));
     let (glyph, tone) = match (row.parent, row.active, row.ended) {
         (None, _, _) => ("● ", Tone::Good),
-        (Some(_), true, _) | (Some(_), false, None) => ("○ ", Tone::Faint),
+        (Some(_), true, _) => ("● ", Tone::Amber),
+        (Some(_), false, None) => ("○ ", Tone::Faint),
         (Some(_), false, Some(Ended::Settled)) => ("✓ ", Tone::Good),
         (Some(_), false, Some(_)) => ("✗ ", Tone::Bad),
     };
@@ -82,9 +86,19 @@ fn left(row: &AgentRow, depth: usize, focused: bool) -> Line {
 }
 
 fn laid(scene: &Scene, row: &AgentRow, (depth, focused): (usize, bool)) -> Row {
-    let (words, tone) = match scene.waiting_place(row.agent) {
-        Some(place) => (waiting(place), Tone::Amber),
-        None => (row.status.clone(), Tone::Dim),
+    let (words, tone, badge, badge_tone) = match scene.waiting_place(row.agent) {
+        Some(place) => (waiting(place), Tone::Amber, "WAIT  ", Tone::Amber),
+        None if row.status.starts_with("waiting") => {
+            (row.status.clone(), Tone::Dim, "WAIT  ", Tone::Amber)
+        }
+        None if row.active || (row.parent.is_none() && scene.working(row.agent)) => {
+            (row.status.clone(), Tone::Dim, "RUN   ", Tone::Amber)
+        }
+        None if row.ended == Some(Ended::Settled) => {
+            (row.status.clone(), Tone::Dim, "DONE  ", Tone::Good)
+        }
+        None if row.ended.is_some() => (row.status.clone(), Tone::Dim, "FAIL  ", Tone::Bad),
+        None => (row.status.clone(), Tone::Dim, "IDLE  ", Tone::Dim),
     };
     let (time, used) = spent(scene, row);
     let requests = (row.spent.granted).map(|granted| format!("{}/{granted}", row.spent.requests));
@@ -96,6 +110,8 @@ fn laid(scene: &Scene, row: &AgentRow, (depth, focused): (usize, bool)) -> Row {
             0 => String::new(),
             mail => format!("✉ {mail}"),
         },
+        badge,
+        badge_tone,
         words,
         tone,
         numbers: [requests, time, used],
@@ -173,6 +189,14 @@ fn drawn(row: Row, columns: &Columns, room: Room) -> Line {
         if !row.flag.is_empty() {
             line.push(Tone::Faint, PART);
         }
+        let badge_wide = cells(row.badge, room.measure);
+        let words =
+            if !row.badge.is_empty() && room.width >= 60 && words > badge_wide.saturating_add(6) {
+                line.push(row.badge_tone, row.badge);
+                words.saturating_sub(badge_wide)
+            } else {
+                words
+            };
         line.push(row.tone, &fit(&row.words, within(words)));
     }
     if right > 0 {
@@ -309,6 +333,8 @@ impl Folded {
             model: None,
             spans: true,
             flag: String::new(),
+            badge: "",
+            badge_tone: Tone::Dim,
             words: String::new(),
             tone: Tone::Dim,
             numbers: [None, None, self.tokens.clone()],

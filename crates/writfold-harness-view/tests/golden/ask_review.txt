@@ -4,15 +4,13 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          5s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 5s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ✓ tester · change     ✗ tester · change     ✓ tester · question     Review      3 of 3 answered
- :fffYYYYYYYYYYYYYYYYYYYYY NNNNNNNNNNNNNNNNNNNNN YYYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOO    ddddddddddddddd
- |│
- :f
+ |  ● main          RUN   thinking                                                    5s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 5s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ✓ tester · CHANGE     ✗ tester · CHANGE     ✓ tester · QUESTION     REVIEW         3/3 ANSWERED
+ :fffYYYYYYYYYYYYYYYYYYYYY NNNNNNNNNNNNNNNNNNNNN YYYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOO       dddddddddddd
  |│  3 answers are ready. Nothing has been sent.
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
@@ -33,15 +31,13 @@ B|❯ push it
  :fffgggggggggmmmmmmmmmm
  |│                     The changelog
  :fffdddddddddddddddddddddddddddddddd
- |│
- :f
-F|│  ❯ 1  Submit        send these 3 answers
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ 1  Submit        send these 3 answers
  :fffaadddSSSSSSSSSSSSSS
  |│    2  Keep editing  back to the first request
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc back, nothing sent   enter sends 3 answers   ←→ request   ↑↓ move
+ |└─ esc back, nothing sent   enter sends 3 answers   ←→ request   ↑↓ move
  :fff   ddddddddddddddddddd        dddddddddddddddd     dddddddd     ddddd
 == pager (3 rows)
 B|❯ push it
@@ -56,15 +52,13 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  5s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 5s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ✓ tester     ✗ tester     ✓ tester     Review  
+ |  ● main          RUN   thinking            5s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 5s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ✓ tester     ✗ tester     ✓ tester     REVIEW  
  :fffYYYYYYYYYYYY NNNNNNNNNNNN YYYYYYYYYYYY OOOOOOOOOO
- |│
- :f
  |│  3 answers are ready. Nothing has been sent.
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
@@ -85,15 +79,13 @@ B|❯ push it
  :fffgggggggggmmmmmmmmmm
  |│                     The changelog
  :fffdddddddddddddddddddddddddddddddd
- |│
- :f
-F|│  ❯ 1  Submit        send these 3 answers
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ 1  Submit        send these 3 answers
  :fffaadddSSSSSSSSSSSSSS
  |│    2  Keep editing  back to the first request
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc back, nothing sent   enter sends 3 answers
+ |└─ esc back, nothing sent   enter sends 3 answers
  :fff   ddddddddddddddddddd        dddddddddddddddd
 == pager (3 rows)
 B|❯ push it
@@ -108,15 +100,13 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          5s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 5s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |+-   v tester - change     x tester - change     v tester - question     Review      3 of 3 answered
- :fffYYYYYYYYYYYYYYYYYYYYY NNNNNNNNNNNNNNNNNNNNN YYYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOO    ddddddddddddddd
- ||
- :f
+ |  * main          RUN   thinking                                                    5s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 5s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (15 rows)
+ |+-   v tester - CHANGE     x tester - CHANGE     v tester - QUESTION     REVIEW         3/3 ANSWERED
+ :fffYYYYYYYYYYYYYYYYYYYYY NNNNNNNNNNNNNNNNNNNNN YYYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOO       dddddddddddd
  ||  3 answers are ready. Nothing has been sent.
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
@@ -137,14 +127,12 @@ B|> push it
  :fffgggggggggmmmmmmmmmm
  ||                     The changelog
  :fffdddddddddddddddddddddddddddddddd
- ||
- :f
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 F||  > 1  Submit        send these 3 answers
  :fffaadddSSSSSSSSSSSSSS
  ||    2  Keep editing  back to the first request
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- ||
- :f
  |+- esc back, nothing sent   enter sends 3 answers   left/right request   up/down move
  :fff   ddddddddddddddddddd        dddddddddddddddd             dddddddd          ddddd
 == pager (3 rows)

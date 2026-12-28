@@ -18,35 +18,46 @@ import sys
 HERE = Path(__file__).resolve().parent
 ISSUES = 'https://github.com/writfold-dev/writfold/issues/'
 
-# The dark palette (see palette.md). Keys are the class names the row painter uses.
+# The dark palette (see palette.md, Crisp Swiss Grid). Keys are the class names the row painter uses.
 PAL = {
-    'bg': '#1A1917', 'line': '#3B3935', 'fg': '#E8E4DA', 'hi': '#FAF8F2',
-    'dim': '#918D84', 'f': '#66625B', 'ac': '#D97757', 'am': '#E8B98A',
-    'ok': '#5DBB74', 'err': '#FF6B80', 'warn': '#E5B454', 'ho': '#A9B4F4',
-    'add': '#C9EFD2', 'del': '#FFD3D4',
-    'on': '#FAF8F2',  # text on a row with a fill
-    'code': '#7CC4D0', 'h1': '#6E5440', 'h2': '#A07653', 'h3': '#C99A6E',
+    'bg': '#131417', 'line': '#2A2D36', 'fg': '#E5E7EC', 'hi': '#F5F6F9',
+    'dim': '#858B98', 'f': '#505562', 'ac': '#F05D3B', 'am': '#D4A366',
+    'ok': '#4EC07A', 'err': '#F4586A', 'warn': '#EAB642', 'ho': '#7E9EF0',
+    'add': '#C3F0D4', 'del': '#FFCFD5',
+    'on': '#F5F6F9',  # text on a row with a fill
+    'code': '#66C5DB', 'h1': '#5A392E', 'h2': '#9C4E38', 'h3': '#D96848',
 }
-# A light terminal: the harness paints the same tones and fills, and leaves the ground and the plain
-# text to the terminal (palette.md, "Themes"). Only those change here.
-LIGHT = {'bg': '#FDFBF6', 'line': '#D8D3C7', 'fg': '#1D2320', 'hi': '#1D2320'}
-# The tones of the light table (palette.md, "A light terminal"; #1433): the same hues, darkened until
-# each has 4.5:1 on white. A scene with the flag `paper` is drawn with them as well.
-PAPER = {'dim': '#77736B', 'f': '#A39E94', 'ac': '#C2512C', 'am': '#A66421', 'ok': '#378349', 'err': '#D3233F',
-         'warn': '#986D17', 'ho': '#5369E9', 'code': '#327E8B', 'h1': '#E3C3A4', 'h2': '#CF9C6C', 'h3': '#BA7C40'}
-FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328', 'leaf': '#262420', 'leafsel': '#3B3832'}
+# A light terminal (Cotton Paper canvas): ground and plain text come from the terminal.
+LIGHT = {'bg': '#FAFAFB', 'line': '#D8DCE3', 'fg': '#16181D', 'hi': '#16181D'}
+# The tones of the light table (palette.md, "A light terminal"; #1433, #1900): every word tone has
+# >= 4.5:1 on white, paired with native Cotton Paper fills and tabs below.
+PAPER = {
+    'dim': '#5C6370', 'f': '#979EAB', 'ac': '#C83918', 'am': '#9A5B14',
+    'ok': '#1E7A45', 'err': '#CA2036', 'warn': '#946400', 'ho': '#3557C7',
+    'add': '#134B2B', 'del': '#821525', 'on': '#16181D',
+    'code': '#1A6D82', 'h1': '#E8C4B8', 'h2': '#DC8A72', 'h3': '#CE5432',
+}
+FILL = {'u': '#1B1D22', 'sel': '#23262E', 'add': '#163022', 'del': '#3D1C22', 'leaf': '#181A1F', 'leafsel': '#24272F'}
+PAPER_FILL = {'u': '#EFF1F5', 'sel': '#E4E8F0', 'add': '#E4F4EB', 'del': '#FCE6E9', 'leaf': '#F3F5F8', 'leafsel': '#E6E9F0'}
 # Tabs of the operator's box: a fill behind words, not behind a row, as (background, text, bold).
-DARK = dict(PAL)  # a tone on a row's fill is the dark one on every ground (palette.md, "A light terminal")
+DARK = dict(PAL)  # tones on a row's fill (swapped to PAPER on native light-paper scenes)
 TAB = {
-    'here': ('#D97757', '#1A1917', True), 'wait': ('#3B3832', '#E8E4DA', False),
-    'yes': ('#1E3B28', '#C9EFD2', False), 'no': ('#4B2328', '#FFD3D4', False),
-    'leaf': ('#262420', '#FAF8F2', True), 'open': ('#E5B454', '#1A1917', True),
+    'here': ('#F05D3B', '#131417', True), 'danger': ('#F4586A', '#131417', True),
+    'wait': ('#24272F', '#D5D8E0', False),
+    'yes': ('#163022', '#C3F0D4', False), 'no': ('#3D1C22', '#FFCFD5', False),
+    'leaf': ('#181A1F', '#F5F6F9', True), 'open': ('#EAB642', '#131417', True),
+}
+PAPER_TAB = {
+    'here': ('#C83918', '#FFFFFF', True), 'danger': ('#CA2036', '#FFFFFF', True),
+    'wait': ('#E6E9F0', '#16181D', False),
+    'yes': ('#DCF1E5', '#134B2B', False), 'no': ('#FCE6E9', '#821525', False),
+    'leaf': ('#E6E9F0', '#16181D', True), 'open': ('#EAB642', '#16181D', True),
 }
 # The names of the approval modes, here only. A source writes `<<m3>>`, `<<m3^>>` in capitals and
 # `<<m3,10>>` filled to ten cells, so a rename moves no column.
-MODES = {'m1': 'confirm', 'm2': 'auto', 'm3': 'flow', 'm4': 'open'}
+MODES = {'m1': 'CONFIRM', 'm2': 'AUTO', 'm3': 'FLOW', 'm4': 'OPEN'}
 FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace"
-SHEET = '#0F0E0D'  # the ground between the frames of a sheet
+SHEET = '#0C0D10'  # the ground between the frames of a sheet
 CW, LH, PAD, SIZE = 8.4, 22, 18, 14  # cell width, row height, frame padding, font size
 
 # --- the row painter: tone letters to marked-up rows ------------------------------------------
@@ -199,7 +210,7 @@ def listrow(text, width):
     return ('sel' if mark == '❯' else ''), f'{i("ac", mark) if mark == "❯" else " "} {label}{i("dim", rest)}'
 
 
-CELLS = re.compile(r'([▰▁▃▅▇]+)|(▱+)')
+CELLS = re.compile(r'([▰▪▁▃▅▇]+)|([▱▫]+)')
 
 
 def meter(text, width):
@@ -278,7 +289,7 @@ def marked_up(text, width):
 
 
 # A tone or fill mark. Only an `x` row reads them; one that any row would print is refused.
-TONE_MARKS = 'b sub em rev here wait yes no leaf open dim f ac am ok err warn ho code h1 h2 h3'.split()
+TONE_MARKS = 'b sub em rev here danger wait yes no leaf open dim f ac am ok err warn ho code h1 h2 h3'.split()
 UNREAD = re.compile(r'\{(?:%s):|\{(?:band|focus|leaf|leaffocus)\}' % '|'.join(TONE_MARKS))
 
 
@@ -345,7 +356,7 @@ class Runs(HTMLParser):
         slant = any(t == 'em' for t, _ in self.stack)
         if cls.startswith('meter:'):
             lit = -(-int(cls[6:]) * 8 // 100)
-            self.runs += [('▰' * lit, self.tones['am'], False), ('▱' * (8 - lit), self.tones['f'], False)]
+            self.runs += [('▪' * lit, self.tones['am'], False), ('▫' * (8 - lit), self.tones['f'], False)]
             return
         if cls == 'rev':
             self.runs.append((data, PAL['bg'], bold, PAL['fg']))
@@ -413,14 +424,21 @@ def svg(lines, width=WIDTH, title=''):
 
 
 def light(lines, width, title, tones=None):
-    """The same frame as a light terminal shows it; with `tones`, in the light table."""
-    dark = dict(PAL)
+    """The same frame as a light terminal shows it; with `tones`, in the light Cotton Paper table."""
+    dark_pal, dark_fill, dark_tab, dark_on = dict(PAL), dict(FILL), dict(TAB), dict(DARK)
     PAL.update(LIGHT)
-    PAL.update(tones or {})
+    if tones:
+        PAL.update(tones)
+        FILL.update(PAPER_FILL)
+        TAB.update(PAPER_TAB)
+        DARK.update(PAL)
     try:
         return svg(lines, width, title)
     finally:
-        PAL.update(dark)
+        PAL.update(dark_pal)
+        FILL.update(dark_fill)
+        TAB.update(dark_tab)
+        DARK.update(dark_on)
 
 
 def overview(source, scenes):

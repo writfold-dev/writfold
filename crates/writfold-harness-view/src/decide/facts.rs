@@ -40,35 +40,35 @@ fn work_rows(detail: &Detail) -> Vec<(Tone, String)> {
 fn network_facts(detail: &Detail) -> Vec<(&'static str, Tone, String)> {
     let gives = [
         (
-            "gives",
+            "GIVES",
             Tone::Warn,
             "every contained command may send and receive, any host",
         ),
         (
-            "can send",
+            "CAN SEND",
             Tone::Plain,
             "the work tree, the work folders and the folders shown",
         ),
         (
-            "can reach",
+            "CAN REACH",
             Tone::Plain,
             "services on this machine and on its network",
         ),
         (
-            "hidden",
+            "HIDDEN",
             Tone::Plain,
             "your home folder and your sign-ins, as before",
         ),
     ];
     let why = (detail.why.iter()).map(|why| {
         let words = format!("\"{why}\" · the agent's words");
-        ("why", Tone::Plain, words)
+        ("WHY", Tone::Plain, words)
     });
     let until = "the session ends; asked once, and /forget ends it sooner";
     (gives.into_iter())
         .map(|(name, tone, text)| (name, tone, text.to_owned()))
         .chain(why)
-        .chain([("until", Tone::Plain, until.to_owned())])
+        .chain([("UNTIL", Tone::Plain, until.to_owned())])
         .collect()
 }
 
@@ -84,36 +84,36 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         }
     };
     if let Some((reason, fix)) = &detail.owed {
-        put("owed", Tone::Plain, reason);
-        put("next", Tone::Plain, fix.as_deref().unwrap_or_default());
+        put("OWED", Tone::Plain, reason);
+        put("NEXT", Tone::Plain, fix.as_deref().unwrap_or_default());
         put(
-            "if yes",
+            "IF YES",
             Tone::Plain,
             "it is not met: the rule still refuses the next call it matches, and the turn does not end settled until it is met",
         );
     }
     // More than one rung: each is named.
     if detail.rung.contains(" and ") {
-        put("asks for", Tone::Warn, &detail.rung);
+        put("ASKS FOR", Tone::Warn, &detail.rung);
     }
     for row in &detail.asks {
-        put("because", Tone::Plain, row);
+        put("BECAUSE", Tone::Plain, row);
     }
     if !detail.shown.is_empty() {
         let shown = format!("{}: already shown this session", detail.shown.join(", "));
-        put("shown", Tone::Dim, &shown);
+        put("SHOWN", Tone::Dim, &shown);
     }
     let tone = if detail.rung.contains("no sandbox") {
         Tone::Warn
     } else {
         Tone::Plain
     };
-    put("reaches", tone, &detail.adds);
-    put("reads", Tone::Plain, &detail.read.join(", "));
-    put("writes", Tone::Plain, &detail.write.join(", "));
+    put("REACHES", tone, &detail.adds);
+    put("READS", Tone::Plain, &detail.read.join(", "));
+    put("WRITES", Tone::Plain, &detail.write.join(", "));
     if detail.own_kept {
         put(
-            "kept",
+            "KEPT",
             Tone::Dim,
             "Writfold's own folder inside it is shown empty",
         );
@@ -123,18 +123,18 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     }
     if let Some(why) = &detail.why {
         put(
-            "why",
+            "WHY",
             Tone::Plain,
             &format!("\"{why}\" · the agent's words"),
         );
     }
-    put("without", Tone::Plain, &detail.without);
-    put("instead", Tone::Plain, &detail.instead);
+    put("WITHOUT", Tone::Plain, &detail.without);
+    put("INSTEAD", Tone::Plain, &detail.instead);
     for row in &detail.once {
-        put("once", Tone::Dim, row);
+        put("ONCE", Tone::Dim, row);
     }
     for (tone, row) in work_rows(detail) {
-        put("work folder", tone, &row);
+        put("WORK", tone, &row);
     }
     // Outside is asked each time unless the operator answers for the words.
     if detail.rung == "no sandbox" {
@@ -143,10 +143,10 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         } else {
             "asked every time"
         };
-        put("scope", Tone::Dim, scope);
+        put("SCOPE", Tone::Dim, scope);
     } else if !lasting(ask) && !offers_folders(ask) && detail.once.is_empty() {
         put(
-            "scope",
+            "SCOPE",
             Tone::Dim,
             "only once: no wider approval can cover this call",
         );
@@ -186,7 +186,7 @@ pub(super) fn words(text: &str, width: usize, measure: Measure) -> Vec<String> {
 }
 
 /// The facts as rows, wrapped to the room.
-pub(super) fn lines(ask: &AskRow, room: Room) -> Vec<Line> {
+pub(super) fn lines(ask: &AskRow, room: Room, rail: Tone) -> Vec<Line> {
     let gutter: usize = cells("│  ", room.measure);
     // The names of the network's rows are longer, and keep a gap.
     let named = match ask.detail.network {
@@ -207,7 +207,7 @@ pub(super) fn lines(ask: &AskRow, room: Room) -> Vec<Line> {
             }
         }
         for (index, row) in rows.into_iter().enumerate() {
-            let mut line = Line::new(Tone::Faint, "│  ");
+            let mut line = Line::new(rail, "│  ");
             let name = if index == 0 { label } else { "" };
             line.push(Tone::Dim, &format!("{name:<named$}"));
             line.push(tone, &row);

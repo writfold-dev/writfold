@@ -80,7 +80,7 @@ fn a_prepared_profile_starts_a_child_and_records_its_invocation() -> TestResult 
     assert_eq!(code, 0, "{text}");
     in_order(
         &text,
-        &["● Spawn(reviewer)", "● Spawn(stranger)", "● Both answered."],
+        &["● Spawn(reviewer)", "● Spawn(stranger)", "▸ Both answered."],
     );
     assert!(!text.contains("refused"), "{text}");
     // `agent prepare` ran in process, once, for the declared profile only.
@@ -263,7 +263,7 @@ fn a_repositorys_profile_is_spawned_and_an_undeclared_one_starts_nothing() -> Te
             "no profile stranger is declared; declared: reviewer",
             "next: spawn with `name`",
             "● Spawn(reviewer)",
-            "● Answered.",
+            "▸ Answered.",
         ],
     );
     let journal = std::fs::read_to_string(kb.join(".git/writfold/journal/session-s-repo.jsonl"))?;

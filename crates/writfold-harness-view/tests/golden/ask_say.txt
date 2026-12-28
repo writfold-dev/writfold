@@ -4,29 +4,25 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (15 rows)
- |╭─   ! tester · change                                                                     1 request
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (12 rows)
+ |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
-F|│  ❯ 3  Other   use git stash█
- :fffaadddSSSSSSSS
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+F|│  ▸ [3] OTHER  use git stash█
+ :fffaaddddSSSSSSS
  |│               the call does not run; the agent gets these words
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -35,10 +31,8 @@ F|│  ❯ 3  Other   use git stash█
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  |│    4  [ ] This command  starts with `git push`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No, with these words   ↑ back to the choices
- :fff   ddd                ddddddddddddddddddddddddddd    dddddddddddddddddddd
+ |└─ esc no         enter sends No, with these words   ↑ back to the choices
+ :fff   ddd              ddddddddddddddddddddddddddd    dddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
@@ -52,29 +46,25 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (18 rows)
- |╭─   ! tester · change                             1 request
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
-F|│  ❯ 3  Other   use git stash█
- :fffaadddSSSSSSSS
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+F|│  ▸ [3] OTHER  use git stash█
+ :fffaaddddSSSSSSS
  |│               the call does not run; the agent gets these
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |│               words
@@ -89,10 +79,8 @@ F|│  ❯ 3  Other   use git stash█
  :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
  |│                         same reach
  :fffddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No, with these words
- :fff   ddd                ddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No, with these words
+ :fff   ddd              ddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)
@@ -106,29 +94,25 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (15 rows)
- |+-   ! tester - change                                                                     1 request
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (12 rows)
+ |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||
- :f
  ||  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
- ||    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
-F||  > 3  Other   use git stash_
- :fffaadddSSSSSSSS
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+ ||    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+F||  > [3] OTHER  use git stash_
+ :fffaaddddSSSSSSS
  ||               the call does not run; the agent gets these words
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  ||
@@ -137,10 +121,8 @@ F||  > 3  Other   use git stash_
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
  ||    4  [ ] This command  starts with `git push`, with the same reach
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter sends No, with these words   up/ back to the choices
- :fff   ddd                ddddddddddddddddddddddddddd      dddddddddddddddddddd
+ |+- esc no         enter sends No, with these words   up/ back to the choices
+ :fff   ddd              ddddddddddddddddddddddddddd      dddddddddddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said Some("use git stash"), chose None
 == pager (2 rows)

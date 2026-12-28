@@ -58,7 +58,7 @@ pub fn screen_row(
 /// The last row of a box: its corner, then as many whole keys as fit.
 pub fn box_row(keys: &[Hint], room: Room) -> Line {
     let mut row = Row::new(room);
-    row.push(Tone::Faint, "╰─ ");
+    row.push(Tone::Faint, "└─ ");
     keys::draw(&mut row, keys, &[], (CORNER, room.width), room);
     row.done(room.width)
 }

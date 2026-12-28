@@ -4,43 +4,35 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (16 rows)
- |╭─   ! tester · network                                                                    1 request
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (12 rows)
+ |┌─   ! tester · NETWORK                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- |│
- :f
  |│  tester wants to use the network
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ curl -fsSLO https://example.org/schema.json
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  reaches  network access
+ |│  REACHES  network access
  :fffddddddddd
- |│  why      "the schema is only published online" · the agent's words
+ |│  WHY      "the schema is only published online" · the agent's words
  :fffddddddddd
- |│  without  no network
+ |│  WITHOUT  no network
  :fffddddddddd
- |│  scope    only once: no wider approval can cover this call
+ |│  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no   o other
- :fff   ddd                ddddddddd     ddddd    dddd    ddd    dddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no   o other
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -52,45 +44,37 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ! tester · network                            1 request
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (13 rows)
+ |┌─   ! tester · NETWORK                            1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
- |│
- :f
  |│  tester wants to use the network
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ curl -fsSLO https://example.org/schema.json
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  reaches  network access
+ |│  REACHES  network access
  :fffddddddddd
- |│  why      "the schema is only published online" · the
+ |│  WHY      "the schema is only published online" · the
  :fffddddddddd
  |│           agent's words
  :fffddddddddd
- |│  without  no network
+ |│  WITHOUT  no network
  :fffddddddddd
- |│  scope    only once: no wider approval can cover this call
+ |│  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |│    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc no           enter sends No   ↑↓ move   y yes   n no
- :fff   ddd                ddddddddd     ddddd    dddd    ddd
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F|│  ▸ [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |└─ esc no         enter sends No   ↑↓ move   y yes   n no
+ :fff   ddd              ddddddddd     ddddd    dddd    ddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -102,43 +86,35 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (16 rows)
- |+-   ! tester - network                                                                    1 request
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (12 rows)
+ |+-   ! tester - NETWORK                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- ||
- :f
  ||  tester wants to use the network
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ curl -fsSLO https://example.org/schema.json
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||  reaches  network access
+ ||  REACHES  network access
  :fffddddddddd
- ||  why      "the schema is only published online" - the agent's words
+ ||  WHY      "the schema is only published online" - the agent's words
  :fffddddddddd
- ||  without  no network
+ ||  WITHOUT  no network
  :fffddddddddd
- ||  scope    only once: no wider approval can cover this call
+ ||  SCOPE    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- ||    1  Yes     run this call, once
- :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
- ||
- :f
- |+- esc no           enter sends No   up/down move   y yes   n no   o other
- :fff   ddd                ddddddddd          ddddd    dddd    ddd    dddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, once
+ :fffaaddddgggggggddddddddddddddddddd
+F||  > [2] NO     do not run it
+ :fffaaddddbbbbbbb
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no         enter sends No   up/down move   y yes   n no   o other
+ :fff   ddd              ddddddddd          ddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

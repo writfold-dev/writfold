@@ -4,8 +4,8 @@
  :hh
  |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite · fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ /help for commands · shift+tab changes how much you are asked
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |
 B|❯ fix the sign
  :ddSSSSSSSSSSSS
@@ -16,8 +16,8 @@ B|❯ fix the sign
  :hh
  |  ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite · fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ /help for commands · shift+tab changes how much you are asked
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 B|❯ fix the sign
  :ddSSSSSSSSSSSS
 ######## 60
@@ -28,8 +28,8 @@ B|❯ fix the sign
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    fix/sign
  :ffffdddddddd
- |  ⎿ /help for commands · shift+tab changes how much you are
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · S-TAB changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    asked
  :ffffddddd
  |
@@ -44,8 +44,8 @@ B|❯ fix the sign
  :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    fix/sign
  :ffffdddddddd
- |  ⎿ /help for commands · shift+tab changes how much you are
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · S-TAB changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    asked
  :ffffddddd
 B|❯ fix the sign
@@ -56,8 +56,8 @@ B|❯ fix the sign
  :hh
  |  | gpt-6.3-astra - Using ChatGPT plan - ~/work/ledgerlite - fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  | /help for commands - shift+tab changes how much you are asked
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | /help for commands - S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |
 B|> fix the sign
  :ddSSSSSSSSSSSS
@@ -68,7 +68,7 @@ B|> fix the sign
  :hh
  |  | gpt-6.3-astra - Using ChatGPT plan - ~/work/ledgerlite - fix/sign
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  | /help for commands - shift+tab changes how much you are asked
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | /help for commands - S-TAB changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 B|> fix the sign
  :ddSSSSSSSSSSSS

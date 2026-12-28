@@ -15,24 +15,24 @@ pub const LEFT: usize = 2;
 const GUTTER: usize = 3;
 /// The mode's slot.
 pub const MODE: usize = 9;
-/// The label of a share.
-pub const LABEL: usize = 9;
+/// The compact uppercase label of a share (`WK`, `CTX`, `5H`).
+pub const LABEL: usize = 4;
 /// A share's number, right-aligned: `100%`.
 pub const NUMBER: usize = 4;
 /// The cells before a share's meter.
-pub const BEFORE_METER: usize = 3;
+pub const BEFORE_METER: usize = 2;
 /// A share's meter.
 pub const METER: usize = 10;
 /// The cells between two parts of the place, and between model and effort.
 pub const PART: usize = 2;
 /// The cells between two keys.
 pub const KEY_GAP: usize = 3;
-/// The first key's slot where it is `esc`.
-pub const ESC: usize = 14;
-/// `999 changed`: the room a cut branch leaves for the count.
-const COUNT: usize = 11;
-/// `99 changed`.
-const FEW: usize = 10;
+/// The first key's slot where it is `ESC`.
+pub const ESC: usize = 12;
+/// `clean` / `999Δ`: the room a cut branch leaves for the count.
+const COUNT: usize = 5;
+/// `clean` / `99Δ`.
+const FEW: usize = 5;
 
 /// Which rows and columns there are: a function of the terminal's size.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -81,11 +81,18 @@ pub struct Columns {
 pub fn columns(width: usize, height: usize) -> Columns {
     let form = form(width, height);
     let width = width.max(LEAST);
-    // The place for news is the longer one where the widest form fits.
+    // The place for news is the longer one where the widest form fits, and
+    // compact at narrow widths (< 80) so `↓ fleet` survives at 60 columns.
     let wide = matches!(form, Form::Wide | Form::Row) && width >= 117;
-    let right = width.saturating_sub(if wide { 33 } else { 21 });
+    let right = width.saturating_sub(if wide {
+        29
+    } else if width >= 80 {
+        21
+    } else {
+        18
+    });
     let middle = match form {
-        Form::Wide => Some(width.saturating_sub(74).min(66)),
+        Form::Wide => Some(width.saturating_sub(70).min(66)),
         Form::Words => Some(width.saturating_sub(61).min(66)),
         Form::Names => Some(width.saturating_sub(45)),
         Form::Two | Form::One | Form::Row => None,

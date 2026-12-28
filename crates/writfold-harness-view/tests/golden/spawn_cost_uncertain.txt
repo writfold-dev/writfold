@@ -5,9 +5,9 @@ B|❯ go
  |
  |● Spawn(tester)
  :ggSSSSS
- |  ⎿ settled
+ |  │ settled
  :ffffddddddd
- |  ⎿ All green.
+ |  │ All green.
  :ffffdddddddddd
  |  ⎿ tester · 4 calls · 1 uncertain · 3/20 requests · 1m 05s · 9.9k tokens
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
@@ -20,11 +20,11 @@ B|❯ go
  :ddSS
  |● Spawn(tester)
  :ggSSSSS
- |  ⎿ settled
+ |  │ settled
  :ffffddddddd
- |  ⎿ All green.
+ |  │ All green.
  :ffffdddddddddd
- |  ⎿ # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0 uncertain=1 requests=3/20 tokens=9.9k
+ |  │ # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0 uncertain=1 requests=3/20 tokens=9.9k
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · agent:1 · #19
  :ffffgggggggggggggggggggggggg
@@ -37,9 +37,9 @@ B|❯ go
  |
  |● Spawn(tester)
  :ggSSSSS
- |  ⎿ settled
+ |  │ settled
  :ffffddddddd
- |  ⎿ All green.
+ |  │ All green.
  :ffffdddddddddd
  |  ⎿ tester · 4 calls · 1 uncertain · 3/20 requests · 1m 05s
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
@@ -54,11 +54,11 @@ B|❯ go
  :ddSS
  |● Spawn(tester)
  :ggSSSSS
- |  ⎿ settled
+ |  │ settled
  :ffffddddddd
- |  ⎿ All green.
+ |  │ All green.
  :ffffdddddddddd
- |  ⎿ # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0
+ |  │ # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |    uncertain=1 requests=3/20 tokens=9.9k
  :ffffddddddddddddddddddddddddddddddddddddd

@@ -159,11 +159,7 @@ fn help_names_the_version_every_command_and_the_keys() {
     for (run, does) in COMMANDS {
         assert!(text.contains(run) && text.contains(does), "{run}");
     }
-    for want in [
-        "alt+enter  a new line",
-        "esc        interrupt",
-        "In the pager",
-    ] {
+    for want in ["alt+enter  a new line", "ESC        stop", "In the pager"] {
         assert!(text.contains(want), "{want}\n{text}");
     }
 }

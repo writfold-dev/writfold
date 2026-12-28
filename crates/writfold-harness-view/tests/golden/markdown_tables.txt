@@ -1,7 +1,7 @@
 == natural (7 rows)
 B|❯ why?
  :ddSSSS
- |● Check                │  State  │ What it found                                 │ Rows
+ |▸ Check                │  State  │ What it found                                 │ Rows
  :aaSSSSS                f  SSSSS  f SSSSSSSSSSSSS                                 f SSSS
  |  ─────────────────────┼─────────┼───────────────────────────────────────────────┼─────
  :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
@@ -16,7 +16,7 @@ B|❯ thanks
 == shared (12 rows)
 B|❯ why?
  :ddSSSS
- |● Check      │  State  │ What it found    │ Rows
+ |▸ Check      │  State  │ What it found    │ Rows
  :aaSSSSS      f  SSSSS  f SSSSSSSSSSSSS    f SSSS
  |  ───────────┼─────────┼──────────────────┼─────
  :  ffffffffffffffffffffffffffffffffffffffffffffff
@@ -41,7 +41,7 @@ B|❯ thanks
 == as written (10 rows)
 B|❯ why?
  :ddSSSS
- |● | Check | State | What it found
+ |▸ | Check | State | What it found
  :aa
  |  | Rows |
  |  |---|:-:|---|--:|
@@ -55,7 +55,7 @@ B|❯ thanks
 == ascii (12 rows)
 B|> why?
  :ddSSSS
- |* Check      |  State  | What it found    | Rows
+ |> Check      |  State  | What it found    | Rows
  :aa           f         f                  f
  |  -----------+---------+------------------+-----
  :  ffffffffffffffffffffffffffffffffffffffffffffff

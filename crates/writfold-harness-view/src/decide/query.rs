@@ -200,7 +200,7 @@ pub(super) fn lines(
     } else {
         title(ask, question, name, page);
     }
-    page.gap();
+    page.divider();
     let longest = (question.options.iter())
         .map(|(label, _)| page.cells(label))
         .max();

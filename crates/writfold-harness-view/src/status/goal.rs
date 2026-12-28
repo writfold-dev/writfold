@@ -46,7 +46,7 @@ pub(super) fn row(
     let most = columns.right.saturating_sub(cells::LEFT + GOAL_BESIDE);
     let shown = |text: &str| crate::decide::escape(text);
     if let Some(words) = &fields.goal {
-        line.push(Tone::Dim, "goal  ");
+        line.push(Tone::Accent, "GOAL  ");
         let step = (fields.step.as_ref()).filter(|_| room.width >= BOTH_WIDTH);
         let taken = step.map_or(0, |s| {
             crate::cells::cells(&s.place, room.measure).saturating_add(3)
@@ -58,7 +58,7 @@ pub(super) fn row(
             line.push(Tone::Plain, &shown(&step.place));
         }
     } else if let Some(step) = &fields.step {
-        line.push(Tone::Dim, "plan  ");
+        line.push(Tone::Accent, "PLAN  ");
         let mut said = format!("{}   {}", shown(&step.template), shown(&step.place));
         if !step.owes.is_empty() {
             said.push_str("   ");
@@ -102,12 +102,12 @@ mod tests {
         };
         assert_eq!(
             top(&fields, 110).trim_end(),
-            "  plan  change   step 4 of 7 · review   owes 1 gate"
+            "  PLAN  change   step 4 of 7 · review   owes 1 gate"
         );
         fields.goal = Some("retry gives up after a budget".into());
         let row = top(&fields, 110);
         assert!(
-            row.contains("goal  retry") && row.contains("step 4 of 7"),
+            row.contains("GOAL  retry") && row.contains("step 4 of 7"),
             "{row}"
         );
         assert!(!top(&fields, 70).contains("step 4"));

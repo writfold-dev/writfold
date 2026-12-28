@@ -78,7 +78,7 @@ impl GoalBox {
             }
         };
         let blank = |out: &mut Painted| push(out, Line::new(Tone::Faint, "│"));
-        push(&mut out, Line::new(Tone::Faint, "╭─   goal"));
+        push(&mut out, Line::new(Tone::Faint, "┌─   GOAL"));
         blank(&mut out);
         let ask = Line::parts(&[
             (Tone::Faint, "│  "),
@@ -112,11 +112,11 @@ impl GoalBox {
         };
         let keys = match self.typing {
             true => Line::parts(&[
-                (Tone::Faint, "╰─ "),
+                (Tone::Faint, "└─ "),
                 (Tone::Dim, "typing does not approve: ↑ first · esc no goal"),
             ]),
             false => Line::parts(&[
-                (Tone::Faint, "╰─ "),
+                (Tone::Faint, "└─ "),
                 (Tone::Plain, "esc"),
                 (Tone::Dim, " no goal      "),
                 (Tone::Plain, "enter"),

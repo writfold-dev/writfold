@@ -5,7 +5,7 @@
   What is left
 
   OpenAI      ChatGPT plan · Pro                                               as Codex said · 14:02
-    weekly    38% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets Fri 25 Dec 14:02
+    weekly    38% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫▫  resets Fri 25 Dec 14:02
     saved     1 reset  expires today 15:02
     credits   12.50 left
 
@@ -16,7 +16,7 @@
                                          Mon     ■
   By model                                       ■
   gpt-6.3-astra            195.8M   92%  Wed
-  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page   r asks again         rows 1–15 of 28
+  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page   r asks again           rows 1–15 of 28
 ######## 80x18
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@
   What is left
 
   OpenAI      ChatGPT plan · Pro                           as Codex said · 14:02
-    weekly    38% left  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱  resets Fri 25 Dec 14:02
+    weekly    38% left  ▪▪▪▪▪▪▪▪▫▫▫▫▫▫▫▫▫▫▫▫  resets Fri 25 Dec 14:02
     saved     1 reset  expires today 15:02
     credits   12.50 left
 
@@ -35,7 +35,7 @@
   Mon     ■
           ■
   Wed
-  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–15 of 36
+  esc back       ←→ tab   ↑↓ scroll   r asks again          rows 1–15 of 36
 ######## 60x18
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -43,7 +43,7 @@
   What is left
 
   OpenAI      ChatGPT plan · Pro       as Codex said · 14:02
-    weekly    38% left  ▰▰▰▰▰▱▱▱▱▱▱▱▱▱  Fri 25 Dec 14:02
+    weekly    38% left  ▪▪▪▪▪▫▫▫▫▫▫▫▫▫  Fri 25 Dec 14:02
     saved     1 reset  expires today 15:02
     credits   12.50 left
 
@@ -54,7 +54,7 @@
   Mon     ■
           ■
   Wed
-  esc back         ←→ tab   ↑↓ scroll   rows 1–15 of 36
+  esc back       ←→ tab   ↑↓ scroll        rows 1–15 of 36
 ######## 100x18 ascii
   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
@@ -73,4 +73,4 @@
                                          Mon     #
   By model                                       #
   gpt-6.3-astra            195.8M   92%  Wed
-  esc back         left/right tab   up/down scroll   r asks again               rows 1-15 of 28
+  esc back       left/right tab   up/down scroll   r asks again                 rows 1-15 of 28

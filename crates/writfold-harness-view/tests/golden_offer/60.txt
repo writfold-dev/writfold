@@ -20,6 +20,6 @@
 │              ~/.config/writfold/added-tool-roots
 │
 │    1. Yes, show these 5 folders
-│  ❯ 2. No, show nothing
-╰─
+│  ▸ 2. No, show nothing
+└─
    enter answers · esc asks again next time

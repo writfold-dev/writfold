@@ -209,7 +209,7 @@ pub(super) fn lines(
             page.row(&[(Tone::Dim, &row)]);
         }
     }
-    page.gap();
+    page.divider();
     let send = match ready {
         1 => "send this answer".to_owned(),
         n => format!("send these {n} answers"),

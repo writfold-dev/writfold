@@ -4,39 +4,33 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (14 rows)
- |╭─   ! tester · change                                                                     1 request
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (11 rows)
+ |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
- :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, and grant the 1 ticked below until the session ends
+ :fffaaddddgggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 4  [x] This command  starts with `git push`, with the same reach
+F|│  ▸ 4  [x] This command  starts with `git push`, with the same reach
  :fffaadddaaaaSSSSSSSSSSSSSS
- |│
- :f
- |╰─ esc no           enter unticks   ↑↓ move   space untick   [ ] change the words   y yes   n no
- :fff   ddd                dddddddd     ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
+ |└─ esc no         enter unticks   ↑↓ move   space untick   [ ] change the words   y yes   n no
+ :fff   ddd              dddddddd     ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -48,45 +42,39 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ! tester · change                             1 request
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (14 rows)
+ |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│
- :f
  |│  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│    1  Yes     run this call, and grant the 1 ticked below
- :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, and grant the 1 ticked below
+ :fffaaddddgggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |│               until the session ends
  :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 4  [x] This command  starts with `git push`, with the
+F|│  ▸ 4  [x] This command  starts with `git push`, with the
  :fffaadddaaaaSSSSSSSSSSSSSS
  |│                         same reach
  :fff
- |│
- :f
- |╰─ esc no           enter unticks   ↑↓ move   space untick
- :fff   ddd                dddddddd     ddddd        ddddddd
+ |└─ esc no         enter unticks   ↑↓ move   space untick
+ :fff   ddd              dddddddd     ddddd        ddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -98,39 +86,33 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (14 rows)
- |+-   ! tester - change                                                                     1 request
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (11 rows)
+ |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||
- :f
  ||  tester wants to change the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
- :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- ||    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, and grant the 1 ticked below until the session ends
+ :fffaaddddgggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
 F||  > 4  [x] This command  starts with `git push`, with the same reach
  :fffaadddaaaaSSSSSSSSSSSSSS
- ||
- :f
- |+- esc no           enter unticks   up/down move   space untick   [ ] change the words   y yes
- :fff   ddd                dddddddd          ddddd        ddddddd      ddddddddddddddddd    dddd
+ |+- esc no         enter unticks   up/down move   space untick   [ ] change the words   y yes   n no
+ :fff   ddd              dddddddd          ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

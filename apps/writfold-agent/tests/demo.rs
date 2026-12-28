@@ -22,7 +22,7 @@ fn the_demo_transcript_shows_a_refusal_its_fix_and_recorded_results() -> std::io
         "● Spawn(tester)",
         "● Spawn(docs)",
         "● Spawn(reviewer)",
-        "● unit is satisfied on this change and the three agree.",
+        "▸ unit is satisfied on this change and the three agree.",
     ];
     let mut rest: &str = &text;
     for line in wanted {

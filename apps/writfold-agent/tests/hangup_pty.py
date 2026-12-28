@@ -220,7 +220,7 @@ def gone(name, kind, ignored=False, hangup=None):
             json.dump({'prompt': 'go', 'turns': turns}, out)
     session = Session(kb, ignored, script)
     if not plain:
-        check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
+        check(f'{name}: the session opens', session.until(lambda: b'AUTO' in session.seen), session.seen)
     pattern = os.path.join(kb, '.git', 'writfold', 'journal', '*s-gone.jsonl')
 
     def up():
@@ -302,7 +302,7 @@ def unread(name, how):
     SCENE.clear()
     SCENE.update(kind='idle', asked=False, sleep=f'311.{os.getpid()}0')
     session = Session(kb, False)
-    check(f'{name}: the session opens', session.until(lambda: b'auto' in session.seen), session.seen)
+    check(f'{name}: the session opens', session.until(lambda: b'AUTO' in session.seen), session.seen)
     session.until(lambda: False, 1)
     os.set_blocking(session.fd, False)
 

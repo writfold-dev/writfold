@@ -423,7 +423,7 @@ fn the_context_meter_is_honest_at_its_ends() {
         });
         for (width, size) in [(100, 24), (60, 12)] {
             let rows = session::rows(&scene, &about, room(width, one));
-            let lit: usize = rows.iter().map(|l| l.text.matches('▰').count()).sum();
+            let lit: usize = rows.iter().map(|l| l.text.matches('▪').count()).sum();
             assert_eq!(lit == 0, used == 0, "{used}");
             assert_eq!(lit == size, used >= 1_000, "{used}");
             if width == 100 {

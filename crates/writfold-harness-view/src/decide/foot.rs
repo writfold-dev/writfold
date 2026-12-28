@@ -182,7 +182,7 @@ impl Box {
     }
 }
 
-/// The last row: `╰─ ` and as many whole keys as fit, `esc` first.
+/// The last row: `└─ ` and as many whole keys as fit, `esc` first.
 pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
     if !boxed.armed() {
         return crate::keyboard::row(room);
@@ -192,7 +192,7 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
             1 => "1 letter dropped".to_owned(),
             many => format!("{many} letters dropped"),
         };
-        let mut line = Line::new(Tone::Faint, "╰─ ");
+        let mut line = Line::new(Tone::Faint, "└─ ");
         line.push(Tone::Warn, "ctrl+g to the prompt");
         line.push(Tone::Dim, &format!(" · the box has the keys · {letters}"));
         return crate::cells::fit_line(line, room);

@@ -27,4 +27,4 @@
 
 
 
-  esc back         ↑↓ move   enter use it
+  esc back       ↑↓ move   enter use it

@@ -4,51 +4,43 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (20 rows)
- |╭─   ! tester · folders                                                                    1 request
+ |  ● main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (16 rows)
+ |┌─   ! tester · FOLDERS                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- |│
- :f
  |│  tester wants to reach folders beyond the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ RUSTFLAGS=-Dwarnings; cargo test
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  because  folders: your settings say it asks
+ |│  BECAUSE  folders: your settings say it asks
  :fffddddddddd
- |│  reaches  the folders named, bound at their own path
+ |│  REACHES  the folders named, bound at their own path
  :fffddddddddd
- |│  reads    ~/.cargo/bin, ~/.rustup
+ |│  READS    ~/.cargo/bin, ~/.rustup
  :fffddddddddd
- |│  why      "the build" · the agent's words
+ |│  WHY      "the build" · the agent's words
  :fffddddddddd
- |│  without  no folder beyond the work tree
+ |│  WITHOUT  no folder beyond the work tree
  :fffddddddddd
- |│
- :f
- |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
- :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, and grant the 1 ticked below until the session ends
+ :fffaaddddgggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call · until the session ends · sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 4  [x] These folders  show read-only: /home/op/.cargo/bin /home/op/.rustup
+F|│  ▸ 4  [x] These folders  show read-only: /home/op/.cargo/bin /home/op/.rustup
  :fffaadddaaaaSSSSSSSSSSSSSSS
- |│
- :f
- |╰─ esc no           enter unticks   ↑↓ move   space untick   y yes   n no   o other
- :fff   ddd                dddddddd     ddddd        ddddddd    dddd    ddd    dddddd
+ |└─ esc no         enter unticks   ↑↓ move   space untick   y yes   n no   o other
+ :fff   ddd              dddddddd     ddddd        ddddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -60,59 +52,51 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  1s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (24 rows)
- |╭─   ! tester · folders                            1 request
+ |  ● main          RUN   thinking            1s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 1s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (20 rows)
+ |┌─   ! tester · FOLDERS                            1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
- |│
- :f
  |│  tester wants to reach folders beyond the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
  |│  $ RUSTFLAGS=-Dwarnings; cargo test
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│
- :f
- |│  because  folders: your settings say it asks
+ |│  BECAUSE  folders: your settings say it asks
  :fffddddddddd
- |│  reaches  the folders named, bound at their own path
+ |│  REACHES  the folders named, bound at their own path
  :fffddddddddd
- |│  reads    ~/.cargo/bin, ~/.rustup
+ |│  READS    ~/.cargo/bin, ~/.rustup
  :fffddddddddd
- |│  why      "the build" · the agent's words
+ |│  WHY      "the build" · the agent's words
  :fffddddddddd
- |│  without  no folder beyond the work tree
+ |│  WITHOUT  no folder beyond the work tree
  :fffddddddddd
- |│
- :f
- |│    1  Yes     run this call, and grant the 1 ticked below
- :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |│    [1] YES    run this call, and grant the 1 ticked below
+ :fffaaddddgggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
  |│               until the session ends
  :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- |│    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
- |│    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+ |│    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
  |│  Wider than this call
  :fffwwwwwwwwwwwwwwwwwwww
  |│  until the session ends · sent only with Yes
  :fffddddddddddddddddddddddddddddddddddddddddddd
-F|│  ❯ 4  [x] These folders  show read-only:
+F|│  ▸ 4  [x] These folders  show read-only:
  :fffaadddaaaaSSSSSSSSSSSSSSS
  |│                          /home/op/.cargo/bin
  :fff
  |│                          /home/op/.rustup
  :fff
- |│
- :f
- |╰─ esc no           enter unticks   ↑↓ move   space untick
- :fff   ddd                dddddddd     ddddd        ddddddd
+ |└─ esc no         enter unticks   ↑↓ move   space untick
+ :fff   ddd              dddddddd     ddddd        ddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -124,51 +108,43 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          1s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (20 rows)
- |+-   ! tester - folders                                                                    1 request
+ |  * main          RUN   thinking                                                    1s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 1s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (16 rows)
+ |+-   ! tester - FOLDERS                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- ||
- :f
  ||  tester wants to reach folders beyond the work tree
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
  ||  $ RUSTFLAGS=-Dwarnings; cargo test
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||
- :f
- ||  because  folders: your settings say it asks
+ ||  BECAUSE  folders: your settings say it asks
  :fffddddddddd
- ||  reaches  the folders named, bound at their own path
+ ||  REACHES  the folders named, bound at their own path
  :fffddddddddd
- ||  reads    ~/.cargo/bin, ~/.rustup
+ ||  READS    ~/.cargo/bin, ~/.rustup
  :fffddddddddd
- ||  why      "the build" - the agent's words
+ ||  WHY      "the build" - the agent's words
  :fffddddddddd
- ||  without  no folder beyond the work tree
+ ||  WITHOUT  no folder beyond the work tree
  :fffddddddddd
- ||
- :f
- ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
- :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
- ||    2  No      do not run it
- :fffaadddbbbbbbbbddddddddddddd
- ||    3  Other   do not run it, and say what to do instead
- :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ ||    [1] YES    run this call, and grant the 1 ticked below until the session ends
+ :fffaaddddgggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||    [2] NO     do not run it
+ :fffaaddddbbbbbbbddddddddddddd
+ ||    [3] OTHER  do not run it, and say what to do instead
+ :fffaaddddSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
  ||  Wider than this call - until the session ends - sent only with Yes
  :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
 F||  > 4  [x] These folders  show read-only: /home/op/.cargo/bin /home/op/.rustup
  :fffaadddaaaaSSSSSSSSSSSSSSS
- ||
- :f
- |+- esc no           enter unticks   up/down move   space untick   y yes   n no   o other
- :fff   ddd                dddddddd          ddddd        ddddddd    dddd    ddd    dddddd
+ |+- esc no         enter unticks   up/down move   space untick   y yes   n no   o other
+ :fff   ddd              dddddddd          ddddd        ddddddd    dddd    ddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

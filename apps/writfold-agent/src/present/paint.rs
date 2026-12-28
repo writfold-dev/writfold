@@ -51,9 +51,10 @@ impl Present {
         let (agents, hits) = Self::agents_under(scene, room, focus, size.height);
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
-        // The agent rows stand under the box: it has that much less.
+        let fleet = agents.len().saturating_add(usize::from(!agents.is_empty()));
+        // The agent rows (and their divider) stand under the box: it has that much less.
         let over = Size {
-            height: size.height.saturating_sub(agents.len()),
+            height: size.height.saturating_sub(fleet),
             ..size
         };
         // The status line has one row where the terminal is short.
@@ -81,7 +82,7 @@ impl Present {
                 .saturating_add(working.len())
         };
         self.surface.set_working(working);
-        let chrome = above.saturating_add(agents.len());
+        let chrome = above.saturating_add(fleet);
         let rows = if screen.full.is_some() {
             FULL_ROWS
         } else {

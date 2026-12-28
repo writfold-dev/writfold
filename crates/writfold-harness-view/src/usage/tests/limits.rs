@@ -40,7 +40,7 @@ fn metered(rows: &[String]) -> (usize, usize) {
             .map(|row| row.matches(glyph).count())
             .sum::<usize>()
     };
-    (of('▰'), of('▱'))
+    (of('▪'), of('▫'))
 }
 
 /// Some part of a window, or none of it.

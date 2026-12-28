@@ -142,7 +142,7 @@ fn row<'a>(rows: &'a [String], has: &str) -> &'a str {
 fn the_spine_at_120_columns() {
     let rows = drawn(&change(), 120, 30);
     assert_eq!(rows.len(), 30);
-    assert!(rows[0].starts_with("  Plan  change") && rows[0].ends_with("step 4 of 7"));
+    assert!(rows[0].starts_with("  PLAN  change") && rows[0].ends_with("step 4 of 7"));
     assert!(rows[3].starts_with("  goal  retry gives up") && rows[3].ends_with("212 left"));
     assert_eq!(
         row(&rows, "research"),
@@ -157,7 +157,7 @@ fn the_spine_at_120_columns() {
     assert_eq!(current.chars().count(), rows[1].chars().count());
     assert_eq!(
         current.trim_end(),
-        "❯ ●  4  review                 current       owes 1 of 2 gates"
+        "▸ ●  4  review                 current       owes 1 of 2 gates"
     );
     assert_eq!(
         row(&rows, "✓ unit         "),

@@ -5,13 +5,13 @@ B|❯ commit it
  |
  |● Commit(Restore the 5 ms default)
  :ggSSSSSS
- |  ⎿ 77b2e10 Restore the 5 ms default
+ |  │ 77b2e10 Restore the 5 ms default
  :ffffdddddddddddddddddddddddddddddddd
- |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ |  │ 2 files · +3 -2 · src/config.rs, tests/slow.rs
  :ffffdddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ hooks not run: pre-commit
+ |  │ hooks not run: pre-commit
  :ffffddddddddddddddddddddddddd
- |  ⎿ on fix/timeout-default · parent 4f2a91c
+ |  │ on fix/timeout-default · parent 4f2a91c
  :ffffddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · commit:77b2e10 · #2
  :ffffdddddddddddddddddddddddddddddd
@@ -22,13 +22,13 @@ B|❯ commit it
  :ddSSSSSSSSS
  |● Commit(Restore the 5 ms default)
  :ggSSSSSS
- |  ⎿ 77b2e10 Restore the 5 ms default
+ |  │ 77b2e10 Restore the 5 ms default
  :ffffdddddddddddddddddddddddddddddddd
- |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ |  │ 2 files · +3 -2 · src/config.rs, tests/slow.rs
  :ffffdddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ hooks not run: pre-commit
+ |  │ hooks not run: pre-commit
  :ffffddddddddddddddddddddddddd
- |  ⎿ on fix/timeout-default · parent 4f2a91c
+ |  │ on fix/timeout-default · parent 4f2a91c
  :ffffddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · commit:77b2e10 · #2
  :ffffdddddddddddddddddddddddddddddd
@@ -39,13 +39,13 @@ B|❯ commit it
  |
  |● Commit(Restore the 5 ms default)
  :ggSSSSSS
- |  ⎿ 77b2e10 Restore the 5 ms default
+ |  │ 77b2e10 Restore the 5 ms default
  :ffffdddddddddddddddddddddddddddddddd
- |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ |  │ 2 files · +3 -2 · src/config.rs, tests/slow.rs
  :ffffdddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ hooks not run: pre-commit
+ |  │ hooks not run: pre-commit
  :ffffddddddddddddddddddddddddd
- |  ⎿ on fix/timeout-default · parent 4f2a91c
+ |  │ on fix/timeout-default · parent 4f2a91c
  :ffffddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · commit:77b2e10 · #2
  :ffffdddddddddddddddddddddddddddddd
@@ -56,13 +56,13 @@ B|❯ commit it
  :ddSSSSSSSSS
  |● Commit(Restore the 5 ms default)
  :ggSSSSSS
- |  ⎿ 77b2e10 Restore the 5 ms default
+ |  │ 77b2e10 Restore the 5 ms default
  :ffffdddddddddddddddddddddddddddddddd
- |  ⎿ 2 files · +3 -2 · src/config.rs, tests/slow.rs
+ |  │ 2 files · +3 -2 · src/config.rs, tests/slow.rs
  :ffffdddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ hooks not run: pre-commit
+ |  │ hooks not run: pre-commit
  :ffffddddddddddddddddddddddddd
- |  ⎿ on fix/timeout-default · parent 4f2a91c
+ |  │ on fix/timeout-default · parent 4f2a91c
  :ffffddddddddddddddddddddddddddddddddddddddd
  |  ⎿ complete · commit:77b2e10 · #2
  :ffffdddddddddddddddddddddddddddddd

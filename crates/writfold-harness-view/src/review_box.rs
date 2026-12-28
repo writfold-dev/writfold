@@ -164,7 +164,7 @@ impl Review {
         let mut out = Painted::default();
         let width = room.width.saturating_sub(3).max(1);
         push(&mut out, room, head(&self.id));
-        push(&mut out, room, Line::new(Tone::Faint, "╭─ you asked"));
+        push(&mut out, room, Line::new(Tone::Faint, "┌─ you asked"));
         for row in wrap(&self.question, width, room.measure) {
             push(&mut out, room, gutter(&[(Tone::Strong, &row)]));
         }
@@ -198,7 +198,7 @@ impl Review {
         }
         for (at, (_, label)) in self.options().into_iter().enumerate() {
             let focused = at == self.at();
-            let mark = if focused { "❯ " } else { "  " };
+            let mark = if focused { "▸ " } else { "  " };
             let text = format!("{}. {label}", at.saturating_add(1));
             let line = gutter(&[(Tone::Accent, mark), (Tone::Strong, &text)]);
             let line = if focused {
@@ -213,7 +213,7 @@ impl Review {
             push(&mut out, room, keyboard::row(room));
             return out;
         }
-        push(&mut out, room, Line::new(Tone::Faint, "╰─"));
+        push(&mut out, room, Line::new(Tone::Faint, "└─"));
         if self.reading.typing {
             let hint = "   typing does not answer: ↑ or ↓ first · esc keeps the draft";
             push(&mut out, room, Line::new(Tone::Dim, hint));

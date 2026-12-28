@@ -302,7 +302,7 @@ impl Keyboard {
 
 /// The last row of a box that does not have the keyboard.
 pub fn row(room: Room) -> Line {
-    let mut line = Line::new(Tone::Faint, "╰─ ");
+    let mut line = Line::new(Tone::Faint, "└─ ");
     line.push(Tone::Warn, "ctrl+g to answer");
     line.push(Tone::Dim, " · keys go to the prompt");
     fit_line(line, room)

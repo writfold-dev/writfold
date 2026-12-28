@@ -96,7 +96,7 @@ fn placed(plan: &Plan, about: &About) -> Vec<(Tone, String)> {
 }
 
 pub(super) fn title(view: &PlanView, about: &About, room: Room) -> Line {
-    let mut left = Line::parts(&[(Tone::Plain, "  "), (Tone::Strong, "Plan")]);
+    let mut left = Line::parts(&[(Tone::Plain, "  "), (Tone::Accent, "PLAN")]);
     let right = match &view.shape {
         Shape::Plan(plan) => {
             let names = safe(&plan.templates.join(", "));

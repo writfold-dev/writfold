@@ -18,6 +18,7 @@ pub struct Painted {
 /// The rows being laid out.
 pub(super) struct Page {
     pub room: Room,
+    rail: Tone,
     out: Painted,
     /// The blank rows, dropped when the box would not fit.
     gaps: Vec<usize>,
@@ -25,11 +26,20 @@ pub(super) struct Page {
 
 impl Page {
     pub fn new(room: Room) -> Self {
+        Self::with_rail(room, Tone::Faint)
+    }
+
+    pub fn with_rail(room: Room, rail: Tone) -> Self {
         Page {
             room,
+            rail,
             out: Painted::default(),
             gaps: Vec::new(),
         }
+    }
+
+    pub fn rail(&self) -> Tone {
+        self.rail
     }
 
     /// The cells left for text after the box's gutter and `taken` more.
@@ -48,11 +58,23 @@ impl Page {
 
     /// One row behind the gutter.
     pub fn row(&mut self, parts: &[(Tone, &str)]) {
-        let mut line = Line::new(Tone::Faint, "│  ");
+        let mut line = Line::new(self.rail, "│  ");
         for (tone, text) in parts {
             line.push(*tone, text);
         }
         self.push(line);
+    }
+
+    /// Hairline divider above choices (`├───...`); ends any danger rail.
+    pub fn divider(&mut self) {
+        self.rail = Tone::Faint;
+        let dashes = self.room.width.saturating_sub(1);
+        let mut text = String::with_capacity(dashes.saturating_mul(3).saturating_add(3));
+        text.push('├');
+        for _ in 0..dashes {
+            text.push('─');
+        }
+        self.push(Line::new(Tone::Faint, text));
     }
 
     pub fn gap(&mut self) {
@@ -61,13 +83,13 @@ impl Page {
             return;
         }
         self.gaps.push(self.out.lines.len());
-        self.push(Line::new(Tone::Faint, "│"));
+        self.push(Line::new(self.rail, "│"));
     }
 
     /// A row that can hold the focus: the `at`th of its tab.
     pub fn choice(&mut self, at: usize, focused: bool, parts: &[(Tone, &str)]) {
         let mut line = Line::new(Tone::Faint, "│  ");
-        line.push(Tone::Accent, if focused { "❯ " } else { "  " });
+        line.push(Tone::Accent, if focused { "▸ " } else { "  " });
         for (tone, text) in parts {
             line.push(*tone, text);
         }
@@ -201,9 +223,13 @@ impl Box {
     }
 
     fn body(&self, asks: &[AskRow], name: &dyn Fn(AgentId) -> String, room: Room) -> Page {
-        let mut page = Page::new(room);
+        let rail = if self.asked(asks).is_some_and(tabs::danger) {
+            Tone::Bad
+        } else {
+            Tone::Faint
+        };
+        let mut page = Page::with_rail(room, rail);
         page.push(tabs::row(self, asks, name, room));
-        page.gap();
         match self.asked(asks) {
             Some(ask) => match &ask.question {
                 Some(question) => query::lines(self, ask, question, name, &mut page),
@@ -211,7 +237,6 @@ impl Box {
             },
             None => review::lines(self, asks, name, &mut page),
         }
-        page.gap();
         page.push(foot::row(self, asks, room));
         page
     }

@@ -17,30 +17,36 @@ struct Chip {
     open: bool,
 }
 
-/// The word for what a request asks.
+/// The uppercase Swiss micro-label for what a request asks.
 pub(super) fn kind(ask: &AskRow) -> &'static str {
     match &ask.question {
-        Some(question) if question.grant => return "folder",
-        Some(question) if question.claim => return "goal",
-        Some(_) => return "question",
+        Some(question) if question.grant => return "FOLDER",
+        Some(question) if question.claim => return "GOAL",
+        Some(_) => return "QUESTION",
         None => {}
     }
     if ask.detail.owed.is_some() {
-        return "owed";
+        return "OWED";
     }
     let rung = ask.detail.rung.as_str();
     [
-        ("publish", "publish"),
-        ("a commit", "commit"),
-        ("no sandbox", "outside"),
-        ("network", "network"),
-        ("folders", "folders"),
-        ("web", "web"),
-        ("delivery", "delivery"),
+        ("publish", "PUBLISH"),
+        ("a commit", "COMMIT"),
+        ("no sandbox", "OUTSIDE"),
+        ("network", "NETWORK"),
+        ("folders", "FOLDERS"),
+        ("web", "WEB"),
+        ("delivery", "DELIVERY"),
     ]
     .into_iter()
     .find(|(word, _)| rung.contains(word))
-    .map_or("change", |(_, kind)| kind)
+    .map_or("CHANGE", |(_, kind)| kind)
+}
+
+/// Whether this request carries elevated blast radius (sandbox escape or
+/// publishing), painted in `TabDanger` with a crimson upper-left rail.
+pub(super) fn danger(ask: &AskRow) -> bool {
+    matches!(kind(ask), "OUTSIDE" | "PUBLISH")
 }
 
 /// Whether a kept answer lets something happen: a yes, or an answer.
@@ -59,13 +65,18 @@ fn chip(draft: &Draft, ask: &AskRow, open: bool, name: String) -> Chip {
         None if ask.question.is_some() => ("?", None),
         None => ("!", None),
     };
-    let new = if draft.new && !open { " · new" } else { "" };
+    let new = if draft.new && !open { " · NEW" } else { "" };
+    let open_tone = if danger(ask) {
+        Tone::TabDanger
+    } else {
+        Tone::TabOpen
+    };
     Chip {
         sign,
         name,
         kind: format!("{}{new}", kind(ask)),
         tone: if open {
-            Tone::TabOpen
+            open_tone
         } else {
             kept.unwrap_or(Tone::TabWait)
         },
@@ -104,7 +115,7 @@ fn chips(boxed: &Box, asks: &[AskRow], name: &dyn Fn(AgentId) -> String) -> Vec<
         let open = boxed.open == Tab::Review;
         out.push(Chip {
             sign: "",
-            name: "Review".to_owned(),
+            name: "REVIEW".to_owned(),
             kind: String::new(),
             tone: if open { Tone::TabOpen } else { Tone::TabWait },
             open,
@@ -167,20 +178,26 @@ fn counted(boxed: &Box) -> String {
     let all = boxed.drafts.len();
     let answered = boxed.drafts.iter().filter(|d| d.kept.is_some()).count();
     match all {
-        _ if boxed.keeping && answered > 0 => format!("{answered} of {all} answered"),
-        1 => "1 request".to_owned(),
-        _ => format!("{all} requests"),
+        _ if boxed.keeping && answered > 0 => format!("{answered}/{all} ANSWERED"),
+        1 => "1 REQUEST".to_owned(),
+        _ => format!("{all} REQUESTS"),
     }
 }
 
-/// The first row: `╭─ ` the tabs, and the count at the right where it fits.
+/// The first row: `┌─ ` (crimson when the open request is outside/publish),
+/// the tabs, and the count at the right where it fits.
 pub(super) fn row(
     boxed: &Box,
     asks: &[AskRow],
     name: &dyn Fn(AgentId) -> String,
     room: Room,
 ) -> Line {
-    let mut line = Line::new(Tone::Faint, "╭─ ");
+    let corner = if boxed.asked(asks).is_some_and(danger) {
+        Tone::Bad
+    } else {
+        Tone::Faint
+    };
+    let mut line = Line::new(corner, "┌─ ");
     let most = room.width.saturating_sub(cells(&line.text, room.measure));
     let parts = fitted(&chips(boxed, asks, name), most, boxed.bare, room);
     for (index, (tone, text)) in parts.iter().enumerate() {

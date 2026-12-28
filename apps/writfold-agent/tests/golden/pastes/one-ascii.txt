@@ -5,12 +5,12 @@
  :aa                                           WWWWWWWWWWWWWWWWWWWWW
  |-----------------------------------------------------------------------------------------------------------------------
  :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   #######...
- :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     v pasted 180 lines
- :         ddddddd            ddddd         ddddddd                                     gggggggggggggggggg
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/load-batches                               gpt-6.3-astra  medium                    CTX   74%  #######...
+ :                                                 SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    v pasted 180 lines
+ :       ddddddd        ddddd     dddddd                                                    gggggggggggggggggg
 == 119 columns, ascii - cursor at row 1, column 94 (6 rows)
  |-----------------------------------------------------------------------------------------------------------------------
  :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
@@ -18,12 +18,12 @@
  :aa                                           WWWWWWWWWWWWWWWWWWWWW
  |-----------------------------------------------------------------------------------------------------------------------
  :fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/load-batches                           gpt-6.3-astra  medium                    context    74% left   #######...
- :                                             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/load-batches                               gpt-6.3-astra  medium                    CTX   74%  #######...
+ :                                                 SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 == 60 columns, ascii - cursor at row 2, column 23 (7 rows)
  |------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
@@ -33,12 +33,12 @@
  :aaWWWWWWWWWWWWWWWWWWWWW
  |------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  harbor  fix/load-batches             weekly     38% left
- :  SSSSSS                               dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      v pasted 180 lines
- :         ddddddd            ddddd      gggggggggggggggggg
+ |  ~/src/harbor  fix/load-batches          WK    38%
+ :  ddddddSSSSSS                            dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    v pasted 180 lin~
+ :       ddddddd        ddddd     dddddd    ggggggggggggggggf
 == 60 columns, ascii - cursor at row 2, column 51 (7 rows)
  |------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
@@ -48,9 +48,9 @@
  :aaWWWWWWWWWWWWWWWWWWWWW
  |------------------------------------------------------------
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  harbor  fix/load-batches             weekly     38% left
- :  SSSSSS                               dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  ~/src/harbor  fix/load-batches          WK    38%
+ :  ddddddSSSSSS                            dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd

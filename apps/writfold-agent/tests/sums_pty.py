@@ -138,7 +138,7 @@ def line(name, words):
 
 
 start('one', f'--session s-sums')
-until('one', 'esc esc rewind')
+until('one', 'ESC×2 rewind')
 for words, said in (('One.', 'first.'), ('Two.', 'second.'), ('Three.', 'third.')):
     line('one', words)
     until('one', said)

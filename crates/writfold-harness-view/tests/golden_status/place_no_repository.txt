@@ -1,136 +1,136 @@
 ######## 200
 == status (3 rows)
- |  ~/notes                                                         auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddSSSSS                                                         gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
- |  not a repository                                                gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :  wwwwwwwwwwwwwwww                                                SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
+ |  ~/notes                                                         AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddSSSSS                                                         gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
+ |  not a repository                                                gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwww                                                SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                                                                                                     dddddddddddddddddd
 ######## 160
 == status (3 rows)
- |  ~/notes                                                         auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddSSSSS                                                         gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
- |  not a repository                                                gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :  wwwwwwwwwwwwwwww                                                SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
+ |  ~/notes                                                         AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddSSSSS                                                         gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
+ |  not a repository                                                gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwww                                                SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                                                             dddddddddddddddddd
 ######## 119
 == status (3 rows)
- |  ~/notes                                    auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddSSSSS                                    gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  not a repository                           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :  wwwwwwwwwwwwwwww                           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/notes                                        AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddSSSSS                                        gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  not a repository                               gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwww                               SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 117
 == status (3 rows)
- |  ~/notes                                  auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddSSSSS                                  gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  not a repository                         gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :  wwwwwwwwwwwwwwww                         SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
+ |  ~/notes                                      AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddSSSSS                                      gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  not a repository                             gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :  wwwwwwwwwwwwwwww                             SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                  Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                  dddddddddddddddddd
 ######## 116
 == status (3 rows)
- |  ~/notes                                              auto     asks beyond the work tree      weekly     38% left
- :  ddSSSSS                                              gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  not a repository                                     gpt-6.3-astra  medium                   context    74% left
- :  wwwwwwwwwwwwwwww                                     SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
+ |  ~/notes                                              AUTO     asks beyond the work tree      WK    38%
+ :  ddSSSSS                                              gggg     ddddddddddddddddddddddddd      dd
+ |  not a repository                                     gpt-6.3-astra  medium                   CTX   74%
+ :  wwwwwwwwwwwwwwww                                     SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                         Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                         dddddddddddddddddd
 ######## 96
 == status (3 rows)
- |  ~/notes                          auto     asks beyond the work tree      weekly     38% left
- :  ddSSSSS                          gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  not a repository                 gpt-6.3-astra  medium                   context    74% left
- :  wwwwwwwwwwwwwwww                 SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
+ |  ~/notes                          AUTO     asks beyond the work tree      WK    38%
+ :  ddSSSSS                          gggg     ddddddddddddddddddddddddd      dd
+ |  not a repository                 gpt-6.3-astra  medium                   CTX   74%
+ :  wwwwwwwwwwwwwwww                 SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                     dddddddddddddddddd
 ######## 95
 == status (3 rows)
- |  ~/notes                                         auto                    weekly     38% left
- :  ddSSSSS                                         gggg                    dddddd        ddddd
- |  not a repository                                gpt-6.3-astra  medium   context    74% left
- :  wwwwwwwwwwwwwwww                                SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
+ |  ~/notes                                         AUTO                    WK    38%
+ :  ddSSSSS                                         gggg                    dd
+ |  not a repository                                gpt-6.3-astra  medium   CTX   74%
+ :  wwwwwwwwwwwwwwww                                SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                    dddddddddddddddddd
 ######## 80
 == status (3 rows)
- |  ~/notes                          auto                    weekly     38% left
- :  ddSSSSS                          gggg                    dddddd        ddddd
- |  not a repository                 gpt-6.3-astra  medium   context    74% left
- :  wwwwwwwwwwwwwwww                 SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+ |  ~/notes                          AUTO                    WK    38%
+ :  ddSSSSS                          gggg                    dd
+ |  not a repository                 gpt-6.3-astra  medium   CTX   74%
+ :  wwwwwwwwwwwwwwww                 SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 79
 == status (3 rows)
- |  ~/notes  not a repository                               weekly     38% left
- :  ddSSSSS  wwwwwwwwwwwwwwww                               dddddd        ddddd
- |  auto     gpt-6.3-astra  medium                          context    74% left
- :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
+ |  ~/notes  not a repository                                  WK    38%
+ :  ddSSSSS  wwwwwwwwwwwwwwww                                  dd
+ |  AUTO     gpt-6.3-astra  medium                             CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       ChatGPT plan
+ :       ddddddd        ddddd     dddddd                       dddddddddddd
 ######## 60
 == status (3 rows)
- |  ~/notes  not a repository            weekly     38% left
- :  ddSSSSS  wwwwwwwwwwwwwwww            dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  ~/notes  not a repository               WK    38%
+ :  ddSSSSS  wwwwwwwwwwwwwwww               dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/notes  not a repository
  :  ddSSSSS  wwwwwwwwwwwwwwww
- |  auto     gpt-6.3-astra  medium
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   shift+tab mode     Using ChatGPT plan
- :         ddddddd            ddddd     dddddddddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager   ChatGPT plan
+ :       ddddddd        ddddd     dddddd   dddddddddddd
 ######## 40
 == status (3 rows)
  |  ~/notes  not a repository
  :  ddSSSSS  wwwwwwwwwwwwwwww
- |  auto     gpt-6.3-astra  medium
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   Using ChatGPT plan
- :         ddddddd   dddddddddddddddddd
+ |  ESC×2 rewind        ChatGPT plan
+ :       ddddddd        dddddddddddd
 ######## 119 ascii
 == status (3 rows)
- |  ~/notes                                    auto     asks beyond the work tree       weekly     38% left   ####......
- :  ddSSSSS                                    gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  not a repository                           gpt-6.3-astra  medium                    context    74% left   #######...
- :  wwwwwwwwwwwwwwww                           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
+ |  ~/notes                                        AUTO     asks beyond the work tree       WK    38%  ####......
+ :  ddSSSSS                                        gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  not a repository                               gpt-6.3-astra  medium                    CTX   74%  #######...
+ :  wwwwwwwwwwwwwwww                               SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                                                    dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
- |  ~/notes                          auto                    weekly     38% left
- :  ddSSSSS                          gggg                    dddddd        ddddd
- |  not a repository                 gpt-6.3-astra  medium   context    74% left
- :  wwwwwwwwwwwwwwww                 SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
- :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
+ |  ~/notes                          AUTO                    WK    38%
+ :  ddSSSSS                          gggg                    dd
+ |  not a repository                 gpt-6.3-astra  medium   CTX   74%
+ :  wwwwwwwwwwwwwwww                 SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                     dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
- |  ~/notes  not a repository            weekly     38% left
- :  ddSSSSS  wwwwwwwwwwwwwwww            dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      Using ChatGPT plan
- :         ddddddd            ddddd      dddddddddddddddddd
+ |  ~/notes  not a repository               WK    38%
+ :  ddSSSSS  wwwwwwwwwwwwwwww               dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddd
 ######## 119x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            Using ChatGPT plan
- :  gggg            ddddddd            ddddd         ddddddd                            dddddddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           Using ChatGPT plan
+ :  gggg          ddddddd        ddddd     dddddd                                           dddddddddddddddddd
 ######## 80x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
- :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            Using ChatGPT plan
+ :  gggg          ddddddd        ddddd     dddddd            dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  auto                     Using ChatGPT plan
- :  gggg                     dddddddddddddddddd
+ |  AUTO     ESC×2 rewind       ChatGPT plan
+ :  gggg          ddddddd       dddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 Using ChatGPT plan
- :  gggg            ddddddd            ddddd                 dddddddddddddddddd
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            Using ChatGPT plan
+ :  gggg          ddddddd        ddddd     dddddd            dddddddddddddddddd

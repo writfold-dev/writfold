@@ -1,7 +1,7 @@
 == 80 (5 rows)
 B|❯ why?
  :ddSSSS
- |● Why Auto still asks you ✅
+ |▸ Why Auto still asks you ✅
  :aaSSSSSSSSSSSSSSSSSSSSSSSSS
  |  ──────────────────────────
  :  ffffffffffffffffffffffffff
@@ -11,7 +11,7 @@ B|❯ why?
 == 80 (8 rows)
 B|❯ why?
  :ddSSSS
- |● Why Auto still asks you ✅
+ |▸ Why Auto still asks you ✅
  :aaSSSSSSSSSSSSSSSSSSSSSSSSS
  |  ──────────────────────────
  :  ffffffffffffffffffffffffff
@@ -26,7 +26,7 @@ B|❯ why?
 == 80 (5 rows)
 B|❯ why?
  :ddSSSS
- |● | Operation | Auto | Confirm | Held approvals |
+ |▸ | Operation | Auto | Confirm | Held approvals |
  :aa
  |  |---|---|---|---:|
  |  | Reading files | automatic | automatic | – |

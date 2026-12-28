@@ -270,6 +270,9 @@ impl Surface {
             out.extend(rows);
         }
         out.extend(status);
+        if !agents.is_empty() {
+            out.push(Line::new(Tone::Faint, "─".repeat(room.width)));
+        }
         out.extend(agents);
         (out, cursor)
     }

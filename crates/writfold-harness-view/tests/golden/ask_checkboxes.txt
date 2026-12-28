@@ -4,22 +4,20 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          4s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 4s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (11 rows)
- |╭─   ! tester · change     ! tester · change     ? tester · question     Review           3 requests
+ |  ● main          RUN   thinking                                                    4s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 4s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (9 rows)
+ |┌─   ! tester · CHANGE     ! tester · CHANGE     ? tester · QUESTION     REVIEW           3 REQUESTS
  :fffWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW         dddddddddd
- |│
- :f
  |│  tester asks: What else should this change cover?
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  Pick any number.
  :fffdddddddddddddddd
- |│
- :f
-F|│  ❯ 1  [x] The changelog  an entry under Fixed
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ 1  [x] The changelog  an entry under Fixed
  :fffaadddaaaaSSSSSSSSSSSSS
  |│    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
  :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
@@ -27,10 +25,8 @@ F|│  ❯ 1  [x] The changelog  an entry under Fixed
  :fffdddddddddddddddddddddddddddddddddd
  |│    3  [ ] Other          type an answer
  :fffaadddddddSSSSSdddddddddddddddddddddddd
- |│
- :f
- |╰─ esc dismiss      enter keeps 1 ticked   ←→ request   ↑↓ move   space untick   o other
- :fff   dddddddd           ddddddddddddddd     dddddddd     ddddd        ddddddd    dddddd
+ |└─ esc dismiss    enter keeps 1 ticked   ←→ request   ↑↓ move   space untick   o other
+ :fff   dddddddd         ddddddddddddddd     dddddddd     ddddd        ddddddd    dddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -44,22 +40,20 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  4s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 4s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (12 rows)
- |╭─ +1   ! tester     ? tester · question     Review  
+ |  ● main          RUN   thinking            4s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 4s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (10 rows)
+ |┌─ +1   ! tester     ? tester · QUESTION     REVIEW  
  :fffdd WWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW
- |│
- :f
  |│  tester asks: What else should this change cover?
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  Pick any number.
  :fffdddddddddddddddd
- |│
- :f
-F|│  ❯ 1  [x] The changelog  an entry under Fixed
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ 1  [x] The changelog  an entry under Fixed
  :fffaadddaaaaSSSSSSSSSSSSS
  |│    2  [ ] The guide      docs/config.md still says 50 ms,
  :fffaadddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddd
@@ -69,10 +63,8 @@ F|│  ❯ 1  [x] The changelog  an entry under Fixed
  :fffdddddddddddddddddddddddddddddddddddddddddddddddd
  |│    3  [ ] Other          type an answer
  :fffaadddddddSSSSSdddddddddddddddddddddddd
- |│
- :f
- |╰─ esc dismiss      enter keeps 1 ticked   ←→ request
- :fff   dddddddd           ddddddddddddddd     dddddddd
+ |└─ esc dismiss    enter keeps 1 ticked   ←→ request
+ :fff   dddddddd         ddddddddddddddd     dddddddd
 == pager (3 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -86,21 +78,19 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          4s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 4s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (11 rows)
- |+-   ! tester - change     ! tester - change     ? tester - question     Review           3 requests
+ |  * main          RUN   thinking                                                    4s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 4s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (9 rows)
+ |+-   ! tester - CHANGE     ! tester - CHANGE     ? tester - QUESTION     REVIEW           3 REQUESTS
  :fffWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW         dddddddddd
- ||
- :f
  ||  tester asks: What else should this change cover?
  :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  Pick any number.
  :fffdddddddddddddddd
- ||
- :f
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 F||  > 1  [x] The changelog  an entry under Fixed
  :fffaadddaaaaSSSSSSSSSSSSS
  ||    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
@@ -109,10 +99,8 @@ F||  > 1  [x] The changelog  an entry under Fixed
  :fffdddddddddddddddddddddddddddddddddd
  ||    3  [ ] Other          type an answer
  :fffaadddddddSSSSSdddddddddddddddddddddddd
- ||
- :f
- |+- esc dismiss      enter keeps 1 ticked   left/right request   up/down move   space untick
- :fff   dddddddd           ddddddddddddddd             dddddddd          ddddd        ddddddd
+ |+- esc dismiss    enter keeps 1 ticked   left/right request   up/down move   space untick   o other
+ :fff   dddddddd         ddddddddddddddd             dddddddd          ddddd        ddddddd    dddddd
 == pager (3 rows)
 B|> push it
  :ddSSSSSSS

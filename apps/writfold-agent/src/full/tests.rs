@@ -244,7 +244,7 @@ fn a_selection_without_colour_is_reversed() {
 }
 
 const FRAME_100: &str = "\
-● The default is set in src/config.rs:
+▸ The default is set in src/config.rs:
   
   rust
   │ [let limit = self]
@@ -255,7 +255,7 @@ const FRAME_100: &str = "\
 ╰─ » selecting · 4 lines, 134 characters · let go to copy · esc drops it";
 
 const FRAME_60: &str = "\
-● The default is set in src/config.rs:
+▸ The default is set in src/config.rs:
   
   rust
   │ [let limit = self]

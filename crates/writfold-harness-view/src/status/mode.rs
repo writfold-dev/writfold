@@ -15,12 +15,12 @@ pub(super) fn open_short(kept: bool) -> &'static str {
     if kept { "sandboxed" } else { "no sandbox" }
 }
 
-/// The mode's tone, its name and what it asks.
+/// The mode's tone, its uppercase Swiss name and what it asks.
 fn said(mode: Mode) -> (Tone, &'static str, &'static str) {
     match mode {
-        Mode::Confirm => (Tone::Host, "confirm", "asks before every change"),
-        Mode::Auto => (Tone::Good, "auto", "asks beyond the work tree"),
-        Mode::Flow => (Tone::TabWait, "flow", "asks to leave the sandbox"),
+        Mode::Confirm => (Tone::Host, "CONFIRM", "asks before every change"),
+        Mode::Auto => (Tone::Good, "AUTO", "asks beyond the work tree"),
+        Mode::Flow => (Tone::TabWait, "FLOW", "asks to leave the sandbox"),
         Mode::Open => (Tone::ModeOpen, "OPEN", open_head(false)),
     }
 }

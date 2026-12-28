@@ -286,7 +286,11 @@ fn modelled(seed: u64) -> Scene {
 fn starts(scene: &Scene, lines: &[Line]) -> Vec<usize> {
     let words: Vec<String> = (scene.agents.iter())
         .map(|row| row.status.clone())
-        .chain(["✉".to_owned()])
+        .chain(
+            ["✉", "WAIT  ", "RUN   ", "DONE  ", "FAIL  ", "IDLE  "]
+                .into_iter()
+                .map(str::to_owned),
+        )
         .collect();
     (lines.iter())
         .filter(|line| !line.text.contains("more agents"))

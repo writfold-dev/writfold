@@ -9,4 +9,4 @@
   read outside   ! asks once a folder                 the mode
   read a sign-in ! asks every time                    the mode
   write outside  ! asks every time                    the mode
-  esc back         ↑↓ move   enter use it                   rows 1–7 of 16
+  esc back       ↑↓ move   enter use it                     rows 1–7 of 16

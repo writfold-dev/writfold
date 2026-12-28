@@ -4,15 +4,13 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                                                          4s
- :aaggSSSS          dddddddd                                                          dd
- |    ○ tester      waiting for the operator                                   1/20 · 4s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ! tester · change     ✗ tester · change     ? tester · question     Review      1 of 3 answered
- :fffWWWWWWWWWWWWWWWWWWWWW NNNNNNNNNNNNNNNNNNNNN WWWWWWWWWWWWWWWWWWWWWWW OOOOOOOOOO    ddddddddddddddd
- |│
- :f
+ |  ● main          RUN   thinking                                                    4s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    ● tester      WAIT  waiting for the operator                             1/20 · 4s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ! tester · CHANGE     ✗ tester · CHANGE     ? tester · QUESTION     REVIEW         1/3 ANSWERED
+ :fffWWWWWWWWWWWWWWWWWWWWW NNNNNNNNNNNNNNNNNNNNN WWWWWWWWWWWWWWWWWWWWWWW OOOOOOOOOO       dddddddddddd
  |│  1 answer is ready. Nothing has been sent.
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
@@ -33,15 +31,13 @@ B|❯ push it
  :fffdddddddddmmmmmmmmmm
  |│                     still waiting
  :fffdddddddddddddddddddddddddddddddd
- |│
- :f
-F|│  ❯ 1  Submit        send this answer
+ |├───────────────────────────────────────────────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ 1  Submit        send this answer
  :fffaadddSSSSSSSSSSSSSS
  |│    2  Keep editing  back to the first request
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc back, nothing sent   enter sends 1 answer   ←→ request   ↑↓ move
+ |└─ esc back, nothing sent   enter sends 1 answer   ←→ request   ↑↓ move
  :fff   ddddddddddddddddddd        ddddddddddddddd     dddddddd     ddddd
 == pager (3 rows)
 B|❯ push it
@@ -56,15 +52,13 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking                  4s
- :aaggSSSS          dddddddd                  dd
- |    ○ tester      waiting for the …  1/20 · 4s · 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (17 rows)
- |╭─   ! tester     ✗ tester     ? tester     Review  
+ |  ● main          RUN   thinking            4s
+ :aaggSSSS          mmmmmmdddddddd            dd
+ |    ● tester      WAIT  waiting fo…  1/20 · 4s · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (15 rows)
+ |┌─   ! tester     ✗ tester     ? tester     REVIEW  
  :fffWWWWWWWWWWWW NNNNNNNNNNNN WWWWWWWWWWWW OOOOOOOOOO
- |│
- :f
  |│  1 answer is ready. Nothing has been sent.
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
@@ -85,15 +79,13 @@ B|❯ push it
  :fffdddddddddmmmmmmmmmm
  |│                     still waiting
  :fffdddddddddddddddddddddddddddddddd
- |│
- :f
-F|│  ❯ 1  Submit        send this answer
+ |├───────────────────────────────────────────────────────────
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+F|│  ▸ 1  Submit        send this answer
  :fffaadddSSSSSSSSSSSSSS
  |│    2  Keep editing  back to the first request
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- |│
- :f
- |╰─ esc back, nothing sent   enter sends 1 answer
+ |└─ esc back, nothing sent   enter sends 1 answer
  :fff   ddddddddddddddddddd        ddddddddddddddd
 == pager (3 rows)
 B|❯ push it
@@ -108,15 +100,13 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking                                                          4s
- :aaggSSSS          dddddddd                                                          dd
- |    o tester      waiting for the operator                                   1/20 - 4s - 3.2k tokens
- :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (17 rows)
- |+-   ! tester - change     x tester - change     ? tester - question     Review      1 of 3 answered
- :fffWWWWWWWWWWWWWWWWWWWWW NNNNNNNNNNNNNNNNNNNNN WWWWWWWWWWWWWWWWWWWWWWW OOOOOOOOOO    ddddddddddddddd
- ||
- :f
+ |  * main          RUN   thinking                                                    4s
+ :aaggSSSS          mmmmmmdddddddd                                                    dd
+ |    * tester      WAIT  waiting for the operator                             1/20 - 4s - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm                             ddddfffddfffddddddddddd
+== box (15 rows)
+ |+-   ! tester - CHANGE     x tester - CHANGE     ? tester - QUESTION     REVIEW         1/3 ANSWERED
+ :fffWWWWWWWWWWWWWWWWWWWWW NNNNNNNNNNNNNNNNNNNNN WWWWWWWWWWWWWWWWWWWWWWW OOOOOOOOOO       dddddddddddd
  ||  1 answer is ready. Nothing has been sent.
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
@@ -137,14 +127,12 @@ B|> push it
  :fffdddddddddmmmmmmmmmm
  ||                     still waiting
  :fffdddddddddddddddddddddddddddddddd
- ||
- :f
+ |+---------------------------------------------------------------------------------------------------
+ :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 F||  > 1  Submit        send this answer
  :fffaadddSSSSSSSSSSSSSS
  ||    2  Keep editing  back to the first request
  :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
- ||
- :f
  |+- esc back, nothing sent   enter sends 1 answer   left/right request   up/down move
  :fff   ddddddddddddddddddd        ddddddddddddddd             dddddddd          ddddd
 == pager (3 rows)

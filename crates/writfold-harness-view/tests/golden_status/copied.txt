@@ -1,136 +1,136 @@
 ######## 200
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                                                                   weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                                                                                                                      gggggggggggggggg
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                                                                       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                                                                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                                                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                                                                     ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                                                                                                                     gggggggggggggggg
 ######## 160
 == status (3 rows)
- |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                                                                              gggggggggggggggg
+ |  ~/src/harbor                                                    AUTO     asks beyond the work tree                               WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                               dd         mmmmffffff
+ |  fix/timeout-default  2Δ                                         gpt-6.3-astra  medium                                            CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                                         SSSSSSSSSSSSS                                                    ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                                                             ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                                                                             gggggggggggggggg
 ######## 119
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                                     gggggggggggggggg
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                        gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                                    gggggggggggggggg
 ######## 117
 == status (3 rows)
- |  ~/src/harbor                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
- :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
- :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                   ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                                   gggggggggggggggg
+ |  ~/src/harbor                                 AUTO     asks beyond the work tree       WK    38%  ▪▪▪▪▫▫▫▫▫▫
+ :  ddddddSSSSSS                                 gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/timeout-default  2Δ                      gpt-6.3-astra  medium                    CTX   74%  ▪▪▪▪▪▪▪▫▫▫
+ :                       dd                      SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                  ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                                  gggggggggggggggg
 ######## 116
 == status (3 rows)
- |  ~/src/harbor                                         auto     asks beyond the work tree      weekly     38% left
- :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context    74% left
- :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                                              ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                                              gggggggggggggggg
+ |  ~/src/harbor                                         AUTO     asks beyond the work tree      WK    38%
+ :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dd
+ |  fix/timeout-default  2Δ                              gpt-6.3-astra  medium                   CTX   74%
+ :                       dd                              SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                         ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                                         gggggggggggggggg
 ######## 96
 == status (3 rows)
- |  ~/src/harbor                     auto     asks beyond the work tree      weekly     38% left
- :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context    74% left
- :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                          ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                          gggggggggggggggg
+ |  ~/src/harbor                     AUTO     asks beyond the work tree      WK    38%
+ :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium                   CTX   74%
+ :                       dd          SSSSSSSSSSSSS                           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                     ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                     gggggggggggggggg
 ######## 95
 == status (3 rows)
- |  ~/src/harbor                                    auto                    weekly     38% left
- :  ddddddSSSSSS                                    gggg                    dddddd        ddddd
- |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context    74% left
- :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output                         ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd                         gggggggggggggggg
+ |  ~/src/harbor                                    AUTO                    WK    38%
+ :  ddddddSSSSSS                                    gggg                    dd
+ |  fix/timeout-default  2Δ                         gpt-6.3-astra  medium   CTX   74%
+ :                       dd                         SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                    ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                                    gggggggggggggggg
 ######## 80
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly     38% left
- :  ddddddSSSSSS                     gggg                    dddddd        ddddd
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
- :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd          gggggggggggggggg
+ |  ~/src/harbor                     AUTO                    WK    38%
+ :  ddddddSSSSSS                     gggg                    dd
+ |  fix/timeout-default  2Δ          gpt-6.3-astra  medium   CTX   74%
+ :                       dd          SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                     gggggggggggggggg
 ######## 79
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2 changed            weekly     38% left
- :  ddddddSSSSSS                       ddddddddd            dddddd        ddddd
- |  auto     gpt-6.3-astra  medium                          context    74% left
- :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output         ✓ copied 3 lines
- :         ddddddd            ddddd         ddddddd         gggggggggggggggg
+ |  ~/src/harbor  fix/timeout-default  2Δ                      WK    38%
+ :  ddddddSSSSSS                       dd                      dd
+ |  AUTO     gpt-6.3-astra  medium                             CTX   74%
+ :  gggg     SSSSSSSSSSSSS                                     ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd                       gggggggggggggggg
 ######## 60
 == status (3 rows)
- |  harbor  fix/timeout-…  2 changed     weekly     38% left
- :  SSSSSS                 ddddddddd     dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      ✓ copied 3 lines
- :         ddddddd            ddddd      gggggggggggggggg
+ |  harbor  fix/timeout-default  2Δ         WK    38%
+ :  SSSSSS                       dd         dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd    gggggggggggggggg
 ######## 59
 == status (3 rows)
- |  ~/src/harbor  fix/timeout-default  2 changed
- :  ddddddSSSSSS                       ddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  ~/src/harbor  fix/timeout-default  2Δ
+ :  ddddddSSSSSS                       dd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   shift+tab mode     ✓ copied 3 lines
- :         ddddddd            ddddd     gggggggggggggggg
+ |  ESC×2 rewind   S-TAB mode   ^O pager   ✓ copied 3 lines
+ :       ddddddd        ddddd     dddddd   gggggggggggggggg
 ######## 40
 == status (3 rows)
- |  harbor  fix/timeout-def…  2 changed
- :  SSSSSS                    ddddddddd
- |  auto     gpt-6.3-astra  medium
+ |  harbor  fix/timeout-default  2Δ
+ :  SSSSSS                       dd
+ |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind   ✓ copied 3 lines
- :         ddddddd   gggggggggggggggg
+ |  ESC×2 rewind        ✓ copied 3 lines
+ :       ddddddd        gggggggggggggggg
 ######## 119 ascii
 == status (3 rows)
- |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ####......
- :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
- |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
- :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   shift+tab mode   ctrl+o output                                     v copied 3 lines
- :         ddddddd            ddddd         ddddddd                                     gggggggggggggggg
+ |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
+ :  ddddddSSSSSS                                   gggg     ddddddddddddddddddddddddd       dd         mmmmffffff
+ |  fix/timeout-default  2d                        gpt-6.3-astra  medium                    CTX   74%  #######...
+ :                       dd                        SSSSSSSSSSSSS                            ddd        mmmmmmmfff
+ |  ESC×2 rewind   S-TAB mode   ^O pager                                                    v copied 3 lines
+ :       ddddddd        ddddd     dddddd                                                    gggggggggggggggg
 ######## 80 ascii
 == status (3 rows)
- |  ~/src/harbor                     auto                    weekly     38% left
- :  ddddddSSSSSS                     gggg                    dddddd        ddddd
- |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
- :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   shift+tab mode   ctrl+o output          v copied 3 lines
- :         ddddddd            ddddd         ddddddd          gggggggggggggggg
+ |  ~/src/harbor                     AUTO                    WK    38%
+ :  ddddddSSSSSS                     gggg                    dd
+ |  fix/timeout-default  2d          gpt-6.3-astra  medium   CTX   74%
+ :                       dd          SSSSSSSSSSSSS           ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                     v copied 3 lines
+ :       ddddddd        ddddd     dddddd                     gggggggggggggggg
 ######## 60 ascii
 == status (3 rows)
- |  harbor  fix/timeout-~  2 changed     weekly     38% left
- :  SSSSSS                 ddddddddd     dddddd        ddddd
- |  auto     gpt-6.3-astra  medium       context    74% left
- :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind   shift+tab mode      v copied 3 lines
- :         ddddddd            ddddd      gggggggggggggggg
+ |  harbor  fix/timeout-default  2d         WK    38%
+ :  SSSSSS                       dd         dd
+ |  AUTO     gpt-6.3-astra  medium          CTX   74%
+ :  gggg     SSSSSSSSSSSSS                  ddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    v copied 3 lines
+ :       ddddddd        ddddd     dddddd    gggggggggggggggg
 ######## 119x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode   ctrl+o output                            ✓ copied 3 lines
- :  gggg            ddddddd            ddddd         ddddddd                            gggggggggggggggg
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           ✓ copied 3 lines
+ :  gggg          ddddddd        ddddd     dddddd                                           gggggggggggggggg
 ######## 80x12
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 ✓ copied 3 lines
- :  gggg            ddddddd            ddddd                 gggggggggggggggg
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            ✓ copied 3 lines
+ :  gggg          ddddddd        ddddd     dddddd            gggggggggggggggg
 ######## 48x12
 == status (1 rows)
- |  auto                     ✓ copied 3 lines
- :  gggg                     gggggggggggggggg
+ |  AUTO     ESC×2 rewind       ✓ copied 3 lines
+ :  gggg          ddddddd       gggggggggggggggg
 ######## 80x12 ascii
 == status (1 rows)
- |  auto     esc esc rewind   shift+tab mode                 v copied 3 lines
- :  gggg            ddddddd            ddddd                 gggggggggggggggg
+ |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            v copied 3 lines
+ :  gggg          ddddddd        ddddd     dddddd            gggggggggggggggg

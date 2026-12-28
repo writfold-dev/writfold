@@ -103,7 +103,7 @@ fn a_commit_the_operator_holds_is_made_as_them_with_no_hook() -> TestResult {
     let text = world.session()?;
     assert_eq!(world.subject()?, "Say two Op", "{text}");
     assert!(!world.dir.join("marker").exists(), "{text}");
-    assert!(text.contains("⎿ hooks not run: pre-commit"), "{text}");
+    assert!(text.contains("│ hooks not run: pre-commit"), "{text}");
     assert!(text.contains("1 file · +1 -1 · a"), "{text}");
     Ok(())
 }

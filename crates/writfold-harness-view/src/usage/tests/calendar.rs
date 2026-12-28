@@ -99,9 +99,9 @@ fn the_shares_are_of_one_total_and_sum_to_it() {
         let total: u64 = held.models.iter().map(crate::usage::ByModel::tokens).sum();
         let many = models::largest(&held);
         let rows = models::rows(&Record::Read(held.clone()), room(100, wide));
-        let meters = (rows.iter()).filter(|row| row.text.contains(['▰', '▱']));
+        let meters = (rows.iter()).filter(|row| row.text.contains(['▪', '▫']));
         for (row, model) in meters.zip(many) {
-            let lit = row.text.matches('▰').count();
+            let lit = row.text.matches('▪').count();
             assert_eq!(lit == 0, model.tokens() == 0, "{:?}", row.text);
             assert_eq!(
                 lit == 16,

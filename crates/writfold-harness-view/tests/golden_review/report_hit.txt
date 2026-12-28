@@ -1,7 +1,7 @@
 == 100 (34 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |╭─ you asked
+ |┌─ you asked
  :ffffffffffff
  |│  report: post this as a public issue on writfold-dev/writfold?
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -59,18 +59,18 @@
  :fffdddddddddddd
  |│  without it  the draft stays on this machine
  :fffdddddddddddd
-F|│  ❯ 1. No, keep the draft
+F|│  ▸ 1. No, keep the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSS
  |│    2. No, and drop the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    3. No, and edit it first
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |╰─
+ |└─
  :ff
 == 59 (37 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
- |╭─ you asked
+ |┌─ you asked
  :ffffffffffff
  |│  report: post this as a public issue on
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -134,13 +134,13 @@ F|│  ❯ 1. No, keep the draft
  :fffdddddddddddd
  |│  without it  the draft stays on this machine
  :fffdddddddddddd
-F|│  ❯ 1. No, keep the draft
+F|│  ▸ 1. No, keep the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSS
  |│    2. No, and drop the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    3. No, and edit it first
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
- |╰─
+ |└─
  :ff
 == 100 ascii (34 rows)
  |* Report(send 3fa9c1d2e07b44aa)

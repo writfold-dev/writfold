@@ -9,14 +9,14 @@ The picture is drawn from the highlighter's own spans in a browser, not from a t
 
 | Class | Dark | 16 colours | Light terminal |
 |---|---|---|---|
-| comment | `#75715E`, on a red or green row `#A59F85` | bright black | `#77736B` |
-| keyword, operator, tag | `#F92672` | magenta | `#C4165C` |
-| function, attribute | `#A6E22E` | green | `#4F7A10` |
-| parameter, `self` | `#FD971F` | yellow | `#A05A00` |
-| string | `#E6DB74` | bright yellow | `#7A6A00` |
-| number, constant | `#BE84FF` | bright magenta | `#7A3FD0` |
-| type | `#66D9EF` | cyan | `#1F7A8C` |
-| the rest | the terminal's own; `#F8F8F2` on a red or green row | own | own |
+| comment | `#6E7483`, on a red or green row `#8E94A3` | bright black | `#5C6370` |
+| keyword, operator, tag | `#E37080` | magenta | `#B8224A` |
+| function, attribute | `#6ED995` | green | `#165732` |
+| parameter, `self` | `#D4A366` | yellow | `#9A5B14` |
+| string | `#89C98E` | bright yellow | `#256E3E` |
+| number, constant | `#B39BF0` | bright magenta | `#5D38BD` |
+| type | `#6AC4D8` | cyan | `#186A7E` |
+| the rest | the terminal's own; `#E5E7EC` on a dark diff fill | own | own; `#16181D` on a light diff fill |
 
 - Colour changes no text, width, wrap, copy or journal byte: it is a pass over finished rows.
 - A diff is coloured from the whole file, so a row inside a long comment is a comment.
@@ -59,9 +59,10 @@ blocks, runes and preprocessor lines. SQL, Lean and Markdown have no grammar to 
 
 ## A light terminal
 
-`[screen] theme = "light"` paints code from the light values above
-([#1433](https://github.com/writfold-dev/writfold/issues/1433)); a diff keeps the dark values on its
-dark red and green. In 256 colours, `function` and `type` take a darker step than the nearest, which
-is under 4.5:1 on white. With the dark theme, where `COLORFGBG` says the ground is light, a fenced
-block stays in the terminal's own colour. The terminal is asked nothing. `NO_COLOR` turns colours
-off.
+`[screen] theme = "light"` paints code from the light values above, including on its native light
+diff tints (`#E4F4EB` / `#FCE6E9`)
+([#1433](https://github.com/writfold-dev/writfold/issues/1433),
+[#1900](https://github.com/writfold-dev/writfold/issues/1900)). In 256 colours, `function` takes
+step `22` so it stays green rather than snapping to grey. With the dark theme, where `COLORFGBG`
+says the ground is light, a fenced block stays in the terminal's own colour. The terminal is asked
+nothing. `NO_COLOR` turns colours off.

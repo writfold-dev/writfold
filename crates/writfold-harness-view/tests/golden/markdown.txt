@@ -3,7 +3,7 @@
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
  |
- |● Why Auto still asks you
+ |▸ Why Auto still asks you
  :aaSSSSSSSSSSSSSSSSSSSSSSS
  |  ───────────────────────
  :  fffffffffffffffffffffff
@@ -64,7 +64,7 @@ B|❯ thanks
 == pager (35 rows)
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
- |● Why Auto still asks you
+ |▸ Why Auto still asks you
  :aaSSSSSSSSSSSSSSSSSSSSSSS
  |  ───────────────────────
  :  fffffffffffffffffffffff
@@ -124,7 +124,7 @@ B|❯ thanks
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
  |
- |● Why Auto still asks you
+ |▸ Why Auto still asks you
  :aaSSSSSSSSSSSSSSSSSSSSSSS
  |  ───────────────────────
  :  fffffffffffffffffffffff
@@ -197,7 +197,7 @@ B|❯ thanks
 == pager (41 rows)
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
- |● Why Auto still asks you
+ |▸ Why Auto still asks you
  :aaSSSSSSSSSSSSSSSSSSSSSSS
  |  ───────────────────────
  :  fffffffffffffffffffffff
@@ -269,7 +269,7 @@ B|❯ thanks
 B|> what changed?
  :ddSSSSSSSSSSSSS
  |
- |* # Why Auto still asks you
+ |> # Why Auto still asks you
  :aa
  |  -------------------------
  :  fffffffffffffffffffffffff
@@ -327,7 +327,7 @@ B|> thanks
 == pager (35 rows)
 B|> what changed?
  :ddSSSSSSSSSSSSS
- |* # Why Auto still asks you
+ |> # Why Auto still asks you
  :aa
  |  -------------------------
  :  fffffffffffffffffffffffff

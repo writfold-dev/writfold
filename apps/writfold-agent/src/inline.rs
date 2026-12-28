@@ -75,7 +75,12 @@ fn end_of(out: &mut String, line: &Line, cut: usize, theme: &Theme) {
         }
         if matches!(
             tone,
-            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo | Tone::ModeOpen
+            Tone::TabOpen
+                | Tone::TabDanger
+                | Tone::TabWait
+                | Tone::TabYes
+                | Tone::TabNo
+                | Tone::ModeOpen
         ) {
             // A tab's background ends with its padding.
             out.push_str("\x1b[49m");

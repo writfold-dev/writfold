@@ -65,6 +65,8 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none() && !ask.names_a_file();
     let window = draft.window;
     let shown = all.iter().enumerate().skip(draft.scroll).take(window);
+    let rail = page.rail();
+    let danger = rail == Tone::Bad;
     let mut drawn = Vec::new();
     for (index, row) in shown {
         let (tone, lead) = match row {
@@ -72,11 +74,13 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
             _ if shell && index == 0 => (Tone::Dim, "$ "),
             _ => (Tone::Faint, "  "),
         };
-        let mut line = Line::new(Tone::Faint, "│  ");
+        let mut line = Line::new(rail, "│  ");
         line.push(tone, lead);
         line.push(Tone::Strong, &row.text);
         if row.fill != Fill::None {
             line = line.filled(row.fill);
+        } else if danger {
+            line = line.filled(Fill::Band);
         }
         drawn.push(line);
     }
@@ -94,14 +98,17 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     }
 }
 
-/// `number  Label   ` as parts of a choice row.
+/// `[N] LABEL  ` as parts of a choice row.
 fn numbered(at: usize, label: &str) -> (String, String) {
-    (format!("{}  ", at.saturating_add(1)), format!("{label:<8}"))
+    (
+        format!("[{}] ", at.saturating_add(1)),
+        format!("{label:<7}"),
+    )
 }
 
 /// The typed words of Other, wrapped under their column.
 fn other(draft: &Draft, ask: &AskRow, on: bool, page: &mut Page) {
-    let (number, label) = numbered(2, "Other");
+    let (number, label) = numbered(2, "OTHER");
     if !on && draft.typed.is_empty() {
         let head = [(Tone::Dim, number.as_str()), (Tone::Strong, label.as_str())];
         let says = match ask.detail.network {
@@ -139,7 +146,7 @@ fn other(draft: &Draft, ask: &AskRow, on: bool, page: &mut Page) {
 
 fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let focused = draft.row(ask);
-    let (number, label) = numbered(0, "Yes");
+    let (number, label) = numbered(0, "YES");
     let can = if draft.seen_end {
         Tone::Good
     } else {
@@ -175,7 +182,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     } else {
         page.choice_text(0, on, &yes, (Tone::Warn, &format!("{once}{grant}")));
     }
-    let (number, label) = numbered(1, "No");
+    let (number, label) = numbered(1, "NO");
     let on = focused == Some(Row::No);
     let says = if on { Tone::Plain } else { Tone::Dim };
     let no = [(Tone::Dim, number.as_str()), (Tone::Bad, label.as_str())];
@@ -294,13 +301,12 @@ pub(super) fn lines(boxed: &Box, ask: &AskRow, name: &dyn Fn(AgentId) -> String,
         return;
     };
     let room = page.room;
+    let rail = page.rail();
     title(ask, &name(ask.agent), ask.agent == AgentId::MAIN, page);
-    page.gap();
     command(draft, ask, page);
-    page.gap();
-    for line in facts::lines(ask, room) {
+    for line in facts::lines(ask, room, rail) {
         page.push(line);
     }
-    page.gap();
+    page.divider();
     choices(draft, ask, page);
 }

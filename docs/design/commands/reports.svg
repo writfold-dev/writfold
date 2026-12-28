@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="300" viewBox="0 0 876 300" role="img" aria-label="/reports: Enter opens the box that shows one whole. Ctrl+O reads it in the pager. A draft that is already on the tracker, or was sent, is an off row with the issue.">
 <title>/reports: Enter opens the box that shows one whole. Ctrl+O reads it in the pager. A draft that is already on the tracker, or was sent, is an off row with the issue.</title>
-<rect width="876" height="300" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 29.0h840" stroke="#3B3935"/>
-<path d="M18 73.0h840" stroke="#3B3935"/>
-<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#302E2A"/>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /reports</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reports drafted here · enter reviews one · ctrl+o reads it whole · esc closes</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 3fa9c1d2e07b44aa</tspan><tspan x="169.2" fill="#918D84">  22 Dec 14:02  search  bug       A second call returns too few rows        twice</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  81c07be4a9913c55</tspan><tspan x="169.2" fill="#918D84">  22 Dec 13:40  run     friction  A next: line names a flag run has not</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  c2d90a161fd0b0c1</tspan><tspan x="169.2" fill="#918D84">  22 Dec 11:05  edit    bug       The tool returned an internal error       host</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">0b77e2aa5c1d9e02  21 Dec 18:12  sent as #1204</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">55aa90c1d2e3f405  21 Dec 09:30  already on the tracker as #1187</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 9% </tspan><tspan x="471.6" fill="#E8B98A">▰</tspan><tspan x="480.0" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ move · enter review · ctrl+o read · esc close</tspan></text>
+<rect width="876" height="300" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<path d="M18 29.0h840" stroke="#2A2D36"/>
+<path d="M18 73.0h840" stroke="#2A2D36"/>
+<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> /reports</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#858B98">  reports drafted here · enter reviews one · ctrl+o reads it whole · esc closes</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> 3fa9c1d2e07b44aa</tspan><tspan x="169.2" fill="#858B98">  22 Dec 14:02  search  bug       A second call returns too few rows        twice</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  81c07be4a9913c55</tspan><tspan x="169.2" fill="#858B98">  22 Dec 13:40  run     friction  A next: line names a flag run has not</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  c2d90a161fd0b0c1</tspan><tspan x="169.2" fill="#858B98">  22 Dec 11:05  edit    bug       The tool returned an internal error       host</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#858B98">0b77e2aa5c1d9e02  21 Dec 18:12  sent as #1204</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#858B98">55aa90c1d2e3f405  21 Dec 09:30  already on the tracker as #1187</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 9% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» idle</tspan><tspan x="93.6" fill="#858B98"> · ↑↓ move · enter review · ctrl+o read · esc close</tspan></text>
 </g>
 </svg>

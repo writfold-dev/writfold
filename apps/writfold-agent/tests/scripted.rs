@@ -128,7 +128,7 @@ fn a_refusal_its_fix_a_blocked_stop_and_a_settled_end_from_core() -> TestResult 
     in_order(
         &text,
         &[
-            "● Reading the config.",
+            "▸ Reading the config.",
             "✗ refused at pre-tool by rule guidelines-first",
             "next: read docs/rust.md",
             "● Read(docs/rust.md)",

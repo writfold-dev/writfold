@@ -283,8 +283,8 @@ fn window(label: &str, left: u8, resets: Option<&str>, room: Room) -> Line {
         .saturating_mul(size)
         .checked_div(100)
         .unwrap_or(0);
-    line.push(Tone::Amber, &"▰".repeat(full));
-    line.push(Tone::Faint, &"▱".repeat(size.saturating_sub(full)));
+    line.push(Tone::Amber, &"▪".repeat(full));
+    line.push(Tone::Faint, &"▫".repeat(size.saturating_sub(full)));
     if let Some(at) = resets {
         let said = format!("  resets {at}");
         if cells(&line.text, room.measure).saturating_add(cells(&said, room.measure)) <= room.width

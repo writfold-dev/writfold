@@ -194,7 +194,7 @@ def answered():
     kb, journal = cut_world()
     QUEUE[:] = change('one', 'two')
     session = Session(kb, [])
-    check('auto: the session opens', session.shows('auto'), session.text()[-600:])
+    check('auto: the session opens', session.shows('AUTO'), session.text()[-600:])
     session.until(lambda: False, 1)
     session.says('go')
     check('auto: the edit is refused and the box offers the answers',
@@ -219,7 +219,7 @@ def answered():
     session.until(lambda: False, 1.5)
     after = session.text().rsplit('recorded as failed and closed', 1)[-1]
     check('auto: the call is no longer counted as uncertain',
-          'shift+tab mode' in after and 'uncertain call' not in after, after[-800:])
+          'S-TAB mode' in after and 'uncertain call' not in after, after[-800:])
     session.until(lambda: False, 1)
     if notes(kb) != 'two\n':
         QUEUE[:] = change('one', 'two')
@@ -234,7 +234,7 @@ def settled():
     """`/settle` raises the box nobody was refused into (#1555)."""
     kb, journal = cut_world()
     session = Session(kb, [])
-    check('settle: the session opens', session.shows('auto'), session.text()[-600:])
+    check('settle: the session opens', session.shows('AUTO'), session.text()[-600:])
     session.until(lambda: False, 1)
     session.says('/status')
     check('settle: /status says what holds and the one word',
@@ -291,9 +291,9 @@ def cleared():
           and '"by":"operator"' in open(journal).read(), open(journal).read()[-600:])
     check('clear: the session leaves', session.end())
     again = Session(kb, [])
-    check('clear: a resume opens', again.shows('auto'), again.text()[-600:])
+    check('clear: a resume opens', again.shows('AUTO'), again.text()[-600:])
     again.until(lambda: False, 1.5)
-    check('clear: and does not count it again', 'uncertain' not in again.text().rsplit('shift+tab', 1)[-1],
+    check('clear: and does not count it again', 'uncertain' not in again.text().rsplit('S-TAB', 1)[-1],
           again.text()[-900:])
     again.says('/settle')
     check('clear: nothing is left', again.shows('no call is uncertain'), again.text()[-900:])
@@ -304,7 +304,7 @@ def in_open():
     kb, journal = cut_world()
     QUEUE[:] = change('one', 'two')
     session = Session(kb, ['--open'])
-    check('open: the session opens', session.shows('open'), session.text()[-600:])
+    check('open: the session opens', session.shows('OPEN'), session.text()[-600:])
     session.until(lambda: False, 1)
     session.says('go')
     check('open: the edit runs', session.until(lambda: notes(kb) == 'two\n', 30), session.text()[-1500:])

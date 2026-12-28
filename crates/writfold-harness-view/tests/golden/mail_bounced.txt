@@ -7,10 +7,10 @@ B|❯ go
  :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
- :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    ✗ tester      FAIL  stopped by you                                            1/20 · 3.2k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
 == opened (11 rows)
  |main › tester · stopped by you                                                           3.2k tokens
  :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
@@ -24,15 +24,15 @@ B|❯ go
  :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |                                       auto     asks beyond the work tree
+ |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–5 of 5
- :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
- |  ● main          thinking
- :aaggSSSS          dddddddd
-F|❯   ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
- :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
+ |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–5 of 5
+ :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+F|▸   ✗ tester      FAIL  stopped by you                                            1/20 · 3.2k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
 == pager (7 rows)
 B|❯ go
  :ddSS
@@ -57,10 +57,10 @@ B|❯ go
  :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ✗ tester      stopped by you          1/20 · 3.2k tokens
- :aa  bbdddddd      dddddddddddddd          ddddfffddddddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    ✗ tester      FAIL  stopped by you    1/20 · 3.2k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddd    ddddfffddddddddddd
 == opened (13 rows)
  |main › tester · stopped by you                   3.2k tokens
  :ddddfffmmmmmmfffdddddddddddddd                   ddddddddddd
@@ -79,14 +79,14 @@ B|❯ go
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
  |  
- |  auto
+ |  AUTO
  :  gggg
- |  esc back         ↑↓ scroll           1–7 of 7
- :     ddddd           ddddddd           dddddddd
- |  ● main          thinking
- :aaggSSSS          dddddddd
-F|❯   ✗ tester      stopped by you          1/20 · 3.2k tokens
- :aa  bbdddddd      dddddddddddddd          ddddfffddddddddddd
+ |  esc back       ↑↓ scroll                1–7 of 7
+ :     ddddd         ddddddd                dddddddd
+ |  ● main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+F|▸   ✗ tester      FAIL  stopped by you    1/20 · 3.2k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddd    ddddfffddddddddddd
 == pager (9 rows)
 B|❯ go
  :ddSS
@@ -115,10 +115,10 @@ B|> go
  :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
- |  * main          thinking
- :aaggSSSS          dddddddd
- |    x tester      stopped by you                                                  1/20 - 3.2k tokens
- :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
+ |  * main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+ |    x tester      FAIL  stopped by you                                            1/20 - 3.2k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
 == opened (11 rows)
  |main > tester - stopped by you                                                           3.2k tokens
  :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
@@ -132,15 +132,15 @@ B|> go
  :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  | also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |                                       auto     asks beyond the work tree
+ |                                       AUTO     asks beyond the work tree
  :                                       gggg     ddddddddddddddddddddddddd
  |  
- |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-5 of 5
- :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
- |  * main          thinking
- :aaggSSSS          dddddddd
-F|>   x tester      stopped by you                                                  1/20 - 3.2k tokens
- :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
+ |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-5 of 5
+ :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
+ |  * main          RUN   thinking
+ :aaggSSSS          mmmmmmdddddddd
+F|>   x tester      FAIL  stopped by you                                            1/20 - 3.2k tokens
+ :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
 == pager (7 rows)
 B|> go
  :ddSS

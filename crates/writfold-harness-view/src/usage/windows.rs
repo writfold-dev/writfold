@@ -238,8 +238,8 @@ fn line(row: &Row, shape: Shape, column: usize, room: Room) -> Line {
         line.push(Tone::Plain, &" ".repeat(blank.saturating_add(1)));
         if shape.meter > 0 {
             let full = filled(part, of, shape.meter);
-            line.push(meter, &"▰".repeat(full));
-            line.push(Tone::Faint, &"▱".repeat(shape.meter.saturating_sub(full)));
+            line.push(meter, &"▪".repeat(full));
+            line.push(Tone::Faint, &"▫".repeat(shape.meter.saturating_sub(full)));
             line.push(Tone::Plain, "  ");
         }
     }

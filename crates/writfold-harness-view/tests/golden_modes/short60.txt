@@ -7,4 +7,4 @@
   network        ! asks · 2 allowed     the mode, you
   web, new site  ! asks once a site     the mode
   read outside   ! asks once a folder   the mode
-  esc back         ↑↓ move              1–5 of 16
+  esc back       ↑↓ move   enter use it    1–5 of 16

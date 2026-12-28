@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="300" viewBox="0 0 876 300" role="img" aria-label="Session on a short terminal: The tab row and the key line stay; what is between them scrolls. The key line says which rows are shown, as the pager does, and names the scroll keys only while the body does not fit.">
 <title>Session on a short terminal: The tab row and the key line stay; what is between them scrolls. The key line says which rows are shown, as the pager does, and names the scroll keys only while the body does not fit.</title>
-<rect width="876" height="300" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Usage</tspan><tspan x="135.6" fill="#918D84">Overview</tspan><tspan x="228.0" fill="#D97757">❯ </tspan><tspan x="244.8" fill="#FAF8F2" font-weight="700">Session</tspan><tspan x="345.6" fill="#918D84">Models</tspan><tspan x="555.6" fill="#918D84">gpt-6.3-astra · Using ChatGPT plan</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">This session</tspan><tspan x="421.2" fill="#918D84">requests and tokens, as the provider reported them</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">agent   </tspan><tspan x="135.6" fill="#918D84">requests</tspan><tspan x="236.4" fill="#918D84">tokens in</tspan><tspan x="345.6" fill="#918D84">of them cached</tspan><tspan x="496.8" fill="#918D84">tokens out</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">main    </tspan><tspan x="102.0" fill="#E8E4DA">          18       212.4k      180.1k (85%)          9.8k</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">reviewer</tspan><tspan x="102.0" fill="#E8E4DA">     7 of 20        31.0k       24.2k (78%)          2.2k</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">tester  </tspan><tspan x="102.0" fill="#E8E4DA">     2 of 20                                               </tspan><tspan x="597.6" fill="#918D84">not reported</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">docs    </tspan><tspan x="102.0" fill="#E8E4DA">     4 of 20        18.0k        9.0k (50%)           700</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">─────────────────────────────────────────────────────────────────</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">reported</tspan><tspan x="102.0" fill="#E8E4DA">          31       261.4k      213.3k (82%)         12.7k</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back</tspan></text>
+<rect width="876" height="300" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">Usage</tspan><tspan x="135.6" fill="#858B98">Overview</tspan><tspan x="228.0" fill="#F05D3B">❯ </tspan><tspan x="244.8" fill="#F5F6F9" font-weight="700">Session</tspan><tspan x="345.6" fill="#858B98">Models</tspan><tspan x="555.6" fill="#858B98">gpt-6.3-astra · Using ChatGPT plan</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#505562">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">This session</tspan><tspan x="421.2" fill="#858B98">requests and tokens, as the provider reported them</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#858B98">agent   </tspan><tspan x="135.6" fill="#858B98">requests</tspan><tspan x="236.4" fill="#858B98">tokens in</tspan><tspan x="345.6" fill="#858B98">of them cached</tspan><tspan x="496.8" fill="#858B98">tokens out</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#F5F6F9" font-weight="700">main    </tspan><tspan x="102.0" fill="#E5E7EC">          18       212.4k      180.1k (85%)          9.8k</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#D4A366">reviewer</tspan><tspan x="102.0" fill="#E5E7EC">     7 of 20        31.0k       24.2k (78%)          2.2k</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#D4A366">tester  </tspan><tspan x="102.0" fill="#E5E7EC">     2 of 20                                               </tspan><tspan x="597.6" fill="#858B98">not reported</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#D4A366">docs    </tspan><tspan x="102.0" fill="#E5E7EC">     4 of 20        18.0k        9.0k (50%)           700</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#505562">─────────────────────────────────────────────────────────────────</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#858B98">reported</tspan><tspan x="102.0" fill="#E5E7EC">          31       261.4k      213.3k (82%)         12.7k</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#858B98">usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back</tspan></text>
 </g>
 </svg>

@@ -6,7 +6,7 @@
 
   OpenAI      API key                   as OpenAI stated them with request 18 of main · 22 Dec 14:02
     5 hours   stated 22 Dec 14:02 · that window ended 22 Dec 17:40
-    weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets Sun 27 Dec 09:00
+    weekly    82% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫▫▫▫  resets Sun 27 Dec 09:00
 
   Today       7 requests answered  2.2M tokens
 
@@ -20,7 +20,7 @@
   gpt-6.1                    2.1M    1%        ▪
                                          Sun   ·
 
-  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 1–19 of 27
+  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page   g G the top, the end   rows 1–19 of 27
 ######## 60x22
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@
   OpenAI      API key      request 18 of main · 22 Dec 14:02
     5 hours
       stated 22 Dec 14:02 · that window ended 22 Dec 17:40
-    weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▱▱▱  Sun 27 Dec 09:00
+    weekly    82% left  ▪▪▪▪▪▪▪▪▪▪▪▫▫▫  Sun 27 Dec 09:00
 
   Today       7 requests answered  2.2M tokens
 
@@ -43,7 +43,7 @@
   Fri
         ▪
   Sun   ·
-  esc back         ←→ tab   ↑↓ scroll   rows 1–19 of 37
+  esc back       ←→ tab   ↑↓ scroll        rows 1–19 of 37
 ######## 100x22 ascii
   Usage     > Overview     Session     Models                       gpt-6.3-astra - OpenAI API key
 ----------------------------------------------------------------------------------------------------
@@ -63,10 +63,10 @@
   By model                               Wed
   gpt-6.3-astra            195.8M   92%
   gpt-6.3-astra-mini        14.9M    7%  Fri
-  gpt-6.1                    2.1M    1%        o
+  gpt-6.1                    2.1M    1%        #
                                          Sun   -
 
-  esc back         left/right tab   up/down scroll   pgup pgdn a page           rows 1-19 of 27
+  esc back       left/right tab   up/down scroll   pgup pgdn a page             rows 1-19 of 27
 ######## 90x14
   Usage     ❯ Overview     Session     Models             gpt-6.3-astra · OpenAI API key
 ──────────────────────────────────────────────────────────────────────────────────────────
@@ -75,13 +75,13 @@
 
   OpenAI      API key         as OpenAI stated them with request 18 of main · 22 Dec 14:02
     5 hours   stated 22 Dec 14:02 · that window ended 22 Dec 17:40
-    weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱  resets Sun 27 Dec 09:00
+    weekly    82% left  ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▫▫▫▫  resets Sun 27 Dec 09:00
 
   Today       7 requests answered  2.2M tokens
 
   Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
-  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page              rows 1–11 of 32
+  esc back       ←→ tab   ↑↓ scroll   pgup pgdn a page                rows 1–11 of 32
 ######## 40x22
   Usage   ❯ Overview   Session   Models
 ────────────────────────────────────────
@@ -104,4 +104,4 @@
 
   Fri
         ▪
-  esc back          rows 1–19 of 45
+  esc back             rows 1–19 of 45

@@ -1,27 +1,29 @@
 # Palette
 
-The harness paints with twenty tones and five fills. Three of the tones are for the model's
-text, three are the heat of a day cell and four are the tabs of the decision box (below). The names are the code's (`Tone` and `Fill` in
-[`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
-means, and the terminal theme decides how it looks.
+The harness paints with thirty tones and five fills (Crisp Swiss Grid,
+[RFC 2026-12-28](../rfcs/2026-12-28-harness-swiss-grid.md), #1900): ten core tones, three for the
+model's text, three steps of heat for a day cell, six tabs and mode fills (`TabOpen`, `TabDanger`,
+`TabWait`, `TabYes`, `TabNo`, `ModeOpen`), and eight code syntax tones. The names are the code's
+(`Tone` and `Fill` in [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says
+what a part of a row means, and the terminal theme decides how it looks.
 
 ## Tones
 
-Hex values are the 24-bit colours the code paints, and the ones the SVGs here use. The writfold.dev
-screens use the same hexes.
+Hex values are the 24-bit colours the code paints on the dark Obsidian Graphite (`#131417`) canvas,
+and the ones the SVGs here use. The writfold.dev screens use the same hexes.
 
 | Tone | Name in the site's CSS | Meaning | Hex |
 |---|---|---|---|
-| `Plain` | `--t-fg` | Body text | the terminal's own foreground (site: `#E8E4DA`) |
-| `Strong` | `--t-hi` | A tool's name, the main agent, a sent prompt | the terminal's foreground, bold (site: `#FAF8F2`) |
-| `Dim` | `--t-dim` | Secondary text: tool output, hints, statuses, the rule's file | `#918D84` |
-| `Faint` | `--t-faint` | Chrome: gutters, rules, box corners, an idle meter cell | `#66625B` |
-| `Accent` | `--t-accent` | The harness's own voice: `❯`, the text bullet, `»`, the model's name | `#D97757` |
-| `Good` | `--t-ok` | A call that returned, `complete`, a finished child | `#5DBB74` |
-| `Bad` | `--t-err` | A failed or refused call, `✗`, a removed diff row's mark | `#FF6B80` |
-| `Warn` | `--t-warn` | `next:`, `owes:`, `N uncertain calls`, a box that stops you | `#E5B454` |
-| `Host` | `--t-host` | What the harness did itself (`◆`), or will do when the prompt is sent (a picked path) | `#A9B4F4` |
-| `Amber` | `--t-amber` | A running call, a child's name, a `partial` receipt, the meter's filled cells | `#E8B98A` |
+| `Plain` | `--t-fg` | Body text | the terminal's own foreground (site: `#E5E7EC`) |
+| `Strong` | `--t-hi` | A tool's name, the main agent, a sent prompt | the terminal's foreground, bold (site: `#F5F6F9`) |
+| `Dim` | `--t-dim` | Secondary text: tool output, hints, statuses, the rule's file | `#858B98` |
+| `Faint` | `--t-faint` | Chrome: gutters, rules, square box corners, an idle meter cell | `#505562` |
+| `Accent` | `--t-accent` | The harness's own voice: `❯`, the text chevron `▸`, focus `▸`, `PLAN` | `#F05D3B` |
+| `Good` | `--t-ok` | A call that returned, `complete`, a finished child, `AUTO` | `#4EC07A` |
+| `Bad` | `--t-err` | A failed or refused call, `✗`, a danger approval rail | `#F4586A` |
+| `Warn` | `--t-warn` | `next:`, `owes:`, `N uncertain calls`, low shares, `OPEN` | `#EAB642` |
+| `Host` | `--t-host` | What the harness did itself (`◆`), picked paths, `CONFIRM` | `#7E9EF0` |
+| `Amber` | `--t-amber` | A running call, an active child, `partial`, `WAIT`/`RUN`, lit meter cells | `#D4A366` |
 
 ### Three tones for the model's text
 
@@ -31,8 +33,8 @@ attribute, as `Strong` is.
 
 | Tone | Meaning | Paints |
 |---|---|---|
-| `Code` | Inline code in the model's text, where the backticks were | `#7CC4D0`; cyan in 16 colours |
-| `Subhead` | A heading of the third level and deeper | `Dim`'s `#918D84`, bold |
+| `Code` | Inline code in the model's text, where the backticks were | `#66C5DB`; cyan in 16 colours |
+| `Subhead` | A heading of the third level and deeper | `Dim`'s `#858B98`, bold |
 | `Slant` | `*emphasis*` in the model's text | the terminal's foreground, slanted (SGR 3) |
 
 `Code` is the one hue the ten did not use: it is not an outcome (green, red, yellow), not the
@@ -48,10 +50,10 @@ calendar of `/usage`; its top step is `Amber`, which already means "the meter's 
 
 | Tone | Meaning | Hex |
 |---|---|---|
-| `Heat1` | A day that reached the first quarter of the busiest day | `#6E5440` |
-| `Heat2` | The second quarter | `#A07653` |
-| `Heat3` | The third quarter | `#C99A6E` |
-| `Amber` (existing) | The fourth quarter | `#E8B98A` |
+| `Heat1` | A day that reached the first quarter of the busiest day | `#5A392E` |
+| `Heat2` | The second quarter | `#9C4E38` |
+| `Heat3` | The third quarter | `#D96848` |
+| `Amber` (existing) | The fourth quarter | `#D4A366` |
 
 One hue, with lightness rising in even steps on the dark ground. They are used for a day cell and
 nowhere else, and never alone: a cell's size also says light or heavy, and where the terminal has
@@ -89,38 +91,39 @@ Eight tones for code (#1457), used only on the text of a fenced block and of a d
 
 A fill is a background for a whole row; plain text on it takes the fill's own foreground.
 
-| Fill | Meaning | Background | Text on it |
+| Fill | Meaning | Dark (bg / fg) | Light Cotton Paper (bg / fg) |
 |---|---|---|---|
-| `Band` | The operator's own messages | `#302E2A` | `#E8E4DA` |
-| `Focus` | The row the operator has focused (agent list, a box option) | `#302E2A` | `#E8E4DA` |
-| `Added` | A diff's added row | `#1E3B28` | `#C9EFD2` |
-| `Removed` | A diff's removed row | `#4B2328` | `#FFD3D4` |
+| `Band` | The operator's own messages, danger approval commands | `#1B1D22` / `#E5E7EC` | `#EFF1F5` / `#16181D` |
+| `Focus` | The row the operator has focused (agent list, a box option) | `#23262E` / `#E5E7EC` | `#E4E8F0` / `#16181D` |
+| `Added` | A diff's added row | `#163022` / `#C3F0D4` | `#E4F4EB` / `#134B2B` |
+| `Removed` | A diff's removed row | `#3D1C22` / `#FFCFD5` | `#FCE6E9` / `#821525` |
 
-### Four fills for tabs
+### Five fills for tabs
 
-For the [approval box](approval.md) ([#966](https://github.com/writfold-dev/writfold/issues/966)). These
-fills stand behind words, not behind a row: the label of a tab and two cells on each side.
+For the [approval box](approval.md) ([#966](https://github.com/writfold-dev/writfold/issues/966),
+[#1900](https://github.com/writfold-dev/writfold/issues/1900)). These fills stand behind words,
+not behind a row: the label of a tab and two cells on each side.
 
-| Fill | Meaning | Background | Text on it | Contrast |
-|---|---|---|---|---|
-| `TabOpen` | The tab that is open | `#D97757` (`Accent`) | `#1A1917`, bold | 5.6:1 |
-| `TabWait` | A request with no answer yet, and Review | `#3B3832` | `#E8E4DA` | 9.2:1 |
-| `TabYes` | A kept yes, or an answered question | `#1E3B28` (as `Added`) | `#C9EFD2` | 9.8:1 |
-| `TabNo` | A kept no | `#4B2328` (as `Removed`) | `#FFD3D4` | 9.9:1 |
+| Fill | Meaning | Dark (bg / fg) | Light Cotton Paper (bg / fg) |
+|---|---|---|---|
+| `TabOpen` | The tab that is open | `#F05D3B` / `#131417`, bold | `#C83918` / `#FFFFFF`, bold |
+| `TabDanger` | An open `OUTSIDE` or `PUBLISH` tab (paired with a `Bad` upper-left rail) | `#F4586A` / `#131417`, bold | `#CA2036` / `#FFFFFF`, bold |
+| `TabWait` | A request with no answer yet, `REVIEW`, and `FLOW` | `#24272F` / `#D5D8E0` | `#E6E9F0` / `#16181D` |
+| `TabYes` | A kept yes, or an answered question | `#163022` / `#C3F0D4` | `#DCF1E5` / `#134B2B` |
+| `TabNo` | A kept no | `#3D1C22` / `#FFCFD5` | `#FCE6E9` / `#821525` |
 
 Only the open tab is bright. A tab also has a sign (`!`, `?`, `✓`, `✗`), so the fill is never the
-only thing that says its state. In sixteen colours the open tab is black on yellow and the others
-have no fill. Without colour the open tab has square brackets. The panel of the direction that was
-not chosen (`#262420`) is in `render.py` only.
+only thing that says its state. In sixteen colours `TabOpen` is black on yellow, `TabDanger` is
+bright white on red, and the others have no fill. Without colour the open tab has square brackets.
 
 ### One fill for the open mode
 
 Planned with the [approval modes](modes.md). It stands behind the words of the mode without a sandbox
 on the status line, and behind its name in the frame of the prompt.
 
-| Fill | Meaning | Background | Text on it | Contrast |
-|---|---|---|---|---|
-| `ModeOpen` | The session has no sandbox and asks nothing | `#E5B454` (`Warn`) | `#1A1917`, bold | 9.2:1 |
+| Fill | Meaning | Dark (bg / fg) | Light Cotton Paper (bg / fg) |
+|---|---|---|---|
+| `ModeOpen` | The session has no sandbox and asks nothing | `#EAB642` / `#131417`, bold | `#EAB642` / `#16181D`, bold |
 
 It is used for that mode alone and is never dimmed, so a yellow ground always means the same thing.
 The words stand on the yellow because yellow words are weak on a light terminal. In sixteen colours it
@@ -129,39 +132,38 @@ that asks less than the default has the fill of `TabWait`.
 
 ## Themes
 
-The harness has two tables of the same tones: the dark one above, which is the default, and a light
-one for a terminal with a white ground. The two tones that use the terminal's own foreground
-(`Plain`, `Strong`) are the same in both.
+The harness has two tables of the same tones, fills and tabs: the dark Obsidian Graphite table
+above, which is the default, and the light Cotton Paper table for a terminal with a light ground.
+The two tones that use the terminal's own foreground (`Plain`, `Strong`) are the same in both.
 
 ### A light terminal
 
-On white the dark tones
-have too little contrast to read: `Warn` 1.9:1, `Amber` 1.8:1, `Host` 2.0:1, `Code` 2.0:1, `Good`
-2.4:1, `Bad` 2.7:1, `Accent` 3.1:1, `Dim` 3.3:1. A second table has the same tones in the same hues,
-each darkened until it has 4.5:1 on white. It adds no tone and changes no meaning
-([#1433](https://github.com/writfold-dev/writfold/issues/1433); the tones of code are in
-[syntax.md](syntax.md)).
+On white the dark tones have too little contrast to read, so the Cotton Paper table darkens every
+word tone until it reaches ≥ 4.5:1 on white in both 24-bit and 256-colour modes
+([#1433](https://github.com/writfold-dev/writfold/issues/1433),
+[#1900](https://github.com/writfold-dev/writfold/issues/1900); code tones are in
+[syntax.md](syntax.md)), and replaces the dark row fills and tabs with native light-paper tints.
 
-| Tone | Dark terminal | Light terminal | On white |
+| Tone | Dark terminal (`#131417`) | Light terminal (`#FAFAFB`) | On white |
 |---|---|---|---|
-| `Dim` | `#918D84` | `#77736B` | 4.7:1 |
-| `Faint` | `#66625B` | `#A39E94` | 2.7:1 (chrome, lighter than `Dim` as on the dark ground) |
-| `Accent` | `#D97757` | `#C2512C` | 4.7:1 |
-| `Good` | `#5DBB74` | `#378349` | 4.7:1 |
-| `Bad` | `#FF6B80` | `#D3233F` | 5.1:1 |
-| `Warn` | `#E5B454` | `#986D17` | 4.6:1 |
-| `Host` | `#A9B4F4` | `#5369E9` | 4.6:1 |
-| `Amber` | `#E8B98A` | `#A66421` | 4.7:1 |
-| `Code` | `#7CC4D0` | `#327E8B` | 4.7:1 |
-| `Heat1`, `Heat2`, `Heat3` | `#6E5440`, `#A07653`, `#C99A6E` | `#E3C3A4`, `#CF9C6C`, `#BA7C40` | the ramp runs the other way: the busiest day is the darkest |
+| `Dim` | `#858B98` | `#5C6370` | 6.1:1 |
+| `Faint` | `#505562` | `#979EAB` | 2.7:1 (chrome, lighter than `Dim` as on the dark ground) |
+| `Accent` | `#F05D3B` | `#C83918` | 5.2:1 (256-colour step `130`, 4.7:1) |
+| `Good` | `#4EC07A` | `#1E7A45` | 5.4:1 |
+| `Bad` | `#F4586A` | `#CA2036` | 5.6:1 |
+| `Warn` | `#EAB642` | `#946400` | 5.1:1 |
+| `Host` | `#7E9EF0` | `#3557C7` | 6.3:1 |
+| `Amber` | `#D4A366` | `#9A5B14` | 5.4:1 |
+| `Code` | `#66C5DB` | `#1A6D82` | 5.9:1 |
+| `Heat1`, `Heat2`, `Heat3` | `#5A392E`, `#9C4E38`, `#D96848` | `#E8C4B8`, `#DC8A72`, `#CE5432` | the ramp runs the other way: the busiest day is the darkest |
 
-`Plain` and `Strong` stay the terminal's own foreground. The fills stay as they are: each brings its
-own text colour, so it reads on any ground, and a tone on a fill is the dark one in both tables. `[screen] theme = "dark" | "light"` chooses the table,
-and `WRITFOLD_THEME` goes before it; the default is `dark`. Asking the terminal for its ground is
-not part of this. In 256 colours a tone takes the nearest step, except `Good`, `Code`, `SynType` and
-`SynFunction`, whose nearest is under 4.5:1: they take a darker one. In 16 colours the light table
-uses the normal colours, never the bright ones. In `render.py` the table is `PAPER`, and a scene with the flag `paper` is drawn
-with it ([statusline.md](statusline.md#idle)).
+`Plain` and `Strong` stay the terminal's own foreground. Under `[screen] theme = "light"`
+(`WRITFOLD_THEME=light`), fills and tabs use the Cotton Paper table above, and tones painted on a
+fill use the light table as well so every row reads cleanly without heavy dark slabs. In 256
+colours a tone takes the nearest step, except `Accent` (step `130`) and `SynFunction` (step `22`).
+In 16 colours the light table uses the normal colours, never the bright ones. In `render.py` the
+light table is `PAPER`, `PAPER_FILL` and `PAPER_TAB`, and a scene with the flag `paper` is drawn
+with them ([statusline.md](statusline.md#idle)).
 
 The website has three page themes (light, dark, paper-dark), but its terminal windows are always the
 dark palette above, so the table has one hex column. For reference, the page's own roles (not

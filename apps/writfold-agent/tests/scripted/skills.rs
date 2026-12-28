@@ -33,7 +33,7 @@ fn a_skill_the_model_asks_for_is_loaded_pinned_spliced_once_and_recorded() -> Te
             "✗ refused at skill-load",
             "skill nothing is not declared; declared skills: notes, review",
             "next: skill notes",
-            "● Done.",
+            "▸ Done.",
         ],
     );
     let ledger = std::fs::read_to_string(kb.join(".git/writfold/sessions/s-asked.jsonl"))?;

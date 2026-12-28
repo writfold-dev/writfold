@@ -51,7 +51,7 @@ fn the_outside_box_says_how_often_it_asks_and_what_would_do_instead() {
         let mut row = super::ask(1, "git -C /d worktree add ../x", argv);
         row.detail.rung = "no sandbox".into();
         row.detail.instead = "use the worktree tool".into();
-        let lines = crate::decide::facts::lines(&row, super::room(100));
+        let lines = crate::decide::facts::lines(&row, super::room(100), crate::line::Tone::Faint);
         lines
             .iter()
             .map(|line| line.text.clone())
@@ -59,15 +59,15 @@ fn the_outside_box_says_how_often_it_asks_and_what_would_do_instead() {
     };
     let plain = shown(Some(&["make", "all"][..]));
     assert!(
-        plain.contains(&"│  scope    asked each time, unless you answer for this command".into())
+        plain.contains(&"│  SCOPE    asked each time, unless you answer for this command".into())
     );
     assert!(
-        plain.contains(&"│  instead  use the worktree tool".into()),
+        plain.contains(&"│  INSTEAD  use the worktree tool".into()),
         "{plain:?}"
     );
     let line = shown(None);
     assert!(
-        line.contains(&"│  scope    asked every time".into()),
+        line.contains(&"│  SCOPE    asked every time".into()),
         "{line:?}"
     );
 }

@@ -122,7 +122,7 @@ impl OpenBox {
         for (at, (_, label)) in ANSWERS.iter().enumerate() {
             let focused = at == self.at();
             let mut line = Line::new(Tone::Faint, "│  ");
-            line.push(Tone::Accent, if focused { "❯ " } else { "  " });
+            line.push(Tone::Accent, if focused { "▸ " } else { "  " });
             line.push(Tone::Strong, &format!("{}. {label}", at.saturating_add(1)));
             out.hits.push((out.lines.len(), at));
             push(
@@ -138,7 +138,7 @@ impl OpenBox {
             push(&mut out, keyboard::row(room));
             return out;
         }
-        push(&mut out, Line::new(Tone::Faint, "╰─"));
+        push(&mut out, Line::new(Tone::Faint, "└─"));
         let hint = match self.typing {
             true => "typing does not answer: ↑ or ↓ first · esc says no",
             false => "↑↓ choose · enter answers · esc says no",

@@ -27,4 +27,4 @@
 
 
 
-  esc back         ↑↓ move   enter use it                   mode · flow
+  esc back       ↑↓ move   enter use it                     mode · flow

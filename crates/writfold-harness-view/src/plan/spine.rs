@@ -73,7 +73,7 @@ impl Seen<'_> {
         let ((sign, sign_tone), (word, word_tone)) = words::step(step);
         let (name_width, word_width) = columns(self.room.width);
         let focus = self.cursor == Some(Item::Step(at));
-        let mut line = Line::new(Tone::Accent, if focus { "❯ " } else { "  " });
+        let mut line = Line::new(Tone::Accent, if focus { "▸ " } else { "  " });
         line.push(sign_tone, sign);
         let indent = "  ".repeat(usize::from(step.depth));
         let number = format!("{indent} {:>2}  ", at.saturating_add(1));

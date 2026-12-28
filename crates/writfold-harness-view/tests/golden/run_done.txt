@@ -5,7 +5,7 @@ B|❯ run
  |
  |● Run(cargo test -p harbor timeout)
  :ggSSS
- |  ⎿ test result: ok. 12 passed; 0 failed
+ |  │ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
  |  ⎿ exit 0 · changed 2 files · #5
  :ffffddddddddddddddddddddddddddddd
@@ -16,7 +16,7 @@ B|❯ run
  :ddSSS
  |● Run(cargo test -p harbor timeout)
  :ggSSS
- |  ⎿ test result: ok. 12 passed; 0 failed
+ |  │ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
  |  ⎿ exit 0 · changed 2 files · #5
  :ffffddddddddddddddddddddddddddddd
@@ -29,7 +29,7 @@ B|❯ run
  |
  |● Run(cargo test -p harbor timeout)
  :ggSSS
- |  ⎿ test result: ok. 12 passed; 0 failed
+ |  │ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
  |  ⎿ exit 0 · changed 2 files · #5
  :ffffddddddddddddddddddddddddddddd
@@ -40,7 +40,7 @@ B|❯ run
  :ddSSS
  |● Run(cargo test -p harbor timeout)
  :ggSSS
- |  ⎿ test result: ok. 12 passed; 0 failed
+ |  │ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
  |  ⎿ exit 0 · changed 2 files · #5
  :ffffddddddddddddddddddddddddddddd

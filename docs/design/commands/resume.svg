@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="/resume: The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal&#x27;s last write, never &quot;2 h ago&quot;. A session only programs sat at says `(by a program)`; opening it takes it from them (#1072).">
 <title>/resume: The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal&#x27;s last write, never &quot;2 h ago&quot;. A session only programs sat at says `(by a program)`; opening it takes it from them (#1072).</title>
-<rect width="876" height="322" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 29.0h840" stroke="#3B3935"/>
-<path d="M18 73.0h840" stroke="#3B3935"/>
-<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#302E2A"/>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /resume</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  sessions of this work tree · enter resumes · esc closes</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 7f3a9c04</tspan><tspan x="102.0" fill="#918D84">  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  c41d07aa</tspan><tspan x="102.0" fill="#918D84">  21 Dec 09:40   3 prompts  1 uncertain call  (by a program) Why does the loader…</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  a09b1201</tspan><tspan x="102.0" fill="#918D84">  20 Dec 18:11   9 prompts  interrupted       Add a test for the override</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">9d2f31b0  open in another terminal</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">55e0aa12  the journal is damaged at line 41</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  … 12 more · type to filter</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 4% </tspan><tspan x="471.6" fill="#E8B98A">▰</tspan><tspan x="480.0" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ move · enter resume · esc close</tspan></text>
+<rect width="876" height="322" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<path d="M18 29.0h840" stroke="#2A2D36"/>
+<path d="M18 73.0h840" stroke="#2A2D36"/>
+<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#23262E"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> /resume</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#858B98">  sessions of this work tree · enter resumes · esc closes</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#F5F6F9"> 7f3a9c04</tspan><tspan x="102.0" fill="#858B98">  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  c41d07aa</tspan><tspan x="102.0" fill="#858B98">  21 Dec 09:40   3 prompts  1 uncertain call  (by a program) Why does the loader…</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  a09b1201</tspan><tspan x="102.0" fill="#858B98">  20 Dec 18:11   9 prompts  interrupted       Add a test for the override</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#858B98">9d2f31b0  open in another terminal</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#858B98">55e0aa12  the journal is damaged at line 41</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#858B98">  … 12 more · type to filter</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">╭─</tspan><tspan x="43.2" fill="#E5E7EC">~/work/harbor</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">fix/timeout-default</tspan><tspan x="337.2" fill="#505562"> · </tspan><tspan x="362.4" fill="#858B98">2 changed</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│  </tspan><tspan x="43.2" fill="#F05D3B">gpt-6.3-astra</tspan><tspan x="152.4" fill="#505562"> · </tspan><tspan x="177.6" fill="#858B98">Using ChatGPT plan</tspan><tspan x="328.8" fill="#505562"> · </tspan><tspan x="354.0" fill="#858B98">auto</tspan><tspan x="387.6" fill="#505562"> · </tspan><tspan x="412.8" fill="#858B98">ctx 4% </tspan><tspan x="471.6" fill="#D4A366">▪</tspan><tspan x="480.0" fill="#505562">▫▫▫▫▫▫▫</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#F05D3B">» idle</tspan><tspan x="93.6" fill="#858B98"> · ↑↓ move · enter resume · esc close</tspan></text>
 </g>
 </svg>

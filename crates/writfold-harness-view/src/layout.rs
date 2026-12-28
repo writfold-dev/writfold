@@ -15,7 +15,7 @@ pub(crate) use head::head;
 pub const OUTPUT_ROWS: usize = 4;
 
 /// The gutters of a text block: its first row, then the rest.
-pub const TEXT_GUTTERS: (&str, &str) = ("● ", "  ");
+pub const TEXT_GUTTERS: (&str, &str) = ("▸ ", "  ");
 
 /// The width left for a text block's words once its gutter is drawn.
 pub fn text_width(room: Room) -> usize {
@@ -66,7 +66,7 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
         let note = format!("… {hidden} earlier lines");
-        out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &note)]));
+        out.push(Line::parts(&[(Tone::Faint, "  │ "), (Tone::Dim, &note)]));
     }
     let edit = block.head.starts_with("Edit(");
     let spawn = !block.open && !trailer && block.head.starts_with("Spawn(");
@@ -87,7 +87,7 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         } else {
             Tone::Dim
         };
-        rows(out, Look::new("  ⎿ ", "    ", Tone::Faint, tone), row, room);
+        rows(out, Look::new("  │ ", "    ", Tone::Faint, tone), row, room);
     }
     // Slow and stuck look different when the time moves (#871).
     if block.open && block.ran_s >= RUNS_LONG {

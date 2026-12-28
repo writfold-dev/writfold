@@ -3,40 +3,40 @@
 B|❯ go
  :ddSS
  |
- |● done
+ |▸ done
  :aa
  |
 == live (0 rows)
 == pager (2 rows)
 B|❯ go
  :ddSS
- |● done
+ |▸ done
  :aa
 ######## 60
 == scrollback (4 rows)
 B|❯ go
  :ddSS
  |
- |● done
+ |▸ done
  :aa
  |
 == live (0 rows)
 == pager (2 rows)
 B|❯ go
  :ddSS
- |● done
+ |▸ done
  :aa
 ######## ascii
 == scrollback (4 rows)
 B|> go
  :ddSS
  |
- |* done
+ |> done
  :aa
  |
 == live (0 rows)
 == pager (2 rows)
 B|> go
  :ddSS
- |* done
+ |> done
  :aa

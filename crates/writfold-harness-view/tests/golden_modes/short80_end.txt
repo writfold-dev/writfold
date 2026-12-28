@@ -9,4 +9,4 @@
 
   Work folders added: 2. They count as the work tree.
   Sites your file lists, fetched without asking: 1.
-  esc back         ↑↓ move   enter use it                   rows 10–16 of 16
+  esc back       ↑↓ move   enter use it                     rows 10–16 of 16

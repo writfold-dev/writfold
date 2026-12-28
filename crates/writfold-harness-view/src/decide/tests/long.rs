@@ -102,7 +102,7 @@ fn the_window_is_as_tall_as_the_screen_allows() {
         let read = boxed.draft().is_some_and(|draft| draft.seen_end);
         (shown, read, boxed)
     };
-    let (small, read, _) = drawn(24);
+    let (small, read, _) = drawn(20);
     assert!(!read && small <= WINDOW, "{small}");
     let (mid, read, boxed) = drawn(40);
     assert!(!read && mid > WINDOW, "{mid}");

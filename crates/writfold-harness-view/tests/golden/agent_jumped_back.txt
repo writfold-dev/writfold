@@ -4,16 +4,16 @@ B|❯ go
  :ddSS
  |
 == live (3 rows)
- |● spawning
+ |▸ spawning
  :aa
- |  ● main          writing
- :aaggSSSS          ddddddd
- |    ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  ● main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+ |    ● tester      RUN   Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (3 rows)
 B|❯ go
  :ddSS
- |● spawning
+ |▸ spawning
  :aa
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -23,16 +23,16 @@ B|❯ go
  :ddSS
  |
 == live (3 rows)
- |● spawning
+ |▸ spawning
  :aa
- |  ● main          writing
- :aaggSSSS          ddddddd
- |    ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
+ |  ● main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+ |    ● tester      RUN   Run(cargo test …  1/20 · 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmdddddddddddddddd  ddddfffddddddddddd
 == pager (3 rows)
 B|❯ go
  :ddSS
- |● spawning
+ |▸ spawning
  :aa
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -42,16 +42,16 @@ B|> go
  :ddSS
  |
 == live (3 rows)
- |* spawning
+ |> spawning
  :aa
- |  * main          writing
- :aaggSSSS          ddddddd
- |    o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
+ |  * main          RUN   writing
+ :aaggSSSS          mmmmmmddddddd
+ |    * tester      RUN   Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
+ :aa  mmmmmmmm      mmmmmmddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
 == pager (3 rows)
 B|> go
  :ddSS
- |* spawning
+ |> spawning
  :aa
  |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
