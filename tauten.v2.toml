@@ -39,15 +39,8 @@ match = ["writfold_records"]
 effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
 allowed_deps = ["writfold_sources", "writfold_domain", "writfold_core"]
 
-# --- writfold-kb intra-crate components (quarantining 336/582-module cycle) ---
-
-[components.writfold_kb_records]
-match = [
-  "writfold_kb::time::**",
-  "writfold_kb::shell::**",
-  "writfold_kb::files::**",
-  "writfold_kb::place::**",
-]
+[components.writfold_index]
+match = ["writfold_index"]
 effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
 allowed_deps = [
   "writfold_records",
@@ -57,24 +50,7 @@ allowed_deps = [
   "writfold_core",
 ]
 
-[components.writfold_kb_index]
-match = [
-  "writfold_kb::index::**",
-  "writfold_kb::workspace::**",
-  "writfold_kb::error::**",
-  "writfold_kb::published::**",
-  "writfold_kb::tmpdir::**",
-  "writfold_kb::draft::**",
-]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
-allowed_deps = [
-  "writfold_records",
-  "writfold_domain",
-  "writfold_sources",
-  "writfold_runtime",
-  "writfold_core",
-  "writfold_kb_records",
-]
+# --- writfold-kb intra-crate components (quarantining module cycle) ---
 
 [components.writfold_kb_kb]
 match = [
@@ -104,8 +80,7 @@ allowed_deps = [
   "writfold_sources",
   "writfold_runtime",
   "writfold_core",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
 ]
 
 [components.writfold_kb_run]
@@ -124,8 +99,7 @@ allowed_deps = [
   "writfold_sources",
   "writfold_runtime",
   "writfold_core",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
   "writfold_kb_kb",
 ]
 
@@ -141,8 +115,7 @@ allowed_deps = [
   "writfold_sources",
   "writfold_runtime",
   "writfold_core",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
   "writfold_kb_kb",
   "writfold_kb_run",
 ]
@@ -165,8 +138,7 @@ allowed_deps = [
   "writfold_sources",
   "writfold_runtime",
   "writfold_core",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
   "writfold_kb_kb",
   "writfold_kb_run",
   "writfold_kb_guard",
@@ -239,8 +211,7 @@ allowed_deps = [
   "writfold_sources",
   "writfold_records",
   "writfold_runtime",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
   "writfold_kb_kb",
   "writfold_kb_run",
   "writfold_kb_guard",
@@ -266,8 +237,7 @@ match = ["writfold"]
 effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
 allowed_deps = [
   "writfold_app",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
   "writfold_kb_kb",
   "writfold_kb_run",
   "writfold_kb_guard",
@@ -290,8 +260,7 @@ allowed_deps = [
   "writfold_runtime",
   "writfold_syntax",
   "writfold_fetch",
-  "writfold_kb_records",
-  "writfold_kb_index",
+  "writfold_index",
   "writfold_kb_kb",
   "writfold_kb_run",
   "writfold_kb_guard",

@@ -10,13 +10,13 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 /// A path under a base directory that is removed (as a directory tree)
 /// when this value is dropped.
 #[derive(Debug)]
-pub(crate) struct Tmp(PathBuf);
+pub struct Tmp(PathBuf);
 
 impl Tmp {
     /// Choose a unique name under `base` for `tag` without creating it.
     /// The name carries the process, the clock and a counter, so two calls
     /// in one process never share one.
-    pub(crate) fn reserve_in(base: &Path, tag: &str) -> Self {
+    pub fn reserve_in(base: &Path, tag: &str) -> Self {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
@@ -25,14 +25,14 @@ impl Tmp {
     }
 
     /// Choose a unique name and create the private directory.
-    pub(crate) fn create_in(base: &Path, tag: &str) -> std::io::Result<Self> {
+    pub fn create_in(base: &Path, tag: &str) -> std::io::Result<Self> {
         use std::os::unix::fs::DirBuilderExt;
         let tmp = Self::reserve_in(base, tag);
         std::fs::DirBuilder::new().mode(0o700).create(&tmp.0)?;
         Ok(tmp)
     }
 
-    pub(crate) fn path(&self) -> &Path {
+    pub fn path(&self) -> &Path {
         &self.0
     }
 }

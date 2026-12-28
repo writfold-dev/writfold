@@ -13,6 +13,7 @@ writfold-domain = { path = "../writfold-domain" }
 writfold-core = { path = "../writfold-core" }
 writfold-sources = { path = "../writfold-sources" }
 writfold-records = { path = "../writfold-records" }
+writfold-index = { path = "../writfold-index" }
 writfold-runtime = { path = "../writfold-runtime" }
 rusqlite.workspace = true
 regex.workspace = true

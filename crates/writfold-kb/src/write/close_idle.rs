@@ -124,7 +124,7 @@ fn one(
                     0,
                     crate::plan::recheck::epoch_guard(&crate::runs::dir(rec), &rec.id, tip),
                 );
-                session.ws.apply(state, "status", &one.ops, probe)?;
+                crate::write::apply(session.ws, state, "status", &one.ops, probe)?;
             }
             let word = if dry_run { "would close" } else { "closed" };
             Ok((word, idle.clone()))

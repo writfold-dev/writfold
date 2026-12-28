@@ -47,7 +47,7 @@ pub(super) fn prepare(
     let ws = session.ws;
     drop(session);
     ops.push(op);
-    ws.apply(state, "deliver prepare", &ops, probe)?;
+    crate::write::apply(ws, state, "deliver prepare", &ops, probe)?;
     let notes = vec![format!(
         "prepared {run_dir}/{}/{id}/{}: the exact payload; nothing is sent",
         candidate::DIR,

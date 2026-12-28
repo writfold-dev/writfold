@@ -151,7 +151,7 @@ fn open_run(
     let id = plan
         .current
         .ok_or_else(|| std::io::Error::other("checkpoint planner returned no run"))?;
-    ws.apply(&state, "handoff receive", &plan.ops, probe)?;
+    crate::write::apply(ws, &state, "handoff receive", &plan.ops, probe)?;
     crate::workspace::seat::make_current(&state, &ws.seat, &id)?;
     Ok(id)
 }

@@ -216,7 +216,7 @@ pub(super) fn publish(
         path: path.to_owned(),
         bytes,
     });
-    ws.apply(&state, "gate run", &ops, probe)
+    crate::write::apply(ws, &state, "gate run", &ops, probe)
 }
 
 struct Done<'a> {

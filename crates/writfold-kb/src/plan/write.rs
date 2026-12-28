@@ -45,7 +45,7 @@ pub(super) fn apply(ws: &Workspace, probe: crate::write::Probe, ops: &[Op]) -> R
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("plans need a KB under Git".into()))?;
-    ws.apply(&state, "plan", ops, probe)
+    crate::write::apply(ws, &state, "plan", ops, probe)
 }
 
 /// Answer after a write: the plan as it now stands.

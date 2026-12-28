@@ -76,7 +76,7 @@ One line per meaning of a word Writfold uses for more than one thing, from
 
 | Word | Meaning | Where |
 |---|---|---|
-| `claim` | the index table `claims`: which file claims a record id (one row per record a file defines) | `crates/writfold-kb/src/index/schema.rs` |
+| `claim` | the index table `claims`: which file claims a record id (one row per record a file defines) | `crates/writfold-index/src/index/schema.rs` |
 | `claim` | a prose block of a delivery candidate and how its citation tokens stand (`claims::Block`, `claims::Standing`); `claims.cited-fresh` decides over them | `claims`, `crates/writfold-core/src/claims.rs` |
 | `claim` | `proofs/claims.json`: the record of a proofs-gate run (drift check, build, axiom audit, mutants), made by `scripts/release claims` | `proofs/claims.json` |
 | `proposal` | the decision kind: `layout::Kind::Proposal`, whose KB kind word is `decision` and whose record id is `proposal/<id>` | `crates/writfold-records/src/layout.rs`, `crates/writfold-records/src/parse/document.rs` |

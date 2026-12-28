@@ -2,70 +2,10 @@
 //! and the one time that a hook of the guard has for all its waits
 //! (#1270) and for its work on the index (#1272).
 use super::busy::{BRIEF_WAIT, READ_WAIT};
+pub use crate::deadline::work_left;
+use crate::deadline::{Hook, LEFT};
 use rusqlite::Connection;
-use std::sync::{Mutex, PoisonError};
-use std::thread::ThreadId;
 use std::time::{Duration, Instant};
-
-/// A hook of the guard on one thread: what it has left to wait for the
-/// index, all its waits together, and when its time for work is over
-/// ([`Whole::begin`]; `None`: never).
-///
-/// Both begin as the hook's time for work. A harness ends a hook at its
-/// timeout (10 s as the plugin registers it) and then lets the call
-/// through. A hook that waited as a command does, [`READ_WAIT`] at each
-/// read, would let through what its rule refuses whenever another
-/// process held the index that long (#1270). Up to v0.6.0-dev.90.5 the
-/// waits had two seconds of their own. A hook that goes on looking for
-/// an index to decide from until its time for work is over (#1272) then
-/// did so without waiting: it took the write lock when it was free,
-/// derived, and lost the derivation to the first reader its commit met,
-/// while it kept the others from the lock. The time slept is what is
-/// counted against the waits, so a loaded machine does not stretch them,
-/// and no wait goes on past the time for work.
-#[derive(Clone, Copy)]
-struct Hook {
-    left: Duration,
-    until: Option<Instant>,
-    /// A guard's hook, whose reads come out of `left` too. A verb that
-    /// writes ([`Writing`]) is not: its reads wait as a command's do.
-    reads: bool,
-}
-
-/// The guard's hook each thread runs;
-/// a thread that runs none has no entry. A hook is one thread, and a host
-/// that runs hooks in its own process runs several at once, so this is
-/// kept by thread. It is a list and not a `thread_local!`, whose body the
-/// quality check does not read; it has an entry only while a hook runs.
-///
-/// A hook that panics drops its [`Whole`] as it unwinds, which takes its
-/// entry away. A lock that a panic poisoned is used as it is: nothing
-/// here can stop half way through a change to the list, so what is left
-/// is still counted, and no wait is without a bound.
-struct Left(Mutex<Vec<(ThreadId, Hook)>>);
-
-static LEFT: Left = Left(Mutex::new(Vec::new()));
-
-impl Left {
-    fn hook(&self) -> Option<Hook> {
-        let me = std::thread::current().id();
-        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.iter().find(|(id, _)| *id == me).map(|(_, hook)| *hook)
-    }
-
-    fn get(&self) -> Option<Duration> {
-        self.hook().map(|hook| hook.left)
-    }
-
-    fn set(&self, hook: Option<Hook>) {
-        let me = std::thread::current().id();
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.retain(|(id, _)| *id != me);
-        if let Some(hook) = hook {
-            all.push((me, hook));
-        }
-    }
-}
 
 /// One hook of the guard on this thread, from [`Whole::begin`] until it is
 /// dropped: its waits for the index come out of one time, and its work
@@ -135,13 +75,6 @@ fn reads_counted() -> bool {
 /// work. Never outside such a hook: a command has no such time.
 pub fn overdue() -> bool {
     work_left().is_some_and(|left| left.is_zero())
-}
-
-/// What the hook of the guard on this thread has left for work; `None`
-/// outside one.
-pub fn work_left() -> Option<Duration> {
-    let until = LEFT.hook()?.until?;
-    Some(until.saturating_duration_since(Instant::now()))
 }
 
 impl Drop for Whole {

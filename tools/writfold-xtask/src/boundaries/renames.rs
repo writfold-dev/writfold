@@ -12,7 +12,7 @@ use syn::{ExprPath, ImplItemFn, Item};
 const MAY: [(&str, &str); 8] = [
     ("crates/writfold-runtime/src/fs/replace.rs", "the owner"),
     (
-        "crates/writfold-kb/src/write/atomic.rs",
+        "crates/writfold-index/src/atomic.rs",
         "several files at once, spec/KbWrite.tla",
     ),
     (
@@ -24,7 +24,7 @@ const MAY: [(&str, &str); 8] = [
         "a name that must be new (hard link)",
     ),
     (
-        "crates/writfold-kb/src/index/place.rs",
+        "crates/writfold-index/src/index/place.rs",
         "moves a built index and its pointer",
     ),
     (

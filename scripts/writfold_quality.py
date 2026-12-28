@@ -249,11 +249,11 @@ class Producer:
 
     def boundary_calibrations(self) -> None:
         # The module boundaries (#1389) on copies of the KB crate: an upward
-        # edge in time.rs (the records component) is named, a listed edge the code does not have fails,
+        # edge in emit.rs (the kb component) is named, a listed edge the code does not have fails,
         # and a reference under cfg(test) changes nothing.
         crate = Path("crates/writfold-kb")
         planted = "use crate::gate::Planted;\n"
-        row = '  { from = "time", to = "gate", sites = 1 },\n'
+        row = '  { from = "emit", to = "gate", sites = 1 },\n'
         for name, source, listed, rule in [
             ("boundary-upward", planted, "", "boundary"),
             ("boundary-stale", "", row, "boundary-stale"),
@@ -268,7 +268,7 @@ class Producer:
             before, after = text.split(heading)
             after = after.replace("against = [\n", "against = [\n" + listed, 1)
             (root / "boundaries.toml").write_text(before + heading + after)
-            edited = root / crate / "src/time.rs"
+            edited = root / crate / "src/emit.rs"
             original = edited.read_text()
             edited.write_text(original + source)
             report = self.evidence / f"calibration-{name}.report.json"
@@ -281,11 +281,11 @@ class Producer:
                     passed = code == 0 and not found
                 else:
                     passed = (code == 1 and [entry["rule"] for entry in found] == [rule]
-                              and "time -> gate" in found[0]["message"])
+                              and "emit -> gate" in found[0]["message"])
                 if rule == "boundary":
                     line = original.count("\n") + 1
                     passed = passed and (found[0]["path"], found[0]["line"]) == (
-                        str(crate / "src/time.rs"), line)
+                        str(crate / "src/emit.rs"), line)
             except (OSError, ValueError, KeyError, TypeError, IndexError):
                 passed = False
             self.record(f"calibration-{name}", passed, exit_status=code, expected_rule=rule)

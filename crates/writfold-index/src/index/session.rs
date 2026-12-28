@@ -131,7 +131,7 @@ impl<'a> Session<'a> {
 
     /// The KB over the stored index as it is, for a screen (#1654): no
     /// refresh and no write. `None` when there is no index to read.
-    pub(crate) fn stored(
+    pub fn stored(
         ws: &'a Workspace,
         tool: &'a GitTool,
         now: i64,

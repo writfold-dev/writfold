@@ -57,9 +57,9 @@ pub fn imports(audit: &mut Audit<'_>, tree: &UseTree, prefix: String) {
     }
 }
 
-/// The one module of `writfold-kb` that may read a file as the standard
-/// library does; the others read through it (#1568).
-const READS: &str = "crates/writfold-kb/src/files.rs";
+/// The one module of `writfold-index` / `writfold-kb` that may read a file as
+/// the standard library does; the others read through it (#1568, #1393).
+const READS: &str = "crates/writfold-index/src/files.rs";
 
 fn plain_read(path: &str) -> bool {
     let path = path.strip_prefix("std::").unwrap_or(path);
@@ -120,14 +120,20 @@ pub fn git_section(audit: &mut Audit<'_>, text: &syn::LitStr) {
 }
 
 fn reads_git(audit: &Audit<'_>) -> bool {
-    matches!(audit.package, "writfold-kb" | "writfold-runtime")
-        && !audit.test
+    matches!(
+        audit.package,
+        "writfold-kb" | "writfold-index" | "writfold-runtime"
+    ) && !audit.test
         && audit.path != GIT_CONFIG
         && !audit.path.starts_with(GIT_CALLS)
 }
 
 pub fn inspect(audit: &mut Audit<'_>, path: &str, span: proc_macro2::Span) {
-    if audit.package == "writfold-kb" && !audit.test && audit.path != READS && plain_read(path) {
+    if matches!(audit.package, "writfold-kb" | "writfold-index")
+        && !audit.test
+        && audit.path != READS
+        && plain_read(path)
+    {
         audit.emit(
             "plain-read",
             span,

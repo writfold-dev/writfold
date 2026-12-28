@@ -150,7 +150,7 @@ pub(super) fn accept(
         }
         Accept::Apply => {
             let op = op(&checked, &phrase, arg(found, "digest")?)?;
-            ws.apply(&stores.state, "proposal accept", &[op], probe)?;
+            crate::write::apply(ws, &stores.state, "proposal accept", &[op], probe)?;
             stores.remove(found)?;
             answer.notes.push(format!(
                 "alias {phrase:?} added to {}; proposal {id} accepted and removed from the queue. Written to the work tree; commit it to share it",

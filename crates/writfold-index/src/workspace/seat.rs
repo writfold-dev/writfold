@@ -127,7 +127,7 @@ fn named(file: &Path) -> Option<String> {
 
 /// A manifest ID need not fit the pointer's single, trimmed line. Never
 /// write one that the reader would interpret as another run (or unset).
-pub(crate) fn pointer_line(id: &str) -> Result<String> {
+pub fn pointer_line(id: &str) -> Result<String> {
     let line = format!("{id}\n");
     if first_line(&line) != Some(id) {
         return Err(crate::error::KbError::Refused(format!(

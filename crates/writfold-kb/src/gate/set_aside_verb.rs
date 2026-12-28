@@ -180,7 +180,7 @@ pub(super) fn record(
     let state = (ws.repo.as_ref())
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    ws.apply(&state, "gate set-aside", &ops, probe)?;
+    crate::write::apply(ws, &state, "gate set-aside", &ops, probe)?;
     let mut answer = crate::emit::Answer::default();
     for (out, path) in &written {
         answer.notes.push(format!(

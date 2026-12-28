@@ -10,7 +10,7 @@
 //! dirty and committing is the user's (or agent's) step.
 pub mod artifact;
 pub mod asset;
-pub mod atomic;
+pub use writfold_index::atomic::{self, Check, Op, Probe, Step, no_probe};
 pub mod cite;
 pub mod close;
 pub mod close_idle;
@@ -42,140 +42,6 @@ use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
 use crate::{index::query, place::Place};
 use std::path::Path;
-use std::sync::Arc;
-
-/// A named point in the write protocol, after which a fault test may stop
-/// the process.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Step {
-    Locked,
-    TempWritten,
-    TempSynced,
-    Rechecked,
-    Published,
-    DirSynced,
-    Unlocked,
-    /// The steps of a commit, after [`Step::COMMIT`].
-    Noted,
-    Built,
-    Indexed,
-    Committed,
-}
-
-impl Step {
-    pub const ALL: [Step; 7] = [
-        Step::Locked,
-        Step::TempWritten,
-        Step::TempSynced,
-        Step::Rechecked,
-        Step::Published,
-        Step::DirSynced,
-        Step::Unlocked,
-    ];
-
-    /// The steps of a commit, in order: only a KB that commits reaches
-    /// them.
-    pub const COMMIT: [Step; 4] = [Step::Noted, Step::Built, Step::Indexed, Step::Committed];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Step::Locked => "locked",
-            Step::TempWritten => "temp-written",
-            Step::TempSynced => "temp-synced",
-            Step::Rechecked => "rechecked",
-            Step::Published => "published",
-            Step::DirSynced => "dir-synced",
-            Step::Unlocked => "unlocked",
-            Step::Noted => "noted",
-            Step::Built => "built",
-            Step::Indexed => "indexed",
-            Step::Committed => "committed",
-        }
-    }
-}
-
-/// Called after each step; production passes [`no_probe`].
-pub type Probe = fn(Step);
-
-pub fn no_probe(_: Step) {}
-
-impl Op {
-    /// The file or directory the op writes; a check writes none.
-    pub fn path(&self) -> Option<&str> {
-        match self {
-            Op::Create { path, .. } | Op::Replace { path, .. } | Op::CreateDir { path, .. } => {
-                Some(path)
-            }
-            Op::Check(_) | Op::AbsentPrefix { .. } => None,
-        }
-    }
-}
-
-/// One planned change to the KB, with paths relative to the root.
-#[derive(Clone, Debug)]
-pub enum Op {
-    /// A new file; refused if the path exists.
-    Create { path: String, bytes: Vec<u8> },
-    /// Replace a file whose current bytes still have this SHA-256 (hex).
-    Replace {
-        path: String,
-        expected: String,
-        bytes: Vec<u8>,
-    },
-    /// A new directory holding these files (a name ending in `/` is an
-    /// empty subdirectory), staged and renamed into place.
-    CreateDir {
-        path: String,
-        files: Vec<(String, Vec<u8>)>,
-    },
-    /// Refuse when the caller's [`Check`] does: run under the write lock,
-    /// in its place among the ops, before any byte is written.
-    Check(Check),
-    /// Refuse when an entry of `dir` starts with `prefix`.
-    AbsentPrefix {
-        dir: String,
-        prefix: String,
-        what: String,
-    },
-}
-
-impl Op {
-    /// The path this op writes, when it writes one.
-    fn written(&self) -> Option<&str> {
-        match self {
-            Self::Create { path, .. }
-            | Self::Replace { path, .. }
-            | Self::CreateDir { path, .. } => Some(path),
-            Self::Check(_) | Self::AbsentPrefix { .. } => None,
-        }
-    }
-}
-
-/// What a caller looks at again under the write lock, given the KB root:
-/// the protocol runs it and knows nothing of what it reads. A check only
-/// reads: every op is checked before any is published, and a check that
-/// wrote would be a write outside the protocol. The type cannot hold a
-/// closure to that, so whoever makes one does.
-#[derive(Clone)]
-pub struct Check(Arc<Look>);
-
-type Look = dyn Fn(&Path) -> Result<()> + Send + Sync;
-
-impl Check {
-    pub fn new(check: impl Fn(&Path) -> Result<()> + Send + Sync + 'static) -> Self {
-        Self(Arc::new(check))
-    }
-
-    pub(super) fn run(&self, root: &Path) -> Result<()> {
-        (self.0)(root)
-    }
-}
-
-impl std::fmt::Debug for Check {
-    fn fmt(&self, to: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        to.write_str("Check")
-    }
-}
 
 /// What a write verb will do, and what it shows afterwards.
 pub struct Plan {
@@ -210,15 +76,13 @@ pub enum Write {
     CloseIdle(close_idle::CloseIdle),
 }
 
-impl Workspace {
-    /// Carry out a write and remember that it was made: a made write is
-    /// exit 0 whatever the index can say of it afterwards (#1720).
-    pub fn apply(&self, state: &Path, verb: &str, ops: &[Op], probe: Probe) -> Result<()> {
-        commit::apply(self, state, verb, ops, probe)?;
-        let paths = ops.iter().filter_map(Op::path).map(str::to_owned);
-        self.trace().written.extend(paths);
-        Ok(())
-    }
+/// Carry out a write and remember that it was made: a made write is
+/// exit 0 whatever the index can say of it afterwards (#1720).
+pub fn apply(ws: &Workspace, state: &Path, verb: &str, ops: &[Op], probe: Probe) -> Result<()> {
+    commit::apply(ws, state, verb, ops, probe)?;
+    let paths = ops.iter().filter_map(Op::path).map(str::to_owned);
+    ws.trace().written.extend(paths);
+    Ok(())
 }
 
 /// Plan, apply and answer one write.
@@ -263,7 +127,7 @@ pub fn execute(
             }
         }
     };
-    ws.apply(&state, plan.verb, &plan.ops, probe)?;
+    apply(ws, &state, plan.verb, &plan.ops, probe)?;
     if let Some(id) = &plan.current {
         crate::workspace::seat::make_current(&state, &ws.seat, id)?;
     }
@@ -316,7 +180,7 @@ fn unshown(session: &Session<'_>, ops: &[Op]) -> Vec<String> {
         return Vec::new();
     }
     let said = |path| format!("wrote {path}; the index is busy and does not show it yet");
-    ops.iter().filter_map(Op::written).map(said).collect()
+    ops.iter().filter_map(Op::path).map(said).collect()
 }
 
 /// A new file or directory name for a log entry: `<UTC compact time>-<6

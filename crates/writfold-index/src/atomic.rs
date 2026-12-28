@@ -6,13 +6,14 @@
 //! process killed at any step, sees the old complete bytes or the new
 //! complete bytes, never a part. Leftover temporary files are dot-named,
 //! end in `.tmp` and are never inputs.
-use super::{Op, Probe, Step};
+mod types;
 use crate::error::{KbError, Result};
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+pub use types::{Check, Op, Probe, Step, no_probe};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 /// How long a writer waits for another to release the KB write lock.
@@ -79,7 +80,7 @@ pub fn sync_dir(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn conflict(what: String) -> KbError {
+pub fn conflict(what: String) -> KbError {
     KbError::Refused(format!("write conflict: {what}"))
 }
 

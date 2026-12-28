@@ -1,7 +1,6 @@
 //! A failed write removes its temporary file or staged directory; a crash
 //! (a probe that unwinds) still leaves them, as the module documents.
-use super::{apply, digest, temporary_with};
-use crate::write::{Op, Step, no_probe};
+use super::{Check, Op, Step, apply, digest, no_probe, temporary_with};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::thread::ThreadId;
@@ -149,7 +148,7 @@ fn a_crash_still_leaves_its_temporary_file_as_documented() -> TestResult {
 fn a_check_runs_under_the_lock_and_before_any_write() -> TestResult {
     let (_kb, root, state) = setup()?;
     let held = state.clone();
-    let refusing = Op::Check(crate::write::Check::new(move |_| {
+    let refusing = Op::Check(Check::new(move |_| {
         assert!(super::Lock::within(&held, std::time::Duration::ZERO).is_err());
         Err(crate::error::KbError::Refused("no longer so".into()))
     }));

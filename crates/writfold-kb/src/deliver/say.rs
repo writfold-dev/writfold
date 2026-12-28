@@ -101,7 +101,7 @@ pub(super) fn say(
         path: path.clone(),
         bytes,
     }];
-    session.ws.apply(state, "deliver", &ops, probe)?;
+    crate::write::apply(session.ws, state, "deliver", &ops, probe)?;
     Ok((rec, c.id.clone(), path, ahead))
 }
 

@@ -168,7 +168,7 @@ fn in_parts(conn: &Connection, any: &str, body: &str) -> Result<Marked> {
 /// see one generation even when a refresh commits between them. A caller
 /// already inside a transaction has its snapshot; one begun here ends when
 /// dropped, on an error too.
-pub(crate) fn snapshot(conn: &Connection) -> Result<Option<Transaction<'_>>> {
+pub fn snapshot(conn: &Connection) -> Result<Option<Transaction<'_>>> {
     Ok(match conn.is_autocommit() {
         true => Some(conn.unchecked_transaction()?),
         false => None,

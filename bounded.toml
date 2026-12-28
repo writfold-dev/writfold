@@ -600,10 +600,10 @@ slow = ["Invocation.cfg"]
 name = "KbCopy"
 pass = ["KbCopy.cfg"]
 code = [
-  "crates/writfold-kb/src/index/takeover.rs::take",
-  "crates/writfold-kb/src/index/takeover.rs::brought",
-  "crates/writfold-kb/src/index/takeover.rs::look",
-  "crates/writfold-kb/src/index/sibling.rs::copy",
+  "crates/writfold-index/src/index/takeover.rs::take",
+  "crates/writfold-index/src/index/takeover.rs::brought",
+  "crates/writfold-index/src/index/takeover.rs::look",
+  "crates/writfold-index/src/index/sibling.rs::copy",
 ]
 tests = [
   "crates/writfold-kb/tests/index_sibling.rs",
@@ -619,17 +619,17 @@ name = "KbHookRead"
 pass = ["KbHookRead.cfg", "KbHookRead.view.cfg"]
 slow = ["KbHookRead.cfg", "KbHookRead.mutant-CountAcrossFiles.cfg", "KbHookRead.view.cfg"]
 code = [
-  "crates/writfold-kb/src/index/session.rs::Session::for_decision",
-  "crates/writfold-kb/src/index/session.rs::Session::held",
-  "crates/writfold-kb/src/index/rounds.rs::go_on",
-  "crates/writfold-kb/src/index/rounds.rs::Tally::takes",
-  "crates/writfold-kb/src/index/rounds.rs::looked_at",
-  "crates/writfold-kb/src/index/lens.rs::once",
-  "crates/writfold-kb/src/index/lens.rs::Apart::holds",
-  "crates/writfold-kb/src/index/lens/views.rs::put",
+  "crates/writfold-index/src/index/session.rs::Session::for_decision",
+  "crates/writfold-index/src/index/session.rs::Session::held",
+  "crates/writfold-index/src/index/rounds.rs::go_on",
+  "crates/writfold-index/src/index/rounds.rs::Tally::takes",
+  "crates/writfold-index/src/index/rounds.rs::looked_at",
+  "crates/writfold-index/src/index/lens.rs::once",
+  "crates/writfold-index/src/index/lens.rs::Apart::holds",
+  "crates/writfold-index/src/index/lens/views.rs::put",
 ]
 tests = [
-  "crates/writfold-kb/src/index/rounds/tests.rs",
+  "crates/writfold-index/src/index/rounds/tests.rs",
   "crates/writfold-kb/tests/index_late.rs",
   "crates/writfold-kb/tests/index_view.rs",
 ]
@@ -649,12 +649,12 @@ tests = [
 name = "KbRefresh"
 pass = ["KbRefresh.cfg"]
 code = [
-  "crates/writfold-kb/src/index/refresh.rs::refresh_also",
-  "crates/writfold-kb/src/index/refresh.rs::to_read",
-  "crates/writfold-kb/src/index/refresh.rs::changed",
-  "crates/writfold-kb/src/index/refresh.rs::write",
-  "crates/writfold-kb/src/index/stat.rs::take",
-  "crates/writfold-kb/src/index/stat.rs::written",
+  "crates/writfold-index/src/index/refresh.rs::refresh_also",
+  "crates/writfold-index/src/index/refresh.rs::to_read",
+  "crates/writfold-index/src/index/refresh.rs::changed",
+  "crates/writfold-index/src/index/refresh.rs::write",
+  "crates/writfold-index/src/index/stat.rs::take",
+  "crates/writfold-index/src/index/stat.rs::written",
   "crates/writfold-core/src/publish.rs::derived",
 ]
 tests = [
@@ -676,9 +676,9 @@ tests = [
 name = "KbRepair"
 pass = ["KbRepair.cfg"]
 code = [
-  "crates/writfold-kb/src/index/verify.rs::repaired",
-  "crates/writfold-kb/src/index/verify.rs::source_moved",
-  "crates/writfold-kb/src/index/verify.rs::lock_for_repair",
+  "crates/writfold-index/src/index/verify.rs::repaired",
+  "crates/writfold-index/src/index/verify.rs::source_moved",
+  "crates/writfold-index/src/index/verify.rs::lock_for_repair",
   "crates/writfold-core/src/publish.rs::repair",
 ]
 tests = [
@@ -693,7 +693,7 @@ name = "KbSiblingView"
 pass = ["KbSiblingView.cfg"]
 slow = ["KbSiblingView.cfg"]
 code = [
-  "crates/writfold-kb/src/index/lens/borrowed.rs::once",
+  "crates/writfold-index/src/index/lens/borrowed.rs::once",
 ]
 tests = [
   "crates/writfold-kb/tests/index_borrowed.rs",
@@ -746,13 +746,13 @@ name = "KbWrite"
 pass = ["KbWrite.cfg"]
 slow = ["KbWrite.cfg"]
 code = [
-  "crates/writfold-kb/src/write/atomic.rs::apply",
-  "crates/writfold-kb/src/write/atomic.rs::apply_held",
-  "crates/writfold-kb/src/write/atomic.rs::check",
-  "crates/writfold-kb/src/write/atomic.rs::publish",
-  "crates/writfold-kb/src/write/atomic.rs::stage_and_publish",
-  "crates/writfold-kb/src/write/atomic.rs::temporary_with",
-  "crates/writfold-kb/src/index/refresh.rs::write",
+  "crates/writfold-index/src/atomic.rs::apply",
+  "crates/writfold-index/src/atomic.rs::apply_held",
+  "crates/writfold-index/src/atomic.rs::check",
+  "crates/writfold-index/src/atomic.rs::publish",
+  "crates/writfold-index/src/atomic.rs::stage_and_publish",
+  "crates/writfold-index/src/atomic.rs::temporary_with",
+  "crates/writfold-index/src/index/refresh.rs::write",
 ]
 tests = [
   "crates/writfold-kb/tests/faults.rs",
@@ -776,8 +776,8 @@ code = [
   "crates/writfold-kb/src/write/lifecycle.rs::plan",
   "crates/writfold-kb/src/write/lifecycle.rs::settle",
   "crates/writfold-kb/src/write/gated.rs::judge",
-  "crates/writfold-kb/src/write/atomic.rs::check",
-  "crates/writfold-kb/src/write/atomic.rs::publish",
+  "crates/writfold-index/src/atomic.rs::check",
+  "crates/writfold-index/src/atomic.rs::publish",
 ]
 tests = [
   "crates/writfold-kb/tests/vocab_gated.rs",

@@ -46,12 +46,12 @@ impl Publication {
 }
 
 /// Read the clone's publication state; any failure reads as unreadable.
-pub(crate) fn read(repo: &Repo, look: &SharedLook) -> Publication {
+pub fn read(repo: &Repo, look: &SharedLook) -> Publication {
     asked(repo, look).unwrap_or_else(|_| Publication::unreadable())
 }
 
 /// [`read`], with why it failed.
-pub(crate) fn asked(repo: &Repo, look: &SharedLook) -> crate::error::Result<Publication> {
+pub fn asked(repo: &Repo, look: &SharedLook) -> crate::error::Result<Publication> {
     let tool = GitTool::locate()?;
     let git = tool.admit()?;
     let status = look.tree_state(&git, repo.reads(), repo.pathspec())?;

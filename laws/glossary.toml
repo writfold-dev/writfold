@@ -6,7 +6,7 @@
 [[term]]
 term = "claim"
 meaning = "the index table `claims`: which file claims a record id (one row per record a file defines)"
-where = ["crates/writfold-kb/src/index/schema.rs"]
+where = ["crates/writfold-index/src/index/schema.rs"]
 
 [[term]]
 term = "claim"

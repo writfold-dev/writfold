@@ -1467,6 +1467,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "writfold-index"
+version = "0.6.0-dev.91.7.8"
+dependencies = [
+ "rusqlite",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.20",
+ "writfold-core",
+ "writfold-domain",
+ "writfold-records",
+ "writfold-runtime",
+ "writfold-sources",
+]
+
+[[package]]
 name = "writfold-kb"
 version = "0.6.0-dev.91.7.8"
 dependencies = [
@@ -1478,6 +1493,7 @@ dependencies = [
  "thiserror 2.0.20",
  "writfold-core",
  "writfold-domain",
+ "writfold-index",
  "writfold-records",
  "writfold-runtime",
  "writfold-sources",

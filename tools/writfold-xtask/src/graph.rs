@@ -157,14 +157,16 @@ fn walk<'a>(
         && !platform
         && !matches!(
             owner,
-            "writfold-kb" | "writfold-app" | "writfold" | "writfold-agent"
+            "writfold-index" | "writfold-kb" | "writfold-app" | "writfold" | "writfold-agent"
         )
     {
         issue(
             diagnostics,
             "native-dependency",
             owner,
-            &format!("{name} compiles native code and is admitted only for writfold-kb"),
+            &format!(
+                "{name} compiles native code and is admitted only for writfold-index / writfold-kb"
+            ),
         );
     }
     if terminal_closure(name)

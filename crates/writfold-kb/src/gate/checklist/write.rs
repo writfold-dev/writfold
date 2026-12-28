@@ -325,7 +325,7 @@ pub(super) fn record_all(
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    ws.apply(&state, "gate cover", &ops, probe)?;
+    crate::write::apply(ws, &state, "gate cover", &ops, probe)?;
     answer(ws, tool, request, (&rec, &subject), (covers, &paths), now)
 }
 

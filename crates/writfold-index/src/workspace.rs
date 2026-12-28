@@ -1,5 +1,5 @@
 //! Finding the KB root, its repository, and the Git executable.
-pub(crate) mod look;
+pub mod look;
 mod which;
 pub use which::{Asked, Asker, SCHEMA as SETTING_SCHEMA, SETTING, Via, fallback, which};
 pub mod seat;
@@ -131,7 +131,7 @@ impl Workspace {
     }
 }
 
-pub(crate) fn is_root(path: &Path) -> bool {
+pub fn is_root(path: &Path) -> bool {
     path.join("inventory").join("assets").is_dir()
 }
 
@@ -273,7 +273,7 @@ fn admit_held(path: &Path) -> Result<&'static GitExecutable<'static>> {
 pub fn budgets() -> Result<GitBudgets> {
     let ends = writfold_runtime::git::reads::end();
     let left = [
-        crate::index::wait::work_left(),
+        crate::deadline::work_left(),
         ends.map(|end| end.saturating_duration_since(std::time::Instant::now())),
     ];
     let within = (left.into_iter().flatten()).fold(Duration::from_secs(60), Duration::min);

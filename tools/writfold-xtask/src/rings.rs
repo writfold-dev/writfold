@@ -11,6 +11,9 @@ enum Ring {
     /// What a file's bytes mean (#104): above the codecs it reads with,
     /// below the KB that indexes what it says.
     Records,
+    /// The workspace, pin, derived SQLite index, and atomic write protocol
+    /// (#1393): above records/runtime, below KB verbs and rules.
+    Index,
     Composition,
     Presentation,
     Application,
@@ -30,9 +33,20 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-runtime" => (Adapter, &["writfold-domain"]),
         "writfold-sources" => (Adapter, &["writfold-domain", "writfold-core"]),
         "writfold-records" => (Records, &["writfold-sources"]),
+        "writfold-index" => (
+            Index,
+            &[
+                "writfold-records",
+                "writfold-domain",
+                "writfold-sources",
+                "writfold-runtime",
+                "writfold-core",
+            ],
+        ),
         "writfold-kb" => (
             Composition,
             &[
+                "writfold-index",
                 "writfold-records",
                 "writfold-domain",
                 "writfold-sources",

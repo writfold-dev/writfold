@@ -6,8 +6,20 @@
 # raise a row. After removing some:
 #   cargo run -q -p writfold-xtask -- boundaries --lower
 
+# writfold-index boundary laws (#1393):
+# - rows at a pin equal those derived from files at that pin: spec/KbRefresh.tla, crates/writfold-kb/tests/index_verify.rs
+# - a reader never sees a half-published index: spec/KbRepair.tla, spec/KbWrite.tla, crates/writfold-kb/tests/index_kill.rs
+# - a write is whole or absent, never replacing unread bytes: spec/KbWrite.tla, spec/KbWriteGated.tla, crates/writfold-index/src/atomic/tests.rs
+# - a busy or damaged index is said, never answered from silently: crates/writfold-kb/tests/index_late.rs, crates/writfold-kb/tests/index_damaged.rs
+[crate.writfold-index]
+order = [
+  "time", "error", "shell", "files", "place", "pin", "deadline", "tmpdir", "draft",
+  "atomic", "workspace", "published", "index", "crate",
+]
+against = []
+
 [crate.writfold-kb]
-order = ["records", "index", "kb", "run", "guard", "surface"]
+order = ["kb", "run", "guard", "surface"]
 against = [
   { from = "agents", to = "guard", sites = 1 },
   { from = "at", to = "crate", sites = 1 },
@@ -52,10 +64,6 @@ against = [
   { from = "write", to = "runs", sites = 17 },
 ]
 [crate.writfold-kb.component]
-records = ["time", "shell", "files", "place"]
-index = [
-  "index", "workspace", "error", "published", "tmpdir", "draft",
-]
 kb = [
   "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
   "declared", "store", "delta", "observe", "at", "emit", "emit_json", "defs", "session",

@@ -8,7 +8,7 @@
 //! keeps its own. Nothing is kept beyond the command's
 //! [`crate::workspace::Workspace`].
 use crate::error::Result;
-use crate::index::Snapshot;
+use crate::pin::Snapshot;
 use crate::workspace::{CANCELLED, budgets};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -73,7 +73,7 @@ fn replace_held<T>(known: &mut Vec<(LookedTree, T)>, tree: LookedTree, value: T)
 
 impl SharedLook {
     /// For a command that writes nothing into a tree it looks at.
-    pub(crate) fn for_reading_command() -> Self {
+    pub fn for_reading_command() -> Self {
         Self {
             held: Some(Arc::default()),
             verified: Arc::default(),
@@ -83,7 +83,7 @@ impl SharedLook {
     /// A reading view that keeps this command's content-verified tree and
     /// index caches while sharing fresh `git status` reads among its parts
     /// (#1760).
-    pub(crate) fn with_shared_statuses(&self) -> Self {
+    pub fn with_shared_statuses(&self) -> Self {
         Self {
             held: Some(Arc::default()),
             verified: self.verified.clone(),
@@ -92,7 +92,7 @@ impl SharedLook {
 
     /// The session-start and pre-tool-use hooks write nothing into the
     /// tree: one observation serves all their parts.
-    pub(crate) fn for_hook_event(event: &str) -> Self {
+    pub fn for_hook_event(event: &str) -> Self {
         match event {
             "session-start" | "pre-tool-use" => Self::for_reading_command(),
             _ => Self::default(),
@@ -106,7 +106,7 @@ impl SharedLook {
 
     /// The tree of immutable commit `commit` in `git_dir`, cached by its
     /// object ID for the lifetime of this command (#1760).
-    pub(crate) fn ls_tree(
+    pub fn ls_tree(
         &self,
         git: &GitExecutable<'_>,
         git_dir: &Path,
@@ -130,7 +130,7 @@ impl SharedLook {
     /// The index entries of `reads`, cached only while `git_dir/index` has
     /// the exact same SHA-256 bytes (#1760). Any index write changes the
     /// digest and forces a fresh `git ls-files`.
-    pub(crate) fn index_entries(
+    pub fn index_entries(
         &self,
         git: &GitExecutable<'_>,
         reads: KbRepository<'_>,
@@ -156,7 +156,7 @@ impl SharedLook {
     }
 
     /// The state of the tree: as already seen by this command, else asked.
-    pub(crate) fn tree_state(
+    pub fn tree_state(
         &self,
         git: &GitExecutable<'_>,
         reads: KbRepository<'_>,

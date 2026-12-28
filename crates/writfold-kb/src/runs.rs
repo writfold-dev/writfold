@@ -139,7 +139,7 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
                 key,
                 &value,
                 &rec.path,
-                line_of(&rec.extra_raw(session), key),
+                line_of(&session.text(&rec.path).unwrap_or_default(), key),
             ));
         }
     }
@@ -229,13 +229,6 @@ fn field(key: &str, value: &str, path: &str, line: u32) -> More {
         path: Some(path.to_owned()),
         line: Some(line),
         flags: Vec::new(),
-    }
-}
-
-impl Rec {
-    /// The record file's current text (for field lines).
-    pub fn extra_raw(&self, session: &Session<'_>) -> String {
-        session.text(&self.path).unwrap_or_default()
     }
 }
 
