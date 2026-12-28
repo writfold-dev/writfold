@@ -9,7 +9,7 @@
 # 5. Single-session in-Lean kernel calibration (`proofs/Calibrate.lean`),
 #    emitting `CALIBRATE_SUMMARY ... failures=0` checked by `cargo tauten proofs`.
 #
-# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.0.2:
+# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.0.3:
 #   cargo-tauten proofs [--update]
 #   bash proofs/gate.sh [--update]
 set -euo pipefail
@@ -91,7 +91,7 @@ stamp "core mutants: static checks"
 python3 "$ROOT/laws/core_mutants.py" --check-sites
 
 # 5. In-Lean kernel calibration (all 673 claims), parallelized via
-#    TAUTEN_CALIBRATE_SHARD=k/n (tauten v2.0.2).
+#    TAUTEN_CALIBRATE_SHARD=k/n (tauten v2.0.3).
 SHARDS="${WRITFOLD_CALIBRATE_SHARDS:-4}"
 stamp "in-Lean calibration (Calibrate.lean, $SHARDS shard(s))"
 if [[ "$SHARDS" -le 1 ]]; then

@@ -15,8 +15,8 @@ where = ["claims", "crates/writfold-core/src/claims.rs"]
 
 [[term]]
 term = "claim"
-meaning = "`proofs/claims.json`: the record of a proofs-gate run (drift check, build, axiom audit, mutants), made by `scripts/release claims`"
-where = ["proofs/claims.json"]
+meaning = "`proofs/Calibrate.lean`: the claimed extracted functions and theorems calibrated in-Lean by `cargo-tauten proofs` (`TautenMachine.Calibrate`)"
+where = ["proofs/Calibrate.lean"]
 
 [[term]]
 term = "proposal"

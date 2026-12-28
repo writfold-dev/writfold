@@ -1,6 +1,14 @@
 # tauten adoption
 
-## Current state (tauten 2.0 / v2.0.2, 28 December 2026)
+## Current state (tauten 2.0 / v2.0.3, 28 December 2026)
+
+Upgraded to **tauten 2.0 (`v2.0.3`, commit `ce37cf8`)** ([#1899](https://github.com/writfold-dev/writfold/issues/1899)), landing fixes for all six upstream issues Writfold filed ([tauten#226](https://github.com/tauten-dev/tauten/issues/226)–[#231](https://github.com/tauten-dev/tauten/issues/231)) plus `#232`–`#235`:
+
+- **Tightened pure & network-free effect budgets (`tauten.v2.toml`):** With `tauten#226` (`dyn::Fn/FnMut` scoping) and `#234` fixed, **7 crates/components are now locked to `effects = []`** (`writfold-core`, `writfold-domain`, `writfold-syntax`, `writfold-sources`, `writfold-records`, `writfold-harness-view`, `writfold-harness-model`), and Core (`writfold`, `writfold-app`, `writfold-kb`, `writfold-index`, `writfold-runtime`) is locked network-free (`net` removed). Removed the 2 stale cross-crate collision rows from `tauten-modules-ratchet.toml` (`tauten#231`). `scripts/tauten-check` passes with `0 error(s)` across 16 crates (`1.39s` warm).
+- **Deleted local `Calibrate.lean` fork (`tauten#227`):** `proofs/Calibrate.lean` now calls upstream `Tauten.Calibrate.runCalibrationChunks` directly from pre-packaged `/opt/tauten-machine` inside `ghcr.io/tauten-dev/tauten-lean:v2.0.3` (no git clone on build). Verified `cargo-tauten proofs` PASS (`673/673` claims, `1,352` perturbations, `failures=0` across 4 parallel shards in `327.8s`).
+- **Tools image & 0.x leftovers:** `docker/Dockerfile.tools` copies `v2.0.3` from `ghcr.io/tauten-dev/tauten-cli:v2.0.3` (`cargo-tauten --version` → `cargo-tauten 2.0.3`, `tauten#229`), admitted in `toolchains.lock.json` and `qualification/toolchain-observation.json`. Cleaned remaining 0.x references in `scripts/bounded_run.py`, `CONTRIBUTING.md`, `laws/glossary.toml`, and `proofs/Audit.lean`.
+
+### Prior state (tauten 2.0 / v2.0.2, 28 December 2026)
 
 Completed the full clean-slate migration to **tauten 2.0 (`v2.0.2`, commit `861dd89`)** ([#1898](https://github.com/writfold-dev/writfold/issues/1898)):
 

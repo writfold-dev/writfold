@@ -18,7 +18,7 @@ steps are resumable (a step already done is reported and skipped).
   scripts/release prepare 0.6.0-dev.16   bump Cargo.toml, Cargo.lock and README
   scripts/release claims [--no-preflight]
                                          run the tauten 2.0 proofs gate (`cargo-tauten proofs` inside
-                                         `ghcr.io/tauten-dev/tauten-lean:v2.0.2`, #1898)
+                                         `ghcr.io/tauten-dev/tauten-lean:v2.0.3`, #1898)
   scripts/release build COMMIT           the musl binaries (writfold, writfold-crawl, writfold-agent) + a .sha256 each, from a
                                          detached worktree; checked static and smoke-tested
   scripts/release timing COMMIT          build, then hold the KB commands to their counted budget (#1373)
@@ -144,7 +144,7 @@ def room(step: str) -> None:
 
 def claims(level: str = "full", checked: bool = True, many: bool = False) -> None:
     """Run the tauten 2.0 proofs gate (`cargo-tauten proofs` inside
-    `ghcr.io/tauten-dev/tauten-lean:v2.0.2`, #1898)."""
+    `ghcr.io/tauten-dev/tauten-lean:v2.0.3`, #1898)."""
     del level, many
     if checked:
         preflight(None, CLAIMS_SKIPS)

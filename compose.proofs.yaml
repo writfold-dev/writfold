@@ -1,12 +1,12 @@
 # Proofs gate over crates/writfold-core and crates/writfold-domain using the
-# shared tauten 2.0 toolchain image (ghcr.io/tauten-dev/tauten-lean:v2.0.2;
+# shared tauten 2.0 toolchain image (ghcr.io/tauten-dev/tauten-lean:v2.0.3;
 # closes #176 and the toolchain-image debt of #490, #1898).
 #
 #   docker compose -f compose.proofs.yaml run --rm proofs
 #   sh proofs/refresh.sh      # regenerate proofs/Extracted/ and proofs/Domain/
 services:
   proofs:
-    image: ghcr.io/tauten-dev/tauten-lean:v2.0.2
+    image: ghcr.io/tauten-dev/tauten-lean:v2.0.3
     platform: linux/amd64
     working_dir: /workspace
     volumes:

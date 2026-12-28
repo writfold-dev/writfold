@@ -1,6 +1,8 @@
-# tauten 2.0 configuration for the Writfold workspace (#1898).
-# Pure crates are locked to `effects = []`; intra-crate components quarantine
-# the writfold-kb and writfold-harness module cycles via tauten-modules-ratchet.toml.
+# tauten 2.0.3 configuration for the Writfold workspace (#1898, #1899).
+# Pure crates and components are locked to `effects = []`; Core (writfold,
+# writfold-app, writfold-kb, writfold-index, writfold-runtime) is locked
+# network-free; intra-crate components quarantine the writfold-kb and
+# writfold-harness module cycles via tauten-modules-ratchet.toml.
 
 # --- Pure crates (locked to zero effects) ---
 
@@ -19,29 +21,26 @@ match = ["writfold_syntax"]
 effects = []
 allowed_deps = []
 
-# --- Adapters & records ---
-# Note: writfold_records, writfold_sources, writfold_harness*, and
-# writfold_harness_view inherit workspace-wide `dyn::std::ops::Fn/FnMut`
-# effects until tauten-dev/tauten#226 lands; tighten once #226 ships.
-
-[components.writfold_runtime]
-match = ["writfold_runtime"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
-allowed_deps = ["writfold_domain"]
-
 [components.writfold_sources]
 match = ["writfold_sources"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = []
 allowed_deps = ["writfold_domain", "writfold_core"]
 
 [components.writfold_records]
 match = ["writfold_records"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = []
 allowed_deps = ["writfold_sources", "writfold_domain", "writfold_core"]
+
+# --- Adapters & index store (network-free) ---
+
+[components.writfold_runtime]
+match = ["writfold_runtime"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
+allowed_deps = ["writfold_domain"]
 
 [components.writfold_index]
 match = ["writfold_index"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_records",
   "writfold_domain",
@@ -50,7 +49,7 @@ allowed_deps = [
   "writfold_core",
 ]
 
-# --- writfold-kb intra-crate components (quarantining module cycle) ---
+# --- writfold-kb intra-crate components (network-free, cycle quarantined) ---
 
 [components.writfold_kb_kb]
 match = [
@@ -73,7 +72,7 @@ match = [
   "writfold_kb::defs::**",
   "writfold_kb::session::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_records",
   "writfold_domain",
@@ -92,7 +91,7 @@ match = [
   "writfold_kb::handoff::**",
   "writfold_kb::agents::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_records",
   "writfold_domain",
@@ -108,7 +107,7 @@ match = [
   "writfold_kb::guard::**",
   "writfold_kb::hook::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_records",
   "writfold_domain",
@@ -131,7 +130,7 @@ match = [
   "writfold_kb::recover::**",
   "writfold_kb::printed::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_records",
   "writfold_domain",
@@ -165,7 +164,7 @@ match = [
   "writfold_harness::standings::**",
   "writfold_harness::rung::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = []
 allowed_deps = ["writfold_core"]
 
 [components.writfold_harness_flow]
@@ -176,7 +175,8 @@ match = [
   "writfold_harness::bus::**",
   "writfold_harness::web::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+# `web` parses IP addresses via `std::net::IpAddr`; no fs/clock/env/process.
+effects = ["net"]
 allowed_deps = ["writfold_core", "writfold_harness_model"]
 
 [components.writfold_harness_engine]
@@ -188,7 +188,7 @@ match = [
   "writfold_harness::mock::**",
   "writfold_harness::replay::**",
 ]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["net"]
 allowed_deps = [
   "writfold_core",
   "writfold_harness_model",
@@ -199,12 +199,12 @@ allowed_deps = [
 
 [components.writfold_fetch]
 match = ["writfold_fetch"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "net"]
 allowed_deps = ["writfold_core", "writfold_sources", "writfold_domain"]
 
 [components.writfold_app]
 match = ["writfold_app"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_core",
   "writfold_domain",
@@ -220,7 +220,7 @@ allowed_deps = [
 
 [components.writfold_harness_view]
 match = ["writfold_harness_view"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = []
 allowed_deps = [
   "writfold_core",
   "writfold_domain",
@@ -234,7 +234,7 @@ allowed_deps = [
 
 [components.writfold]
 match = ["writfold"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
   "writfold_app",
   "writfold_index",
@@ -284,7 +284,7 @@ allowed_deps = [
 
 [components.writfold_xtask]
 match = ["writfold_xtask"]
-effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
+effects = ["fs.read", "fs.write", "env"]
 allowed_deps = []
 
 [protocol]

@@ -294,8 +294,8 @@ def check_images(c: Context) -> Check:
 
 
 def check_proofs_image(c: Context) -> Check:
-    """The shared tauten 2.0 Lean image (`ghcr.io/tauten-dev/tauten-lean:v2.0.2`)."""
-    image = os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.2")
+    """The shared tauten 2.0 Lean image (`ghcr.io/tauten-dev/tauten-lean:v2.0.3`)."""
+    image = os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.3")
     code, out = run(["docker", "image", "inspect", "--format", "{{.Id}}", image], c.root, 60)
     if code == 0:
         return Check("proofs-image", True, f"{image} is {out[:19]}")

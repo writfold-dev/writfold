@@ -1,5 +1,4 @@
 [violations]
-"writfold -> writfold_crawl" = 4
 "writfold_harness::children -> writfold_harness::event::model" = 7
 "writfold_harness::compaction -> writfold_harness::event::used" = 1
 "writfold_harness::event -> writfold_harness::engine::agents" = 1
@@ -7,7 +6,6 @@
 "writfold_harness::rung -> writfold_harness::detail" = 3
 "writfold_harness::tool -> writfold_harness::event" = 1
 "writfold_harness::tool -> writfold_harness::event::planned" = 1
-"writfold_harness_view::words -> writfold_kb::declared" = 3
 "writfold_kb::agents::prepare -> writfold_kb::guard::require::needs" = 1
 "writfold_kb::at -> writfold_kb" = 1
 "writfold_kb::at -> writfold_kb::plan::comparison" = 1

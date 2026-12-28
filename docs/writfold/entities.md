@@ -78,7 +78,7 @@ One line per meaning of a word Writfold uses for more than one thing, from
 |---|---|---|
 | `claim` | the index table `claims`: which file claims a record id (one row per record a file defines) | `crates/writfold-index/src/index/schema.rs` |
 | `claim` | a prose block of a delivery candidate and how its citation tokens stand (`claims::Block`, `claims::Standing`); `claims.cited-fresh` decides over them | `claims`, `crates/writfold-core/src/claims.rs` |
-| `claim` | `proofs/claims.json`: the record of a proofs-gate run (drift check, build, axiom audit, mutants), made by `scripts/release claims` | `proofs/claims.json` |
+| `claim` | `proofs/Calibrate.lean`: the claimed extracted functions and theorems calibrated in-Lean by `cargo-tauten proofs` (`TautenMachine.Calibrate`) | `proofs/Calibrate.lean` |
 | `proposal` | the decision kind: `layout::Kind::Proposal`, whose KB kind word is `decision` and whose record id is `proposal/<id>` | `crates/writfold-records/src/layout.rs`, `crates/writfold-records/src/parse/document.rs` |
 | `proposal` | the `proposals/` tree: `proposals/<kind>/<date>-<slug>/proposal.md` (or the older flat file) | `crates/writfold-records/src/layout.rs` |
 | `proposal` | `writfold-proposal/1`: a queued `record` call, kept as work in hand until it is taken or dropped, never a fact | `crates/writfold-kb/src/proposal/mod.rs` |

@@ -407,12 +407,12 @@
     {
       "argv": [
         "cargo-tauten",
-        "--help"
+        "--version"
       ],
       "executable": "/opt/tauten/bin/cargo-tauten",
       "name": "cargo-tauten",
-      "sha256": "b223eb8ccdeba1b9527237526c1a142441fc9c897483317c6bd6ada492f6e81f",
-      "version_output": "usage: tauten-v2 <subcommand> [options] [-- <cargo args>]\n\nsubcommands:\nextract    Extract compiler-resolved MIR Fact Graphs (.facts.json)\ncheck      Run all v2 Lean-proved + MIR protocol/boundary/persisted checks\naudit      Transitive unsafe and extern \"C\" reachability audit (Sovel A40/A43)\neffects    Bottom-up effect/capability propagation (--lock [PATH], --record)\npersisted  Transitive persisted ADT shape lock (#140, --record)\nmodules    Intra-crate module cycles & component boundaries (#193, --write-ratchet PATH)\nemit-lean  Emit idiomatic OCaml-style Lean 4 for pure value-oriented Rust (#218)\ninit       Infer workspace effects and generate starter tauten.v2.toml (--write, --force)\nproofs     Run proofs/gate.sh (or --script PATH) and verify calibration summary\n\ncommon flags:\n--manifest-path PATH   Path to workspace Cargo.toml\n--config PATH          Path to tauten.v2.toml\n--facts-dir DIR        Directory containing/receiving *.facts.json\n--target-dir DIR       Isolated cargo target directory (default: target/tauten-v2)\n--no-extract           Analyze existing --facts-dir without invoking cargo\n--all-targets          Extract tests/bins/examples as well\n--json                 Emit machine-readable JSON"
+      "sha256": "f069543241fc03e1c1d6f8956cdf7502d5efe43b7debba27d8144394c7599d7b",
+      "version_output": "cargo-tauten 2.0.3"
     },
     {
       "argv": [
@@ -421,7 +421,7 @@
       ],
       "executable": "/opt/tauten/bin/tauten-driver",
       "name": "tauten-driver",
-      "sha256": "fa5c412cb82b9482fb9b624ababd338d4a49633ffea1b5c40da39c4f2eeeadda",
+      "sha256": "845875540734edcc29508732ab3d9d4d366e1d54a2ac5917e48bfe346e0a816e",
       "version_output": "rustc 1.98.0 (88d9e12ae 2026-08-18)"
     },
     {

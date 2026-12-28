@@ -326,7 +326,7 @@ def main() -> int:
         r = sub.add_parser(name)
         r.add_argument("--writfold", required=True)
         r.add_argument("--seeds", action="append")
-        r.add_argument("--image", default=os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.2"))
+        r.add_argument("--image", default=os.environ.get("WRITFOLD_LEAN_IMAGE", "ghcr.io/tauten-dev/tauten-lean:v2.0.3"))
         r.add_argument("--jobs", type=int, default=6)
         r.add_argument("--reproducers", default=str(REPRODUCERS))
         if name == "run":

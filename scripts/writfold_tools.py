@@ -57,7 +57,7 @@ def main() -> None:
         observe("uv", ["uv", "--version"]),
         observe("musl-gcc", ["musl-gcc", "--version"]),
         observe("vale", ["vale", "--version"]),
-        observe("cargo-tauten", ["cargo-tauten", "--help"]),
+        observe("cargo-tauten", ["cargo-tauten", "--version"]),
         observe("tauten-driver", ["tauten-driver", "--version"]),
     ]
     jar = Path("/opt/tla/tla2tools.jar")

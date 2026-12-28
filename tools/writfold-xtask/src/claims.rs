@@ -29,7 +29,7 @@ pub fn check(root: &Path, diagnostics: &mut Vec<Value>) -> Result<(), String> {
     let core = entries(&read(CORE)?, "CoreMutant", "CORE_MUTANTS = (");
     let calibrate = read(CALIBRATE)?;
     // A reader that finds nothing would pass everything.
-    if core.is_empty() || !calibrate.contains("runWritfoldCalibration") {
+    if core.is_empty() || !calibrate.contains("runCalibrationChunks") {
         return Err(format!(
             "no mutant or calibration read from {CORE} or {CALIBRATE}"
         ));

@@ -35,8 +35,9 @@ for the dependency rules, proof obligations and how to add an application.
   citations and decisions with the KB and never reads one. It is, with the agent, the only application that links an HTTP client.
 - `tools/`: `writfold-xtask` (source and dependency checks).
 - `crates/`: `writfold-app`
-  (argument handling), `writfold-kb` (index, runs, gates, plans,
-  deliveries, hooks), `writfold-records` (a path's kind, one file's
+  (argument handling), `writfold-kb` (runs, gates, plans,
+  deliveries, hooks), `writfold-index` (workspace, pin, derived SQLite index
+  and atomic write protocol), `writfold-records` (a path's kind, one file's
   facts and the resume cursor, with no IO), `writfold-core` (the pure decision functions),
   `writfold-runtime` (Git, file and process effects), `writfold-domain` (shared checked values), `writfold-sources`
   (citation, front matter and Markdown codecs). `writfold-harness` and
@@ -62,8 +63,8 @@ for the dependency rules, proof obligations and how to add an application.
 ## Building and checking
 
 Read [AGENTS.md](AGENTS.md) first. Check the change and say what you ran.
-A routine push to `main` requires no local proofs run, fresh
-`proofs/claims.json`, quality or unit runs, or commit-message receipts.
+A routine push to `main` requires no local proofs run, quality or unit
+runs, or commit-message receipts.
 A push is not evidence that a gate passed. Proofs before wiring and release
 qualification are separate requirements.
 
