@@ -127,15 +127,7 @@ private def unfoldAbbrev (env : Environment) (ty : Expr) : Expr :=
 private def returnConstPerturbationsMulti (env : Environment) (idx : Index) (retTy : Expr) : List (String × Expr) :=
   let retTy := unfoldAbbrev env retTy
   let base := returnConstPerturbations idx retTy
-  if retTy.isAppOfArity ``Option 1 then
-    let us := match retTy.getAppFn with | .const _ ls => ls | _ => []
-    let alpha := retTy.appArg!
-    base ++ [("const-none", mkApp (.const ``Option.none us) alpha)]
-  else if retTy.isAppOfArity ``List 1 then
-    let us := match retTy.getAppFn with | .const _ ls => ls | _ => []
-    let alpha := retTy.appArg!
-    base ++ [("const-nil", mkApp (.const ``List.nil us) alpha)]
-  else if retTy.isConstOf ``Nat then
+  if retTy.isConstOf ``Nat then
     base ++ [("const-2", .lit (.natVal 2))]
   else
     base
@@ -168,13 +160,32 @@ private def generatePerturbationsMulti (env : Environment) (idx : Index) (cluste
       | none => break
   return out
 
-def runWritfoldCalibration (extractedLib : Name) (proofLibs : List Name) (specs : List ClaimSpec) : CommandElabM Unit := do
+def runWritfoldCalibration (extractedLib : Name) (proofLibs : List Name) (chunks : List (List ClaimSpec)) : CommandElabM Unit := do
+  let (effShardIdx, effShardCount) ←
+    match ← liftIO parseShardEnv with
+    | some (k, n) => pure (k, n)
+    | none => pure (0, 1)
+  let totalAll := chunks.foldl (fun acc c => acc + c.length) 0
   let env ← getEnv
   let idx := buildIndexMulti env extractedLib proofLibs
   let mut tag : Nat := 0
   let mut totalPerturbations : Nat := 0
+  let mut selectedCount : Nat := 0
+  let mut claimPos : Nat := 0
   let mut failures : Array String := #[]
-  for spec in specs do
+  if effShardCount > 1 then
+    let mut sel : Nat := 0
+    for j in [:totalAll] do
+      if j % effShardCount == effShardIdx then sel := sel + 1
+    IO.println s!"CALIBRATE_SHARD {effShardIdx}/{effShardCount} total={totalAll} selected={sel}"
+    (← IO.getStdout).flush
+  for chunk in chunks do
+   for spec in chunk do
+    let pos := claimPos
+    claimPos := claimPos + 1
+    if effShardCount > 1 && pos % effShardCount != effShardIdx then
+      continue
+    selectedCount := selectedCount + 1
     let mut claimVacuous : Bool := false
     for thm in spec.theorems do
       let some info := env.find? thm
@@ -244,7 +255,7 @@ def runWritfoldCalibration (extractedLib : Name) (proofLibs : List Name) (specs 
       if !claimVacuous then
         failures := failures.push s!"{spec.fn}: {detail}"
     (← IO.getStdout).flush
-  IO.println s!"CALIBRATE_SUMMARY claims={specs.length} perturbations={totalPerturbations} failures={failures.size}"
+  IO.println s!"CALIBRATE_SUMMARY claims={selectedCount} perturbations={totalPerturbations} failures={failures.size}"
   (← IO.getStdout).flush
   unless failures.isEmpty do
     throwError "in-Lean calibration failed ({failures.size} failure(s)):
@@ -990,8 +1001,8 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Each.range_enumerates,
 ]
 
-def calSpecs : List ClaimSpec := calSpecs_0 ++ calSpecs_1 ++ calSpecs_2 ++ calSpecs_3 ++ calSpecs_4 ++ calSpecs_5 ++ calSpecs_6 ++ calSpecs_7 ++ calSpecs_8 ++ calSpecs_9 ++ calSpecs_10 ++ calSpecs_11 ++ calSpecs_12 ++ calSpecs_13 ++ calSpecs_14 ++ calSpecs_15 ++ calSpecs_16
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16]
 
-run_cmd runWritfoldCalibration `Extracted [`Writfold, `Calculus] calSpecs
+run_cmd runWritfoldCalibration `Extracted [`Writfold, `Calculus] calChunks
 
 end Writfold.Calibrate

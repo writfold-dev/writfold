@@ -9,7 +9,7 @@
 # 5. Single-session in-Lean kernel calibration (`proofs/Calibrate.lean`),
 #    emitting `CALIBRATE_SUMMARY ... failures=0` checked by `cargo tauten proofs`.
 #
-# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.0.1:
+# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.0.2:
 #   cargo-tauten proofs [--update]
 #   bash proofs/gate.sh [--update]
 set -euo pipefail
@@ -90,11 +90,36 @@ python3 "$ROOT/laws/law_coverage.py"
 stamp "core mutants: static checks"
 python3 "$ROOT/laws/core_mutants.py" --check-sites
 
-# 5. Single-session in-Lean kernel calibration (all 673 claims).
-stamp "in-Lean calibration (Calibrate.lean)"
-(
-  cd "$PROOFS_WORK"
-  lake env lean Calibrate.lean
-)
+# 5. In-Lean kernel calibration (all 673 claims), parallelized via
+#    TAUTEN_CALIBRATE_SHARD=k/n (tauten v2.0.2).
+SHARDS="${WRITFOLD_CALIBRATE_SHARDS:-4}"
+stamp "in-Lean calibration (Calibrate.lean, $SHARDS shard(s))"
+if [[ "$SHARDS" -le 1 ]]; then
+  (
+    cd "$PROOFS_WORK"
+    lake env lean Calibrate.lean
+  )
+else
+  PIDS=()
+  for ((k = 0; k < SHARDS; k++)); do
+    (
+      cd "$PROOFS_WORK"
+      TAUTEN_CALIBRATE_SHARD="${k}/${SHARDS}" lake env lean Calibrate.lean > "$TMP_DIR/shard-${k}.log" 2>&1
+    ) &
+    PIDS+=($!)
+  done
+  SHARD_FAILED=0
+  for ((k = 0; k < SHARDS; k++)); do
+    if ! wait "${PIDS[$k]}"; then
+      SHARD_FAILED=1
+    fi
+  done
+  for ((k = 0; k < SHARDS; k++)); do
+    cat "$TMP_DIR/shard-${k}.log"
+  done
+  if [[ "$SHARD_FAILED" -ne 0 ]]; then
+    exit 1
+  fi
+fi
 
 stamp "proofs gate: OK"
