@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Site.Types
 public import Extracted.WritfoldCore.Types
@@ -38,8 +39,19 @@ def site.decide
     | site.Posture.Ask => ok guard.Decision.Ask
     | site.Posture.Deny => ok guard.Decision.Deny
 
+/-- [writfold_core::site::timely]:
+    Source: 'crates/writfold-core/src/site.rs', lines 79:0-86:1
+    Visibility: public -/
+def site.timely
+  (facts : site.Timely) (posture : site.Posture) : Result guard.Decision := do
+  let late ← site.decide site.Basis.Undecided posture
+  match facts with
+  | site.Timely.Read decided => ok decided
+  | site.Timely.NotInTime actions => guard.combine actions late
+  | site.Timely.NotMatched => ok late
+
 /-- [writfold_core::site::stricter]:
-    Source: 'crates/writfold-core/src/site.rs', lines 64:0-72:1
+    Source: 'crates/writfold-core/src/site.rs', lines 89:0-97:1
     Visibility: public -/
 def site.stricter
   (a : site.Posture) (b : site.Posture) : Result site.Posture := do
@@ -77,7 +89,7 @@ def site.stricter
         else ok site.Posture.Open
 
 /-- [writfold_core::site::block_again]:
-    Source: 'crates/writfold-core/src/site.rs', lines 78:0-80:1
+    Source: 'crates/writfold-core/src/site.rs', lines 103:0-105:1
     Visibility: public -/
 def site.block_again
   (unmet : Bool) (carried : Bool) (blocked : Std.Usize) (limit : Std.Usize) :
@@ -90,7 +102,7 @@ def site.block_again
   else ok false
 
 /-- [writfold_core::site::still_owed]:
-    Source: 'crates/writfold-core/src/site.rs', lines 84:0-86:1
+    Source: 'crates/writfold-core/src/site.rs', lines 109:0-111:1
     Visibility: public -/
 def site.still_owed (unmet : Bool) (again : Bool) : Result Bool := do
   if unmet

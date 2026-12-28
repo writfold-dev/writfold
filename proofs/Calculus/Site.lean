@@ -126,4 +126,44 @@ theorem applies_told (i e : Bool) :
 /-- A rule without a scope key judges every event. -/
 theorem unscoped_applies : Site.applies .yes .no = true := rfl
 
+/-- What a guard hook knows of the rules when its deadline arrives (#1284). -/
+inductive Timely where
+  | read (d : Decision)
+  | notInTime (actions : Decision)
+  | notMatched
+  deriving DecidableEq, Repr
+
+/-- The guard hook's decision at its deadline: read facts decide unchanged;
+matched rules whose facts were not read in time take at least their joined
+actions and the undecided posture; unmatched events take the undecided
+posture (#1284). -/
+def Site.timely (facts : Timely) (p : Posture) : Decision :=
+  let late := Site.decide .undecided p
+  match facts with
+  | .read d => d
+  | .notInTime a => Decision.join a late
+  | .notMatched => late
+
+/-- Facts read in time keep their decision under every posture. -/
+theorem timely_read_decides (d : Decision) (p : Posture) :
+    Site.timely (.read d) p = d := rfl
+
+/-- Time alone never weakens a matched rule's action. -/
+theorem timely_never_weakens_action (a : Decision) (p : Posture) :
+    Decision.join a (Site.timely (.notInTime a) p) = Site.timely (.notInTime a) p := by
+  cases a <;> cases p <;> rfl
+
+/-- Under a closed posture an event that was not decided as pass never
+passes at the deadline. -/
+theorem timely_closed_never_passes (f : Timely) (p : Posture) (hp : p ≠ .open)
+    (hf : f ≠ .read .pass) : Site.timely f p ≠ .pass := by
+  cases f with
+  | read d =>
+    cases d
+    · exact absurd rfl hf
+    · simp [Site.timely]
+    · simp [Site.timely]
+  | notInTime a => cases a <;> cases p <;> simp_all [Site.timely, Site.decide, Posture.undecided, Decision.join]
+  | notMatched => cases p <;> simp_all [Site.timely, Site.decide, Posture.undecided]
+
 end Calculus

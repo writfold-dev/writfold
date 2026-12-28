@@ -3816,11 +3816,23 @@ core = "Calculus.Posture"
 abstraction = "postureOf"
 onto = "postureOf_onto"
 
+[[word]]
+type = "site.Timely"
+core = "Calculus.Timely"
+abstraction = "timelyOf"
+onto = "timelyOf_onto"
+
 [[link]]
 function = "site.decide"
 implements = "Calculus.Site.decide"
 theorem = "Writfold.Core.Conform.site_decide_implements"
 laws = ["Calculus.judged_unchanged", "Calculus.closed_pass_iff", "Calculus.posture_only_narrows", "Calculus.open_is_declared"]
+
+[[link]]
+function = "site.timely"
+implements = "Calculus.Site.timely"
+theorem = "Writfold.Core.Conform.site_timely_implements"
+laws = ["Calculus.timely_read_decides", "Calculus.timely_never_weakens_action", "Calculus.timely_closed_never_passes"]
 
 [[link]]
 function = "site.stricter"

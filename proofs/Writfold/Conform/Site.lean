@@ -57,4 +57,30 @@ theorem site_stricter_implements (a b : site.Posture) :
     subst hr
     cases a <;> cases b <;> rfl)
 
+/-- What a guard hook knows at its deadline, as the calculus's `Timely` (#1284). -/
+def timelyOf : site.Timely → Calculus.Timely
+  | .Read d => .read (decisionOf d)
+  | .NotInTime a => .notInTime (decisionOf a)
+  | .NotMatched => .notMatched
+
+theorem timelyOf_onto (f : Calculus.Timely) : ∃ s, timelyOf s = f := by
+  cases f with
+  | read d =>
+    obtain ⟨g, hg⟩ := decisionOf_onto d
+    exact ⟨.Read g, by simp [timelyOf, hg]⟩
+  | notInTime a =>
+    obtain ⟨g, hg⟩ := decisionOf_onto a
+    exact ⟨.NotInTime g, by simp [timelyOf, hg]⟩
+  | notMatched => exact ⟨.NotMatched, rfl⟩
+
+/-- `site::timely` is the calculus's guard-deadline decision (#1284). -/
+theorem site_timely_implements (f : site.Timely) (p : site.Posture) :
+    site.timely f p ⦃ d => decisionOf d = Calculus.Site.timely (timelyOf f) (postureOf p) ⦄ :=
+  WP.spec_mono (Core.Site.timely_spec f p) (fun d hd => by
+    subst hd
+    cases f with
+    | Read x => cases x <;> cases p <;> rfl
+    | NotInTime a => cases a <;> cases p <;> rfl
+    | NotMatched => cases p <;> rfl)
+
 end Writfold.Core.Conform

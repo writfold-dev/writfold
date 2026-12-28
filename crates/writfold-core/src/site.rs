@@ -7,7 +7,7 @@
 //! undecided event reads the posture; `Open` is today's behaviour, a
 //! declared exemption from "unknown never admits".
 
-use crate::guard::Decision;
+use crate::guard::{Decision, combine};
 
 /// How far the site got with one event.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -57,6 +57,31 @@ pub fn decide(basis: Basis, posture: Posture) -> Decision {
             Posture::Ask => Decision::Ask,
             Posture::Deny => Decision::Deny,
         },
+    }
+}
+
+/// What a guard hook knows of the rules when it answers (#1284).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Timely {
+    /// The decision was made: what it is.
+    Read(Decision),
+    /// Rules matched the call and their facts were not read in time:
+    /// their actions, joined.
+    NotInTime(Decision),
+    /// No rule matched the call, or none was matched in time.
+    NotMatched,
+}
+
+/// The guard hook's decision at its deadline from what it knows, under
+/// `posture` (#1284): facts read decide as always; matched rules whose facts
+/// were not read in time take at least their actions joined with the
+/// undecided posture; unmatched events take the undecided posture.
+pub fn timely(facts: Timely, posture: Posture) -> Decision {
+    let late = decide(Basis::Undecided, posture);
+    match facts {
+        Timely::Read(decided) => decided,
+        Timely::NotInTime(actions) => combine(actions, late),
+        Timely::NotMatched => late,
     }
 }
 

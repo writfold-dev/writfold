@@ -17,40 +17,18 @@
 //! passes: the posture's decision is joined in, as for every event the
 //! site cannot decide (#184).
 //!
-//! The decision belongs with the guard's other decisions in
-//! `writfold-core`; it is here until it is moved there with its proof
-//! (#1284).
+//! The pure decision ([`Timely`], [`decision`]) lives in
+//! `writfold_core::site` with its Lean proof (#1284); this module keeps
+//! the staged answer wrapper and reason text.
 use super::site::Sited;
-use writfold_core::guard::{Decision, combine};
-use writfold_core::site::{self as core, Basis, Posture};
+use writfold_core::site::Posture;
+pub use writfold_core::site::{Timely, timely as decision};
 
 /// The reason of a rule, or of a covered member of the delivery guard,
 /// whose facts were not read before the hook's time was over. It names
 /// no way out but to try again: what took the time is not known here.
 pub const UNREAD: &str =
     "cannot read the KB (the hook's time was over before the KB was read). Try again";
-
-/// What a hook knows of the rules when it answers.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Timely {
-    /// The decision was made: what it is.
-    Read(Decision),
-    /// Rules matched the call and their facts were not read in time:
-    /// their actions, joined.
-    NotInTime(Decision),
-    /// No rule matched the call, or none was matched in time.
-    NotMatched,
-}
-
-/// The hook's decision from what it knows, under `posture`.
-pub fn decision(facts: Timely, posture: Posture) -> Decision {
-    let late = core::decide(Basis::Undecided, posture);
-    match facts {
-        Timely::Read(decided) => decided,
-        Timely::NotInTime(actions) => combine(actions, late),
-        Timely::NotMatched => late,
-    }
-}
 
 /// What a hook has of its decision at a moment, as the decision tells it
 /// ([`super::site::decide_staged`]).

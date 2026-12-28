@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -28,5 +29,14 @@ inductive site.Posture where
 | Open : site.Posture
 | Ask : site.Posture
 | Deny : site.Posture
+
+/-- [writfold_core::site::Timely]
+    Source: 'crates/writfold-core/src/site.rs', lines 65:0-73:1
+    Visibility: public -/
+@[discriminant isize]
+inductive site.Timely where
+| Read : guard.Decision → site.Timely
+| NotInTime : guard.Decision → site.Timely
+| NotMatched : site.Timely
 
 end writfold_core

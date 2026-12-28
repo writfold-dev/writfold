@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=422 declared_out=313 remainder=0 of 735`
+`LAW_COVERAGE judged=423 declared_out=313 remainder=0 of 736`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1216,6 +1216,39 @@ unscoped_applies : Site.applies .yes .no = true
 ```
 
 - Derived: the definition of Site.applies
+
+### `Calculus.timely_read_decides`
+
+Facts read in time keep their decision under every posture.
+
+```lean
+timely_read_decides (d : Decision) (p : Posture) : Site.timely (.read d) p = d
+```
+
+- Implemented by: `site.timely`
+- Caught by: `timely-overrides-read`
+
+### `Calculus.timely_never_weakens_action`
+
+Time alone never weakens a matched rule's action.
+
+```lean
+timely_never_weakens_action (a : Decision) (p : Posture) : Decision.join a (Site.timely (.notInTime a) p) = Site.timely (.notInTime a) p
+```
+
+- Implemented by: `site.timely`
+- Caught by: `timely-drops-matched-action`
+
+### `Calculus.timely_closed_never_passes`
+
+Under a closed posture an event that was not decided as pass never passes at the deadline.
+
+```lean
+timely_closed_never_passes (f : Timely) (p : Posture) (hp : p ≠ .open) (hf : f ≠ .read .pass) : Site.timely f p ≠ .pass
+```
+
+- Implemented by: `site.timely`
+- Caught by: `timely-overrides-read`, `timely-unmatched-passes`
 
 ## Direct read: contract, exact range and closed admission (laws R, U and S)
 
@@ -12243,6 +12276,7 @@ kernel that runs, or it goes.
 | `runs.way` | `Calculus.Life.way` | `Writfold.Core.Conform.runs_way_implements` |
 | `site.decide` | `Calculus.Site.decide` | `Writfold.Core.Conform.site_decide_implements` |
 | `site.stricter` | `Calculus.Posture.stricter` | `Writfold.Core.Conform.site_stricter_implements` |
+| `site.timely` | `Calculus.Site.timely` | `Writfold.Core.Conform.site_timely_implements` |
 | `stopactor.count_of` | `Calculus.StopActor.countOf` | `Writfold.Core.Conform.count_of_implements` |
 | `stopactor.spend_for` | `Calculus.StopActor.spendFor` | `Writfold.Core.Conform.spend_for_implements` |
 | `stopactor.stop_applies` | `Calculus.StopActor.stopApplies` | `Writfold.Core.Conform.stop_applies_implements` |
@@ -12326,6 +12360,7 @@ kernel that runs, or it goes.
 | `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
+| `site.Timely` | `Calculus.Timely` | `timelyOf` (onto: `timelyOf_onto`) |
 | `verdict.Pinned` | `Calculus.Pinned` | `pinOf` (onto: `pinOf_onto`) |
 | `verdict.Said` | `Calculus.Tri` | `saidTri` (onto: `saidTri_onto`) |
 | `verdict.Verdict` | `Calculus.Tri` | `verdictTri` (onto: `verdictTri_onto`) |

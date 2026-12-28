@@ -87,6 +87,7 @@ start_from = [
     "writfold_core::guard::stop_join",
     "writfold_core::guard::stop_spend",
     "writfold_core::site::decide",
+    "writfold_core::site::timely",
     "writfold_core::claims::accounted",
     "writfold_core::claims::cited",
     "writfold_core::site::stricter",

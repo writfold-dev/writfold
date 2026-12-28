@@ -136,4 +136,49 @@ theorem carried_still_reported (b l : Usize) :
   unfold site.block_again site.still_owed
   simp
 
+/-- The hook's decision at its deadline, as a model (#1284). -/
+def timelyOf : site.Timely → site.Posture → guard.Decision
+  | .Read d, _ => d
+  | .NotInTime .Deny, _ => .Deny
+  | .NotInTime _, .Deny => .Deny
+  | .NotInTime .Ask, _ => .Ask
+  | .NotInTime _, .Ask => .Ask
+  | .NotInTime .Pass, .Open => .Pass
+  | .NotMatched, .Open => .Pass
+  | .NotMatched, .Ask => .Ask
+  | .NotMatched, .Deny => .Deny
+
+theorem timely_spec (f : site.Timely) (p : site.Posture) :
+    site.timely f p ⦃ d => d = timelyOf f p ⦄ := by
+  unfold site.timely site.decide guard.combine
+  cases f with
+  | Read d => cases d <;> cases p <;> simp [timelyOf]
+  | NotInTime a => cases a <;> cases p <;> simp [timelyOf]
+  | NotMatched => cases p <;> simp [timelyOf]
+
+/-- Facts read in time keep their decision under every posture. -/
+theorem timely_read_decides (d : guard.Decision) (p : site.Posture) :
+    site.timely (.Read d) p ⦃ r => r = d ⦄ :=
+  WP.spec_mono (timely_spec (.Read d) p) (fun r h => by simpa [timelyOf] using h)
+
+/-- Time alone never weakens a matched rule's action. -/
+theorem timely_never_weakens (a : guard.Decision) (p : site.Posture) :
+    (do
+      let r ← site.timely (.NotInTime a) p
+      guard.combine a r) ⦃ r => r = timelyOf (.NotInTime a) p ⦄ := by
+  unfold site.timely site.decide guard.combine
+  cases a <;> cases p <;> simp [timelyOf]
+
+/-- Under a closed posture an event that was not decided as pass never
+passes at the deadline. -/
+theorem timely_closed_never_passes (f : site.Timely) (p : site.Posture)
+    (hp : p ≠ .Open) (hf : f ≠ .Read .Pass) :
+    site.timely f p ⦃ d => d ≠ .Pass ⦄ :=
+  WP.spec_mono (timely_spec f p) (fun d hd => by
+    subst hd
+    cases f with
+    | Read x => cases x <;> simp_all [timelyOf]
+    | NotInTime a => cases a <;> cases p <;> simp_all [timelyOf]
+    | NotMatched => cases p <;> simp_all [timelyOf])
+
 end Writfold.Core.Site
