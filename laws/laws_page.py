@@ -32,6 +32,7 @@ BEGIN, END = "<!-- laws:begin -->", "<!-- laws:end -->"
 NAMESPACE = re.compile(r"^namespace\s+(?P<name>\S+)")
 
 SECTIONS = {
+    "Term.lean": "The harness calculus: terms, tools and runs beside others",
     "Word.lean": "Words, decisions and admission",
     "Account.lean": "The accounted universe (law U)",
     "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",
@@ -125,6 +126,7 @@ NOT_LAWS = {"OntologyCases.lean"}
 def laws(path: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
     """(name, doc, statement) of each theorem in a calculus file, and the
     names of theorems with no doc comment."""
+    from law_coverage import statement_of
     out, undocumented = [], []
     stack: list[str] = []
     lines = path.read_text().splitlines()
@@ -139,8 +141,7 @@ def laws(path: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
             if doc is None:
                 undocumented.append(name)
                 continue
-            text = " ".join(l.strip() for l in lines[index:index + 12])
-            statement = text[len("theorem "):text.find(":=")].strip()
+            statement = statement_of(lines, index).strip()
             out.append((name, doc, " ".join(statement.split())))
     return out, undocumented
 
@@ -185,6 +186,7 @@ def page() -> tuple[str, list[str]]:
     import core_mutants  # noqa: E402 (the same directory)
     register = tomllib.loads((HERE / "laws.toml").read_text())
     links = register.get("link", [])
+    unlinked = {row["law"]: row for row in register.get("out", []) if "law" in row}
     breakers: dict[str, list[str]] = {}
     for m in core_mutants.CORE_MUTANTS:
         for name in m.fails:
@@ -250,6 +252,9 @@ def page() -> tuple[str, list[str]]:
             rows.append(f"| [`{name}`](../writfold/laws.md#{anchor}) | {first} | "
                         f"{', '.join(cells) or '—'} | "
                         f"{', '.join(f'`{m}`' for m in caught) if caught else (derived and 'derived') or '—'} |")
+            if name in unlinked:
+                row = unlinked[name]
+                out += [f"- Scope: {row['scope']}", f"- No Rust link: {row['why']}"]
             if implemented:
                 out.append(f"- Implemented by: {', '.join(implemented)}")
             if waiting:
@@ -286,9 +291,10 @@ def page() -> tuple[str, list[str]]:
         cell = lambda xs: ", ".join(f"`{x}`" for x in xs) or "—"
         out.append(f"| `{d['key']}` | {d['where']} | {cell(d['open'])} | {cell(d['soak'])} | "
                    f"{d['passes']} | {cell(d['theorems'])} |")
-    if register.get("out"):
+    excluded = [row for row in register.get("out", []) if "function" in row]
+    if excluded:
         out += ["", "## Declared out", "", "| Function | Why |", "|---|---|"]
-        for o in sorted(register["out"], key=lambda o: o["function"]):
+        for o in sorted(excluded, key=lambda o: o["function"]):
             out.append(f"| `{o['function']}` | {o['why']} |")
     table = [BEGIN, "", f"`{coverage}`", "", f"`{unrun_line}`", "",
              "| Law (`proofs/Calculus`) | Says | Kernels linked | Core mutants |",

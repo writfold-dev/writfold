@@ -9,6 +9,7 @@ bodies and trait instances excluded. `laws/laws.toml` registers:
   [[local]] type, why                       a type with no core word
   [[link]]  function, implements, theorem, laws
   [[out]]   function, why                   a function the calculus is not about
+  [[out]]   law, scope, why                 an audited law with no Rust link yet
 
 There is no backlog since #213: `remainder` is always 0 on a passing run.
 Refused: a function neither linked nor out, or both; a registered function
@@ -68,6 +69,15 @@ def enums(extracted: Path) -> set[str]:
     return {m.group("name") for m in INDUCTIVE.finditer((extracted / "WritfoldCore" / "Types.lean").read_text())}
 
 
+def statement_of(lines: list[str], index: int) -> str:
+    """Keep named arguments such as `(σ := StoreSig κ ν)` in a statement."""
+    text = "\n".join(lines[index:index + 40])
+    for match in re.finditer(r"\(\s*\w+\s*:=|:=", text):
+        if match.group() == ":=":
+            return text[len("theorem "):match.start()]
+    raise ValueError(f"no theorem body found: {lines[index]}")
+
+
 def theorems(directory: Path) -> dict[str, str]:
     """Fully qualified theorem name to its statement (up to `:=`), from
     Lean sources, following nested `namespace`/`end`."""
@@ -82,8 +92,7 @@ def theorems(directory: Path) -> dict[str, str]:
                 stack.pop()
             elif line.startswith("theorem "):
                 name = line.split()[1]
-                text = "\n".join(lines[index:index + 40])
-                statement = text[len("theorem ") + len(name):text.find(":=")]
+                statement = statement_of(lines, index)[len(name):]
                 out[".".join([*stack, name])] = statement
     return out
 
@@ -110,7 +119,7 @@ def check(proofs: Path) -> tuple[list[str], str]:
     words = {w["type"]: w for w in register.get("word", [])}
     local = {t["type"] for t in register.get("local", [])}
     links = {l["function"]: l for l in register.get("link", [])}
-    outs = {o["function"]: o for o in register.get("out", [])}
+    outs = {o["function"]: o for o in register.get("out", []) if "function" in o}
     if (proofs / "unlinked.txt").exists():
         errors.append("unlinked.txt: the backlog is closed (#213); link the function or declare it out")
     claims = required(proofs / "Audit.lean")
@@ -152,6 +161,22 @@ def check(proofs: Path) -> tuple[list[str], str]:
                 errors.append(f"{name}: law {law} is not a theorem under proofs/Calculus")
             elif short not in laws[law]:
                 errors.append(f"{name}: law {law} does not mention {implements}")
+    # A law without a kernel (#1735) never counts as an exemption for a
+    # translated function. Remove its row when the first link is made.
+    linked = {law for link in links.values() for law in link.get("laws", [])}
+    unlinked = set()
+    for row in register.get("out", []):
+        if ("function" in row) == ("law" in row):
+            errors.append("[[out]] needs exactly one of function or law")
+        elif "law" in row:
+            law = row["law"]
+            if law not in laws or law not in claims:
+                errors.append(f"{law}: not a required calculus theorem")
+            if law in linked or law in unlinked:
+                errors.append(f"{law}: already linked or declared out")
+            if not all(str(row.get(key, "")).strip() for key in ("scope", "why")):
+                errors.append(f"{law}: an unlinked law needs a scope and a reason")
+            unlinked.add(law)
     for name, out in sorted(outs.items()):
         if not str(out.get("why", "")).strip():
             errors.append(f"{name}: declared out without a reason")

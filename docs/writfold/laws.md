@@ -32,6 +32,1289 @@ both gates refuse (#213).
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
 
+## The harness calculus: terms, tools and runs beside others
+
+From `proofs/Calculus/Term.lean`.
+
+### `Calculus.Term.progress`
+
+**Progress.** Where the world always answers, every term runs to its end from every world: no call is left unanswered, and a refusal is an answer.
+
+```lean
+progress (m : Model σ W) (g : σ.Op → Bool) (live : ∀ o w, ∃ a, m.can o w a) : ∀ (t : Term σ) (w : W), ∃ ds r w', Runs m g t w ds r w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`
+
+### `Calculus.Term.sound`
+
+**Soundness of the trace.** Whatever the term, every operation that ran was passed by the scope and by the judge in the world it ran in, and what was shown is of an answer the world gave. No typing of the term is assumed: the driver is a monitor.
+
+```lean
+sound {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') : ∀ d ∈ ds, d.ran = true → g d.op = true ∧ m.may d.before d.op = true ∧ ∃ a, m.can d.op d.before a ∧ d.shown = m.shows d.op a
+```
+
+- Scope: Each performed line passed scope and judgment in its recorded world; this does not show a host rechecked a stale verdict.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`
+
+### `Calculus.Term.refused_says_no`
+
+A refused operation is answered `no`, and was in fact not passed.
+
+```lean
+refused_says_no {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') : ∀ d ∈ ds, d.ran = false → d.shown = m.no d.op ∧ (g d.op && m.may d.before d.op) = false
+```
+
+
+### `Calculus.Term.scope_narrows`
+
+**A scope only narrows.** A term run under a scope within another does only what both pass: a child, or a script held to its bound.
+
+```lean
+scope_narrows {m : Model σ W} {g h : σ.Op → Bool} {t w ds r w'} (hr : Runs m (fun o => g o && h o) t w ds r w') : ∀ d ∈ ds, d.ran = true → g d.op = true ∧ h d.op = true
+```
+
+
+### `Calculus.Term.runs_bind`
+
+**No laundering, first half.** A composition's run is a run of its first part followed by a run of the second on the first's result, each judged alone, in the same scope, by the same judge.
+
+```lean
+runs_bind {m : Model σ W} {g : σ.Op → Bool} (f : σ.Obs → Term σ) : ∀ (t : Term σ) (w : W) (ds : List (Did σ W)) (r : σ.Obs) (w' : W), Runs m g (t.bind f) w ds r w' → ∃ ds₁ a w₁ ds₂, Runs m g t w ds₁ a w₁ ∧ Runs m g (f a) w₁ ds₂ r w' ∧ ds = ds₁ ++ ds₂
+```
+
+- Scope: A composed run splits into two judged runs under the same scope, not a transfer of authority.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bind-drops-tail`
+
+### `Calculus.Term.bind_runs`
+
+**No laundering, second half.** Two runs compose to a run of the composition, with the two journals one after the other and nothing else.
+
+```lean
+bind_runs {m : Model σ W} {g : σ.Op → Bool} {f : σ.Obs → Term σ} {t w ds₁ a w₁} (h₁ : Runs m g t w ds₁ a w₁) : ∀ {ds₂ r w'}, Runs m g (f a) w₁ ds₂ r w' → Runs m g (t.bind f) w (ds₁ ++ ds₂) r w'
+```
+
+- Scope: Two runs compose when the first result and final world feed the second; independent starting worlds do not suffice.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bind-drops-tail`
+
+### `Calculus.Term.within_mono`
+
+Weakening a bound preserves every term within it.
+
+```lean
+within_mono {p q : σ.Op → Prop} (hpq : ∀ o, p o → q o) : ∀ t : Term σ, Within p t → Within q t
+```
+
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.within_bind`
+
+The judgement is kept by composition.
+
+```lean
+within_bind {p : σ.Op → Prop} {f : σ.Obs → Term σ} (hf : ∀ a, Within p (f a)) : ∀ t : Term σ, Within p t → Within p (t.bind f)
+```
+
+- Caught by: `term-bound-forgets-the-rest`, `term-bind-drops-tail`
+
+### `Calculus.Term.within_sound`
+
+**Nothing is asked for that was not bounded.** Run or refused, every line of the journal is an operation of the bound.
+
+```lean
+within_sound {m : Model σ W} {g} {p : σ.Op → Prop} {t w ds r w'} (h : Runs m g t w ds r w') : Within p t → ∀ d ∈ ds, p d.op
+```
+
+- Scope: A bound covers every request, including a refusal; it does not grant permission.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.within_never_refused`
+
+**An approved bound is not asked about again.** While the scope and the judge pass everything in the bound, no operation of the term is refused.
+
+```lean
+within_never_refused {m : Model σ W} {g} {p : σ.Op → Prop} {t w ds r w'} (h : Runs m g t w ds r w') (held : ∀ w o, p o → g o = true ∧ m.may w o = true) : Within p t → ∀ d ∈ ds, d.ran = true
+```
+
+- Scope: No bounded request is refused if both scope and judge pass the entire bound in every world; an earlier approval alone is insufficient.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.plan_exact`
+
+**The exact list is exact.**
+
+```lean
+plan_exact {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') : ∀ {os}, Plan t os → ds.map (·.op) = os
+```
+
+- Scope: An exact plan fixes the operation list, not the answers or effects.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-plan-omits-operation`
+
+### `Calculus.Term.plan_within`
+
+An exact plan is also a bound.
+
+```lean
+plan_within : ∀ {t : Term σ} {os}, Plan t os → Within (· ∈ os) t
+```
+
+- Caught by: `term-bound-forgets-the-rest`, `term-plan-omits-operation`
+
+### `Calculus.Term.costs_sound`
+
+**Fuel.** A run never asks for more than the term was judged to cost.
+
+```lean
+costs_sound {m : Model σ W} {g} {cost : σ.Op → Nat} {t w ds r w'} (h : Runs m g t w ds r w') : ∀ {n}, Costs cost t n → spent cost ds ≤ n
+```
+
+- Scope: The declared natural-number costs bound journal spend, not elapsed time.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-cost-not-counted`
+
+### `Calculus.Term.resume_nil`
+
+An empty history leaves the entire term to run.
+
+```lean
+resume_nil (t : Term σ) : resume t [] = t
+```
+
+
+### `Calculus.Term.resume_runs`
+
+**Resume.** After any prefix of a run's journal, what is left is a term whose run is the rest of the journal and nothing more: no operation of the prefix is asked for a second time, and none is skipped. The world it goes on in is the world as it then is: a journal does not hold it.
+
+```lean
+resume_runs {m : Model σ W} {g : σ.Op → Bool} : ∀ (ds₁ : List (Did σ W)) {t w ds₂ r w'}, Runs m g t w (ds₁ ++ ds₂) r w' → ∃ w₁, Runs m g (resume t (ds₁.map Did.said)) w₁ ds₂ r w'
+```
+
+- Scope: A prefix leaves precisely the remaining requests of that run, not a reconstructed external world.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-resume-stops-early`
+
+### `Calculus.Term.runs_nil`
+
+A run whose journal is empty asked for nothing.
+
+```lean
+runs_nil {m : Model σ W} {g t w r w'} (h : Runs m g t w [] r w') : t = .ret r ∧ w' = w
+```
+
+
+### `Calculus.Term.shown_determines`
+
+**Determined by what was shown.** Two runs of one term that were shown alike end with the same result. The world is not determined by it: what an answer did beyond what it showed is not in the journal.
+
+```lean
+shown_determines {m : Model σ W} {g : σ.Op → Bool} {t w v ds ds' r r' w₁ w₂} (h : Runs m g t w ds r w₁) (h' : Runs m g t v ds' r' w₂) (same : ds.map Did.said = ds'.map Did.said) : r = r'
+```
+
+- Scope: Equal observations of a fixed term determine its result, not the final store.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: resume_runs and runs_nil at the end of each journal give the same result
+
+### `Calculus.Term.frame_runs`
+
+**The frame.** A cell that no operation of the run declared as written, and no refusal as marked, is as it was.
+
+```lean
+frame_runs (M : Cells σ κ ν) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') : ∀ c, (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) → (∀ d ∈ ds, d.ran = false → ¬ M.marks d.op c) → w' c = w c
+```
+
+- Caught by: `term-refused-skips-note`, `term-no-frame`, `term-no-note-frame`
+
+### `Calculus.Term.nothing_beyond`
+
+**Nothing beyond the permit.** If the judge passes an operation only when every cell it may write is held, a run changes no cell that is not held, whatever the term; the judge's own books apart.
+
+```lean
+nothing_beyond (M : Cells σ κ ν) (held : κ → Prop) (judged : ∀ w o, M.may w o = true → ∀ c, M.writes o c → held c) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') : ∀ c, ¬ held c → (∀ o, ¬ M.marks o c) → w' c = w c
+```
+
+- Scope: A judge confined to held writes protects unheld cells outside its marks, not the judge’s own records.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: frame_runs and sound: an unheld cell is neither written nor marked
+
+### `Calculus.Term.footprint`
+
+**A run depends on the cells it touched, and on no others.** From a world that agrees with this one on every cell that a line of the run declared, the same term is shown the same, line by line, and ends with the same result. So what a term says about a cell it did not look at is not knowledge of that cell.
+
+```lean
+footprint (M : Cells σ κ ν) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') : ∀ v : κ → ν, (∀ d ∈ ds, ∀ c, Touches M d.op c → v c = w c) → ∃ ds' v', Runs M.toModel g t v ds' r v' ∧ ds'.map Did.said = ds.map Did.said
+```
+
+- Scope: Agreement on touched cells permits the same observations and result, not equality everywhere.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-runs-unjudged`, `term-refused-skips-note`, `term-no-frame`, `term-no-note-frame`, `term-no-note-locally`
+
+### `Calculus.Term.apart_symm`
+
+Separation checks interference in both directions.
+
+```lean
+apart_symm (M : Cells σ κ ν) {a b : σ.Op} (h : Apart M a b) : Apart M b a
+```
+
+- Caught by: `term-one-sided`, `term-verdict-reads-ignored`
+
+### `Calculus.Term.apart_unseen`
+
+An operation's answer and what it writes are the same before and after an operation apart from it.
+
+```lean
+apart_unseen (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ : σ.Ans) (w : κ → ν) : ∀ c, M.reads o₂ c ∨ M.writes o₂ c → M.apply o₁ a₁ w c = w c
+```
+
+- Caught by: `term-no-frame`
+
+### `Calculus.Term.commute`
+
+**Independent calls commute.** The world after both is the same in either order.
+
+```lean
+commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ a₂ : σ.Ans) (w : κ → ν) : M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)
+```
+
+- Scope: Separated operations commute for fixed answers; this is not a claim about journal order.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-frame`
+
+### `Calculus.Term.can_commute`
+
+And each may be answered after the other exactly as before it.
+
+```lean
+can_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ a₂ : σ.Ans) (w : κ → ν) : M.can o₂ (M.apply o₁ a₁ w) a₂ ↔ M.can o₂ w a₂
+```
+
+
+### `Calculus.Term.may_commute`
+
+And the verdict on each is the same after the other as before it.
+
+```lean
+may_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ : σ.Ans) (w : κ → ν) : M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂
+```
+
+- Caught by: `term-no-frame`, `term-verdict-reads-ignored`
+
+### `Calculus.Term.apart_indep`
+
+Separated operations preserve each other’s answers and verdicts and commute.
+
+```lean
+apart_indep (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) : Indep M o₁ o₂
+```
+
+- Scope: Separation includes cells read by verdicts; disjoint writes alone do not establish independence.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: commute, can_commute and may_commute in both directions by apart_symm
+
+### `Calculus.Term.swap_ran`
+
+**The diamond, for two calls that both run.** Two independent calls are shown the same and leave the same world in either order. Nothing is assumed of the judge beyond independence: a call that moves what the verdict on the other reads is not independent of it, and they run in the order written.
+
+```lean
+swap_ran (M : Cells σ κ ν) {g : σ.Op → Bool} {o₁ o₂ : σ.Op} (h : Indep M o₁ o₂) {k : σ.Obs → σ.Obs → Term σ} {w a₁ a₂ ds r w'} (h₁ : g o₁ = true ∧ M.may w o₁ = true ∧ M.can o₁ w a₁) (h₂ : g o₂ = true ∧ M.may w o₂ = true ∧ M.can o₂ w a₂) (rest : Runs M.toModel g (k (M.shows o₁ a₁) (M.shows o₂ a₂)) (M.apply o₂ a₂ (M.apply o₁ a₁ w)) ds r w') : Runs M.toModel g (.call o₁ fun x => .call o₂ fun y => k x y) w (⟨o₁, M.shows o₁ a₁, true, w⟩ :: ⟨o₂, M.shows o₂ a₂, true, M.apply o₁ a₁ w⟩ :: ds) r w' ∧ Runs M.toModel g (.call o₂ fun y => .call o₁ fun x => k x y) w (⟨o₂, M.shows o₂ a₂, true, w⟩ :: ⟨o₁, M.shows o₁ a₁, true, M.apply o₂ a₂ w⟩ :: ds) r w'
+```
+
+- Scope: Two calls that pass independently can exchange order with the same observations and world; no batch journal theorem is claimed.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`
+
+### `Calculus.Term.commute_all`
+
+**Any order, for the world.** Operations that are apart two by two leave the same world in every order. This is about worlds: for journals each answer must also be one the world may give after the others, and each verdict must stand (`Indep`). And it is about orders: that two performers may act at the same time needs each to touch only its declared cells for its whole run, which for a process is its box held throughout, children included.
+
+```lean
+commute_all (M : Cells σ κ ν) {xs ys : List (σ.Op × σ.Ans)} (p : xs.Perm ys) : xs.Pairwise (fun x y => Apart M x.1 y.1) → ∀ w, applyAll M xs w = applyAll M ys w
+```
+
+
+### `Calculus.Term.foldl_put_other`
+
+A list of writes leaves an unmentioned cell unchanged.
+
+```lean
+foldl_put_other (c : κ) : ∀ (xs : List (Write κ ν)) (w : κ → ν), (∀ x ∈ xs, x.cell ≠ c) → xs.foldl put w c = w c
+```
+
+
+### `Calculus.Term.foldl_put_mem`
+
+A cell written exactly once holds its postimage after the list.
+
+```lean
+foldl_put_mem : ∀ (xs : List (Write κ ν)) (w : κ → ν), Distinct (xs.map (·.cell)) → ∀ x ∈ xs, xs.foldl put w x.cell = x.post
+```
+
+- Caught by: `term-writes-the-old`
+
+### `Calculus.Term.change_cas`
+
+**Compare and swap.** A change that happened found every preimage.
+
+```lean
+change_cas {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ x ∈ xs, w x.cell = x.pre
+```
+
+- Scope: Each admitted value change found every expected old value in the model; this does not provide an atomic file primitive.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-preimage`
+
+### `Calculus.Term.change_exact`
+
+**Exact.** Every named cell holds its new value.
+
+```lean
+change_exact {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ x ∈ xs, w' x.cell = x.post
+```
+
+- Caught by: `term-named-twice`, `term-change-any-result`
+
+### `Calculus.Term.change_frame`
+
+**Frame.** No other cell moves.
+
+```lean
+change_frame {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ c, (∀ x ∈ xs, x.cell ≠ c) → w' c = w c
+```
+
+- Scope: A successful change fixes unlisted cells, not the values of listed cells.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-change-any-result`
+
+### `Calculus.Term.change_sound`
+
+**Sound.** No cell that is not held moves.
+
+```lean
+change_sound {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ c, ¬ held c → w' c = w c
+```
+
+- Caught by: `term-not-held`
+
+### `Calculus.Term.change_determined`
+
+**A function of the call.** The world after a change is fixed by the world before and the call: it is known before it is made.
+
+```lean
+change_determined {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs} (h₁ : Changes held w xs w₁) (h₂ : Changes held w xs w₂) : w₁ = w₂
+```
+
+- Caught by: `term-change-any-result`
+
+### `Calculus.Term.change_complete`
+
+**Complete for the permit.** Every world that differs from this one in finitely many held cells is reached by one change. With the laws above: what `change` reaches is exactly what the permit holds.
+
+```lean
+change_complete (held : κ → Prop) (w w' : κ → ν) (cs : List κ) (apart : Distinct cs) (hheld : ∀ c ∈ cs, held c) (only : ∀ c, c ∉ cs → w' c = w c) : ∃ xs, Changes held w xs w'
+```
+
+- Scope: Any difference confined to a finite list of distinct held cells is expressible, not necessarily a single atomic host write.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-preimage`, `term-not-held`, `term-change-any-result`
+
+### `Calculus.Term.prefix_admitted`
+
+**A store without an atomic commit owes a prefix.** Every prefix of an admitted change is an admitted change. So where the writes are made one after the other and the work is cut off, the world is one that the permit holds and that a smaller call would have made; each cell is its old or its new value and no third. A store with an atomic commit owes the whole.
+
+```lean
+prefix_admitted {held : κ → Prop} {w : κ → ν} {xs : List (Write κ ν)} (h : Admits held w xs) (n : Nat) : Admits held w (xs.take n)
+```
+
+- Scope: Every prefix is admitted against the original world; this is not crash recovery or rollback.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-named-twice`
+
+### `Calculus.Term.move_two_cells`
+
+**A move is two cells.** A move that happened found the bytes at its source and nothing at its target, and left nothing and the bytes; and the two are not one cell.
+
+```lean
+move_two_cells {held : κ → Prop} {w w' : κ → ν} {absent bytes : ν} {src dst : κ} (h : Changes held w ((Form.move src dst bytes).writes absent) w') : w src = bytes ∧ w dst = absent ∧ w' src = absent ∧ w' dst = bytes ∧ src ≠ dst
+```
+
+- Scope: A completed move consumes its source and fills a distinct absent target, not an existing target.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-named-twice`, `term-move-one-cell`, `term-move-deletes-first`
+
+### `Calculus.Term.move_keeps_bytes`
+
+**A move loses its bytes in no prefix.** However far an admitted move got when it was cut off, the bytes are at its source or at its target. With the source removed first they would be at neither.
+
+```lean
+move_keeps_bytes {held : κ → Prop} {w : κ → ν} {absent bytes : ν} {src dst : κ} (h : Admits held w ((Form.move src dst bytes).writes absent)) (n : Nat) : (((Form.move src dst bytes).writes absent).take n).foldl put w src = bytes ∨ (((Form.move src dst bytes).writes absent).take n).foldl put w dst = bytes
+```
+
+- Scope: Every prefix of an admitted destination-first move preserves the bytes somewhere; it need not be atomic.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-preimage`, `term-named-twice`, `term-writes-the-old`, `term-move-one-cell`, `term-move-deletes-first`
+
+### `Calculus.Term.foldl_rput_other`
+
+A list of rules leaves an unmentioned cell unchanged.
+
+```lean
+foldl_rput_other (c : κ) : ∀ (xs : List (Rewrite κ ν)) (w : κ → ν), (∀ x ∈ xs, x.cell ≠ c) → xs.foldl rput w c = w c
+```
+
+
+### `Calculus.Term.foldl_rput_mem`
+
+A single rule for a cell acts on its original value.
+
+```lean
+foldl_rput_mem : ∀ (xs : List (Rewrite κ ν)) (w : κ → ν), Distinct (xs.map (·.cell)) → ∀ x ∈ xs, xs.foldl rput w x.cell = x.rule (w x.cell)
+```
+
+- Caught by: `term-rule-not-applied`
+
+### `Calculus.Term.rewrite_cas`
+
+**Compare and swap, by a rule.** What was wanted held of every value found.
+
+```lean
+rewrite_cas {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ x ∈ xs, x.want (w x.cell)
+```
+
+- Scope: Each rule’s predicate held on its input, not necessarily on the new value.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-rule-without-want`
+
+### `Calculus.Term.rewrite_exact`
+
+**Exact, by a rule.** Every named cell holds its rule of the value found there, and of nothing else: not of a value in the call, not of another cell.
+
+```lean
+rewrite_exact {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ x ∈ xs, w' x.cell = x.rule (w x.cell)
+```
+
+- Scope: Each named value is its rule applied to the old value of that cell, not an arbitrary value from another cell.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-rule-any-result`
+
+### `Calculus.Term.rewrite_frame`
+
+A rule change leaves other cells alone.
+
+```lean
+rewrite_frame {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ c, (∀ x ∈ xs, x.cell ≠ c) → w' c = w c
+```
+
+- Caught by: `term-rule-any-result`
+
+### `Calculus.Term.rewrite_sound`
+
+Only held cells can change under a rule change.
+
+```lean
+rewrite_sound {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ c, ¬ held c → w' c = w c
+```
+
+
+### `Calculus.Term.rewrite_determined`
+
+**A function of the world and the call.** The value is not in the call, and the world after is still fixed by the world before and the call.
+
+```lean
+rewrite_determined {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs} (h₁ : Rewrites held w xs w₁) (h₂ : Rewrites held w xs w₂) : w₁ = w₂
+```
+
+- Scope: A fixed world and rule list determine a successful result, not whether it will be admitted.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-rule-any-result`
+
+### `Calculus.Term.foldl_rewrite`
+
+Turning values into constant rules gives the same final store.
+
+```lean
+foldl_rewrite (xs : List (Write κ ν)) : ∀ w : κ → ν, (xs.map Write.rewrite).foldl rput w = xs.foldl put w
+```
+
+- Caught by: `term-writes-the-old`, `term-rule-not-applied`
+
+### `Calculus.Term.cells_rewrite`
+
+Turning values into constant rules names exactly the same cells.
+
+```lean
+cells_rewrite (xs : List (Write κ ν)) : (xs.map Write.rewrite).map (·.cell) = xs.map (·.cell)
+```
+
+
+### `Calculus.Term.changes_iff_rewrites`
+
+**A change with values is the constant case.** So the laws of `change` above are the laws of a change by rules, read at constant rules.
+
+```lean
+changes_iff_rewrites {held : κ → Prop} {w w' : κ → ν} {xs : List (Write κ ν)} : Changes held w xs w' ↔ Rewrites held w (xs.map Write.rewrite) w'
+```
+
+- Scope: A value change equals its constant-rule encoding; general rules need not be constant.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-preimage`, `term-not-held`, `term-named-twice`, `term-rule-without-want`, `term-change-any-result`, `term-rule-any-result`
+
+### `Calculus.Term.exec_sound`
+
+**Under the premise a process is sound.**
+
+```lean
+exec_sound {box held : κ → Prop} {run : (κ → ν) → (κ → ν) → Prop} (hb : Boxed box run) (within : ∀ c, box c → held c) {w w'} (h : run w w') : ∀ c, ¬ held c → w' c = w c
+```
+
+- Scope: A boxed process cannot change unheld cells if its box is held; confinement is a tested premise, not proved here.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-box`
+
+### `Calculus.Term.exec_is_some_change`
+
+**A process adds no reach.** Whatever a boxed process did, one change would have done it: it brings computing, and no authority.
+
+```lean
+exec_is_some_change {box held : κ → Prop} {run : (κ → ν) → (κ → ν) → Prop} (hb : Boxed box run) (cs : List κ) (apart : Distinct cs) (boxed : ∀ c, box c → c ∈ cs) (within : ∀ c ∈ cs, held c) {w w'} (h : run w w') : ∃ xs, Changes held w xs w'
+```
+
+- Scope: A process confined to finitely many held cells has an equivalent change after the fact, not necessarily one predictable before it runs.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-box`
+
+### `Calculus.Term.opaque_is_no_change`
+
+**What it breaks.** No call decided beforehand is an opaque process: which change it will be is not known until it has ended. So a process has no preimage to compare, and its word about a file is no witness.
+
+```lean
+opaque_is_no_change {held : κ → Prop} {run : (κ → ν) → (κ → ν) → Prop} (h : Opaque run) : ¬ ∃ xs, ∀ w w', run w w' → Changes held w xs w'
+```
+
+- Scope: Two possible outcomes from one start exclude a single predetermined change, not an explanation of each outcome separately.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: change_determined contradicts two different final stores for the same change
+
+### `Calculus.Term.cannot_tell`
+
+**What no term can tell.** Take any relation between worlds under which the judge says the same, and under which whatever one world answers the other can answer with something that is shown alike and keeps the relation; what is not shown may differ. Then a term run in two related worlds can be shown alike, line for line, and ends with the same result. So a tool whose answer differs between two related worlds is definable by no term over this signature, however long: the signature lacks an observation.
+
+```lean
+cannot_tell {m : Model σ W} {g : σ.Op → Bool} (R : W → W → Prop) (judge : ∀ w v o, R w v → m.may w o = m.may v o) (answer : ∀ w v o a, R w v → m.can o w a → ∃ a', m.can o v a' ∧ m.shows o a' = m.shows o a ∧ R (m.apply o a w) (m.apply o a' v)) (noted : ∀ w v o, R w v → R (m.note o w) (m.note o v)) {t w ds r w'} (h : Runs m g t w ds r w') : ∀ v, R w v → ∃ ds' v', Runs m g t v ds' r v' ∧ ds'.map Did.said = ds.map Did.said ∧ R w' v'
+```
+
+- Scope: Related worlds with matching judgments, answers and refusal notes can show the same trace; arbitrary worlds need not agree.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-runs-unjudged`, `term-refused-skips-note`
+
+### `Calculus.Term.digest_cannot_tell_writer`
+
+**A digest does not say who wrote.** Over looks that show bytes, no term tells a file from one with the same bytes that was written in between: whatever it does, it can be shown the same and ends the same. So "nobody wrote this since I saw it" is definable by no term over such looks. The preimage of a change must be a view: the bytes' digest and the write generation.
+
+```lean
+digest_cannot_tell_writer {g : Option Nat → Bool} {t : Term ⟨Option Nat, Nat, Nat⟩} {b n ds r w'} (h : Runs bytesOnly g t (b, n) ds r w') (n' : Nat) : ∃ ds' v', Runs bytesOnly g t (b, n') ds' r v' ∧ ds'.map Did.said = ds.map Did.said
+```
+
+- Caught by: `term-look-shows-generation`
+
+### `Calculus.Term.drives_runs`
+
+A completed machine trace is a run of the unfolded tool.
+
+```lean
+drives_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds r w'} (h : Drives m g next dflt n seen w ds r w') : Runs m g (unfold next dflt n seen) w ds r w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`, `term-answer-not-fed`
+
+### `Calculus.Term.runs_drives`
+
+The machine realizes every run of the unfolded tool.
+
+```lean
+runs_drives {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} : ∀ (n : Nat) (seen : List σ.Obs) (w : W) (ds : List (Did σ W)) (r : σ.Obs) (w' : W), Runs m g (unfold next dflt n seen) w ds r w' → Drives m g next dflt n seen w ds r w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`, `term-answer-not-fed`
+
+### `Calculus.Term.drives_iff_runs`
+
+**The machine runs the term.** What the machine does with a tool's `next` is exactly a run of the tool's term. So every law of section 1 about a term's shape (the bound, the exact list, fuel, resume) holds of the machine, for the term that `next` unfolds to.
+
+```lean
+drives_iff_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds r w'} : Drives m g next dflt n seen w ds r w' ↔ Runs m g (unfold next dflt n seen) w ds r w'
+```
+
+- Scope: For fixed fuel, history and fallback, the machine and the unfolding have exactly the same runs; no host refinement is assumed.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: drives_runs and runs_drives give the two directions
+
+### `Calculus.Term.one_op_bound`
+
+**A tool of one operation cannot leave what it declares.** A tool that asks for one operation and is done with what it is shown stays within any bound that holds that operation: what it declares is the operation, and nothing is left to check as it runs.
+
+```lean
+one_op_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} {o : σ.Op} (first : next [] = .ask o) (then_done : ∀ x, ∃ r, next [x] = .done r) (p : σ.Op → Prop) (h : p o) : Within p (unfold next dflt 2 [])
+```
+
+- Scope: A tool done after one answer stays within the bound of its single request; the answer is unrestricted.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.tool_bound`
+
+**A tool stays within what its every request is within.** For a tool of more than one operation this is the bound it declares; that each request is within it is checked as it runs.
+
+```lean
+tool_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} (p : σ.Op → Prop) (h : ∀ seen o, next seen = .ask o → p o) : ∀ n seen, Within p (unfold next dflt n seen)
+```
+
+- Scope: Every finite unfolding respects the bound if every possible request does; sampling a single path is insufficient.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.valid_is_some_run`
+
+A valid journal can be realized by some term with a chosen return value.
+
+```lean
+valid_is_some_run {m : Model σ W} {g : σ.Op → Bool} (r : σ.Obs) {w ds w'} (h : Valid m g w ds w') : Runs m g (straight r ds) w ds r w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`
+
+### `Calculus.Term.run_is_valid`
+
+Every run records a valid journal.
+
+```lean
+run_is_valid {m : Model σ W} {g : σ.Op → Bool} {t w ds r w'} (h : Runs m g t w ds r w') : Valid m g w ds w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`
+
+### `Calculus.Term.some_term_iff_valid`
+
+**"The journal of some term" says only that each line is valid.** So a link theorem of that form carries no law about a term's shape to the machine. `drives_iff_runs` names the term.
+
+```lean
+some_term_iff_valid {m : Model σ W} {g : σ.Op → Bool} {w ds w'} (r : σ.Obs) : (∃ t, Runs m g t w ds r w') ↔ Valid m g w ds w'
+```
+
+
+### `Calculus.Term.observed_renews_named`
+
+A digest from a command renews the view for a named splice.
+
+```lean
+observed_renews_named (gen : Nat) : admitsNamed (observed gen) gen = true
+```
+
+
+### `Calculus.Term.observed_never_whole`
+
+**And it grants no whole view.** The agent saw 64 characters, not what the command wrote.
+
+```lean
+observed_never_whole (gen now : Nat) : admitsWhole (observed gen) now = false
+```
+
+- Scope: A command observation never grants whole-view credit, even at the same generation.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-digest-is-whole`
+
+### `Calculus.Term.whole_needs_whole_view`
+
+Whole credit requires a whole view of the current generation.
+
+```lean
+whole_needs_whole_view {h : Held} {now : Nat} (a : admitsWhole h now = true) : h = .whole now
+```
+
+
+### `Calculus.Term.foldl_put_named`
+
+A named cell gets its value from the writes, whatever stood there.
+
+```lean
+foldl_put_named (c : κ) : ∀ (xs : List (Write κ ν)) (w v : κ → ν), (∃ x ∈ xs, x.cell = c) → xs.foldl put w c = xs.foldl put v c
+```
+
+
+### `Calculus.Term.store_change_can`
+
+The store can answer an admitted change with success.
+
+```lean
+store_change_can {held : κ → Prop} {w : κ → ν} {xs : List (Write κ ν)} (ad : Admits held w xs) : storeCan held (Sum.inr xs) w (Sum.inr true)
+```
+
+
+### `Calculus.Term.looks_runs`
+
+A sequence of permitted looks passes the requested values to its continuation.
+
+```lean
+looks_runs (held : κ → Prop) (dflt : ν) {g : κ ⊕ List (Write κ ν) → Bool} (hg : ∀ o, g o = true) : ∀ (cs : List κ) (k : List ν → Term (StoreSig κ ν)) (w : κ → ν) {ds r w'}, Runs (store held).toModel g (k (cs.map w)) w ds r w' → ∃ ds₀, Runs (store held).toModel g (looks dflt cs k) w (ds₀ ++ ds) r w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`
+
+### `Calculus.Term.tool_defined`
+
+**A tool over finitely many cells is defined.** Take any tool that reads the cells `cs` and, from their values and nothing else, names writes that the permit admits. The term "look at each, then one change" does what the tool does: it ends admitted, in the world with exactly those writes. When nobody writes between: beside another writer the change is refused and the term is run again, so "defined" is up to a refusal by somebody else's write. A write whose value must be taken under the store's own lock (the next ordinal, the next line) is therefore not a value in the call: such a change carries a rule from a closed list, and the performer applies it under the lock.
+
+```lean
+tool_defined (held : κ → Prop) (dflt : ν) (cs : List κ) (f : List ν → List (Write κ ν)) (w : κ → ν) (ad : Admits held w (f (cs.map w))) : ∃ ds, Runs (store held).toModel (fun _ => true) (looks dflt cs (fun vs => Term.call (σ := StoreSig κ ν) (Sum.inr (f vs)) Term.ret)) w ds (Sum.inr true) ((f (cs.map w)).foldl put w)
+```
+
+- Scope: Finite looks and one admitted change realize a function of those values in isolation, not arbitrary effects.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`
+
+### `Calculus.Term.store_touches`
+
+Store operations touch only the cells they name.
+
+```lean
+store_touches {held : κ → Prop} {o : κ ⊕ List (Write κ ν)} {c : κ} (h : Touches (store held) o c) : c ∈ opCells o
+```
+
+
+### `Calculus.Term.complete_undefinable`
+
+**No term decides a question about every cell** of a store that has more cells than a run touches. Whatever the term and however its result is read, "some cell holds this value" is not what it says: the world with the value in a cell the run did not touch is shown alike. So "complete" is always of the cells a listing named, where a listing is a cell that was looked at; and beside another writer a listing looked at earlier is no longer what stands, which needs a step of somebody else and is not in this file.
+
+```lean
+complete_undefinable (held : κ → Prop) (g : κ ⊕ List (Write κ ν) → Bool) (inf : ∀ s : List κ, ∃ c, c ∉ s) {absent hit : ν} (hne : hit ≠ absent) (t : Term (StoreSig κ ν)) (dec : ν ⊕ Bool → Bool) : ¬ ∀ w ds r w', Runs (store held).toModel g t w ds r w' → (dec r = true ↔ ∃ c, w c = hit)
+```
+
+- Scope: A finite run cannot decide whether some cell contains a value when every finite list misses a cell; finite stores are not ruled out.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: progress and footprint: choose an untouched cell in the absent store and change it
+
+### `Calculus.Term.foldl_rput_congr`
+
+Equal starting values at a cell yield equal final values there under the same rules.
+
+```lean
+foldl_rput_congr (c : κ) : ∀ (xs : List (Rewrite κ ν)) (w v : κ → ν), w c = v c → xs.foldl rput w c = xs.foldl rput v c
+```
+
+
+### `Calculus.Term.runs_steps`
+
+A run with nobody else is a run beside any surroundings that did not move.
+
+```lean
+runs_steps {m : Model σ W} {g : σ.Op → Bool} (E : W → W → Prop) {t w ds r w'} (h : Runs m g t w ds r w') : StepsE m g E t w ds (.ret r) w'
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`, `term-beside-unjudged`
+
+### `Calculus.Term.steps_runs`
+
+**Today's runs are the case with no surroundings.**
+
+```lean
+steps_runs {m : Model σ W} {g : σ.Op → Bool} {t w ds t' w'} (h : StepsE m g (fun _ _ => False) t w ds t' w') : ∀ r, t' = .ret r → Runs m g t w ds r w'
+```
+
+- Scope: A finished trace with no environmental steps is an isolated run; unfinished traces are excluded.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-refused-skips-note`, `term-beside-unjudged`
+
+### `Calculus.Term.sound_beside`
+
+**Soundness, beside anybody.** Whatever the surroundings do, and wherever the run was cut off, every line that ran was passed by the scope and the judge in the world it ran in, and was shown of an answer that world gave. No rely is needed.
+
+```lean
+sound_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ d ∈ ds, d.ran = true → g d.op = true ∧ m.may d.before d.op = true ∧ ∃ a, m.can d.op d.before a ∧ d.shown = m.shows d.op a
+```
+
+- Scope: Every performed line passed in its own world without a rely; the verdict need not persist.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-beside-unjudged`
+
+### `Calculus.Term.left_is_resume`
+
+**What the journal fixes when the world moved on.** The term that is left is `resume` of what was shown: it does not depend on the world, on the surroundings, or on where the host stopped. No rely is needed.
+
+```lean
+left_is_resume {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : t' = resume t (ds.map Did.said)
+```
+
+- Scope: Observations fix the remaining term even after interference, not the remaining world.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-resume-stops-early`
+
+### `Calculus.Term.shown_fixes_left`
+
+Two runs of one term that were shown alike have the same term left, whatever their worlds and their surroundings were. The world is not fixed by what was shown.
+
+```lean
+shown_fixes_left {m : Model σ W} {g : σ.Op → Bool} {E E' : W → W → Prop} {t w v ds ds' t₁ t₂ w₁ w₂} (h₁ : StepsE m g E t w ds t₁ w₁) (h₂ : StepsE m g E' t v ds' t₂ w₂) (same : ds.map Did.said = ds'.map Did.said) : t₁ = t₂
+```
+
+
+### `Calculus.Term.within_beside`
+
+**The bound, beside anybody.** A term within a bound asks for nothing outside it, and what is left is within it. No rely is needed.
+
+```lean
+within_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {p : σ.Op → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : Within p t → (∀ d ∈ ds, p d.op) ∧ Within p t'
+```
+
+- Scope: Every prefix and residual term respect the bound without a rely, not the other agents’ bounds.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.steps_keep`
+
+**Rely and guarantee.** Take any relation between worlds that holds of a world and itself and composes. If every step of the surroundings is in it (the rely), and every line that the scope and the judge pass, and every refusal's note, is in it (the guarantee), then it holds from the first world of a run to its last. Every end-to-end law below is this with a relation named.
+
+```lean
+steps_keep {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} (Q : W → W → Prop) (refl : ∀ w, Q w w) (trans : ∀ u v w, Q u v → Q v w → Q u w) (rely : ∀ w v, E w v → Q w v) (ours : ∀ o a w, g o = true → m.may w o = true → m.can o w a → Q w (m.apply o a w)) (notes : ∀ o w, Q w (m.note o w)) {t w ds t' w'} (h : StepsE m g E t w ds t' w') : Q w w'
+```
+
+- Scope: A reflexive transitive relation survives a run provided external steps, allowed actions and notes all preserve it; no such property follows for arbitrary interference.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-beside-unjudged`
+
+### `Calculus.Term.frame_beside`
+
+**The frame, beside surroundings that keep the cell.** A cell that no line wrote, no refusal marked, and the surroundings keep, is as it was. Without the rely this is false: somebody else wrote it.
+
+```lean
+frame_beside (M : Cells σ κ ν) {g : σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'} (h : StepsE M.toModel g E t w ds t' w') (c : κ) (quiet : ∀ w v, E w v → v c = w c) : (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) → (∀ d ∈ ds, d.ran = false → ¬ M.marks d.op c) → w' c = w c
+```
+
+- Scope: An unwritten, unmarked cell stays fixed provided every external step preserves it; otherwise it can change.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-frame`, `term-no-note-frame`, `term-frame-assumes-nobody-moves`
+
+### `Calculus.Term.nothing_beyond_beside`
+
+**Nothing beyond the permit, beside others.** A cell that is not held and that the surroundings keep is as it was, the judge's books apart.
+
+```lean
+nothing_beyond_beside (M : Cells σ κ ν) (held : κ → Prop) (judged : ∀ w o, M.may w o = true → ∀ c, M.writes o c → held c) {g : σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'} (h : StepsE M.toModel g E t w ds t' w') : ∀ c, ¬ held c → (∀ o, ¬ M.marks o c) → (∀ w v, E w v → v c = w c) → w' c = w c
+```
+
+- Scope: Unheld cells outside the judge’s marks are protected only where every external step preserves them and the judge permits only held writes.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-frame-assumes-nobody-moves`
+
+### `Calculus.Term.cannot_tell_beside`
+
+**What no term can tell, beside others.** As `cannot_tell`, where the surroundings can do in the related world what they did in this one.
+
+```lean
+cannot_tell_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} (R : W → W → Prop) (judge : ∀ w v o, R w v → m.may w o = m.may v o) (answer : ∀ w v o a, R w v → m.can o w a → ∃ a', m.can o v a' ∧ m.shows o a' = m.shows o a ∧ R (m.apply o a w) (m.apply o a' v)) (noted : ∀ w v o, R w v → R (m.note o w) (m.note o v)) (matched : ∀ w v w₁, R w v → E w w₁ → ∃ v₁, E v v₁ ∧ R w₁ v₁) {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ v, R w v → ∃ ds' v', StepsE m g E t v ds' t' v' ∧ ds'.map Did.said = ds.map Did.said ∧ R w' v'
+```
+
+- Scope: Indistinguishability requires matching external steps preserving the relation as well as matching judgments, answers and notes; unrelated interference can distinguish worlds.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-alike-assumes-nobody-moves`, `term-beside-unjudged`
+
+### `Calculus.Term.compared_beside`
+
+**A compared change, beside anybody.** In a store, a change that was answered "admitted" found every preimage in the world where it ran: whatever others wrote before it, it wrote over no value that was not there. No rely is needed. What others wrote makes it refused, not wrong.
+
+```lean
+compared_beside {held : κ → Prop} {g : κ ⊕ List (Write κ ν) → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'} (h : StepsE (store held).toModel g E t w ds t' w') : ∀ d ∈ ds, d.ran = true → ∀ xs, d.op = .inr xs → d.shown = .inr true → Admits held d.before xs
+```
+
+- Scope: Success compares in the world of the atomic change, without a rely: refs, records under Core’s lock and a file expected absent; not an existing file beside an unlocked writer.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: sound_beside and storeCan: a shown success witnesses admission at that line
+
+### `Calculus.Term.star_keeps`
+
+A finite sequence of steps preserving the protected cells also preserves them.
+
+```lean
+star_keeps {E : (κ → ν) → (κ → ν) → Prop} {P : κ → Prop} (rely : ∀ w v, E w v → ∀ c, P c → v c = w c) {w v : κ → ν} (h : Star E w v) : ∀ c, P c → v c = w c
+```
+
+
+### `Calculus.Term.steps_call`
+
+A whole run of a term that asks: the surroundings move, then the line runs or is refused where they left the world, then the rest.
+
+```lean
+steps_call {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ o k r, t = .call o k → t' = .ret r → ∃ v, Star E w v ∧ ((∃ a ds₁, g o = true ∧ m.may v o = true ∧ m.can o v a ∧ ds = ⟨o, m.shows o a, true, v⟩ :: ds₁ ∧ StepsE m g E (k (m.shows o a)) (m.apply o a v) ds₁ (.ret r) w') ∨ (∃ ds₁, (g o && m.may v o) = false ∧ ds = ⟨o, m.no o, false, v⟩ :: ds₁ ∧ StepsE m g E (k (m.no o)) (m.note o v) ds₁ (.ret r) w'))
+```
+
+- Caught by: `term-beside-unjudged`
+
+### `Calculus.Term.steps_ret`
+
+After a return only the surroundings can move.
+
+```lean
+steps_ret {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ a, t = .ret a → t' = .ret a ∧ ds = []
+```
+
+
+### `Calculus.Term.looks_beside`
+
+Looks beside surroundings that keep the cells `P`: each look is shown what stood at the start.
+
+```lean
+looks_beside (held : κ → Prop) (dflt : ν) {g : κ ⊕ List (Write κ ν) → Bool} (hg : ∀ o, g o = true) {E : (κ → ν) → (κ → ν) → Prop} (P : κ → Prop) (rely : ∀ w v, E w v → ∀ c, P c → v c = w c) : ∀ (cs : List κ), (∀ c ∈ cs, P c) → ∀ (k : List ν → Term (StoreSig κ ν)) (w : κ → ν) {ds r w'}, StepsE (store held).toModel g E (looks dflt cs k) w ds (.ret r) w' → ∃ v ds₂, (∀ c, P c → v c = w c) ∧ StepsE (store held).toModel g E (k (cs.map w)) v ds₂ (.ret r) w'
+```
+
+
+### `Calculus.Term.tool_defined_beside`
+
+**A tool over finitely many cells is defined beside others, where they keep its cells.** Take the tool of `tool_defined`, and surroundings that keep the cells it reads and the cells it writes. Then every run of "look at each, then one change" ends admitted, whatever else the surroundings did meanwhile. Without the rely it is false: the change is refused, as `compared_beside` says it must be.
+
+```lean
+tool_defined_beside (held : κ → Prop) (dflt : ν) {E : (κ → ν) → (κ → ν) → Prop} (P : κ → Prop) (still : ∀ w v, E w v → ∀ c, P c → v c = w c) (cs : List κ) (hcs : ∀ c ∈ cs, P c) (f : List ν → List (Write κ ν)) (w : κ → ν) (named : ∀ x ∈ f (cs.map w), P x.cell) (ad : Admits held w (f (cs.map w))) {ds r w'} (h : StepsE (store held).toModel (fun _ => true) E (looks dflt cs (fun vs => Term.call (σ := StoreSig κ ν) (Sum.inr (f vs)) Term.ret)) w ds (.ret r) w') : r = Sum.inr true
+```
+
+- Scope: A completed finite tool succeeds if external steps preserve its read and write cells and its initial change is admitted; arbitrary interference may cause refusal.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-preimage`, `term-defined-assumes-nobody-moves`
+
+### `Calculus.Term.drives_steps`
+
+**The machine beside others runs the term beside others**, to where it was cut off. So every law of this section holds of the machine.
+
+```lean
+drives_steps {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds n' seen' w'} (h : DrivesE m g E next dflt n seen w ds n' seen' w') : StepsE m g E (unfold next dflt n seen) w ds (unfold next dflt n' seen') w'
+```
+
+- Scope: Every interleaved machine prefix projects to its unfolded term under the same external steps; the converse is not claimed.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-beside-unjudged`, `term-machine-without-surroundings`
+
+### `Calculus.Term.line_guarantee`
+
+**What a line guarantees to everybody else.** A line under a scope changes only cells that some operation of that scope writes, or that a refusal marks.
+
+```lean
+line_guarantee (M : Cells σ κ ν) {g : σ.Op → Bool} {w v : κ → ν} {o x b} (h : Line M.toModel g w o x b v) (c : κ) (unwritten : ∀ o, g o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) : v c = w c
+```
+
+- Scope: One line preserves cells outside its scope’s writes and all refusal marks; it gives no guarantee for later external steps.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-no-frame`, `term-no-note-frame`
+
+### `Calculus.Term.pool_projects`
+
+**A pool, seen from one agent, is a run beside others.** Its journal is the lines labelled with it; its surroundings are the world's moves and the lines of the others.
+
+```lean
+pool_projects {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (i : ι) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : ∀ t, ts i = some t → ∃ t', ts' i = some t' ∧ StepsE m (g i) (Others m g E i) t w (mine i ls) t' w'
+```
+
+- Scope: One agent sees its own lines with all other lines as surroundings, not a run in isolation.
+- No Rust link: The driver refinement is separate work (#1744).
+- Caught by: `term-beside-unjudged`, `term-pool-line-out-of-scope`
+
+### `Calculus.Term.others_keep`
+
+**Others whose scopes do not write a cell keep it.** With `pool_projects` and `frame_beside`: a child whose scope writes nothing of its parent's leaves the parent's cells as they were, in every interleaving.
+
+```lean
+others_keep (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} (i : ι) (c : κ) (rely : ∀ w v, E w v → v c = w c) (apart : ∀ j, j ≠ i → ∀ o, g j o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) : ∀ w v, Others M.toModel g E i w v → v c = w c
+```
+
+- Scope: A cell survives other agents’ lines if their scopes exclude its writes, no refusal marks it and external steps preserve it; overlapping authority is excluded.
+- No Rust link: The driver refinement is separate work (#1744).
+- Derived: line_guarantee for each other agent and the rely for an outside step
+
+### `Calculus.Term.case_pass_then_refuse`
+
+A pass counts up and a refusal does not.
+
+```lean
+case_pass_then_refuse : Runs toy (fun _ => true) (.call true fun a => .call false fun b => .ret (a + b)) 5 [⟨true, 5, true, 5⟩, ⟨false, 0, false, 6⟩] 5 6
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`
+
+### `Calculus.Term.case_no_unjudged`
+
+A denied operation cannot appear as performed.
+
+```lean
+case_no_unjudged : ¬ Runs toy (fun _ => true) (.call false fun a => .ret a) 5 [⟨false, 5, true, 5⟩] 5 6
+```
+
+- Caught by: `term-runs-unjudged`
+
+### `Calculus.Term.case_resume_pass`
+
+Resume feeds the first observation to the continuation.
+
+```lean
+case_resume_pass : resume (.call true fun a => .call false fun b => .ret (a + b) : Term ⟨Bool, Nat, Nat⟩) [(5, true)] = (.call false fun b => .ret (5 + b))
+```
+
+
+### `Calculus.Term.case_resume_refusal`
+
+A refusal also advances the term.
+
+```lean
+case_resume_refusal : resume (.call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) [(0, false)] = .ret 0
+```
+
+
+### `Calculus.Term.case_hidden_effect`
+
+Equal observations need not mean equal effects.
+
+```lean
+case_hidden_effect : Runs hidden (fun _ => true) (.call () fun _ => .ret ()) 0 [⟨(), (), true, 0⟩] () 1 ∧ Runs hidden (fun _ => true) (.call () fun _ => .ret ()) 0 [⟨(), (), true, 0⟩] () 2
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`
+
+### `Calculus.Term.case_refusal_note`
+
+The refusal itself advances a counting judge.
+
+```lean
+case_refusal_note : Runs counting (fun _ => true) (.call () fun a => .ret a) 0 [⟨(), 0, false, 0⟩] 0 1
+```
+
+- Caught by: `term-refused-skips-note`
+
+### `Calculus.Term.case_machine_pass`
+
+A one-operation tool returns the number shown.
+
+```lean
+case_machine_pass : Drives toy (fun _ => true) once 0 2 [] 5 [⟨true, 5, true, 5⟩] 5 6
+```
+
+- Caught by: `term-answer-not-fed`
+
+### `Calculus.Term.case_machine_answer`
+
+The tool cannot return a different number.
+
+```lean
+case_machine_answer : ¬ Drives toy (fun _ => true) once 0 2 [] 5 [⟨true, 5, true, 5⟩] 7 6
+```
+
+
+### `Calculus.Term.case_target_occupied`
+
+A move over a file that is in the way is no change.
+
+```lean
+case_target_occupied : ¬ ∃ w', Changes (fun _ => True) (fun _ : Bool => (3 : Nat)) ((Form.move true false 3).writes 0) w'
+```
+
+
+### `Calculus.Term.case_repeated_source`
+
+A move and a write of its source in one call name a cell twice.
+
+```lean
+case_repeated_source : ¬ ∃ w', Changes (fun _ => True) (fun c : Bool => if c then (3 : Nat) else 0) (writesOf 0 [Form.move true false 3, Form.put true 3 4]) w'
+```
+
+- Caught by: `term-named-twice`, `term-move-one-cell`
+
+### `Calculus.Term.case_destination_first`
+
+A move cut off after its first write: the bytes are at the target.
+
+```lean
+case_destination_first : (((Form.move true false (3 : Nat)).writes 0).take 1).foldl put (fun c : Bool => if c then 3 else 0) false = 3
+```
+
+- Caught by: `term-writes-the-old`, `term-move-deletes-first`
+
+### `Calculus.Term.case_rule_increment`
+
+The next ordinal, by a rule: the value is not in the call.
+
+```lean
+case_rule_increment : [(⟨true, fun _ => True, (· + 1)⟩ : Rewrite Bool Nat)].foldl rput (fun _ => 4) true = 5
+```
+
+- Caught by: `term-rule-not-applied`
+
+### `Calculus.Term.case_rule_want`
+
+A rule whose want does not hold of the value found is no change.
+
+```lean
+case_rule_want : ¬ ∃ w', Rewrites (fun _ => True) (fun _ : Bool => (0 : Nat)) [⟨true, (· = 1), (· + 1)⟩] w'
+```
+
+- Caught by: `term-rule-without-want`
+
+### `Calculus.Term.case_credit`
+
+A command observation grants only named credit.
+
+```lean
+case_credit : admitsNamed (observed 4) 4 = true ∧ admitsWhole (observed 4) 4 = false ∧ admitsNamed .lost 4 = false ∧ admitsWhole (.whole 4) 4 = true
+```
+
+- Caught by: `term-digest-is-whole`
+
+### `Calculus.Term.case_same_bytes`
+
+The file with the same bytes, written in between: a look is shown the same. With the generation shown it would not be.
+
+```lean
+case_same_bytes : Runs bytesOnly (fun _ => true) (.call none fun a => .ret a) (7, 0) [⟨none, 7, true, (7, 0)⟩] 7 (7, 0) ∧ Runs bytesOnly (fun _ => true) (.call none fun a => .ret a) (7, 3) [⟨none, 7, true, (7, 3)⟩] 7 (7, 3)
+```
+
+- Caught by: `term-runs-unjudged`, `term-scope-ignored`, `term-look-shows-generation`
+
+### `Calculus.Term.case_process_box`
+
+A box of one cell: a process that leaves the other cell alone.
+
+```lean
+case_process_box : Boxed (fun c : Bool => c = true) (fun (w w' : Bool → Nat) => w' false = w false)
+```
+
+- Caught by: `term-no-box`
+
+### `Calculus.Term.case_within_one`
+
+One permitted operation is within the bound.
+
+```lean
+case_within_one : Within (fun o => o = true) (.call true fun a => .ret a : Term ⟨Bool, Nat, Nat⟩)
+```
+
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.case_outside_tail`
+
+A later forbidden operation breaks the bound.
+
+```lean
+case_outside_tail : ¬ Within (fun o => o = true) (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩)
+```
+
+- Caught by: `term-bound-forgets-the-rest`
+
+### `Calculus.Term.case_cost_two`
+
+Two unit operations fit in two units.
+
+```lean
+case_cost_two : Costs (fun _ => 1) (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) 2
+```
+
+
+### `Calculus.Term.case_cost_short`
+
+One unit does not cover the second call.
+
+```lean
+case_cost_short : ¬ Costs (fun _ => 1) (.call true fun _ => .call false fun a => .ret a : Term ⟨Bool, Nat, Nat⟩) 1
+```
+
+- Caught by: `term-cost-not-counted`
+
+### `Calculus.Term.case_single_write`
+
+A held cell with the expected value can be written.
+
+```lean
+case_single_write : Changes (fun _ => True) (fun _ : Bool => (0 : Nat)) [⟨true, 0, 7⟩] (fun c => if c = true then 7 else 0)
+```
+
+- Caught by: `term-no-preimage`, `term-writes-the-old`, `term-change-any-result`
+
+### `Calculus.Term.case_wrong_preimage`
+
+A preimage that does not stand there.
+
+```lean
+case_wrong_preimage : ¬ ∃ w', Changes (fun _ => True) (fun _ : Bool => (0 : Nat)) [⟨true, 1, 7⟩] w'
+```
+
+
+### `Calculus.Term.case_outside_grant`
+
+A cell that is not held.
+
+```lean
+case_outside_grant : ¬ ∃ w', Changes (fun c : Bool => c = false) (fun _ => (0 : Nat)) [⟨true, 0, 7⟩] w'
+```
+
+- Caught by: `term-not-held`
+
+### `Calculus.Term.case_duplicate`
+
+A cell named twice.
+
+```lean
+case_duplicate : ¬ ∃ w', Changes (fun _ => True) (fun _ : Bool => (0 : Nat)) [⟨true, 0, 7⟩, ⟨true, 0, 8⟩] w'
+```
+
+- Caught by: `term-named-twice`
+
+### `Calculus.Term.case_rule_store`
+
+A store with rules computes: the next ordinal.
+
+```lean
+case_rule_store : (rstore (fun _ : Bool => True)).apply (.inr [⟨true, fun _ => True, (· + 1)⟩]) (.inr true) (fun _ => (4 : Nat)) true = 5
+```
+
+- Caught by: `term-rule-not-applied`
+
+### `Calculus.Term.case_beside_step`
+
+Beside others: the world counts one up by itself, then the line runs in the world as it then is.
+
+```lean
+case_beside_step : StepsE toy (fun _ => true) (fun w v => v = w + 1) (.call true fun a => .ret a) 5 [⟨true, 6, true, 6⟩] (.ret 6) 7
+```
+
+- Caught by: `term-beside-unjudged`
+
+### `Calculus.Term.case_cut`
+
+Cut off: the term that is left is in the result.
+
+```lean
+case_cut : StepsE toy (fun _ => true) (fun _ _ => False) (.call true fun a => .call true fun b => .ret (a + b)) 5 [⟨true, 5, true, 5⟩] (.call true fun b => .ret (5 + b)) 6
+```
+
+- Caught by: `term-beside-unjudged`
+
+### `Calculus.Term.case_machine_beside`
+
+An external step before the request changes what the machine observes.
+
+```lean
+case_machine_beside : DrivesE toy (fun _ => true) (fun w v => v = w + 1) once 0 2 [] 5 [⟨true, 6, true, 6⟩] 1 [6] 7
+```
+
+- Caught by: `term-machine-without-surroundings`
+
+### `Calculus.Term.case_pool_step`
+
+A pool of two: the second agent's line is the first one's surroundings.
+
+```lean
+case_pool_step : Pool toy (fun (_ : Bool) _ => true) (fun _ _ => False) (fun i => if i then some (.call true fun a => .ret a) else some (.ret 0)) 5 [(true, ⟨true, 5, true, 5⟩)] (setAt (fun i => if i then some (.call true fun a => .ret a) else some (.ret 0)) true (.ret 5)) 6
+```
+
+- Caught by: `term-pool-line-out-of-scope`
+
 ## Words, decisions and admission
 
 From `proofs/Calculus/Word.lean`.
@@ -1410,7 +2693,7 @@ carried_iff (known : List Bool) : carried known = true ↔ known ≠ [] ∧ ∀ 
 A stop refused only for what the last turn already ended owing ends the turn at once, unsettled: no further request, however much of the bound is left.
 
 ```lean
-carried_ends_unsettled (b : Nat) (k : κ) (limit : Nat) : step (α
+carried_ends_unsettled (b : Nat) (k : κ) (limit : Nat) : step (α := α) ⟨.stopping k, b⟩ (.stopCarried k) limit = (idle, .ended .unsettled)
 ```
 
 - Implemented by: `native.turn.step`
@@ -1432,7 +2715,7 @@ carried_never_settles (t : State α κ) (k : κ) (limit : Nat) : (step t (.stopC
 A refusal that is not carried keeps the bound it had: it continues the turn while fewer than `limit` did, and then ends it unsettled.
 
 ```lean
-fresh_keeps_its_bound (b : Nat) (k : κ) (d : Decision) (limit : Nat) (h : d ≠ .pass) : step (α
+fresh_keeps_its_bound (b : Nat) (k : κ) (d : Decision) (limit : Nat) (h : d ≠ .pass) : step (α := α) ⟨.stopping k, b⟩ (.stopJudged k d) limit = if b < limit then (⟨.model, b + 1⟩, .resume) else (idle, .ended .unsettled)
 ```
 
 - Implemented by: `native.turn.step`
