@@ -4,11 +4,11 @@ use super::fold::Graph;
 use super::recheck::{Decided, guard};
 use super::revision::{self, Proposal, Revision};
 use super::{Loaded, PlanVerb, drift, event, inventory, pin, required, write};
-use crate::Request;
 use crate::catalog::source::duplicate_key;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -101,7 +101,8 @@ fn coordinate(flag: &str, text: &str) -> Result<String> {
 pub(super) fn revise(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &PlanVerb,
     now: i64,
 ) -> Result<Output> {
@@ -156,7 +157,7 @@ pub(super) fn revise(
         },
     ];
     drop(session);
-    write::apply(ws, request, &ops)?;
+    write::apply(ws, probe, &ops)?;
     let session = Session::open(ws, Some(tool), false, now)?;
     let after = super::fold::read(&ws.root, &run_dir, run);
     let answer = recorded(&after, &path);

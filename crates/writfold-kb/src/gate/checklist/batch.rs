@@ -11,10 +11,10 @@
 //! optional; any other key, an item named twice, and any refused row
 //! refuse the batch (exit 3), each fault at its line, nothing written.
 use super::write::{self, Cover};
-use crate::Request;
 use crate::defs::{Field, Sink, jsonl};
 use crate::emit::Output;
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::workspace::{GitTool, Workspace};
 use serde_json::Value;
 use std::io::Read;
@@ -181,7 +181,8 @@ pub fn input(from: &Rows, cwd: &std::path::Path, stdin: impl Read) -> Result<Str
 pub fn record(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     b: &Batch,
     now: i64,
 ) -> Result<Output> {
@@ -196,7 +197,7 @@ pub fn record(
             other => other,
         }
     };
-    write::record_all(ws, tool, request, &covers, (now, &blame))
+    write::record_all(ws, tool, request, probe, &covers, (now, &blame))
 }
 
 #[cfg(test)]

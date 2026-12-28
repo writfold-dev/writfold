@@ -91,12 +91,10 @@
 "writfold_kb::deliver::site -> writfold_kb" = 1
 "writfold_kb::deliver::step -> writfold_kb::guard::waived" = 2
 "writfold_kb::delta -> writfold_kb::gate::subject" = 6
-"writfold_kb::handoff::receive -> writfold_kb::request" = 1
 "writfold_kb::history::links -> writfold_kb::gate::def_check" = 1
 "writfold_kb::hook -> writfold_kb" = 1
 "writfold_kb::observe -> writfold_kb::gate::discover" = 2
 "writfold_kb::plan::judge -> writfold_kb::guard::waived" = 2
-"writfold_kb::proposal::verb -> writfold_kb::request" = 1
 "writfold_kb::revision -> writfold_kb::plan::premise" = 1
 "writfold_kb::runs::policy -> writfold_kb::guard::rules" = 2
 "writfold_kb::stale::checker::receipt -> writfold_kb::gate::discover" = 2

@@ -7,10 +7,10 @@
 use super::statement::{self, Kind, Statement};
 use super::status::Filings;
 use super::{def, run, status, subject};
-use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::unique;
@@ -31,7 +31,8 @@ pub struct Say {
 pub(super) fn record(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     say: &Say,
     now: i64,
 ) -> Result<Output> {
@@ -96,7 +97,7 @@ pub(super) fn record(
         say.id,
         unique(now, &say.id)
     );
-    run::publish(ws, request, (&path, bytes), ops)?;
+    run::publish(ws, probe, (&path, bytes), ops)?;
     answer(
         ws,
         tool,
@@ -138,7 +139,7 @@ fn refuse(
 fn answer(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
     (rec, subject): (&crate::index::query::Rec, &subject::Subject),
     (say, definition): (&Say, &def::Definition),
     path: &str,

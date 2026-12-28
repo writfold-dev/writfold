@@ -7,10 +7,10 @@
 use super::event::{self, Done, Event, Met, Skip};
 use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, judge, required, show};
-use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -39,20 +39,20 @@ pub(super) fn writable(loaded: &Loaded, session: &Session<'_>) -> bool {
     writfold_core::plan::recheck::writable(sidecar, manifest)
 }
 
-pub(super) fn apply(ws: &Workspace, request: &Request, ops: &[Op]) -> Result<()> {
+pub(super) fn apply(ws: &Workspace, probe: crate::write::Probe, ops: &[Op]) -> Result<()> {
     let state = ws
         .repo
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("plans need a KB under Git".into()))?;
-    ws.apply(&state, "plan", ops, request.probe)
+    ws.apply(&state, "plan", ops, probe)
 }
 
 /// Answer after a write: the plan as it now stands.
 pub(super) fn answer(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
     (verb, run, repo): (&str, &str, Option<&std::path::Path>),
     notes: Vec<String>,
     now: i64,
@@ -73,7 +73,8 @@ pub(super) fn answer(
 pub(super) fn advance(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     (run, repo): (Option<&str>, Option<&std::path::Path>),
     now: i64,
 ) -> Result<Output> {
@@ -130,7 +131,7 @@ pub(super) fn advance(
     ];
     let run_id = loaded.rec.id.clone();
     drop(session);
-    apply(ws, request, &ops)?;
+    apply(ws, probe, &ops)?;
     let notes = vec![format!("recorded {path}")];
     answer(
         ws,
@@ -283,7 +284,8 @@ fn done(
 pub(super) fn skip(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &PlanVerb,
     now: i64,
 ) -> Result<Output> {
@@ -342,7 +344,7 @@ pub(super) fn skip(
     ];
     let run_id = loaded.rec.id.clone();
     drop(session);
-    apply(ws, request, &ops)?;
+    apply(ws, probe, &ops)?;
     let notes = vec![format!("recorded {path} (skipped, not done)")];
     answer(
         ws,

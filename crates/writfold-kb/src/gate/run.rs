@@ -14,7 +14,7 @@ use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
-use crate::{Request, runs, time};
+use crate::{place::Place, runs, time};
 pub(crate) use command::bound;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -106,7 +106,8 @@ fn open_target(session: &Session<'_>, named: Option<&str>) -> Result<crate::inde
 pub(super) fn run(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    (probe, contain): (crate::write::Probe, &crate::gate::contain::Contain),
     (named, id): (Option<&str>, &str),
     (repo, (record, asked)): (Option<&Path>, (Option<&str>, Option<&str>)),
     now: i64,
@@ -155,14 +156,12 @@ pub(super) fn run(
     if definition.run_record() {
         let window = Window::read(&session, &rec)?;
         drop(session);
-        return window::record(ws, tool, request, &target, window, now);
+        return window::record(ws, tool, request, probe, &target, window, now);
     }
     drop(session);
     command::record(
-        ws,
-        &pre_ws.look,
-        tool,
-        request,
+        (ws, &pre_ws.look, tool),
+        (probe, contain),
         &target,
         now,
         || super::inputs::moved(&definition.dir, &definition.inputs),
@@ -204,7 +203,7 @@ pub(super) fn capture_base(
 /// Publish a receipt or statement with its guards and retained evidence.
 pub(super) fn publish(
     ws: &Workspace,
-    request: &Request,
+    probe: crate::write::Probe,
     (path, bytes): (&str, Vec<u8>),
     mut ops: Vec<Op>,
 ) -> Result<()> {
@@ -217,7 +216,7 @@ pub(super) fn publish(
         path: path.to_owned(),
         bytes,
     });
-    ws.apply(&state, "gate run", &ops, request.probe)
+    ws.apply(&state, "gate run", &ops, probe)
 }
 
 struct Done<'a> {
@@ -236,7 +235,7 @@ struct Done<'a> {
 fn answer(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
     target: &Target<'_>,
     done: Done<'_>,
     notes: Vec<String>,

@@ -6,10 +6,10 @@
 //! Writfold never promotes a rule.
 use super::log;
 use super::rules::{self, Rule};
-use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use serde_json::Value;
@@ -304,7 +304,7 @@ fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, u
 /// Answer `guard log`.
 pub fn execute(
     ws: &Workspace,
-    request: &Request,
+    request: &Place,
     (only, since): (Option<&str>, Option<i64>),
     now: i64,
 ) -> Result<Output> {

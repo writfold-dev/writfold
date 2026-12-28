@@ -409,7 +409,14 @@ pub fn index_verify_with(
     };
     let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
     let answer = verify(&session, (meanwhile, after_build))?;
-    framed(&session, request, "index-verify", &answer)
+    let frame = crate::emit::Frame {
+        verb: "index-verify".into(),
+        args: Vec::new(),
+        budget: request.budget,
+        cursor: request.cursor.clone(),
+        json: request.json,
+    };
+    session.emit(&answer, &frame)
 }
 
 /// [`index_verify_with`] for `index check`: `meanwhile` runs once the
@@ -426,23 +433,14 @@ pub fn index_check_with(
     };
     let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
     let answer = check(&session, meanwhile)?;
-    framed(&session, request, "index-check", &answer)
-}
-
-fn framed(
-    session: &Session<'_>,
-    request: &crate::Request,
-    verb: &str,
-    answer: &Answer,
-) -> Result<crate::emit::Output> {
     let frame = crate::emit::Frame {
-        verb: verb.into(),
+        verb: "index-check".into(),
         args: Vec::new(),
         budget: request.budget,
         cursor: request.cursor.clone(),
         json: request.json,
     };
-    session.emit(answer, &frame)
+    session.emit(&answer, &frame)
 }
 
 #[cfg(test)]

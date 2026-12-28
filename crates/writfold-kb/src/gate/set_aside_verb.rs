@@ -7,10 +7,10 @@
 //! the run's write lock, and every statement is one create-new write.
 use super::set_aside::{self, PREFIX, SetAside};
 use super::status::{self, Filings};
-use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{More, Output, Row};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, unique};
@@ -125,7 +125,8 @@ fn why_invalid(filings: &Filings, path: &str) -> Result<String> {
 pub(super) fn record(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     a: &SetAsideArgs,
     now: i64,
 ) -> Result<Output> {
@@ -179,7 +180,7 @@ pub(super) fn record(
     let state = (ws.repo.as_ref())
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    ws.apply(&state, "gate set-aside", &ops, request.probe)?;
+    ws.apply(&state, "gate set-aside", &ops, probe)?;
     let mut answer = crate::emit::Answer::default();
     for (out, path) in &written {
         answer.notes.push(format!(

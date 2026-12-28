@@ -46,6 +46,7 @@ match = [
   "writfold_kb::time::**",
   "writfold_kb::shell::**",
   "writfold_kb::files::**",
+  "writfold_kb::place::**",
 ]
 effects = ["fs.read", "fs.write", "net", "clock", "env", "process"]
 allowed_deps = [
@@ -150,6 +151,7 @@ allowed_deps = [
 match = [
   "writfold_kb",
   "writfold_kb::request::**",
+  "writfold_kb::route::**",
   "writfold_kb::check::**",
   "writfold_kb::init::**",
   "writfold_kb::report::**",

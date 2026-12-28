@@ -3,9 +3,9 @@
 //! decides).
 use super::candidate::{self, Prepare};
 use super::{open_run, step, withdraw};
-use crate::Request;
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
+use crate::place::Place;
 use crate::plan::recheck::{Decided, epoch_guard, guard};
 use crate::runs;
 use crate::session::Session;
@@ -13,7 +13,8 @@ use crate::session::Session;
 /// `deliver prepare`: the candidate directory, written whole.
 pub(super) fn prepare(
     session: Session<'_>,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     p: &Prepare,
     state: &std::path::Path,
 ) -> Result<(Rec, String, Vec<String>)> {
@@ -46,7 +47,7 @@ pub(super) fn prepare(
     let ws = session.ws;
     drop(session);
     ops.push(op);
-    ws.apply(state, "deliver prepare", &ops, request.probe)?;
+    ws.apply(state, "deliver prepare", &ops, probe)?;
     let notes = vec![format!(
         "prepared {run_dir}/{}/{id}/{}: the exact payload; nothing is sent",
         candidate::DIR,

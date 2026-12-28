@@ -19,9 +19,9 @@ use super::required;
 use super::template::{self, Closure};
 use super::write::{answer, apply, open_run};
 use super::{Loaded, PlanVerb};
-use crate::Request;
 use crate::emit::Output;
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -50,7 +50,7 @@ fn repo_of(loaded: &Loaded) -> Repo<'_> {
 }
 
 /// The template a `plan set` names, and where it came from.
-fn chosen(loaded: &Loaded, ws: &Workspace, request: &Request, verb: &PlanVerb) -> Result<Closure> {
+fn chosen(loaded: &Loaded, ws: &Workspace, request: &Place, verb: &PlanVerb) -> Result<Closure> {
     let PlanVerb::Set { template, from, .. } = verb else {
         return Err(KbError::Usage("plan set".into()));
     };
@@ -157,7 +157,7 @@ fn root(ws: &Workspace, loaded: &Loaded, main: Closure) -> Result<Vec<Planned>> 
 /// lock). Returns the events' paths.
 fn write(
     ws: &Workspace,
-    request: &Request,
+    probe: crate::write::Probe,
     loaded: &Loaded,
     (planned, decided): (&[Planned], Decided),
     now: i64,
@@ -225,14 +225,14 @@ fn write(
         }
         ops.insert(1, pin);
     }
-    apply(ws, request, &ops)?;
+    apply(ws, probe, &ops)?;
     Ok(paths)
 }
 
 /// Check every planned splice (gates defined, depth bounded) and write.
 pub(super) fn checked_write(
     ws: &Workspace,
-    request: &Request,
+    probe: crate::write::Probe,
     loaded: &Loaded,
     (planned, decided): (&[Planned], Decided),
     now: i64,
@@ -244,7 +244,7 @@ pub(super) fn checked_write(
         }
         defined(ws, loaded, &p.closure)?;
     }
-    write(ws, request, loaded, (planned, decided), now)
+    write(ws, probe, loaded, (planned, decided), now)
 }
 
 pub(super) fn recorded(paths: Vec<String>) -> Vec<String> {
@@ -254,7 +254,8 @@ pub(super) fn recorded(paths: Vec<String>) -> Vec<String> {
 pub(super) fn set(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &PlanVerb,
     now: i64,
 ) -> Result<Output> {
@@ -293,7 +294,7 @@ pub(super) fn set(
     }
     let planned = root(ws, &loaded, closure)?;
     drop(session);
-    let paths = checked_write(ws, request, &loaded, (&planned, Decided::Unplanned), now)?;
+    let paths = checked_write(ws, probe, &loaded, (&planned, Decided::Unplanned), now)?;
     answer(ws, tool, request, place, recorded(paths), now)
 }
 
@@ -301,7 +302,8 @@ pub(super) fn set(
 pub(super) fn use_template(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &PlanVerb,
     now: i64,
 ) -> Result<Output> {
@@ -361,7 +363,7 @@ pub(super) fn use_template(
         ));
     }
     drop(session);
-    let paths = checked_write(ws, request, &loaded, (&planned, decision), now)?;
+    let paths = checked_write(ws, probe, &loaded, (&planned, decision), now)?;
     notes.extend(recorded(paths));
     answer(ws, tool, request, frame, notes, now)
 }

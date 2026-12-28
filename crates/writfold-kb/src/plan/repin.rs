@@ -15,9 +15,9 @@ use super::pin::{self, Pin};
 use super::pin_write::definition_now;
 use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, write};
-use crate::Request;
 use crate::emit::{More, Output};
 use crate::error::{KbError, Result};
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::Op;
@@ -151,7 +151,8 @@ fn refusal(why: &Refusal, loaded: &Loaded, drift: &Drift, detail: Option<String>
 pub(super) fn repin(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     verb: &PlanVerb,
     now: i64,
 ) -> Result<Output> {
@@ -221,7 +222,7 @@ pub(super) fn repin(
     ];
     let run_id = loaded.rec.id.clone();
     drop(session);
-    write::apply(ws, request, &ops)?;
+    write::apply(ws, probe, &ops)?;
     let notes = vec![format!(
         "recorded {path} (the run adopts the policy as it is now; evidence under an earlier definition stays stale)"
     )];

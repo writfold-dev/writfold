@@ -23,7 +23,7 @@ use crate::plan::Loaded;
 use crate::plan::recheck::{Decided, epoch_guard, guard};
 use crate::session::Session;
 use crate::write::Op;
-use crate::{Request, runs};
+use crate::{place::Place, runs};
 use std::path::{Path, PathBuf};
 use writfold_core::invoke::{self as kernel, PrepareRefusal};
 
@@ -113,7 +113,7 @@ fn read_input(cwd: &Path, input: &Path) -> std::result::Result<Vec<u8>, String> 
 }
 
 /// The run's context packet as text, and whether it is complete.
-fn packet(session: &Session<'_>, request: &Request, run: &str) -> Result<(Vec<u8>, bool)> {
+fn packet(session: &Session<'_>, request: &Place, run: &str) -> Result<(Vec<u8>, bool)> {
     let (answer, id) =
         crate::verbs::runs::packet(session, Some(run), &request.cwd, request.budget)?;
     let whole = (answer.words.iter()).any(|(k, v)| *k == "packet" && v == "complete");
@@ -164,7 +164,7 @@ fn needs(session: &Session<'_>, loaded: &Loaded, wanted: Vec<(String, String)>) 
 /// Gather the facts for profile `a.id` on the loaded run.
 pub(super) fn gather<'a>(
     session: &Session<'_>,
-    request: &Request,
+    request: &Place,
     a: &Prepare,
     (loaded, t): (&Loaded, &'a Table),
 ) -> Result<Gathered<'a>> {
@@ -274,7 +274,8 @@ pub(super) fn judge(g: &Gathered<'_>, a: &Prepare, (run, open): (&str, bool)) ->
 /// `agent prepare`: judge, record, then write the package.
 pub fn run(
     ws: &crate::workspace::Workspace,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     a: &Prepare,
     now: i64,
 ) -> Result<crate::emit::Output> {
@@ -307,7 +308,7 @@ pub fn run(
             bytes: invocation::bytes(&record),
         },
     ];
-    ws.apply(&state, "agent prepare", &ops, request.probe)?;
+    ws.apply(&state, "agent prepare", &ops, probe)?;
     super::package::write(&out, &record, &files)?;
     Ok(super::package::shown(&record, &path, &a.out, request.json))
 }

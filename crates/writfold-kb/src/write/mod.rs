@@ -40,7 +40,7 @@ use crate::index::wait;
 use crate::session::Session;
 use crate::vocab::row::record_row;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, index::query};
+use crate::{index::query, place::Place};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -222,14 +222,20 @@ impl Workspace {
 }
 
 /// Plan, apply and answer one write.
-pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Result<Output> {
+pub fn execute(
+    ws: &Workspace,
+    request: &Place,
+    probe: crate::write::Probe,
+    write: &Write,
+    now: i64,
+) -> Result<Output> {
     let _one = wait::Writing::begin();
     let tool = GitTool::locate()?;
     if let Write::CiteMake(make) = write {
         return cite::make(ws, &tool, request, make, now);
     }
     if let Write::CloseIdle(c) = write {
-        return close_idle::run(ws, request, c, now);
+        return close_idle::run(ws, request, probe, c, now);
     }
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused(
@@ -257,7 +263,7 @@ pub fn execute(ws: &Workspace, request: &Request, write: &Write, now: i64) -> Re
             }
         }
     };
-    ws.apply(&state, plan.verb, &plan.ops, request.probe)?;
+    ws.apply(&state, plan.verb, &plan.ops, probe)?;
     if let Some(id) = &plan.current {
         crate::workspace::seat::make_current(&state, &ws.seat, id)?;
     }

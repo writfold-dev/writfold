@@ -10,7 +10,6 @@
 //! The batch form ([`super::batch`]) records several rows through
 //! the same plan ([`record_all`]): one snapshot, all rows or none.
 use super::cover::{self, Cited};
-use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Output};
 use crate::error::{KbError, Result};
@@ -19,6 +18,7 @@ use crate::gate::statement::check_text;
 use crate::gate::status::{self, Filings};
 use crate::gate::{def, subject};
 use crate::index::query::Rec;
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::write::{Op, unique};
@@ -258,13 +258,21 @@ fn rows(
 pub fn record(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     c: &Cover,
     now: i64,
 ) -> Result<Output> {
     shaped(c)?;
     check_text("--by", &c.by)?;
-    record_all(ws, tool, request, std::slice::from_ref(c), (now, &|_, e| e))
+    record_all(
+        ws,
+        tool,
+        request,
+        probe,
+        std::slice::from_ref(c),
+        (now, &|_, e| e),
+    )
 }
 
 /// Record `covers`, all of one gate, run and repository, as one write
@@ -273,7 +281,8 @@ pub fn record(
 pub(super) fn record_all(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
+    probe: crate::write::Probe,
     covers: &[Cover],
     (now, blame): (i64, Blame<'_>),
 ) -> Result<Output> {
@@ -316,14 +325,14 @@ pub(super) fn record_all(
         .as_ref()
         .map(|r| r.git_dir.join("writfold"))
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
-    ws.apply(&state, "gate cover", &ops, request.probe)?;
+    ws.apply(&state, "gate cover", &ops, probe)?;
     answer(ws, tool, request, (&rec, &subject), (covers, &paths), now)
 }
 
 fn answer(
     ws: &Workspace,
     tool: &GitTool,
-    request: &Request,
+    request: &Place,
     (rec, subject): (&Rec, &subject::Subject),
     (covers, paths): (&[Cover], &[String]),
     now: i64,
