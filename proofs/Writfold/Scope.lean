@@ -601,4 +601,34 @@ theorem repos_agree_with_covers (pats : Slice scope.Pattern) (path : Slice (allo
         exact absurd hm (h2 p hp hx)
   cases b <;> cases h : Core.Guard.appliesB (toldFact inc) (toldFact exc) <;> simp_all
 
+/-! ## Subject scope excludes KB run records (#1773) -/
+
+/-- A path is covered in a subject repository exactly when it is not a run
+record of a KB-holding subject and `Covers` holds (#1773). -/
+theorem covers_subject_iff (pats : Slice scope.Pattern) (path : Slice (alloc.vec.Vec U32))
+    (holdsKb runRecord : Bool) :
+    scope.covers_subject pats path holdsKb runRecord
+      ⦃ b => b = true ↔ !(holdsKb && runRecord) = true ∧ Covers pats.val path.val ⦄ := by
+  unfold scope.covers_subject
+  cases holdsKb <;> cases runRecord
+  · simpa using covers_iff pats path
+  · simpa using covers_iff pats path
+  · simpa using covers_iff pats path
+  · simp
+
+/-- No path under the KB's `runs/` is in a scope's universe when the subject
+holds the KB (#1773). -/
+theorem run_records_never_subject (pats : Slice scope.Pattern) (path : Slice (alloc.vec.Vec U32)) :
+    scope.covers_subject pats path true true ⦃ b => b = false ⦄ := by
+  unfold scope.covers_subject
+  simp
+
+/-- Outside a KB's `runs/` (or in another repository), `covers_subject` agrees
+with `Covers` (#1773). -/
+theorem covers_subject_outside_runs (pats : Slice scope.Pattern) (path : Slice (alloc.vec.Vec U32))
+    (holdsKb runRecord : Bool) (h : !(holdsKb && runRecord) = true) :
+    scope.covers_subject pats path holdsKb runRecord ⦃ b => b = true ↔ Covers pats.val path.val ⦄ :=
+  WP.spec_mono (covers_subject_iff pats path holdsKb runRecord) (fun b hb => by
+    cases holdsKb <;> cases runRecord <;> simp_all)
+
 end Writfold.Core.Scope

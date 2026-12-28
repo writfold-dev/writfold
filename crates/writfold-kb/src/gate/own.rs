@@ -7,7 +7,6 @@ use super::status::GateReport;
 use super::subject::Subject;
 use crate::workspace::Workspace;
 use writfold_core::gate::Standing;
-use writfold_core::scope::in_scope;
 
 /// The note a self-staling write adds.
 pub const NOTE: &str = "this gate's scope includes the run's own files, so the statement changed the content it is about; exclude runs/** from the scope";
@@ -42,5 +41,5 @@ pub fn staled(
     let patterns = judged.definition.patterns();
     paths
         .iter()
-        .any(|p| in_scope(&patterns, &format!("{}{p}", repo.prefix)))
+        .any(|p| subject.matches(&patterns, &format!("{}{p}", repo.prefix)))
 }

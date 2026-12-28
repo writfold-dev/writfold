@@ -165,6 +165,7 @@ fn a_hidden_path_outside_the_scope_or_not_changed_says_nothing() -> TestResult {
         top: w.code.clone(),
         git_dir: w.code.join(".git"),
         name: "demo-service".into(),
+        kb_runs_prefix: None,
     };
     let all = writfold_kb::gate::subject::snapshot(&tool.admit()?, &subject, &|_| true)?;
     assert!(all.hides(&["b.txt"]) && all.hides(&["**"]));

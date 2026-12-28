@@ -76,6 +76,7 @@ pub(super) fn repos_fact(ws: &Workspace, repos: &[String], dir: &Path) -> Fact {
             top: repo.work_tree,
             git_dir: repo.git_dir,
             name,
+            kb_runs_prefix: None,
         }))
     })();
     let declared = match (&subject, asks_declared(repos)) {

@@ -195,6 +195,22 @@ pub fn covers(patterns: &[Pattern], path: &[Vec<u32>]) -> bool {
     included
 }
 
+/// Whether a path is covered by a gate's scope in a subject repository
+/// (#1773): `covers(patterns, path)` unless the subject holds the KB and
+/// `run_record` says `path` lies under the KB's `runs/` folder. A receipt
+/// cannot be among the bytes it judges.
+pub fn covers_subject(
+    patterns: &[Pattern],
+    path: &[Vec<u32>],
+    holds_kb: bool,
+    run_record: bool,
+) -> bool {
+    if holds_kb && run_record {
+        return false;
+    }
+    covers(patterns, path)
+}
+
 /// Text split on `/`, each segment as code points.
 fn split(text: &str) -> Vec<Vec<u32>> {
     text.split('/')
@@ -202,12 +218,8 @@ fn split(text: &str) -> Vec<Vec<u32>> {
         .collect()
 }
 
-/// Whether `path` (repository-relative, `/`-separated) is in a scope
-/// ([`covers`]). Patterns are anchored at the top of the repository: `*`
-/// and `?` match within one segment, and a `**` segment matches any number
-/// of segments, none included.
-pub fn in_scope(patterns: &[&str], path: &str) -> bool {
-    let patterns: Vec<Pattern> = patterns
+fn parse_patterns(patterns: &[&str]) -> Vec<Pattern> {
+    patterns
         .iter()
         .map(|p| match p.strip_prefix('!') {
             Some(excluded) => Pattern {
@@ -219,8 +231,47 @@ pub fn in_scope(patterns: &[&str], path: &str) -> bool {
                 segments: split(p),
             },
         })
-        .collect();
-    covers(&patterns, &split(path))
+        .collect()
+}
+
+/// Whether `path` lies under `runs_prefix` (such as `"runs/"` or `"kb/runs/"`).
+pub fn is_run_record(runs_prefix: &str, path: &str) -> bool {
+    let dir = runs_prefix.trim_end_matches('/');
+    path == dir || path.starts_with(runs_prefix)
+}
+
+/// Whether `path` (repository-relative, `/`-separated) is in a scope
+/// ([`covers`]). Patterns are anchored at the top of the repository: `*`
+/// and `?` match within one segment, and a `**` segment matches any number
+/// of segments, none included.
+pub fn in_scope(patterns: &[&str], path: &str) -> bool {
+    covers(&parse_patterns(patterns), &split(path))
+}
+
+/// Whether `path` is in a gate's subject scope ([`covers_subject`]), where
+/// `kb_runs_prefix` is `Some("runs/")` (or `Some("<prefix>runs/")`) when the
+/// subject repository holds the KB, and `None` otherwise (#1773).
+pub fn in_subject_scope(patterns: &[&str], path: &str, kb_runs_prefix: Option<&str>) -> bool {
+    let holds_kb = kb_runs_prefix.is_some();
+    let run_record = kb_runs_prefix.is_some_and(|prefix| is_run_record(prefix, path));
+    covers_subject(
+        &parse_patterns(patterns),
+        &split(path),
+        holds_kb,
+        run_record,
+    )
+}
+
+/// Whether a single positive scope pattern names the KB's `runs/` folder by
+/// itself (such as `"runs/**"` or `"kb/runs/*.json"`), never matching
+/// anything outside it (#1773). Wide patterns (`"**"`) and exclusions
+/// (`"!runs/**"`) return `false`.
+pub fn names_runs_only(pattern: &str, kb_runs_prefix: &str) -> bool {
+    if pattern.starts_with('!') || pattern.starts_with("repo:") {
+        return false;
+    }
+    let trimmed = pattern.strip_prefix("./").unwrap_or(pattern);
+    is_run_record(kb_runs_prefix, trimmed)
 }
 
 /// One anchored pattern against one path ([`segments`]).

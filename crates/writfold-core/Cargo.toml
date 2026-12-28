@@ -109,6 +109,7 @@ start_from = [
     "writfold_core::scope::segments",
     "writfold_core::scope::include",
     "writfold_core::scope::covers",
+    "writfold_core::scope::covers_subject",
     "writfold_core::decision::needs",
     "writfold_core::decision::step",
     "writfold_core::decision::given_flags",

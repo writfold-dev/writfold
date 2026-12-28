@@ -61,7 +61,7 @@ pub(super) fn record(
     drop(session);
     let git = tool.admit()?;
     let patterns = definition.patterns();
-    let wanted = |p: &str| writfold_core::scope::in_scope(&patterns, p);
+    let wanted = |p: &str| subject.matches(&patterns, p);
     let mut snapshot = subject::snapshot(&git, &subject, &wanted)?;
     snapshot.attach(&git, ws, patterns.iter().copied());
     let mut scoped = snapshot.scoped(&patterns);

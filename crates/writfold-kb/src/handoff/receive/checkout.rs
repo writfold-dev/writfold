@@ -88,6 +88,7 @@ impl Checkout {
             git_dir: top.join(".git"),
             top,
             name: project,
+            kb_runs_prefix: None,
         };
         receive_init(
             git,

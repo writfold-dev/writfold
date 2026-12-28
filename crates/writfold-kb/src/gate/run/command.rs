@@ -276,7 +276,7 @@ fn observe_held(
     subject: &subject::Subject,
     patterns: &[&str],
 ) -> Result<subject::Snapshot> {
-    let wanted = |p: &str| writfold_core::scope::in_scope(patterns, p);
+    let wanted = |p: &str| subject.matches(patterns, p);
     let mut seen = subject::snapshot_held(look, git, subject, &wanted)?;
     seen.attach(git, ws, patterns.iter().copied());
     Ok(seen)
@@ -290,7 +290,7 @@ fn observe(
     subject: &subject::Subject,
     patterns: &[&str],
 ) -> Result<subject::Snapshot> {
-    let wanted = |p: &str| writfold_core::scope::in_scope(patterns, p);
+    let wanted = |p: &str| subject.matches(patterns, p);
     let mut seen = subject::snapshot_with(&ws.look, git, subject, &wanted)?;
     seen.attach(git, ws, patterns.iter().copied());
     Ok(seen)

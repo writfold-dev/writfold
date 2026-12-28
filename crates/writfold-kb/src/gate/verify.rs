@@ -283,13 +283,15 @@ fn rerun(
 ) -> Result<(Outcome, String, u64, bool)> {
     let linked = crate::workspace::find_repo(tree)?
         .ok_or_else(|| KbError::Refused("the verification worktree is not a work tree".into()))?;
+    let kb_runs_prefix = subject::runs_prefix_of(ws, &linked);
     let at = subject::Subject {
         top: linked.work_tree,
         git_dir: linked.git_dir,
         name: r.repo.clone(),
+        kb_runs_prefix,
     };
     let patterns: Vec<&str> = r.patterns.iter().map(String::as_str).collect();
-    let wanted = |p: &str| writfold_core::scope::in_scope(&patterns, p);
+    let wanted = |p: &str| at.matches(&patterns, p);
     let mut before = subject::snapshot(git, &at, &wanted)?;
     before.attach(git, ws, patterns.iter().copied());
     let scoped = before.scoped(&patterns);

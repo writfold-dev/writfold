@@ -19,7 +19,7 @@ use crate::workspace::{CANCELLED, Workspace, budgets, find_repo, is_root};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use writfold_core::scope::in_scope;
+use writfold_core::scope::{in_scope, in_subject_scope};
 use writfold_core::subject::{Pick, pick};
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::start::Programs;
@@ -45,6 +45,10 @@ pub struct Subject {
     /// else its origin's last path segment, else its main work tree's
     /// directory name: the same for every worktree of one repository.
     pub name: String,
+    /// When the subject is a checkout of the KB's repository, the prefix of
+    /// the KB's `runs/` folder relative to `top` (e.g. `"runs/"` or
+    /// `"kb/runs/"`); `None` for any other repository (#1773).
+    pub kb_runs_prefix: Option<String>,
 }
 
 impl Subject {
@@ -55,6 +59,29 @@ impl Subject {
             programs: Programs::Checked,
         }
     }
+
+    /// Whether `path` lies in a gate's subject scope, excluding the KB's
+    /// `runs/` folder when this subject holds the KB (#1773).
+    pub fn matches(&self, patterns: &[&str], path: &str) -> bool {
+        in_subject_scope(patterns, path, self.kb_runs_prefix.as_deref())
+    }
+
+    /// Note stating that the KB's `runs/` folder was left out of `patterns`,
+    /// when this subject holds the KB and `patterns` would otherwise cover it
+    /// (#1773).
+    pub fn left_out_runs_note(&self, patterns: &[&str]) -> Option<String> {
+        let prefix = self.kb_runs_prefix.as_deref()?;
+        let (local, _) = repos::split(patterns);
+        let sample = format!("{prefix}run/receipt.json");
+        in_scope(&local, &sample).then(|| format!("left out: the run's records ({prefix}**)"))
+    }
+}
+
+/// The KB's `runs/` prefix inside `repo`, when `repo` is a checkout of `ws`'s
+/// KB repository (#1773).
+pub(crate) fn runs_prefix_of(ws: &Workspace, repo: &crate::workspace::Repo) -> Option<String> {
+    let kb = ws.repo.as_ref()?;
+    checkout_of(repo, kb).then(|| format!("{}runs/", kb.prefix))
 }
 
 /// The subject: `--repo`, else the repository enclosing the working
@@ -118,10 +145,12 @@ pub fn locate(
                 .map(|n| n.to_string_lossy().into_owned())
         })
         .unwrap_or_else(|| "repo".into());
+    let kb_runs_prefix = runs_prefix_of(ws, &repo);
     Ok(Some(Subject {
         top: repo.work_tree,
         git_dir: repo.git_dir,
         name,
+        kb_runs_prefix,
     }))
 }
 
@@ -160,6 +189,8 @@ pub struct Snapshot {
     registered: Vec<String>,
     /// The stores `repo:` scope entries name ([`repos`]).
     others: repos::Trees,
+    /// Prefix of the KB's `runs/` folder when the subject holds the KB (#1773).
+    kb_runs_prefix: Option<String>,
 }
 
 impl Snapshot {
@@ -245,6 +276,7 @@ pub fn at_commit(
         left_out: Vec::new(),
         registered,
         others: repos::Trees::new(),
+        kb_runs_prefix: subject.kb_runs_prefix.clone(),
     })
 }
 
@@ -328,15 +360,20 @@ impl Snapshot {
         (out, unread)
     }
 
+    /// Whether `path` lies in `patterns` for this subject (#1773).
+    fn matches(&self, patterns: &[&str], path: &str) -> bool {
+        in_subject_scope(patterns, path, self.kb_runs_prefix.as_deref())
+    }
+
     /// In-scope paths and their blob IDs, dirty bytes over committed.
     fn present(&self, patterns: &[&str]) -> BTreeMap<&str, &str> {
         let mut paths: BTreeMap<&str, &str> = self
             .tree
             .iter()
-            .filter(|(p, _)| in_scope(patterns, p))
+            .filter(|(p, _)| self.matches(patterns, p))
             .map(|(p, id)| (p.as_str(), id.as_str()))
             .collect();
-        for (path, id) in self.dirty.iter().filter(|(p, _)| in_scope(patterns, p)) {
+        for (path, id) in self.dirty.iter().filter(|(p, _)| self.matches(patterns, p)) {
             match id {
                 Some(id) => paths.insert(path, id),
                 None => paths.remove(path.as_str()),
@@ -351,7 +388,7 @@ impl Snapshot {
     /// such a tree is `unknown`.
     pub fn hides(&self, patterns: &[&str]) -> bool {
         let hidden = self.hidden.iter().map(|(path, _)| path);
-        (hidden.chain(&self.left_out)).any(|path| in_scope(patterns, path))
+        (hidden.chain(&self.left_out)).any(|path| self.matches(patterns, path))
     }
 
     /// What a run on this tree has to say of the digest of `patterns`: the
@@ -361,7 +398,7 @@ impl Snapshot {
     /// leaves out. Read from what the snapshot holds; no Git start.
     pub fn uncovered(&self, subject: &Subject, patterns: &[&str]) -> Vec<String> {
         let hidden: Vec<_> = (self.hidden.iter())
-            .filter(|(path, _)| in_scope(patterns, path))
+            .filter(|(path, _)| self.matches(patterns, path))
             .collect();
         let mut notes: Vec<String> = (hidden.iter().take(3))
             .map(|(path, off)| {
@@ -377,6 +414,7 @@ impl Snapshot {
             )
         }));
         notes.extend(self.not_seen(patterns));
+        notes.extend(subject.left_out_runs_note(patterns));
         let checked_out = |path: &&str| {
             let inner = subject.top.join(path).join(".git");
             inner.symlink_metadata().is_ok()
@@ -402,7 +440,7 @@ impl Snapshot {
     /// out: how many, up to three by name, and the ways on.
     fn not_seen(&self, patterns: &[&str]) -> Option<String> {
         let out: Vec<&str> = (self.left_out.iter())
-            .filter(|path| in_scope(patterns, path))
+            .filter(|path| self.matches(patterns, path))
             .map(String::as_str)
             .collect();
         let shown = out.iter().take(3).copied().collect::<Vec<_>>().join(", ");
@@ -429,7 +467,7 @@ impl Snapshot {
         let paths = self.present(patterns);
         let mut dirty = Sha256::new();
         let mut count = 0;
-        for (path, id) in self.dirty.iter().filter(|(p, _)| in_scope(patterns, p)) {
+        for (path, id) in self.dirty.iter().filter(|(p, _)| self.matches(patterns, p)) {
             count += 1;
             let line = match id {
                 Some(id) => self.line(path, id),
@@ -467,8 +505,8 @@ impl Snapshot {
         else {
             return Ok(None);
         };
-        changed.retain(|p| in_scope(patterns, p));
-        for (path, _) in self.dirty.iter().filter(|(p, _)| in_scope(patterns, p)) {
+        changed.retain(|p| self.matches(patterns, p));
+        for (path, _) in self.dirty.iter().filter(|(p, _)| self.matches(patterns, p)) {
             if !changed.contains(path) {
                 changed.push(path.clone());
             }

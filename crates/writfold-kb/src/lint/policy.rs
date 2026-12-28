@@ -337,13 +337,77 @@ fn two_texts(f: &File) -> Option<Report> {
     Some(sink.report())
 }
 
+/// A gate scope pattern that names the KB's `runs/` folder by itself
+/// (`runs/**`, `kb/runs/*.json`) is an error (#1773): a receipt cannot be
+/// among the bytes it judges. Wide patterns (`**`) stay allowed and read
+/// without `runs/`.
+fn scope_runs(f: &File) -> Option<Report> {
+    let d = crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok()?;
+    let top = f.dir.parent().and_then(std::path::Path::parent)?;
+    let prefix = match f.origin {
+        crate::defs::Origin::Kb => crate::workspace::find_repo(top)
+            .ok()
+            .flatten()
+            .and_then(|repo| {
+                let rel = top.strip_prefix(&repo.work_tree).ok()?;
+                let s = rel.to_string_lossy();
+                Some(if s.is_empty() {
+                    "runs/".to_owned()
+                } else {
+                    format!("{s}/runs/")
+                })
+            })
+            .unwrap_or_else(|| "runs/".to_owned()),
+        crate::defs::Origin::Repo => {
+            if !crate::workspace::is_root(top) {
+                return None;
+            }
+            "runs/".to_owned()
+        }
+    };
+    let bad: Vec<&str> = d
+        .scope
+        .iter()
+        .map(String::as_str)
+        .filter(|pat| writfold_core::scope::names_runs_only(pat, &prefix))
+        .collect();
+    if bad.is_empty() {
+        return None;
+    }
+    let mut sink = Sink::new(&f.shown, &f.text);
+    let doc = toml::read(&f.text, &mut Sink::new("", &f.text));
+    let items = match doc.get("scope").map(|e| &e.value) {
+        Some(Slot::Value(v)) => match &v.value {
+            crate::defs::Value::List(items) => Some(items.as_slice()),
+            _ => None,
+        },
+        _ => None,
+    };
+    for pat in bad {
+        let span = items
+            .and_then(|list| list.iter().find(|item| item.str() == pat))
+            .map(|item| item.span);
+        let why = format!(
+            "gate {}'s scope `{pat}` names the KB's run records ({prefix}): a receipt cannot be among the bytes it judges",
+            d.id
+        );
+        let e = sink.push(Severity::Error, "policy.scope-runs", span, why);
+        e.label = "names run records".into();
+        e.help = Some(
+            "remove this pattern; a gate's scope covers subject files, never the KB's runs/ folder"
+                .into(),
+        );
+    }
+    Some(sink.report())
+}
+
 /// Every policy warning of the definition files.
 pub fn check(all: &[File]) -> Report {
     let mut report = Report::default();
     for f in all.iter() {
         let found = match f.kind {
             Kind::Gate => {
-                for found in [none_found_untaken(f), argv_program(f)]
+                for found in [none_found_untaken(f), argv_program(f), scope_runs(f)]
                     .into_iter()
                     .flatten()
                 {

@@ -195,6 +195,7 @@ fn walk(seed: u64, steps: usize, met: &mut Met) -> TestResult {
         top: w.code.clone(),
         git_dir: w.code.join(".git"),
         name: "demo-service".into(),
+        kb_runs_prefix: None,
     };
     let mut dice = Dice(seed);
     for at in 0..steps {

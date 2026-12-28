@@ -369,4 +369,18 @@ def scope.covers
   := do
   scope.covers_loop patterns path false 0#usize
 
+/-- [writfold_core::scope::covers_subject]:
+    Source: 'crates/writfold-core/src/scope.rs', lines 202:0-212:1
+    Visibility: public -/
+def scope.covers_subject
+  (patterns : Slice scope.Pattern) (path : Slice (alloc.vec.Vec Std.U32))
+  (holds_kb : Bool) (run_record : Bool) :
+  Result Bool
+  := do
+  if holds_kb
+  then if run_record
+       then ok false
+       else scope.covers patterns path
+  else scope.covers patterns path
+
 end writfold_core

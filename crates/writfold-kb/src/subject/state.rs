@@ -232,6 +232,7 @@ pub(super) fn read(
         left_out: found.left_out,
         registered: registered.into_iter().collect(),
         others: super::repos::Trees::new(),
+        kb_runs_prefix: subject.kb_runs_prefix.clone(),
     })
 }
 

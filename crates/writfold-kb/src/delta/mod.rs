@@ -41,6 +41,7 @@ fn kb_subject(ws: &Workspace) -> Result<(Subject, String)> {
         top: repo.work_tree.clone(),
         git_dir: repo.git_dir.clone(),
         name: "kb".into(),
+        kb_runs_prefix: Some(format!("{}runs/", repo.prefix)),
     };
     Ok((subject, repo.prefix.clone()))
 }

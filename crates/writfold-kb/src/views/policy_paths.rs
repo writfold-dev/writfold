@@ -10,7 +10,6 @@ use crate::gate::def;
 use crate::session::Session;
 use crate::subject::{locate, snapshot};
 use std::path::Path;
-use writfold_core::scope::in_scope;
 
 /// The answer, the verb name and its arguments, as the dispatcher wants.
 pub fn answer(
@@ -54,7 +53,7 @@ pub fn paths(session: &Session<'_>, cwd: &Path, gate: &str) -> Result<Answer> {
         )));
     }
     let patterns = d.patterns();
-    let wanted = |p: &str| in_scope(&patterns, p);
+    let wanted = |p: &str| subject.matches(&patterns, p);
     let mut snap = snapshot(git, &subject, &wanted)?;
     snap.attach(git, session.ws, d.scope.iter().map(String::as_str));
     let (listed, unread) = snap.listed(&patterns);
@@ -77,6 +76,9 @@ pub fn paths(session: &Session<'_>, cwd: &Path, gate: &str) -> Result<Answer> {
         },
         subject.name
     ));
+    if let Some(note) = subject.left_out_runs_note(&patterns) {
+        answer.notes.push(note);
+    }
     for store in &unread {
         answer.notes.push(format!(
             "store {store} could not be read here: its paths are not listed (writfold kb repos)"

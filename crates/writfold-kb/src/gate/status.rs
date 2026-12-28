@@ -15,7 +15,6 @@ use crate::error::{KbError, Result};
 use crate::session::Session;
 use std::path::Path;
 use writfold_core::gate::{Standing, State};
-use writfold_core::scope::in_scope;
 use writfold_runtime::git::GitExecutable;
 
 pub use super::judged::{judge_gate, judge_gate_for};
@@ -221,7 +220,7 @@ pub fn judge_plain<'a>(
     let patterns: Vec<Vec<&str>> = (definitions.iter().chain(&later))
         .map(Definition::patterns)
         .collect();
-    let wanted = |p: &str| patterns.iter().any(|scope| in_scope(scope, p));
+    let wanted = |p: &str| patterns.iter().any(|scope| subject.matches(scope, p));
     let mut snapshot = snapshot_held(&session.ws.look, git, subject, &wanted)?;
     let scopes =
         (definitions.iter().chain(&later)).flat_map(|d| d.scope.iter().map(String::as_str));

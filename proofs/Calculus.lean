@@ -2,6 +2,7 @@ import Calculus.Word
 import Calculus.Account
 import Calculus.Evidence
 import Calculus.Site
+import Calculus.Scope
 import Calculus.Referent
 import Calculus.Knowledge
 import Calculus.Entity

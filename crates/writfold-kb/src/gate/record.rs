@@ -117,7 +117,7 @@ pub fn judge(
         .as_ref()
         .ok_or_else(|| "gates need Git".to_owned())?;
     let patterns = d.patterns();
-    let wanted = |p: &str| writfold_core::scope::in_scope(&patterns, p);
+    let wanted = |p: &str| subject.matches(&patterns, p);
     let mut now = snapshot(git, subject, &wanted).map_err(|e| e.to_string())?;
     now.attach(git, session.ws, patterns.iter().copied());
     let content = now.scoped(&patterns).digest;

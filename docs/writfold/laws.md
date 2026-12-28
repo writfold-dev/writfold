@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=423 declared_out=313 remainder=0 of 736`
+`LAW_COVERAGE judged=424 declared_out=313 remainder=0 of 737`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1249,6 +1249,32 @@ timely_closed_never_passes (f : Timely) (p : Posture) (hp : p ≠ .open) (hf : f
 
 - Implemented by: `site.timely`
 - Caught by: `timely-overrides-read`, `timely-unmatched-passes`
+
+## Gate subject scope: run records are never a gate's subject
+
+From `proofs/Calculus/Scope.lean`.
+
+### `Calculus.Scope.run_records_never_subject`
+
+No path under the KB's `runs/` is in a scope's universe when the subject holds the KB (#1773).
+
+```lean
+run_records_never_subject (inScope : Bool) : subjectCovers inScope true true = false
+```
+
+- Implemented by: `scope.covers_subject`
+- Caught by: `scope-keeps-run-records`
+
+### `Calculus.Scope.subject_covers_outside_runs`
+
+Outside a KB's `runs/` (or when the subject is another repository), subject scope agrees with the declared scope patterns (#1773).
+
+```lean
+subject_covers_outside_runs (inScope holdsKb runRecord : Bool) (h : !(holdsKb && runRecord) = true) : subjectCovers inScope holdsKb runRecord = inScope
+```
+
+- Implemented by: `scope.covers_subject`
+- Caught by: `scope-drops-non-runs`
 
 ## Direct read: contract, exact range and closed admission (laws R, U and S)
 
@@ -12274,6 +12300,7 @@ kernel that runs, or it goes.
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
 | `runs.state` | `Calculus.about` | `Writfold.Core.Conform.runs_state_implements` |
 | `runs.way` | `Calculus.Life.way` | `Writfold.Core.Conform.runs_way_implements` |
+| `scope.covers_subject` | `Calculus.Scope.subjectCovers` | `Writfold.Core.Conform.covers_subject_implements` |
 | `site.decide` | `Calculus.Site.decide` | `Writfold.Core.Conform.site_decide_implements` |
 | `site.stricter` | `Calculus.Posture.stricter` | `Writfold.Core.Conform.site_stricter_implements` |
 | `site.timely` | `Calculus.Site.timely` | `Writfold.Core.Conform.site_timely_implements` |

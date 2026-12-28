@@ -1,4 +1,6 @@
-use super::{Cursor, Next, char_step, glob, in_scope, path_step};
+use super::{
+    Cursor, Next, char_step, glob, in_scope, in_subject_scope, names_runs_only, path_step,
+};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec;
@@ -128,4 +130,51 @@ fn cursors_outside_the_input_are_no_match() {
         path_step(&[], &[vec![97]], out),
         Next::Done(false)
     ));
+}
+
+/// Run records under the KB's `runs/` folder are never in a gate's subject
+/// scope when the subject holds the KB (#1773).
+#[test]
+fn run_records_are_never_in_subject_scope() {
+    assert!(!in_subject_scope(
+        &["**"],
+        "runs/r1/gates/g.json",
+        Some("runs/")
+    ));
+    assert!(!in_subject_scope(
+        &["runs/**"],
+        "runs/r1/checkpoint.md",
+        Some("runs/")
+    ));
+    assert!(in_subject_scope(
+        &["**"],
+        "inventory/assets/a.json",
+        Some("runs/")
+    ));
+    assert!(!in_subject_scope(
+        &["**"],
+        "kb/runs/r1/gates/g.json",
+        Some("kb/runs/")
+    ));
+    assert!(in_subject_scope(
+        &["**"],
+        "kb/inventory/assets/a.json",
+        Some("kb/runs/")
+    ));
+    // Another repository's own `runs/` directory stays in scope.
+    assert!(in_subject_scope(&["**"], "runs/bench.txt", None));
+    assert!(in_subject_scope(&["runs/**"], "runs/bench.txt", None));
+
+    // Lint helper: patterns naming `runs/` by themselves are refused; wide
+    // patterns and exclusions are allowed.
+    assert!(names_runs_only("runs/**", "runs/"));
+    assert!(names_runs_only("runs/*.json", "runs/"));
+    assert!(names_runs_only("runs", "runs/"));
+    assert!(names_runs_only("./runs/**", "runs/"));
+    assert!(names_runs_only("kb/runs/*.json", "kb/runs/"));
+    assert!(!names_runs_only("**", "runs/"));
+    assert!(!names_runs_only("!runs/**", "runs/"));
+    assert!(!names_runs_only("repo:other:runs/**", "runs/"));
+    assert!(!names_runs_only("inventory/**", "runs/"));
+    assert!(!names_runs_only("runs/**", "kb/runs/"));
 }

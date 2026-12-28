@@ -145,6 +145,7 @@ fn a_run_whose_scope_reaches_a_left_out_file_is_unknown_and_says_what_to_do() ->
         top: w.code.clone(),
         git_dir: w.code.join(".git"),
         name: "demo-service".into(),
+        kb_runs_prefix: None,
     };
     let all = writfold_kb::gate::subject::snapshot(&tool.admit()?, &subject, &|_| true)?;
     assert!(all.hides(&["sub/**"]) && !all.hides(&["a.txt"]));

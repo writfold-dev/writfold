@@ -137,19 +137,14 @@ fn waive_kb(w: &World) -> TestResult<String> {
 }
 
 #[test]
-fn a_waiver_inside_its_own_scope_says_so() -> TestResult {
+fn a_waiver_with_wide_scope_in_kb_repo_excludes_runs() -> TestResult {
     let w = world(&[])?;
     current(&w)?;
     let def = "schema = \"writfold-gate/1\"\nid = \"kb-docs\"\nversion = 1\nclass = \"attested\"\nscope = [\"**\"]\n";
     definition(&w, "kb-docs", def)?;
-    let text = waive_kb(&w)?;
-    assert!(text.contains("# note: this gate's scope includes the run's own files, so the statement changed the content it is about; exclude runs/** from the scope"), "{text}");
-    assert!(!text.contains("[waived]"), "{text}");
-    definition(
-        &w,
-        "kb-docs",
-        &def.replace("[\"**\"]", "[\"**\", \"!runs/**\"]"),
-    )?;
+    // #1773: a run's records under `runs/` are outside every subject scope when
+    // the subject holds the KB, so a wide `**` gate stays waived after writing
+    // its own waiver statement.
     let text = waive_kb(&w)?;
     assert!(text.contains("[waived]"), "{text}");
     assert!(!text.contains("exclude runs/**"), "{text}");

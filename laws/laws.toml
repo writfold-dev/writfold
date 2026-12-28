@@ -2809,6 +2809,12 @@ why = "one step of glob matching on characters (char_step_spec)"
 function = "scope.covers"
 why = "whether a path is in a glob scope (covers_iff)"
 
+[[link]]
+function = "scope.covers_subject"
+implements = "Calculus.Scope.subjectCovers"
+theorem = "Writfold.Core.Conform.covers_subject_implements"
+laws = ["Calculus.Scope.run_records_never_subject", "Calculus.Scope.subject_covers_outside_runs"]
+
 [[out]]
 function = "scope.globstar"
 why = "whether a segment is ** (globstar_spec)"
