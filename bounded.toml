@@ -773,9 +773,9 @@ name = "KbWriteGated"
 pass = ["KbWriteGated.cfg"]
 slow = ["KbWriteGated.cfg", "KbWriteGated.mutant-SecondRead.cfg"]
 code = [
-  "crates/writfold-kb/src/write/lifecycle.rs::plan",
-  "crates/writfold-kb/src/write/lifecycle.rs::settle",
-  "crates/writfold-kb/src/write/gated.rs::judge",
+  "crates/writfold-kb/src/govern/lifecycle.rs::plan",
+  "crates/writfold-kb/src/govern/lifecycle.rs::settle",
+  "crates/writfold-kb/src/govern/gated.rs::judge",
   "crates/writfold-index/src/atomic.rs::check",
   "crates/writfold-index/src/atomic.rs::publish",
 ]

@@ -387,7 +387,7 @@ def entities_page() -> str:
     return "\n".join(out) + "\n"
 
 
-DEFAULTS_RS = HERE.parent / "crates" / "writfold-kb" / "src" / "verbs" / "policy_defaults.rs"
+DEFAULTS_RS = HERE.parent / "crates" / "writfold-kb" / "src" / "views" / "policy_defaults.rs"
 
 
 def defaults_rs() -> str:
@@ -443,7 +443,7 @@ def main() -> int:
         print("laws_page: docs/writfold/entities.md differs from a fresh page; run python3 laws/laws_page.py --write")
         return 1
     elif not DEFAULTS_RS.is_file() or DEFAULTS_RS.read_text() != defaults_rs():
-        print("laws_page: crates/writfold-kb/src/verbs/policy_defaults.rs differs from a fresh table; run python3 laws/laws_page.py --write")
+        print("laws_page: crates/writfold-kb/src/views/policy_defaults.rs differs from a fresh table; run python3 laws/laws_page.py --write")
         return 1
     elif fresh is not None and GUIDE.read_text() != fresh:
         print("laws_page: the Laws table in docs/guide/assurance.md differs from the gate's output; run python3 laws/laws_page.py --write")

@@ -4919,7 +4919,7 @@ laws = ["Calculus.enumerated_cover_is_whole"]
 # `kb policy` prints, and the theorem that says what the absent key does. Rule 9
 # (DEFAULT_COVERAGE, laws/law_coverage.py): every theorem whose name ends in
 # `_unchanged` is named by a [[default]] row or set aside by a [[default_out]] row.
-# laws/laws_page.py --write generates crates/writfold-kb/src/verbs/policy_defaults.rs.
+# laws/laws_page.py --write generates crates/writfold-kb/src/views/policy_defaults.rs.
 
 # --- #397 a rule's scope, told or doubted: command words and tool-name patterns ---
 
