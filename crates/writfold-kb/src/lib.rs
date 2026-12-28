@@ -27,7 +27,7 @@ pub mod gate;
 pub mod govern;
 pub mod guard;
 pub mod handoff;
-pub use verbs::index::{index_check_with, index_verify_with};
+pub use views::index_hooks::{index_check_with, index_verify_with};
 use writfold_records::hex;
 pub mod history;
 pub mod hook;
@@ -60,6 +60,7 @@ pub mod subject;
 pub use writfold_index::time;
 use writfold_index::tmpdir;
 pub mod verbs;
+pub mod views;
 pub mod vocab;
 pub use writfold_index::workspace;
 pub mod write;
@@ -71,8 +72,8 @@ pub use writfold_core::query::Expect;
 use emit::{Answer, Answers as _, Frame, Output};
 use error::Result;
 use session::Session;
-use verbs::brief::Home;
 use verbs::home::Inferred;
+use views::brief::Home;
 
 /// Default and bounds of `--budget-tokens`.
 pub const DEFAULT_BUDGET: usize = 1000;
@@ -217,7 +218,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             "context",
             vec![target.clone(), format!("depth={depth}")],
         ),
-        Verb::Narrowed { rels, verb } => verbs::narrowed::answer(session, rels, verb)?,
+        Verb::Narrowed { rels, verb } => views::narrowed::answer(session, rels, verb)?,
         Verb::Path {
             from,
             to,
@@ -264,7 +265,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             resumed(session, request)?
         }
         Verb::Policy => (
-            verbs::policy::policy(session, &request.cwd)?,
+            views::policy::policy(session, &request.cwd)?,
             "policy",
             Vec::new(),
         ),
@@ -273,7 +274,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             "policy",
             vec!["--use".to_owned()],
         ),
-        Verb::PolicyPaths { gate } => verbs::policy_paths::answer(session, &request.cwd, gate)?,
+        Verb::PolicyPaths { gate } => views::policy_paths::answer(session, &request.cwd, gate)?,
         Verb::Vocab { check: false } => (vocab::listing::answer(session)?, "vocab", Vec::new()),
         Verb::Vocab { check: true } => (
             vocab::check::answer(session)?,
@@ -296,12 +297,12 @@ fn brief_answer(
     let (home, inferred) = match (project, all) {
         (_, true) => (Home::All, None),
         (Some(name), false) => (Home::Project(name.to_owned()), None),
-        (None, false) => match verbs::brief::infer(session, &request.cwd)? {
+        (None, false) => match views::brief::infer(session, &request.cwd)? {
             Inferred::Project(name) => (Home::Project(name), None),
             other => (Home::All, Some(other)),
         },
     };
-    let mut answer = verbs::brief::brief(session, &home, request.budget, all)?;
+    let mut answer = views::brief::brief(session, &home, request.budget, all)?;
     if let Some(inferred) = inferred {
         // The KB itself is a home (#328); nothing, or two asset projects, is not.
         if !matches!(inferred, Inferred::Kb) {
@@ -325,12 +326,12 @@ fn resumed(
     let cwd = &request.cwd;
     let ((answer, id), packet) = match &request.verb {
         Verb::Packet { run } => (
-            verbs::runs::packet(session, run.as_deref(), cwd, request.budget)?,
+            runs::verb::packet(session, run.as_deref(), cwd, request.budget)?,
             true,
         ),
-        Verb::Attach { run } => (verbs::runs::attach(session, run, cwd)?, false),
-        Verb::Resume { run } => (verbs::runs::resume(session, run.as_deref(), cwd)?, false),
-        _ => (verbs::runs::resume(session, None, cwd)?, false),
+        Verb::Attach { run } => (runs::verb::attach(session, run, cwd)?, false),
+        Verb::Resume { run } => (runs::verb::resume(session, run.as_deref(), cwd)?, false),
+        _ => (runs::verb::resume(session, None, cwd)?, false),
     };
     let mut args = vec![id];
     if packet {
@@ -341,7 +342,7 @@ fn resumed(
 
 /// The search, graph and housekeeping verbs.
 fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Vec<String>)> {
-    if let Some(found) = verbs::measured::measured(session, verb) {
+    if let Some(found) = views::measured::measured(session, verb) {
         return found;
     }
     Ok(match verb {
@@ -378,7 +379,7 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             vec![target.clone()],
         ),
         Verb::Timeline { target } => (
-            verbs::timeline::timeline(session, target)?,
+            views::timeline::timeline(session, target)?,
             "timeline",
             vec![target.clone()],
         ),
@@ -405,7 +406,7 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
                 args.push("plan=true".into());
             }
             (
-                verbs::runs::list(session, (*open, project.as_deref(), key.as_deref()), *plan)?,
+                runs::verb::list(session, (*open, project.as_deref(), key.as_deref()), *plan)?,
                 "runs",
                 args,
             )

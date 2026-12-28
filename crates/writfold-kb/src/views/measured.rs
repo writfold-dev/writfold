@@ -26,7 +26,7 @@ pub fn measured(
                 args.push("plan=true".into());
             }
             answered(
-                crate::verbs::runs::idle(session, (*age, age_text), project.as_deref(), *plan),
+                crate::runs::verb::idle(session, (*age, age_text), project.as_deref(), *plan),
                 "runs",
                 args,
             )

@@ -114,8 +114,7 @@ fn read_input(cwd: &Path, input: &Path) -> std::result::Result<Vec<u8>, String> 
 
 /// The run's context packet as text, and whether it is complete.
 fn packet(session: &Session<'_>, request: &Place, run: &str) -> Result<(Vec<u8>, bool)> {
-    let (answer, id) =
-        crate::verbs::runs::packet(session, Some(run), &request.cwd, request.budget)?;
+    let (answer, id) = crate::runs::verb::packet(session, Some(run), &request.cwd, request.budget)?;
     let whole = (answer.words.iter()).any(|(k, v)| *k == "packet" && v == "complete");
     let frame = crate::emit::Frame {
         verb: "resume".into(),

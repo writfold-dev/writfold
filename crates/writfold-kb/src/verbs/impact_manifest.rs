@@ -25,6 +25,7 @@ use crate::error::Result;
 use crate::index::query::{self, Resolved};
 use crate::session::Session;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::account::{self, Member};
 
@@ -39,7 +40,7 @@ fn member(session: &Session<'_>, node: &str) -> Result<Option<Value>> {
     };
     let digest = crate::files::whole(session.ws.root.join(&rec.path)).map_or_else(
         |_| UNREADABLE.to_owned(),
-        |b| crate::deliver::candidate::sha(&b),
+        |b| format!("sha256:{}", crate::hex::hex(&Sha256::digest(&b))),
     );
     Ok(Some(
         json!({"id": node, "path": rec.path, "digest": digest}),

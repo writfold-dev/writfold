@@ -1,11 +1,11 @@
 //! `context|impact … --rel R[,R]` (#312): the walk of the inner verb,
 //! following only the named relations. A relation is matched by its exact
 //! name; subrelations are not applicable.
-use super::{context, impact};
 use crate::Verb;
 use crate::emit::Answer;
 use crate::error::{KbError, Result};
 use crate::session::Session;
+use crate::verbs::{context, impact};
 
 /// The inner verb's answer, its verb name and frame arguments.
 pub fn answer(

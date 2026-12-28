@@ -67,7 +67,6 @@ match = [
   "writfold_kb::subject::**",
   "writfold_kb::delta::**",
   "writfold_kb::observe::**",
-  "writfold_kb::at::**",
   "writfold_kb::emit::**",
   "writfold_kb::emit_json::**",
   "writfold_kb::defs::**",
@@ -123,11 +122,13 @@ allowed_deps = [
 [components.writfold_kb_surface]
 match = [
   "writfold_kb",
+  "writfold_kb::at::**",
   "writfold_kb::request::**",
   "writfold_kb::route::**",
   "writfold_kb::check::**",
   "writfold_kb::govern::**",
   "writfold_kb::lint::**",
+  "writfold_kb::views::**",
   "writfold_kb::init::**",
   "writfold_kb::report::**",
   "writfold_kb::recover::**",

@@ -16,11 +16,8 @@ use super::fold::{Graph, Step};
 use crate::emit::{More, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
-use crate::workspace::{CANCELLED, budgets};
 use serde_json::{Map, Value, json};
 use writfold_core::pin::Pin;
-use writfold_runtime::git::gate_hash_paths;
-use writfold_runtime::git::start::Programs;
 
 /// The word a template writes before a record ID.
 pub const PREFIX: &str = "premise=";
@@ -118,42 +115,6 @@ fn claimants(session: &Session<'_>, id: &str) -> Option<Vec<String>> {
     rows.collect::<std::result::Result<Vec<_>, _>>().ok()
 }
 
-/// The blob ID of each KB-relative file in the work tree; `None` for one
-/// that is not a file, or when Git cannot hash them.
-pub(crate) fn blobs(session: &Session<'_>, paths: &[String]) -> Vec<Option<String>> {
-    let mut out = vec![None; paths.len()];
-    let (Some(git), Some(repo)) = (&session.git, &session.ws.repo) else {
-        return out;
-    };
-    // --stdin-paths cannot represent a line break. Keep that one file
-    // unreadable without losing the other pins in the same batch (#377).
-    let here: Vec<usize> = (0..paths.len())
-        .filter(|i| !paths[*i].contains('\n') && session.ws.root.join(&paths[*i]).is_file())
-        .collect();
-    let named: Vec<String> = here
-        .iter()
-        .map(|i| format!("{}{}", repo.prefix, paths[*i]))
-        .collect();
-    let Ok(budgets) = budgets() else {
-        return out;
-    };
-    let hashed = gate_hash_paths(
-        git,
-        &repo.git_dir,
-        &repo.work_tree,
-        Programs::Off,
-        &named,
-        budgets,
-        &CANCELLED,
-    );
-    if let Ok(ids) = hashed {
-        for (i, id) in here.into_iter().zip(ids) {
-            out[i] = Some(id);
-        }
-    }
-    out
-}
-
 /// What each ID resolves to now.
 pub fn present(session: &Session<'_>, ids: &[&str]) -> Vec<Now> {
     let found: Vec<Option<Vec<String>>> = ids.iter().map(|id| claimants(session, id)).collect();
@@ -161,7 +122,7 @@ pub fn present(session: &Session<'_>, ids: &[&str]) -> Vec<Now> {
         .filter(|f| f.len() == 1)
         .map(|f| f[0].clone())
         .collect();
-    let mut hashed = blobs(session, &single).into_iter();
+    let mut hashed = crate::revision::blobs(session, &single).into_iter();
     let resolve =
         |f: &Option<Vec<String>>, hashed: &mut dyn Iterator<Item = Option<String>>| match f
             .as_deref()

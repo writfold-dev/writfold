@@ -1,12 +1,12 @@
 //! `brief [<project>|--all]`: where do we stand. Sections in fixed priority,
 //! each with a share of the budget; rows beyond a share move after every
 //! section, so the cursor still resumes them in order.
-use super::home::Inferred;
-use super::{cached_verdicts, record_row, why};
 use crate::emit::{Answer, More, Row, render_row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
 use crate::session::Session;
+use crate::verbs::home::Inferred;
+use crate::verbs::{cached_verdicts, record_row, why};
 use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_runtime::git::kb_log;
@@ -27,9 +27,9 @@ pub enum Home {
     All,
 }
 
-/// The home for `cwd`: [`super::home::infer_in`] over this session's index.
+/// The home for `cwd`: [`crate::verbs::home::infer_in`] over this session's index.
 pub fn infer(session: &Session<'_>, cwd: &Path) -> Result<Inferred> {
-    super::home::infer_in(session.ws, &session.conn, session.git.is_some(), cwd)
+    crate::verbs::home::infer_in(session.ws, &session.conn, session.git.is_some(), cwd)
 }
 
 pub fn brief(session: &Session<'_>, home: &Home, budget: usize, all: bool) -> Result<Answer> {

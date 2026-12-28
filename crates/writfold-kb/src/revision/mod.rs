@@ -26,6 +26,44 @@ use writfold_core::guard::Fact;
 use writfold_core::pin::Pin;
 use writfold_core::revision::{Old, Successor};
 use writfold_core::verdict::Verdict as K;
+use writfold_runtime::git::gate_hash_paths;
+use writfold_runtime::git::start::Programs;
+
+/// The blob ID of each KB-relative file in the work tree; `None` for one
+/// that is not a file, or when Git cannot hash them.
+pub(crate) fn blobs(session: &Session<'_>, paths: &[String]) -> Vec<Option<String>> {
+    let mut out = vec![None; paths.len()];
+    let (Some(git), Some(repo)) = (&session.git, &session.ws.repo) else {
+        return out;
+    };
+    // --stdin-paths cannot represent a line break. Keep that one file
+    // unreadable without losing the other pins in the same batch (#377).
+    let here: Vec<usize> = (0..paths.len())
+        .filter(|i| !paths[*i].contains('\n') && session.ws.root.join(&paths[*i]).is_file())
+        .collect();
+    let named: Vec<String> = here
+        .iter()
+        .map(|i| format!("{}{}", repo.prefix, paths[*i]))
+        .collect();
+    let Ok(budgets) = budgets() else {
+        return out;
+    };
+    let hashed = gate_hash_paths(
+        git,
+        &repo.git_dir,
+        &repo.work_tree,
+        Programs::Off,
+        &named,
+        budgets,
+        &CANCELLED,
+    );
+    if let Ok(ids) = hashed {
+        for (i, id) in here.into_iter().zip(ids) {
+            out[i] = Some(id);
+        }
+    }
+    out
+}
 
 /// The cited revision, when the token pins one: `blob=`, lower-cased.
 fn cited_blob(cite: &Cite) -> Option<String> {
@@ -41,7 +79,7 @@ fn cited_blob(cite: &Cite) -> Option<String> {
 
 /// The pin of the cited revision against the record's file at `path` now.
 fn pin_at(session: &Session<'_>, blob: &str, path: &str) -> (Pin, Option<String>) {
-    let present = crate::plan::premise::blobs(session, &[path.to_owned()])
+    let present = blobs(session, &[path.to_owned()])
         .into_iter()
         .next()
         .flatten();

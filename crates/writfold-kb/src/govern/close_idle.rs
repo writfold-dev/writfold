@@ -44,7 +44,7 @@ pub fn run(
     }
     let tool = GitTool::locate()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
-    let found = crate::verbs::runs::idle_runs(&session, age, c.project.as_deref())?;
+    let found = crate::runs::verb::idle_runs(&session, age, c.project.as_deref())?;
     let mut answer = Answer::default();
     let (mut closing, mut skipped) = (0, 0);
     for (rec, idle, tip) in &found {

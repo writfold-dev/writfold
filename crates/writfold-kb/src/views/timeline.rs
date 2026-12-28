@@ -2,13 +2,13 @@
 //! records and decisions linked to it (either direction, any origin), and
 //! the run checkpoint entries that mention it, in date order. Commits
 //! touching it are not listed yet.
-use super::{BOUNDARY, ambiguous, record_row, unknown};
 use crate::emit::{Answer, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};
 use crate::parse::{field_line, json::line_of};
 use crate::runs;
 use crate::session::Session;
+use crate::verbs::{BOUNDARY, ambiguous, record_row, unknown};
 use std::collections::BTreeSet;
 
 /// Kinds whose dates belong on another record's timeline.

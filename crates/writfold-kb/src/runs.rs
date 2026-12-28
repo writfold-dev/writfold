@@ -9,6 +9,7 @@ pub mod checkpoint;
 pub mod key;
 pub mod policy;
 pub mod reopened;
+pub mod verb;
 use crate::emit::{More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec};
