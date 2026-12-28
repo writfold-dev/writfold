@@ -135,7 +135,7 @@ fn head(
 
 /// The record beside `file` (`<file>.snapshot.json`), when it names the
 /// file's own bytes, and why one that does is not taken at `now`.
-pub(super) fn beside(file: &str, now: i64) -> (Option<Record>, Option<NotTaken>) {
+pub(crate) fn beside(file: &str, now: i64) -> (Option<Record>, Option<NotTaken>) {
     let prov = format!("{file}{SUFFIX}");
     let read = || {
         let bytes = crate::files::whole(file).ok()?;

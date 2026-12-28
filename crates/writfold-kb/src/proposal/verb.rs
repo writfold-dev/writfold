@@ -286,7 +286,7 @@ fn accept(
             stale.join("; ")
         )));
     }
-    let mut output = write::execute(ws, request, probe, &write, now)?;
+    let mut output = write::execute_kb(ws, request, probe, &write, now)?;
     stores.remove(&found)?;
     if !request.json {
         let note = format!(

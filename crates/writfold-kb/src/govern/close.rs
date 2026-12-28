@@ -5,12 +5,12 @@
 //! closing a run that is closed is no change. Without
 //! `.writfold/runs.toml` a close is clean, as before (`no_policy_is_declared`).
 //! Gathering the facts is the guard's own code; this module is tested.
-use super::Op;
 use crate::error::{KbError, Result};
 use crate::guard::require::close::for_run;
 use crate::index::query::Rec;
 use crate::runs::policy::{self, FILE};
 use crate::session::Session;
+use crate::write::Op;
 use crate::{plan, runs};
 use std::path::Path;
 use writfold_core::guard::Fact;

@@ -4,7 +4,7 @@ use crate::emit::Output;
 use crate::error::{KbError, Result};
 use crate::workspace::Workspace;
 use crate::{
-    Request, Verb, agents, at, catalog, check, deliver, delta, gate, guard, handoff, plan,
+    Request, Verb, agents, at, catalog, check, deliver, delta, gate, govern, guard, handoff, plan,
     proposal, report, stale, write,
 };
 
@@ -14,7 +14,7 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
     let place = &request.place();
     Some(match &request.verb {
         Verb::At { commit, verb } => at::run(ws, request, commit, verb, now),
-        Verb::Write(v) => write::execute(ws, place, request.probe, v, now),
+        Verb::Write(v) => govern::execute(ws, place, request.probe, v, now),
         Verb::Gate(v) => gate::execute(ws, place, request.probe, &request.contain, v, now),
         Verb::Guard(guard::GuardVerb::Status) => guard::status::execute(ws, request, now),
         Verb::Guard(guard::GuardVerb::Ways) => Ok(guard::status::ways(request.json)),

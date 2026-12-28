@@ -11,8 +11,6 @@
 //! - `verified` records, in the log line, which gate receipt grounded it
 //!   and on which subject commit. That is a fact about the moment of the
 //!   write; nothing re-derives it on read.
-use super::status::SetStatus;
-use super::{Op, atomic::digest};
 use crate::error::{KbError, Result};
 use crate::gate::ground::{self, Context};
 use crate::gate::status::{self, Filings};
@@ -21,6 +19,8 @@ use crate::session::Session;
 use crate::stale::repos;
 use crate::time;
 use crate::workspace::{CANCELLED, budgets};
+use crate::write::status::SetStatus;
+use crate::write::{Op, atomic::digest};
 use std::path::Path;
 use writfold_core::decision::{self, Flag, Needs, State, step};
 use writfold_core::grounding::Grounding;
@@ -82,7 +82,7 @@ pub fn ops(
             if !list.contains(&landed) {
                 list.push(landed.clone());
             }
-            changes.push(("landed", Some(super::list(&list))));
+            changes.push(("landed", Some(crate::write::list(&list))));
             if !by.is_empty() {
                 changes.push(("executor", Some(by.into())));
             }

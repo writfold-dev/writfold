@@ -9,7 +9,7 @@ use crate::gate;
 use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{CANCELLED, GitTool, Workspace, budgets, find_repo};
-use crate::write::run::{self, Checkpoint, NewRun};
+use crate::write::run::{Checkpoint, NewRun};
 use checkout::{Checkout, Scratch};
 use std::fs;
 use std::io::ErrorKind;
@@ -147,7 +147,7 @@ fn open_run(
         ),
         artifacts: Vec::new(),
     };
-    let plan = run::plan(session, &checkpoint, &checkout.subject.top)?;
+    let plan = crate::runs::checkpoint::plan(session, &checkpoint, &checkout.subject.top)?;
     let id = plan
         .current
         .ok_or_else(|| std::io::Error::other("checkpoint planner returned no run"))?;

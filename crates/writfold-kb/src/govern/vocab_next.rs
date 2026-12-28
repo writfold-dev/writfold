@@ -10,13 +10,13 @@
 //! record whose kind names no lifecycle, or whose lifecycle did not read,
 //! is `unknown`, never an empty list. Tested IO: the decisions are the
 //! kernels'.
+use super::gated;
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;
 use crate::index::query::{self, Rec, Resolved};
 use crate::session::Session;
 use crate::vocab::Lifecycle;
 use crate::vocab::places::{Hit, Owner, owner};
-use crate::write::gated;
 use crate::write::lifecycle::named;
 use crate::write::status::SetStatus;
 use serde_json::json;
@@ -156,12 +156,12 @@ pub fn answer(
     cwd: &Path,
 ) -> Result<Answer> {
     let Some(v) = session.vocabulary() else {
-        return Ok(super::check::none());
+        return Ok(crate::vocab::check::none());
     };
     let rec = match query::resolve(&session.conn, id)? {
         Resolved::One(rec) => *rec,
-        Resolved::Many(found) => return Ok(super::row::ambiguous(session, id, &found)),
-        Resolved::None => return super::row::unknown(session, "unresolved-id", id, &[]),
+        Resolved::Many(found) => return Ok(crate::vocab::row::ambiguous(session, id, &found)),
+        Resolved::None => return crate::vocab::row::unknown(session, "unresolved-id", id, &[]),
     };
     let Some((_, life, ns)) = named(v, &rec) else {
         let note = format!(

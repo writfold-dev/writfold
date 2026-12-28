@@ -9,15 +9,15 @@
 //! (history-not-local)`: missing history is not evidence of a change. A
 //! record that did not exist at REV is not judged. Git reads and rows are
 //! tested IO; the way is the kernel's.
-use super::check::Since;
-use super::places::{Owner, owner};
-use super::places_rel::Table;
-use super::{Lifecycle, Vocabulary};
 use crate::emit::{Answer, More};
 use crate::error::{KbError, Result};
 use crate::index::query::{self, Rec};
 use crate::session::Session;
 use crate::vocab::chain::Taken;
+use crate::vocab::check::Since;
+use crate::vocab::places::{Owner, owner};
+use crate::vocab::places_rel::Table;
+use crate::vocab::{Lifecycle, Vocabulary};
 use crate::workspace::{CANCELLED, budgets};
 use serde_json::{Value, json};
 use writfold_core::life::{Way, way_of};
@@ -122,7 +122,7 @@ fn mark(answer: &mut Answer, session: &Session<'_>, rec: &Rec, line: String, l: 
     let said = json!({"fit": "off-table", "place": "state", "word": rec.status,
         "path": at.path, "line": Some(at.line).filter(|n| *n > 0), "why": line});
     if !answer.rows.iter().any(|r| r.id == rec.id) {
-        let fresh = super::row::record_row_with(session, rec, None);
+        let fresh = crate::vocab::row::record_row_with(session, rec, None);
         answer.rows.push(fresh);
     }
     if let Some(row) = answer.rows.iter_mut().find(|r| r.id == rec.id) {
@@ -139,9 +139,9 @@ fn mark(answer: &mut Answer, session: &Session<'_>, rec: &Rec, line: String, l: 
 /// not local are untyped, so the word and the exit status agree (#288).
 pub fn answer(session: &Session<'_>, rev: &str) -> Result<Answer> {
     let Some(v) = session.vocabulary() else {
-        return super::check::answer(session);
+        return crate::vocab::check::answer(session);
     };
-    let (mut answer, counts) = super::check::judged(session, v)?;
+    let (mut answer, counts) = crate::vocab::check::judged(session, v)?;
     let since = match changes(session, v, rev, &mut answer)? {
         Some((off, unjudged)) => {
             answer.words.push(("off-table", off.to_string()));
@@ -153,7 +153,7 @@ pub fn answer(session: &Session<'_>, rev: &str) -> Result<Answer> {
             unjudged: 1,
         },
     };
-    super::check::summarise(&mut answer, &counts, since, v);
+    crate::vocab::check::summarise(&mut answer, &counts, since, v);
     Ok(answer)
 }
 
@@ -220,7 +220,7 @@ fn changes(
         let record: Value = serde_json::from_str(&rec.extra).unwrap_or(Value::Null);
         let why = off_table(l, (&was, now), &record).or_else(|| {
             let held = (rec.id.as_str(), bytes.as_slice(), &record);
-            super::since_receipts::unbacked(session, l, (&was, now), held)
+            super::vocab_since_receipts::unbacked(session, l, (&was, now), held)
         });
         if let Some(why) = why {
             let line = format!("{was} -> {now} since {rev}; {why}");

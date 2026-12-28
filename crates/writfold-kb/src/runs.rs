@@ -5,6 +5,7 @@
 //! worktree and base commit, and the `closed` state), `checkpoint.md`, and
 //! the local current-run pointers under `<git dir>/writfold/`
 //! ([`seat`]).
+pub mod checkpoint;
 pub mod key;
 pub mod policy;
 pub mod reopened;

@@ -7,7 +7,6 @@
 //! a requirement that is dropped or cannot be told is never a clean pass.
 //! Reading the run, the record and the receipts is plumbing; the decision
 //! is the kernel's.
-use super::status::SetStatus;
 use crate::error::KbError;
 use crate::gate::record::{self, About};
 use crate::gate::status::Filings;
@@ -15,6 +14,7 @@ use crate::index::query::Rec;
 use crate::runs;
 use crate::session::Session;
 use crate::vocab::{Lifecycle, Need};
+use crate::write::status::SetStatus;
 use std::path::Path;
 use writfold_core::gate::State;
 use writfold_core::guard::Fact;

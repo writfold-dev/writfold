@@ -43,11 +43,6 @@ against = [
   { from = "verbs", to = "report", sites = 2 },
   { from = "verbs", to = "request", sites = 4 },
   { from = "verbs", to = "runs", sites = 10 },
-  { from = "vocab", to = "gate", sites = 5 },
-  { from = "write", to = "gate", sites = 12 },
-  { from = "write", to = "guard", sites = 1 },
-  { from = "write", to = "plan", sites = 4 },
-  { from = "write", to = "runs", sites = 17 },
 ]
 [crate.writfold-kb.component]
 kb = [
@@ -56,7 +51,7 @@ kb = [
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
-surface = ["request", "route", "check", "lint", "init", "report", "recover", "printed", "crate"]
+surface = ["request", "route", "check", "govern", "lint", "init", "report", "recover", "printed", "crate"]
 
 [crate.writfold-agent]
 order = [

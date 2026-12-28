@@ -6,14 +6,15 @@
 //! a reopen keeps them and writes `reopened`, `reopened_note` and
 //! `reopened_by` (#271). A change to the state the run has writes nothing.
 use super::close::{self, Verdict};
-use super::json::{Json, object};
-use super::status::SetStatus;
-use super::{Op, atomic::digest, one_line, reopen};
+use super::reopen;
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
 use crate::runs::{self, SIDECAR};
 use crate::session::Session;
 use crate::time;
+use crate::write::json::{Json, object};
+use crate::write::status::SetStatus;
+use crate::write::{Op, atomic::digest, one_line};
 use std::path::Path;
 
 /// What the sidecar is to say of the change.

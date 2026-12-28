@@ -24,6 +24,7 @@ mod emit_json;
 pub use writfold_index::error;
 use writfold_index::files;
 pub mod gate;
+pub mod govern;
 pub mod guard;
 pub mod handoff;
 pub use verbs::index::{index_check_with, index_verify_with};
@@ -228,7 +229,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             let given = (run.as_deref(), repo.as_deref());
             let mut args = vec!["next".to_owned(), id.clone()];
             args.extend(run.iter().map(|r| format!("run={r}")));
-            let answer = vocab::next::answer(session, id, given, &request.cwd)?;
+            let answer = govern::vocab_next::answer(session, id, given, &request.cwd)?;
             (answer, "vocab", args)
         }
         Verb::Why { text, sections } => (

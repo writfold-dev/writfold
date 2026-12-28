@@ -15,7 +15,6 @@ use super::span::{Blob, blobs};
 use crate::emit::{More, Row};
 use crate::error::{KbError, Result};
 use crate::index::query::Rec;
-use crate::runs;
 use crate::session::Session;
 use crate::stale::{self, Cite};
 use crate::store::{Store, Stores};
@@ -187,7 +186,7 @@ pub fn file(
 
 /// Every artifact of a run, oldest first, each with its verdict now.
 pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
-    let dir = format!("{}/{DIR}", runs::dir(rec));
+    let dir = format!("{}/{DIR}", rec.path.rsplit_once('/').map_or("", |(d, _)| d));
     let Ok(entries) = std::fs::read_dir(session.ws.root.join(&dir)) else {
         return Ok(Vec::new());
     };

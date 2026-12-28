@@ -12,12 +12,9 @@ pub mod artifact;
 pub mod asset;
 pub use writfold_index::atomic::{self, Check, Op, Probe, Step, no_probe};
 pub mod cite;
-pub mod close;
 pub mod close_idle;
 pub mod commit;
 pub mod conclude;
-pub mod decide;
-pub mod gated;
 pub mod investigation;
 pub mod json;
 pub mod json_edit;
@@ -25,9 +22,7 @@ pub mod lifecycle;
 pub mod link;
 pub mod observe;
 pub mod record;
-pub mod reopen;
 pub mod run;
-pub mod sidecar;
 pub mod snapshot;
 pub mod span;
 pub mod status;
@@ -85,8 +80,20 @@ pub fn apply(ws: &Workspace, state: &Path, verb: &str, ops: &[Op], probe: Probe)
     Ok(())
 }
 
-/// Plan, apply and answer one write.
-pub fn execute(
+/// Plan one pure-KB write (`ticket`, `decision`, `link`, `asset`, `investigation`).
+pub(crate) fn plan_kb(session: &Session<'_>, write: &Write) -> Result<Plan> {
+    match write {
+        Write::Ticket(t) => record::ticket(session, t),
+        Write::Decision(d) => record::decision(session, d),
+        Write::Link(l) => record::link(session, l),
+        Write::Asset(a) => asset::plan(session, a),
+        Write::Investigation(i) => investigation::plan(session, i),
+        _ => Err(KbError::Usage("not a pure KB record write".into())),
+    }
+}
+
+/// Plan, apply and answer one pure-KB write (used by proposal acceptance).
+pub fn execute_kb(
     ws: &Workspace,
     request: &Place,
     probe: crate::write::Probe,
@@ -95,12 +102,6 @@ pub fn execute(
 ) -> Result<Output> {
     let _one = wait::Writing::begin();
     let tool = GitTool::locate()?;
-    if let Write::CiteMake(make) = write {
-        return cite::make(ws, &tool, request, make, now);
-    }
-    if let Write::CloseIdle(c) = write {
-        return close_idle::run(ws, request, probe, c, now);
-    }
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused(
             "writes need a KB under Git (this one would be unpinned)".into(),
@@ -109,48 +110,18 @@ pub fn execute(
     let state = repo.git_dir.join("writfold");
     let plan = {
         let session = Session::open(ws, Some(&tool), false, now)?;
-        match write {
-            Write::Checkpoint(c) => run::plan(&session, c, &request.cwd)?,
-            Write::FromDraft(f) => {
-                let checkpoint = run::from_draft(&session, &state, f)?;
-                run::plan(&session, &checkpoint, &request.cwd)?
-            }
-            Write::Ticket(t) => record::ticket(&session, t)?,
-            Write::Decision(d) => record::decision(&session, d)?,
-            Write::Link(l) => record::link(&session, l)?,
-            Write::Asset(a) => asset::plan(&session, a)?,
-            Write::Investigation(i) => investigation::plan(&session, i)?,
-            Write::SetStatus(s) => status::plan(&session, s, &request.cwd)?,
-            Write::Observe(o) => observe::plan(&session, o)?,
-            Write::CiteMake(_) | Write::CloseIdle(_) => {
-                return Err(KbError::Usage("unreachable".into()));
-            }
-        }
+        plan_kb(&session, write)?
     };
     apply(ws, &state, plan.verb, &plan.ops, probe)?;
-    if let Some(id) = &plan.current {
-        crate::workspace::seat::make_current(&state, &ws.seat, id)?;
-    }
-    let mut notes = plan.notes.clone();
-    if let Write::FromDraft(f) = write {
-        crate::draft::remove(&state, &f.session)?;
-        notes.push(format!("draft {} confirmed and removed", f.session));
-    }
     let session = Session::open(ws, Some(&tool), false, now)?;
-    // No judgment is asked of these writes: one that was made is exit 0.
     let mut answer = Answer {
-        notes,
+        notes: plan.notes,
         expected: (!plan.ops.is_empty()).then_some(true),
         ..Answer::default()
     };
-    // An index that is behind would show what the write replaced: the files
-    // written are named instead.
     let behind = matches!(session.index, IndexState::Behind(_));
     if let Some(id) = plan.show.as_ref().filter(|_| !behind) {
         match query::record(&session.conn, id)? {
-            Some(rec) if rec.kind == "run" => {
-                answer.rows.extend(crate::runs::rows(&session, &rec)?)
-            }
             Some(rec) => answer.rows.push(record_row(&session, &rec)),
             None => answer
                 .notes
@@ -175,7 +146,7 @@ pub fn execute(
 
 /// While the index is behind no row can show what was written: the files
 /// are named instead.
-fn unshown(session: &Session<'_>, ops: &[Op]) -> Vec<String> {
+pub(crate) fn unshown(session: &Session<'_>, ops: &[Op]) -> Vec<String> {
     if !matches!(session.index, IndexState::Behind(_)) {
         return Vec::new();
     }

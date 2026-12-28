@@ -6,7 +6,7 @@ use crate::emit::{Answer, Output};
 use crate::error::Result;
 use crate::request::Verb;
 use crate::session::Session;
-use crate::{verbs, vocab};
+use crate::{govern, verbs, vocab};
 
 /// The output of a verb that prints without rows or a trailer; `None` for
 /// every other request. `--json` keeps the envelope.
@@ -34,7 +34,7 @@ pub(crate) fn vocab(
     let words = |all: &[&str]| all.iter().map(|w| (*w).to_owned()).collect();
     Ok(match verb {
         Verb::VocabSince { since } => (
-            vocab::since::answer(session, since)?,
+            govern::vocab_since::answer(session, since)?,
             "vocab",
             words(&["check", "--since", since]),
         ),

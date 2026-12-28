@@ -126,6 +126,7 @@ match = [
   "writfold_kb::request::**",
   "writfold_kb::route::**",
   "writfold_kb::check::**",
+  "writfold_kb::govern::**",
   "writfold_kb::lint::**",
   "writfold_kb::init::**",
   "writfold_kb::report::**",
