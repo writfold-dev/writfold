@@ -35,7 +35,7 @@ def author.author (witness : author.Witness) : Result author.Author := do
   | author.Witness.None => ok author.Author.Unwitnessed
 
 /-- [writfold_core::author::class]:
-    Source: 'crates/writfold-core/src/author.rs', lines 101:0-130:1
+    Source: 'crates/writfold-core/src/author.rs', lines 101:0-128:1
     Visibility: public -/
 def author.class (act : author.Act) : Result (Option author.Class) := do
   match act with
@@ -69,7 +69,7 @@ def author.class (act : author.Act) : Result (Option author.Class) := do
   | author.Act.AllowPush => ok (some author.Class.Decides)
 
 /-- [writfold_core::author::Takes]
-    Source: 'crates/writfold-core/src/author.rs', lines 134:0-138:1
+    Source: 'crates/writfold-core/src/author.rs', lines 132:0-136:1
     Visibility: public -/
 structure author.Takes where
   model : Bool
@@ -77,7 +77,7 @@ structure author.Takes where
   unwitnessed : Bool
 
 /-- [writfold_core::author::default_takes]:
-    Source: 'crates/writfold-core/src/author.rs', lines 141:0-169:1
+    Source: 'crates/writfold-core/src/author.rs', lines 139:0-167:1
     Visibility: public -/
 def author.default_takes (c : author.Class) : Result author.Takes := do
   match c with
@@ -93,7 +93,7 @@ def author.default_takes (c : author.Class) : Result author.Takes := do
     ok { model := true, operator := true, unwitnessed := false }
 
 /-- [writfold_core::author::has_key]:
-    Source: 'crates/writfold-core/src/author.rs', lines 173:0-191:1
+    Source: 'crates/writfold-core/src/author.rs', lines 171:0-187:1
     Visibility: public -/
 def author.has_key (act : author.Act) : Result Bool := do
   match act with
@@ -127,7 +127,7 @@ def author.has_key (act : author.Act) : Result Bool := do
   | author.Act.AllowPush => ok false
 
 /-- [writfold_core::author::closed]:
-    Source: 'crates/writfold-core/src/author.rs', lines 194:0-203:1
+    Source: 'crates/writfold-core/src/author.rs', lines 190:0-199:1
     Visibility: public -/
 def author.closed
   (c : author.Class) (t : author.Takes) : Result author.Takes := do
@@ -139,7 +139,7 @@ def author.closed
   | author.Class.Settles => ok { t with unwitnessed := false }
 
 /-- [writfold_core::author::Policy]
-    Source: 'crates/writfold-core/src/author.rs', lines 207:0-213:1
+    Source: 'crates/writfold-core/src/author.rs', lines 203:0-209:1
     Visibility: public -/
 structure author.Policy where
   meets : author.Takes
@@ -149,7 +149,7 @@ structure author.Policy where
   settles : author.Takes
 
 /-- [writfold_core::author::policy_for]:
-    Source: 'crates/writfold-core/src/author.rs', lines 216:0-224:1
+    Source: 'crates/writfold-core/src/author.rs', lines 212:0-220:1
     Visibility: public -/
 def author.policy_for
   (policy : author.Policy) (c : author.Class) : Result author.Takes := do
@@ -161,7 +161,7 @@ def author.policy_for
   | author.Class.Settles => ok policy.settles
 
 /-- [writfold_core::author::in_force]:
-    Source: 'crates/writfold-core/src/author.rs', lines 228:0-235:1
+    Source: 'crates/writfold-core/src/author.rs', lines 224:0-231:1
     Visibility: public -/
 def author.in_force
   (policy : author.Policy) (act : author.Act) (c : author.Class) :
@@ -174,7 +174,7 @@ def author.in_force
   author.closed c raw
 
 /-- [writfold_core::author::takes]:
-    Source: 'crates/writfold-core/src/author.rs', lines 238:0-244:1
+    Source: 'crates/writfold-core/src/author.rs', lines 234:0-240:1
     Visibility: public -/
 def author.takes (a : author.Author) (t : author.Takes) : Result Bool := do
   match a with
@@ -183,7 +183,7 @@ def author.takes (a : author.Author) (t : author.Takes) : Result Bool := do
   | author.Author.Unwitnessed => ok t.unwitnessed
 
 /-- [writfold_core::author::counts]:
-    Source: 'crates/writfold-core/src/author.rs', lines 247:0-255:1
+    Source: 'crates/writfold-core/src/author.rs', lines 243:0-251:1
     Visibility: public -/
 def author.counts
   (policy : author.Policy) (act : author.Act) (witness : author.Witness) :
@@ -198,14 +198,14 @@ def author.counts
     author.takes a t
 
 /-- [writfold_core::author::KeptEntry]
-    Source: 'crates/writfold-core/src/author.rs', lines 260:0-263:1
+    Source: 'crates/writfold-core/src/author.rs', lines 256:0-259:1
     Visibility: public -/
 structure author.KeptEntry where
   id : alloc.vec.Vec Std.U8
   digest : alloc.vec.Vec Std.U8
 
 /-- [writfold_core::author::Accepted]
-    Source: 'crates/writfold-core/src/author.rs', lines 268:0-273:1
+    Source: 'crates/writfold-core/src/author.rs', lines 264:0-269:1
     Visibility: public -/
 structure author.Accepted where
   id : alloc.vec.Vec Std.U8
@@ -214,7 +214,7 @@ structure author.Accepted where
   witness : author.Witness
 
 /-- [writfold_core::author::is_kept]: loop body 0:
-    Source: 'crates/writfold-core/src/author.rs', lines 279:4-286:1
+    Source: 'crates/writfold-core/src/author.rs', lines 275:4-282:1
     Visibility: public -/
 @[rust_loop_body]
 def author.is_kept_loop.body
@@ -240,7 +240,7 @@ def author.is_kept_loop.body
   else ok (done false)
 
 /-- [writfold_core::author::is_kept]: loop 0:
-    Source: 'crates/writfold-core/src/author.rs', lines 279:4-286:1
+    Source: 'crates/writfold-core/src/author.rs', lines 275:4-282:1
     Visibility: public -/
 @[rust_loop]
 def author.is_kept_loop
@@ -253,7 +253,7 @@ def author.is_kept_loop
     i
 
 /-- [writfold_core::author::is_kept]:
-    Source: 'crates/writfold-core/src/author.rs', lines 277:0-286:1
+    Source: 'crates/writfold-core/src/author.rs', lines 273:0-282:1
     Visibility: public -/
 @[reducible]
 def author.is_kept
@@ -263,7 +263,7 @@ def author.is_kept
   author.is_kept_loop kept decision 0#usize
 
 /-- [writfold_core::author::accepts]:
-    Source: 'crates/writfold-core/src/author.rs', lines 289:0-294:1
+    Source: 'crates/writfold-core/src/author.rs', lines 285:0-290:1
     Visibility: public -/
 def author.accepts
   (policy : author.Policy) (kept : Slice author.KeptEntry)

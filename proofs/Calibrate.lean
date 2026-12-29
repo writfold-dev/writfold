@@ -765,6 +765,22 @@ private def calSpecs_16 : List ClaimSpec := [
   { fn := `writfold_core.author.counts, theorems := [`Writfold.Core.Conform.counts_implements], total := some `Writfold.Core.Conform.counts_implements },
   { fn := `writfold_core.author.is_kept, theorems := [`Writfold.Core.Conform.is_kept_loop_spec, `Writfold.Core.Conform.is_kept_implements], total := some `Writfold.Core.Conform.is_kept_implements },
   { fn := `writfold_core.author.accepts, theorems := [`Writfold.Core.Conform.accepts_implements], total := some `Writfold.Core.Conform.accepts_implements },
+  { fn := `writfold_core.native.goal.by_operator, theorems := [`Writfold.Core.Conform.goal_by_operator_implements, `Writfold.Core.Conform.goalWhoOf_onto], total := some `Writfold.Core.Conform.goal_by_operator_implements },
+  { fn := `writfold_core.native.goal.by_host, theorems := [`Writfold.Core.Conform.goal_by_host_implements], total := some `Writfold.Core.Conform.goal_by_host_implements },
+  { fn := `writfold_core.native.goal.by_main, theorems := [`Writfold.Core.Conform.goal_by_main_implements], total := some `Writfold.Core.Conform.goal_by_main_implements },
+  { fn := `writfold_core.native.goal.proves, theorems := [`Writfold.Core.Conform.goal_proves_implements], total := some `Writfold.Core.Conform.goal_proves_implements },
+  { fn := `writfold_core.native.goal.reaches, theorems := [`Writfold.Core.Conform.goal_reaches_implements], total := some `Writfold.Core.Conform.goal_reaches_implements },
+  { fn := `writfold_core.native.goal.open_goal, theorems := [`Writfold.Core.Conform.goal_open_goal_implements], total := some `Writfold.Core.Conform.goal_open_goal_implements },
+  { fn := `writfold_core.native.goal.step_open, theorems := [`Writfold.Core.Conform.goal_step_open_total, `Writfold.Core.Conform.goal_step_open_implements], total := some `Writfold.Core.Conform.goal_step_open_total },
+  { fn := `writfold_core.native.goal.step, theorems := [`Writfold.Core.Conform.goal_step_total, `Writfold.Core.Conform.goal_step_implements, `Writfold.Core.Conform.goalHowOf_onto], total := some `Writfold.Core.Conform.goal_step_total },
+  { fn := `writfold_core.native.goal.fuel, theorems := [`Writfold.Core.Conform.goal_fuel_implements], total := some `Writfold.Core.Conform.goal_fuel_implements },
+  { fn := `writfold_core.native.goal.owes, theorems := [`Writfold.Core.Conform.goal_owes_implements], total := some `Writfold.Core.Conform.goal_owes_implements },
+  { fn := `writfold_core.native.goal.stop, theorems := [`Writfold.Core.Conform.goal_stop_implements], total := some `Writfold.Core.Conform.goal_stop_implements },
+  { fn := `writfold_core.native.goal.stops, theorems := [`Writfold.Core.Conform.goal_stops_implements], total := some `Writfold.Core.Conform.goal_stops_implements },
+  { fn := `writfold_core.native.goal.may_start, theorems := [`Writfold.Core.Conform.goal_may_start_implements], total := some `Writfold.Core.Conform.goal_may_start_implements },
+  { fn := `writfold_core.native.goal.wake, theorems := [`Writfold.Core.Conform.goal_wake_implements], total := some `Writfold.Core.Conform.goal_wake_implements },
+  { fn := `writfold_core.native.goal.reason, theorems := [`Writfold.Core.Conform.goal_reason_implements, `Writfold.Core.Conform.goalEndedOf_onto, `Writfold.Core.Conform.goalReasonOf_onto], total := some `Writfold.Core.Conform.goal_reason_implements },
+  { fn := `writfold_core.native.goal.said, theorems := [`Writfold.Core.Conform.goal_said_implements], total := some `Writfold.Core.Conform.goal_said_implements },
 ]
 
 /-- Pure math / stdlib / constructor-disjointness companion lemmas audited by

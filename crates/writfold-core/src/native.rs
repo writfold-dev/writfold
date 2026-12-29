@@ -13,6 +13,7 @@ pub mod budget;
 pub mod commit;
 pub mod compact;
 pub mod fleet;
+pub mod goal;
 pub mod policy;
 pub mod read;
 pub mod turn;

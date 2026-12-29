@@ -2920,6 +2920,151 @@ laws = ["Calculus.Author.later_keeping_adds_nothing", "Calculus.Author.unkept_un
 runs = false
 issue = 1846
 
+# A goal holds the session (#1601; wired in #1602-#1604).
+[[word]]
+type = "native.goal.Who"
+core = "Calculus.Goal.Who"
+abstraction = "goalWhoOf"
+onto = "goalWhoOf_onto"
+
+[[word]]
+type = "native.goal.GoalHow"
+core = "Calculus.Goal.How"
+abstraction = "goalHowOf"
+onto = "goalHowOf_onto"
+
+[[word]]
+type = "native.goal.GoalEnded"
+core = "Calculus.Goal.Ended"
+abstraction = "goalEndedOf"
+onto = "goalEndedOf_onto"
+
+[[word]]
+type = "native.goal.GoalReason"
+core = "Calculus.Goal.Reason"
+abstraction = "goalReasonOf"
+onto = "goalReasonOf_onto"
+
+[[local]]
+type = "native.goal.Evidence"
+why = "check fact plus freshness bit handed to native.goal.{proves,reaches,owes,step} (#1601), not a word"
+
+[[local]]
+type = "native.goal.Goal"
+why = "open goal fields (check, granted, left, stops, claims, asking) (#1601), not a word"
+
+[[local]]
+type = "native.goal.GoalState"
+why = "session goal state (None | Open(Goal) | Ended(GoalHow)) (#1601), not a word"
+
+[[local]]
+type = "native.goal.GoalEvent"
+why = "session goal event handed to native.goal.step (#1601), not a word"
+
+[[local]]
+type = "native.goal.GoalWord"
+why = "session goal display word returned by native.goal.said (#1601), not a word"
+
+[[out]]
+function = "native.goal.by_operator"
+why = "closed Who predicate helper inside native.goal.step (goal_by_operator_implements, #1601)"
+
+[[out]]
+function = "native.goal.by_host"
+why = "closed Who predicate helper inside native.goal.step (goal_by_host_implements, #1601)"
+
+[[out]]
+function = "native.goal.by_main"
+why = "closed Who predicate helper inside native.goal.step (goal_by_main_implements, #1601)"
+
+[[out]]
+function = "native.goal.proves"
+why = "evidence freshness helper inside native.goal.reaches (goal_proves_implements, #1601)"
+
+[[out]]
+function = "native.goal.reaches"
+why = "goal check helper inside native.goal.{step,owes} (goal_reaches_implements, #1601)"
+
+[[out]]
+function = "native.goal.open_goal"
+why = "initial open GoalState constructor inside native.goal.step (goal_open_goal_implements, #1601)"
+
+[[out]]
+function = "native.goal.step_open"
+why = "open-state transition helper inside native.goal.step (goal_step_open_implements, #1601)"
+
+[[link]]
+function = "native.goal.step"
+implements = "Calculus.Goal.step"
+theorem = "Writfold.Core.Conform.goal_step_implements"
+laws = ["Calculus.Goal.opened_by_operator", "Calculus.Goal.one_goal_at_a_time", "Calculus.Goal.others_change_nothing", "Calculus.Goal.model_only_claims", "Calculus.Goal.claim_only_asks", "Calculus.Goal.claim_never_ends", "Calculus.Goal.no_claim_at_zero", "Calculus.Goal.one_claim_at_a_time", "Calculus.Goal.claim_is_counted", "Calculus.Goal.host_keeps_the_terms", "Calculus.Goal.reached_needs_receipt", "Calculus.Goal.words_never_reached", "Calculus.Goal.word_ends_by_operator", "Calculus.Goal.allowance_grows_by_operator", "Calculus.Goal.claims_grow_by_operator", "Calculus.Goal.claim_stands_until_answered", "Calculus.Goal.ended_until_operator", "Calculus.Goal.prompt_clears_the_end"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.fuel"
+implements = "Calculus.Goal.fuel"
+theorem = "Writfold.Core.Conform.goal_fuel_implements"
+laws = ["Calculus.Goal.no_goal_fuel_as_today", "Calculus.Goal.goal_fuel_is_left"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.owes"
+implements = "Calculus.Goal.owes"
+theorem = "Writfold.Core.Conform.goal_owes_implements"
+laws = ["Calculus.Goal.no_goal_same_stop", "Calculus.Goal.open_unreached_never_settles", "Calculus.Goal.words_never_settle", "Calculus.Goal.waiting_is_not_owed", "Calculus.Goal.asking_is_not_owed", "Calculus.Goal.settles_only_reached_or_waiting"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.stop"
+implements = "Calculus.Goal.stop"
+theorem = "Writfold.Core.Conform.goal_stop_implements"
+laws = ["Calculus.Goal.goal_only_refuses", "Calculus.Goal.no_goal_same_stop", "Calculus.Goal.open_unreached_never_settles", "Calculus.Goal.words_never_settle", "Calculus.Goal.settles_only_reached_or_waiting"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.stops"
+implements = "Calculus.Goal.stops"
+theorem = "Writfold.Core.Conform.goal_stops_implements"
+laws = ["Calculus.Goal.no_goal_stop_bound_as_today", "Calculus.Goal.goal_sets_stop_bound"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.may_start"
+implements = "Calculus.Goal.mayStart"
+theorem = "Writfold.Core.Conform.goal_may_start_implements"
+laws = ["Calculus.Goal.prompt_clears_the_end"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.wake"
+implements = "Calculus.Goal.wake"
+theorem = "Writfold.Core.Conform.goal_wake_implements"
+laws = ["Calculus.Goal.goal_starts_nothing", "Calculus.Goal.no_start_at_zero", "Calculus.Goal.no_start_while_asking", "Calculus.Goal.no_start_after_end", "Calculus.Goal.no_goal_same_wake", "Calculus.Goal.waiting_can_start"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.reason"
+implements = "Calculus.Goal.reason"
+theorem = "Writfold.Core.Conform.goal_reason_implements"
+laws = ["Calculus.Goal.stopped_says_why"]
+runs = false
+issue = 1602
+
+[[link]]
+function = "native.goal.said"
+implements = "Calculus.Goal.said"
+theorem = "Writfold.Core.Conform.goal_said_implements"
+laws = ["Calculus.Goal.open_never_idle", "Calculus.Goal.stopped_says_why", "Calculus.Goal.claim_says_asking", "Calculus.Goal.spent_says_allowance", "Calculus.Goal.waiting_can_start"]
+runs = false
+issue = 1602
+
 [[out]]
 function = "policy.lines.all_skipped"
 why = "whether every closing line was skipped; a summary label (all_skipped_spec)"

@@ -120,6 +120,7 @@ SECTIONS = {
     "Conflict.lean": "Declared decision disputes: applicability, provenance and delivery of every warning (law U)",
     "AssetFields.lean": "Extra asset keys (laws R, U and V): permission to merge, not to write",
     "Route.lean": "Plan revision: a permutation within root instances, with fixed history",
+    "Goal.lean": "A goal holds the session: one allowance, counted claims, fresh receipt to reach, never idle while open",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

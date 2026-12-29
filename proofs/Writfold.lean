@@ -33,6 +33,7 @@ import Writfold.PlanPart
 import Writfold.Conform.PlanPart
 import Writfold.Author
 import Writfold.Conform.Author
+import Writfold.Conform.Goal
 import Writfold.Subject
 import Writfold.Home
 import Writfold.Brief

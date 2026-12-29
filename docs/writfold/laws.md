@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=445 declared_out=317 remainder=0 of 762`
+`LAW_COVERAGE judged=454 declared_out=324 remainder=0 of 778`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=35 laws_only_of_them=89`
+`NOT_RUN kernels=44 laws_only_of_them=128`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -2380,7 +2380,7 @@ The latest whole place at or before `n` is at most `n`.
 latest_le (l : List Item) (n : Nat) : latest l n ≤ n
 ```
 
-- Derived: induction on latest; compact-law-latest-any-place and compact-law-latest-gives-up cover latest
+- Caught by: `compact-law-latest-gives-up`
 
 ### `Calculus.Compact.latest_whole`
 
@@ -2390,7 +2390,7 @@ latest_le (l : List Item) (n : Nat) : latest l n ≤ n
 latest_whole (l : List Item) (n : Nat) : Whole l (latest l n)
 ```
 
-- Caught by: `compact-law-latest-any-place`
+- Caught by: `compact-law-latest-any-place`, `compact-law-latest-gives-up`
 
 ### `Calculus.Compact.latest_max`
 
@@ -2400,7 +2400,7 @@ latest_whole (l : List Item) (n : Nat) : Whole l (latest l n)
 latest_max (l : List Item) (n m : Nat) (h : Whole l m) (hm : m ≤ n) : m ≤ latest l n
 ```
 
-- Caught by: `compact-law-latest-gives-up`
+- Caught by: `compact-law-latest-any-place`, `compact-law-latest-gives-up`
 
 ### `Calculus.Compact.want_keeps`
 
@@ -2595,7 +2595,7 @@ cut_needs_due (reported added limit hard since gap left : Nat) (s : Bool) (h : b
 ```
 
 - Proved, not yet run (#1588): `native.compact.before`
-- Caught by: `compact-law-before-no-due`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-no-due`, `compact-law-before-reported-only`, `compact-law-hard-reported-only`, `compact-law-before-no-hard`
 
 ### `Calculus.Compact.appended_counts`
 
@@ -2617,7 +2617,7 @@ cut_spaced (reported added limit hard since gap left : Nat) (h : since < gap) (h
 ```
 
 - Proved, not yet run (#1588): `native.compact.before`
-- Caught by: `compact-law-before-no-gap`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-hard-reported-only`
 
 ### `Calculus.Compact.hard_always_tries`
 
@@ -2639,7 +2639,7 @@ summaries_spaced (reported added limit hard since gap left : Nat) (h : before re
 ```
 
 - Proved, not yet run (#1588): `native.compact.before`
-- Caught by: `compact-law-before-no-gap`, `compact-law-hard-summary-unspaced`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-before-no-due`, `compact-law-hard-summary-unspaced`
 
 ### `Calculus.Compact.over_limit_only_spaced`
 
@@ -2650,7 +2650,7 @@ over_limit_only_spaced (reported added limit hard since gap left : Nat) (hd : du
 ```
 
 - Proved, not yet run (#1588): `native.compact.before`
-- Caught by: `compact-law-before-gap-late`, `compact-law-before-reported-only`
+- Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-before-reported-only`, `compact-law-hard-reported-only`, `compact-law-before-no-hard`, `compact-law-before-spent-cuts`
 
 ### `Calculus.Compact.spent_never_cuts`
 
@@ -2672,7 +2672,7 @@ summary_leaves_one (reported added limit hard since gap left : Nat) (h : before 
 ```
 
 - Proved, not yet run (#1588): `native.compact.before`
-- Caught by: `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
+- Caught by: `compact-law-hard-summary-unspaced`, `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
 
 ### `Calculus.Compact.last_request_cuts_bare`
 
@@ -13245,6 +13245,479 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 - Implemented by: `route.permutation`
 - Caught by: `replan-move-fixed`
 
+## A goal holds the session: one allowance, counted claims, fresh receipt to reach, never idle while open
+
+From `proofs/Calculus/Goal.lean`.
+
+### `Calculus.Goal.opened_by_operator`
+
+A goal exists only by the operator's approval, of an allowance above zero.
+
+```lean
+opened_by_operator (s : State) (w : Who) (ev : Event) (h0 : isOpen s = false) (h1 : isOpen (step s w ev) = true) : w = .operator ∧ ∃ c n k, ev = .set c n k ∧ 0 < n
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-model-sets`, `goal-law-file-sets`, `goal-law-set-at-zero`
+
+### `Calculus.Goal.one_goal_at_a_time`
+
+One goal at a time: an open goal is not replaced, by anyone.
+
+```lean
+one_goal_at_a_time (g : Goal) (w : Who) (c : Option Nat) (n k : Nat) : step (.open g) w (.set c n k) = .open g
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-set-over-open`
+
+### `Calculus.Goal.others_change_nothing`
+
+A child and a file change nothing of a goal, whatever they send.
+
+```lean
+others_change_nothing (s : State) (w : Who) (ev : Event) (hw : w = .child ∨ w = .file) : step s w ev = s
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-file-sets`, `goal-law-witness-by-anyone`, `goal-law-claim-by-child`, `goal-law-end-cleared-by-anyone`
+
+### `Calculus.Goal.model_only_claims`
+
+The main agent's model changes a goal by a claim and by nothing else.
+
+```lean
+model_only_claims (s : State) (ev : Event) (h : ev ≠ .claim) : step s .model ev = s
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-model-sets`, `goal-law-yes-by-model`, `goal-law-claim-withdrawn-by-model`
+
+### `Calculus.Goal.claim_only_asks`
+
+A claim does one thing at most: it puts itself before the operator and is counted. The check, the grant, what is left and the bound stand.
+
+```lean
+claim_only_asks (s : State) (w : Who) : step s w .claim = s ∨ ∃ g, s = .open g ∧ w = .model ∧ g.asking = false ∧ 0 < g.claims ∧ step s w .claim = .open { g with asking
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-claim-reaches`, `goal-law-claim-says-it`, `goal-law-claim-by-child`, `goal-law-claim-uncounted`, `goal-law-claim-at-zero`, `goal-law-claim-over-claim`
+
+### `Calculus.Goal.claim_never_ends`
+
+A claim never ends a goal, whoever makes it: not as reached, not as said, not as dropped.
+
+```lean
+claim_never_ends (s : State) (w : Who) (k : How) (h : step s w .claim = .ended k) : s = .ended k
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Derived: corollary of claim_only_asks
+
+### `Calculus.Goal.no_claim_at_zero`
+
+A claim made while one is before the operator, or with none left, changes nothing: there is no row of claims without the operator between.
+
+```lean
+no_claim_at_zero (g : Goal) (w : Who) (hz : g.claims = 0) : step (.open g) w .claim = .open g
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-claim-at-zero`
+
+### `Calculus.Goal.one_claim_at_a_time`
+
+Only one claim may stand before the operator at a time.
+
+```lean
+one_claim_at_a_time (g : Goal) (w : Who) (ha : g.asking = true) : step (.open g) w .claim = .open g
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-claim-over-claim`
+
+### `Calculus.Goal.claim_is_counted`
+
+A claim that is taken is counted.
+
+```lean
+claim_is_counted (g g' : Goal) (w : Who) (h : step (.open g) w .claim = .open g') (hne : g' ≠ g) : g'.claims + 1 = g.claims
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Derived: corollary of claim_only_asks
+
+### `Calculus.Goal.host_keeps_the_terms`
+
+The host never changes what was approved: the check, the grant, the bound and the claims stand, and what is left can only fall.
+
+```lean
+host_keeps_the_terms (g g' : Goal) (ev : Event) (h : step (.open g) .host ev = .open g') : g'.check = g.check ∧ g'.granted = g.granted ∧ g'.left ≤ g.left ∧ g'.stops = g.stops ∧ g'.claims = g.claims
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-more-by-host`, `goal-law-settle-adds`, `goal-law-claims-back-by-host`
+
+### `Calculus.Goal.reached_needs_receipt`
+
+A goal is reached only by the host, from an open goal that has a check, on evidence that is met and fresh.
+
+```lean
+reached_needs_receipt (s : State) (w : Who) (ev : Event) (hs : s ≠ .ended .reached) (h : step s w ev = .ended .reached) : w = .host ∧ (∃ g, s = .open g ∧ g.check.isSome = true) ∧ ∃ e, ev = .witness e ∧ e.fact = .met ∧ e.fresh = true
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-stale-receipt-counts`, `goal-law-unknown-counts`, `goal-law-witness-by-anyone`, `goal-law-words-reached`
+
+### `Calculus.Goal.words_never_reached`
+
+A goal in words is never reached: it ends only by the operator's word.
+
+```lean
+words_never_reached (g : Goal) (hw : g.check = none) (w : Who) (ev : Event) : step (.open g) w ev ≠ .ended .reached
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Derived: corollary of reached_needs_receipt
+
+### `Calculus.Goal.word_ends_by_operator`
+
+An open goal ends by word only by the operator: `/goal done`, `/goal drop`, or yes on the claim's box.
+
+```lean
+word_ends_by_operator (g : Goal) (w : Who) (ev : Event) (k : How) (hk : k ≠ .reached) (h : step (.open g) w ev = .ended k) : w = .operator
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-finish-by-host`, `goal-law-yes-by-host`, `goal-law-yes-by-model`
+
+### `Calculus.Goal.allowance_grows_by_operator`
+
+The allowance grows only by the operator.
+
+```lean
+allowance_grows_by_operator (s : State) (w : Who) (ev : Event) (h : leftOf s < leftOf (step s w ev)) : w = .operator
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Derived: corollary of host_keeps_the_terms, model_only_claims, others_change_nothing
+
+### `Calculus.Goal.claims_grow_by_operator`
+
+The claims left grow only by the operator: a prompt gives them back.
+
+```lean
+claims_grow_by_operator (s : State) (w : Who) (ev : Event) (h : claimsOf s < claimsOf (step s w ev)) : w = .operator
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Derived: corollary of host_keeps_the_terms, model_only_claims, others_change_nothing
+
+### `Calculus.Goal.claim_stands_until_answered`
+
+A claim before the operator is taken away only by the operator, or by a resume: a model cannot withdraw it and the host cannot answer it.
+
+```lean
+claim_stands_until_answered (g g' : Goal) (w : Who) (ev : Event) (ha : g.asking = true) (h : step (.open g) w ev = .open g') (hc : g'.asking = false) : w = .operator ∨ (w = .host ∧ ev = .resume)
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Derived: corollary of model_only_claims and host step arms
+
+### `Calculus.Goal.ended_until_operator`
+
+An ended goal stays ended until the operator acts.
+
+```lean
+ended_until_operator (k : How) (w : Who) (ev : Event) (hw : w ≠ .operator) : step (.ended k) w ev = .ended k
+```
+
+- Proved, not yet run (#1602): `native.goal.step`
+- Caught by: `goal-law-end-cleared-by-anyone`
+
+### `Calculus.Goal.no_goal_fuel_as_today`
+
+With no goal a turn has its own allowance, as today.
+
+```lean
+no_goal_fuel_as_today (turn : Nat) (k : How) : fuel .none turn = turn ∧ fuel (.ended k) turn = turn
+```
+
+- Proved, not yet run (#1602): `native.goal.fuel`
+- Derived: definition of fuel on none/ended
+
+### `Calculus.Goal.goal_fuel_is_left`
+
+Under a goal a turn starts with what the goal has left, whoever started it: a prompt, a wake and a refused stop do not start it again.
+
+```lean
+goal_fuel_is_left (g : Goal) (turn : Nat) : fuel (.open g) turn = g.left
+```
+
+- Proved, not yet run (#1602): `native.goal.fuel`
+- Caught by: `goal-law-fuel-starts-again`
+
+### `Calculus.Goal.turn_open`
+
+One turn keeps the goal open and conserves remaining plus spent requests.
+
+```lean
+turn_open (g : Goal) (want : Nat) : ∃ g', (turn (.open g) want).1 = .open g' ∧ g'.left + (turn (.open g) want).2 = g.left
+```
+
+- Caught by: `goal-law-turn-overdraws`
+
+### `Calculus.Goal.turns_conserve`
+
+Requests are conserved: what the turns made and what is left are what the goal had. No turn adds a request.
+
+```lean
+turns_conserve (g : Goal) (ws : List Nat) : leftOf (turns (.open g) ws).1 + (turns (.open g) ws).2 = g.left
+```
+
+- Derived: induction over turn_open
+
+### `Calculus.Goal.spent_within_left`
+
+So every request of every turn under a goal is counted, and together they stay within what the goal had.
+
+```lean
+spent_within_left (g : Goal) (ws : List Nat) : (turns (.open g) ws).2 ≤ g.left
+```
+
+- Derived: corollary of turns_conserve
+
+### `Calculus.Goal.none_at_zero`
+
+None at zero: a goal with nothing left gives no request.
+
+```lean
+none_at_zero (g : Goal) (hz : g.left = 0) (ws : List Nat) : (turns (.open g) ws).2 = 0
+```
+
+- Derived: corollary of spent_within_left
+
+### `Calculus.Goal.goal_only_refuses`
+
+A goal only refuses: it never turns a refusal of the stop site into a pass.
+
+```lean
+goal_only_refuses (site : Decision) (owed : Bool) (h : stop site owed = .pass) : site = .pass ∧ owed = false
+```
+
+- Proved, not yet run (#1602): `native.goal.stop`
+- Caught by: `goal-law-stop-passes-a-refusal`, `goal-law-stop-ignores-the-goal`
+
+### `Calculus.Goal.no_goal_same_stop`
+
+With no goal the stop site answers as today.
+
+```lean
+no_goal_same_stop (site : Decision) (e : Evidence) (waiting : Bool) (k : How) : stop site (owes .none e waiting) = site ∧ stop site (owes (.ended k) e waiting) = site
+```
+
+- Proved, not yet run (#1602): `native.goal.owes`, `native.goal.stop`
+- Caught by: `goal-law-stop-passes-a-refusal`
+
+### `Calculus.Goal.open_unreached_never_settles`
+
+While the goal is open, not reached and nothing is waited for, no turn settles, whatever the model said.
+
+```lean
+open_unreached_never_settles (g : Goal) (e : Evidence) (site : Decision) (h : reaches g e = false) (ha : g.asking = false) : stop site (owes (.open g) e false) ≠ .pass
+```
+
+- Proved, not yet run (#1602): `native.goal.owes`, `native.goal.stop`
+- Caught by: `goal-law-owes-nothing`, `goal-law-stop-ignores-the-goal`
+
+### `Calculus.Goal.words_never_settle`
+
+A goal in words, with no claim before the operator and nothing waited for, never lets a turn settle, whatever the evidence.
+
+```lean
+words_never_settle (g : Goal) (e : Evidence) (site : Decision) (hw : g.check = none) (ha : g.asking = false) : stop site (owes (.open g) e false) ≠ .pass
+```
+
+- Proved, not yet run (#1602): `native.goal.owes`, `native.goal.stop`
+- Caught by: `goal-law-words-reached`
+
+### `Calculus.Goal.waiting_is_not_owed`
+
+A turn that waits is not held open: the goal does not make the model spend requests while there is nothing to do.
+
+```lean
+waiting_is_not_owed (s : State) (e : Evidence) : owes s e true = false
+```
+
+- Proved, not yet run (#1602): `native.goal.owes`
+- Caught by: `goal-law-owes-while-waiting`
+
+### `Calculus.Goal.asking_is_not_owed`
+
+A claim before the operator is not owed either: the turn may end, and the session is `asking`.
+
+```lean
+asking_is_not_owed (g : Goal) (e : Evidence) (waiting : Bool) (ha : g.asking = true) : owes (.open g) e waiting = false
+```
+
+- Proved, not yet run (#1602): `native.goal.owes`
+- Caught by: `goal-law-owes-while-asking`
+
+### `Calculus.Goal.settles_only_reached_or_waiting`
+
+A turn settles under an open goal only when it waits, when a claim is before the operator, or together with the goal's end on a receipt.
+
+```lean
+settles_only_reached_or_waiting (g : Goal) (e : Evidence) (waiting : Bool) (site : Decision) (h : stop site (owes (.open g) e waiting) = .pass) : waiting = true ∨ g.asking = true ∨ step (.open g) .host (.witness e) = .ended .reached
+```
+
+- Proved, not yet run (#1602): `native.goal.owes`, `native.goal.stop`
+- Derived: corollary of goal_only_refuses and owes
+
+### `Calculus.Goal.no_goal_stop_bound_as_today`
+
+With no open goal, the stop bound is the plain one.
+
+```lean
+no_goal_stop_bound_as_today (plain : Nat) (k : How) : stops .none plain = plain ∧ stops (.ended k) plain = plain
+```
+
+- Proved, not yet run (#1602): `native.goal.stops`
+- Derived: definition of stops on none/ended
+
+### `Calculus.Goal.goal_sets_stop_bound`
+
+Under a goal the bound is the goal's.
+
+```lean
+goal_sets_stop_bound (g : Goal) (plain : Nat) : stops (.open g) plain = g.stops
+```
+
+- Proved, not yet run (#1602): `native.goal.stops`
+- Caught by: `goal-law-stop-bound-plain`
+
+### `Calculus.Goal.goal_starts_nothing`
+
+The goal starts nothing by itself.
+
+```lean
+goal_starts_nothing (task : Bool) (s : State) (h : wake task s = true) : task = true
+```
+
+- Proved, not yet run (#1602): `native.goal.wake`
+- Caught by: `goal-law-goal-starts-a-turn`
+
+### `Calculus.Goal.no_start_at_zero`
+
+No turn is started at zero.
+
+```lean
+no_start_at_zero (g : Goal) (hz : g.left = 0) (task : Bool) : wake task (.open g) = false
+```
+
+- Proved, not yet run (#1602): `native.goal.wake`
+- Caught by: `goal-law-start-at-zero`
+
+### `Calculus.Goal.no_start_while_asking`
+
+No turn is started while a claim is before the operator: the work is said to be done, and the operator has the word.
+
+```lean
+no_start_while_asking (g : Goal) (ha : g.asking = true) (task : Bool) : wake task (.open g) = false
+```
+
+- Proved, not yet run (#1602): `native.goal.wake`
+- Caught by: `goal-law-start-while-asking`
+
+### `Calculus.Goal.no_start_after_end`
+
+No turn is started after the goal's end, however it ended, until the operator sends a prompt.
+
+```lean
+no_start_after_end (k : How) (task : Bool) : wake task (.ended k) = false
+```
+
+- Proved, not yet run (#1602): `native.goal.wake`
+- Caught by: `goal-law-start-after-end`
+
+### `Calculus.Goal.prompt_clears_the_end`
+
+The operator's prompt clears an ended goal, and only then may a wake start a turn again.
+
+```lean
+prompt_clears_the_end (k : How) : step (.ended k) .operator .prompt = .none ∧ mayStart .none = true
+```
+
+- Proved, not yet run (#1602): `native.goal.may_start`, `native.goal.step`
+- Derived: definition of step on prompt and mayStart on none
+
+### `Calculus.Goal.no_goal_same_wake`
+
+With no goal the task kernel alone decides, as today.
+
+```lean
+no_goal_same_wake (task : Bool) : wake task .none = task
+```
+
+- Proved, not yet run (#1602): `native.goal.wake`
+- Derived: definition of wake on none
+
+### `Calculus.Goal.open_never_idle`
+
+A session with an open goal is never idle.
+
+```lean
+open_never_idle (g : Goal) (running asking wakes : Bool) (last : Ended) : said g running asking wakes last ≠ .idle
+```
+
+- Proved, not yet run (#1602): `native.goal.said`
+- Caught by: `goal-law-idle-with-a-goal`
+
+### `Calculus.Goal.stopped_says_why`
+
+A goal that is not worked on, not asked about and not waited for says why.
+
+```lean
+stopped_says_why (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = false) (h : wakes = false ∨ g.left = 0) : said g false false wakes last = .held (reason g last)
+```
+
+- Proved, not yet run (#1602): `native.goal.reason`, `native.goal.said`
+- Caught by: `goal-law-idle-with-a-goal`
+
+### `Calculus.Goal.claim_says_asking`
+
+A claim before the operator is said as `asking`, whatever else holds.
+
+```lean
+claim_says_asking (g : Goal) (running asking wakes : Bool) (last : Ended) (ha : g.asking = true) : said g running asking wakes last = .asking
+```
+
+- Proved, not yet run (#1602): `native.goal.said`
+- Caught by: `goal-law-claim-not-said`
+
+### `Calculus.Goal.spent_says_allowance`
+
+At zero the reason is the allowance, whatever ended the last turn.
+
+```lean
+spent_says_allowance (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = false) (hz : g.left = 0) : said g false false wakes last = .held .allowance
+```
+
+- Proved, not yet run (#1602): `native.goal.said`
+- Caught by: `goal-law-waiting-at-zero`, `goal-law-reason-forgets-zero`
+
+### `Calculus.Goal.waiting_can_start`
+
+`waiting` is said only when the end of what is waited for can start a turn.
+
+```lean
+waiting_can_start (g : Goal) (running asking wakes : Bool) (last : Ended) (h : said g running asking wakes last = .waiting) : wake wakes (.open g) = true
+```
+
+- Proved, not yet run (#1602): `native.goal.said`, `native.goal.wake`
+- Caught by: `goal-law-waiting-at-zero`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -13278,6 +13751,15 @@ kernel that runs, or it goes.
 | `native.called` | #1692 | `Calculus.Native.called_iff`, `Calculus.Native.absent_needs_closed`, `Calculus.Native.unresolved_unknown` | — |
 | `native.commit.governing` | #1692 | `Calculus.Commit.commit_governs_commit` | `Calculus.Commit.commit_never_publishes` |
 | `native.compact.before` | #1588 | `Calculus.Compact.cut_needs_due`, `Calculus.Compact.appended_counts`, `Calculus.Compact.cut_spaced`, `Calculus.Compact.hard_always_tries`, `Calculus.Compact.summaries_spaced`, `Calculus.Compact.over_limit_only_spaced`, `Calculus.Compact.spent_never_cuts`, `Calculus.Compact.summary_leaves_one`, `Calculus.Compact.last_request_cuts_bare`, `Calculus.Compact.never_cut_unlimited` | — |
+| `native.goal.fuel` | #1602 | `Calculus.Goal.no_goal_fuel_as_today`, `Calculus.Goal.goal_fuel_is_left` | — |
+| `native.goal.may_start` | #1602 | `Calculus.Goal.prompt_clears_the_end` | — |
+| `native.goal.owes` | #1602 | `Calculus.Goal.no_goal_same_stop`, `Calculus.Goal.open_unreached_never_settles`, `Calculus.Goal.words_never_settle`, `Calculus.Goal.waiting_is_not_owed`, `Calculus.Goal.asking_is_not_owed`, `Calculus.Goal.settles_only_reached_or_waiting` | — |
+| `native.goal.reason` | #1602 | `Calculus.Goal.stopped_says_why` | — |
+| `native.goal.said` | #1602 | `Calculus.Goal.open_never_idle`, `Calculus.Goal.stopped_says_why`, `Calculus.Goal.claim_says_asking`, `Calculus.Goal.spent_says_allowance`, `Calculus.Goal.waiting_can_start` | — |
+| `native.goal.step` | #1602 | `Calculus.Goal.opened_by_operator`, `Calculus.Goal.one_goal_at_a_time`, `Calculus.Goal.others_change_nothing`, `Calculus.Goal.model_only_claims`, `Calculus.Goal.claim_only_asks`, `Calculus.Goal.claim_never_ends`, `Calculus.Goal.no_claim_at_zero`, `Calculus.Goal.one_claim_at_a_time`, `Calculus.Goal.claim_is_counted`, `Calculus.Goal.host_keeps_the_terms`, `Calculus.Goal.reached_needs_receipt`, `Calculus.Goal.words_never_reached`, `Calculus.Goal.word_ends_by_operator`, `Calculus.Goal.allowance_grows_by_operator`, `Calculus.Goal.claims_grow_by_operator`, `Calculus.Goal.claim_stands_until_answered`, `Calculus.Goal.ended_until_operator`, `Calculus.Goal.prompt_clears_the_end` | — |
+| `native.goal.stop` | #1602 | `Calculus.Goal.goal_only_refuses`, `Calculus.Goal.no_goal_same_stop`, `Calculus.Goal.open_unreached_never_settles`, `Calculus.Goal.words_never_settle`, `Calculus.Goal.settles_only_reached_or_waiting` | — |
+| `native.goal.stops` | #1602 | `Calculus.Goal.no_goal_stop_bound_as_today`, `Calculus.Goal.goal_sets_stop_bound` | — |
+| `native.goal.wake` | #1602 | `Calculus.Goal.goal_starts_nothing`, `Calculus.Goal.no_start_at_zero`, `Calculus.Goal.no_start_while_asking`, `Calculus.Goal.no_start_after_end`, `Calculus.Goal.no_goal_same_wake`, `Calculus.Goal.waiting_can_start` | — |
 | `native.grants.child` | #1692 | `Calculus.Grants.grants_narrow`, `Calculus.Grants.never_more_than_asked`, `Calculus.Grants.spawn_needs_spawn`, `Calculus.Grants.profile_only_asks` | — |
 | `native.mode.child_mode` | #1692 | `Calculus.Mode.child_mode_at_most_parent` | — |
 | `native.mode.keeps` | #1692 | `Calculus.Mode.only_keep_writes` | — |
@@ -13527,6 +14009,15 @@ kernel that runs, or it goes.
 | `native.fleet.fresh` | `Calculus.Fleet.fresh` | `Writfold.Core.Conform.fleet_fresh_implements` |
 | `native.fleet.taking` | `Calculus.Fleet.taking` | `Writfold.Core.Conform.fleet_taking_implements` |
 | `native.fleet.writes` | `Calculus.Fleet.writes` | `Writfold.Core.Conform.fleet_writes_implements` |
+| `native.goal.fuel` | `Calculus.Goal.fuel` | `Writfold.Core.Conform.goal_fuel_implements` |
+| `native.goal.may_start` | `Calculus.Goal.mayStart` | `Writfold.Core.Conform.goal_may_start_implements` |
+| `native.goal.owes` | `Calculus.Goal.owes` | `Writfold.Core.Conform.goal_owes_implements` |
+| `native.goal.reason` | `Calculus.Goal.reason` | `Writfold.Core.Conform.goal_reason_implements` |
+| `native.goal.said` | `Calculus.Goal.said` | `Writfold.Core.Conform.goal_said_implements` |
+| `native.goal.step` | `Calculus.Goal.step` | `Writfold.Core.Conform.goal_step_implements` |
+| `native.goal.stop` | `Calculus.Goal.stop` | `Writfold.Core.Conform.goal_stop_implements` |
+| `native.goal.stops` | `Calculus.Goal.stops` | `Writfold.Core.Conform.goal_stops_implements` |
+| `native.goal.wake` | `Calculus.Goal.wake` | `Writfold.Core.Conform.goal_wake_implements` |
 | `native.grants.askable_child` | `Calculus.Grants.askableChild` | `Writfold.Core.Conform.askable_child_implements` |
 | `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
 | `native.grants.effect_of` | `Calculus.Grants.effectOf` | `Writfold.Core.Conform.effect_of_implements` |
@@ -13772,6 +14263,10 @@ kernel that runs, or it goes.
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
 | `instance.Endpoint` | `Calculus.Resolution` | `endpointOf` (onto: `endpointOf_onto`) |
 | `life.Way` | `Calculus.Way` | `lifeWayOf` (onto: `lifeWayOf_onto`) |
+| `native.goal.GoalEnded` | `Calculus.Goal.Ended` | `goalEndedOf` (onto: `goalEndedOf_onto`) |
+| `native.goal.GoalHow` | `Calculus.Goal.How` | `goalHowOf` (onto: `goalHowOf_onto`) |
+| `native.goal.GoalReason` | `Calculus.Goal.Reason` | `goalReasonOf` (onto: `goalReasonOf_onto`) |
+| `native.goal.Who` | `Calculus.Goal.Who` | `goalWhoOf` (onto: `goalWhoOf_onto`) |
 | `native.report.State` | `Calculus.ReportState` | `reportStateOf` (onto: `reportStateOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `plan.part.Whole` | `Calculus.PlanPart.Whole` | `planWholeOf` (onto: `planWholeOf_onto`) |
@@ -13956,6 +14451,13 @@ and the theorem that says what the absent key does.
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
 | `native.commit.answered` | whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements |
 | `native.commit.judged` | what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements |
+| `native.goal.by_host` | closed Who predicate helper inside native.goal.step (goal_by_host_implements, #1601) |
+| `native.goal.by_main` | closed Who predicate helper inside native.goal.step (goal_by_main_implements, #1601) |
+| `native.goal.by_operator` | closed Who predicate helper inside native.goal.step (goal_by_operator_implements, #1601) |
+| `native.goal.open_goal` | initial open GoalState constructor inside native.goal.step (goal_open_goal_implements, #1601) |
+| `native.goal.proves` | evidence freshness helper inside native.goal.reaches (goal_proves_implements, #1601) |
+| `native.goal.reaches` | goal check helper inside native.goal.{step,owes} (goal_reaches_implements, #1601) |
+| `native.goal.step_open` | open-state transition helper inside native.goal.step (goal_step_open_implements, #1601) |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.instructions.fits` | what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan |
 | `native.instructions.has` | whether a file was already taken, a search; proved by instructions_has_spec and used inside plan |
