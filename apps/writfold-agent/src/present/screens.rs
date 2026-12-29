@@ -61,11 +61,11 @@ impl Present {
             }
         };
         self.pager = Some(pager);
-        screen.raw(&shown)?;
+        let bytes = self.out_overlay_frame(screen, shown)?;
         self.clock.painted(now_ms);
         self.stale = false;
         (self.paged_at, self.page_key) = (Some(now_ms), false);
-        Ok(Some(shown.len()))
+        Ok(Some(bytes))
     }
 
     /// A change that came too soon after the pager's last frame is painted

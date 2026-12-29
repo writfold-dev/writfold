@@ -63,6 +63,17 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
+        if let Input::Wrote {
+            frame_n,
+            now_ms,
+            top,
+            len,
+        } = input
+        {
+            screen.sync_place(top, len);
+            self.wrote(frame_n, now_ms, scene);
+            return Ok(Step::Continue);
+        }
         if let Input::Terminal(raw) = input {
             if self.pick_wait_until.is_some() {
                 self.kept_raw.push_back(raw);

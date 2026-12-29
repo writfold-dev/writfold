@@ -306,7 +306,7 @@ impl Present {
         self.showing = Showing::Help;
         self.pager = Some(pager);
         self.reader.open_pager();
-        screen.overlay(true)?;
+        self.out_overlay(screen, true)?;
         Ok(Step::Continue)
     }
 

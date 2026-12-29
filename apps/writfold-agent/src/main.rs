@@ -77,6 +77,7 @@ mod trees;
 mod usage;
 mod wake;
 mod work;
+mod writer;
 
 use clap::Parser;
 use std::{env, io::Write, path::PathBuf, process::ExitCode};

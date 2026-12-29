@@ -193,6 +193,12 @@ pub struct Inline<W: Write> {
     sink: W,
     theme: Theme,
     painted: Vec<Line>,
+    /// Whether a frame has been painted since the last clear/resize (#1794).
+    had_frame: bool,
+    /// Cursor position (row, column) painted on the last inline frame (#1794).
+    last_cursor: Option<(usize, usize)>,
+    /// Live region length reported by the dedicated writer thread (#1794).
+    reported_len: Option<usize>,
     /// The cursor's row below the live region's first row.
     at: usize,
     /// How many of the painted rows are the prompt and what is under it.
@@ -228,6 +234,9 @@ impl<W: Write> Inline<W> {
             sink,
             theme,
             painted: Vec::new(),
+            had_frame: false,
+            last_cursor: None,
+            reported_len: None,
             at: 0,
             fixed: 0,
             top: None,
@@ -265,6 +274,8 @@ impl<W: Write> Inline<W> {
         out.push_str(CLEAR_ROW);
         out.push_str(CLEAR_BELOW);
         self.painted.clear();
+        self.had_frame = false;
+        self.last_cursor = None;
         self.unsure = self.height;
         self.sink.write_all(out.as_bytes())?;
         self.sink.flush()
@@ -280,17 +291,31 @@ impl<W: Write> Inline<W> {
         if let Some(full) = self.full.as_mut() {
             let out = full.paint_indexed(frame, open_len, open_at, &self.theme, self.moves);
             self.last_bytes = out.len();
-            return self.raw(&out);
+            return if out.is_empty() {
+                Ok(())
+            } else {
+                self.raw(&out)
+            };
         }
         self.paint(frame)
     }
 
     /// Write one frame: committed rows first, then the changed live rows.
+    /// Writes 0 bytes when rows and cursor are unchanged (#1794).
     pub fn paint(&mut self, frame: Frame) -> io::Result<()> {
         if let Some(full) = self.full.as_mut() {
             let out = full.paint(frame, &self.theme, self.moves);
             self.last_bytes = out.len();
-            return self.raw(&out);
+            return if out.is_empty() {
+                Ok(())
+            } else {
+                self.raw(&out)
+            };
+        }
+        let next_cursor = frame.cursor.filter(|&(row, _)| row < frame.live.len());
+        if self.unchanged(&frame, next_cursor) {
+            self.last_bytes = 0;
+            return Ok(());
         }
         let mut out = String::from(BEGIN);
         out.push_str(HIDE_CURSOR);
@@ -303,15 +328,7 @@ impl<W: Write> Inline<W> {
             out.push_str(CLEAR_BELOW);
             self.painted.clear();
         }
-        let rows = frame.commit.len();
-        self.top = self.top.map(|top| top.saturating_add(rows));
-        if self.unsure > 0 {
-            self.unsure = self.unsure.saturating_sub(rows);
-            if self.unsure == 0 {
-                // `follow` puts it where the region ends on the last row.
-                self.top = Some(self.height);
-            }
-        }
+        self.advance_top(frame.commit.len());
         self.shift(&mut out, &frame);
         let patches = damage::diff(&self.painted, &frame.live);
         for patch in &patches {
@@ -333,20 +350,7 @@ impl<W: Write> Inline<W> {
         damage::apply(&mut self.painted, &patches);
         self.fixed = frame.fixed;
         self.follow();
-        match frame.cursor {
-            Some((row, column)) if row < self.painted.len() => {
-                self.seek(&mut out, row);
-                out.push_str(&format!(
-                    "\r\x1b[{}G{SHOW_CURSOR}",
-                    column.saturating_add(1)
-                ));
-            }
-            _ => {
-                self.seek(&mut out, 0);
-                out.push('\r');
-                out.push_str(HIDE_CURSOR);
-            }
-        }
+        self.place_cursor(&mut out, next_cursor);
         out.push_str(END);
         self.last_bytes = out.len();
         self.sink.write_all(out.as_bytes())?;

@@ -196,7 +196,7 @@ impl Present {
         self.ask_left();
         self.usage = Some(Open::new(self.record.clone(), &self.wake));
         self.local.screen = true;
-        screen.overlay(true)?;
+        self.out_overlay(screen, true)?;
         Ok(Step::Continue)
     }
 
@@ -204,7 +204,7 @@ impl Present {
     fn close_usage<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         self.usage = None;
         self.local.screen = false;
-        screen.overlay(false)
+        self.out_overlay(screen, false)
     }
 
     /// A key of the screen.
@@ -246,7 +246,7 @@ impl Present {
         screen: &mut Inline<W>,
         height: usize,
     ) -> io::Result<()> {
-        screen.sized(height);
+        self.out_sized(screen, height);
         if let Some(open) = self.plan.as_mut() {
             open.resized();
             return Ok(());
@@ -260,7 +260,7 @@ impl Present {
                 open.painted.clear();
                 Ok(())
             }
-            None => screen.resized(),
+            None => self.out_resized(screen),
         }
     }
 
@@ -327,9 +327,8 @@ impl Present {
         if out == open.painted {
             return Ok(Some(0));
         }
-        screen.raw(&out)?;
-        let bytes = out.len();
-        open.painted = out;
+        open.painted = out.clone();
+        let bytes = self.out_overlay_frame(screen, out)?;
         Ok(Some(bytes))
     }
 }

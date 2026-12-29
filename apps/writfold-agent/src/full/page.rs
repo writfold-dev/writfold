@@ -19,6 +19,10 @@ pub struct Page {
     width: Option<usize>,
     /// What each row of the screen shows; empty when nothing is known.
     painted: Vec<Shown>,
+    /// Whether a frame has been painted since the last clear/resize (#1794).
+    had_frame: bool,
+    /// Cursor position (screen row, col) painted on the last frame (#1794).
+    last_cursor: Option<(usize, usize)>,
     /// How many of the last frame's rows were the open blocks'.
     open: usize,
     /// And how many were fixed.
@@ -33,6 +37,8 @@ impl Page {
             height,
             width: None,
             painted: Vec::new(),
+            had_frame: false,
+            last_cursor: None,
             open: 0,
             fixed: 0,
         }
@@ -45,17 +51,23 @@ impl Page {
     pub fn sized(&mut self, height: usize) {
         self.height = height;
         self.painted.clear();
+        self.had_frame = false;
+        self.last_cursor = None;
     }
 
     /// Something else wrote on the screen: the next frame paints all of it.
     pub fn repaint(&mut self) {
         self.painted.clear();
+        self.had_frame = false;
+        self.last_cursor = None;
     }
 
     /// The transcript is laid out again, or another one begins.
     pub fn forget(&mut self) {
         self.text.clear();
         self.painted.clear();
+        self.had_frame = false;
+        self.last_cursor = None;
     }
 
     pub fn scroll(&mut self, by: Move) {
@@ -105,6 +117,27 @@ impl Page {
         self.render_view(frame.cursor, open_at, theme, moves)
     }
 
+    /// Build the visible full-screen view and screen cursor for an indexed
+    /// frame without painting it yet (used by the owner thread when handing
+    /// the view to the dedicated writer thread, #1794, #1800).
+    pub fn view_for<'b>(
+        &mut self,
+        frame: Frame,
+        open_len: usize,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+    ) -> (Vec<Shown>, usize, Option<(usize, usize)>) {
+        self.open = 0;
+        self.fixed = frame.fixed;
+        self.text
+            .set_indexed(frame.commit, open_len, frame.live, self.height);
+        let view = self.text.view_with(self.measure, open_at);
+        let cursor = frame.cursor.and_then(|(row, column)| {
+            let row = row.checked_sub(self.open)?;
+            Some((self.text.chrome_top().saturating_add(row), column))
+        });
+        (view, self.text.page(), cursor)
+    }
+
     fn render_view<'b>(
         &mut self,
         cursor: Option<(usize, usize)>,
@@ -113,9 +146,30 @@ impl Page {
         moves: bool,
     ) -> String {
         let view = self.text.view_with(self.measure, open_at);
+        let page = self.text.page();
+        let cursor = cursor.and_then(|(row, column)| {
+            let row = row.checked_sub(self.open)?;
+            Some((self.text.chrome_top().saturating_add(row), column))
+        });
+        self.paint_view(view, page, cursor, theme, moves)
+    }
+
+    /// Diff `view` and `cursor` against what is currently painted on the
+    /// terminal, returning 0 bytes when unchanged (#1794).
+    pub fn paint_view(
+        &mut self,
+        view: Vec<Shown>,
+        page: usize,
+        cursor: Option<(usize, usize)>,
+        theme: &Theme,
+        moves: bool,
+    ) -> String {
+        if self.had_frame && view == self.painted && cursor == self.last_cursor {
+            return String::new();
+        }
         let mut out = format!("{BEGIN}{HIDE_CURSOR}");
         if moves {
-            self.shift(&mut out, &view);
+            self.shift(&mut out, &view, page);
         }
         for (at, row) in view.iter().enumerate() {
             if self.painted.get(at) == Some(row) {
@@ -138,10 +192,8 @@ impl Page {
             }
         }
         self.painted = view;
-        let cursor = cursor.and_then(|(row, column)| {
-            let row = row.checked_sub(self.open)?;
-            Some((self.text.chrome_top().saturating_add(row), column))
-        });
+        self.had_frame = true;
+        self.last_cursor = cursor;
         if let Some((row, column)) = cursor {
             let (row, column) = (row.saturating_add(1), column.saturating_add(1));
             out.push_str(&format!("\x1b[{row};{column}H{SHOW_CURSOR}"));
@@ -152,8 +204,7 @@ impl Page {
 
     /// Let the terminal move the transcript's rows that only changed place
     /// (#1807). Nothing is known of the screen when none are painted.
-    fn shift(&mut self, out: &mut String, view: &[Shown]) {
-        let page = self.text.page();
+    fn shift(&mut self, out: &mut String, view: &[Shown], page: usize) {
         if self.painted.len() != view.len() {
             return;
         }

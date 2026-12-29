@@ -94,7 +94,7 @@ impl Present {
     fn close_modes<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         self.modes = None;
         self.local.screen = false;
-        screen.overlay(false)
+        self.out_overlay(screen, false)
     }
 
     /// A key of the screen.
@@ -151,7 +151,7 @@ impl Present {
             .is_some_and(|open| open.choosing.is_none());
         if first {
             self.local.screen = true;
-            screen.overlay(true)?;
+            self.out_overlay(screen, true)?;
         }
         self.mouse(true, screen)?;
         let room = self.room(size);
@@ -190,9 +190,8 @@ impl Present {
         if out == open.painted {
             return Ok(Some(0));
         }
-        screen.raw(&out)?;
-        let bytes = out.len();
-        open.painted = out;
+        open.painted = out.clone();
+        let bytes = self.out_overlay_frame(screen, out)?;
         Ok(Some(bytes))
     }
 }

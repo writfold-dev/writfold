@@ -310,10 +310,17 @@ impl Present {
         self.put_box(painted.lines, (scene, place), whole)
     }
 
-    /// Frame `frame_n` is on the terminal: step `Event::Wrote` in the proved
-    /// screen owner and compute the next ripe deadline.
+    /// Synchronous frame completion (unit/benchmark path without a writer thread).
     pub(super) fn drawn(&mut self, frame_n: u64, now_ms: u64, scene: &Scene) {
         self.files.list.drawn();
+        self.wrote(frame_n, now_ms, scene);
+    }
+
+    /// Frame `frame_n` is on the terminal (`Input::Wrote` from the writer thread
+    /// or synchronous `drawn`): step `Event::Wrote` in the proved screen owner
+    /// and compute the next ripe deadline without marking `FrameClock` dirty
+    /// unless a box actually changed armed state (`FramesHaveCauses`).
+    pub(super) fn wrote(&mut self, frame_n: u64, now_ms: u64, scene: &Scene) {
         self.owner.wrote(frame_n, now_ms, &self.reader_wake);
         if scene.front().is_none() || self.owner.quiet(now_ms) {
             self.owner.unhush();

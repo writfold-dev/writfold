@@ -354,7 +354,7 @@ impl Present {
         self.hand.said = Some((Instant::now(), word));
         self.page_key = true;
         self.clock.mark(Cause::Input);
-        bytes.map_or(Ok(()), |bytes| screen.raw(&bytes))
+        bytes.map_or(Ok(()), |bytes| self.out_copy(screen, bytes))
     }
 
     /// Follow the terminal's size, as each frame is given it: the word that
@@ -362,7 +362,7 @@ impl Present {
     /// every row is laid out again: the full screen keeps them, where the
     /// shell's scrollback had them for good.
     pub(super) fn follow_size<W: Write>(&mut self, screen: &mut Inline<W>, size: Size) {
-        screen.set_width(size.width);
+        self.out_size(screen, size);
         let now = (size.width, size.height);
         let Some(full) = screen.full.as_mut().filter(|_| self.laid != now) else {
             return;
@@ -371,6 +371,9 @@ impl Present {
         full.sized(size.height);
         if was.0 != size.width {
             full.forget();
+            if let Some(writer) = &self.writer {
+                writer.forget_full();
+            }
             self.composer = Composer::default();
         }
         self.clock.mark(Cause::Input);
@@ -385,11 +388,14 @@ impl Present {
             return Ok(());
         }
         self.mouse = want;
-        screen.raw(match (want, full) {
-            (true, true) => DRAG_ON,
-            (true, false) => MOUSE_ON,
-            (false, _) => MOUSE_OFF,
-        })
+        self.out_mouse(
+            screen,
+            match (want, full) {
+                (true, true) => DRAG_ON,
+                (true, false) => MOUSE_ON,
+                (false, _) => MOUSE_OFF,
+            },
+        )
     }
 }
 

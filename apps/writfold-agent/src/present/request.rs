@@ -82,7 +82,7 @@ impl Present {
         size: Size,
     ) -> io::Result<()> {
         self.page_on(page, scene, size);
-        screen.overlay(true)
+        self.out_overlay(screen, true)
     }
 
     /// The pager on `page`, on a screen that is already over the

@@ -82,17 +82,25 @@ impl Present {
         self.surface.set_working(working);
         let chrome = above.saturating_add(fleet);
         let bar = self.status(scene, None, roster.len(), (room, size.height));
-        self.paint_surface(
+        let bytes = self.paint_surface(
             screen,
             scene,
-            room,
+            (frame_n, room),
             (size.height, chrome),
             (bar, agents),
             to,
         )?;
+        self.finish_paint(frame_n, now_ms, scene);
+        Ok(Some(bytes))
+    }
+
+    fn finish_paint(&mut self, frame_n: u64, now_ms: u64, scene: &Scene) {
         self.clock.painted(now_ms);
-        self.drawn(frame_n, now_ms, scene);
-        Ok(Some(screen.last_bytes))
+        if self.has_writer() {
+            self.files.list.drawn();
+        } else {
+            self.drawn(frame_n, now_ms, scene);
+        }
     }
 
     /// Paint the transcript and surface, using indexed open rows on full screen.
@@ -100,11 +108,11 @@ impl Present {
         &mut self,
         screen: &mut Inline<W>,
         scene: &Scene,
-        room: Room,
+        (frame_n, room): (u64, Room),
         heights: (usize, usize),
         rows: (Vec<Line>, Vec<Line>),
         to: Option<&str>,
-    ) -> io::Result<()> {
+    ) -> io::Result<usize> {
         let (height, chrome) = heights;
         let (bar, agents) = rows;
         if screen.full.is_some() {
@@ -116,12 +124,18 @@ impl Present {
             self.ask.top = 0;
             let full_frame = self.surface.frame(frame, room, bar, agents, to);
             let composer = &self.composer;
-            return screen.paint_full(full_frame, open_len, &|i| composer.open_row(i));
+            return self.out_full_frame(screen, frame_n, full_frame, open_len, &|i| {
+                composer.open_row(i)
+            });
         }
         let live_rows = LIVE_ROWS.min(height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, live_rows);
         self.ask.top = frame.live.len();
-        screen.paint(self.surface.frame(frame, room, bar, agents, to))
+        self.out_inline_frame(
+            screen,
+            frame_n,
+            self.surface.frame(frame, room, bar, agents, to),
+        )
     }
 
     /// The agent and task rows and what a click on each means.

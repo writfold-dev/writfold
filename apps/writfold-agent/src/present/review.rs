@@ -31,8 +31,8 @@ impl Present {
         self.review.as_ref().map(|review| review.id.as_str())
     }
 
-    /// Lend the terminal to `work`, with the input thread parked, and paint
-    /// everything again after.
+    /// Lend the terminal to `work`, with the input and writer threads parked,
+    /// and paint everything again after (#1794).
     pub fn lend<W: Write, T>(
         &mut self,
         screen: &mut Inline<W>,
@@ -45,24 +45,57 @@ impl Present {
         let kitty = crate::terminal::kitty_active();
         // The next frame turns the mouse on again.
         self.mouse = false;
-        screen.raw(MOUSE_OFF)?;
-        if kitty {
-            screen.raw(crate::terminal::KITTY_OFF)?;
-        }
-        if full {
-            screen.raw(LEAVE_OVERLAY)?;
-        }
-        let lent = crate::signals::lend();
-        let done = as_the_shell_left_it(screen, work);
-        drop(lent);
-        if full {
-            screen.raw(ENTER_OVERLAY)?;
-        }
-        if kitty {
-            screen.raw(crate::terminal::KITTY_ON)?;
-        }
+        let done = if let Some(writer) = &self.writer {
+            let mut pre = vec![MOUSE_OFF.to_owned()];
+            if kitty {
+                pre.push(crate::terminal::KITTY_OFF.to_owned());
+            }
+            if full {
+                pre.push(LEAVE_OVERLAY.to_owned());
+            }
+            pre.push(PASTE_OFF.to_owned());
+            pre.push(SHOW_CURSOR.to_owned());
+            writer.pause_with(pre);
+            let lent = crate::signals::lend();
+            crossterm::terminal::disable_raw_mode()?;
+            let ran = work();
+            let reenabled = crossterm::terminal::enable_raw_mode();
+            drop(lent);
+            let mut post = Vec::new();
+            if full {
+                post.push(ENTER_OVERLAY.to_owned());
+            }
+            if kitty {
+                post.push(crate::terminal::KITTY_ON.to_owned());
+            }
+            post.push(PASTE_ON.to_owned());
+            post.push(HIDE_CURSOR.to_owned());
+            writer.resume_with(post);
+            if let Some(full) = screen.full.as_mut() {
+                full.repaint();
+            }
+            reenabled.map(|()| ran)
+        } else {
+            screen.raw(MOUSE_OFF)?;
+            if kitty {
+                screen.raw(crate::terminal::KITTY_OFF)?;
+            }
+            if full {
+                screen.raw(LEAVE_OVERLAY)?;
+            }
+            let lent = crate::signals::lend();
+            let ran = as_the_shell_left_it(screen, work);
+            drop(lent);
+            if full {
+                screen.raw(ENTER_OVERLAY)?;
+            }
+            if kitty {
+                screen.raw(crate::terminal::KITTY_ON)?;
+            }
+            screen.resized()?;
+            ran
+        };
         self.reader_wake.return_terminal();
-        screen.resized()?;
         // The program that had the terminal may have titled it.
         self.presence.retitle();
         self.clock.mark(Cause::Input);

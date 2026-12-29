@@ -153,20 +153,20 @@ impl Present {
         self.plan = Some(Open::default());
         self.local.screen = true;
         self.clock.mark(Cause::Input);
-        screen.overlay(true)
+        self.out_overlay(screen, true)
     }
 
     fn close_plan<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         self.plan = None;
         self.local.screen = false;
-        screen.overlay(false)
+        self.out_overlay(screen, false)
     }
 
     /// The pager was closed: back to the plan it was opened from, else to
     /// the transcript.
     pub(super) fn page_closed<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         let Some(open) = self.plan.as_mut() else {
-            return screen.overlay(false);
+            return self.out_overlay(screen, false);
         };
         open.resized();
         self.local.screen = true;
@@ -296,11 +296,13 @@ impl Present {
             })
             .collect();
         let out = changed(&open.painted, &rows);
-        if !out.is_empty() {
-            screen.raw(&out)?;
-        }
         open.painted = rows;
-        Ok(Some(out.len()))
+        let len = if out.is_empty() {
+            0
+        } else {
+            self.out_overlay_frame(screen, out)?
+        };
+        Ok(Some(len))
     }
 }
 

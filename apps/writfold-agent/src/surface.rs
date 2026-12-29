@@ -160,7 +160,7 @@ impl Surface {
             Input::Masked(count) => Outcome::Masked(count),
             Input::Entered(text) => Outcome::Entered(text),
             Input::Box(front, key) => Outcome::Box(front, key),
-            Input::Keyboard | Input::Terminal(_) => Outcome::Repaint,
+            Input::Keyboard | Input::Terminal(_) | Input::Wrote { .. } => Outcome::Repaint,
             Input::Screen(key) => Outcome::Screen(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {

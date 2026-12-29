@@ -115,6 +115,14 @@ pub enum Input {
     Unpick,
     /// Ctrl+C while text is selected.
     Copy,
+    /// The dedicated writer thread finished writing and flushing a frame (#1794).
+    /// Must never mark `FrameClock` dirty (`FramesHaveCauses`).
+    Wrote {
+        frame_n: u64,
+        now_ms: u64,
+        top: Option<usize>,
+        len: usize,
+    },
     /// Something waits in a channel beside the queue ([`crate::wake`]).
     Wake,
 }

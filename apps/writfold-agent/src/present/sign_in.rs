@@ -198,7 +198,7 @@ impl Present {
             return self.resized(screen, height);
         };
         open.painted.clear();
-        screen.sized(height);
+        self.out_sized(screen, height);
         Ok(())
     }
 
@@ -236,22 +236,26 @@ impl Present {
         if asker.is_some() && !open.closed && !open.dialog.busy() {
             self.give_way();
         }
-        let Some(open) = self.login.as_mut() else {
-            return Ok(None);
-        };
-        if open.closed {
-            let shown = open.shown;
-            self.login = None;
-            if shown {
-                screen.overlay(false)?;
+        let opening = {
+            let Some(open) = self.login.as_mut() else {
+                return Ok(None);
+            };
+            if open.closed {
+                let shown = open.shown;
+                self.login = None;
+                if shown {
+                    self.out_overlay(screen, false)?;
+                }
+                return Ok(None);
             }
-            return Ok(None);
-        }
-        if !open.shown {
+            let opening = !open.shown;
             open.shown = true;
-            screen.overlay(true)?;
+            open.dialog.waiting(asker);
+            opening
+        };
+        if opening {
+            self.out_overlay(screen, true)?;
         }
-        open.dialog.waiting(asker);
         self.mouse(true, screen)?;
         let room = self.room(size);
         let copying = self.hand.word();
@@ -286,9 +290,8 @@ impl Present {
         if out == open.painted {
             return Ok(Some(0));
         }
-        screen.raw(&out)?;
-        let bytes = out.len();
-        open.painted = out;
+        open.painted = out.clone();
+        let bytes = self.out_overlay_frame(screen, out)?;
         Ok(Some(bytes))
     }
 }

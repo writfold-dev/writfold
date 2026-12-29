@@ -46,6 +46,7 @@ mod menu;
 mod modes;
 mod offer;
 mod open;
+mod out;
 mod paint;
 #[cfg(test)]
 mod paste_tests;
@@ -117,18 +118,12 @@ pub struct Present {
     pub(crate) reader: edge::Reader,
     /// Single-threaded UI flags on the owner thread (zero atomics/locks, #1796).
     pub(crate) local: Local,
-    /// Lean-proved screen owner driving `owner::{step, due}` (#1795, #1796).
     pub(crate) owner: ScreenOwner,
-    /// Wake/park handle shared with the reader thread (~55 lines, #1796).
     pub reader_wake: Arc<ReaderWake>,
-    /// Raw terminal events held in arrival order while an `@` file pick waits
-    /// up to 200 ms for rows from the names thread (#1796).
+    pub(crate) writer: Option<crate::writer::Writer>,
     kept_raw: VecDeque<RawEvent>,
-    /// Deadline (ms) for the active `@` pick wait, if any.
     pick_wait_until: Option<u64>,
-    /// The decision box of the request in front (#551).
     ask: boxed::Asking,
-    /// The command menu (`/`) and the note a refused command leaves.
     menu: slash::Menu,
     /// The list of models was last drawn too short to choose on: Enter and
     /// the arrows change nothing (#1375).
@@ -258,6 +253,7 @@ impl Present {
             local: Local::default(),
             owner: ScreenOwner::default(),
             reader_wake: Arc::new(ReaderWake::new()),
+            writer: None,
             kept_raw: VecDeque::new(),
             pick_wait_until: None,
             ask: boxed::Asking::default(),
@@ -309,33 +305,6 @@ impl Present {
             own: None,
             heard_left: 0,
         }
-    }
-
-    /// The presenter of the session that follows this one in the same
-    /// terminal: keeps the reader wake, recall history, and screen settings.
-    pub fn next<W: Write>(&mut self, fields: Fields, screen: &mut Inline<W>) -> io::Result<Self> {
-        self.mouse(false, screen)?;
-        if let Some(full) = screen.full.as_mut() {
-            full.forget();
-        }
-        let (recall, pending) = self.reader.take_recall();
-        let reader_wake = self.reader_wake.clone();
-        reader_wake.sync_box(false, None);
-        reader_wake.set_editable(false);
-        let mut next = Present {
-            reader_wake,
-            how: self.how,
-            wake: self.wake.clone(),
-            forgotten: self.forgotten,
-            slow: false,
-            draw: self.draw,
-            kept: self.kept.clone(),
-            reported: self.reported.clone(),
-            ..Present::new(fields, self.measure)
-        };
-        next.reader.restore_recall(recall, pending);
-        next.local.full = self.local.full;
-        Ok(next)
     }
 
     /// Take one input; edits and the pager are handled here.
@@ -409,7 +378,7 @@ impl Present {
             Outcome::Screen(key) => self.modes_key(key, screen, scene),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
-                screen.overlay(true).map(|()| Step::Continue)
+                self.out_overlay(screen, true).map(|()| Step::Continue)
             }
             Outcome::Page(Page::Close) => {
                 self.pager = None;

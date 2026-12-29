@@ -20,7 +20,7 @@ use crate::{
 };
 use sleep::sleep;
 use starting::Starting;
-use std::io::{self, Stdout, Write};
+use std::io::{self, Sink, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use writfold_harness::{
@@ -86,7 +86,9 @@ pub fn play(
     let term = Terminal::enter()?;
     let light = crate::standings::screen(std::env::home_dir().as_deref()).light;
     let theme = Theme::detect().on_paper(light);
-    let mut screen = Inline::with_theme(io::stdout(), theme);
+    // Shadow surface on the owner thread holds layout/selection state only;
+    // the dedicated writer thread owns `io::stdout()` for every terminal byte (#1794).
+    let mut screen = Inline::with_theme(io::sink(), theme);
     let mut table = Table {
         term: &term,
         screen: &mut screen,
@@ -103,10 +105,8 @@ pub fn play(
     };
     let played = table.sessions((at, live, model), make);
     let (last, waits) = (table.last.take(), table.waits.take());
-    let finished = screen.finish().map(|_| ());
     term.leave();
     let code = played?;
-    finished?;
     if let Some(session) = last {
         // The full screen is gone with what was on it.
         writeln!(
@@ -123,7 +123,7 @@ pub fn play(
 /// What every session of this terminal shares.
 struct Table<'a> {
     term: &'a Terminal,
-    screen: &'a mut Inline<Stdout>,
+    screen: &'a mut Inline<Sink>,
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
@@ -173,6 +173,21 @@ impl Table<'_> {
         present.reader.set_recall(recall);
         present.local.tell_skills(live.facts.declared.clone());
         let keys = edge::input_with(present.reader_wake.clone(), &self.wake);
+        let (width, height) = self.term.size();
+        let writer = crate::writer::Writer::spawn(
+            io::stdout(),
+            self.screen.theme().clone(),
+            crate::writer::Init {
+                full: how.full,
+                moves: how.moves,
+                width,
+                height,
+                cursor_row: self.term.cursor_row(),
+            },
+            keys.sender(),
+            present.reader_wake.origin(),
+        )?;
+        present.writer = Some(writer);
         loop {
             present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
@@ -185,6 +200,7 @@ impl Table<'_> {
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
             if matches!(played, Ok(Next::Leave)) && !live.up.load(Ordering::SeqCst) {
                 // Leaving does not wait for a slow start.
+                present.finish_writer()?;
                 return Ok(crate::session::code(None));
             }
             let ended = live.finish();
@@ -192,6 +208,7 @@ impl Table<'_> {
                 Next::Leave => {
                     self.waits = crate::tools::report::waits(&at.kb, &at.cwd);
                     self.last = how.full.then_some(at.session);
+                    present.finish_writer()?;
                     return Ok(crate::session::code(ended?));
                 }
                 Next::Open(next) => next,

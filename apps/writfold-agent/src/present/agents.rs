@@ -27,11 +27,11 @@ impl Present {
         let now = self.picker.mode;
         if was != Mode::Open && now == Mode::Open {
             self.pager = Some(Pager::default());
-            return screen.overlay(true);
+            return self.out_overlay(screen, true);
         }
         if was == Mode::Open && now != Mode::Open {
             self.pager = None;
-            return screen.overlay(false);
+            return self.out_overlay(screen, false);
         }
         Ok(())
     }

@@ -8,7 +8,7 @@ use crate::{
     tools::Kb,
     wake::{Bell, Post, channel},
 };
-use std::io::{self, Stdout};
+use std::io::{self, Write};
 use std::path::Path;
 use std::sync::mpsc::Receiver;
 use writfold_harness_view::{
@@ -52,10 +52,10 @@ impl Looks {
     }
 
     /// Show what has been read. While the pager is open an answer waits.
-    pub fn poll(
+    pub fn poll<W: Write>(
         &self,
         (present, scene): (&mut Present, &mut Scene),
-        screen: &mut Inline<Stdout>,
+        screen: &mut Inline<W>,
         size: Size,
     ) -> io::Result<()> {
         // All that waits is taken: one wake may stand for two answers.
@@ -68,10 +68,10 @@ impl Looks {
     }
 }
 
-fn shown(
+fn shown<W: Write>(
     found: Result<Sheet, String>,
     (present, scene): (&mut Present, &mut Scene),
-    screen: &mut Inline<Stdout>,
+    screen: &mut Inline<W>,
     size: Size,
 ) -> io::Result<()> {
     present.clock.mark(Cause::Input);

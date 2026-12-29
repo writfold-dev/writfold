@@ -12,14 +12,13 @@ fn frame(commit: &[&str], live: &[&str]) -> Frame {
 }
 
 #[test]
-fn an_unchanged_frame_writes_only_its_markers() -> io::Result<()> {
+fn an_unchanged_frame_writes_zero_bytes() -> io::Result<()> {
     let mut screen = Inline::new(Vec::new());
     screen.paint(frame(&[], &["a", "b"]))?;
     let first = screen.last_bytes;
+    assert!(first > 0);
     screen.paint(frame(&[], &["a", "b"]))?;
-    assert!(screen.last_bytes < first);
-    let markers = BEGIN.len() + 2 * HIDE_CURSOR.len() + 1 + END.len();
-    assert_eq!(screen.last_bytes, markers);
+    assert_eq!(screen.last_bytes, 0);
     Ok(())
 }
 

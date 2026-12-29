@@ -59,10 +59,10 @@ impl Present {
         let told = self.presence.tell(now, self.how.bell);
         if let Some(word) = told.title {
             let text = title(self.fields.place.folder.as_deref(), word);
-            screen.raw(&format!("\x1b]2;{text}\x07"))?;
+            self.out_title(screen, text)?;
         }
         if told.ring {
-            screen.raw("\x07")?;
+            self.out_bell(screen)?;
         }
         Ok(())
     }
