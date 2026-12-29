@@ -113,6 +113,7 @@ pub(super) fn op(
         steps: Vec::new(),
         reason: None,
         by: None,
+        author: None,
     };
     let taken = pin::max_seq(root, &run_dir);
     let chosen = if heal_set {

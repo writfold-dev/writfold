@@ -9,6 +9,7 @@ fn genesis_bytes_stay_identical_and_the_new_digest_covers_the_route() -> Result<
         by: "owner".into(),
         records: Baseline::default(),
         recorded: "2026-11-12T00:00:00Z".into(),
+        author: None,
     });
     let genesis = bytes("run-1", &event);
     assert_eq!(

@@ -115,8 +115,19 @@ fn write(session: &Session<'_>, rec: &Rec, to: &To<'_>) -> Result<Op> {
         To::Open { .. } => "open",
     };
     let decided: &[&str] = match to {
-        To::Closed { .. } => &["closed", "closed_note", "closed_incomplete", "closed_over"],
-        To::Open { .. } => &["reopened", "reopened_note", "reopened_by"],
+        To::Closed { .. } => &[
+            "closed",
+            "closed_note",
+            "closed_incomplete",
+            "closed_over",
+            "closed_author",
+        ],
+        To::Open { .. } => &[
+            "reopened",
+            "reopened_note",
+            "reopened_by",
+            "reopened_author",
+        ],
     };
     let mut fields: Vec<(String, Json)> = Vec::new();
     let found = runs::sidecar(session, rec);
@@ -144,7 +155,8 @@ fn write(session: &Session<'_>, rec: &Rec, to: &To<'_>) -> Result<Op> {
         fields.push(("run_id".into(), Json::Text(rec.id.clone())));
         fields.push(("state".into(), Json::Text(word.into())));
     }
-    fields.extend(stamped(to, stamp));
+    let author_line = crate::author::Stamp::for_workspace(session.ws).format_line();
+    fields.extend(stamped(to, stamp, author_line));
     let borrowed: Vec<(&str, Json)> = fields
         .iter()
         .map(|(k, v)| (k.as_str(), v.clone()))
@@ -161,11 +173,14 @@ fn write(session: &Session<'_>, rec: &Rec, to: &To<'_>) -> Result<Op> {
 }
 
 /// The keys a change writes anew.
-fn stamped(to: &To<'_>, stamp: String) -> Vec<(String, Json)> {
+fn stamped(to: &To<'_>, stamp: String, author_line: String) -> Vec<(String, Json)> {
     let text = |s: &str| Json::Text(s.to_owned());
     match to {
         To::Closed { note, over } => {
-            let mut out = vec![("closed".to_owned(), Json::Text(stamp))];
+            let mut out = vec![
+                ("closed".to_owned(), Json::Text(stamp)),
+                ("closed_author".to_owned(), Json::Text(author_line)),
+            ];
             out.extend(note.map(|n| ("closed_note".to_owned(), text(n))));
             if let Some(over) = over {
                 out.push(("closed_incomplete".into(), Json::Bool(true)));
@@ -177,6 +192,7 @@ fn stamped(to: &To<'_>, stamp: String) -> Vec<(String, Json)> {
             let mut out = vec![
                 ("reopened".to_owned(), Json::Text(stamp)),
                 ("reopened_note".to_owned(), text(note)),
+                ("reopened_author".to_owned(), Json::Text(author_line)),
             ];
             out.extend(by.map(|b| ("reopened_by".to_owned(), text(b))));
             out

@@ -72,8 +72,10 @@ pub fn ops(
         State::Accepted => {
             let revision = material_revision(doc)
                 .map_err(|e| refused(format!("{} has no design revision: {e}", rec.id)))?;
+            let author_line = crate::author::Stamp::for_workspace(session.ws).format_line();
             changes.push(("decided_by", Some(by.into())));
             changes.push(("acceptor", Some(by.into())));
+            changes.push(("accepted_author", Some(author_line)));
             changes.push(("accepted_revision", Some(revision.as_str().into())));
         }
         State::Applied => {

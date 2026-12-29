@@ -28,6 +28,7 @@ pub struct Post {
     pub content: String,
     pub ready: bool,
     pub seq: u64,
+    pub author: crate::author::Stamp,
 }
 
 impl Post {
@@ -49,6 +50,7 @@ fn read(value: &Value, path: String) -> Option<Post> {
         content: record::text(value, "content").ok()?,
         ready: value.get("ready").and_then(Value::as_bool)?,
         seq: value.get("seq").and_then(Value::as_u64)?,
+        author: crate::author::Stamp::read_json(value),
     })
 }
 

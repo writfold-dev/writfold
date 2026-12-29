@@ -146,6 +146,7 @@ pub(super) fn revise(
         reason,
         recorded: time::stamp(now),
         digest: String::new(),
+        author: Some(crate::author::Stamp::for_workspace(ws)),
     };
     let (name, bytes) = record.encode(run).map_err(refused)?;
     let path = format!("{run_dir}/{}/{name}", event::DIR);

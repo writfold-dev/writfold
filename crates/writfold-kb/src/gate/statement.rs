@@ -83,6 +83,21 @@ pub struct Statement {
     /// The statements its writer had seen ([`super::saw`]); `None` for
     /// pre-`saw` statements judged by consecutive `seq`.
     pub saw: Option<Vec<String>>,
+    /// Witnessed author stamp (#1846); `None` when omitted in legacy tests.
+    pub author: Option<crate::author::Stamp>,
+}
+
+impl Statement {
+    /// Effective author per RFC (`author` field, else `session` marker, else unwitnessed).
+    pub fn effective_author(&self) -> crate::author::Stamp {
+        if let Some(a) = &self.author {
+            return a.clone();
+        }
+        match &self.session {
+            Some(s) if !s.is_empty() => crate::author::Stamp::marker(s.clone()),
+            _ => crate::author::Stamp::unwitnessed(),
+        }
+    }
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -131,6 +146,9 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
     }
     if let (Value::Object(map), Some(session)) = (&mut value, &s.session) {
         map.insert("session".into(), json!(session));
+    }
+    if let (Value::Object(map), Some(author)) = (&mut value, &s.author) {
+        map.insert("author".into(), author.to_json());
     }
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
@@ -201,6 +219,9 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
             .filter(|n| *n > 0)
             .ok_or("seq is missing or not a count")?,
         saw: super::saw::read(&value),
+        author: value
+            .get("author")
+            .map(|_| crate::author::Stamp::read_json(&value)),
     })
 }
 
@@ -433,6 +454,7 @@ mod tests {
             recorded: "2026-11-11T00:00:00Z".into(),
             seq: 1,
             saw: Some(Vec::new()),
+            author: None,
         }
     }
 

@@ -62,6 +62,21 @@ pub struct Cover {
     /// A generated checklist's unit row (#166): the digests of the seed and
     /// of its two members it is about, in that order. Written only then.
     pub unit: Option<[String; 3]>,
+    /// Witnessed author stamp (#1846).
+    pub author: Option<crate::author::Stamp>,
+}
+
+impl Cover {
+    /// Effective author per RFC (`author` field, else `session` marker, else unwitnessed).
+    pub fn effective_author(&self) -> crate::author::Stamp {
+        if let Some(a) = &self.author {
+            return a.clone();
+        }
+        match &self.session {
+            Some(s) if !s.is_empty() => crate::author::Stamp::marker(s.clone()),
+            _ => crate::author::Stamp::unwitnessed(),
+        }
+    }
 }
 
 /// The order rows are judged in, oldest first: by `seq`, then by file
@@ -125,6 +140,9 @@ pub fn bytes(c: &Cover) -> Vec<u8> {
     }
     if let (Some(session), Value::Object(map)) = (&c.session, &mut value) {
         map.insert("session".into(), json!(session));
+    }
+    if let (Some(author), Value::Object(map)) = (&c.author, &mut value) {
+        map.insert("author".into(), author.to_json());
     }
     if let (Some([seed, first, second]), Value::Object(map)) = (&c.unit, &mut value) {
         map.insert(
@@ -253,6 +271,9 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Cover, String> {
             .ok_or("seq is not a count")?,
         saw: crate::gate::saw::read(&value),
         recorded: s(&value, &["recorded"])?,
+        author: value
+            .get("author")
+            .map(|_| crate::author::Stamp::read_json(&value)),
         unit: match value.get("unit") {
             None => None,
             Some(_) => Some([
@@ -297,6 +318,7 @@ mod tests {
             saw: Some(Vec::new()),
             recorded: "2026-11-11T00:00:00Z".into(),
             unit: None,
+            author: None,
         }
     }
 

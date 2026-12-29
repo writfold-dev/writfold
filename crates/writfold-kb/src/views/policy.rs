@@ -262,6 +262,7 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     if flows > 0 {
         answer.counts.push(("flows", flows));
     }
+    super::policy_would_owe::append(&mut answer, session, &defs, required.source.as_deref());
     if let Some(why) = pin.unread {
         answer.partial = true;
         answer.notes.push(format!("current run policy: {why}"));

@@ -34,7 +34,7 @@ against = [
 ]
 [crate.writfold-kb.component]
 kb = [
-  "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
+  "author", "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",
   "declared", "store", "subject", "delta", "observe", "emit", "emit_json", "defs", "session",
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]

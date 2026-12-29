@@ -45,8 +45,15 @@ pub(super) fn record(
     let c = pick::pick(session, &rec, &cands, &want)?;
     let (ops, notes) = match verb {
         DeliverVerb::Withdraw { reason, by, .. } => {
-            let (ops, path) =
-                withdraw::plan(root, c, (&rec.id, &run_dir), (reason, by), session.now)?;
+            let author = crate::author::Stamp::for_workspace(session.ws);
+            let (ops, path) = withdraw::plan(
+                root,
+                c,
+                (&rec.id, &run_dir),
+                (reason, by),
+                &author,
+                session.now,
+            )?;
             let note = format!(
                 "recorded {path} (a statement); a withdrawn candidate decides no step and the guard never passes it"
             );
@@ -103,6 +110,7 @@ fn posted(
         "payload": candidate::sha(&payload),
         "ref": reference,
         "by": by,
+        "author": crate::author::Stamp::for_workspace(session.ws).to_json(),
         "ready": ready,
         "seq": seq,
         "recorded": crate::time::stamp(session.now),

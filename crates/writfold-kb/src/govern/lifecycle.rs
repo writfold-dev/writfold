@@ -214,6 +214,12 @@ pub fn plan(
         fields.push(("note", note.clone().unwrap_or_default().into()));
     }
     fields.extend(by.map(|who| ("by", who.into())));
+    fields.push((
+        "author",
+        crate::author::Stamp::for_workspace(session.ws)
+            .format_line()
+            .into(),
+    ));
     if settled.need.is_some() {
         fields.push(("receipts", Val::List(settled.receipts.clone())));
     }

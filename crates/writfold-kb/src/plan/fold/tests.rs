@@ -65,6 +65,7 @@ fn revise(root: &Path, g: &Graph, paths: &[&str]) -> Result<PathBuf> {
         reason: "reproduce first".into(),
         recorded: NOW.into(),
         digest: String::new(),
+        author: None,
     }
     .encode("r")?;
     let path = root.join(PLAN).join(name);

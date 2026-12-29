@@ -26,6 +26,7 @@ pub struct Withdrawn {
     pub path: String,
     pub by: String,
     pub reason: String,
+    pub author: crate::author::Stamp,
 }
 
 fn dir(c: &Candidate) -> String {
@@ -51,6 +52,7 @@ pub fn of(root: &Path, c: &Candidate, run: &str) -> Option<Withdrawn> {
                 path,
                 by: record::text(&value, "by").ok()?,
                 reason: record::text(&value, "reason").ok()?,
+                author: crate::author::Stamp::read_json(&value),
             })
         })
 }
@@ -79,6 +81,7 @@ pub fn plan(
     c: &Candidate,
     run: (&str, &str),
     said: (&str, &str),
+    author: &crate::author::Stamp,
     now: i64,
 ) -> Result<(Vec<Op>, String)> {
     let (run_id, run_dir) = run;
@@ -96,6 +99,7 @@ pub fn plan(
         "candidate": c.id,
         "reason": reason,
         "by": by,
+        "author": author.to_json(),
         "recorded": crate::time::stamp(now),
     }));
     let create = Op::Create {

@@ -13,6 +13,7 @@ fn example() -> Revision {
         by: "A & B".into(),
         recorded: "2026-12-15T10:00:00Z".into(),
         digest: String::new(),
+        author: None,
     }
 }
 

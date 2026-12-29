@@ -63,6 +63,7 @@ fn retry(found: &[Found], run: &str, retry_of: Option<&str>) -> Result<Option<St
 
 /// The record and the package files of an admitted prepare.
 pub(super) fn build(
+    ws: &crate::workspace::Workspace,
     t: &Table,
     g: &Gathered<'_>,
     a: &Prepare,
@@ -121,6 +122,7 @@ pub(super) fn build(
             .map(|n| (n.gate.clone(), n.basis.clone()))
             .collect(),
         recorded: crate::time::stamp(now),
+        author: Some(crate::author::Stamp::for_workspace(ws)),
     };
     Ok((record, files))
 }

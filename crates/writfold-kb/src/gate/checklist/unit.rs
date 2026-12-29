@@ -100,6 +100,7 @@ mod tests {
             saw: Some(Vec::new()),
             recorded: "2026-11-26T00:00:00Z".into(),
             unit: super::digests(u, item).map(Some)?,
+            author: None,
         })
     }
 

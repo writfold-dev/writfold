@@ -165,6 +165,7 @@ pub(super) fn record(
             by: by.clone(),
             recorded: time::stamp(now),
             seq,
+            author: Some(crate::author::Stamp::for_workspace(ws)),
         };
         let out = format!(
             "{run_dir}/{}/{PREFIX}{}.json",

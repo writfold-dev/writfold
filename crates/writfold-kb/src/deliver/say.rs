@@ -38,9 +38,10 @@ pub(super) fn say(
     else {
         return Err(KbError::Usage("not a statement".into()));
     };
-    let flag = match kind {
-        Kind::Attested => "--statement",
-        Kind::Waived | Kind::Withdrawn => "--reason",
+    let (flag, verb_name) = match kind {
+        Kind::Attested => ("--statement", "deliver attest"),
+        Kind::Waived => ("--reason", "deliver waive"),
+        Kind::Withdrawn => ("--reason", "deliver withdraw"),
     };
     let text = statement::check_text(flag, text)?;
     let by = statement::check_text("--by", by)?;
@@ -50,11 +51,7 @@ pub(super) fn say(
     let want = super::pick::Want {
         named: candidate.as_deref(),
         mode: mode.as_deref(),
-        verb: Some(match kind {
-            Kind::Attested => "deliver attest",
-            Kind::Waived => "deliver waive",
-            Kind::Withdrawn => "deliver withdraw",
-        }),
+        verb: Some(verb_name),
     };
     let c = super::pick::pick(session, &rec, &cands, &want)?;
     let obligations = status::obligations(root, c)?;
@@ -96,6 +93,7 @@ pub(super) fn say(
         recorded: time::stamp(now),
         seq: statement::next_seq(&filed, check),
         saw: None,
+        author: Some(crate::author::Stamp::for_workspace(session.ws)),
     };
     let bytes = statement::bytes(&crate::gate::saw::stamped(&filed, said));
     let ops = [Op::Create {

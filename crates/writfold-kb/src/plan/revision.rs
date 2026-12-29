@@ -34,15 +34,20 @@ pub struct Revision {
     pub by: String,
     pub recorded: String,
     pub digest: String,
+    pub author: Option<crate::author::Stamp>,
 }
 
 impl Revision {
     fn body(&self, run: &str) -> Value {
-        json!({
+        let mut value = json!({
             "schema": SCHEMA, "run": run, "previous": self.previous,
             "parent": self.parent, "policy": self.policy, "steps": self.steps,
             "reason": self.reason, "by": self.by, "recorded": self.recorded,
-        })
+        });
+        if let (Some(author), Value::Object(map)) = (&self.author, &mut value) {
+            map.insert("author".into(), author.to_json());
+        }
+        value
     }
 
     /// Both the filename and the claim come from the very same bytes.
@@ -204,6 +209,9 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Revision, String> {
         by: field("by")?,
         recorded: field("recorded")?,
         digest: hash,
+        author: body
+            .get("author")
+            .map(|_| crate::author::Stamp::read_json(&body)),
     };
     if !token(&revision.parent)
         || !revision.previous.as_deref().is_none_or(token)

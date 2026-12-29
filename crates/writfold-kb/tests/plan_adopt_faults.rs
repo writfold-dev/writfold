@@ -192,6 +192,7 @@ fn an_adoption_landing_between_read_and_lock_refuses_the_second() -> TestResult 
         reason: "another session".into(),
         by: "agent".into(),
         recorded: "2026-11-11T00:00:00Z".into(),
+        author: None,
     };
     let path = w.kb.join(format!(
         "runs/{RUN}/plan/adoptions/{}",

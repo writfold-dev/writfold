@@ -308,6 +308,7 @@ mod tests {
             recorded: "2026-12-15T00:00:00Z".into(),
             reason: "Reproduce the failure".into(),
             by: "reviewer".into(),
+            author: None,
         };
         let before = vec!["work#1/fix".into(), "work#1/test".into()];
         let mut graph = Graph {

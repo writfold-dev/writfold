@@ -42,6 +42,7 @@ pub fn set() -> Pin {
         by: None,
         reason: None,
         recorded: NOW.into(),
+        author: None,
     }
 }
 

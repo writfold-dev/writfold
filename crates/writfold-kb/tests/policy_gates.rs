@@ -89,6 +89,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
         session: None,
         recorded: "2026-11-11T00:30:00Z".into(),
         seq: 1,
+        author: None,
     };
     let file =
         w.kb.join(format!("runs/{RUN}/statements/unit-by-hand.json"));

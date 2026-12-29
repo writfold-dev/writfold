@@ -362,6 +362,7 @@ fn statement_with_concurrent_withdrawal_stands_withdrawn_until_healed() -> TestR
         recorded: "2026-11-11T00:00:15Z".into(),
         seq: 1,
         saw: Some(Vec::new()),
+        author: None,
     };
     std::fs::write(st_dir.join(w_name), statement::bytes(&withdrawn))?;
     let (st, exit) = status(&w, NOW + 30)?;

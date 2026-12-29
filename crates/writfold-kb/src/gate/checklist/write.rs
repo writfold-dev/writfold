@@ -235,6 +235,7 @@ fn one_row(
         saw,
         recorded: time::stamp(now),
         unit,
+        author: Some(crate::author::Stamp::for_workspace(cx.session.ws)),
     }))
 }
 

@@ -88,6 +88,7 @@ pub(super) fn record(
         recorded: time::stamp(now),
         seq: statement::next_seq(&filed, &say.id),
         saw: None,
+        author: Some(crate::author::Stamp::for_workspace(ws)),
     };
     let bytes = statement::bytes(&super::saw::stamped(&filed, said));
     let path = format!(

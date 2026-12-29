@@ -54,6 +54,7 @@ pub struct Pin {
     /// A repin only: why the run adopted the policy, and who says so.
     pub reason: Option<String>,
     pub by: Option<String>,
+    pub author: Option<crate::author::Stamp>,
 }
 
 fn digest_of(value: &Value) -> String {
@@ -98,6 +99,9 @@ fn body(run: &str, pin: &Pin) -> Value {
     }
     if let Some(by) = &pin.by {
         value["by"] = json!(by);
+    }
+    if let Some(author) = &pin.author {
+        value["author"] = author.to_json();
     }
     value
 }
@@ -193,6 +197,9 @@ fn decode(raw: &str, run: &str, path: &str) -> std::result::Result<(Pin, Value),
         steps,
         reason: optional("reason"),
         by: optional("by"),
+        author: value
+            .get("author")
+            .map(|_| crate::author::Stamp::read_json(&value)),
     };
     Ok((pin, value))
 }

@@ -333,6 +333,7 @@ pub(super) fn skip(
         by,
         records: loaded.records.baseline(),
         recorded: time::stamp(now),
+        author: Some(crate::author::Stamp::for_workspace(ws)),
     });
     let path = format!(
         "{}/{}/{}",

@@ -36,6 +36,7 @@ pub struct SetAside {
     pub by: String,
     pub recorded: String,
     pub seq: u64,
+    pub author: Option<crate::author::Stamp>,
 }
 
 /// One set-aside file of a run.
@@ -61,6 +62,9 @@ pub fn bytes(s: &SetAside) -> Vec<u8> {
         "file_digest": s.file_digest, "was": s.was, "reason": s.reason,
         "by": s.by, "recorded": s.recorded, "seq": s.seq,
     });
+    if let (Some(author), Value::Object(map)) = (&s.author, &mut value) {
+        map.insert("author".into(), author.to_json());
+    }
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
         map.insert("digest".into(), Value::String(digest));
@@ -104,6 +108,9 @@ pub fn parse(text: &str, run: &str) -> Result<SetAside, String> {
             .get("seq")
             .and_then(Value::as_u64)
             .ok_or("seq is not a count")?,
+        author: value
+            .get("author")
+            .map(|_| crate::author::Stamp::read_json(&value)),
     })
 }
 
@@ -207,6 +214,7 @@ mod tests {
             by: "owner".into(),
             recorded: "2026-11-30T00:00:00Z".into(),
             seq: 1,
+            author: None,
         }
     }
 

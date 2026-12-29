@@ -203,6 +203,7 @@ pub(super) fn repin(
         steps: adopted.steps,
         reason: Some(reason),
         by: Some(by),
+        author: Some(crate::author::Stamp::for_workspace(ws)),
     };
     let bytes = pin::bytes(&loaded.rec.id, &new);
     let path = pin::path(&run_dir, seq, &bytes);

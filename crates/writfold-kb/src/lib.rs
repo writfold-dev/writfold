@@ -11,6 +11,7 @@
 
 pub mod agents;
 pub mod at;
+pub mod author;
 pub mod catalog;
 pub mod check;
 pub use writfold_records::cursor;

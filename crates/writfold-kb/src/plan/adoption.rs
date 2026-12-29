@@ -44,6 +44,7 @@ pub struct Adoption {
     pub reason: String,
     pub by: String,
     pub recorded: String,
+    pub author: Option<crate::author::Stamp>,
 }
 
 /// A record ID as a file-name part: `/` as `~` and `:` as `+` (an ID
@@ -84,6 +85,9 @@ pub fn bytes(run: &str, a: &Adoption) -> Vec<u8> {
         "to": {"path": a.to_path, "blob": a.to},
         "reason": a.reason, "by": a.by, "recorded": a.recorded,
     });
+    if let (Some(author), Value::Object(map)) = (&a.author, &mut value) {
+        map.insert("author".into(), author.to_json());
+    }
     let digest = digest_of(&value);
     if let Value::Object(map) = &mut value {
         map.insert("digest".into(), Value::String(digest));
@@ -134,6 +138,9 @@ pub fn parse(input: &str, run: &str, file: &str) -> Parsed<Adoption> {
         reason: text(&value, "reason")?,
         by: text(&value, "by")?,
         recorded: text(&value, "recorded")?,
+        author: value
+            .get("author")
+            .map(|_| crate::author::Stamp::read_json(&value)),
     };
     if name(&a) != file {
         return Err(format!("its content names {}, not this file", name(&a)));
@@ -187,6 +194,7 @@ mod tests {
             reason: "the edit keeps the decision".into(),
             by: "owner".into(),
             recorded: "2026-12-03T00:00:00Z".into(),
+            author: None,
         }
     }
 

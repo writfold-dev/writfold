@@ -99,6 +99,7 @@ pub struct Skip {
     pub by: String,
     pub records: Baseline,
     pub recorded: String,
+    pub author: Option<crate::author::Stamp>,
 }
 
 #[derive(Clone, Debug)]
@@ -176,10 +177,16 @@ fn body(event: &Event) -> Value {
                    "records": baseline_json(&d.records), "recorded": d.recorded});
             super::premise::with(value, &d.premises)
         }
-        Event::Skip(s) => json!({
-            "event": "skip", "node": s.node, "reason": s.reason, "by": s.by,
-            "records": baseline_json(&s.records), "recorded": s.recorded,
-        }),
+        Event::Skip(s) => {
+            let mut value = json!({
+                "event": "skip", "node": s.node, "reason": s.reason, "by": s.by,
+                "records": baseline_json(&s.records), "recorded": s.recorded,
+            });
+            if let (Some(author), Value::Object(map)) = (&s.author, &mut value) {
+                map.insert("author".into(), author.to_json());
+            }
+            value
+        }
     }
 }
 
@@ -307,6 +314,7 @@ fn event(v: &Value) -> Parsed<Event> {
             by: text(v, "by")?,
             records,
             recorded,
+            author: Some(crate::author::Stamp::read_json(v)),
         }),
         other => return Err(format!("event {other:?} is not splice, done or skip")),
     })

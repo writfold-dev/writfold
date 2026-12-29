@@ -276,6 +276,7 @@ fn written(
         reason,
         by,
         recorded: time::stamp(now),
+        author: Some(crate::author::Stamp::for_workspace(ws)),
     })
 }
 

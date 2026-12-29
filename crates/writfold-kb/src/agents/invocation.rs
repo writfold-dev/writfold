@@ -52,6 +52,7 @@ pub struct Record {
     /// are needs.
     pub needs: Vec<(String, Option<String>)>,
     pub recorded: String,
+    pub author: Option<crate::author::Stamp>,
 }
 
 pub fn bytes(r: &Record) -> Vec<u8> {
@@ -84,6 +85,9 @@ pub fn bytes(r: &Record) -> Vec<u8> {
             .map(|(gate, on)| json!({"gate": gate, "on": on}))
             .collect();
         map.insert("needs".into(), json!(needs));
+    }
+    if let (Some(author), Some(map)) = (&r.author, value.as_object_mut()) {
+        map.insert("author".into(), author.to_json());
     }
     let mut out = serde_json::to_vec_pretty(&value).unwrap_or_default();
     out.push(b'\n');
@@ -180,6 +184,7 @@ pub fn parse(text_: &str, run: &str, id: &str) -> Result<Record, String> {
         },
         needs: needs(&v)?,
         recorded: text(&v, "/recorded")?,
+        author: Some(crate::author::Stamp::read_json(&v)),
     };
     if r.id != id || r.run != run {
         return Err("its id or run does not match where it is filed".into());

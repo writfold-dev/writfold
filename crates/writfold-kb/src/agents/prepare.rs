@@ -295,7 +295,7 @@ pub fn run(
     )?;
     let run_dir = runs::dir(&loaded.rec);
     let found = invocation::list(&ws.root, &run_dir, &run_id);
-    let (record, files) = super::package::build(&t, &g, a, (&run_id, &found), now)?;
+    let (record, files) = super::package::build(ws, &t, &g, a, (&run_id, &found), now)?;
     let path = invocation::path(&run_dir, &record.id);
     let step = record.step.clone();
     drop(session);
