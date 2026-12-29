@@ -20,7 +20,7 @@ pub use suggest::{distance, suggest};
 
 /// Every code a diagnostic may carry, never renamed or reused; a test holds this list, the
 /// specification's table, the guide's table and the codes the source emits to the same set.
-pub const CODES: [&str; 44] = [
+pub const CODES: [&str; 45] = [
     "syntax.unclosed-array",
     "syntax.unclosed-string",
     "syntax.expected",
@@ -65,6 +65,7 @@ pub const CODES: [&str; 44] = [
     "policy.argv-not-found",
     "policy.always-deny",
     "policy.unmeetable-here",
+    "policy.scope-runs",
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]

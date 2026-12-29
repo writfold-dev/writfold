@@ -14,7 +14,16 @@ static YES: std::sync::Mutex<std::collections::BTreeSet<(PathBuf, u64)>> =
 /// What the engine would dispatch `call` with: every effect when it was
 /// answered or a standing let it pass, else what lies in the tree.
 fn allowed(run: &Run, call: &Call, may_write: bool, answered: bool, passed: bool) -> Allowed {
-    let wants = run.effects(call.agent, call, &Unread);
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let places = crate::tools::effects::Paths {
+        tree: &run.tree,
+        kb: &run.kb,
+        work: &run.work,
+        trees: &run.trees,
+        roots: &run.roots,
+        home: home.as_deref(),
+    };
+    let wants = run.effects(call.agent, call, &places);
     let held = wants.map(|wants| wants.must).unwrap_or_default();
     let held = held
         .into_iter()

@@ -36,7 +36,6 @@ use std::sync::Arc;
 use std::time::Duration;
 use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
-use writfold_core::native::authority::{self, Effect, Start};
 use writfold_core::native::run::{Attribution, Landed, Ran, attribute, could};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
@@ -86,30 +85,29 @@ impl Run {
 
     /// What the proved `authority::binds` gives this call: write, network, and
     /// whether it runs open; else why it does not run.
+    #[cfg(test)]
     pub(crate) fn admitted(
         &self,
         want: &args::Asked,
         (allowed, contained): (&Allowed, Fact),
     ) -> Result<(bool, bool, bool), String> {
+        self.access(want, "", (allowed, contained))?.finish()
+    }
+
+    fn access(
+        &self,
+        want: &args::Asked,
+        args: &str,
+        (allowed, contained): (&Allowed, Fact),
+    ) -> Result<barred::Access, String> {
         // What it asks to reach in a work folder is part of the tree.
         let named = |paths: &[String]| paths.iter().all(|path| self.work.named(path).is_some());
+        let writes_work = (want.folders.iter()).any(|path| self.work.named(path).is_some());
         let covered = want.names_folders() && named(&want.folders) && named(&want.read);
         if !allowed.open && needs_why(want, allowed.may_write, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
-        let effects: Vec<Effect> = (allowed.held.iter())
-            .map(|want| Effect {
-                act: want.act,
-                at: want.at,
-                name: Vec::new(),
-                call: 0,
-            })
-            .collect();
-        match authority::binds(&effects, contained) {
-            Start::Free => Ok((true, true, true)),
-            Start::Contained { write, network, .. } => Ok((write, network, false)),
-            Start::Refused(why) => Err(barred::said(why)),
-        }
+        barred::Access::of(want, args, writes_work, (allowed, contained))
     }
 }
 
@@ -199,8 +197,8 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let (write, network, open) = match self.admitted(&want, (allowed, containment())) {
-            Ok(admitted) => admitted,
+        let mut access = match self.access(&want, &call.args, (allowed, containment())) {
+            Ok(access) => access,
             Err(why) => return failed(why),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
@@ -213,6 +211,10 @@ impl Tool for Run {
             Ok(placed) => placed,
             Err(why) => return failed(why),
         };
+        if let Err(why) = access.check_folders(&more, &tree, &self.work) {
+            return failed(why);
+        }
+        let (write, network, open) = (access.write, access.network, access.open);
         // One plain argv runs without a shell: an approval's prefix names it.
         let words = writfold_harness::argv::words(&call.subject);
         let program = sandbox::Program::of(&call.subject, words.as_deref());

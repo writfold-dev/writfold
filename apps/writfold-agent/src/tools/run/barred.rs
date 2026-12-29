@@ -1,9 +1,12 @@
 //! The words of a `run` that was refused, or whose program is not there.
-use super::sandbox;
+use super::{args, sandbox};
 use crate::roots::{Met, Roots, Shared};
-use std::path::PathBuf;
-use writfold_core::native::authority::NoStart;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use writfold_core::guard::Fact;
+use writfold_core::native::authority::{self, Bind, Effect, NoStart, Start};
 use writfold_harness::id::CallId;
+use writfold_harness::tool::Allowed;
 
 /// The way to a toolchain the sandbox hides.
 pub(super) const TOOL_ROOTS: &str = "next: tell the operator which folder the program needs: they list it under `[run] tools` in .writfold/harness.toml and start once with `writfold --accept-tool-roots`";
@@ -138,5 +141,181 @@ pub(super) fn said(why: NoStart) -> String {
     match why {
         NoStart::NotHeld => "error: not run: the call's effects were not judged".into(),
         NoStart::Uncontained => "refused: containment (bubblewrap with user namespaces) is not available here, and a command runs uncontained only when the call asks for \"outside\" and the operator approves it\nnext: ask with \"outside\": true and a \"why\", which needs the operator's approval".into(),
+    }
+}
+
+const WAIT: &str = "it needs the operator's approval of this exact call";
+
+fn write_barred() -> String {
+    format!(
+        "refused: the command asked to write and this agent holds no write grant; {WAIT}\nnext: run it without \"write\", or tell the operator which command to run"
+    )
+}
+
+fn network_barred() -> String {
+    format!(
+        "refused: the command asked for the network and this agent holds no network grant; {WAIT}\nnext: run it without \"network\", or tell the operator which command to run"
+    )
+}
+
+fn folder_barred() -> String {
+    format!(
+        "refused: the call names folders beyond the work tree; {WAIT}\nnext: run it inside the work tree, or tell the operator which folders it needs"
+    )
+}
+
+fn outside_barred(args: &str) -> String {
+    let next = writfold_harness::rung::next(args);
+    let next = next
+        .as_deref()
+        .unwrap_or("run it inside the sandbox, or tell the operator which command to run");
+    format!("refused: the call asked to run outside the sandbox; {WAIT}\nnext: {next}")
+}
+
+fn intern(table: &mut BTreeMap<String, u64>, words: &[String]) -> Vec<u64> {
+    words
+        .iter()
+        .map(|word| match table.get(word) {
+            Some(number) => *number,
+            None => {
+                let number = u64::try_from(table.len()).unwrap_or(u64::MAX);
+                table.insert(word.clone(), number);
+                number
+            }
+        })
+        .collect()
+}
+
+/// What `authority::binds` admitted for one `run` call, with the interning
+/// table used to check resolved beyond-tree folders against `binds`.
+pub(super) struct Access {
+    pub write: bool,
+    pub network: bool,
+    pub open: bool,
+    held_write: bool,
+    uncontained: bool,
+    binds: Vec<Bind>,
+    names: BTreeMap<String, u64>,
+}
+
+impl Access {
+    /// Judge `want` against `allowed.held` through `authority::binds` (#1352):
+    /// refuse any asked rung (`outside`, `write`, `network`) that is not held.
+    pub(super) fn of(
+        want: &args::Asked,
+        args: &str,
+        writes_work: bool,
+        (allowed, contained): (&Allowed, Fact),
+    ) -> Result<Self, String> {
+        let mut names = BTreeMap::new();
+        let effects: Vec<Effect> = (allowed.held.iter())
+            .map(|want| Effect {
+                act: want.act,
+                at: want.at,
+                name: intern(&mut names, &want.name),
+                call: 0,
+            })
+            .collect();
+        let (write, network, binds, uncontained) = match authority::binds(&effects, contained) {
+            Start::Free => {
+                return Ok(Self {
+                    write: true,
+                    network: true,
+                    open: true,
+                    held_write: true,
+                    uncontained: false,
+                    binds: Vec::new(),
+                    names,
+                });
+            }
+            Start::Refused(NoStart::NotHeld) => return Err(said(NoStart::NotHeld)),
+            Start::Contained {
+                write,
+                network,
+                binds,
+            } => (write, network, binds, false),
+            Start::Refused(NoStart::Uncontained) => match authority::binds(&effects, Fact::Met) {
+                Start::Contained {
+                    write,
+                    network,
+                    binds,
+                } => (write, network, binds, true),
+                Start::Refused(why) => return Err(said(why)),
+                Start::Free => return Err(said(NoStart::Uncontained)),
+            },
+        };
+        if want.outside {
+            return Err(outside_barred(args));
+        }
+        if want.write && !write {
+            return Err(write_barred());
+        }
+        if want.network && !network {
+            return Err(network_barred());
+        }
+        Ok(Self {
+            write: write && (want.write || writes_work || allowed.open),
+            network,
+            open: false,
+            held_write: write,
+            uncontained,
+            binds,
+            names,
+        })
+    }
+
+    /// Every folder in `more` must be held in `binds` (or in the tree/work
+    /// folders, with `write` when writable), and containment must be present
+    /// when running contained.
+    pub(super) fn check_folders(
+        &mut self,
+        more: &sandbox::Folders,
+        tree: &Path,
+        work: &crate::work::Folders,
+    ) -> Result<(), String> {
+        if self.open {
+            return Ok(());
+        }
+        for path in &more.read {
+            self.check_one(path, false, tree, work)?;
+        }
+        for path in &more.write {
+            self.check_one(path, true, tree, work)?;
+        }
+        if self.uncontained {
+            return Err(said(NoStart::Uncontained));
+        }
+        Ok(())
+    }
+
+    fn check_one(
+        &mut self,
+        path: &Path,
+        for_write: bool,
+        tree: &Path,
+        work: &crate::work::Folders,
+    ) -> Result<(), String> {
+        if path.starts_with(tree) || work.holding(path).is_some() {
+            return if for_write && !self.held_write {
+                Err(write_barred())
+            } else {
+                Ok(())
+            };
+        }
+        let parts = crate::tools::effects::places::parts(path);
+        let nums = intern(&mut self.names, &parts);
+        let held = self.binds.iter().any(|bind| {
+            (!for_write || bind.write)
+                && (bind.path == nums || (!bind.path.is_empty() && nums.starts_with(&bind.path)))
+        });
+        if held { Ok(()) } else { Err(folder_barred()) }
+    }
+
+    #[cfg(test)]
+    pub(super) fn finish(self) -> Result<(bool, bool, bool), String> {
+        if self.uncontained {
+            return Err(said(NoStart::Uncontained));
+        }
+        Ok((self.write, self.network, self.open))
     }
 }

@@ -313,6 +313,7 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `policy.none-found-untaken` | warning: a checklist's `takes` leaves out `look` while it lists items in `none_found`, whose rows cite looks and are not narrowed by `takes` (from v0.6.0-dev.37; v0.6.0-dev.36 gave it as `value.conflict`) |
 | `policy.argv-builtin` | warning: a gate's `argv[0]` is a shell builtin that is not also a program (`cd`, `source`, `export` …): executed directly it never runs (from v0.6.0-dev.37) |
 | `policy.argv-not-found` | warning: a gate's `argv[0]` names no path and is not on `PATH` here: the check would not start (from v0.6.0-dev.37) |
+| `policy.scope-runs` | a gate's `scope` pattern names the KB's `runs/` folder: a receipt cannot be among the bytes it judges (from v0.6.0-dev.91.8) |
 | `ref.absent` | a cover row cites a file of its run that is not in this clone (from v0.6.0-dev.37) |
 | `alias.collides` | a warning from `kb lint --records`: every word of an alias in a Markdown record's front matter is in another record's ID, title or alias, so phrases using it may find that record (built in v0.6.0-dev.12) |
 

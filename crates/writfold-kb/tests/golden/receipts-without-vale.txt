@@ -17,6 +17,7 @@
     "outcome": "pass"
   },
   "run": "run-20261101T090000Z-a1b2c3",
+  "saw": [],
   "schema": "writfold-delivery-receipt/1",
   "seq": 1
 }
@@ -40,6 +41,7 @@
     "outcome": "pass"
   },
   "run": "run-20261101T090000Z-a1b2c3",
+  "saw": [],
   "schema": "writfold-delivery-receipt/1",
   "seq": 1
 }
@@ -63,6 +65,7 @@
     "outcome": "pass"
   },
   "run": "run-20261101T090000Z-a1b2c3",
+  "saw": [],
   "schema": "writfold-delivery-receipt/1",
   "seq": 1
 }
