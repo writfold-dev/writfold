@@ -72,7 +72,7 @@ inductive vocab.Scope where
 | Missing : vocab.Scope
 
 /-- [writfold_core::vocab::Ask]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 270:0-277:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 286:0-293:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Ask where

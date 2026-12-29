@@ -338,6 +338,175 @@ def KB.endKindOf (kb : KB) (text : String) : Option Name :=
   | .one x => kb.endKind x
   | _ => none
 
+/-- What a written end names, as far as the files that read can tell (#1789).
+`claimed id`: some unread file may claim `id` before the asset that offers
+it does. -/
+def KB.endTold (kb : KB) (claimed : String → Bool) (text : String) : Resolution String :=
+  if claimed text then .ambiguous
+  else if kb.assets.any (fun a => a.id = text) then .one text
+  else if kb.whole then kb.endOf text
+  else .ambiguous
+
+/-- Whether a link written from `src` is from `id`: `KB.fromIs` over
+`endTold`, where an end that cannot be told may be any asset (#1789). -/
+def KB.fromTold (kb : KB) (claimed : String → Bool) (src id : String) : Tri :=
+  match kb.endTold claimed src with
+  | .one x => if x = id then .yes else .no
+  | .ambiguous => .unknown
+  | .none => if src = id then .yes else .no
+
+/-- The kind of the asset a written end names, when that can be told:
+`KB.endKindOf` over the same resolution (#1789). -/
+def KB.endKindTold (kb : KB) (claimed : String → Bool) (text : String) : Option Name :=
+  match kb.endTold claimed text with
+  | .one x => kb.endKind x
+  | _ => none
+
+/-- `h` is `kb` with some record files unread (#1789). An asset `h` shows
+and `kb` has not has an ID that is claimed in `h`: what computes `claimed`
+has to make this true. -/
+structure HidesRecords (h kb : KB) (hc c : String → Bool) : Prop where
+  assets : ∀ a ∈ h.assets, a ∈ kb.assets ∨ hc a.id = true
+  claims : ∀ id, c id = true → hc id = true
+  whole : h.whole = true → kb.whole = true ∧ h.assets = kb.assets ∧ h.names = kb.names
+
+/-- **An unread record file never changes what an end names**: the same, or
+it cannot be told. `fromTold` and `endKindTold` read nothing else of the
+resolution (#1789). -/
+def RecordsNeverFlip : Prop :=
+  ∀ (h kb : KB) (hc c : String → Bool), HidesRecords h kb hc c → ∀ text,
+    h.endTold hc text = kb.endTold c text ∨ h.endTold hc text = .ambiguous
+
+/-- A text that an unread file may claim before its owner cannot be told (#1789). -/
+theorem endTold_claimed_ambiguous (kb : KB) (claimed : String → Bool) (text : String)
+    (h : claimed text = true) : kb.endTold claimed text = .ambiguous := by
+  simp [KB.endTold, h]
+
+/-- An asset's unclaimed ID names it even when other record files are unread (#1789). -/
+theorem endTold_id_decides (kb : KB) (claimed : String → Bool) (a : Asset)
+    (ha : a ∈ kb.assets) (hc : claimed a.id = false) :
+    kb.endTold claimed a.id = .one a.id := by
+  have hany : kb.assets.any (fun b => b.id = a.id) = true := by
+    simp only [List.any_eq_true, decide_eq_true_eq]
+    exact ⟨a, ha, rfl⟩
+  simp [KB.endTold, hc, hany]
+
+/-- A non-ID name cannot be told while record files that could claim names
+are unread (#1789). -/
+theorem endTold_partial_ambiguous (kb : KB) (claimed : String → Bool) (text : String)
+    (hw : kb.whole = false) (hno : ∀ a ∈ kb.assets, a.id ≠ text) :
+    kb.endTold claimed text = .ambiguous := by
+  have hany : kb.assets.any (fun a => a.id = text) = false := by
+    simp only [List.any_eq_false, decide_eq_true_eq]
+    exact hno
+  unfold KB.endTold
+  by_cases hc : claimed text = true <;> simp [hc, hany, hw]
+
+/-- When all record files that could claim names read and `text` is unclaimed,
+`KB.endTold` agrees with `KB.endOf` (#1789). -/
+theorem endTold_whole_eq_endOf (kb : KB) (claimed : String → Bool) (text : String)
+    (hc : claimed text = false) (hw : kb.whole = true) :
+    kb.endTold claimed text = kb.endOf text := by
+  unfold KB.endTold
+  simp only [hc, Bool.false_eq_true, ↓reduceIte, hw]
+  by_cases ha : kb.assets.any (fun a => a.id = text) = true
+  · obtain ⟨a, ham, haid⟩ := by simpa using ha
+    rw [if_pos ha, ← haid, endOf_id kb a ham]
+  · simp [ha]
+
+/-- **An unread record file never flips what a written end names** (#1789):
+the same resolution, or `.ambiguous` (cannot be told). -/
+theorem records_never_flip (h kb : KB) (hc c : String → Bool) (hhr : HidesRecords h kb hc c)
+    (text : String) :
+    h.endTold hc text = kb.endTold c text ∨ h.endTold hc text = .ambiguous := by
+  unfold KB.endTold
+  by_cases hct : hc text = true
+  · exact Or.inr (by simp [hct])
+  · have hct' : hc text = false := by simpa using hct
+    have hct_kb : c text = false := by
+      cases hk : c text
+      · rfl
+      · exact absurd (hhr.claims text hk) hct
+    by_cases ha : h.assets.any (fun a => a.id = text) = true
+    · obtain ⟨a, ham, haid⟩ := by simpa using ha
+      have hakb : a ∈ kb.assets := by
+        rcases hhr.assets a ham with hm | hca
+        · exact hm
+        · rw [haid] at hca; exact absurd hca hct
+      have hkb_any : kb.assets.any (fun a => a.id = text) = true := by
+        simp only [List.any_eq_true, decide_eq_true_eq]
+        exact ⟨a, hakb, haid⟩
+      exact Or.inl (by simp [hct', hct_kb, ha, hkb_any])
+    · have ha' : h.assets.any (fun a => a.id = text) = false := by simpa using ha
+      cases hw : h.whole with
+      | false => exact Or.inr (by simp [hct', ha', hw])
+      | true =>
+        obtain ⟨hkw, has, hns⟩ := hhr.whole hw
+        have hkb_any : kb.assets.any (fun a => a.id = text) = false := by rw [← has]; exact ha'
+        have hend : h.endOf text = kb.endOf text := by
+          simp [KB.endOf, KB.byId, KB.byName, has, hns]
+        exact Or.inl (by simp [hct', hct_kb, ha', hkb_any, hw, hkw, hend])
+
+/-- An unread record file never flips `KB.fromTold`: the same answer, or
+unknown (#1789). -/
+theorem fromTold_never_flips (h kb : KB) (hc c : String → Bool)
+    (hhr : HidesRecords h kb hc c) (src id : String) :
+    h.fromTold hc src id = kb.fromTold c src id ∨ h.fromTold hc src id = .unknown := by
+  rcases records_never_flip h kb hc c hhr src with heq | hamb
+  · exact Or.inl (by simp [KB.fromTold, heq])
+  · exact Or.inr (by simp [KB.fromTold, hamb])
+
+/-- An unread record file never flips `KB.endKindTold` when IDs are unique in
+the full KB: the same kind, or `none` (#1789). -/
+theorem endKindTold_never_flips (h kb : KB) (hc c : String → Bool)
+    (hhr : HidesRecords h kb hc c)
+    (huniq : ∀ a ∈ kb.assets, ∀ b ∈ kb.assets, a.id = b.id → a = b) (text : String) :
+    h.endKindTold hc text = kb.endKindTold c text ∨ h.endKindTold hc text = none := by
+  rcases records_never_flip h kb hc c hhr text with heq | hamb
+  · unfold KB.endKindTold
+    rw [heq]
+    cases he : kb.endTold c text with
+    | none | ambiguous => exact Or.inl rfl
+    | one x =>
+      cases hkh : h.endKind x with
+      | none => exact Or.inr (by simp [hkh])
+      | some k =>
+        have hfind : ∃ a, h.assets.find? (fun a => a.id = x) = some a ∧ a.kind = some k := by
+          unfold KB.endKind at hkh
+          cases hf : h.assets.find? (fun a => a.id = x) with
+          | none => simp [hf] at hkh
+          | some a => rw [hf] at hkh; exact ⟨a, rfl, hkh⟩
+        obtain ⟨a, haf, hak⟩ := hfind
+        have ham : a ∈ h.assets := List.mem_of_find?_eq_some haf
+        have haid : a.id = x := by simpa using List.find?_some haf
+        have hakb : a ∈ kb.assets := by
+          rcases hhr.assets a ham with hm | hca
+          · exact hm
+          · rw [haid] at hca
+            by_cases hw : h.whole = true
+            · obtain ⟨_, has, _⟩ := hhr.whole hw
+              rw [← has]; exact ham
+            · have he' : h.endTold hc text = .one x := heq.trans he
+              unfold KB.endTold at he'
+              by_cases hct : hc text = true
+              · simp [hct] at he'
+              · by_cases hany : h.assets.any (fun a => a.id = text) = true
+                · simp [hct, hany] at he'
+                  rw [he'] at hct
+                  exact absurd hca hct
+                · simp [hct, hany, hw] at he'
+        have hfind_kb : kb.assets.find? (fun b => b.id = x) = some a := by
+          cases hfk : kb.assets.find? (fun b => b.id = x) with
+          | none =>
+            have hne := List.find?_eq_none.mp hfk a hakb
+            simp [haid] at hne
+          | some b =>
+            have hbm := List.mem_of_find?_eq_some hfk
+            have hbid : b.id = x := by simpa using List.find?_some hfk
+            rw [huniq b hbm a hakb (hbid.trans haid.symm)]
+        exact Or.inl (by simp [KB.endKind, haf, hfind_kb, hak])
+  · exact Or.inr (by simp [KB.endKindTold, hamb])
+
 /-- A link's end place reads the asset the count reads (law R, #379): when
 a link's `from` is an asset for `KB.fromIs` (by its ID or by another name
 of it alone), the kind its place is judged by is that asset's. -/

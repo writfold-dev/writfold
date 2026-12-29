@@ -873,7 +873,7 @@ inductive vocab.End where
 | Missing : vocab.End
 
 /-- [writfold_core::vocab::Held]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 339:0-350:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 355:0-366:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Held where

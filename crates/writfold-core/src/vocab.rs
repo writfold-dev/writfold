@@ -265,6 +265,22 @@ pub fn link_end(id: bool, named: usize) -> End {
     }
 }
 
+/// A written end when some record files may not have read
+/// (`Calculus.Instance.KB.endTold`, law R, #1789): `claimed` is whether an
+/// unread file may claim the text as an ID before the record that offers it;
+/// `whole` is whether no unread file can change non-ID names.
+pub fn link_end_told(claimed: bool, whole: bool, id: bool, named: usize) -> End {
+    if claimed {
+        End::Ambiguous
+    } else if id {
+        End::Id
+    } else if whole {
+        link_end(false, named)
+    } else {
+        End::Ambiguous
+    }
+}
+
 /// What a counted relation is asked of the ends a subject has.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ask {

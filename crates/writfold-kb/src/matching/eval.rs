@@ -51,6 +51,8 @@ enum Target {
     One(String),
     /// Another name of two or more records: never a choice.
     Many(Vec<String>),
+    /// Cannot be told: an unread record file could change what this names.
+    Untold,
 }
 
 pub struct Evaluator<'s, 'a> {
@@ -267,6 +269,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
                 }
                 Ok((Fact::Unmet, None))
             }
+            Target::Untold => Ok((Fact::Unknown, None)),
         }
     }
 
@@ -343,6 +346,12 @@ impl<'s, 'a> Evaluator<'s, 'a> {
 /// written (no edge has it, so it is "none" when the KB is whole); another
 /// name of two records is each of them, never a choice (#380).
 fn end_id(session: &Session<'_>, text: &str) -> Result<Target> {
+    if matches!(
+        link_end::resolve(&session.conn, text)?,
+        link_end::From::Untold
+    ) {
+        return Ok(Target::Untold);
+    }
     Ok(match query::resolve(&session.conn, text)? {
         query::Resolved::One(rec) => Target::One(rec.id),
         query::Resolved::Many(recs) => Target::Many(recs.into_iter().map(|r| r.id).collect()),

@@ -570,6 +570,7 @@ private def calSpecs_12 : List ClaimSpec := [
   { fn := `writfold_core.vocab.count_fit, theorems := [`Writfold.Core.Conform.count_fit_implements, `Writfold.Core.Vocab.count_fit_spec], total := some `Writfold.Core.Vocab.count_fit_spec },
   { fn := `writfold_core.vocab.fit_is, theorems := [`Writfold.Core.Conform.fit_is_implements, `Writfold.Core.Vocab.fit_is_spec], total := some `Writfold.Core.Vocab.fit_is_spec },
   { fn := `writfold_core.vocab.link_end, theorems := [`Writfold.Core.Conform.link_end_implements, `Writfold.Core.Vocab.id_decides, `Writfold.Core.Vocab.link_end_spec], total := some `Writfold.Core.Vocab.link_end_spec },
+  { fn := `writfold_core.vocab.link_end_told, theorems := [`Writfold.Core.Conform.link_end_told_implements, `Writfold.Core.Vocab.link_end_told_spec], total := some `Writfold.Core.Vocab.link_end_told_spec },
   { fn := `writfold_core.ontology.search.count_id, theorems := [`Writfold.Core.Ontology.cnt_spec, `Writfold.Core.Ontology.count_id_loop_spec, `Writfold.Core.Ontology.count_id_spec], total := some `Writfold.Core.Ontology.count_id_spec },
   { fn := `writfold_core.ontology.search.count_pair, theorems := [`Writfold.Core.Ontology.count_pair_loop_spec, `Writfold.Core.Ontology.count_pair_spec, `Writfold.Core.Ontology.pcnt_spec], total := some `Writfold.Core.Ontology.count_pair_spec },
   { fn := `writfold_core.ontology.search.count_keys, theorems := [`Writfold.Core.Ontology.count_keys_loop_spec, `Writfold.Core.Ontology.count_keys_spec], total := some `Writfold.Core.Ontology.count_keys_spec },

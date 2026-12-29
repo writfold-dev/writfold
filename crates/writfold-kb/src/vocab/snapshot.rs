@@ -40,6 +40,8 @@ pub struct Snapshot {
     links: Vec<Raw>,
     /// The links of a type whose `from` may name a node, by `(type, node)`.
     by: HashMap<(String, usize), Vec<usize>>,
+    /// The links of a type whose `from` cannot be told (may name any node).
+    untold: HashMap<String, Vec<usize>>,
     maybe: Vec<usize>,
     members: Vec<Member>,
     /// Files of the family that did not read: unparsed, or an ID claimed twice.
@@ -131,11 +133,17 @@ impl Snapshot {
         let mut names = Names::new(conn);
         for row in rows {
             let ((ty, from), status, (path, line), (dst, at)) = row?;
-            let from = self.endpoint(names.of(&from)?);
+            let resolved = names.of(&from)?;
+            let is_untold = resolved == From::Untold;
+            let from = self.endpoint(resolved);
             let to = dst.map_or(Endpoint::Missing, |d| Endpoint::One(self.node(&d)));
             let k = self.links.len();
-            for p in self.positions(from) {
-                self.by.entry((ty.clone(), p)).or_default().push(k);
+            if is_untold {
+                self.untold.entry(ty.clone()).or_default().push(k);
+            } else {
+                for p in self.positions(from) {
+                    self.by.entry((ty.clone(), p)).or_default().push(k);
+                }
             }
             let status = status.unwrap_or_default();
             let line = at.unwrap_or(line);
@@ -165,6 +173,10 @@ impl Snapshot {
         match from {
             From::One(id) => Endpoint::One(self.node(&id)),
             From::Missing(_) => Endpoint::Missing,
+            From::Untold => Endpoint::Ambiguous {
+                at: usize::MAX,
+                len: 1,
+            },
             From::Ambiguous(ids) => {
                 let at = self.maybe.len();
                 for id in &ids {
@@ -211,7 +223,10 @@ impl Snapshot {
             .by
             .get(&(ty.to_owned(), s))
             .map_or(&[][..], Vec::as_slice);
-        let raws: Vec<&Raw> = mine.iter().filter_map(|&k| self.links.get(k)).collect();
+        let untold = self.untold.get(ty).map_or(&[][..], Vec::as_slice);
+        let raws: Vec<&Raw> = (mine.iter().chain(untold.iter()))
+            .filter_map(|&k| self.links.get(k))
+            .collect();
         let links: Vec<instance::Link> = (raws.iter())
             .map(|r| {
                 let (closed, last) = closes.flags(&r.status);

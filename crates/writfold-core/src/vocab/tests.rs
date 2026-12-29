@@ -77,6 +77,22 @@ fn a_link_end_is_its_id_first() {
     assert_eq!(link_end(false, 1), End::Name);
     assert_eq!(link_end(false, 2), End::Ambiguous);
     assert_eq!(link_end(false, 0), End::Missing);
+    for whole in [false, true] {
+        for id in [false, true] {
+            for named in [0, 1, 2] {
+                assert_eq!(link_end_told(true, whole, id, named), End::Ambiguous);
+            }
+        }
+        assert_eq!(link_end_told(false, whole, true, 0), End::Id);
+        assert_eq!(link_end_told(false, whole, true, 2), End::Id);
+    }
+    for named in [0, 1, 2] {
+        assert_eq!(link_end_told(false, false, false, named), End::Ambiguous);
+        assert_eq!(
+            link_end_told(false, true, false, named),
+            link_end(false, named)
+        );
+    }
 }
 
 #[test]

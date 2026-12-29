@@ -351,6 +351,28 @@ theorem link_end_spec (id : Bool) (named : Usize) :
 theorem id_decides (named : Usize) : vocab.link_end true named ⦃ r => r = .Id ⦄ := by
   unfold vocab.link_end; simp
 
+/-- The table of `link_end_told` (#1789). -/
+def linkEndToldOf (claimed whole id : Bool) (named : Nat) : vocab.End :=
+  if claimed then .Ambiguous
+  else if id then .Id
+  else if whole then linkEndOf false named
+  else .Ambiguous
+
+theorem link_end_told_spec (claimed whole id : Bool) (named : Usize) :
+    vocab.link_end_told claimed whole id named ⦃ r =>
+      r = linkEndToldOf claimed whole id named.val ⦄ := by
+  unfold vocab.link_end_told linkEndToldOf
+  cases claimed
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    cases id
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      cases whole
+      · simp
+      · simp only [↓reduceIte]
+        exact link_end_spec false named
+    · simp
+  · simp
+
 
 /-- Whether two ends differ, found by one pass against the first. -/
 theorem differs_loop_spec (xs : Slice Usize) (i : Usize) (hi : 1 ≤ i.val)

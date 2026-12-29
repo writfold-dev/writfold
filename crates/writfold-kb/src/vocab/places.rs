@@ -44,6 +44,9 @@ pub fn end_asset(conn: &Connection, text: &str) -> Result<Rec, &'static str> {
     let id = match super::link_end::resolve(conn, text) {
         Ok(super::link_end::From::One(id)) => id,
         Ok(super::link_end::From::Ambiguous(_)) => return Err("is another name of two records"),
+        Ok(super::link_end::From::Untold) => {
+            return Err("cannot be told: a record file did not read");
+        }
         Ok(super::link_end::From::Missing(_)) | Err(_) => return Err("is not an asset in this KB"),
     };
     match crate::index::query::record(conn, &id) {

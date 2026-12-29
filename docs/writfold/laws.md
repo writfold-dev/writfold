@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=426 declared_out=313 remainder=0 of 739`
+`LAW_COVERAGE judged=427 declared_out=313 remainder=0 of 740`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -10248,6 +10248,81 @@ live_yes_iff (finals : List String) (told : Bool) (s : String) : live finals tol
 - Implemented by: `vocab.live`
 - Caught by: `live-closed-counts`, `live-unread-counts`, `live-final-counts`, `live-told-doubts`
 
+### `Calculus.Instance.endTold_claimed_ambiguous`
+
+A text that an unread file may claim before its owner cannot be told (#1789).
+
+```lean
+endTold_claimed_ambiguous (kb : KB) (claimed : String → Bool) (text : String) (h : claimed text = true) : kb.endTold claimed text = .ambiguous
+```
+
+- Implemented by: `vocab.link_end_told`
+- Caught by: `endTold-ignores-claimed`
+
+### `Calculus.Instance.endTold_id_decides`
+
+An asset's unclaimed ID names it even when other record files are unread (#1789).
+
+```lean
+endTold_id_decides (kb : KB) (claimed : String → Bool) (a : Asset) (ha : a ∈ kb.assets) (hc : claimed a.id = false) : kb.endTold claimed a.id = .one a.id
+```
+
+- Implemented by: `vocab.link_end_told`
+- Caught by: `endTold-ignores-id`
+
+### `Calculus.Instance.endTold_partial_ambiguous`
+
+A non-ID name cannot be told while record files that could claim names are unread (#1789).
+
+```lean
+endTold_partial_ambiguous (kb : KB) (claimed : String → Bool) (text : String) (hw : kb.whole = false) (hno : ∀ a ∈ kb.assets, a.id ≠ text) : kb.endTold claimed text = .ambiguous
+```
+
+- Implemented by: `vocab.link_end_told`
+- Caught by: `endTold-ignores-whole`
+
+### `Calculus.Instance.endTold_whole_eq_endOf`
+
+When all record files that could claim names read and `text` is unclaimed, `KB.endTold` agrees with `KB.endOf` (#1789).
+
+```lean
+endTold_whole_eq_endOf (kb : KB) (claimed : String → Bool) (text : String) (hc : claimed text = false) (hw : kb.whole = true) : kb.endTold claimed text = kb.endOf text
+```
+
+- Implemented by: `vocab.link_end_told`
+- Caught by: `endTold-whole-returns-ambiguous`
+
+### `Calculus.Instance.records_never_flip`
+
+**An unread record file never flips what a written end names** (#1789): the same resolution, or `.ambiguous` (cannot be told).
+
+```lean
+records_never_flip (h kb : KB) (hc c : String → Bool) (hhr : HidesRecords h kb hc c) (text : String) : h.endTold hc text = kb.endTold c text ∨ h.endTold hc text = .ambiguous
+```
+
+- Implemented by: `vocab.link_end_told`
+- Caught by: `endTold-ignores-claimed`, `endTold-ignores-whole`
+
+### `Calculus.Instance.fromTold_never_flips`
+
+An unread record file never flips `KB.fromTold`: the same answer, or unknown (#1789).
+
+```lean
+fromTold_never_flips (h kb : KB) (hc c : String → Bool) (hhr : HidesRecords h kb hc c) (src id : String) : h.fromTold hc src id = kb.fromTold c src id ∨ h.fromTold hc src id = .unknown
+```
+
+- Caught by: `fromTold-ambiguous-is-no`
+
+### `Calculus.Instance.endKindTold_never_flips`
+
+An unread record file never flips `KB.endKindTold` when IDs are unique in the full KB: the same kind, or `none` (#1789).
+
+```lean
+endKindTold_never_flips (h kb : KB) (hc c : String → Bool) (hhr : HidesRecords h kb hc c) (huniq : ∀ a ∈ kb.assets, ∀ b ∈ kb.assets, a.id = b.id → a = b) (text : String) : h.endKindTold hc text = kb.endKindTold c text ∨ h.endKindTold hc text = none
+```
+
+- Caught by: `endKindTold-ambiguous-reads`
+
 ### `Calculus.Instance.end_kind_is_count_end`
 
 A link's end place reads the asset the count reads (law R, #379): when a link's `from` is an asset for `KB.fromIs` (by its ID or by another name of it alone), the kind its place is judged by is that asset's.
@@ -12615,6 +12690,7 @@ kernel that runs, or it goes.
 | `vocab.fit_is` | `Calculus.Instance.fitIs` | `Writfold.Core.Conform.fit_is_implements` |
 | `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
 | `vocab.link_end` | `Calculus.Instance.KB.endOf` | `Writfold.Core.Conform.link_end_implements` |
+| `vocab.link_end_told` | `Calculus.Instance.KB.endTold` | `Writfold.Core.Conform.link_end_told_implements` |
 | `vocab.live` | `Calculus.Instance.live` | `Writfold.Core.Conform.live_implements` |
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
 | `vocab.presence` | `Calculus.Instance.Held.presence` | `Writfold.Core.Conform.presence_implements` |

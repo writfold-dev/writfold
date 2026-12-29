@@ -4098,6 +4098,12 @@ theorem = "Writfold.Core.Conform.link_end_implements"
 laws = ["Calculus.Instance.endOf_id", "Calculus.Instance.endOf_name", "Calculus.Instance.endOf_two_names", "Calculus.Instance.fromIs_ambiguous", "Calculus.Instance.ends_ambiguous_not_whole", "Calculus.Instance.out_ambiguous_never_no", "Calculus.Instance.out_ambiguous_no_witness", "Calculus.Instance.in_ambiguous_never_no", "Calculus.Instance.count_ambiguous_never_missing"]
 
 [[link]]
+function = "vocab.link_end_told"
+implements = "Calculus.Instance.KB.endTold"
+theorem = "Writfold.Core.Conform.link_end_told_implements"
+laws = ["Calculus.Instance.endTold_claimed_ambiguous", "Calculus.Instance.endTold_id_decides", "Calculus.Instance.endTold_partial_ambiguous", "Calculus.Instance.endTold_whole_eq_endOf", "Calculus.Instance.records_never_flip"]
+
+[[link]]
 function = "vocab.fit_is"
 implements = "Calculus.Instance.fitIs"
 theorem = "Writfold.Core.Conform.fit_is_implements"
