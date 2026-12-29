@@ -1,4 +1,5 @@
-use crate::{CodecError, unicode};
+use crate::CodecError;
+use crate::unicode;
 use std::cmp::Ordering;
 
 /// Positive arbitrary-precision line number, stored as canonical ASCII decimal.

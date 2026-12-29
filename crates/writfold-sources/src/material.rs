@@ -1,9 +1,7 @@
 //! Historical authored material projection, not design acceptance or authority.
-use crate::{
-    CodecError,
-    documents::{MarkdownDocument, unfenced_lines},
-    slice,
-};
+use crate::CodecError;
+use crate::documents::{MarkdownDocument, unfenced_lines};
+use crate::slice;
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
 use sha2::{Digest, Sha256};
 use std::{

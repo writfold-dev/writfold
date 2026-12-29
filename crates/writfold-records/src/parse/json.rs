@@ -40,7 +40,8 @@ pub fn line_of(raw: &str, key: &str) -> u32 {
     let needle = format!("\"{key}\"");
     raw.lines()
         .position(|line| line.contains(&needle))
-        .and_then(|index| u32::try_from(index + 1).ok())
+        .and_then(|index| index.checked_add(1))
+        .and_then(|n| u32::try_from(n).ok())
         .unwrap_or(1)
 }
 
@@ -49,7 +50,19 @@ pub fn parse(path: &str, kind: Kind, raw: &str) -> Result<Facts, String> {
     match kind {
         Kind::Asset => asset(raw, map),
         Kind::Relationship => relationship(path, raw, map),
-        _ => run(path, raw, map),
+        Kind::Run
+        | Kind::Dossier
+        | Kind::Proposal
+        | Kind::Ticket
+        | Kind::Investigation
+        | Kind::Signature
+        | Kind::Runbook
+        | Kind::Checkpoint
+        | Kind::Correction
+        | Kind::Project
+        | Kind::ProjectLog
+        | Kind::Evidence
+        | Kind::Doc => run(path, raw, map),
     }
 }
 
@@ -87,7 +100,7 @@ fn artifact_citations(raw: &str, map: &Map<String, Value>) -> Vec<crate::model::
         .enumerate()
         .skip(usize::try_from(start).unwrap_or(usize::MAX))
         .filter(|(_, line)| line.trim_start().starts_with('"'))
-        .filter_map(|(index, _)| u32::try_from(index + 1).ok())
+        .filter_map(|(index, _)| index.checked_add(1).and_then(|n| u32::try_from(n).ok()))
         .collect();
     strings(map, "tokens")
         .iter()

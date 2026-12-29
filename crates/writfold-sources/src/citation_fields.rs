@@ -1,4 +1,6 @@
-use crate::{CodecError, slice, unicode};
+use crate::CodecError;
+use crate::slice;
+use crate::unicode;
 use std::{collections::HashSet, ops::Range};
 
 #[derive(Debug, Clone, PartialEq, Eq)]

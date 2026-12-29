@@ -86,6 +86,58 @@ bound = "one step of the lexer from any place of any valid text of up to 6 bytes
 sources = ["crates/writfold-syntax/src/bounded.rs", "crates/writfold-syntax/src/engine.rs"]
 
 [[kani]]
+package = "writfold-records"
+harnesses = [
+  "is_month_short",
+  "span_cursor_bump_short",
+  "split_run_path_short",
+]
+bound = "hand-written decoders (month folder up to 8 bytes, run-path split up to 8 bytes, span cursor bump up to 6 bytes from any boundary), every valid UTF-8 text, no panic or overflow"
+sources = [
+  "crates/writfold-core/src/diag/lines.rs",
+  "crates/writfold-core/src/diag/mod.rs",
+  "crates/writfold-core/src/diag/render.rs",
+  "crates/writfold-core/src/diag/snippet.rs",
+  "crates/writfold-core/src/diag/suggest.rs",
+  "crates/writfold-domain/src/ids.rs",
+  "crates/writfold-domain/src/lib.rs",
+  "crates/writfold-domain/src/plan_view.rs",
+  "crates/writfold-domain/src/text.rs",
+  "crates/writfold-domain/src/units.rs",
+  "crates/writfold-records/src/layout.rs",
+  "crates/writfold-records/src/model.rs",
+  "crates/writfold-records/src/parse/bounded.rs",
+  "crates/writfold-records/src/parse/lines.rs",
+  "crates/writfold-records/src/parse/mention.rs",
+  "crates/writfold-sources/src/citation_fields.rs",
+  "crates/writfold-sources/src/citations.rs",
+  "crates/writfold-sources/src/code_cite.rs",
+  "crates/writfold-sources/src/defs/array.rs",
+  "crates/writfold-sources/src/defs/closed.rs",
+  "crates/writfold-sources/src/defs/doc.rs",
+  "crates/writfold-sources/src/defs/fields.rs",
+  "crates/writfold-sources/src/defs/lex.rs",
+  "crates/writfold-sources/src/defs/mod.rs",
+  "crates/writfold-sources/src/defs/table.rs",
+  "crates/writfold-sources/src/defs/toml.rs",
+  "crates/writfold-sources/src/document_edit.rs",
+  "crates/writfold-sources/src/document_lines.rs",
+  "crates/writfold-sources/src/documents.rs",
+  "crates/writfold-sources/src/frontmatter.rs",
+  "crates/writfold-sources/src/instant.rs",
+  "crates/writfold-sources/src/lib.rs",
+  "crates/writfold-sources/src/line_range.rs",
+  "crates/writfold-sources/src/material.rs",
+  "crates/writfold-sources/src/read_contract.rs",
+  "crates/writfold-sources/src/read_contract/project.rs",
+  "crates/writfold-sources/src/slice.rs",
+  "crates/writfold-sources/src/snapshot.rs",
+  "crates/writfold-sources/src/unicode.rs",
+  "crates/writfold-sources/src/unicode_data.rs",
+]
+crates = ["serde", "serde_json", "sha2", "tauten", "thiserror"]
+
+[[kani]]
 package = "writfold-agent"
 harnesses = ["spans_moved", "spans_settle", "spans_widen"]
 bound = "the ranges under a prompt's pastes, every value of the machine's integers, no loop; two blocks for spans_moved"

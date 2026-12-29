@@ -50,7 +50,16 @@ fn links(kind: Kind) -> &'static [(&'static str, &'static str, Target)] {
             ("assets", "concerns", Target::Raw),
             ("alerts", "alert", Target::Raw),
         ],
-        _ => &[],
+        Kind::Asset
+        | Kind::Relationship
+        | Kind::Dossier
+        | Kind::Run
+        | Kind::Checkpoint
+        | Kind::Correction
+        | Kind::Project
+        | Kind::ProjectLog
+        | Kind::Evidence
+        | Kind::Doc => &[],
     }
 }
 
@@ -75,16 +84,37 @@ fn identity(
             )
         }
         Kind::Investigation => {
-            let id = get("id").unwrap_or_else(|| parts[1..parts.len() - 1].join("/"));
+            let id = get("id").unwrap_or_else(|| {
+                parts
+                    .len()
+                    .checked_sub(1)
+                    .and_then(|end| parts.get(1..end))
+                    .unwrap_or_default()
+                    .join("/")
+            });
             (format!("inv:{id}"), vec![id])
         }
         Kind::Signature => (format!("sig:{name}"), vec![name]),
-        Kind::Runbook => (format!("runbook:{}/{name}", parts[1]), Vec::new()),
+        Kind::Runbook => {
+            let area = parts.get(1).copied().ok_or("runbook path has no area")?;
+            (format!("runbook:{area}/{name}"), Vec::new())
+        }
         Kind::Dossier => (format!("dossier:{name}"), Vec::new()),
         Kind::Correction => (format!("correction:{name}"), Vec::new()),
-        Kind::Project => (format!("project:{}", parts[0]), vec![parts[0].to_owned()]),
-        Kind::Evidence => (format!("ev:{}/{name}", parts[0]), Vec::new()),
-        _ => return Err(String::new()),
+        Kind::Project => {
+            let proj = parts.first().copied().ok_or("project path is empty")?;
+            (format!("project:{proj}"), vec![proj.to_owned()])
+        }
+        Kind::Evidence => {
+            let proj = parts.first().copied().ok_or("evidence path is empty")?;
+            (format!("ev:{proj}/{name}"), Vec::new())
+        }
+        Kind::Asset
+        | Kind::Relationship
+        | Kind::Run
+        | Kind::Checkpoint
+        | Kind::ProjectLog
+        | Kind::Doc => return Err(String::new()),
     })
 }
 
@@ -98,6 +128,24 @@ pub fn authored_aliases(value: Option<String>) -> Vec<(String, &'static str)> {
         }
     }
     out
+}
+
+fn project_of(path: &str, kind: Kind, get: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    match kind {
+        Kind::Project | Kind::Evidence => path.split('/').next().map(str::to_owned),
+        Kind::Ticket | Kind::Investigation => get("promoted_to"),
+        Kind::Asset
+        | Kind::Relationship
+        | Kind::Dossier
+        | Kind::Proposal
+        | Kind::Signature
+        | Kind::Runbook
+        | Kind::Run
+        | Kind::Checkpoint
+        | Kind::Correction
+        | Kind::ProjectLog
+        | Kind::Doc => get("project"),
+    }
 }
 
 pub fn parse(path: &str, kind: Kind, text: &str) -> Result<Facts, String> {
@@ -157,11 +205,7 @@ pub fn parse(path: &str, kind: Kind, text: &str) -> Result<Facts, String> {
     } else {
         "status"
     };
-    let project = match kind {
-        Kind::Project | Kind::Evidence => path.split('/').next().map(str::to_owned),
-        Kind::Ticket | Kind::Investigation => get("promoted_to"),
-        _ => get("project"),
-    };
+    let project = project_of(path, kind, &get);
     let mut extra = Map::new();
     for (key, value) in &entries {
         extra.insert(key.clone(), Value::String(value.clone()));

@@ -38,11 +38,9 @@ fn shaped(token: &str) -> bool {
 fn prefix_before(line: &str, start: usize) -> Option<&'static str> {
     let before = line.get(..start)?.strip_suffix(':')?;
     TYPED.into_iter().find(|p| {
-        before.ends_with(p)
-            && !before[..before.len() - p.len()]
-                .chars()
-                .next_back()
-                .is_some_and(id_char)
+        before
+            .strip_suffix(p)
+            .is_some_and(|head| !head.chars().next_back().is_some_and(id_char))
     })
 }
 
@@ -53,7 +51,10 @@ pub fn scan(text: &str, from: u32) -> Vec<(String, u32)> {
     let mut seen = std::collections::BTreeSet::new();
     let mut found = Vec::new();
     for (index, line) in text.lines().enumerate() {
-        let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+        let number = index
+            .checked_add(1)
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(u32::MAX);
         if number < from {
             continue;
         }
@@ -62,15 +63,18 @@ pub fn scan(text: &str, from: u32) -> Vec<(String, u32)> {
             if !id_char(c) {
                 continue;
             }
-            let mut end = start + c.len_utf8();
+            let mut end = start.saturating_add(c.len_utf8());
             while let Some(&(at, next)) = chars.peek() {
                 if !id_char(next) {
                     break;
                 }
-                end = at + next.len_utf8();
+                end = at.saturating_add(next.len_utf8());
                 chars.next();
             }
-            let run = line[start..end].trim_end_matches('.');
+            let Some(slice) = line.get(start..end) else {
+                continue;
+            };
+            let run = slice.trim_end_matches('.');
             let token = match prefix_before(line, start) {
                 Some(prefix) if !run.is_empty() => format!("{prefix}:{run}"),
                 _ if shaped(run) => run.to_owned(),
@@ -92,7 +96,8 @@ pub fn body_start(text: &str) -> u32 {
     }
     lines
         .find(|(_, line)| line.trim() == "---")
-        .and_then(|(index, _)| u32::try_from(index + 2).ok())
+        .and_then(|(index, _)| index.checked_add(2))
+        .and_then(|n| u32::try_from(n).ok())
         .unwrap_or(1)
 }
 

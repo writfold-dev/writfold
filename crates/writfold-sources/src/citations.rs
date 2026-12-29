@@ -1,3 +1,5 @@
+use crate::CodecError;
+use crate::citation_fields::format_field;
 pub use crate::citation_fields::{CiteFields, format_cite, parse_cite_body};
 pub use crate::code_cite::{
     CodeFields, Lines, Spanned, cite_token, code_token, line_range, seen, seen_of, source_token,
@@ -5,7 +7,8 @@ pub use crate::code_cite::{
 };
 pub use crate::instant::{Ttl, ttl};
 pub use crate::line_range::{LineNumber, LineRange, parse_range};
-use crate::{CodecError, citation_fields::format_field, slice, unicode};
+use crate::slice;
+use crate::unicode;
 use sha2::{Digest, Sha256};
 use std::ops::Range;
 

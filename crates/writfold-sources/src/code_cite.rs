@@ -2,8 +2,9 @@
 //! of committed lines, a source citation of a page, and the span digest of
 //! the lines a citation pins. Pure: the Git reads and the clock stay with
 //! the callers.
+use crate::CodecError;
 use crate::citations::{iter_cite_tokens, normalize_span};
-use crate::{CodecError, instant};
+use crate::instant;
 
 /// Lines of one file to cite: a one-based inclusive range, or the lines a
 /// half-open byte range touches.

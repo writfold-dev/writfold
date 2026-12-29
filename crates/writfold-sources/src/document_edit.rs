@@ -1,8 +1,7 @@
-use crate::{
-    CodecError,
-    documents::{MarkdownDocument, parse_document},
-    slice, unicode,
-};
+use crate::CodecError;
+use crate::documents::{MarkdownDocument, parse_document};
+use crate::slice;
+use crate::unicode;
 use std::collections::HashSet;
 use std::ops::Range;
 

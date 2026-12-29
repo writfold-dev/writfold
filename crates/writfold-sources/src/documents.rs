@@ -1,5 +1,8 @@
+use crate::CodecError;
+use crate::document_lines;
 pub use crate::document_lines::{UnfencedLines, unfenced_lines};
-use crate::{CodecError, document_lines, slice, unicode};
+use crate::slice;
+use crate::unicode;
 use std::collections::HashSet;
 use std::ops::Range;
 

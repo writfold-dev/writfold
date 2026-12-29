@@ -136,7 +136,14 @@ impl Kind {
             Self::Correction => Some(format!("correction:{name}")),
             Self::Project => Some(format!("project:{first}")),
             Self::Evidence => Some(format!("ev:{first}/{name}")),
-            _ => None,
+            Self::Asset
+            | Self::Proposal
+            | Self::Ticket
+            | Self::Investigation
+            | Self::Run
+            | Self::Checkpoint
+            | Self::ProjectLog
+            | Self::Doc => None,
         }
     }
 
@@ -188,24 +195,31 @@ pub fn project_name(top: &str) -> Option<&str> {
 
 /// Whether `seg` is a month directory name `YYYY-MM` (#1825).
 pub fn is_month(seg: &str) -> bool {
-    let b = seg.as_bytes();
-    b.len() == 7
-        && b[0..4].iter().all(u8::is_ascii_digit)
-        && b[4] == b'-'
-        && ((b[5] == b'0' && (b'1'..=b'9').contains(&b[6]))
-            || (b[5] == b'1' && (b'0'..=b'2').contains(&b[6])))
+    let [y0, y1, y2, y3, b'-', m0, m1] = *seg.as_bytes() else {
+        return false;
+    };
+    [y0, y1, y2, y3].iter().all(u8::is_ascii_digit)
+        && ((m0 == b'0' && (b'1'..=b'9').contains(&m1))
+            || (m0 == b'1' && (b'0'..=b'2').contains(&m1)))
 }
 
 /// The `YYYY-MM` month folder for a run ID `run-YYYYMMDD...` (#1825).
 pub fn run_month(id: &str) -> Option<String> {
     let rest = id.strip_prefix("run-")?;
-    let b = rest.as_bytes();
-    if b.len() < 8 || !b[0..8].iter().all(u8::is_ascii_digit) {
+    let [y0, y1, y2, y3, m0, m1, d0, d1, ..] = *rest.as_bytes() else {
+        return None;
+    };
+    if ![y0, y1, y2, y3, m0, m1, d0, d1]
+        .iter()
+        .all(u8::is_ascii_digit)
+    {
         return None;
     }
-    let month = format!("{}-{}", &rest[0..4], &rest[4..6]);
+    let year = rest.get(0..4)?;
+    let mon = rest.get(4..6)?;
+    let month = format!("{year}-{mon}");
     let day_ok = matches!(
-        (b[6], b[7]),
+        (d0, d1),
         (b'0', b'1'..=b'9') | (b'1'..=b'2', b'0'..=b'9') | (b'3', b'0'..=b'1')
     );
     (is_month(&month) && day_ok).then_some(month)
@@ -242,16 +256,19 @@ pub fn split_run_path(path: &str) -> Option<RunPath<'_>> {
         && !id.is_empty()
         && !rest.is_empty()
     {
-        let dir_len = 5 + first.len() + 1 + id.len();
+        let dir_len = 5usize
+            .checked_add(first.len())?
+            .checked_add(1)?
+            .checked_add(id.len())?;
         return Some(RunPath {
-            dir: &path[..dir_len],
+            dir: path.get(..dir_len)?,
             id,
             rest,
         });
     }
-    let dir_len = 5 + first.len();
+    let dir_len = 5usize.checked_add(first.len())?;
     Some(RunPath {
-        dir: &path[..dir_len],
+        dir: path.get(..dir_len)?,
         id: first,
         rest: after_first,
     })
