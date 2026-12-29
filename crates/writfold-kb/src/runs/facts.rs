@@ -264,3 +264,40 @@ pub fn read_prepared(root: &Path, rec: &Rec) -> PreparedFound {
         .collect();
     (whole, states)
 }
+
+/// Judge each needed gate for `agent prepare` (#154) using the same gate
+/// standings as `guard::require`.
+pub(crate) fn judge_needs(
+    session: &Session<'_>,
+    rec: &Rec,
+    subject: Option<Subject>,
+    ids: &[String],
+) -> Vec<(writfold_core::guard::Fact, String, Option<String>)> {
+    use writfold_core::guard::require::{Looked, gate_fact};
+    if ids.is_empty() {
+        return Vec::new();
+    }
+    let judged = match &subject {
+        Some(subject) => judge_gates(session, rec, subject),
+        None => Err("no subject repository here".into()),
+    };
+    ids.iter()
+        .map(|id| match &judged {
+            Err(why) => (gate_fact(Looked::Failed, false, false), why.clone(), None),
+            Ok((lines, ..)) => match lines.iter().find(|g| &g.id == id) {
+                Some(g) => (
+                    gate_fact(Looked::Read, true, g.met),
+                    if g.met { String::new() } else { g.line.clone() },
+                    g.basis.clone(),
+                ),
+                None => (
+                    gate_fact(Looked::Read, false, false),
+                    format!(
+                        "gate {id} [undefined]; next: define {GATES_DIR}/{id}.toml in the KB root or the repository"
+                    ),
+                    None,
+                ),
+            },
+        })
+        .collect()
+}

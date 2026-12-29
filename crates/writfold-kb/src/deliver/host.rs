@@ -16,9 +16,9 @@ use super::guarded::{self, Call, Read};
 use super::route::Route;
 use crate::deliver::DeliverVerb;
 use crate::index::query;
+use crate::place::Place;
 use crate::session::Session;
-use crate::workspace::{self, GitTool};
-use crate::{Request, Verb};
+use crate::workspace::{self, GitTool, seat};
 use std::path::Path;
 use writfold_core::delivery::Unread;
 
@@ -190,24 +190,25 @@ fn record(
     planned: &Planned,
     now: i64,
 ) -> Result<String, String> {
-    let request = Request {
-        verb: Verb::Deliver(DeliverVerb::Posted {
-            candidate: Some(planned.candidate.clone()),
-            reference: format!("host:{}", planned.route),
-            by: "writfold-agent".into(),
-            run: Some(planned.run.clone()),
-            mode: None,
-        }),
+    let mut ws = workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
+    ws.seat.session = seat::session_id(Some(session));
+    let verb = DeliverVerb::Posted {
+        candidate: Some(planned.candidate.clone()),
+        reference: format!("host:{}", planned.route),
+        by: "writfold-agent".into(),
+        run: Some(planned.run.clone()),
+        mode: None,
+    };
+    let place = Place {
         kb: Some(kb.to_path_buf()),
         cwd: cwd.to_path_buf(),
-        budget: crate::DEFAULT_BUDGET,
+        budget: 1000,
         cursor: None,
         json: false,
         now: Some(now),
-        probe: crate::write::no_probe,
-        contain: Default::default(),
     };
-    let out = crate::run_as(&request, Some(session)).map_err(|e| e.to_string())?;
+    let out = crate::deliver::execute(&ws, &place, crate::write::no_probe, &verb, now)
+        .map_err(|e| e.to_string())?;
     match out.exit {
         0 => Ok(out.text),
         _ => Err(out.text),

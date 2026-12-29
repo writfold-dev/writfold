@@ -99,14 +99,6 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
     seated(request, session, (false, look))
 }
 
-/// [`run`] for a hook: it waits [`index::busy::BRIEF_WAIT`] for a builder
-/// of the index, builds none itself and repairs none, since a hook has
-/// seconds and a build may take longer. What it could not read it says
-/// ([`index::busy::why`]).
-pub(crate) fn run_hook(request: &Request, look: &workspace::look::SharedLook) -> Result<Output> {
-    seated(request, None, (true, look.clone()))
-}
-
 /// [`run`] as a part of a command that only reads, which has seen what
 /// `look` holds (#1228).
 pub(crate) fn run_seeing(request: &Request, look: &workspace::look::SharedLook) -> Result<Output> {
@@ -289,25 +281,22 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
         Verb::Resume { .. } | Verb::Packet { .. } | Verb::Attach { .. } => {
             resumed(session, request)?
         }
-        Verb::Policy => (
-            views::policy::policy(session, &request.cwd)?,
-            "policy",
-            Vec::new(),
-        ),
-        Verb::PolicyUse => (
-            lint::wired::answer(session, &request.cwd)?,
-            "policy",
-            vec!["--use".to_owned()],
-        ),
-        Verb::PolicyPaths { gate } => views::policy_paths::answer(session, &request.cwd, gate)?,
-        Verb::Vocab { check: false } => (vocab::listing::answer(session)?, "vocab", Vec::new()),
-        Verb::Vocab { check: true } => (
-            vocab::check::answer(session)?,
-            "vocab",
-            vec!["check".to_owned()],
-        ),
-        verb @ (Verb::VocabFmt | Verb::VocabSince { .. }) => printed::vocab(session, verb)?,
-        verb @ Verb::Handoff { .. } => handoff::verb(session, verb, &request.cwd)?,
+        Verb::Policy
+        | Verb::PolicyUse
+        | Verb::PolicyPaths { .. }
+        | Verb::Vocab { .. }
+        | Verb::VocabFmt
+        | Verb::VocabSince { .. } => route::policy_or_vocab(session, request)?,
+        Verb::Handoff {
+            policy,
+            candidate,
+            run,
+            repo,
+            base,
+        } => {
+            let flags = (run.as_deref(), repo.as_deref(), base.as_deref());
+            handoff::answer(session, (policy, candidate), flags, &request.cwd)?
+        }
         other => graph(session, other)?,
     })
 }

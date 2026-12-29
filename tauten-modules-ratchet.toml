@@ -6,10 +6,3 @@
 "writfold_harness::rung -> writfold_harness::detail" = 3
 "writfold_harness::tool -> writfold_harness::event" = 1
 "writfold_harness::tool -> writfold_harness::event::planned" = 1
-"writfold_kb::agents::prepare -> writfold_kb::guard::require::needs" = 1
-"writfold_kb::deliver::config_check -> writfold_kb::guard::rule_words" = 2
-"writfold_kb::deliver::host -> writfold_kb" = 1
-"writfold_kb::deliver::route -> writfold_kb::guard::rule_words" = 1
-"writfold_kb::deliver::site -> writfold_kb" = 1
-"writfold_kb::hook -> writfold_kb" = 1
-"writfold_kb::runs::policy -> writfold_kb::guard::rules" = 2

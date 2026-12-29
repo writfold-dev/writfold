@@ -36,11 +36,9 @@
 //! injected again: the earlier context was summarised, not dropped, so the
 //! brief is not sent twice, but the exact step and its owed gates are the
 //! part a summary is most likely to blur.
-use super::{HookOutput, inbox, named, position, remote, state, verb, verb_within};
-use crate::Verb;
+use super::{HookOutput, StartVerb, inbox, named, position, remote, state, verb, verb_within};
 use crate::error::KbError;
 use crate::index::busy;
-use crate::plan::PlanVerb;
 use crate::workspace::Workspace;
 use serde_json::json;
 use std::path::Path;
@@ -193,12 +191,13 @@ fn plan_block(
     run: &str,
     header: &str,
 ) -> Result<Option<String>, KbError> {
-    let status = Verb::Plan(PlanVerb::Status {
-        gates: false,
-        run: Some(run.to_owned()),
-        repo: None,
-    });
-    let text = verb(ws, cwd, now, status, PLAN_BUDGET)?;
+    let text = verb(
+        ws,
+        cwd,
+        now,
+        StartVerb::PlanStatus(run.to_owned()),
+        PLAN_BUDGET,
+    )?;
     Ok(text.and_then(|text| position::block(&text, run, header)))
 }
 
@@ -273,13 +272,10 @@ fn startup_parts(
             format!("Flows in force (`writfold kb flow show`):\n{flow}"),
         ));
     }
-    let brief = Verb::Brief {
-        project: None,
-        all: false,
-    };
     // The brief is the first read of the index and may refresh it: past
     // the deadline, only what needs no index is injected (#69).
-    let Ok(brief) = verb_within(ws, cwd, now, (brief, BRIEF_BUDGET), brief_wait()) else {
+    let Ok(brief) = verb_within(ws, cwd, now, (StartVerb::Brief, BRIEF_BUDGET), brief_wait())
+    else {
         // Which of Git and the index was slow is not known here: a Git that
         // does not answer is ended before this wait is, and fails the brief.
         say(&mut parts, Part::Stale, &format!("\n{NOT_IN_TIME}\n"));
@@ -342,10 +338,13 @@ fn run_parts(parts: &mut Vec<(Part, String)>, ws: &Workspace, cwd: &Path, now: i
         say(parts, Part::Run, &format!("\n{NO_RUN}\n"));
         return;
     }
-    let resume = Verb::Packet {
-        run: Some(run.to_owned()),
-    };
-    let packet = verb(ws, cwd, now, resume, RESUME_BUDGET);
+    let packet = verb(
+        ws,
+        cwd,
+        now,
+        StartVerb::Packet(run.to_owned()),
+        RESUME_BUDGET,
+    );
     // A read cut at the instant leaves a line, not a gap.
     let mut cut = packet.as_ref().is_err_and(late);
     if let Ok(Some(found)) = packet {

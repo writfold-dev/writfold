@@ -1,8 +1,7 @@
 //! Surface read verbs (`brief`, `measured`, `policy`, `timeline`) that consult
 //! runs, plans, gates, deliveries, guard rules, or reports above the pure `kb`
 //! layer.
-pub mod brief;
-mod brief_runs;
+pub use crate::runs::brief;
 pub mod index_hooks;
 pub mod measured;
 pub mod narrowed;

@@ -16,7 +16,7 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
         Verb::At { commit, verb } => at::run(ws, request, commit, verb, now),
         Verb::Write(v) => govern::execute(ws, place, request.probe, v, now),
         Verb::Gate(v) => gate::execute(ws, place, request.probe, &request.contain, v, now),
-        Verb::Guard(guard::GuardVerb::Status) => guard::status::execute(ws, request, now),
+        Verb::Guard(guard::GuardVerb::Status) => guard::status::execute(ws, place, now),
         Verb::Guard(guard::GuardVerb::Ways) => Ok(guard::status::ways(request.json)),
         Verb::Guard(guard::GuardVerb::Log { rule, since }) => {
             guard::log_report(ws, place, (rule.as_deref(), *since), now)
@@ -66,4 +66,35 @@ fn lint(ws: &Workspace, request: &Request) -> Result<Output> {
     let given = (paths.as_slice(), repo.as_deref(), *deny_warnings, *records);
     let standing = write::commit::said::standing(ws);
     crate::lint::execute(&ws.root, &request.place(), (given, standing))
+}
+
+pub(crate) fn policy_or_vocab(
+    session: &crate::session::Session<'_>,
+    request: &Request,
+) -> Result<(crate::emit::Answer, &'static str, Vec<String>)> {
+    Ok(match &request.verb {
+        Verb::Policy => (
+            crate::views::policy::policy(session, &request.cwd)?,
+            "policy",
+            Vec::new(),
+        ),
+        Verb::PolicyUse => (
+            crate::lint::wired::answer(session, &request.cwd)?,
+            "policy",
+            vec!["--use".to_owned()],
+        ),
+        Verb::PolicyPaths { gate } => {
+            crate::views::policy_paths::answer(session, &request.cwd, gate)?
+        }
+        Verb::Vocab { check: false } => {
+            (crate::vocab::listing::answer(session)?, "vocab", Vec::new())
+        }
+        Verb::Vocab { check: true } => (
+            crate::vocab::check::answer(session)?,
+            "vocab",
+            vec!["check".to_owned()],
+        ),
+        verb @ (Verb::VocabFmt | Verb::VocabSince { .. }) => crate::printed::vocab(session, verb)?,
+        _ => return Err(KbError::Usage("not a policy or vocab request".into())),
+    })
 }

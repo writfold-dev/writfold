@@ -10,7 +10,8 @@
 //! tested here.
 use super::rule_lists::strings;
 use super::rules::Rule;
-use crate::defs::{Check, Spanned, Text};
+use crate::defs::Check;
+pub use crate::defs::require::{tool_names, tool_pattern};
 use crate::shell::Invocation;
 use writfold_core::rulescope::in_word_scope;
 
@@ -161,47 +162,6 @@ fn valued_word(listed: &[Vec<u8>], read: &[Vec<u8>]) -> Option<String> {
     read.iter()
         .find(|w| !exact(w) && valued(w))
         .map(|w| String::from_utf8_lossy(w).into_owned())
-}
-
-/// Whether a tool name in a guarding list is a name, or a name ending in
-/// one `*`.
-pub fn tool_pattern(name: &str) -> bool {
-    match name.strip_suffix('*') {
-        Some(rest) => !rest.contains('*'),
-        None => !name.contains('*'),
-    }
-}
-
-/// Whether each tool name of a list is well formed: in a guarding list
-/// (`patterns`), a `*` only as the last character, which takes every name
-/// that begins with the rest; in a pass list (`local_tools`), no `*` at
-/// all, since a pass list would then pass a tool nobody has looked at.
-pub fn tool_names(c: &mut Check<'_>, key: &str, names: &[Spanned<Text>], patterns: bool) -> bool {
-    let mut ok = true;
-    for n in names {
-        let fits = match patterns {
-            true => tool_pattern(n.str()),
-            false => !n.str().contains('*'),
-        };
-        if !fits {
-            let (why, label) = match patterns {
-                true => (
-                    format!("{key} name {:?} may hold one `*`, at its end", n.str()),
-                    "a `*` before the end",
-                ),
-                false => (
-                    format!(
-                        "`{key}` names tools one by one, and {:?} is a pattern",
-                        n.str()
-                    ),
-                    "a pattern in a pass list",
-                ),
-            };
-            c.error("value.form", Some(n.span), why).label(label);
-            ok = false;
-        }
-    }
-    ok
 }
 
 #[cfg(test)]

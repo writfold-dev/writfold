@@ -4,7 +4,7 @@
 //! root applies to every project; one in a repository applies only under
 //! that repository (it is found by walking up from the working directory,
 //! never by spawning Git). Finding rules only reads files.
-use super::event::Kind;
+pub use crate::defs::require::{Require, SAW_KINDS};
 use crate::defs::{Problem, read_text};
 use crate::shell;
 use std::path::{Path, PathBuf};
@@ -37,15 +37,6 @@ pub const REQUIREMENTS: [&str; 20] = [
     "saw:skill:<name>",
     "saw:spawn:<type>",
     "saw:tool:<name>",
-];
-
-/// The event kinds a `saw:` requirement may name.
-pub const SAW_KINDS: [Kind; 5] = [
-    Kind::FileRead,
-    Kind::Shell,
-    Kind::Skill,
-    Kind::Spawn,
-    Kind::Tool,
 ];
 
 /// Which part of the session's ledger a `saw:` requirement reads
@@ -92,116 +83,6 @@ impl By {
 pub enum Event {
     PreToolUse,
     Stop,
-}
-
-/// One requirement from the fixed vocabulary.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Require {
-    /// The current-run pointer names an open run.
-    RunCurrent,
-    /// Every gate the run owes for this repository is met.
-    GatesMet,
-    /// This gate is met.
-    Gate(String),
-    /// A checkpoint covers every write and shell call this session
-    /// recorded since the context was last cut (#474).
-    CheckpointFresh,
-    /// The session left its session-start mark and its census has no hole
-    /// (#745): the proved `census::whole_fact`.
-    SitesWhole,
-    /// The session's own run finished its plan, a close would pass clean
-    /// and the run is still open: unmet (#399, stop rules only).
-    ClosedWhenDone,
-    /// The plan's current step owes nothing.
-    StepMet,
-    /// `step.met`, or the current step is a spent loop (#79).
-    StepSettled,
-    /// Every done step outside superseded rounds still holds (#377).
-    PlanFresh,
-    /// The session's ledger holds, since the last cut and by this actor,
-    /// an event of this kind that the pattern names (#186); with `true`
-    /// (`saw:file.read.whole:`, #371), reads of a file the pattern names
-    /// that reach its last line in order.
-    Saw(Kind, String, bool),
-    /// Every KB record of this clone is on the upstream its branch tracks,
-    /// as last fetched or pushed (#243).
-    Published,
-    /// Never met (#247): a matched rule always takes its action. The
-    /// constant fact `Unmet` (`Calculus.no_never_passes`).
-    Never,
-    /// The current run holds an invocation of this agent profile with no
-    /// report yet (#250).
-    Prepared(String),
-    /// Every live delivery candidate of the current run (of this mode,
-    /// when one is named) is ready (#475): met only when the run's
-    /// candidates were all read, unmet by one that is not ready.
-    DeliveryReady(Option<String>),
-}
-
-impl Require {
-    /// The requirement as a rule writes it.
-    pub fn name(&self) -> String {
-        match self {
-            Require::RunCurrent => "run.current".into(),
-            Require::Published => "kb.published".into(),
-            Require::Never => "never".into(),
-            Require::Prepared(p) => format!("invocation.prepared:{p}"),
-            Require::DeliveryReady(None) => "delivery.ready".into(),
-            Require::DeliveryReady(Some(m)) => format!("delivery.ready:{m}"),
-            Require::GatesMet => "gates.met".into(),
-            Require::CheckpointFresh => "checkpoint.fresh".into(),
-            Require::SitesWhole => "sites.whole".into(),
-            Require::ClosedWhenDone => "run.closed-when-done".into(),
-            Require::StepMet => "step.met".into(),
-            Require::StepSettled => "step.settled".into(),
-            Require::PlanFresh => "plan.fresh".into(),
-            Require::Gate(id) => format!("gate:{id}"),
-            Require::Saw(kind, pattern, true) => format!("saw:{}.whole:{pattern}", kind.name()),
-            Require::Saw(kind, pattern, false) => format!("saw:{}:{pattern}", kind.name()),
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "run.current" => Some(Require::RunCurrent),
-            "kb.published" => Some(Require::Published),
-            "never" => Some(Require::Never),
-            "gates.met" => Some(Require::GatesMet),
-            "checkpoint.fresh" => Some(Require::CheckpointFresh),
-            "sites.whole" => Some(Require::SitesWhole),
-            "run.closed-when-done" => Some(Require::ClosedWhenDone),
-            "delivery.ready" => Some(Require::DeliveryReady(None)),
-            _ if text.starts_with("delivery.ready:") => text
-                .strip_prefix("delivery.ready:")
-                .filter(|m| crate::write::is_slug(m))
-                .map(|m| Require::DeliveryReady(Some(m.to_owned()))),
-            "step.met" => Some(Require::StepMet),
-            "step.settled" => Some(Require::StepSettled),
-            "plan.fresh" => Some(Require::PlanFresh),
-            _ if text.starts_with("saw:") => saw(text),
-            _ if text.starts_with("invocation.prepared:") => text
-                .strip_prefix("invocation.prepared:")
-                .filter(|p| crate::write::is_slug(p))
-                .map(|p| Require::Prepared(p.to_owned())),
-            _ => text
-                .strip_prefix("gate:")
-                .filter(|id| crate::write::is_slug(id))
-                .map(|id| Require::Gate(id.to_owned())),
-        }
-    }
-}
-
-/// `saw:<kind>:<pattern>`, with a kind of [`SAW_KINDS`] and a pattern
-/// that names something; `saw:file.read.whole:<glob>` asks for the whole.
-fn saw(text: &str) -> Option<Require> {
-    let (kind, pattern) = text.strip_prefix("saw:")?.split_once(':')?;
-    let (kind, whole) = match kind {
-        "file.read.whole" => ("file.read", true),
-        other => (other, false),
-    };
-    let kind = Kind::parse(kind).filter(|k| SAW_KINDS.contains(k))?;
-    let pattern = pattern.trim();
-    (!pattern.is_empty()).then(|| Require::Saw(kind, pattern.to_owned(), whole))
 }
 
 /// One parsed rule.

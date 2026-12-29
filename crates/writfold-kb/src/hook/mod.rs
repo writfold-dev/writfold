@@ -37,14 +37,15 @@
 //!   without a delivery guard.
 use crate::draft;
 use crate::index::wait::Whole;
+use crate::time;
 use crate::workspace::{Workspace, discover_hooked};
-use crate::{Request, Verb, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use writfold_runtime::git::reads::{self, Reads};
+use writfold_runtime::git::reads::Reads;
 
 pub mod broken;
+mod call;
 mod export;
 mod inbox;
 mod named;
@@ -58,6 +59,7 @@ mod start;
 mod subagent;
 mod sync;
 
+use call::{StartVerb, verb, verb_within};
 pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
 use writfold_core::site::Posture;
@@ -319,58 +321,6 @@ fn state(ws: &Workspace) -> Result<PathBuf, String> {
         .as_ref()
         .map(|repo| repo.git_dir.join("writfold"))
         .ok_or_else(|| "the KB is not under Git; drafts need its Git directory".into())
-}
-
-/// One verb's text: `None` when it gave another answer than exit 0 or 2,
-/// an error when it did not run (a busy index among them).
-fn verb(
-    ws: &Workspace,
-    cwd: &Path,
-    now: i64,
-    verb: Verb,
-    budget: usize,
-) -> crate::error::Result<Option<String>> {
-    let request = Request {
-        verb,
-        kb: Some(ws.root.clone()),
-        cwd: cwd.to_path_buf(),
-        budget,
-        cursor: None,
-        json: false,
-        now: Some(now),
-        probe: crate::write::no_probe,
-        contain: Default::default(),
-    };
-    let output = crate::run_hook(&request, &ws.look)?;
-    Ok(matches!(output.exit, 0 | 2).then_some(output.text))
-}
-
-/// [`verb`] with a deadline (#69): `Err(())` when it has not answered in
-/// time. The read goes on in a thread the hook then abandons. A hook
-/// builds no index ([`crate::run_hook`]), so what it abandons is a read or
-/// a refresh, which SQLite rolls back.
-fn verb_within(
-    ws: &Workspace,
-    cwd: &Path,
-    now: i64,
-    (verb, budget): (Verb, usize),
-    deadline: std::time::Duration,
-) -> Result<crate::error::Result<Option<String>>, ()> {
-    let (ws, cwd) = (ws.clone(), cwd.to_path_buf());
-    let (send, answer) = std::sync::mpsc::channel();
-    let ends = Some(reads::abandoned(deadline));
-    writfold_runtime::threads::spawn(move || {
-        let _reads = Reads::until(ends);
-        // The receiver is gone once the deadline passed; the late answer is
-        // dropped on purpose (#69).
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "a send after the deadline has no reader, by design"
-        )]
-        let _ = send.send(self::verb(&ws, &cwd, now, verb, budget));
-    });
-    // A timeout and a dead worker both mean no brief within the deadline.
-    answer.recv_timeout(deadline).map_err(drop)
 }
 
 /// `draft <session> <updated> [run=<id>] <first line>`.

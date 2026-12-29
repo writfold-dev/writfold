@@ -5,8 +5,8 @@
 //! `saw:`, `kb.published`) are refused: a close must read the same on
 //! every clone. Reading the file is tested IO; whether a close is clean,
 //! on the record or refused is the proved `passage::pass` (law L).
+use crate::defs::require::Require;
 use crate::gate::toml::{Value, parse};
-use crate::guard::rules::Require;
 use std::path::Path;
 
 /// The file, relative to the KB root.

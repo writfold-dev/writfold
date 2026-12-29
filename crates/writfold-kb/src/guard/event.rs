@@ -23,54 +23,7 @@ pub const READ_LINES: &str = "writfold_read_lines";
 /// Set when the caller runs in an agent host's shell (#745).
 pub const AGENT_SHELL: &str = "writfold_agent_shell";
 
-/// What kind of call an event is.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Kind {
-    Shell,
-    FileWrite,
-    FileRead,
-    Skill,
-    Spawn,
-    Tool,
-}
-
-pub const KINDS: [&str; 6] = ["shell", "file.write", "file.read", "skill", "spawn", "tool"];
-
-impl Kind {
-    pub fn name(self) -> &'static str {
-        match self {
-            Kind::Shell => "shell",
-            Kind::FileWrite => "file.write",
-            Kind::FileRead => "file.read",
-            Kind::Skill => "skill",
-            Kind::Spawn => "spawn",
-            Kind::Tool => "tool",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        match text {
-            "shell" => Some(Kind::Shell),
-            "file.write" => Some(Kind::FileWrite),
-            "file.read" => Some(Kind::FileRead),
-            "skill" => Some(Kind::Skill),
-            "spawn" => Some(Kind::Spawn),
-            "tool" => Some(Kind::Tool),
-            _ => None,
-        }
-    }
-
-    /// The canonical `tool_input` field the kind's subject goes in.
-    fn field(self) -> Option<&'static str> {
-        match self {
-            Kind::Shell => Some("command"),
-            Kind::FileWrite | Kind::FileRead => Some("file_path"),
-            Kind::Skill => Some("skill"),
-            Kind::Spawn => Some("subagent_type"),
-            Kind::Tool => None,
-        }
-    }
-}
+pub use crate::defs::require::{KINDS, Kind};
 
 /// One event as a site is handed it.
 #[derive(Clone, Debug)]

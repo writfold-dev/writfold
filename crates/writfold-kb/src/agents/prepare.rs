@@ -143,12 +143,8 @@ fn wanted(t: &Table, p: &Def) -> Vec<(String, String)> {
 /// Each needed gate judged for the run and its subject (#154).
 fn needs(session: &Session<'_>, loaded: &Loaded, wanted: Vec<(String, String)>) -> Vec<Need> {
     let ids: Vec<String> = wanted.iter().map(|(_, g)| g.clone()).collect();
-    let judged = crate::guard::require::needs::judge_needs(
-        session,
-        &loaded.rec,
-        loaded.subject.clone(),
-        &ids,
-    );
+    let judged =
+        crate::runs::facts::judge_needs(session, &loaded.rec, loaded.subject.clone(), &ids);
     (wanted.into_iter().zip(judged))
         .map(|((who, gate), (fact, owed, basis))| Need {
             who,

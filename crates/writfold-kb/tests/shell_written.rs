@@ -314,7 +314,7 @@ fn guard_log_status_and_check_count_the_reports_and_exit_two() -> TestResult {
     let mut status = w.request(Verb::Guard(GuardVerb::Status));
     status.cwd = w.code.clone();
     status.json = true;
-    let out = writfold_kb::guard::status::execute(&current(&w)?, &status, NOW + 3600)?;
+    let out = writfold_kb::guard::status::execute(&current(&w)?, &status.place(), NOW + 3600)?;
     assert!(out.text.contains("!unjudged-write"), "{}", out.text);
     assert_eq!(out.exit, 2);
     let parts: Vec<(String, u8)> = writfold_kb::check::census(&current(&w)?, NOW + 3600)

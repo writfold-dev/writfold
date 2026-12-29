@@ -18,19 +18,15 @@ order = [
 ]
 against = []
 
+# writfold-kb run & guard boundary laws (#1394, #1395):
+# - a receipt counts only for the bytes it was made about: proofs/Calibrate.lean (bound, bound_record, eligible), crates/writfold-kb/tests/gate_run_processes.rs
+# - met, ready, skipped and complete as writfold-core decides: proofs/Calibrate.lean (standing, met, step_status, delivery_ready), laws/laws.toml
+# - two sessions and a crash leave one graph: spec/RunGraph.tla, spec/RunGraphRevision.tla, spec/Loop.tla, spec/RunKey.tla, spec/Invocation.tla, spec/ExitBinding.tla
+# - guard reads run facts through runs::facts::Facts at a pin; hook view equals refreshed index across all 14 facts: crates/writfold-kb/tests/guard_view.rs
+# - a guard answer after the deadline is never used: crates/writfold-kb/src/guard/deadline.rs (loom, bounded.toml)
 [crate.writfold-kb]
 order = ["kb", "run", "guard", "surface"]
-against = [
-  { from = "agents", to = "guard", sites = 1 },
-  { from = "deliver", to = "crate", sites = 4 },
-  { from = "deliver", to = "guard", sites = 2 },
-  { from = "deliver", to = "request", sites = 4 },
-  { from = "guard", to = "request", sites = 1 },
-  { from = "handoff", to = "request", sites = 2 },
-  { from = "hook", to = "crate", sites = 1 },
-  { from = "hook", to = "request", sites = 4 },
-  { from = "runs", to = "guard", sites = 1 },
-]
+against = []
 [crate.writfold-kb.component]
 kb = [
   "author", "verbs", "stale", "vocab", "write", "proposal", "matching", "revision", "history", "catalog",

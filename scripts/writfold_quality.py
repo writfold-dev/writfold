@@ -266,7 +266,11 @@ class Producer:
             heading = "[crate.writfold-kb]\n"
             text = (self.root / "boundaries.toml").read_text()
             before, after = text.split(heading)
-            after = after.replace("against = [\n", "against = [\n" + listed, 1)
+            if listed:
+                if "against = []\n" in after.split("\n[", 1)[0]:
+                    after = after.replace("against = []\n", "against = [\n" + listed + "]\n", 1)
+                else:
+                    after = after.replace("against = [\n", "against = [\n" + listed, 1)
             (root / "boundaries.toml").write_text(before + heading + after)
             edited = root / crate / "src/emit.rs"
             original = edited.read_text()

@@ -240,26 +240,6 @@ fn copy(item: &Item) -> Item {
     }
 }
 
-/// The `handoff check` verb: its answer, name and arguments.
-pub fn verb(
-    session: &Session<'_>,
-    verb: &crate::Verb,
-    cwd: &Path,
-) -> Result<(Answer, &'static str, Vec<String>)> {
-    let crate::Verb::Handoff {
-        policy,
-        candidate,
-        run,
-        repo,
-        base,
-    } = verb
-    else {
-        return Err(KbError::Usage("not a handoff check".into()));
-    };
-    let flags = (run.as_deref(), repo.as_deref(), base.as_deref());
-    answer(session, (policy, candidate), flags, cwd)
-}
-
 /// `handoff check` for the run named (else the current one): the answer,
 /// the verb's name and its arguments.
 pub fn answer(

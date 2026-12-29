@@ -5,10 +5,8 @@
 //! unless the plugin's `prompt_lookup` option names how many rows at most.
 //! Nothing is found: the context says so plainly. Not all terms looked up
 //! in time: it says that too.
-use super::HookOutput;
-use crate::verbs::find::Filter;
+use super::{HookOutput, StartVerb, verb_within};
 use crate::workspace::Workspace;
-use crate::{Verb, hook::verb_within};
 use serde_json::{Map, Value, json};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -133,15 +131,9 @@ pub fn lookup_within(
             partial = true;
             break;
         };
-        let verb = Verb::Find {
+        let verb = StartVerb::Find {
             text: term.clone(),
-            filter: Filter {
-                kinds: Vec::new(),
-                project: None,
-                limit: Some(PER_TERM),
-                context: None,
-            },
-            signatures: false,
+            limit: PER_TERM,
         };
         match verb_within(ws, cwd, now, (verb, 4_000), left) {
             Ok(Ok(Some(text))) => {

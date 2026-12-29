@@ -130,7 +130,7 @@ fn guard_status_flags_the_current_session_s_hole() -> TestResult {
     request.json = true;
     let mut ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
     ws.seat.session = Some("s1".into());
-    let out = writfold_kb::guard::status::execute(&ws, &request, NOW + 3600)?;
+    let out = writfold_kb::guard::status::execute(&ws, &request.place(), NOW + 3600)?;
     assert!(out.text.contains("!hole"), "{}", out.text);
     assert_eq!(out.exit, 2);
     Ok(())

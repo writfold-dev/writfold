@@ -2,9 +2,9 @@
 //! the guard hook's configuration (a mode file is [`super::mode_check`]).
 //! Every fault is reported at its position.
 use super::config::{Deny, Guard, Rule, is_name};
+use crate::defs::require::tool_names;
 use crate::defs::{Check, Spanned, Text};
 use crate::gate::def_check::schema;
-use crate::guard::rule_words::tool_names;
 use writfold_core::delivery::outbound::Unclassified;
 use writfold_core::diag::Report;
 

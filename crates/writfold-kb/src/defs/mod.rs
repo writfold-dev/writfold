@@ -15,6 +15,7 @@ pub mod md_refs;
 pub(crate) mod queries;
 pub mod records;
 mod records_vocab;
+pub mod require;
 
 /// Which root a definition was read from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

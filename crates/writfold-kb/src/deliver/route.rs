@@ -14,8 +14,8 @@
 //! `gh pr create: mode=pr part.title=--title,-t part.body=--body,-b
 //! part.body.file=--body-file,-F`. It takes no `body=`, `file=`, `field=`
 //! or `flags=`.
+use crate::defs::require::tool_pattern;
 use crate::defs::{Check, Spanned, Text};
-use crate::guard::rule_words::tool_pattern;
 use std::path::Path;
 
 /// One route.

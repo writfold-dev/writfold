@@ -5,7 +5,9 @@
 //! when `deliver status` derives it ready. Nothing is evaluated here: this
 //! is the verb, asked in process, and its answer.
 use crate::deliver::DeliverVerb;
-use crate::{Request, Verb};
+use crate::place::Place;
+use crate::time;
+use crate::workspace::{self, seat};
 use std::path::Path;
 
 /// What the check said.
@@ -25,23 +27,25 @@ pub fn check(
     (id, run): (&str, Option<&str>),
     now: Option<i64>,
 ) -> Result<Checked, String> {
-    let request = Request {
-        verb: Verb::Deliver(DeliverVerb::Check {
-            candidate: Some(id.to_owned()),
-            check: None,
-            run: run.map(str::to_owned),
-            mode: None,
-        }),
+    let mut ws = workspace::discover(Some(kb), cwd).map_err(|e| e.to_string())?;
+    ws.seat.session = seat::session_id(Some(session));
+    let verb = DeliverVerb::Check {
+        candidate: Some(id.to_owned()),
+        check: None,
+        run: run.map(str::to_owned),
+        mode: None,
+    };
+    let at = now.unwrap_or_else(time::now);
+    let place = Place {
         kb: Some(kb.to_path_buf()),
         cwd: cwd.to_path_buf(),
-        budget: crate::DEFAULT_BUDGET,
+        budget: 1000,
         cursor: None,
         json: false,
-        now,
-        probe: crate::write::no_probe,
-        contain: Default::default(),
+        now: Some(at),
     };
-    let out = crate::run_as(&request, Some(session)).map_err(|e| e.to_string())?;
+    let out = crate::deliver::execute(&ws, &place, crate::write::no_probe, &verb, at)
+        .map_err(|e| e.to_string())?;
     Ok(Checked {
         ready: out.exit == 0,
         text: out.text,

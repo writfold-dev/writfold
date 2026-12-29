@@ -1,16 +1,16 @@
 //! Read-only rule judgments for the current run, as if every rule matched.
 use super::require::{self, Owed};
 use super::rules::{self, Event, Rule};
-use crate::Request;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
+use crate::place::Place;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use writfold_core::guard::{Decision, Fact, Mode, decide, nudge};
 
 /// Project the hook's facts without running a hook, gate or checker.
-pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
+pub fn execute(ws: &Workspace, request: &Place, now: i64) -> Result<Output> {
     let tool = match &ws.repo {
         Some(_) => Some(GitTool::locate()?),
         None => None,
@@ -115,7 +115,7 @@ fn current_holes(ws: &Workspace, now: i64) -> Option<String> {
     (!session.holes.is_empty()).then(|| super::census::line(&session))
 }
 
-fn notes(answer: &mut Answer, session: &Session<'_>, request: &Request) {
+fn notes(answer: &mut Answer, session: &Session<'_>, request: &Place) {
     let current = crate::workspace::seat::current(session.ws, &session.ws.seat);
     answer.notes.push(format!(
         "judged for the current run {} in {} as if each rule had matched; a guard, not enforcement; nothing was run",
