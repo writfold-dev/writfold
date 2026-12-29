@@ -136,13 +136,14 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
             ));
         }
     };
-    let session = match Session::for_decision(ws, &tool, now) {
+    let viewed = Session::through_view(ws, &tool, now, crate::index::wait::work_left().is_some());
+    let session = match viewed.or_else(|_| Session::for_decision(ws, &tool, now)) {
         Ok(session) => session,
         Err(e) => {
             return Some(reason(&unread, &m.name, super::unbuilt::unread(&e)));
         }
     };
-    let found = crate::runs::found_at(&session, m.acts.as_deref().unwrap_or(cwd));
+    let found = crate::runs::facts::current_run(&session, Some(m.acts.as_deref().unwrap_or(cwd)));
     let rec = (found.as_ref()).and_then(|f| query::record(&session.conn, &f.id).ok().flatten());
     let mut read = Read {
         found,
@@ -153,7 +154,7 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
             "no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE";
         return Some(reason(&read, &m.name, why.into()));
     };
-    let found = crate::deliver::found::all(&session, &rec);
+    let found = crate::runs::facts::delivery_candidates(&session, &rec);
     let call = Call {
         name: &m.name,
         mode: m.mode.as_deref(),
@@ -163,7 +164,7 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
     };
     let why = guarded::decide(&ws.root, &rec.id, &found, &call, &m.read)?;
     if read.found.as_ref().is_some_and(|f| f.level != "session") {
-        read.others_open = crate::runs::others_open(&session, &rec.id);
+        read.others_open = crate::runs::facts::others_open(&session, &rec.id);
     }
     Some(reason(&read, &m.name, why))
 }

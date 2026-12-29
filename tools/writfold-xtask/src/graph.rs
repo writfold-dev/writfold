@@ -193,6 +193,9 @@ fn walk<'a>(
     }
     let node = edges.get(id).ok_or("resolved node absent")?;
     for dependency in node["deps"].as_array().ok_or("resolved deps absent")? {
+        if loom_only(dependency) {
+            continue;
+        }
         let next = dependency["pkg"]
             .as_str()
             .ok_or("resolved dependency identity absent")?;
@@ -213,6 +216,15 @@ fn walk<'a>(
         walk(next, owner, packages, edges, local, seen, diagnostics)?;
     }
     Ok(())
+}
+
+fn loom_only(dependency: &Value) -> bool {
+    dependency["dep_kinds"].as_array().is_some_and(|kinds| {
+        !kinds.is_empty()
+            && kinds
+                .iter()
+                .all(|k| k["target"].as_str() == Some("cfg(loom)"))
+    })
 }
 
 fn network(owner: &str, name: &str, diagnostics: &mut Vec<Value>) {

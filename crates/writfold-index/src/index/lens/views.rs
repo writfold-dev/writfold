@@ -25,13 +25,14 @@ const BY_PATH: [&str; 6] = [
 ];
 
 /// The tables the view answers for.
-const COVERED: [&str; 10] = [
+const COVERED: [&str; 11] = [
     "files",
     "run_sidecars",
     "claims",
     "claim_aliases",
     "sections",
     "citations",
+    "cite_checks",
     "records",
     "aliases",
     "dups",
@@ -75,6 +76,14 @@ CREATE TEMP VIEW aliases AS
   UNION
   SELECT p.name, p.id, 'id'
     FROM temp.lens_projects p WHERE NOT EXISTS (SELECT 1 FROM claims WHERE id = p.id);
+CREATE TEMP VIEW cite_checks AS
+  SELECT cc.* FROM main.cite_checks cc
+  WHERE cc.path NOT IN (SELECT path FROM temp.lens_gone)
+     OR EXISTS (
+       SELECT 1 FROM main.citations old
+       JOIN temp.lens_citations cur ON cur.path = old.path AND cur.ord = old.ord
+       WHERE old.path = cc.path AND old.ord = cc.ord AND cur.raw = old.raw
+     );
 ";
 
 /// A name as SQL takes it.

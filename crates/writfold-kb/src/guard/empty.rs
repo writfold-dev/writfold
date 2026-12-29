@@ -3,7 +3,7 @@
 //! here: it is judged at its step (`step.met`), and `gates.met` is used on
 //! `git commit`, where counting a PR comment would refuse the commit the
 //! comment is about.
-use crate::gate::subject::Subject;
+use crate::subject::Subject;
 
 /// The owed text when no gate is owed here; `planned` when the run has a
 /// plan, `deliveries` the deliveries it owes.

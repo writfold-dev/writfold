@@ -8,7 +8,7 @@ use writfold_core::guard::require::{Looked, gates_read};
 pub(super) fn undefined(id: &str) -> String {
     format!(
         "gate {id} [undefined]; next: define {}/{id}.toml in the KB root or the repository",
-        crate::gate::def::DIR
+        crate::runs::facts::GATES_DIR
     )
 }
 

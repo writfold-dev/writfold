@@ -6,6 +6,7 @@
 //! the local current-run pointers under `<git dir>/writfold/`
 //! ([`seat`]).
 pub mod checkpoint;
+pub mod facts;
 pub mod key;
 pub mod policy;
 pub mod reopened;

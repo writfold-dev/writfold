@@ -44,7 +44,7 @@ const COVERED: [&str; 8] = [
     "sections",
     "citations",
 ];
-const SHUT: [&str; 6] = ["refs", "edges", "fts", "names", "tri", "cite_checks"];
+const SHUT: [&str; 5] = ["refs", "edges", "fts", "names", "tri"];
 const META: &str =
     "SELECT key, value FROM meta WHERE key IN ('pin', 'head', 'dirty', 'dirty_set') ORDER BY key";
 

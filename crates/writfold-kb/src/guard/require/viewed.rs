@@ -6,10 +6,10 @@ use crate::index::lens::Unseen;
 use crate::session::Session;
 
 /// Whether `require` is a fact that was tested through a hook's view of
-/// the index ([`crate::index::lens`]): `run.current` reads the row of
-/// `records` for the run the pointer names, and the others read nothing
-/// from the index. The view covers no table that the facts left out
-/// here read, so one of them would not be read through it.
+/// the index ([`crate::index::lens`], #1285, #1394): every requirement
+/// reads only the covered tables (`files`, `run_sidecars`, `claims`,
+/// `claim_aliases`, `sections`, `citations`, `cite_checks`, `records`,
+/// `aliases`, `dups`, `meta`) or tracked files directly.
 fn covered(require: &Require) -> bool {
     match require {
         Require::RunCurrent
@@ -18,14 +18,14 @@ fn covered(require: &Require) -> bool {
         | Require::Saw(..)
         | Require::Published
         | Require::Never
-        | Require::Prepared(_) => true,
-        Require::GatesMet
+        | Require::Prepared(_)
+        | Require::GatesMet
         | Require::Gate(_)
         | Require::ClosedWhenDone
         | Require::StepMet
         | Require::StepSettled
         | Require::PlanFresh
-        | Require::DeliveryReady(_) => false,
+        | Require::DeliveryReady(_) => true,
     }
 }
 
@@ -85,11 +85,10 @@ mod tests {
             .map_err(|e| format!("does not parse: {e:?}"))
     }
 
-    /// The facts that read one row of `records` or nothing from the
-    /// index, and no fact that reads another table.
+    /// Every requirement variant is covered by the hook's view (#1394).
     #[test]
-    fn only_the_facts_that_were_tested_go_through_the_view() {
-        let through = [
+    fn every_fact_goes_through_the_view() {
+        let all = [
             Require::RunCurrent,
             Require::CheckpointFresh,
             Require::SitesWhole,
@@ -97,8 +96,6 @@ mod tests {
             Require::Published,
             Require::Never,
             Require::Prepared("reviewer".into()),
-        ];
-        let as_before = [
             Require::GatesMet,
             Require::Gate("tests".into()),
             Require::ClosedWhenDone,
@@ -107,25 +104,19 @@ mod tests {
             Require::PlanFresh,
             Require::DeliveryReady(None),
         ];
-        assert!(through.iter().all(covered));
-        assert!(!as_before.iter().any(covered));
+        assert!(all.iter().all(covered));
     }
 
-    /// One requirement outside the view, in any rule of any group, and
-    /// the hook opens the index as before; and a command never uses the
-    /// view.
+    /// A command never uses the view; a hook uses it for every covered fact.
     #[test]
-    fn one_fact_outside_the_view_or_no_hook_and_the_index_is_opened_as_before() -> Result<(), String>
-    {
+    fn only_a_hook_uses_the_view() -> Result<(), String> {
         let current = rule("\"run.current\", \"never\"")?;
         let gates = rule("\"run.current\", \"gates.met\"")?;
         let at = || Place::Unknown("nowhere".into());
-        let inside = [(at(), vec![&current]), (at(), vec![&current])];
-        let outside = [(at(), vec![&current]), (at(), vec![&current, &gates])];
+        let inside = [(at(), vec![&current]), (at(), vec![&gates])];
         assert!(!listed(&inside), "a command");
         let hook = Whole::begin(Some(Duration::from_secs(60)));
         assert!(listed(&inside));
-        assert!(!listed(&outside));
         drop(hook);
         assert!(!listed(&inside), "the hook is over");
         Ok(())

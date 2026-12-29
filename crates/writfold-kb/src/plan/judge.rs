@@ -22,7 +22,7 @@ pub struct Gate {
     /// `None` when the gate has no usable definition.
     pub standing: Option<Standing>,
     /// Statements behind a waiver, one per waived delivery obligation.
-    pub waived: Vec<crate::guard::waived::Waived>,
+    pub waived: Vec<crate::gate::waived::Waived>,
     /// The receipt or statement that stands for it, if any.
     pub evidence: Option<String>,
     pub definition: String,
@@ -160,7 +160,7 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
         accept: d.accept.clone(),
         id: d.id.clone(),
         standing: Some(j.standing),
-        waived: crate::guard::waived::of(j).into_iter().collect(),
+        waived: crate::gate::waived::of(j).into_iter().collect(),
         evidence,
         definition: d.digest.clone(),
         content,

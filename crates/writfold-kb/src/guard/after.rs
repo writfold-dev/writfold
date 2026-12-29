@@ -43,18 +43,20 @@ fn text<'a>(input: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
 
 /// Run `f` in a thread the hook abandons at the deadline.
 fn within<T: Send + 'static>(f: impl FnOnce() -> Option<T> + Send + 'static) -> Option<T> {
-    let (send, answer) = std::sync::mpsc::channel();
+    let (slot, worker) = super::deadline::Slot::<(), Option<T>>::pair(());
     let limit = crate::hook::site::deadline(WITHIN_MS);
     let ends = Some(reads::abandoned(limit));
     writfold_runtime::threads::spawn(move || {
         let _reads = Reads::until(ends);
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "a send after the deadline has no reader, by design"
-        )]
-        let _ = send.send(f());
+        let value = f();
+        if !worker.decide(value) {
+            worker.stop();
+        }
     });
-    answer.recv_timeout(limit).ok().flatten()
+    match slot.wait_timeout(limit) {
+        Some(super::deadline::Settled::Decided(value)) => value,
+        _ => None,
+    }
 }
 
 /// The distinct repositories the places are in, in order.

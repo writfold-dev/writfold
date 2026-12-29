@@ -20,8 +20,8 @@ const RUN: &str = "run-20261101T090000Z-a1b2c3";
 const MANIFEST: &str = "runs/run-20261101T090000Z-a1b2c3/manifest.json";
 
 /// One rule for each group of facts that goes through the view, each on
-/// a command of its own.
-const RULES: [(&str, &str, &str); 4] = [
+/// a command of its own (#1285, #1394).
+const RULES: [(&str, &str, &str); 7] = [
     ("commit", "git commit", "\"run.current\""),
     (
         "push",
@@ -34,6 +34,17 @@ const RULES: [(&str, &str, &str); 4] = [
         "\"saw:shell:make test\", \"invocation.prepared:reviewer\"",
     ),
     ("force", "git rebase", "\"run.current\", \"never\""),
+    (
+        "tag",
+        "git tag",
+        "\"run.current\", \"gates.met\", \"gate:unit\"",
+    ),
+    (
+        "release",
+        "make release",
+        "\"step.met\", \"step.settled\", \"plan.fresh\", \"run.closed-when-done\"",
+    ),
+    ("ship", "make ship", "\"delivery.ready\""),
 ];
 
 fn put(path: &Path, text: &str) -> TestResult {
@@ -137,28 +148,25 @@ fn a_hook_decides_while_another_process_holds_the_write_lock() -> TestResult {
     Ok(())
 }
 
-/// A rule with a fact outside the view, in the same state: the hook
-/// opens the index as before, and with the write lock held it does not
-/// decide from the index that is behind.
+/// All 14 requirement families (including `gates.met`, `step.met`,
+/// `plan.fresh`, `run.closed-when-done`, `delivery.ready`) now decide through
+/// the hook's view while another process holds the write lock (#1394).
 #[test]
-fn a_fact_outside_the_view_waits_for_the_index_as_before() -> TestResult {
+fn gate_and_plan_facts_decide_through_the_view_under_write_lock() -> TestResult {
     let w = rules()?;
-    let gates = "schema = \"writfold-guard-rule/1\"\nid = \"tag\"\nevent = \"pre-tool-use\"\ncommands = [\"git tag\"]\nrequire = [\"run.current\", \"gates.met\"]\naction = \"deny\"\n";
-    put(&w.kb.join(".writfold/guards/tag.toml"), gates)?;
-    w.run(&w.request(Verb::IndexStatus))?;
+    let before = pin(&w)?;
     let writer = Connection::open(w.index()?)?;
     writer.execute_batch("BEGIN IMMEDIATE")?;
     put(&w.kb.join("notes/behind.md"), "# Behind\n\nharbor-api\n")?;
-    let (decision, reason) = bash(&w, "git tag v1")?;
-    assert_eq!(decision, "deny");
-    assert!(
-        reason.contains("cannot read the KB: its index is 1 files behind"),
-        "{reason}"
-    );
-    assert!(
-        reason.contains("another process was writing the index"),
-        "{reason}"
-    );
+    for line in ["git tag v1", "make release", "make ship"] {
+        let (_, reason) = bash(&w, line)?;
+        assert!(
+            !reason.contains("cannot read the KB"),
+            "{line} fell back under write lock: {reason}"
+        );
+    }
+    writer.execute_batch("ROLLBACK")?;
+    assert_eq!(pin(&w)?, before, "a hook stored something");
     Ok(())
 }
 
@@ -200,6 +208,9 @@ fn every_fact_of_the_view_is_what_it_is_after_a_refresh() -> TestResult {
         "git push",
         "make deploy",
         "git rebase main",
+        "git tag v1",
+        "make release",
+        "make ship",
     ];
     let mut denied = 0_usize;
     for seed in 1..=3u64 {
@@ -234,5 +245,57 @@ fn every_fact_of_the_view_is_what_it_is_after_a_refresh() -> TestResult {
         }
     }
     assert!(denied > 8, "the run was current nearly always: {denied}");
+    Ok(())
+}
+
+/// Every KB path mutation that changes a requirement's decision must be
+/// declared by `guard::require::path_affects` (#1394).
+#[test]
+fn derived_paths_cover_every_fact_affecting_mutation() -> TestResult {
+    use writfold_kb::guard::require::path_affects;
+    use writfold_kb::guard::rules::Require;
+
+    let w = rules()?;
+    let checks: &[(&str, Require)] = &[
+        ("git commit -m x", Require::RunCurrent),
+        ("git tag v1", Require::GatesMet),
+        ("make release", Require::StepMet),
+        ("make ship", Require::DeliveryReady(None)),
+    ];
+    let mutations: &[(&str, &str)] = &[
+        (MANIFEST, &manifest("closed")),
+        (
+            ".writfold/gates/unit.toml",
+            "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\n",
+        ),
+        ("notes/unrelated.md", "# Unrelated\n"),
+    ];
+    for (path, body) in mutations {
+        let before: Vec<_> = checks
+            .iter()
+            .map(|(line, _)| bash(&w, line))
+            .collect::<TestResult<_>>()?;
+        let full = w.kb.join(path);
+        let prior = std::fs::read(&full).ok();
+        put(&full, body)?;
+        let after: Vec<_> = checks
+            .iter()
+            .map(|(line, _)| bash(&w, line))
+            .collect::<TestResult<_>>()?;
+        match prior {
+            Some(bytes) => std::fs::write(&full, bytes)?,
+            None => {
+                let _ = std::fs::remove_file(&full);
+            }
+        }
+        for (((line, req), b), a) in checks.iter().zip(before).zip(after) {
+            if b != a {
+                assert!(
+                    path_affects(req, path),
+                    "mutating {path} changed {line} ({req:?}) but path_affects was false"
+                );
+            }
+        }
+    }
     Ok(())
 }

@@ -52,6 +52,7 @@ pub mod toml;
 pub mod unknown_exit;
 mod verify;
 mod verify_tree;
+pub mod waived;
 
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Output, Row};

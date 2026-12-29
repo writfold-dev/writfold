@@ -5,7 +5,7 @@
 //! both sides, which keeps the rule (`doubt_keeps_rule`). Agreement with
 //! the earlier `scope::covers` reading is `repos_agree_with_covers` in
 //! `proofs/Writfold/Scope.lean`.
-use crate::gate::subject::Subject;
+use crate::subject::Subject;
 use crate::workspace::Workspace;
 use std::path::Path;
 use writfold_core::account::search;

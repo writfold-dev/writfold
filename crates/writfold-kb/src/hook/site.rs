@@ -17,12 +17,12 @@
 //! read. A hook that is killed or never runs is outside what the binary
 //! can close.
 use super::HookOutput;
+use crate::guard::deadline::{Settled, Slot};
 use crate::guard::site::Sited;
 use crate::guard::timely::{self, Had};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::RecvTimeoutError;
 use writfold_core::site::Posture;
 
 /// The default deadline of the decision, in milliseconds.
@@ -92,35 +92,31 @@ pub fn pre_tool_use(
         cwd.to_path_buf(),
         home.map(PathBuf::from),
     );
-    let (send, told) = std::sync::mpsc::channel();
+    let (slot, worker) = Slot::<Had, Sited>::pair(Had::Nothing);
     writfold_runtime::threads::spawn(move || {
         let (ws, input, cwd, home) = owned;
         let tell = |had: Had| {
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "a send after the deadline has no reader, by design"
-            )]
-            let _ = send.send(had);
+            let _ = worker.note(had);
         };
         let places = (cwd.as_path(), home.as_deref());
         let sited =
             crate::guard::site::decide_staged(&ws, &input, places, now, posture, Some(&tell));
-        tell(Had::Decided(Box::new(sited)));
+        if !worker.decide(sited) {
+            worker.stop();
+        }
     });
     let limit = deadline(DEADLINE_MS);
-    let began = std::time::Instant::now();
-    let mut had = Had::Nothing;
-    let why = loop {
-        match told.recv_timeout(limit.saturating_sub(began.elapsed())) {
-            Ok(Had::Decided(sited)) => return crate::guard::render(*sited),
-            Ok(next) => had = next,
-            Err(RecvTimeoutError::Timeout) => {
-                break format!("the guard did not decide within {} ms", limit.as_millis());
-            }
-            Err(RecvTimeoutError::Disconnected) => {
-                break "the guard stopped before it decided".to_owned();
-            }
-        }
+    let (had, why) = match slot.wait_timeout(limit) {
+        Some(Settled::Decided(sited)) => return crate::guard::render(sited),
+        Some(Settled::TimedOut(had)) => (
+            had,
+            format!("the guard did not decide within {} ms", limit.as_millis()),
+        ),
+        Some(Settled::Stopped(had)) => (had, "the guard stopped before it decided".to_owned()),
+        None => (
+            Had::Nothing,
+            "the guard stopped before it decided".to_owned(),
+        ),
     };
     crate::guard::render(timely::answer(had, posture, why))
 }

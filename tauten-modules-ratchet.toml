@@ -11,7 +11,5 @@
 "writfold_kb::deliver::host -> writfold_kb" = 1
 "writfold_kb::deliver::route -> writfold_kb::guard::rule_words" = 1
 "writfold_kb::deliver::site -> writfold_kb" = 1
-"writfold_kb::deliver::step -> writfold_kb::guard::waived" = 2
 "writfold_kb::hook -> writfold_kb" = 1
-"writfold_kb::plan::judge -> writfold_kb::guard::waived" = 2
 "writfold_kb::runs::policy -> writfold_kb::guard::rules" = 2

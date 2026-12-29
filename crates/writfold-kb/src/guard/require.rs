@@ -6,12 +6,10 @@
 //! rule's action ([`writfold_core::guard::decide`]).
 use super::rules::{By, Require, Rule, Since};
 use super::waived::Waived;
-use crate::gate::status::{self, Filings};
-use crate::gate::subject::Subject;
 use crate::index::query::{self, Rec};
-use crate::plan;
-use crate::runs;
+use crate::runs::facts::{self, DeliveryFound, FactKind, GateLine, JudgedGates, PreparedFound};
 use crate::session::Session;
+use crate::subject::Subject;
 use crate::workspace::{GitTool, Workspace, seat};
 use std::path::{Path, PathBuf};
 use writfold_core::guard::Fact;
@@ -75,24 +73,34 @@ pub type Evaluated = Vec<Option<Vec<Owed>>>;
 
 const START: &str = "start one: writfold kb checkpoint --new-run --project P --task T --note TEXT";
 
-/// One gate as it stands: whether it is met, and its line.
-struct GateLine {
-    id: String,
-    met: bool,
-    line: String,
-    waived: Option<Waived>,
-    /// The receipt or statement its standing rests on, when one does.
-    basis: Option<String>,
+/// The KB path families a requirement is derived from (#1394).
+pub fn derived_paths(require: &Require) -> &'static [&'static str] {
+    facts::derived_paths(fact_kind(require))
 }
 
-/// The gate lines, the gates the plan owes (`None` without a plan), the
-/// invalid filings, and the deliveries the plan owes (never counted here).
-type Judged = (
-    Vec<GateLine>,
-    Option<Vec<String>>,
-    usize,
-    Vec<(String, String)>,
-);
+/// Whether KB-relative `path` can affect `require` (#1394).
+pub fn path_affects(require: &Require, path: &str) -> bool {
+    facts::path_affects(fact_kind(require), path)
+}
+
+fn fact_kind(require: &Require) -> FactKind {
+    match require {
+        Require::RunCurrent => FactKind::RunCurrent,
+        Require::GatesMet => FactKind::GatesMet,
+        Require::Gate(_) => FactKind::Gate,
+        Require::CheckpointFresh => FactKind::CheckpointFresh,
+        Require::SitesWhole => FactKind::SitesWhole,
+        Require::ClosedWhenDone => FactKind::ClosedWhenDone,
+        Require::StepMet => FactKind::StepMet,
+        Require::StepSettled => FactKind::StepSettled,
+        Require::PlanFresh => FactKind::PlanFresh,
+        Require::Saw(..) => FactKind::Saw,
+        Require::Published => FactKind::Published,
+        Require::Never => FactKind::Never,
+        Require::Prepared(_) => FactKind::Prepared,
+        Require::DeliveryReady(_) => FactKind::DeliveryReady,
+    }
+}
 
 /// What every requirement is looked up in, gathered once.
 struct Facts {
@@ -103,7 +111,7 @@ struct Facts {
     state: String,
     subject: Result<Option<Subject>, String>,
     /// The judged gates; `None` until a rule asks.
-    gates: Option<Result<Judged, String>>,
+    gates: Option<Result<JudgedGates, String>>,
     /// `step.met` and `step.settled` (#79), judged together.
     step: Option<(Owed, Owed)>,
     /// `plan.fresh` (#377); `None` until a rule asks.
@@ -118,9 +126,9 @@ struct Facts {
     actor_type: Option<String>,
     /// What the clone holds on no other machine (#243); `None` until asked.
     published: Option<crate::published::Publication>,
-    prepared: Option<prepared::Found>,
+    prepared: Option<PreparedFound>,
     /// The run's delivery candidates and which are ready (#475).
-    delivery: Option<delivery::Found>,
+    delivery: Option<DeliveryFound>,
     /// Whether the subject is a declared repository (#248); `None` until a
     /// rule's `repos` asks.
     declared: Option<Fact>,
@@ -261,7 +269,7 @@ pub fn evaluate_at(
             let evaluated = judged(&facts, rules);
             let owes = (evaluated.iter().flatten().flatten()).any(|o| o.fact != Fact::Met);
             let others_open = match &facts.found {
-                Some(f) if owes && f.level != "session" => runs::others_open(&session, &f.id),
+                Some(f) if owes && f.level != "session" => facts::others_open(&session, &f.id),
                 _ => false,
             };
             let context = Context {
@@ -305,8 +313,8 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
 
 fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> Facts {
     let found = match place {
-        Place::At(cwd) => runs::found_at(session, cwd),
-        Place::Unknown(_) => seat::current(session.ws, &session.ws.seat).map(|(f, _)| f),
+        Place::At(cwd) => facts::current_run(session, Some(cwd)),
+        Place::Unknown(_) => facts::current_run(session, None),
     };
     let run = match found.as_ref().map(|f| f.id.clone()) {
         None => Err(format!("no current KB run; {START}")),
@@ -322,7 +330,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
     let wants = |f: fn(&Require) -> bool| rules.iter().any(|r| r.require.iter().any(f));
     let state = run
         .as_ref()
-        .map(|rec| runs::state(session, rec))
+        .map(|rec| facts::run_state(session, rec))
         .unwrap_or_default();
     let mut facts = Facts {
         run,
@@ -395,53 +403,16 @@ fn step_at(session: &Session<'_>, facts: &Facts, place: &Place) -> (Owed, Owed) 
     }
 }
 
-/// Judge every defined gate of the run on the subject, as `gate status`.
-fn judge(session: &Session<'_>, facts: &Facts) -> Result<Judged, String> {
+/// Judge every defined gate of the run on the subject through the typed
+/// `run` facts provider (#1394).
+fn judge(session: &Session<'_>, facts: &Facts) -> Result<JudgedGates, String> {
     let rec = facts.run.as_ref().map_err(String::clone)?;
     let subject = match &facts.subject {
         Ok(Some(subject)) => subject,
         Ok(None) => return Err("no subject repository here".into()),
         Err(why) => return Err(why.clone()),
     };
-    let git = session.git.as_ref().ok_or("gates need Git")?;
-    let mut filings = Filings::read(&session.ws.root, &runs::dir(rec), &rec.id);
-    let unread = |e: crate::error::KbError| format!("cannot judge the gates ({e})");
-    let owed = plan::owed(session, rec).map_err(unread)?;
-    filings.owed.records = owed.records;
-    let report = status::judge(session, subject, &filings).map_err(unread)?;
-    let rows = status::rows(git, subject, &report, &filings).map_err(unread)?;
-    let lines = report
-        .gates
-        .iter()
-        .map(|j| {
-            let id = j.definition.id.clone();
-            let next = rows
-                .iter()
-                .find(|r| r.id == id && r.status.as_deref() != Some("invalid"))
-                .and_then(|r| r.more.iter().find(|m| m.label == "next"))
-                .map(|m| format!("; next: {}", m.text))
-                .unwrap_or_default();
-            GateLine {
-                line: format!("gate {id} [{}]{next}", super::super::gate::policy::shown(j)),
-                met: j.met(),
-                waived: super::waived::of(j),
-                basis: basis(j),
-                id,
-            }
-        })
-        .collect();
-    let invalid = filings.invalid() + report.problems.len();
-    Ok((lines, owed.gates, invalid, owed.deliveries))
-}
-
-/// The receipt or statement a judged gate stands on.
-fn basis(j: &crate::gate::status::Judged<'_>) -> Option<String> {
-    use writfold_core::gate::Standing;
-    match j.standing {
-        Standing::Attested => j.statements.attested.map(|(f, _)| f.path.clone()),
-        Standing::Waived => j.statements.waived.map(|(f, _)| f.path.clone()),
-        Standing::Checked(_) => j.receipt.map(|(f, _)| f.path.clone()),
-    }
+    facts::judge_gates(session, rec, subject)
 }
 
 /// `saw_since` and `saw_by` when a rule does not set them.

@@ -27,5 +27,11 @@ thiserror.workspace = true
 # A limit on a value's length shows which rows `find` highlights (#1219).
 rusqlite = { workspace = true, features = ["limits"] }
 
+# Only the loom check (`RUSTFLAGS="--cfg loom"`, #1394) builds it; the default
+# build and its gates never need it. Kept in dev-dependencies so `writfold`'s
+# runtime dependency closure never sees `loom`.
+[target.'cfg(loom)'.dev-dependencies]
+loom = "=0.7.2"
+
 [lints]
 workspace = true

@@ -144,6 +144,18 @@ bound = "the ranges under a prompt's pastes, every value of the machine's intege
 sources = ["apps/writfold-agent/src/editor/spans.rs"]
 
 [[loom]]
+package = "writfold-kb"
+target = "lib"
+test = "guard::deadline::interleavings"
+scenarios = 4
+bound = "the four scenarios of the guard deadline slot (timeout racing worker answer, worker stop preserving progress, answer before deadline, late answer rejected), every interleaving"
+crates = ["loom"]
+sources = [
+  "crates/writfold-kb/src/guard/deadline.rs",
+  "rust-toolchain.toml",
+]
+
+[[loom]]
 package = "writfold-agent"
 test = "queue::interleavings"
 scenarios = 5

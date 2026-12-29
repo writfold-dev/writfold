@@ -2,11 +2,11 @@
 //! named run and its subject repository by the code a guard rule uses
 //! ([`super::fact`]), so a close and a rule agree.
 use super::{DEFAULT_SAW, Facts, Owed, fact, judge, step};
-use crate::gate::subject;
 use crate::guard::rules::Require;
 use crate::index::query::Rec;
-use crate::runs;
+use crate::runs::facts;
 use crate::session::Session;
+use crate::subject;
 use std::path::Path;
 
 /// Each requirement's fact for `rec`, with what is owed.
@@ -19,7 +19,7 @@ pub(crate) fn for_run(
     let subject = match &session.git {
         None => Err("the KB is not under Git".to_owned()),
         Some(git) => {
-            let recorded = crate::gate::recorded(session, rec);
+            let recorded = facts::recorded_subject(session, rec);
             subject::locate(session.ws, git, None, cwd, recorded.as_deref())
                 .map_err(|e| format!("cannot locate the repository ({e})"))
         }
@@ -27,7 +27,7 @@ pub(crate) fn for_run(
     let mut facts = Facts {
         run: Ok(rec.clone()),
         found: None,
-        state: runs::state(session, rec),
+        state: facts::run_state(session, rec),
         subject,
         gates: None,
         step: None,
