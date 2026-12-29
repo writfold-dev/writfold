@@ -100,6 +100,7 @@ pub(super) fn record(
         record: None,
         premises: t.premises,
         base: None,
+        declarations: None,
         saw: &seen(&ws.root, t, &scoped.digest),
     });
     publish(ws, probe, (&path, bytes), vec![window.guard])?;

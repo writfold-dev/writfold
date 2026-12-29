@@ -98,6 +98,94 @@ impl<T> Group<T> {
     }
 }
 
+/// A deterministic snapshot of the vocabulary declaration files loaded for
+/// a query gate (#1667): sorted `(shown_path, digest)` entries and one
+/// combined `sha256:` digest covering both the requested directory set and
+/// every file inside it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeclSnapshot {
+    pub dirs: Vec<String>,
+    pub digest: String,
+    pub files: Vec<(String, String)>,
+    pub whole: bool,
+    pub unread: Vec<String>,
+}
+
+/// Snapshot the requested vocabulary directories (`kinds`, `relations`,
+/// `lifecycles`) of `vocab` (or an empty snapshot when the KB has no
+/// `.writfold/vocabulary/` yet, so adding a file later changes the digest).
+pub fn declarations_snapshot(
+    vocab: Option<&Vocabulary>,
+    kinds: bool,
+    relations: bool,
+    lifecycles: bool,
+) -> DeclSnapshot {
+    let mut dirs = Vec::new();
+    let mut files: Vec<(String, String)> = Vec::new();
+    let mut whole = true;
+    let mut unread = Vec::new();
+    if kinds {
+        dirs.push("kinds".to_owned());
+        if let Some(v) = vocab {
+            whole = whole && v.kinds.whole();
+            unread.extend(v.kinds.unread_files(KINDS));
+            for f in &v.kinds.files {
+                files.push((f.shown.clone(), format_decl_digest(&f.digest)));
+            }
+        }
+    }
+    if relations {
+        dirs.push("relations".to_owned());
+        if let Some(v) = vocab {
+            whole = whole && v.relations.whole();
+            unread.extend(v.relations.unread_files(RELATIONS));
+            for f in &v.relations.files {
+                files.push((f.shown.clone(), format_decl_digest(&f.digest)));
+            }
+        }
+    }
+    if lifecycles {
+        dirs.push("lifecycles".to_owned());
+        if let Some(v) = vocab {
+            whole = whole && v.lifecycles.whole();
+            unread.extend(v.lifecycles.unread_files(LIFECYCLES));
+            for f in &v.lifecycles.files {
+                files.push((f.shown.clone(), format_decl_digest(&f.digest)));
+            }
+        }
+    }
+    files.sort();
+    let mut hash = Sha256::new();
+    hash.update(b"vocab-declarations-v1\n");
+    for d in &dirs {
+        hash.update(b"dir:");
+        hash.update(d.as_bytes());
+        hash.update(b"\n");
+    }
+    for (path, dig) in &files {
+        hash.update(path.as_bytes());
+        hash.update(b"=");
+        hash.update(dig.as_bytes());
+        hash.update(b"\n");
+    }
+    let digest = format!("sha256:{}", crate::hex::hex(&hash.finalize()));
+    DeclSnapshot {
+        dirs,
+        digest,
+        files,
+        whole,
+        unread,
+    }
+}
+
+fn format_decl_digest(raw: &str) -> String {
+    if raw == "unreadable" || raw.starts_with("sha256:") {
+        raw.to_owned()
+    } else {
+        format!("sha256:{raw}")
+    }
+}
+
 /// The three directories.
 #[derive(Clone, Debug)]
 pub struct Vocabulary {

@@ -84,7 +84,11 @@ pub fn canonical(premises: &[String]) -> String {
 /// ID not resolved here reads unreadable, so a reader that did not resolve
 /// a gate's premises judges its receipts stale, never satisfied.
 #[derive(Clone, Debug, Default)]
-pub struct Present(BTreeMap<String, Now>, super::base::Present);
+pub struct Present(
+    BTreeMap<String, Now>,
+    super::base::Present,
+    Option<crate::vocab::load::Vocabulary>,
+);
 
 impl Present {
     /// Resolve every premise the definitions declare, once per ID.
@@ -94,15 +98,20 @@ impl Present {
         at: &super::base::At<'_>,
     ) -> Present {
         let bases = super::base::Present::read(session.git.as_ref(), at);
+        let vocab = session.vocabulary().cloned();
         let ids: BTreeSet<&str> = (definitions.into_iter())
             .flat_map(|d| d.premises.iter().map(String::as_str))
             .collect();
         if ids.is_empty() {
-            return Present(BTreeMap::new(), bases);
+            return Present(BTreeMap::new(), bases, vocab);
         }
         let ids: Vec<&str> = ids.into_iter().collect();
         let now = step::present(session, &ids);
-        Present(ids.into_iter().map(str::to_owned).zip(now).collect(), bases)
+        Present(
+            ids.into_iter().map(str::to_owned).zip(now).collect(),
+            bases,
+            vocab,
+        )
     }
 
     /// As [`Present::read`], with the base names the receipts record
@@ -135,11 +144,16 @@ pub struct Premised {
     pub judged: Vec<JudgedPremise>,
     /// The receipt's change base, judged beside its premises (#507).
     pub base: super::base::Judged,
+    /// The vocabulary declarations a query gate rested on (#1667).
+    pub declarations: Option<super::declarations::JudgedDecls>,
 }
 
 impl Premised {
     pub fn pins(&self) -> impl Iterator<Item = Pin> + '_ {
-        self.judged.iter().map(|j| j.pin)
+        self.judged
+            .iter()
+            .map(|j| j.pin)
+            .chain(self.declarations.iter().map(|d| d.pin))
     }
 }
 
@@ -149,7 +163,11 @@ impl Premised {
 /// did not record has an empty recorded revision, which never holds.
 pub fn judge(
     definition: &Definition,
-    (recorded, base): (&[Recorded], Option<&super::base::Pinned>),
+    (recorded, base, declarations): (
+        &[Recorded],
+        Option<&super::base::Pinned>,
+        Option<&super::declarations::RecordedDecls>,
+    ),
     present: &Present,
 ) -> Premised {
     let bytes = |ids: &mut dyn Iterator<Item = &String>| -> Vec<Vec<u8>> {
@@ -184,6 +202,7 @@ pub fn judge(
         same_set,
         judged,
         base: super::base::judge(definition, base, &present.1),
+        declarations: super::declarations::judge(declarations, present.2.as_ref()),
     }
 }
 
@@ -267,12 +286,18 @@ pub fn unheld(judged: &[JudgedPremise]) -> Vec<String> {
 pub fn why(premised: &Premised) -> Option<String> {
     let mut unheld = unheld(&premised.judged);
     unheld.extend(premised.base.unheld());
-    (!unheld.is_empty()).then(|| {
-        format!(
-            "no longer holds: {}; run the gate again to check against the record as it is now",
-            unheld.join(", ")
-        )
-    })
+    let decl_why = premised
+        .declarations
+        .as_ref()
+        .and_then(super::declarations::JudgedDecls::why);
+    if unheld.is_empty() {
+        return decl_why;
+    }
+    unheld.extend(decl_why);
+    Some(format!(
+        "no longer holds: {}; run the gate again to check against the record as it is now",
+        unheld.join(", ")
+    ))
 }
 
 /// One `premise:` line per declared premise of the deciding receipt.

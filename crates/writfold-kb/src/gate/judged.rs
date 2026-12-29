@@ -21,6 +21,18 @@ fn any_unread(filings: &Filings, gate: &str) -> bool {
     })
 }
 
+fn judge_premises(
+    definition: &Definition,
+    r: &Receipt,
+    present: &super::premises::Present,
+) -> super::premises::Premised {
+    super::premises::judge(
+        definition,
+        (&r.premises, r.base.as_ref(), r.declarations.as_ref()),
+        present,
+    )
+}
+
 /// Judge one gate from the run's receipts (in judging order) against the
 /// present `content`: the scope digest of a repository gate, the
 /// run-record digest of a run-record gate.
@@ -73,7 +85,7 @@ pub fn judge_gate_for<'a>(
         .collect();
     let stamps: Vec<&str> = mine.iter().map(|(_, r)| r.recorded.as_str()).collect();
     let mut premised: Vec<super::premises::Premised> = (mine.iter())
-        .map(|(_, r)| super::premises::judge(&definition, (&r.premises, r.base.as_ref()), present))
+        .map(|(_, r)| judge_premises(&definition, r, present))
         .collect();
     let evidence: Vec<Evidence> =
         super::pins::evidence(&recorded, (&stamps, &premised), &definition, content, clock);

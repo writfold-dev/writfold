@@ -18,6 +18,9 @@ use writfold_core::query::{Expect, any};
 /// The variable `gate run --record ID` sets for the command it runs: the
 /// record `@record` stands for (#317).
 pub const RECORD_VAR: &str = "WRITFOLD_RECORD";
+/// The variable `gate run` sets so `find --where` can report the vocabulary
+/// declaration files its answer rested on (#1667).
+pub const DECLS_VAR: &str = "WRITFOLD_GATE_DECLS";
 
 /// Read an expression and bind its `@record` to `record`; with no record
 /// bound, `@record` is a usage error.
@@ -67,7 +70,12 @@ pub fn args(text: &str, want: Option<Expect>) -> Vec<String> {
 pub fn find_where(session: &Session<'_>, text: &str, want: Option<Expect>) -> Result<Answer> {
     let expr = read(session, text)?;
     let records = whole(session)?;
-    let unread = unread(session, &expr);
+    let (kinds, relations, lifecycles) = rests_on(&expr);
+    let unread = match session.vocabulary() {
+        Some(v) => v.unread_files(kinds, relations, lifecycles),
+        None => Vec::new(),
+    };
+    record_declarations(session, (kinds, relations, lifecycles));
     let whole = records && unread.is_empty();
     let eval = Evaluator::new(session, &expr.clauses, records)?;
     let mut rows = Vec::new();
@@ -108,13 +116,10 @@ fn settle(found: &mut Answer, wanted: Expect, (undecided, whole): (usize, bool))
 const RECORDS_UNREAD: &str =
     "a record file did not read or the index is behind, so none is not told";
 
-/// The definition files an expression's verdicts could rest on that did
-/// not read: `fit:` rests on all three directories, `is:` and `has:` on
-/// the kinds, `out:` and `in:` on the relations and their lifecycles.
-fn unread(session: &Session<'_>, expr: &Expr) -> Vec<String> {
-    let Some(v) = session.vocabulary() else {
-        return Vec::new();
-    };
+/// Which vocabulary directories an expression's verdicts rest on:
+/// `fit:` rests on all three, `is:` and `has:` on kinds, `out:` and `in:`
+/// on relations and their lifecycles.
+fn rests_on(expr: &Expr) -> (bool, bool, bool) {
     let rests = |atom: &Atom| match atom {
         Atom::Fit(_) => (true, true, true),
         Atom::Is(_) | Atom::Has(_) => (true, false, false),
@@ -126,7 +131,51 @@ fn unread(session: &Session<'_>, expr: &Expr) -> Vec<String> {
         let (k, r, l) = rests(&clause.atom);
         (kinds, relations, lifecycles) = (kinds || k, relations || r, lifecycles || l);
     }
-    v.unread_files(kinds, relations, lifecycles)
+    (kinds, relations, lifecycles)
+}
+
+/// Hand the loaded vocabulary declarations to an enclosing `gate run` (#1667).
+/// Merges with an existing handoff file if a gate command runs more than one
+/// query so the union of directories rested on is pinned.
+fn record_declarations(session: &Session<'_>, (kinds, relations, lifecycles): (bool, bool, bool)) {
+    if !(kinds || relations || lifecycles) {
+        return;
+    }
+    let Some(path) = std::env::var_os(DECLS_VAR).filter(|v| !v.is_empty()) else {
+        return;
+    };
+    let (mut k, mut r, mut l) = (kinds, relations, lifecycles);
+    if let Ok(prev) = crate::files::text(std::path::Path::new(&path))
+        && let Ok(val) = serde_json::from_str::<serde_json::Value>(&prev)
+        && let Some(dirs) = val.get("dirs").and_then(serde_json::Value::as_array)
+    {
+        for d in dirs.iter().filter_map(serde_json::Value::as_str) {
+            match d {
+                "kinds" => k = true,
+                "relations" => r = true,
+                "lifecycles" => l = true,
+                _ => {}
+            }
+        }
+    }
+    let snap = crate::vocab::load::declarations_snapshot(session.vocabulary(), k, r, l);
+    let files: Vec<serde_json::Value> = snap
+        .files
+        .iter()
+        .map(|(p, d)| serde_json::json!({"path": p, "digest": d}))
+        .collect();
+    let payload = serde_json::json!({
+        "dirs": snap.dirs,
+        "digest": snap.digest,
+        "files": files,
+    });
+    if let Ok(bytes) = serde_json::to_vec(&payload) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best-effort handoff to enclosing gate run"
+        )]
+        let _ = std::fs::write(path, bytes);
+    }
 }
 
 /// An answer that rests on definitions that did not read is partial and
@@ -181,7 +230,12 @@ pub fn answer(rows: Vec<Row>, undecided: usize, whole: bool) -> Answer {
 /// path that is not an asset record (or no longer is one) is not judged.
 pub fn narrow(session: &Session<'_>, expr: &Expr, changed: Vec<Row>) -> Result<Answer> {
     let records = whole(session)?;
-    let unread = unread(session, expr);
+    let (kinds, relations, lifecycles) = rests_on(expr);
+    let unread = match session.vocabulary() {
+        Some(v) => v.unread_files(kinds, relations, lifecycles),
+        None => Vec::new(),
+    };
+    record_declarations(session, (kinds, relations, lifecycles));
     let whole = records && unread.is_empty();
     let eval = Evaluator::new(session, &expr.clauses, records)?;
     let (mut rows, mut undecided, mut skipped) = (Vec::new(), 0, 0);

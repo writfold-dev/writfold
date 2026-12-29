@@ -2,7 +2,7 @@
   "format_version": 1,
   "shapes": {
     "writfold_kb::gate::receipt::Filed": {
-      "sha256": "33d2615d669b66e472167c79b98321308477f70e5f3378c36fcf04124eec5ba8",
+      "sha256": "bed91f218b8bbbe5eae98942b199ed8dbda74f4f79fc353b4f02fb1644e0e485",
       "covered_adts": {
         "writfold_core::gate::Ending": {
           "kind": "enum",
@@ -89,6 +89,65 @@
                 {
                   "name": "network",
                   "ty": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_kb::gate::declarations::DeclFile": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "DeclFile",
+              "fields": [
+                {
+                  "name": "path",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_kb::gate::declarations::RecordedDecls": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "RecordedDecls",
+              "fields": [
+                {
+                  "name": "dirs",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "files",
+                  "ty": "std::vec::Vec<gate::declarations::DeclFile>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_kb::gate::declarations::DeclFile"
+                  ]
                 }
               ]
             }
@@ -344,6 +403,14 @@
                   ]
                 },
                 {
+                  "name": "declarations",
+                  "ty": "std::option::Option<gate::declarations::RecordedDecls>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "writfold_kb::gate::declarations::RecordedDecls"
+                  ]
+                },
+                {
                   "name": "contained",
                   "ty": "std::option::Option<bool>",
                   "adt_paths": [
@@ -455,7 +522,7 @@
       ]
     },
     "writfold_kb::gate::receipt::Receipt": {
-      "sha256": "00e5a2df9e5ca517d8f2685efd74b1d6fab936062a58375bd9e8502abb310aff",
+      "sha256": "311a507523d23c0575265a270d1f21ad2b5a81c62a979670411a71055d9b057d",
       "covered_adts": {
         "writfold_core::gate::Ending": {
           "kind": "enum",
@@ -542,6 +609,65 @@
                 {
                   "name": "network",
                   "ty": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_kb::gate::declarations::DeclFile": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "DeclFile",
+              "fields": [
+                {
+                  "name": "path",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_kb::gate::declarations::RecordedDecls": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "RecordedDecls",
+              "fields": [
+                {
+                  "name": "dirs",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "files",
+                  "ty": "std::vec::Vec<gate::declarations::DeclFile>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_kb::gate::declarations::DeclFile"
+                  ]
                 }
               ]
             }
@@ -761,6 +887,14 @@
                   "adt_paths": [
                     "std::option::Option",
                     "writfold_kb::gate::base::Pinned"
+                  ]
+                },
+                {
+                  "name": "declarations",
+                  "ty": "std::option::Option<gate::declarations::RecordedDecls>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "writfold_kb::gate::declarations::RecordedDecls"
                   ]
                 },
                 {

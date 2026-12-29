@@ -81,6 +81,9 @@ pub struct Facts<'a> {
     /// The change base handed to the command and recorded (#507); `None`
     /// when the gate declares none, so the receipt keeps its bytes.
     pub base: Option<&'a super::base::Pinned>,
+    /// The vocabulary declarations read by a query gate (#1667); `None` when
+    /// the gate read no declarations, so its receipt keeps its bytes.
+    pub declarations: Option<&'a super::declarations::RecordedDecls>,
     /// The heads its writer had ([`super::saw`]).
     pub saw: &'a [String],
 }
@@ -169,6 +172,9 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
     if let Some(base) = f.base {
         value["base"] = json!({"given": base.given, "commit": base.commit});
     }
+    if let Some(decls) = f.declarations {
+        value["declarations"] = super::declarations::to_json(decls);
+    }
     let mut value = crate::plan::premise::with(value, f.premises);
     let digest = sha(canonical(&value).as_bytes());
     if let Value::Object(map) = &mut value {
@@ -232,6 +238,9 @@ pub struct Receipt {
     pub premises: Vec<crate::plan::premise::Recorded>,
     /// The change base it recorded (#507); `None` when it recorded none.
     pub base: Option<super::base::Pinned>,
+    /// The vocabulary declarations a query gate rested on (#1667); `None`
+    /// when the gate read none.
+    pub declarations: Option<super::declarations::RecordedDecls>,
     /// Whether its command ran in the sandbox (#456); `None` when the
     /// receipt does not say.
     pub contained: Option<bool>,
@@ -363,6 +372,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Receipt, String> {
         record: record_of(&value)?,
         premises: crate::plan::premise::parse(&value)?,
         base: base_of(&value)?,
+        declarations: super::declarations::parse(&value)?,
         contained: at(&value, &["command", "contained"]).and_then(Value::as_bool),
         cover: super::contain::cover_of(&value)?,
     })

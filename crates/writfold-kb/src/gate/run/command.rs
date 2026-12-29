@@ -98,6 +98,7 @@ pub(super) fn record<T>(
         guard.map(|g| g.holding(before.submodules())).as_ref(),
     );
     save_tails(&local, &evaluation)?;
+    let declarations = super::super::declarations::read_handoff(&artifacts);
     let gathered = retain::gather(&artifacts, &definition.retain);
     let after = observe(&git, ws, subject, &patterns)?;
     let record_moved = record_changed(ws, t);
@@ -117,6 +118,7 @@ pub(super) fn record<T>(
             moved || inputs_moved.is_some() || base_moved,
             now,
             &gathered,
+            declarations.as_ref(),
         ),
     );
     let kept = gathered.kept();
@@ -150,7 +152,12 @@ fn receipt_bytes(
     t: &Target<'_>,
     repository_key: Option<&str>,
     (before, scoped, evaluation): (&subject::Snapshot, &subject::Scoped, &exec::Evaluation),
-    (subject_moved, now, gathered): (bool, i64, &retain::Gathered),
+    (subject_moved, now, gathered, declarations): (
+        bool,
+        i64,
+        &retain::Gathered,
+        Option<&super::super::declarations::RecordedDecls>,
+    ),
 ) -> Vec<u8> {
     receipt::bytes(&Facts {
         definition: t.definition,
@@ -167,6 +174,7 @@ fn receipt_bytes(
         record: t.record.map(|(_, a)| a),
         premises: t.premises,
         base: t.base,
+        declarations,
         saw: &seen(&ws.root, t, &scoped.digest),
     })
 }

@@ -15,6 +15,7 @@ pub mod base;
 pub(crate) mod capture;
 pub mod checklist;
 pub mod contain;
+pub mod declarations;
 pub mod def;
 pub mod def_accept;
 pub mod def_check;

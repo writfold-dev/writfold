@@ -225,7 +225,11 @@ fn receipt(cx: &Context<'_, '_>, reference: &str, path: &str) -> Resolved {
         names: r.base.iter().map(|b| b.given.as_str()).collect(),
     };
     let now = super::premises::Present::read(cx.session, [&j.definition], &at);
-    let premised = super::premises::judge(&j.definition, (&r.premises, r.base.as_ref()), &now);
+    let premised = super::premises::judge(
+        &j.definition,
+        (&r.premises, r.base.as_ref(), r.declarations.as_ref()),
+        &now,
+    );
     let held = premised.same_set
         && premised.pins().all(|p| p == writfold_core::pin::Pin::Held)
         && premised.base.holds();

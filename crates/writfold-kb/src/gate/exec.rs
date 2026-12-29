@@ -79,6 +79,13 @@ pub fn execute(
     ];
     if let Some(artifacts) = places.artifacts {
         vars.push(("WRITFOLD_GATE_ARTIFACTS", artifacts.display().to_string()));
+        vars.push((
+            crate::matching::listing::DECLS_VAR,
+            artifacts
+                .join(super::declarations::FILE_NAME)
+                .display()
+                .to_string(),
+        ));
     }
     if let Some(record) = places.record {
         vars.push((crate::matching::listing::RECORD_VAR, record.to_owned()));
@@ -202,6 +209,9 @@ fn open(
     }
     if places.record.is_none() {
         command.env_remove(crate::matching::listing::RECORD_VAR);
+    }
+    if places.artifacts.is_none() {
+        command.env_remove(crate::matching::listing::DECLS_VAR);
     }
     command
 }
