@@ -23,6 +23,51 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::author::Class]
+    Source: 'crates/writfold-core/src/author.rs', lines 51:0-62:1
+    Visibility: public -/
+@[discriminant isize]
+inductive author.Class where
+| Meets : author.Class
+| SetsAside : author.Class
+| Reopens : author.Class
+| Decides : author.Class
+| Settles : author.Class
+
+/-- [writfold_core::author::Act]
+    Source: 'crates/writfold-core/src/author.rs', lines 68:0-97:1
+    Visibility: public -/
+@[discriminant isize]
+inductive author.Act where
+| Attest : author.Act
+| CoverSupported : author.Act
+| CoverNoneFound : author.Act
+| Posted : author.Act
+| Prepared : author.Act
+| Accept : author.Act
+| Waive : author.Act
+| CoverNotApplicable : author.Act
+| Skip : author.Act
+| SetAside : author.Act
+| Repin : author.Act
+| Adopt : author.Act
+| Withdraw : author.Act
+| Void : author.Act
+| Reopen : author.Act
+| LifecycleBack : author.Act
+| CoverUnsupported : author.Act
+| Revise : author.Act
+| Report : author.Act
+| LifecycleOn : author.Act
+| DecideOther : author.Act
+| Propose : author.Act
+| DropOwn : author.Act
+| Settle : author.Act
+| Close : author.Act
+| AllowSecretShape : author.Act
+| Publish : author.Act
+| AllowPush : author.Act
+
 /-- [writfold_core::bind::Need]
     Source: 'crates/writfold-core/src/bind.rs', lines 45:0-53:1
     Visibility: public -/

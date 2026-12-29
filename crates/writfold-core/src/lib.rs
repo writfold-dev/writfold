@@ -42,6 +42,7 @@
 extern crate alloc;
 
 pub mod account;
+pub mod author;
 pub mod bind;
 pub mod brief;
 pub mod bytes;

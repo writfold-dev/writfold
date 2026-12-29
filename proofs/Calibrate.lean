@@ -754,6 +754,17 @@ private def calSpecs_16 : List ClaimSpec := [
   { fn := `writfold_core.plan.part.whole, theorems := [`Writfold.Core.PlanPart.whole_spec, `Writfold.Core.Conform.plan_part_whole_implements, `Writfold.Core.Conform.planWholeOf_onto], total := some `Writfold.Core.PlanPart.whole_spec },
   { fn := `writfold_core.plan.part.admits_work, theorems := [`Writfold.Core.PlanPart.admits_work_spec, `Writfold.Core.Conform.plan_part_admits_work_implements], total := some `Writfold.Core.PlanPart.admits_work_spec },
   { fn := `writfold_core.plan.part.summary_over, theorems := [`Writfold.Core.PlanPart.summary_over_spec, `Writfold.Core.Conform.plan_part_summary_over_implements], total := some `Writfold.Core.PlanPart.summary_over_spec },
+  { fn := `writfold_core.author.author, theorems := [`Writfold.Core.Conform.author_implements, `Writfold.Core.Conform.authorWitnessOf_onto, `Writfold.Core.Conform.authorAuthorOf_onto], total := some `Writfold.Core.Conform.author_implements },
+  { fn := `writfold_core.author.class, theorems := [`Writfold.Core.Conform.author_class_implements, `Writfold.Core.Conform.authorActOf_onto, `Writfold.Core.Conform.authorClassOf_onto], total := some `Writfold.Core.Conform.author_class_implements },
+  { fn := `writfold_core.author.default_takes, theorems := [`Writfold.Core.Conform.default_takes_implements], total := some `Writfold.Core.Conform.default_takes_implements },
+  { fn := `writfold_core.author.has_key, theorems := [`Writfold.Core.Conform.has_key_implements], total := some `Writfold.Core.Conform.has_key_implements },
+  { fn := `writfold_core.author.closed, theorems := [`Writfold.Core.Conform.closed_implements], total := some `Writfold.Core.Conform.closed_implements },
+  { fn := `writfold_core.author.policy_for, theorems := [`Writfold.Core.Conform.policy_for_implements], total := some `Writfold.Core.Conform.policy_for_implements },
+  { fn := `writfold_core.author.in_force, theorems := [`Writfold.Core.Conform.in_force_implements], total := some `Writfold.Core.Conform.in_force_implements },
+  { fn := `writfold_core.author.takes, theorems := [`Writfold.Core.Conform.author_takes_implements], total := some `Writfold.Core.Conform.author_takes_implements },
+  { fn := `writfold_core.author.counts, theorems := [`Writfold.Core.Conform.counts_implements], total := some `Writfold.Core.Conform.counts_implements },
+  { fn := `writfold_core.author.is_kept, theorems := [`Writfold.Core.Conform.is_kept_loop_spec, `Writfold.Core.Conform.is_kept_implements], total := some `Writfold.Core.Conform.is_kept_implements },
+  { fn := `writfold_core.author.accepts, theorems := [`Writfold.Core.Conform.accepts_implements], total := some `Writfold.Core.Conform.accepts_implements },
 ]
 
 /-- Pure math / stdlib / constructor-disjointness companion lemmas audited by

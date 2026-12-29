@@ -33,7 +33,10 @@
 (* the operator and an approval dispatches it), KeepOnStop (a stopped      *)
 (* agent's requests stay), ReopenOnResume (resume shows the queue again),  *)
 (* KeepOnResume (resume keeps the session approval), SwitchAnswers (a      *)
-(* switch to a looser mode approves what waits).                           *)
+(* switch to a looser mode approves what waits), AuthorWithoutAnswer (a    *)
+(* held call files as operator), AnswerWithoutKey (a session approval or   *)
+(* open mode answers the box with witness `answer`), TypedFromText (a      *)
+(* `/kb` line inside a paste or queued text is taken as sent).             *)
 (* Probes (each must report a violation: the state is reachable):          *)
 (* LateAnswer, OutOfOrder, StopWhileOpen, SessionApproved, ClosedByResume, *)
 (* SwitchWhileOpen.                                                        *)
@@ -42,7 +45,8 @@ EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS MaxCrashes, MaxDispatch, MaxReplays, MaxNet,
           AnswerByPlace, TakeAhead, Preempt, ReuseApproval, AskOnDeny, KeepOnStop,
-          ReopenOnResume, KeepOnResume, SwitchAnswers, MaxSwitches
+          ReopenOnResume, KeepOnResume, SwitchAnswers, MaxSwitches,
+          AuthorWithoutAnswer, AnswerWithoutKey, TypedFromText
 
 Reqs == 1..4
 Agents == {1, 2}
@@ -73,11 +77,16 @@ VARIABLES
   crashes, replays,
   mode,       \* the mode in force
   switches,   \* how often it was switched
-  switchedOpen \* ghost: a switch happened while a request waited
+  switchedOpen, \* ghost: a switch happened while a request waited
+  boxKey,     \* per agent: permission box was answered yes by a key on that box (#1717)
+  author,     \* per agent: witness of a filed statement: "none", "model", "answer" (#1717)
+  typedAuthor, \* witness of a typed /kb command: "none" or "typed" (#1717)
+  typedFromSent \* ghost: the typed command line was sent by the operator (#1717)
 
 vars == <<up, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
           closedSet, misapplied, staleDropped, withdrewOpen, closedByResume,
-          crashes, replays, outOfOrder, mode, switches, switchedOpen>>
+          crashes, replays, outOfOrder, mode, switches, switchedOpen,
+          boxKey, author, typedAuthor, typedFromSent>>
 
 NoAnswer == [id |-> 0, v |-> "none"]
 Range(s) == {s[i] : i \in DOMAIN s}
@@ -92,6 +101,10 @@ TypeOK ==
   /\ ended \in [Agents -> BOOLEAN]
   /\ cstate \in [Agents -> {"none", "waiting", "approved", "dispatched", "refused"}]
   /\ disp \in [Agents -> 0..MaxDispatch]
+  /\ boxKey \in [Agents -> BOOLEAN]
+  /\ author \in [Agents -> {"none", "model", "answer"}]
+  /\ typedAuthor \in {"none", "typed"}
+  /\ typedFromSent \in BOOLEAN
 
 Init ==
   /\ up = TRUE
@@ -110,6 +123,10 @@ Init ==
   /\ closedByResume = FALSE
   /\ crashes = 0 /\ replays = 0
   /\ mode = "auto" /\ switches = 0 /\ switchedOpen = FALSE
+  /\ boxKey = [a \in Agents |-> FALSE]
+  /\ author = [a \in Agents |-> "none"]
+  /\ typedAuthor = "none"
+  /\ typedFromSent = TRUE
 
 Enqueue(r) == IF Preempt THEN <<r>> \o queue ELSE Append(queue, r)
 
@@ -119,7 +136,8 @@ RaiseQuestion(r) ==
   /\ rstate' = [rstate EXCEPT ![r] = "queued"]
   /\ queue' = Enqueue(r)
   /\ UNCHANGED <<outOfOrder, up, net, last, ended, cstate, denied, approval, disp, session, closedSet,
-                 misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen>>
+                 misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* An agent's call reaches the pre-tool site: it asks (a permission        *)
 (* request is raised) or a rule denies it (no box).                        *)
@@ -135,7 +153,8 @@ RaisePermission(r, verdict) ==
             /\ queue' = queue
             /\ cstate' = [cstate EXCEPT ![a] = "refused"]
   /\ UNCHANGED <<outOfOrder, up, net, last, ended, approval, disp, session, closedSet, misapplied,
-                 staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen>>
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* The operator answers any request with a tab. *)
 Answer(r, v) ==
@@ -143,7 +162,8 @@ Answer(r, v) ==
   /\ net' = net \cup {[id |-> r, v |-> v]}
   /\ UNCHANGED <<outOfOrder, up, rstate, queue, last, ended, cstate, denied, approval, disp, session,
                  closedSet, misapplied, staleDropped, withdrewOpen, closedByResume,
-                 crashes, replays, mode, switches, switchedOpen>>
+                 crashes, replays, mode, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* A late duplicate of an answer that was already delivered. *)
 Replay ==
@@ -151,7 +171,8 @@ Replay ==
   /\ net' = net \cup {last}
   /\ replays' = replays + 1
   /\ UNCHANGED <<outOfOrder, up, rstate, queue, last, ended, cstate, denied, approval, disp, session,
-                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes, mode, switches, switchedOpen>>
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes, mode, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* An answer arrives. It is applied only to the open request it names.     *)
 Named(m) == IF AnswerByPlace THEN Head(queue) ELSE m.id
@@ -176,15 +197,16 @@ Deliver(m) ==
                  THEN IF Approves(m.v)
                         THEN /\ cstate' = [cstate EXCEPT ![a] = "approved"]
                              /\ approval' = [approval EXCEPT ![a] = TRUE]
+                             /\ boxKey' = [boxKey EXCEPT ![a] = TRUE]
                              /\ session' = (session \/ m.v = "session")
                         ELSE /\ cstate' = [cstate EXCEPT ![a] = "refused"]
-                             /\ UNCHANGED <<approval, session>>
-                 ELSE UNCHANGED <<cstate, approval, session>>
+                             /\ UNCHANGED <<approval, boxKey, session>>
+                 ELSE UNCHANGED <<cstate, approval, boxKey, session>>
             /\ UNCHANGED staleDropped
        ELSE /\ staleDropped' = TRUE
-            /\ UNCHANGED <<queue, rstate, cstate, approval, session, misapplied, outOfOrder>>
+            /\ UNCHANGED <<queue, rstate, cstate, approval, boxKey, session, misapplied, outOfOrder>>
   /\ UNCHANGED <<up, ended, denied, disp, closedSet, withdrewOpen, closedByResume,
-                 crashes, replays, mode, switches, switchedOpen>>
+                 crashes, replays, mode, switches, switchedOpen, author, typedAuthor, typedFromSent>>
 
 (* An approved call is dispatched; the approval is spent. *)
 Dispatch(a) ==
@@ -192,8 +214,40 @@ Dispatch(a) ==
   /\ disp' = [disp EXCEPT ![a] = @ + 1]
   /\ approval' = [approval EXCEPT ![a] = IF ReuseApproval THEN TRUE ELSE FALSE]
   /\ cstate' = [cstate EXCEPT ![a] = "dispatched"]
+  /\ author' = [author EXCEPT ![a] = IF boxKey[a] THEN "answer" ELSE "model"]
   /\ UNCHANGED <<outOfOrder, up, rstate, queue, net, last, ended, denied, session, closedSet, misapplied,
-                 staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen>>
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays, mode, switches, switchedOpen,
+                 boxKey, typedAuthor, typedFromSent>>
+
+(* Mutant (#1717): a held call files a statement with witness `answer`     *)
+(* without its box being answered yes.                                     *)
+FileWithoutAnswer(a) ==
+  /\ up /\ AuthorWithoutAnswer /\ cstate[a] = "waiting" /\ author[a] = "none"
+  /\ author' = [author EXCEPT ![a] = "answer"]
+  /\ UNCHANGED <<outOfOrder, up, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays,
+                 mode, switches, switchedOpen, boxKey, typedAuthor, typedFromSent>>
+
+(* Mutant (#1717): a session approval or loose mode answers the box with   *)
+(* witness `answer` without a key on that box.                             *)
+FileViaBypass(a) ==
+  /\ up /\ AnswerWithoutKey /\ cstate[a] = "waiting" /\ (session \/ mode = "open") /\ author[a] = "none"
+  /\ cstate' = [cstate EXCEPT ![a] = "dispatched"]
+  /\ author' = [author EXCEPT ![a] = "answer"]
+  /\ UNCHANGED <<outOfOrder, up, rstate, queue, net, last, ended, denied, approval, disp, session,
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays,
+                 mode, switches, switchedOpen, boxKey, typedAuthor, typedFromSent>>
+
+(* A `/kb` command line filed with witness `typed` (#1717). When           *)
+(* TypedFromText is FALSE, only a line the operator sent can be typed; the *)
+(* mutant also takes text inside a paste or queued message as sent.        *)
+TypeCommand(fromSent) ==
+  /\ up /\ typedAuthor = "none" /\ (fromSent \/ TypedFromText)
+  /\ typedAuthor' = "typed"
+  /\ typedFromSent' = fromSent
+  /\ UNCHANGED <<outOfOrder, up, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
+                 closedSet, misapplied, staleDropped, withdrewOpen, closedByResume, crashes, replays,
+                 mode, switches, switchedOpen, boxKey, author>>
 
 (* An agent's turn ends (the operator stops it, or it finishes). *)
 Stop(a) ==
@@ -210,7 +264,8 @@ Stop(a) ==
   /\ approval' = [approval EXCEPT ![a] = FALSE]
   /\ cstate' = [cstate EXCEPT ![a] = IF @ \in {"waiting", "approved"} THEN "refused" ELSE @]
   /\ UNCHANGED <<outOfOrder, up, net, last, denied, disp, session, closedSet, misapplied, staleDropped,
-                 closedByResume, crashes, replays, mode, switches, switchedOpen>>
+                 closedByResume, crashes, replays, mode, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* The session crashes: everything it held in memory is gone. Answers in   *)
 (* flight may still arrive after the resume.                               *)
@@ -220,7 +275,8 @@ Crash ==
   /\ crashes' = crashes + 1
   /\ closedSet' = closedSet \cup {r \in Reqs : rstate[r] \in {"queued", "answered", "refused"}}
   /\ UNCHANGED <<outOfOrder, rstate, queue, net, last, ended, cstate, denied, approval, disp, session,
-                 misapplied, staleDropped, withdrewOpen, closedByResume, replays, mode, switches, switchedOpen>>
+                 misapplied, staleDropped, withdrewOpen, closedByResume, replays, mode, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* The session resumes from its journal: a request that was open or        *)
 (* queued is closed and never shown again; no approval is in force.        *)
@@ -240,7 +296,8 @@ Resume ==
   /\ cstate' = [a \in Agents |-> IF cstate[a] \in {"waiting", "approved"}
                                    /\ ~ReopenOnResume THEN "refused" ELSE cstate[a]]
   /\ UNCHANGED <<outOfOrder, net, last, ended, denied, disp, closedSet, misapplied, staleDropped,
-                 withdrewOpen, crashes, replays, switches, switchedOpen>>
+                 withdrewOpen, crashes, replays, switches, switchedOpen,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 (* The operator switches the mode (Shift+Tab or /mode). Nothing else of    *)
 (* the session moves; the mutant lets a looser mode answer what waits.     *)
@@ -255,7 +312,8 @@ Switch(m) ==
             /\ cstate' = [a \in Agents |-> IF cstate[a] = "waiting" THEN "approved" ELSE cstate[a]]
        ELSE UNCHANGED <<queue, rstate, approval, cstate>>
   /\ UNCHANGED <<outOfOrder, up, net, last, ended, denied, disp, session, closedSet, misapplied,
-                 staleDropped, withdrewOpen, closedByResume, crashes, replays>>
+                 staleDropped, withdrewOpen, closedByResume, crashes, replays,
+                 boxKey, author, typedAuthor, typedFromSent>>
 
 Next ==
   \/ \E r \in Reqs : RaiseQuestion(r)
@@ -264,6 +322,9 @@ Next ==
   \/ Replay
   \/ \E m \in net : Deliver(m)
   \/ \E a \in Agents : Dispatch(a)
+  \/ \E a \in Agents : FileWithoutAnswer(a)
+  \/ \E a \in Agents : FileViaBypass(a)
+  \/ \E fs \in BOOLEAN : TypeCommand(fs)
   \/ \E a \in Agents : Stop(a)
   \/ Crash
   \/ Resume
@@ -302,6 +363,14 @@ DenyStays == \A a \in Agents : denied[a] => disp[a] = 0
 NoOrphanBox == \A r \in Range(queue) : ~ended[Owner(r)]
 
 NeverReasked == up => (Range(queue) \cap closedSet = {})
+
+\* Law W (#1717): a statement filed with witness `answer` belongs to a call
+\* whose box was answered yes by a key on that box.
+OperatorNeedsAnswer == \A a \in Agents : author[a] = "answer" => boxKey[a]
+
+\* Law W (#1717): a statement filed with witness `typed` is a command line
+\* the operator sent.
+TypedIsSent == (typedAuthor = "typed") => typedFromSent
 
 ResumeHoldsNothing == [][ (~up /\ up') => ~session' ]_vars
 

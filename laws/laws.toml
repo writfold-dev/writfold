@@ -2795,6 +2795,123 @@ implements = "Calculus.PlanPart.summaryOver"
 theorem = "Writfold.Core.Conform.plan_part_summary_over_implements"
 laws = ["Calculus.PlanPart.part_never_complete", "Calculus.PlanPart.whole_keeps_summary"]
 
+# Law W: whose word counts (#1717; wired in #1846/#1847).
+[[word]]
+type = "author.Witness"
+core = "Calculus.Author.Witness"
+abstraction = "authorWitnessOf"
+onto = "authorWitnessOf_onto"
+
+[[word]]
+type = "author.Author"
+core = "Calculus.Author.Author"
+abstraction = "authorAuthorOf"
+onto = "authorAuthorOf_onto"
+
+[[word]]
+type = "author.Class"
+core = "Calculus.Author.Class"
+abstraction = "authorClassOf"
+onto = "authorClassOf_onto"
+
+[[word]]
+type = "author.Act"
+core = "Calculus.Author.Act"
+abstraction = "authorActOf"
+onto = "authorActOf_onto"
+
+[[local]]
+type = "author.Takes"
+why = "author policy bit-triple handed to author.{default_takes,closed,in_force,takes} (#1717), not a word"
+
+[[local]]
+type = "author.Policy"
+why = "per-class Takes bundle handed to author.{policy_for,in_force,counts,accepts} (#1717), not a word"
+
+[[local]]
+type = "author.KeptEntry"
+why = "one (id, digest) kept acceptance entry handed to author.{is_kept,accepts} (#1717), not a word"
+
+[[local]]
+type = "author.Accepted"
+why = "decision acceptance record facts handed to author.{is_kept,accepts} (#1717), not a word"
+
+[[link]]
+function = "author.author"
+implements = "Calculus.Author.author"
+theorem = "Writfold.Core.Conform.author_implements"
+laws = ["Calculus.Author.no_witness_never_operator", "Calculus.Author.marker_is_a_model", "Calculus.Author.none_is_unwitnessed"]
+runs = false
+issue = 1846
+
+[[link]]
+function = "author.class"
+implements = "Calculus.Author.classOf"
+theorem = "Writfold.Core.Conform.author_class_implements"
+laws = ["Calculus.Author.sets_aside_iff", "Calculus.Author.meets_iff", "Calculus.Author.decides_iff", "Calculus.Author.settles_iff", "Calculus.Author.unclassed_iff", "Calculus.Author.reopens_iff"]
+runs = false
+issue = 1846
+
+[[link]]
+function = "author.default_takes"
+implements = "Calculus.Author.defaultTakes"
+theorem = "Writfold.Core.Conform.default_takes_implements"
+laws = ["Calculus.Author.default_only_operator_sets_aside", "Calculus.Author.default_only_operator_decides", "Calculus.Author.default_takes_the_operator", "Calculus.Author.default_unwitnessed_as_model", "Calculus.Author.default_settles_not_unwitnessed", "Calculus.Author.default_model_statement_counts"]
+runs = false
+issue = 1846
+
+[[link]]
+function = "author.has_key"
+implements = "Calculus.Author.hasKey"
+theorem = "Writfold.Core.Conform.has_key_implements"
+laws = ["Calculus.Author.keyed_iff"]
+runs = false
+issue = 1846
+
+[[out]]
+function = "author.closed"
+why = "policy closure helper inside author.in_force and author.counts (closed_implements, #1717)"
+
+[[out]]
+function = "author.policy_for"
+why = "field projection from Policy by Class (policy_for_implements); helper inside author.in_force (#1717)"
+
+[[out]]
+function = "author.in_force"
+why = "effective policy helper inside author.counts (in_force_implements, #1717)"
+
+[[link]]
+function = "author.takes"
+implements = "Calculus.Author.takes"
+theorem = "Writfold.Core.Conform.author_takes_implements"
+laws = ["Calculus.Author.takes_reads_policy"]
+runs = false
+issue = 1846
+
+[[link]]
+function = "author.counts"
+implements = "Calculus.Author.counts"
+theorem = "Writfold.Core.Conform.counts_implements"
+laws = ["Calculus.Author.no_key_no_policy", "Calculus.Author.keyless_needs_operator", "Calculus.Author.no_policy_opens_push_consent", "Calculus.Author.no_policy_opens_publish", "Calculus.Author.no_policy_opens_secret_shape", "Calculus.Author.no_session_settles_nothing", "Calculus.Author.witnessed_settlement_follows_key", "Calculus.Author.lowering_always_counts", "Calculus.Author.default_sets_aside_needs_operator", "Calculus.Author.default_decides_needs_operator", "Calculus.Author.default_acceptance_needs_operator", "Calculus.Author.default_push_consent_needs_operator", "Calculus.Author.default_settles_needs_a_witness"]
+runs = false
+issue = 1846
+
+[[link]]
+function = "author.is_kept"
+implements = "Calculus.Author.isKept"
+theorem = "Writfold.Core.Conform.is_kept_implements"
+laws = ["Calculus.Author.changed_falls_out", "Calculus.Author.keeping_keeps_what_stood", "Calculus.Author.empty_keeping_keeps_none"]
+runs = false
+issue = 1846
+
+[[link]]
+function = "author.accepts"
+implements = "Calculus.Author.accepts"
+theorem = "Writfold.Core.Conform.accepts_implements"
+laws = ["Calculus.Author.later_keeping_adds_nothing", "Calculus.Author.unkept_unwitnessed_accepts_nothing", "Calculus.Author.accepts_only_accepted"]
+runs = false
+issue = 1846
+
 [[out]]
 function = "policy.lines.all_skipped"
 why = "whether every closing line was skipped; a summary label (all_skipped_spec)"

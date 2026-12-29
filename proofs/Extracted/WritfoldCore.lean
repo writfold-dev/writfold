@@ -3,6 +3,8 @@
 module
 public import Extracted.WritfoldCore.Account
 public import Extracted.WritfoldCore.Account.Types
+public import Extracted.WritfoldCore.Author
+public import Extracted.WritfoldCore.Author.Types
 public import Extracted.WritfoldCore.Bind
 public import Extracted.WritfoldCore.Bind.Types
 public import Extracted.WritfoldCore.Brief

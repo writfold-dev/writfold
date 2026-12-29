@@ -31,6 +31,8 @@ import Writfold.Union
 import Writfold.Conform.Union
 import Writfold.PlanPart
 import Writfold.Conform.PlanPart
+import Writfold.Author
+import Writfold.Conform.Author
 import Writfold.Subject
 import Writfold.Home
 import Writfold.Brief
