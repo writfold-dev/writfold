@@ -196,3 +196,7 @@ import Writfold.Conform.Report
 import Writfold.Conform.PlanSet
 import Writfold.Conform.Which
 import Writfold.Conform.GateAbout
+import Writfold.Conform.RuleBase
+import Writfold.Conform.RuleReach
+import Writfold.Conform.RuleEval
+import Writfold.Conform.RulePlan

@@ -813,6 +813,16 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Author.all_taken_statements_are_today,
   `Writfold.Core.Author.counted_met_was_met,
   `Writfold.Core.Author.unsupported_cover_always_counts,
+  `Writfold.Core.Conform.ruleFactOf_onto,
+  `Writfold.Core.Conform.astOf_extend,
+  `Writfold.Core.Conform.usize_sat_add_val,
+  `Writfold.Core.Conform.cost_pos,
+  `Writfold.Core.Conform.actWeight_pos,
+  `Writfold.Core.Conform.workWeight_ge_len,
+  `Writfold.Core.Conform.workWeight_append,
+  `Writfold.Core.Conform.workWeight_const,
+  `Writfold.Core.Conform.astSize_pos,
+  `Writfold.Core.Conform.varStackWeight_ge_len,
 ]
 
 def calSpecs_19 : List ClaimSpec := [
@@ -852,7 +862,62 @@ def calSpecs_19 : List ClaimSpec := [
   { fn := `writfold_core.gate.run_about.answer, theorems := [`Writfold.Core.Conform.gate_about_answer_loop_spec, `Writfold.Core.Conform.gate_about_answer_implements], total := some `Writfold.Core.Conform.gate_about_answer_implements },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19]
+def calSpecs_20 : List ClaimSpec := [
+  -- #1758 rules over records
+  { fn := `writfold_core.rule.sat_mul, theorems := [`Writfold.Core.Conform.rule_sat_mul_spec], total := some `Writfold.Core.Conform.rule_sat_mul_spec },
+  { fn := `writfold_core.rule.not_t, theorems := [`Writfold.Core.Conform.rule_not_t_implements], total := some `Writfold.Core.Conform.rule_not_t_implements },
+  { fn := `writfold_core.rule.and_t, theorems := [`Writfold.Core.Conform.rule_and_t_implements], total := some `Writfold.Core.Conform.rule_and_t_implements },
+  { fn := `writfold_core.rule.some_t, theorems := [`Writfold.Core.Conform.rule_some_t_loop_spec, `Writfold.Core.Conform.rule_some_t_implements], total := some `Writfold.Core.Conform.rule_some_t_implements },
+  { fn := `writfold_core.rule.lone_t, theorems := [`Writfold.Core.Conform.rule_lone_t_loop_spec, `Writfold.Core.Conform.rule_lone_t_implements], total := some `Writfold.Core.Conform.rule_lone_t_implements },
+  { fn := `writfold_core.rule.un_val, theorems := [`Writfold.Core.Conform.rule_un_val_loop_spec, `Writfold.Core.Conform.rule_un_val_spec], total := some `Writfold.Core.Conform.rule_un_val_spec },
+  { fn := `writfold_core.rule.bin_val, theorems := [`Writfold.Core.Conform.rule_bin_val_loop_spec, `Writfold.Core.Conform.rule_bin_val_spec], total := some `Writfold.Core.Conform.rule_bin_val_spec },
+  { fn := `writfold_core.rule.env_get, theorems := [`Writfold.Core.Conform.rule_env_get_spec], total := some `Writfold.Core.Conform.rule_env_get_spec },
+  { fn := `writfold_core.rule.reach.edge_ok, theorems := [`Writfold.Core.Conform.rule_edge_ok_spec], total := some `Writfold.Core.Conform.rule_edge_ok_spec },
+  { fn := `writfold_core.rule.reach.init_fwd, theorems := [`Writfold.Core.Conform.rule_init_fwd_loop_spec, `Writfold.Core.Conform.rule_init_fwd_spec], total := some `Writfold.Core.Conform.rule_init_fwd_spec },
+  { fn := `writfold_core.rule.reach.step_fwd_scan, theorems := [`Writfold.Core.Conform.rule_step_fwd_scan_loop_spec], total := some `Writfold.Core.Conform.rule_step_fwd_scan_loop_spec },
+  { fn := `writfold_core.rule.reach.step_fwd_one, theorems := [`Writfold.Core.Conform.rule_step_fwd_one_spec], total := some `Writfold.Core.Conform.rule_step_fwd_one_spec },
+  { fn := `writfold_core.rule.reach.step_fwd, theorems := [`Writfold.Core.Conform.rule_step_fwd_loop_spec, `Writfold.Core.Conform.rule_step_fwd_spec], total := some `Writfold.Core.Conform.rule_step_fwd_spec },
+  { fn := `writfold_core.rule.reach.any_to_y, theorems := [`Writfold.Core.Conform.rule_any_to_y_loop_spec, `Writfold.Core.Conform.rule_any_to_y_spec], total := some `Writfold.Core.Conform.rule_any_to_y_spec },
+  { fn := `writfold_core.rule.reach.has_path, theorems := [`Writfold.Core.Conform.rule_has_path_loop_spec, `Writfold.Core.Conform.rule_has_path_spec], total := some `Writfold.Core.Conform.rule_has_path_spec },
+  { fn := `writfold_core.rule.reach.reach, theorems := [`Writfold.Core.Conform.rule_reach_computes], total := some `Writfold.Core.Conform.rule_reach_computes },
+  { fn := `writfold_core.rule.reach.any_target_row, theorems := [`Writfold.Core.Conform.rule_any_target_row_loop_spec, `Writfold.Core.Conform.rule_any_target_row_spec], total := some `Writfold.Core.Conform.rule_any_target_row_spec },
+  { fn := `writfold_core.rule.reach.init_bwd, theorems := [`Writfold.Core.Conform.rule_init_bwd_loop_spec, `Writfold.Core.Conform.rule_init_bwd_spec], total := some `Writfold.Core.Conform.rule_init_bwd_spec },
+  { fn := `writfold_core.rule.reach.step_bwd_scan, theorems := [`Writfold.Core.Conform.rule_step_bwd_scan_loop_spec], total := some `Writfold.Core.Conform.rule_step_bwd_scan_loop_spec },
+  { fn := `writfold_core.rule.reach.step_bwd_one, theorems := [`Writfold.Core.Conform.rule_step_bwd_one_spec], total := some `Writfold.Core.Conform.rule_step_bwd_one_spec },
+  { fn := `writfold_core.rule.reach.step_bwd, theorems := [`Writfold.Core.Conform.rule_step_bwd_loop_spec, `Writfold.Core.Conform.rule_step_bwd_spec], total := some `Writfold.Core.Conform.rule_step_bwd_spec },
+  { fn := `writfold_core.rule.reach.any_from_x, theorems := [`Writfold.Core.Conform.rule_any_from_x_loop_spec, `Writfold.Core.Conform.rule_any_from_x_spec], total := some `Writfold.Core.Conform.rule_any_from_x_spec },
+  { fn := `writfold_core.rule.reach.has_path_back, theorems := [`Writfold.Core.Conform.rule_has_path_back_loop_spec, `Writfold.Core.Conform.rule_has_path_back_spec], total := some `Writfold.Core.Conform.rule_has_path_back_spec },
+  { fn := `writfold_core.rule.reach.reach_back, theorems := [`Writfold.Core.Conform.rule_reach_back_computes], total := some `Writfold.Core.Conform.rule_reach_back_computes },
+]
+
+def calSpecs_21 : List ClaimSpec := [
+  { fn := `writfold_core.rule.eval.copy_u32, theorems := [`Writfold.Core.Conform.rule_copy_u32_loop_spec, `Writfold.Core.Conform.rule_copy_u32_spec], total := some `Writfold.Core.Conform.rule_copy_u32_spec },
+  { fn := `writfold_core.rule.eval.push_env1, theorems := [`Writfold.Core.Conform.rule_push_env1_spec], total := some `Writfold.Core.Conform.rule_push_env1_spec },
+  { fn := `writfold_core.rule.eval.push_env2, theorems := [`Writfold.Core.Conform.rule_push_env2_spec], total := some `Writfold.Core.Conform.rule_push_env2_spec },
+  { fn := `writfold_core.rule.eval.copy_action, theorems := [`Writfold.Core.Conform.rule_copy_action_spec], total := some `Writfold.Core.Conform.rule_copy_action_spec },
+  { fn := `writfold_core.rule.eval.take_actions, theorems := [`Writfold.Core.Conform.rule_take_actions_loop_spec, `Writfold.Core.Conform.rule_take_actions_spec], total := some `Writfold.Core.Conform.rule_take_actions_spec },
+  { fn := `writfold_core.rule.eval.slice_facts, theorems := [`Writfold.Core.Conform.rule_slice_facts_loop_spec, `Writfold.Core.Conform.rule_slice_facts_spec], total := some `Writfold.Core.Conform.rule_slice_facts_spec },
+  { fn := `writfold_core.rule.eval.push_some_tasks, theorems := [`Writfold.Core.Conform.rule_push_some_tasks_loop_spec, `Writfold.Core.Conform.rule_push_some_tasks_spec], total := some `Writfold.Core.Conform.rule_push_some_tasks_spec },
+  { fn := `writfold_core.rule.eval.push_reach_row, theorems := [`Writfold.Core.Conform.rule_push_reach_row_loop_spec, `Writfold.Core.Conform.rule_push_reach_row_spec], total := some `Writfold.Core.Conform.rule_push_reach_row_spec },
+  { fn := `writfold_core.rule.eval.push_reach_between, theorems := [`Writfold.Core.Conform.rule_push_reach_between_loop_spec, `Writfold.Core.Conform.rule_push_reach_between_spec], total := some `Writfold.Core.Conform.rule_push_reach_between_spec },
+  { fn := `writfold_core.rule.eval.push_reach_to_y, theorems := [`Writfold.Core.Conform.rule_push_reach_to_y_loop_spec, `Writfold.Core.Conform.rule_push_reach_to_y_spec], total := some `Writfold.Core.Conform.rule_push_reach_to_y_spec },
+  { fn := `writfold_core.rule.eval.push_reach_from_x, theorems := [`Writfold.Core.Conform.rule_push_reach_from_x_loop_spec, `Writfold.Core.Conform.rule_push_reach_from_x_spec], total := some `Writfold.Core.Conform.rule_push_reach_from_x_spec },
+  { fn := `writfold_core.rule.eval.eval, theorems := [`Writfold.Core.Conform.rule_eval_loop_spec, `Writfold.Core.Conform.rule_eval_is_calculus], total := some `Writfold.Core.Conform.rule_eval_is_calculus },
+  { fn := `writfold_core.rule.eval.witness, theorems := [`Writfold.Core.Conform.rule_witness_loop_spec, `Writfold.Core.Conform.rule_witness_breaks], total := some `Writfold.Core.Conform.rule_witness_breaks },
+  { fn := `writfold_core.rule.var.take_var_tasks, theorems := [`Writfold.Core.Conform.rule_take_var_tasks_loop_spec, `Writfold.Core.Conform.rule_take_var_tasks_spec], total := some `Writfold.Core.Conform.rule_take_var_tasks_spec },
+  { fn := `writfold_core.rule.var.uses_var, theorems := [`Writfold.Core.Conform.rule_uses_var_loop_spec, `Writfold.Core.Conform.rule_uses_var_spec], total := some `Writfold.Core.Conform.rule_uses_var_spec },
+  { fn := `writfold_core.rule.cost.at_or, theorems := [`Writfold.Core.Conform.rule_at_or_spec], total := some `Writfold.Core.Conform.rule_at_or_spec },
+  { fn := `writfold_core.rule.cost.cost_node, theorems := [`Writfold.Core.Conform.rule_cost_node_spec], total := some `Writfold.Core.Conform.rule_cost_node_spec },
+  { fn := `writfold_core.rule.cost.cost, theorems := [`Writfold.Core.Conform.rule_cost_loop_spec, `Writfold.Core.Conform.rule_cost_bounds], total := some `Writfold.Core.Conform.rule_cost_bounds },
+  { fn := `writfold_core.rule.plan.copy_nodes, theorems := [`Writfold.Core.Conform.rule_copy_nodes_loop_spec, `Writfold.Core.Conform.rule_copy_nodes_spec], total := some `Writfold.Core.Conform.rule_copy_nodes_spec },
+  { fn := `writfold_core.rule.plan.shift_idx, theorems := [`Writfold.Core.Conform.rule_shift_idx_spec], total := some `Writfold.Core.Conform.rule_shift_idx_spec },
+  { fn := `writfold_core.rule.plan.take_rewrite_tasks, theorems := [`Writfold.Core.Conform.rule_take_rewrite_tasks_loop_spec, `Writfold.Core.Conform.rule_take_rewrite_tasks_spec], total := some `Writfold.Core.Conform.rule_take_rewrite_tasks_spec },
+  { fn := `writfold_core.rule.plan.take_usize, theorems := [`Writfold.Core.Conform.rule_take_usize_loop_spec, `Writfold.Core.Conform.rule_take_usize_spec], total := some `Writfold.Core.Conform.rule_take_usize_spec },
+  { fn := `writfold_core.rule.plan.shift_down_into, theorems := [`Writfold.Core.Conform.rule_shift_down_into_loop_spec, `Writfold.Core.Conform.rule_shift_down_into_spec], total := some `Writfold.Core.Conform.rule_shift_down_into_spec },
+  { fn := `writfold_core.rule.plan.plan, theorems := [`Writfold.Core.Conform.rule_plan_loop_spec, `Writfold.Core.Conform.rule_plan_refines], total := some `Writfold.Core.Conform.rule_plan_refines },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

@@ -195,6 +195,14 @@ public import Extracted.WritfoldCore.Reroute
 public import Extracted.WritfoldCore.Revision
 public import Extracted.WritfoldCore.Revision.Types
 public import Extracted.WritfoldCore.Route
+public import Extracted.WritfoldCore.Rule
+public import Extracted.WritfoldCore.Rule.Cost
+public import Extracted.WritfoldCore.Rule.Eval
+public import Extracted.WritfoldCore.Rule.Plan
+public import Extracted.WritfoldCore.Rule.Plan.Types
+public import Extracted.WritfoldCore.Rule.Reach
+public import Extracted.WritfoldCore.Rule.Types
+public import Extracted.WritfoldCore.Rule.Var
 public import Extracted.WritfoldCore.Rulescope
 public import Extracted.WritfoldCore.Rulescope.Kind
 public import Extracted.WritfoldCore.Runs

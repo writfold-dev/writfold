@@ -92,6 +92,7 @@ import Calculus.GoalPlan
 import Calculus.PlanSet
 import Calculus.Which
 import Calculus.GateAbout
+import Calculus.Rule
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

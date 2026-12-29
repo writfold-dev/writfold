@@ -102,6 +102,7 @@ pub mod referent;
 pub mod reroute;
 pub mod revision;
 pub mod route;
+pub mod rule;
 pub mod rulescope;
 pub mod runs;
 pub mod scope;

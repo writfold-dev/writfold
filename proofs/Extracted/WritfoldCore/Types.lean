@@ -878,6 +878,17 @@ inductive receiver.Origin where
 | Candidate : receiver.Origin
 | Given : receiver.Origin
 
+/-- [writfold_core::rule::eval::Action]
+    Source: 'crates/writfold-core/src/rule/eval.rs', lines 11:0-17:1
+    Visibility: public -/
+@[discriminant isize]
+inductive rule.eval.Action where
+| Eval : Std.Usize → alloc.vec.Vec Std.U32 → rule.eval.Action
+| ApplyNot : rule.eval.Action
+| ApplyAnd : rule.eval.Action
+| ApplySome : Bool → Std.Usize → rule.eval.Action
+| ApplyReach : Bool → Std.Usize → rule.eval.Action
+
 /-- [writfold_core::rulescope::kind::Kind]
     Source: 'crates/writfold-core/src/rulescope/kind.rs', lines 10:0-17:1
     Visibility: public -/

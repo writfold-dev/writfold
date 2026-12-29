@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=474 declared_out=344 remainder=0 of 818`
+`LAW_COVERAGE judged=486 declared_out=385 remainder=0 of 871`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=23 laws_only_of_them=72`
+`NOT_RUN kernels=35 laws_only_of_them=106`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -15004,6 +15004,682 @@ nothing_asked_says_why (subjects : List Subject) (h : ∀ s ∈ subjects, s.with
 - Proved, not yet run (#1215): `gate.run_about.answer`
 - Caught by: `gate-about-all-withdrawn-passes`, `gate-about-unnamed-ignores-unmet`
 
+## Rules over records (law Q): three-valued relational logic with closure, reachability, hoisting, witnesses, cost and the file reader (#1758)
+
+From `proofs/Calculus/Rule.lean`.
+
+### `Calculus.Rule.Path.mono`
+
+A path stays one over more edges and more records.
+
+```lean
+Path.mono {E E' : Nat → Nat → Prop} {N N' : Nat → Prop} (hE : ∀ a b, E a b → E' a b) (hN : ∀ b, N b → N' b) {a c : Nat} (h : Path E N a c) : Path E' N' a c
+```
+
+- Derived: induction on Path constructors
+
+### `Calculus.Rule.le_yes`
+
+A `yes` refined by a boolean forces the boolean true.
+
+```lean
+le_yes {t : Tri} {b : Bool} (h : t ≤ ofBool b) (ht : t = .yes) : b = true
+```
+
+- Derived: decided over Tri × Bool
+
+### `Calculus.Rule.le_no`
+
+A `no` refined by a boolean forces the boolean false.
+
+```lean
+le_no {t : Tri} {b : Bool} (h : t ≤ ofBool b) (ht : t = .no) : b = false
+```
+
+- Derived: decided over Tri × Bool
+
+### `Calculus.Rule.not_yes`
+
+Negation is `yes` exactly when the input is `no`.
+
+```lean
+not_yes {t : Tri} : t.not = .yes ↔ t = .no
+```
+
+- Proved, not yet run (#1759): `rule.not_t`
+- Derived: decided over Tri.not
+
+### `Calculus.Rule.not_no`
+
+Negation is `no` exactly when the input is `yes`.
+
+```lean
+not_no {t : Tri} : t.not = .no ↔ t = .yes
+```
+
+- Proved, not yet run (#1759): `rule.not_t`
+- Derived: decided over Tri.not
+
+### `Calculus.Rule.and_yes_iff`
+
+Conjunction is `yes` exactly when both operands are `yes`.
+
+```lean
+and_yes_iff {a b : Tri} : a.and b = .yes ↔ a = .yes ∧ b = .yes
+```
+
+- Proved, not yet run (#1759): `rule.and_t`
+- Derived: decided over Tri.and
+
+### `Calculus.Rule.and_no_iff`
+
+Conjunction is `no` exactly when either operand is `no`.
+
+```lean
+and_no_iff {a b : Tri} : a.and b = .no ↔ a = .no ∨ b = .no
+```
+
+- Proved, not yet run (#1759): `rule.and_t`
+- Derived: decided over Tri.and
+
+### `Calculus.Rule.someT_yes`
+
+Existential quantification is `yes` exactly when some element is `yes`.
+
+```lean
+someT_yes {w : Bool} {ts : List Tri} : someT w ts = .yes ↔ .yes ∈ ts
+```
+
+- Proved, not yet run (#1759): `rule.some_t`
+- Derived: first branch of someT
+
+### `Calculus.Rule.someT_no`
+
+Law U for a rule: "no record" is said only of a whole list.
+
+```lean
+someT_no {w : Bool} {ts : List Tri} (h : someT w ts = .no) : w = true ∧ ∀ t ∈ ts, t = .no
+```
+
+- Proved, not yet run (#1759): `rule.some_t`
+- Caught by: `rule-none-of-a-list-not-whole`, `rule-doubt-among-records-is-no`
+
+### `Calculus.Rule.someT_no_intro`
+
+A whole list whose entries are all `no` yields `no` under `someT`.
+
+```lean
+someT_no_intro {ts : List Tri} (h : ∀ t ∈ ts, t = .no) : someT true ts = .no
+```
+
+- Proved, not yet run (#1759): `rule.some_t`
+- Derived: direct evaluation of someT on all-no whole list
+
+### `Calculus.Rule.reachT_yes`
+
+A `yes` from `reachT` witnesses a path over certain edges.
+
+```lean
+reachT_yes {N : List Nat} {wh : Bool} {r : Nat → Nat → Tri} {x y : Nat} (h : reachT N wh r x y = .yes) : Path (fun a b => r a b = .yes) (· ∈ N) x y
+```
+
+- Proved, not yet run (#1759): `rule.reach.reach`
+- Derived: first branch of reachT
+
+### `Calculus.Rule.reachT_no`
+
+A `no` from `reachT` requires a whole domain and no path even over doubtful edges.
+
+```lean
+reachT_no {N : List Nat} {wh : Bool} {r : Nat → Nat → Tri} {x y : Nat} (h : reachT N wh r x y = .no) : wh = true ∧ ¬ Path (fun a b => r a b ≠ .no) (· ∈ N) x y
+```
+
+- Proved, not yet run (#1759): `rule.reach.reach`
+- Caught by: `rule-no-path-from-certain-links`, `rule-no-path-of-a-list-not-whole`
+
+### `Calculus.Rule.reachT_yes_intro`
+
+A path over certain edges forces `reachT` to `yes`.
+
+```lean
+reachT_yes_intro {N : List Nat} {wh : Bool} {r : Nat → Nat → Tri} {x y : Nat} (hp : Path (fun a b => r a b = .yes) (· ∈ N) x y) : reachT N wh r x y = .yes
+```
+
+- Proved, not yet run (#1759): `rule.reach.reach`
+- Derived: first branch of reachT
+
+### `Calculus.Rule.reachT_no_intro`
+
+Absence of any non-`no` path on a whole domain forces `reachT` to `no`.
+
+```lean
+reachT_no_intro {N : List Nat} {wh : Bool} {r : Nat → Nat → Tri} {x y : Nat} (hm : ¬ Path (fun a b => r a b = .yes) (· ∈ N) x y) (hw : wh = true) (hn : ¬ Path (fun a b => r a b ≠ .no) (· ∈ N) x y) : reachT N wh r x y = .no
+```
+
+- Proved, not yet run (#1759): `rule.reach.reach`
+- Derived: second branch of reachT
+
+### `Calculus.Rule.eval_sound`
+
+A `yes` holds in every world that completes the view and a `no` fails in every one: under negation, under a quantifier and under the closure.
+
+```lean
+eval_sound {v : View} {w : World} (h : Completes v w) (f : F) : ∀ e, (eval v f e = .yes → sat w f e) ∧ (eval v f e = .no → ¬ sat w f e)
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-and-is-left-operand`, `rule-quantifier-ignores-its-list`, `rule-closure-walks-links-backwards`
+
+### `Calculus.Rule.le_yes'`
+
+Refinement preserves `yes`.
+
+```lean
+le_yes' {a b : Tri} (h : a ≤ b) (ha : a = .yes) : b = .yes
+```
+
+
+### `Calculus.Rule.le_no'`
+
+Refinement preserves `no`.
+
+```lean
+le_no' {a b : Tri} (h : a ≤ b) (ha : a = .no) : b = .no
+```
+
+
+### `Calculus.Rule.le_of_told`
+
+Refinement holds whenever `yes` and `no` are preserved.
+
+```lean
+le_of_told {a b : Tri} (hy : a = .yes → b = .yes) (hn : a = .no → b = .no) : a ≤ b
+```
+
+- Derived: decided over Tri × Tri
+
+### `Calculus.Rule.hiding_never_flips`
+
+A file or a folder that cannot be read may turn an answer to `unknown` and never to the other answer, nor an `unknown` into an answer.
+
+```lean
+hiding_never_flips {h v : View} (hh : Hides h v) (f : F) : ∀ e, eval h f e ≤ eval v f e
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-and-is-left-operand`, `rule-quantifier-ignores-its-list`, `rule-closure-walks-links-backwards`
+
+### `Calculus.Rule.someT_whole`
+
+`someT` over a whole list of decided values is decided.
+
+```lean
+someT_whole {ts : List Tri} (h : ∀ t ∈ ts, t ≠ .unknown) : someT true ts ≠ .unknown
+```
+
+- Proved, not yet run (#1759): `rule.some_t`
+- Derived: corollary of someT_yes and someT_no_intro
+
+### `Calculus.Rule.eval_whole`
+
+On a KB that was read whole a rule is never undecided: with `eval_sound`, its answer is the usual two-valued one.
+
+```lean
+eval_whole {v : View} (hw : Whole v) (f : F) : ∀ e, eval v f e ≠ .unknown
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-closure-walks-links-backwards`
+
+### `Calculus.Rule.all_no_witness`
+
+A rule over every record that is broken names a record that breaks it.
+
+```lean
+all_no_witness {v : View} {d : Nat} {f : F} {e : List Nat} (h : eval v (F.all d f) e = .no) : ∃ a ∈ v.recs d, eval v f (a :: e) = .no
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`
+
+### `Calculus.Rule.all_yes_whole`
+
+A rule over every record holds only of a whole list, and of each.
+
+```lean
+all_yes_whole {v : View} {d : Nat} {f : F} {e : List Nat} (h : eval v (F.all d f) e = .yes) : v.whole d = true ∧ ∀ a ∈ v.recs d, eval v f (a :: e) = .yes
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-quantifier-ignores-its-list`
+
+### `Calculus.Rule.cycle_is_witness`
+
+A relation that is said to have a cycle has one, over links that are certainly there, and it starts at a record that read.
+
+```lean
+cycle_is_witness {v : View} {d q : Nat} {e : List Nat} (h : eval v (acyclic d q) e = .no) : ∃ a ∈ v.recs d, Path (fun x y => v.bin q x y = .yes) (· ∈ v.recs d) a a
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-closure-walks-links-backwards`
+
+### `Calculus.Rule.acyclic_needs_whole`
+
+"No cycle" is said only when the list of records is whole.
+
+```lean
+acyclic_needs_whole {v : View} {d q : Nat} {e : List Nat} (h : eval v (acyclic d q) e = .yes) : v.whole d = true
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Derived: corollary of all_yes_whole at F.acyclic
+
+### `Calculus.Rule.lost_certain`
+
+A rule every completion agrees on, left undecided: "it is so or it is not" of an atom in doubt. The evaluation is sound and not complete; a rule that uses one doubt twice can lose a certain answer.
+
+```lean
+lost_certain : eval doubt (F.or (.un 0 0) (.not (.un 0 0))) [0] = .unknown ∧ ∀ w : World, sat w (F.or (.un 0 0) (.not (.un 0 0))) [0]
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-not-reads-doubt-as-yes`
+
+### `Calculus.Rule.tri_ext`
+
+Two `Tri` values are equal when they agree on `yes` and `no`.
+
+```lean
+tri_ext {a b : Tri} (hy : a = .yes ↔ b = .yes) (hn : a = .no ↔ b = .no) : a = b
+```
+
+- Derived: decided over Tri × Tri
+
+### `Calculus.Rule.someT_no_iff`
+
+`someT` is `no` iff the list is whole and every entry is `no`.
+
+```lean
+someT_no_iff {w : Bool} {ts : List Tri} : someT w ts = .no ↔ w = true ∧ ∀ t ∈ ts, t = .no
+```
+
+- Proved, not yet run (#1759): `rule.some_t`
+- Derived: iff from someT_no and someT_no_intro; rule-none-of-a-list-not-whole and rule-doubt-among-records-is-no break someT_no
+
+### `Calculus.Rule.guarded_some_candidates`
+
+A quantifier with a guard may run over the candidates alone, the names its guard does not rule out, and says the same as the run over every name. So "the far ends of a link from `a`" is a loop over `a`'s links and not over the records, and a quantifier over a kind is a loop over that kind.
+
+```lean
+guarded_some_candidates (v : View) (d : Nat) (g f : F) (e : List Nat) : eval v (.some d (.and g f)) e = someT (v.whole d) (((v.recs d).filter fun a => eval v g (a :: e) != .no).map fun a => (eval v g (a :: e)).and (eval v f (a :: e)))
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-and-is-left-operand`, `rule-quantifier-ignores-its-list`
+
+### `Calculus.Rule.hoist_refines`
+
+A condition that does not speak of the quantified record may be judged once, before the loop: the answer is the same or it is told where the loop left it `unknown` (a `no` outside needs no whole list inside). So the evaluation hoists such a condition, and a rule's answer is the hoisted one.
+
+```lean
+hoist_refines (w : Bool) (a : Tri) (ts : List Tri) : someT w (ts.map fun t => a.and t) ≤ a.and (someT w ts)
+```
+
+- Proved, not yet run (#1759): `rule.some_t`
+- Derived: cases on Tri using someT_yes, someT_no, someT_no_intro
+
+### `Calculus.Rule.someR_sat`
+
+Satisfaction of a guarded quantifier `someR`.
+
+```lean
+someR_sat {w : World} {d : Nat} {f : F} {e : List Nat} : sat w (F.someR d f) e ↔ ∃ a ∈ w.recs d, w.un isRecord a = true ∧ sat w f (a :: e)
+```
+
+- Caught by: `rule-quantifier-without-its-guard`
+
+### `Calculus.Rule.someR_yes`
+
+A guarded quantifier is told `yes` only by a name that certainly is a record.
+
+```lean
+someR_yes {v : View} {d : Nat} {f : F} {e : List Nat} (h : eval v (F.someR d f) e = .yes) : ∃ a ∈ v.recs d, v.un isRecord a = .yes ∧ eval v f (a :: e) = .yes
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-and-is-left-operand`, `rule-quantifier-without-its-guard`
+
+### `Calculus.Rule.reachR_yes`
+
+A guarded path is told `yes` only over names that certainly are records.
+
+```lean
+reachR_yes {v : View} {d : Nat} {f : F} {x y : Nat} {e : List Nat} (h : eval v (F.reachR d f x y) e = .yes) : Path (fun a b => v.un isRecord a = .yes ∧ v.un isRecord b = .yes ∧ eval v f (b :: a :: e) = .yes) (· ∈ v.recs d) (e.getD x 0) (e.getD y 0)
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-and-is-left-operand`, `rule-closure-walks-links-backwards`
+
+### `Calculus.Rule.Path.first`
+
+Every path has a first hop from its start.
+
+```lean
+Path.first {E : Nat → Nat → Prop} {N : Nat → Prop} {a c : Nat} (h : Path E N a c) : ∃ b, E a b
+```
+
+- Derived: cases on Path constructors
+
+### `Calculus.Rule.avoid_fwd`
+
+Forward direction of the avoidance path equivalence.
+
+```lean
+avoid_fwd {E : Nat → Nat → Prop} {N G : Nat → Prop} {x : Nat} : ∀ {a c : Nat}, Path (fun a b => E a b ∧ (¬ G a ∨ a = x)) N a c → Path E (fun b => N b ∧ ¬ G b) a c ∨ Path E (fun b => N b ∧ ¬ G b) x c
+```
+
+- Derived: induction on Path constructors
+
+### `Calculus.Rule.avoid_bwd`
+
+Backward direction of the avoidance path equivalence.
+
+```lean
+avoid_bwd {E : Nat → Nat → Prop} {N G : Nat → Prop} {x : Nat} : ∀ {a c : Nat}, Path E (fun b => N b ∧ ¬ G b) a c → (¬ G a ∨ a = x) → Path (fun a b => E a b ∧ (¬ G a ∨ a = x)) N a c
+```
+
+- Derived: induction on Path constructors
+
+### `Calculus.Rule.avoid_paths`
+
+A path from `x` whose inner records are no `G` is a path over the links whose source is no `G` or is `x` itself. The start may be a `G`: it is not an inner record.
+
+```lean
+avoid_paths {E : Nat → Nat → Prop} {N G : Nat → Prop} {x y : Nat} : Path (fun a b => E a b ∧ (¬ G a ∨ a = x)) N x y ↔ Path E (fun b => N b ∧ ¬ G b) x y
+```
+
+- Derived: iff from avoid_fwd and avoid_bwd
+
+### `Calculus.Rule.avoid_sat`
+
+Satisfaction of an avoidance closure `F.avoid`.
+
+```lean
+avoid_sat {w : World} {d : Nat} {E : F} {g x y : Nat} {e : List Nat} : sat w (F.avoid d E g x y) e ↔ Path (fun a b => sat w E (b :: a :: e)) (fun b => b ∈ w.recs d ∧ ¬ w.un g b = true) (e.getD x 0) (e.getD y 0)
+```
+
+- Caught by: `rule-avoid-loses-the-first-hop`
+
+### `Calculus.Rule.hasPathFuel_iff`
+
+`hasPathFuel` with fuel `≥ N.length` decides `Path` over `N`.
+
+```lean
+hasPathFuel_iff (N : List Nat) (E : Nat → Nat → Bool) (fuel x y : Nat) (hf : N.length ≤ fuel) : hasPathFuel N E fuel x y = true ↔ Path (fun a b => E a b = true) (· ∈ N) x y
+```
+
+- Derived: equivalence of bounded BFS reachSet and Path; rule-reach-fuel-ignores-whole breaks reach_computes
+
+### `Calculus.Rule.reach_computes`
+
+Computable reachability with fuel `≥ N.length` equals `reachT`.
+
+```lean
+reach_computes (N : List Nat) (whole : Bool) (r : Nat → Nat → Tri) (fuel x y : Nat) (hf : N.length ≤ fuel) : reachFuel N whole r fuel x y = reachT N whole r x y
+```
+
+- Proved, not yet run (#1759): `rule.reach.reach`
+- Caught by: `rule-no-path-from-certain-links`, `rule-no-path-of-a-list-not-whole`, `rule-reach-fuel-ignores-whole`
+
+### `Calculus.Rule.hasPathBackFuel_iff`
+
+`hasPathBackFuel` with fuel `≥ N.length` decides whether `x` reaches any target in `targets`.
+
+```lean
+hasPathBackFuel_iff (N : List Nat) (E : Nat → Nat → Bool) (fuel : Nat) (targets : List Nat) (x : Nat) (hf : N.length ≤ fuel) : hasPathBackFuel N E fuel targets x = true ↔ ∃ y ∈ targets, Path (fun a b => E a b = true) (· ∈ N) x y
+```
+
+- Derived: equivalence of bounded backward BFS reachBackSet and Path; rule-reach-back-ignores-whole breaks reach_back_computes
+
+### `Calculus.Rule.reach_back_computes`
+
+Backward reachability from `targets` with fuel `≥ N.length` equals `someT true` of forward `reachT` to each target.
+
+```lean
+reach_back_computes (N : List Nat) (whole : Bool) (r : Nat → Nat → Tri) (fuel : Nat) (targets : List Nat) (x : Nat) (hf : N.length ≤ fuel) : reachBackFuel N whole r fuel targets x = someT true (targets.map (fun y => reachT N whole r x y))
+```
+
+- Proved, not yet run (#1759): `rule.reach.reach_back`
+- Caught by: `rule-reach-back-ignores-whole`
+
+### `Calculus.Rule.lone_is_counted`
+
+`loneT` is `yes` iff whole, no unknowns, and at most one `yes`, and `no` iff at least two `yes` entries occur.
+
+```lean
+lone_is_counted (whole : Bool) (ts : List Tri) : (loneT whole ts = .yes ↔ whole = true ∧ ts.count .unknown = 0 ∧ ts.count .yes ≤ 1) ∧ (loneT whole ts = .no ↔ 2 ≤ ts.count .yes)
+```
+
+- Proved, not yet run (#1759): `rule.lone_t`
+- Caught by: `rule-lone-allows-two`, `rule-lone-ignores-whole`
+
+### `Calculus.Rule.eval_shiftDown`
+
+Evaluating a formula that does not use variable `pref.length` is invariant under removing that slot and shifting higher variables down.
+
+```lean
+eval_shiftDown (v : View) (f : F) : ∀ (pref suf : List Nat) (a : Nat), f.usesVar pref.length = false → eval v f (pref ++ a :: suf) = eval v (f.shiftDown pref.length) (pref ++ suf)
+```
+
+- Caught by: `rule-closure-walks-links-backwards`
+
+### `Calculus.Rule.plan_refines`
+
+Planning only refines evaluation: every told answer of `f` is kept by `f.plan`.
+
+```lean
+plan_refines (v : View) (f : F) : ∀ e, eval v f e ≤ eval v f.plan e
+```
+
+- Proved, not yet run (#1759): `rule.plan.plan`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-and-is-left-operand`, `rule-quantifier-ignores-its-list`, `rule-closure-walks-links-backwards`, `rule-plan-hoists-bound-var`
+
+### `Calculus.Rule.witness_breaks`
+
+`witness` returns a breaking record of `d`, and succeeds iff `F.all d f` is `no`.
+
+```lean
+witness_breaks (v : View) (d : Nat) (f : F) (e : List Nat) : (∀ a, witness v d f e = some a → a ∈ v.recs d ∧ eval v f (a :: e) = .no) ∧ (eval v (F.all d f) e = .no ↔ (witness v d f e).isSome = true)
+```
+
+- Proved, not yet run (#1759): `rule.eval.witness`
+- Caught by: `rule-not-reads-doubt-as-yes`, `rule-witness-accepts-unknown`
+
+### `Calculus.Rule.cost_bounds`
+
+`cost` bounds the evaluation work whenever every domain fits its declared size.
+
+```lean
+cost_bounds (v : View) (domSize : Nat → Nat) (hs : ∀ d, (v.recs d).length ≤ domSize d) (f : F) : work v f ≤ cost domSize f
+```
+
+- Proved, not yet run (#1759): `rule.cost.cost`
+- Caught by: `rule-cost-drops-dom-size`
+
+### `Calculus.Rule.rule_atom_is_where_atom`
+
+When a view supplies a `--where` unary atom at `p`, evaluating `.un p 0` yields that exact atom.
+
+```lean
+rule_atom_is_where_atom (v : View) (atom : Nat → Tri) (p a : Nat) (h : v.un p a = atom a) : eval v (.un p 0) [a] = atom a
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Derived: simp [eval] on F.un
+
+### `Calculus.Rule.out_is_some_bin`
+
+`out:R` over a domain whose binary atom is live link membership agrees with `some d (.bin q 1 0)`.
+
+```lean
+out_is_some_bin (v : View) (d q a : Nat) : eval v (.some d (.bin q 1 0)) [a] = someT (v.whole d) ((v.recs d).map fun b => v.bin q a b)
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Caught by: `rule-quantifier-ignores-its-list`
+
+### `Calculus.Rule.unknown_le`
+
+`unknown` refines every `Tri` value.
+
+```lean
+unknown_le (t : Tri) : Tri.unknown ≤ t
+```
+
+- Derived: decided over Tri
+
+### `Calculus.Rule.le_ofBool_iff`
+
+Refinement against `ofBool b` splits into `yes → true` and `no → false`.
+
+```lean
+le_ofBool_iff {t : Tri} {b : Bool} : t ≤ ofBool b ↔ (t = .yes → b = true) ∧ (t = .no → b = false)
+```
+
+- Derived: decided over Tri × Bool
+
+### `Calculus.Rule.orT_le`
+
+`orT` is monotone with respect to boolean disjunction.
+
+```lean
+orT_le {a b : Tri} {x y : Bool} : a ≤ ofBool x → b ≤ ofBool y → orT a b ≤ ofBool (x || y)
+```
+
+- Derived: decided over Tri × Bool
+
+### `Calculus.Rule.same_recs`
+
+On a settled KB the records are the same in every KB that agrees.
+
+```lean
+same_recs {f g : Files} (hS : Settled f) (hF : Fills f g) (hs : f.settled = true) : g.slot = f.slot
+```
+
+- Derived: set equality from Fills.names and Fills.whole
+
+### `Calculus.Rule.aliasT_le`
+
+`aliasT` refines total alias resolution in every agreeing KB.
+
+```lean
+aliasT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : aliasT al f t a ≤ ofBool (al g.slot t a)
+```
+
+- Caught by: `rule-alias-told-while-file-unread`
+
+### `Calculus.Rule.resT_le`
+
+`resT` refines total token resolution in every agreeing KB.
+
+```lean
+resT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : resT al f t a ≤ ofBool (res al g t a)
+```
+
+- Caught by: `rule-alias-told-while-file-unread`, `rule-unread-name-is-no-record`
+
+### `Calculus.Rule.liveT_le`
+
+`liveT` refines total link liveness in every agreeing KB.
+
+```lean
+liveT_le {f g : Files} (hF : Fills f g) (q s d : Nat) : liveT f q s d ≤ ofBool (live g q s d)
+```
+
+- Caught by: `rule-unread-link-is-no-link`, `rule-no-link-of-listing-not-whole`
+
+### `Calculus.Rule.fileBinT_le`
+
+`fileBinT` refines file-backed binary links in every agreeing KB.
+
+```lean
+fileBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Nat) : fileBinT al f q a b ≤ ofBool (fileBin al g q a b)
+```
+
+- Caught by: `rule-no-file-link-of-listing-not-whole`
+
+### `Calculus.Rule.fieldBinT_le`
+
+`fieldBinT` refines field-backed binary links in every agreeing KB.
+
+```lean
+fieldBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Nat) : fieldBinT al f q a b ≤ ofBool (fieldBin al g q a b)
+```
+
+- Caught by: `rule-unread-record-makes-no-link`
+
+### `Calculus.Rule.unT_le`
+
+`unT` refines unary atoms in every agreeing KB.
+
+```lean
+unT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (p n : Nat) : unT f p n ≤ ofBool ((worldOf al g).un p n)
+```
+
+- Caught by: `rule-unread-record-has-no-atom`, `rule-unlisted-name-is-no-record`
+
+### `Calculus.Rule.interpret_completes`
+
+The premise of `eval_sound`, from what the reader does: the view it builds from the files is completed by the world of every KB that agrees with what was read.
+
+```lean
+interpret_completes {f g : Files} (hS : Settled f) (hF : Fills f g) : Completes (viewOf al f) (worldOf al g) where recs
+```
+
+- Derived: aggregates same_recs, unT_le, orT_le, fileBinT_le, fieldBinT_le; reader mutants break each component
+
+### `Calculus.Rule.told_holds`
+
+The whole chain: a told answer on the files as read holds of every KB that agrees with them.
+
+```lean
+told_holds {f g : Files} (hS : Settled f) (hF : Fills f g) (r : F) (e : List Nat) : (eval (viewOf al f) r e = .yes → sat (worldOf al g) r e) ∧ (eval (viewOf al f) r e = .no → ¬ sat (worldOf al g) r e)
+```
+
+- Proved, not yet run (#1759): `rule.eval.eval`
+- Derived: eval_sound applied to interpret_completes
+
+### `Calculus.Rule.unread_record_never_no`
+
+A record file that did not read: no link from it is told absent, for any relation and any far end.
+
+```lean
+unread_record_never_no {f : Files} {q a b : Nat} (h : f.slot a = .unread) : (viewOf al f).bin q a b ≠ .no
+```
+
+- Caught by: `rule-unread-record-makes-no-link`
+
+### `Calculus.Rule.alias_needs_settled`
+
+A token that is no listed name is told to name a record only on a settled KB: while a record file is unread or a folder unlisted, an alias names nothing for certain.
+
+```lean
+alias_needs_settled {f : Files} {t a : Nat} (hs : f.settled = false) (h : f.slot t = .absent) : resT al f t a = .unknown
+```
+
+- Caught by: `rule-alias-told-while-file-unread`
+
+### `Calculus.Rule.unread_link_is_one_term`
+
+A relationship file that did not read is a doubt about the pair its name says and no other: the file part of every other pair is as told as it was without that file.
+
+```lean
+unread_link_is_one_term {f : Files} {q s d : Nat} (h : f.link q s d = .unread) : liveT f q s d = .unknown
+```
+
+- Caught by: `rule-unread-link-is-no-link`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -15035,6 +15711,18 @@ kernel that runs, or it goes.
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
+| `rule.and_t` | #1759 | `Calculus.Rule.and_yes_iff`, `Calculus.Rule.and_no_iff` | — |
+| `rule.bin_val` | #1759 | — | — |
+| `rule.cost.cost` | #1759 | `Calculus.Rule.cost_bounds` | — |
+| `rule.eval.eval` | #1759 | `Calculus.Rule.eval_sound`, `Calculus.Rule.hiding_never_flips`, `Calculus.Rule.eval_whole`, `Calculus.Rule.all_no_witness`, `Calculus.Rule.all_yes_whole`, `Calculus.Rule.cycle_is_witness`, `Calculus.Rule.acyclic_needs_whole`, `Calculus.Rule.lost_certain`, `Calculus.Rule.guarded_some_candidates`, `Calculus.Rule.someR_yes`, `Calculus.Rule.reachR_yes`, `Calculus.Rule.rule_atom_is_where_atom`, `Calculus.Rule.out_is_some_bin`, `Calculus.Rule.told_holds` | — |
+| `rule.eval.witness` | #1759 | `Calculus.Rule.witness_breaks` | — |
+| `rule.lone_t` | #1759 | `Calculus.Rule.lone_is_counted` | — |
+| `rule.not_t` | #1759 | `Calculus.Rule.not_yes`, `Calculus.Rule.not_no` | — |
+| `rule.plan.plan` | #1759 | `Calculus.Rule.plan_refines` | — |
+| `rule.reach.reach` | #1759 | `Calculus.Rule.reachT_yes`, `Calculus.Rule.reachT_no`, `Calculus.Rule.reachT_yes_intro`, `Calculus.Rule.reachT_no_intro`, `Calculus.Rule.reach_computes` | — |
+| `rule.reach.reach_back` | #1759 | `Calculus.Rule.reach_back_computes` | — |
+| `rule.some_t` | #1759 | `Calculus.Rule.someT_yes`, `Calculus.Rule.someT_no`, `Calculus.Rule.someT_no_intro`, `Calculus.Rule.someT_no_iff`, `Calculus.Rule.someT_whole`, `Calculus.Rule.hoist_refines` | — |
+| `rule.un_val` | #1759 | — | — |
 
 ## Links
 
@@ -15455,6 +16143,18 @@ kernel that runs, or it goes.
 | `revision.old` | `Calculus.resolve` | `Writfold.Core.Conform.old_implements` |
 | `revision.successor` | `Calculus.universal` | `Writfold.Core.Conform.successor_implements` |
 | `route.permutation` | `Calculus.replan` | `Writfold.Core.Conform.permutation_implements` |
+| `rule.and_t` | `Calculus.Tri.and` | `Writfold.Core.Conform.rule_and_t_implements` |
+| `rule.bin_val` | `binLookup` | `Writfold.Core.Conform.rule_bin_val_spec` |
+| `rule.cost.cost` | `Calculus.Rule.cost` | `Writfold.Core.Conform.rule_cost_bounds` |
+| `rule.eval.eval` | `Calculus.Rule.eval` | `Writfold.Core.Conform.rule_eval_is_calculus` |
+| `rule.eval.witness` | `Calculus.Rule.witness` | `Writfold.Core.Conform.rule_witness_breaks` |
+| `rule.lone_t` | `Calculus.Rule.loneT` | `Writfold.Core.Conform.rule_lone_t_implements` |
+| `rule.not_t` | `Calculus.Tri.not` | `Writfold.Core.Conform.rule_not_t_implements` |
+| `rule.plan.plan` | `Calculus.Rule.eval` | `Writfold.Core.Conform.rule_plan_refines` |
+| `rule.reach.reach` | `Calculus.Rule.reachT` | `Writfold.Core.Conform.rule_reach_computes` |
+| `rule.reach.reach_back` | `Calculus.Rule.reachT` | `Writfold.Core.Conform.rule_reach_back_computes` |
+| `rule.some_t` | `Calculus.Rule.someT` | `Writfold.Core.Conform.rule_some_t_implements` |
+| `rule.un_val` | `unLookup` | `Writfold.Core.Conform.rule_un_val_spec` |
 | `rulescope.any_listed` | `Calculus.listedIn` | `Writfold.Core.Conform.any_listed_implements` |
 | `rulescope.in_word_scope` | `Calculus.Site.appliesWords` | `Writfold.Core.Conform.in_word_scope_implements` |
 | `rulescope.kind.in_kind_scope` | `Calculus.inKindScope` | `Writfold.Core.Conform.in_kind_scope_implements` |
@@ -15892,6 +16592,47 @@ and the theorem that says what the absent key does.
 | `query.compare` | the comparison of two integers a query names; the test holds is built from (compare_spec, holds_spec, Calculus.Op.on) |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
 | `route.listed` | private index membership test (listed_spec); only the complete permutation establishes uniqueness |
+| `rule.cost.at_or` | bounds-checked slice index with fallback for rule.cost.cost_node; rule_at_or_spec proves it |
+| `rule.cost.cost_node` | single-node cost step for rule.cost.cost; rule_cost_node_spec proves it |
+| `rule.env_get` | De Bruijn environment index lookup, used in rule.eval.eval; rule_env_get_spec proves it |
+| `rule.eval.copy_action` | clones one work-stack action for rule.eval; rule_copy_action_spec proves it |
+| `rule.eval.copy_u32` | slice-to-Vec copy helper for rule.eval; rule_copy_u32_spec proves it |
+| `rule.eval.eval_apply` | one Apply* reduction step of rule.eval.eval, proved inline by rule_eval_loop_spec |
+| `rule.eval.eval_visit` | one Action::Eval step of rule.eval.eval, proved inline by rule_eval_loop_spec |
+| `rule.eval.push_env1` | extends De Bruijn environment by one value for rule.eval; rule_push_env1_spec proves it |
+| `rule.eval.push_env2` | extends De Bruijn environment by two values for rule.eval; rule_push_env2_spec proves it |
+| `rule.eval.push_reach_between` | queues intermediate-node Reach pairs in rule.eval; rule_push_reach_between_spec proves it |
+| `rule.eval.push_reach_from_x` | queues source-edge Reach pairs in rule.eval; rule_push_reach_from_x_spec proves it |
+| `rule.eval.push_reach_row` | queues one row of Reach pairs in rule.eval; rule_push_reach_row_spec proves it |
+| `rule.eval.push_reach_to_y` | queues target-edge Reach pairs in rule.eval; rule_push_reach_to_y_spec proves it |
+| `rule.eval.push_some_tasks` | queues domain instances for Some in rule.eval; rule_push_some_tasks_spec proves it |
+| `rule.eval.slice_facts` | slices result facts for rule.eval; rule_slice_facts_spec proves it |
+| `rule.eval.take_actions` | truncates action stack for rule.eval; rule_take_actions_spec proves it |
+| `rule.plan.copy_nodes` | copies Node slice into Vec for rule.plan; rule_copy_nodes_spec proves it |
+| `rule.plan.emit_some_hoist` | EmitSome hoisting step of rule.plan.plan, proved inline by rule_plan_loop_spec |
+| `rule.plan.plan_visit` | one Visit step of rule.plan.plan, proved inline by rule_plan_loop_spec |
+| `rule.plan.shift_down_into` | De Bruijn shift helper for rule.plan.plan; rule_shift_down_into_spec proves it |
+| `rule.plan.shift_idx` | shifts one De Bruijn index down above cut; rule_shift_idx_spec proves it |
+| `rule.plan.shift_visit` | one Visit step of rule.plan.shift_down_into, proved inline by rule_shift_down_into_loop_spec |
+| `rule.plan.take_rewrite_tasks` | truncates RewriteTask stack for rule.plan; rule_take_rewrite_tasks_spec proves it |
+| `rule.plan.take_usize` | truncates ref stack for rule.plan; rule_take_usize_spec proves it |
+| `rule.reach.any_from_x` | source-edge check helper for backward reachability; rule_any_from_x_spec proves it |
+| `rule.reach.any_target_row` | row-target check helper for backward reachability; rule_any_target_row_spec proves it |
+| `rule.reach.any_to_y` | target-edge check helper for forward reachability; rule_any_to_y_spec proves it |
+| `rule.reach.edge_ok` | edge predicate helper (must vs may) for rule.reach; rule_edge_ok_spec proves it |
+| `rule.reach.has_path` | boolean forward-path helper for rule.reach.reach; rule_has_path_spec proves it |
+| `rule.reach.has_path_back` | boolean backward-path helper for rule.reach.reach_back; rule_has_path_back_spec proves it |
+| `rule.reach.init_bwd` | initial frontier helper for backward reachability; rule_init_bwd_spec proves it |
+| `rule.reach.init_fwd` | initial frontier helper for forward reachability; rule_init_fwd_spec proves it |
+| `rule.reach.step_bwd` | one-round frontier expansion helper for backward reachability; rule_step_bwd_spec proves it |
+| `rule.reach.step_bwd_one` | single-node step helper for backward reachability; rule_step_bwd_one_spec proves it |
+| `rule.reach.step_bwd_scan` | inner frontier scan helper for backward reachability; rule_step_bwd_scan_loop_spec proves it |
+| `rule.reach.step_fwd` | one-round frontier expansion helper for forward reachability; rule_step_fwd_spec proves it |
+| `rule.reach.step_fwd_one` | single-node step helper for forward reachability; rule_step_fwd_one_spec proves it |
+| `rule.reach.step_fwd_scan` | inner frontier scan helper for forward reachability; rule_step_fwd_scan_loop_spec proves it |
+| `rule.sat_mul` | saturating usize multiplication without external axioms, used in reach and cost; rule_sat_mul_spec proves it |
+| `rule.var.take_var_tasks` | truncates VarTask stack for rule.var.uses_var; rule_take_var_tasks_spec proves it |
+| `rule.var.uses_var` | free-variable check helper for rule.plan.plan; rule_uses_var_spec proves it |
 | `rulescope.begins` | whether a word begins with some bytes (begins_spec); a byte comparison inside the witness any_listed is linked through |
 | `rulescope.kind.code` | a kind's stable number, compared inside kind_fact; codeOf_same and kind_fact_implements prove it |
 | `rulescope.listed_names` | whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it |

@@ -6179,3 +6179,284 @@ issue = 1215
 [[default_out]]
 theorem = "Calculus.GateAbout.no_about_unchanged"
 why = "a gate without about is judged by bound as it always was: the unchanged side of the about subject key, not a key's default"
+
+# --- #1758 rules over records (law Q): relational logic, reachability, hoisting, witness, cost ---
+
+[[local]]
+type = "rule.eval.Action"
+why = "internal work-stack frame of rule.eval.eval, not a KB word"
+
+[[out]]
+function = "rule.sat_mul"
+why = "saturating usize multiplication without external axioms, used in reach and cost; rule_sat_mul_spec proves it"
+
+[[out]]
+function = "rule.env_get"
+why = "De Bruijn environment index lookup, used in rule.eval.eval; rule_env_get_spec proves it"
+
+[[link]]
+function = "rule.not_t"
+implements = "Calculus.Tri.not"
+theorem = "Writfold.Core.Conform.rule_not_t_implements"
+laws = ["Calculus.Rule.not_yes", "Calculus.Rule.not_no"]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.and_t"
+implements = "Calculus.Tri.and"
+theorem = "Writfold.Core.Conform.rule_and_t_implements"
+laws = ["Calculus.Rule.and_yes_iff", "Calculus.Rule.and_no_iff"]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.some_t"
+implements = "Calculus.Rule.someT"
+theorem = "Writfold.Core.Conform.rule_some_t_implements"
+laws = [
+  "Calculus.Rule.someT_yes", "Calculus.Rule.someT_no", "Calculus.Rule.someT_no_intro",
+  "Calculus.Rule.someT_no_iff", "Calculus.Rule.someT_whole", "Calculus.Rule.hoist_refines",
+]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.lone_t"
+implements = "Calculus.Rule.loneT"
+theorem = "Writfold.Core.Conform.rule_lone_t_implements"
+laws = ["Calculus.Rule.lone_is_counted"]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.un_val"
+implements = "unLookup"
+theorem = "Writfold.Core.Conform.rule_un_val_spec"
+laws = []
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.bin_val"
+implements = "binLookup"
+theorem = "Writfold.Core.Conform.rule_bin_val_spec"
+laws = []
+runs = false
+issue = 1759
+
+[[out]]
+function = "rule.reach.edge_ok"
+why = "edge predicate helper (must vs may) for rule.reach; rule_edge_ok_spec proves it"
+
+[[out]]
+function = "rule.reach.init_fwd"
+why = "initial frontier helper for forward reachability; rule_init_fwd_spec proves it"
+
+[[out]]
+function = "rule.reach.step_fwd_scan"
+why = "inner frontier scan helper for forward reachability; rule_step_fwd_scan_loop_spec proves it"
+
+[[out]]
+function = "rule.reach.step_fwd_one"
+why = "single-node step helper for forward reachability; rule_step_fwd_one_spec proves it"
+
+[[out]]
+function = "rule.reach.step_fwd"
+why = "one-round frontier expansion helper for forward reachability; rule_step_fwd_spec proves it"
+
+[[out]]
+function = "rule.reach.any_to_y"
+why = "target-edge check helper for forward reachability; rule_any_to_y_spec proves it"
+
+[[out]]
+function = "rule.reach.has_path"
+why = "boolean forward-path helper for rule.reach.reach; rule_has_path_spec proves it"
+
+[[link]]
+function = "rule.reach.reach"
+implements = "Calculus.Rule.reachT"
+theorem = "Writfold.Core.Conform.rule_reach_computes"
+laws = [
+  "Calculus.Rule.reachT_yes", "Calculus.Rule.reachT_no",
+  "Calculus.Rule.reachT_yes_intro", "Calculus.Rule.reachT_no_intro",
+  "Calculus.Rule.reach_computes",
+]
+runs = false
+issue = 1759
+
+[[out]]
+function = "rule.reach.any_target_row"
+why = "row-target check helper for backward reachability; rule_any_target_row_spec proves it"
+
+[[out]]
+function = "rule.reach.init_bwd"
+why = "initial frontier helper for backward reachability; rule_init_bwd_spec proves it"
+
+[[out]]
+function = "rule.reach.step_bwd_scan"
+why = "inner frontier scan helper for backward reachability; rule_step_bwd_scan_loop_spec proves it"
+
+[[out]]
+function = "rule.reach.step_bwd_one"
+why = "single-node step helper for backward reachability; rule_step_bwd_one_spec proves it"
+
+[[out]]
+function = "rule.reach.step_bwd"
+why = "one-round frontier expansion helper for backward reachability; rule_step_bwd_spec proves it"
+
+[[out]]
+function = "rule.reach.any_from_x"
+why = "source-edge check helper for backward reachability; rule_any_from_x_spec proves it"
+
+[[out]]
+function = "rule.reach.has_path_back"
+why = "boolean backward-path helper for rule.reach.reach_back; rule_has_path_back_spec proves it"
+
+[[link]]
+function = "rule.reach.reach_back"
+implements = "Calculus.Rule.reachT"
+theorem = "Writfold.Core.Conform.rule_reach_back_computes"
+laws = ["Calculus.Rule.reach_back_computes"]
+runs = false
+issue = 1759
+
+[[out]]
+function = "rule.eval.copy_u32"
+why = "slice-to-Vec copy helper for rule.eval; rule_copy_u32_spec proves it"
+
+[[out]]
+function = "rule.eval.push_env1"
+why = "extends De Bruijn environment by one value for rule.eval; rule_push_env1_spec proves it"
+
+[[out]]
+function = "rule.eval.push_env2"
+why = "extends De Bruijn environment by two values for rule.eval; rule_push_env2_spec proves it"
+
+[[out]]
+function = "rule.eval.copy_action"
+why = "clones one work-stack action for rule.eval; rule_copy_action_spec proves it"
+
+[[out]]
+function = "rule.eval.take_actions"
+why = "truncates action stack for rule.eval; rule_take_actions_spec proves it"
+
+[[out]]
+function = "rule.eval.slice_facts"
+why = "slices result facts for rule.eval; rule_slice_facts_spec proves it"
+
+[[out]]
+function = "rule.eval.push_some_tasks"
+why = "queues domain instances for Some in rule.eval; rule_push_some_tasks_spec proves it"
+
+[[out]]
+function = "rule.eval.push_reach_row"
+why = "queues one row of Reach pairs in rule.eval; rule_push_reach_row_spec proves it"
+
+[[out]]
+function = "rule.eval.push_reach_between"
+why = "queues intermediate-node Reach pairs in rule.eval; rule_push_reach_between_spec proves it"
+
+[[out]]
+function = "rule.eval.push_reach_to_y"
+why = "queues target-edge Reach pairs in rule.eval; rule_push_reach_to_y_spec proves it"
+
+[[out]]
+function = "rule.eval.push_reach_from_x"
+why = "queues source-edge Reach pairs in rule.eval; rule_push_reach_from_x_spec proves it"
+
+[[out]]
+function = "rule.eval.eval_visit"
+why = "one Action::Eval step of rule.eval.eval, proved inline by rule_eval_loop_spec"
+
+[[out]]
+function = "rule.eval.eval_apply"
+why = "one Apply* reduction step of rule.eval.eval, proved inline by rule_eval_loop_spec"
+
+[[link]]
+function = "rule.eval.eval"
+implements = "Calculus.Rule.eval"
+theorem = "Writfold.Core.Conform.rule_eval_is_calculus"
+laws = [
+  "Calculus.Rule.eval_sound", "Calculus.Rule.hiding_never_flips",
+  "Calculus.Rule.eval_whole", "Calculus.Rule.all_no_witness",
+  "Calculus.Rule.all_yes_whole", "Calculus.Rule.cycle_is_witness",
+  "Calculus.Rule.acyclic_needs_whole", "Calculus.Rule.lost_certain",
+  "Calculus.Rule.guarded_some_candidates", "Calculus.Rule.someR_yes",
+  "Calculus.Rule.reachR_yes", "Calculus.Rule.rule_atom_is_where_atom",
+  "Calculus.Rule.out_is_some_bin", "Calculus.Rule.told_holds",
+]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.eval.witness"
+implements = "Calculus.Rule.witness"
+theorem = "Writfold.Core.Conform.rule_witness_breaks"
+laws = ["Calculus.Rule.witness_breaks"]
+runs = false
+issue = 1759
+
+[[out]]
+function = "rule.var.take_var_tasks"
+why = "truncates VarTask stack for rule.var.uses_var; rule_take_var_tasks_spec proves it"
+
+[[out]]
+function = "rule.var.uses_var"
+why = "free-variable check helper for rule.plan.plan; rule_uses_var_spec proves it"
+
+[[out]]
+function = "rule.plan.copy_nodes"
+why = "copies Node slice into Vec for rule.plan; rule_copy_nodes_spec proves it"
+
+[[out]]
+function = "rule.plan.shift_idx"
+why = "shifts one De Bruijn index down above cut; rule_shift_idx_spec proves it"
+
+[[out]]
+function = "rule.plan.take_rewrite_tasks"
+why = "truncates RewriteTask stack for rule.plan; rule_take_rewrite_tasks_spec proves it"
+
+[[out]]
+function = "rule.plan.take_usize"
+why = "truncates ref stack for rule.plan; rule_take_usize_spec proves it"
+
+[[out]]
+function = "rule.plan.shift_visit"
+why = "one Visit step of rule.plan.shift_down_into, proved inline by rule_shift_down_into_loop_spec"
+
+[[out]]
+function = "rule.plan.shift_down_into"
+why = "De Bruijn shift helper for rule.plan.plan; rule_shift_down_into_spec proves it"
+
+[[out]]
+function = "rule.plan.plan_visit"
+why = "one Visit step of rule.plan.plan, proved inline by rule_plan_loop_spec"
+
+[[out]]
+function = "rule.plan.emit_some_hoist"
+why = "EmitSome hoisting step of rule.plan.plan, proved inline by rule_plan_loop_spec"
+
+[[out]]
+function = "rule.cost.at_or"
+why = "bounds-checked slice index with fallback for rule.cost.cost_node; rule_at_or_spec proves it"
+
+[[out]]
+function = "rule.cost.cost_node"
+why = "single-node cost step for rule.cost.cost; rule_cost_node_spec proves it"
+
+[[link]]
+function = "rule.cost.cost"
+implements = "Calculus.Rule.cost"
+theorem = "Writfold.Core.Conform.rule_cost_bounds"
+laws = ["Calculus.Rule.cost_bounds"]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.plan.plan"
+implements = "Calculus.Rule.eval"
+theorem = "Writfold.Core.Conform.rule_plan_refines"
+laws = ["Calculus.Rule.plan_refines"]
+runs = false
+issue = 1759
