@@ -311,6 +311,7 @@ def build(commit: str) -> Path:
                "--network", "none", "-u", f"{uid}:{gid}",
                "-v", f"{tree}:/work/writfold:ro",
                "-v", f"{release_preflight.REGISTRY}:/opt/cargo/registry:ro",
+               "-v", f"{release_preflight.GIT_VOLUME}:/opt/cargo/git:ro",
                "-v", f"{target}:/cache/target", "-e", "CARGO_TARGET_DIR=/cache/target",
                # The journal names the commit its writer was built from (#1587).
                "-e", f"WRITFOLD_BUILD_COMMIT={full}",

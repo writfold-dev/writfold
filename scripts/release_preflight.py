@@ -24,6 +24,7 @@ import tomllib
 
 REPO = "writfold-dev/writfold"
 REGISTRY = "writfold-rust-1.98.0-registry"
+GIT_VOLUME = "writfold-rust-1.98.0-git"
 STATE = Path(os.environ.get("WRITFOLD_CI_STATE", str(Path.home() / ".local/share/buildbot-ci")))
 PYTHONS = ["/usr/bin/python3", "python3"]
 # Where a release keeps what it built, and the binary its speed check counts.
