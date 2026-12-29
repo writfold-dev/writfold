@@ -63,8 +63,8 @@
  :  ddddddSSSSSS                            dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ✓ pasted 180 lin…
- :       ddddddd        ddddd     dddddd    ggggggggggggggggf
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ✓ pasted 180 lines
+ :       ddddddd        ddddd     dddddd    gggggggggggggggggg
 == 60 columns - no cursor: on a paste (7 rows)
  |────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
@@ -78,8 +78,8 @@
  :  ddddddSSSSSS                            dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc leave it   tab unfold               ChatGPT plan
- :     ddddddddd      ddddddd               dddddddddddd
+ |  esc leave it   tab unfold               Using ChatGPT plan
+ :     ddddddddd      ddddddd               dddddddddddddddddd
 == 60 columns - cursor at row 2, column 2 (7 rows)
  |────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
@@ -93,8 +93,8 @@
  :  ddddddSSSSSS                            dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 == 60 columns - cursor at row 1, column 45 (6 rows)
  |────────────────────────────────────────────────────────────
  :ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff

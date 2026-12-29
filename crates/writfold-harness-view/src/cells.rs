@@ -132,9 +132,17 @@ pub(crate) fn between(text: &str, end: usize, start: usize) -> Join {
 /// `text` cut to `room.width` cells, with `…` where it was cut: for rows
 /// that must stay one row (status, footer).
 pub fn fit(text: &str, room: Room) -> String {
-    let widths: Vec<usize> = text.chars().map(room.measure).collect();
+    if cells(text, room.measure) <= room.width {
+        return text.to_owned();
+    }
     let mark = (room.measure)('…');
-    let kept = writfold_cells::cut::keep(&widths, room.width, mark, writfold_cells::cut::End::Back);
+    let kept = keep_chars(
+        text,
+        room.measure,
+        room.width,
+        mark,
+        writfold_cells::cut::End::Back,
+    );
     let mut out: String = text.chars().take(kept.count).collect();
     if kept.marked {
         out.push('…');
@@ -145,12 +153,17 @@ pub fn fit(text: &str, room: Room) -> String {
 /// `line` cut to `room.width` cells, with `…` where it was cut; its
 /// tones and fill are kept up to the cut.
 pub fn fit_line(mut line: Line, room: Room) -> Line {
-    let widths: Vec<usize> = line.text.chars().map(room.measure).collect();
-    let mark = (room.measure)('…');
-    let kept = writfold_cells::cut::keep(&widths, room.width, mark, writfold_cells::cut::End::Back);
-    if !kept.marked && kept.count == widths.len() {
+    if cells(&line.text, room.measure) <= room.width {
         return line;
     }
+    let mark = (room.measure)('…');
+    let kept = keep_chars(
+        &line.text,
+        room.measure,
+        room.width,
+        mark,
+        writfold_cells::cut::End::Back,
+    );
     let cut = line
         .text
         .char_indices()
@@ -161,6 +174,28 @@ pub fn fit_line(mut line: Line, room: Room) -> Line {
         line.push(Tone::Faint, "…");
     }
     line
+}
+
+/// Call [`writfold_cells::cut::keep`] on the character widths of `text`,
+/// using a stack buffer for short lines to avoid per-row heap allocation.
+fn keep_chars(
+    text: &str,
+    measure: Measure,
+    width: usize,
+    mark: usize,
+    end: writfold_cells::cut::End,
+) -> writfold_cells::cut::Kept {
+    let mut stack = [0_usize; 128];
+    let mut len = 0_usize;
+    for ch in text.chars() {
+        let Some(slot) = stack.get_mut(len) else {
+            let widths: Vec<usize> = text.chars().map(measure).collect();
+            return writfold_cells::cut::keep(&widths, width, mark, end);
+        };
+        *slot = measure(ch);
+        len = len.saturating_add(1);
+    }
+    writfold_cells::cut::keep(stack.get(..len).unwrap_or(&[]), width, mark, end)
 }
 
 /// One text slot placed on a row by [`draw_row`].

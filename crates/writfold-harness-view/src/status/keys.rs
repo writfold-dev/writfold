@@ -9,6 +9,7 @@ use super::{
 use crate::cells::Room;
 use crate::cells::cells as wide;
 use crate::{line::Tone, picker::Key};
+use std::borrow::Cow;
 
 /// The keys that go first at the prompt, in this order, where they do not
 /// all fit: `ctrl+o output`, then `↓ agents`, then `shift+tab mode`.
@@ -28,22 +29,27 @@ fn is_esc(keys: &str) -> bool {
 /// right. `esc` never goes.
 fn leaving(first: &[Pressed], hints: &[&Hint]) -> Vec<usize> {
     let esc = |hint: &Hint| hint.pressed.contains(&Pressed::Interrupt) || is_esc(hint.keys);
-    let mut order: Vec<usize> = (first.iter())
-        .filter_map(|pressed| hints.iter().position(|h| h.pressed.contains(pressed)))
-        .collect();
-    let rest = (0..hints.len()).rev();
-    let rest = rest.filter(|at| hints.get(*at).is_some_and(|h| !esc(h)) && !order.contains(at));
-    let rest: Vec<usize> = rest.collect();
-    order.extend(rest);
+    let mut order = Vec::with_capacity(hints.len());
+    for pressed in first {
+        if let Some(at) = hints.iter().position(|h| h.pressed.contains(pressed)) {
+            order.push(at);
+        }
+    }
+    for at in (0..hints.len()).rev() {
+        if hints.get(at).is_some_and(|h| !esc(h)) && !order.contains(&at) {
+            order.push(at);
+        }
+    }
     order
 }
 
 /// A key as the terminal can show it: a terminal without UTF-8 has no one
 /// cell for the two arrows.
-fn written(hint: &Hint, room: Room) -> String {
+fn written(hint: &Hint, room: Room) -> Cow<'_, str> {
     match (room.measure)('→') {
-        1 => hint.keys.to_owned(),
-        _ => hint.keys.replace("←→", "left/right"),
+        1 => Cow::Borrowed(hint.keys),
+        _ if hint.keys.contains("←→") => Cow::Owned(hint.keys.replace("←→", "left/right")),
+        _ => Cow::Borrowed(hint.keys),
     }
 }
 
@@ -57,34 +63,55 @@ pub(super) fn draw(
     room: Room,
 ) {
     let hints: Vec<&Hint> = hints.iter().filter(|hint| !hint.keys.is_empty()).collect();
-    let shown: Vec<String> = hints.iter().map(|hint| written(hint, room)).collect();
+    let shown: Vec<Cow<'_, str>> = hints.iter().map(|hint| written(hint, room)).collect();
     let order = leaving(first, &hints);
-    let parts: Vec<_> = (hints.iter().zip(&shown).enumerate())
-        .map(|(index, (hint, keys))| {
-            let w = wide(keys, room.measure)
-                .saturating_add(1)
-                .saturating_add(wide(hint.does, room.measure));
-            let w = if index == 0 && is_esc(keys) {
-                w.max(cells::ESC)
-            } else {
-                w
-            };
-            let rank = order.iter().position(|at| *at == index);
-            let r = rank.and_then(|r| u8::try_from(r).ok()).unwrap_or(u8::MAX);
-            cells::fixed(w, cells::KEY_GAP, r, rank.is_none())
-        })
-        .collect();
+    let mut parts_stack = [cells::fixed(0, 0, 0, false); 16];
+    let parts_vec: Vec<_>;
+    let parts: &[writfold_cells::row::Part] = if hints.len() <= parts_stack.len() {
+        for (index, (hint, keys)) in hints.iter().zip(&shown).enumerate() {
+            if let Some(slot) = parts_stack.get_mut(index) {
+                *slot = hint_part(index, hint, keys, &order, room);
+            }
+        }
+        parts_stack.get(..hints.len()).unwrap_or(&[])
+    } else {
+        parts_vec = (hints.iter().zip(&shown).enumerate())
+            .map(|(index, (hint, keys))| hint_part(index, hint, keys, &order, room))
+            .collect();
+        &parts_vec
+    };
     for ((hint, keys), span) in hints
         .iter()
         .zip(&shown)
-        .zip(writfold_cells::row::place(end.saturating_sub(at), &parts))
+        .zip(writfold_cells::row::place(end.saturating_sub(at), parts))
     {
         if let Some(span) = span {
             row.to(at.saturating_add(span.start));
             row.push(Tone::Plain, keys);
-            row.push(Tone::Dim, &format!(" {}", hint.does));
+            row.push(Tone::Dim, " ");
+            row.push(Tone::Dim, hint.does);
         }
     }
+}
+
+fn hint_part(
+    index: usize,
+    hint: &Hint,
+    keys: &str,
+    order: &[usize],
+    room: Room,
+) -> writfold_cells::row::Part {
+    let w = wide(keys, room.measure)
+        .saturating_add(1)
+        .saturating_add(wide(hint.does, room.measure));
+    let w = if index == 0 && is_esc(keys) {
+        w.max(cells::ESC)
+    } else {
+        w
+    };
+    let rank = order.iter().position(|at| *at == index);
+    let r = rank.and_then(|r| u8::try_from(r).ok()).unwrap_or(u8::MAX);
+    cells::fixed(w, cells::KEY_GAP, r, rank.is_none())
 }
 
 /// The question of a stop and its two keys. It has the row to itself: a

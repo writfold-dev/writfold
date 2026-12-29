@@ -6,12 +6,16 @@
 mod support;
 
 use rusqlite::Connection;
+use std::time::Duration;
 use support::sibling::{append, commit, main_only};
 use support::{NOW, TestResult, git, indexed};
 use writfold_kb::Verb;
 use writfold_kb::hook::{HookEnv, run as hook};
+use writfold_kb::index::lens::Unseen;
 use writfold_kb::index::place::Place;
+use writfold_kb::index::wait::Whole;
 use writfold_kb::index::{self, sibling};
+use writfold_kb::workspace::GitTool;
 
 #[test]
 fn a_sibling_at_the_same_commit() -> TestResult {
@@ -223,14 +227,29 @@ fn damage_in_a_sibling_comes_with_it_and_index_verify_finds_it() -> TestResult {
     Ok(())
 }
 
-/// A guard hook that cannot decide in a work tree that has a sibling to
-/// take names the one command that takes it, and how long that takes; it
-/// copies nothing. Gates are not in a hook's view, so a rule that needs
-/// them is one the hook cannot decide: not one that found them unmet.
+/// A guard hook that cannot decide through a sibling view in a work tree
+/// that has a sibling to take names the one command that takes it, and how
+/// long that takes; it copies nothing. All guard facts are covered by the
+/// hook view (#1394), so a prior timed-out view try puts the sibling in
+/// backoff so the hook falls back to opening the index.
 #[test]
 fn a_guard_hook_names_the_command_that_takes_the_index_over() -> TestResult {
     let two = main_only()?;
     two.add("HEAD")?;
+    let mut ws = two.workspace()?;
+    ws.hook = true;
+    let tool = GitTool::locate()?;
+    let git_exec = tool.admit()?;
+    let held = Whole::begin(Some(Duration::from_secs(60)));
+    let timed = index::lens::open_within(
+        &ws,
+        &git_exec,
+        (true, index::lens::BYTES),
+        &|_| Ok(()),
+        Duration::ZERO,
+    );
+    drop(held);
+    assert!(matches!(timed, Err(Unseen::Slow)));
     let rule = two.tree.join(".writfold/guards/shell.toml");
     std::fs::create_dir_all(rule.parent().ok_or("a directory")?)?;
     std::fs::write(

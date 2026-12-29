@@ -11,5 +11,5 @@
  :  ddddddSSSSSS
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC×2 rewind        v pasted 180 lin~
- :       ddddddd        ggggggggggggggggf
+ |  ESC×2 rewind        v pasted 180 lines
+ :       ddddddd        gggggggggggggggggg

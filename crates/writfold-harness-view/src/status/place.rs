@@ -115,16 +115,25 @@ fn branch(row: &mut Row, place: &Place, (at, end): (usize, usize), measure: Meas
         .saturating_add(cells::after(cw))
         .saturating_add(cells::after(mw))
         <= room;
-    let mut parts = Vec::new();
+    let mut parts = [cells::fixed(0, 0, 0, false); 4];
+    let mut len = 0_usize;
+    let mut push = |part: writfold_cells::row::Part| -> usize {
+        let index = len;
+        if let Some(slot) = parts.get_mut(len) {
+            *slot = part;
+            len = len.saturating_add(1);
+        }
+        index
+    };
     if !name.is_empty() {
-        parts.push(writfold_cells::row::Part {
+        push(writfold_cells::row::Part {
             least: 0,
             kind: writfold_cells::row::Kind::Yields,
             ..cells::fixed(nw, 0, 1, true)
         });
     }
     if cw > 0 {
-        parts.push(cells::fixed(
+        push(cells::fixed(
             if raw { cw } else { cw.max(cells::COUNT) },
             cells::PART,
             2,
@@ -132,13 +141,10 @@ fn branch(row: &mut Row, place: &Place, (at, end): (usize, usize), measure: Meas
         ));
     }
     if mw > 0 {
-        parts.push(cells::fixed(mw, cells::PART, 2, true));
+        push(cells::fixed(mw, cells::PART, 2, true));
     }
-    let away_at = (aw > 0).then(|| {
-        parts.push(cells::fixed(aw, cells::PART, 0, false));
-        parts.len().saturating_sub(1)
-    });
-    let spans = writfold_cells::row::place(room, &parts);
+    let away_at = (aw > 0).then(|| push(cells::fixed(aw, cells::PART, 0, false)));
+    let spans = writfold_cells::row::place(room, parts.get(..len).unwrap_or(&[]));
     let kept = if name.is_empty() {
         0
     } else {
