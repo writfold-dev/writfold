@@ -516,6 +516,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `init --dry-run` | never | no | no | `writfold kb init --dry-run` leaves `HEAD` and `git status` unchanged |
 | `migrate` | always | yes | no | declared out: a write by design: writes .writfold/kb.toml and updates sidecars |
 | `migrate --dry-run` | never | no | no | `writfold kb migrate --dry-run` leaves `HEAD` and `git status` unchanged |
+| `sync` | always | yes | no | declared out: a write by design: fetches, merges and pushes the KB |
 | `policy` | never | index | no | `writfold kb policy` leaves `HEAD` and `git status` unchanged |
 | `policy --paths` | never | index | no | `writfold kb policy --paths unit` leaves `HEAD` and `git status` unchanged |
 | `policy --use` | never | index | no | `writfold kb policy --use` leaves `HEAD` and `git status` unchanged |

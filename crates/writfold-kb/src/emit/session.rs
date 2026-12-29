@@ -97,6 +97,20 @@ impl Answers for Session<'_> {
                 &made
             }
         };
+        let synced;
+        let sync_words = match answer.words.iter().any(|(k, _)| *k == "sync") {
+            true => Vec::new(),
+            false => crate::workspace::sync_state::trailer_words(self.ws, self.now),
+        };
+        let answer = match sync_words.is_empty() {
+            true => answer,
+            false => {
+                let mut copy = answer.clone();
+                copy.words.extend(sync_words);
+                synced = copy;
+                &synced
+            }
+        };
         let (examined, total, unreadable) = match answer.pinned_scope {
             Some(scope) => scope,
             None => query::scope(&self.conn)?,

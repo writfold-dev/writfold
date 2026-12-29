@@ -181,6 +181,8 @@ pub enum Verb {
     Migrate {
         dry_run: bool,
     },
+    /// `sync [--quiet] [--publish COMMIT]`: fetch, merge and push the KB (#1778).
+    Sync(crate::sync::SyncOptions),
     /// `policy`: the policy as it is now and the current run's pin.
     Policy,
     /// `policy --use`: what names each declared thing, and which records

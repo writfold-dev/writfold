@@ -297,6 +297,11 @@ pub fn resume(session: &Session<'_>, named: Option<&str>, cwd: &Path) -> Result<
     };
     answer
         .notes
+        .extend(crate::workspace::sync_state::resume_notes(
+            session.ws, &rec.id,
+        ));
+    answer
+        .notes
         .push(format!("selected by {source}: {selected}"));
     let top = crate::defs::files::enclosing(&session.ws.root, cwd);
     if !crate::gate::policy::configured(&session.ws.root, top.as_deref()) {

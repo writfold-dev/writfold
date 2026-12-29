@@ -56,6 +56,9 @@ verbs:
                                    --example an editable example policy; create-new only, never commits
   migrate [--dry-run]              migrate an existing KB once (.writfold/kb.toml, local worktree
                                    bindings, tracked proposals); rewrites no entry or receipt
+  sync [--quiet] [--publish COMMIT]
+                                   fetch, merge (never rebase), secret-check and push (never forced);
+                                   stops on conflict and saves local tip to writfold-held/<clone-id>
   policy                           the policy as it is now (required steps, gates with accept and
                                    item choices, guard rules) and the current run's pin beside it;
                                    identity= is one digest two clones can compare (exit 2 if moved);

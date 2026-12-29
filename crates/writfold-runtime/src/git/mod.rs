@@ -35,6 +35,8 @@ mod kb_record;
 mod kb_renames;
 mod kb_revision;
 mod kb_spawn;
+mod kb_sync;
+mod kb_sync_ops;
 mod kb_upstream;
 mod objects;
 mod profile;
@@ -64,6 +66,15 @@ pub use kb_record::{
 };
 pub use kb_renames::{Renames, kb_renames};
 pub use kb_revision::kb_revision_commit;
+pub use kb_sync::{
+    MergeOutcome, PushOutcome, RemoteHeld, SYNC_TIMEOUT, SyncRepo, SyncUpstream,
+    kb_sync_diff_files, kb_sync_fetch, kb_sync_is_ancestor, kb_sync_rev_list, kb_sync_rev_parse,
+    kb_sync_upstream,
+};
+pub use kb_sync_ops::{
+    kb_sync_cat_file, kb_sync_commit_paths, kb_sync_delete_remote_branch, kb_sync_maintenance,
+    kb_sync_merge, kb_sync_push, kb_sync_remote_held,
+};
 pub use kb_upstream::{KbUpstream, kb_anchored, kb_is_ancestor, kb_upstream};
 pub use objects::{GitBlob, GitEntry};
 pub use receive::{PolicyFile, receive_checkout, receive_files, receive_init, receive_tip};

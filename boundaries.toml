@@ -39,7 +39,7 @@ kb = [
 ]
 run = ["gate", "plan", "deliver", "runs", "handoff", "agents"]
 guard = ["guard", "hook"]
-surface = ["at", "request", "route", "check", "govern", "lint", "views", "init", "migrate", "report", "recover", "printed", "crate"]
+surface = ["at", "request", "route", "check", "govern", "lint", "views", "init", "migrate", "sync", "report", "recover", "printed", "crate"]
 
 [crate.writfold-agent]
 order = [

@@ -177,8 +177,12 @@ fn start_within(
     if let Some(programs) = does.programs() {
         programs::deal(git, env, (at, by), programs, &mut built.command)?;
     }
-    if !matches!(does, Does::Writes(_) | Does::Refresh(_)) {
+    if !matches!(does, Does::Writes(_) | Does::Refresh(_) | Does::Sync) {
         built.command.env("GIT_OPTIONAL_LOCKS", "0");
+    }
+    if does == Does::Sync {
+        built.command.env("GIT_EDITOR", "true");
+        built.command.env("GIT_SEQUENCE_EDITOR", "true");
     }
     built.does = does;
     subcommand.clone_into(&mut built.subcommand);

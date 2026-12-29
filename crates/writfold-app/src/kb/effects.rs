@@ -48,6 +48,7 @@ init | always | no | no | - a write by design: it makes a KB
 init --dry-run | never | no | no | init --dry-run
 migrate | always | yes | no | - a write by design: writes .writfold/kb.toml and updates sidecars
 migrate --dry-run | never | no | no | migrate --dry-run
+sync | always | yes | no | - a write by design: fetches, merges and pushes the KB
 policy | never | index | no | policy
 policy --paths | never | index | no | policy --paths unit
 policy --use | never | index | no | policy --use

@@ -33,6 +33,9 @@ pub enum Does {
     /// Writes what the index stores of each file and nothing else: the one
     /// `update-index -q --refresh`.
     Refresh(Programs),
+    /// KB sync (`writfold kb sync`, #1778): fetch, merge (never rebase),
+    /// push (never forced), and `maintenance run --auto`.
+    Sync,
 }
 
 impl Does {
@@ -49,7 +52,7 @@ impl Does {
 
     pub(super) fn programs(self) -> Option<Programs> {
         match self {
-            Self::Reads => None,
+            Self::Reads | Self::Sync => None,
             Self::Tree(programs) | Self::Writes(programs) | Self::Refresh(programs) => {
                 Some(programs)
             }
@@ -103,12 +106,30 @@ const WRITES: [&str; 17] = [
     "write-tree",
 ];
 
+const SYNC: [&str; 14] = [
+    "cat-file",
+    "config",
+    "diff-tree",
+    "fetch",
+    "for-each-ref",
+    "ls-files",
+    "maintenance",
+    "merge",
+    "merge-base",
+    "push",
+    "rev-list",
+    "rev-parse",
+    "show-ref",
+    "symbolic-ref",
+];
+
 fn list(does: Does) -> &'static [&'static str] {
     match does {
         Does::Reads => &READS,
         Does::Tree(_) => &TREE,
         Does::Writes(_) => &WRITES,
         Does::Refresh(_) => &["update-index"],
+        Does::Sync => &SYNC,
     }
 }
 
@@ -183,10 +204,13 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
     if let Some(one) = options.iter().find(|one| looks_in(one)) {
         return Err(Refused::Call(format!("no call passes {one}")));
     }
-    if !matches!(does, Does::Writes(_))
+    if !matches!(does, Does::Writes(_) | Does::Sync)
         && let Some(one) = options.iter().find(|one| does_more(one))
     {
         return Err(Refused::Call(format!("{does:?} does not pass {one}")));
+    }
+    if does == Does::Sync {
+        sync_arguments(subcommand, args)?;
     }
     // Only a branch that is not there yet is made with it, or one
     // transaction is read from standard input (the KB's commit, #1724).
@@ -196,7 +220,7 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
         ));
     }
     let writes = match (does, subcommand) {
-        (Does::Reads, "config") => !["--list", "--get", "--get-regexp", "--get-all"]
+        (Does::Reads | Does::Sync, "config") => !["--list", "--get", "--get-regexp", "--get-all"]
             .iter()
             .any(|one| has(one)),
         // Writing config is restricted strictly to enabling core.untrackedCache (#1781).
@@ -223,6 +247,49 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
         ))),
         false => Ok(()),
     }
+}
+
+/// Argument invariants for [`Does::Sync`]: never force-push, never mirror/prune,
+/// and `maintenance` runs only `run --auto`.
+fn sync_arguments(subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
+    match subcommand {
+        "push" => {
+            for arg in args {
+                let s = arg.to_string_lossy();
+                if matches!(
+                    s.as_ref(),
+                    "-f" | "--force" | "--mirror" | "--prune" | "--all"
+                ) || s.starts_with("--force")
+                    || s.starts_with('+')
+                {
+                    return Err(Refused::Call(format!("kb sync push never passes {s}")));
+                }
+            }
+        }
+        "ls-files" => {
+            if args != ["-u"] {
+                return Err(Refused::Call("kb sync ls-files runs only `-u`".to_owned()));
+            }
+        }
+        "maintenance" => {
+            if args != ["run", "--auto"] {
+                return Err(Refused::Call(
+                    "kb sync maintenance runs only `run --auto`".to_owned(),
+                ));
+            }
+        }
+        "symbolic-ref" => {
+            let plain = args
+                .iter()
+                .filter(|a| !a.as_encoded_bytes().starts_with(b"-"))
+                .count();
+            if plain > 1 || args.iter().any(|a| a == "-d" || a == "--delete") {
+                return Err(Refused::Call("kb sync symbolic-ref only reads".to_owned()));
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 #[cfg(test)]

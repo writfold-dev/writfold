@@ -42,6 +42,7 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
         Verb::Migrate { dry_run } => {
             crate::migrate::execute(ws, place, request.probe, *dry_run, now)
         }
+        Verb::Sync(opts) => crate::sync::execute(ws, place, opts, now),
         Verb::Catalog(v) => catalog::execute(ws, place, v, now),
         Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
         Verb::HandoffReceive(r) => {

@@ -58,6 +58,7 @@ pub use writfold_index::shell;
 pub mod stale;
 pub mod store;
 pub mod subject;
+pub mod sync;
 pub use writfold_index::time;
 use writfold_index::tmpdir;
 pub mod verbs;
