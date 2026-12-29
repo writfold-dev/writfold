@@ -67,6 +67,13 @@ use writfold_core::gate::{Standing, State};
 
 pub use say::Say;
 
+/// Authorship policy for gate `id` (defaults when the gate cannot be loaded).
+pub fn author_policy(kb: &Path, repo: Option<&Path>, id: &str) -> writfold_core::author::Policy {
+    discover::find(kb, repo, id)
+        .ok()
+        .map_or_else(crate::author::default_policy, |d| d.author_policy())
+}
+
 /// One `gate` verb.
 #[derive(Clone, Debug)]
 pub enum GateVerb {

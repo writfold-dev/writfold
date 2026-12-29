@@ -12,6 +12,7 @@ pub(super) fn build(
     order: &[String],
     closes: &[(String, Event)],
     locked: &[String],
+    skip_policy: &writfold_core::author::Policy,
 ) {
     graph.splices.sort_by(|a, b| {
         let (_, x, _) = a;
@@ -49,7 +50,7 @@ pub(super) fn build(
         }
     }
     lock(graph, locked);
-    close(graph, closes);
+    close(graph, closes, skip_policy);
     super::windows::windows(graph);
     graph.invalid.sort();
 }
@@ -136,6 +137,7 @@ fn steps_of(
             locked: false,
             done: None,
             skipped: None,
+            untaken_skip: None,
             begin: s.records.clone(),
             repeat: (step.include.clone()).zip(step.repeat),
             premises: step.premises.clone(),
@@ -159,7 +161,25 @@ fn lock(graph: &mut Graph, locked: &[String]) {
     }
 }
 
-fn close(graph: &mut Graph, closes: &[(String, Event)]) {
+fn close(
+    graph: &mut Graph,
+    closes: &[(String, Event)],
+    skip_policy: &writfold_core::author::Policy,
+) {
+    let raw_skips: Vec<&(String, Event)> = closes
+        .iter()
+        .filter(|(_, e)| matches!(e, Event::Skip(_)))
+        .collect();
+    let taken_skips = crate::author::taken(skip_policy, raw_skips, |(_, e)| match e {
+        Event::Skip(s) => (
+            writfold_core::author::Act::Skip,
+            s.effective_author().witness,
+        ),
+        _ => (
+            writfold_core::author::Act::Close,
+            writfold_core::author::Witness::None,
+        ),
+    });
     for (path, e) in closes {
         let node = match e {
             Event::Done(d) => &d.node,
@@ -173,6 +193,14 @@ fn close(graph: &mut Graph, closes: &[(String, Event)]) {
         };
         match e {
             Event::Done(d) => step.done = Some((path.clone(), d.clone())),
+            Event::Skip(s)
+                if !taken_skips
+                    .items()
+                    .iter()
+                    .any(|(p, _)| p.as_str() == path.as_str()) =>
+            {
+                step.untaken_skip = Some((path.clone(), s.clone()));
+            }
             // A skip of a step the run's pin locks counts for nothing.
             Event::Skip(_) if !writfold_core::plan::skipped(true, step.locked) => {
                 let why = "a skip of a step this run cannot skip".to_owned();

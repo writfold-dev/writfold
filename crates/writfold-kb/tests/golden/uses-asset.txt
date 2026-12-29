@@ -13,5 +13,5 @@ asset tide-dashboard [active] Tide latency dashboard @inventory/assets/tide-dash
 doc doc:runs/run-20261101T090000Z-a1b2c3/checkpoint.md @runs/run-20261101T090000Z-a1b2c3/checkpoint.md
   via: mentions (mention) @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:4 !inferred
 # note: referrers of harbor-api; reliance that no record cites or mentions is not traced
-# coverage=complete records=28/28 shown=7 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=b778f55a761c
+# coverage=complete records=28/28 shown=7 omitted=0 kb=f811340bd0f8 index=rebuilt cursor=none q=b778f55a761c
 # exit=0

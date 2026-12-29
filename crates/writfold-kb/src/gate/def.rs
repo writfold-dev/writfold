@@ -74,6 +74,10 @@ pub struct Definition {
     /// `accept`, when written: the standings that meet the gate, in the
     /// order satisfied, attested, waived ([`super::def_accept`]).
     pub accept: Option<Vec<String>>,
+    /// `attested_from`, when written: authors whose attestations/covers count (#1847).
+    pub attested_from: Option<Vec<String>>,
+    /// `waived_from`, when written: authors whose waivers/not-applicable covers count (#1847).
+    pub waived_from: Option<Vec<String>>,
     /// `ages_as`, when written: the kind whose catalog lifetime its
     /// receipts age by ([`super::def_class::ages_as`]).
     pub ages_as: Option<String>,
@@ -111,6 +115,17 @@ impl Definition {
     /// The standings that meet this gate, for [`writfold_core::policy::met`].
     pub fn policy(&self) -> writfold_core::policy::Accept {
         super::def_accept::policy(self.accept.as_deref())
+    }
+
+    /// The authorship policy for this gate's statements and cover rows (#1847).
+    pub fn author_policy(&self) -> writfold_core::author::Policy {
+        crate::author::policy::build(
+            self.attested_from.as_deref(),
+            self.waived_from.as_deref(),
+            None,
+            None,
+            None,
+        )
     }
 
     /// An attested gate runs no command; only `gate attest` meets it.
@@ -187,6 +202,12 @@ pub fn digest(d: &Definition) -> String {
     // Only when written, so a definition without it keeps its digest.
     if let Some(accept) = &d.accept {
         canonical.push_str(&format!("accept={}\n", json(accept)));
+    }
+    if let Some(attested_from) = &d.attested_from {
+        canonical.push_str(&format!("attested_from={}\n", json(attested_from)));
+    }
+    if let Some(waived_from) = &d.waived_from {
+        canonical.push_str(&format!("waived_from={}\n", json(waived_from)));
     }
     if let Some(kind) = &d.ages_as {
         canonical.push_str(&format!("ages_as={kind}\n"));

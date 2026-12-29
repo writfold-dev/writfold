@@ -75,7 +75,13 @@ pub fn define(w: &World) -> TestResult {
 }
 
 fn call(w: &World, verb: Verb) -> TestResult<(String, u8)> {
-    w.run(&w.request(verb))
+    let req = match &verb {
+        Verb::Plan(PlanVerb::Skip { .. }) | Verb::Gate(GateVerb::Say(_)) => {
+            w.operator_request(verb)
+        }
+        _ => w.request(verb),
+    };
+    w.run(&req)
 }
 
 fn plan(w: &World, verb: &str) -> TestResult<(String, u8)> {

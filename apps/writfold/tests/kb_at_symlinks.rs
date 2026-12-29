@@ -25,7 +25,7 @@ fn guide(name: &str) -> Result<Base> {
         put(
             &root.join(format!("proposals/decision/{name}/proposal.md")),
             &format!(
-                "---\nid: decision/{name}\nkind: decision\ntitle: {name}\nstatus: accepted\n\
+                "---\nid: decision/{name}\nkind: decision\ntitle: {name}\nstatus: accepted\naccepted_author: operator/typed\n\
                  target_source: ledger\n---\n\n## Why\n\nUse {name} writes.\n"
             ),
         )?;

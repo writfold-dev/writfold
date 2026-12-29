@@ -277,6 +277,8 @@ pub struct Summary<'a> {
     pub statements: Statements,
     pub attested: Option<(&'a Filed, &'a Statement)>,
     pub waived: Option<(&'a Filed, &'a Statement)>,
+    /// A current attestation or waiver recorded on disk that did not count under Law W (#1847).
+    pub untaken: Option<(&'a Filed, &'a Statement)>,
     /// A standing withdrawal head that withholds any concurrent allowance (#1818).
     pub withdrawn: Option<(&'a Filed, &'a Statement)>,
     /// All current statement heads when more than one exists and a withdrawal
@@ -336,22 +338,58 @@ fn pick_kind<'a>(
     order::deciding(head_flags, &stands, &zeros).and_then(|i| mine.get(i).copied())
 }
 
+fn statement_act(kind: Kind) -> writfold_core::author::Act {
+    match kind {
+        Kind::Attested => writfold_core::author::Act::Attest,
+        Kind::Waived => writfold_core::author::Act::Waive,
+        // Withdrawing a statement lowers standing, so it always counts.
+        Kind::Withdrawn => writfold_core::author::Act::Close,
+    }
+}
+
+fn untaken_current<'a>(
+    all: &[(&'a Filed, &'a Statement)],
+    policy: &writfold_core::author::Policy,
+    def_b: &[u8],
+    con_b: &[u8],
+) -> Option<(&'a Filed, &'a Statement)> {
+    all.iter()
+        .rev()
+        .find(|(_, s)| {
+            s.kind != Kind::Withdrawn
+                && about(s.definition.as_bytes(), s.content.as_bytes(), def_b, con_b)
+                && !writfold_core::author::counts(
+                    policy,
+                    statement_act(s.kind),
+                    s.effective_author().witness,
+                )
+        })
+        .copied()
+}
+
 /// Summarise the valid statements about `obligation` on `subject` using
-/// causal heads ([`super::saw::causal_heads`]) and [`order::deciding`].
+/// Law W ([`crate::author::taken`]), causal heads ([`super::saw::causal_heads`]),
+/// and [`order::deciding`].
 pub fn summary<'a>(
     filed: &'a [Filed],
     obligation: &str,
     subject: &str,
     definition: &str,
     content: &str,
+    policy: &writfold_core::author::Policy,
 ) -> Summary<'a> {
-    let mut mine: Vec<(&Filed, &Statement)> = filed
+    let mut all: Vec<(&Filed, &Statement)> = filed
         .iter()
         .filter_map(|f| f.parsed.as_ref().ok().map(|s| (f, s)))
         .filter(|(_, s)| s.obligation == obligation && s.subject == subject)
         .collect();
-    mine.sort_by(|a, b| order::cmp((a.1.seq, &a.0.name), (b.1.seq, &b.0.name)));
+    all.sort_by(|a, b| order::cmp((a.1.seq, &a.0.name), (b.1.seq, &b.0.name)));
     let (def_b, con_b) = (definition.as_bytes(), content.as_bytes());
+    let untaken = untaken_current(&all, policy, def_b, con_b);
+    let counted = crate::author::taken(policy, all, |(_, s)| {
+        (statement_act(s.kind), s.effective_author().witness)
+    });
+    let mine = counted.items();
     let prefix = format!("{obligation}-");
     let any_unread = filed
         .iter()
@@ -384,8 +422,8 @@ pub fn summary<'a>(
     let (attested, waived) = match withdrawn {
         Some(_) => (None, None),
         None => (
-            pick_kind(&mine, &head_flags, &current, Kind::Attested),
-            pick_kind(&mine, &head_flags, &current, Kind::Waived),
+            pick_kind(mine, &head_flags, &current, Kind::Attested),
+            pick_kind(mine, &head_flags, &current, Kind::Waived),
         ),
     };
     let said: Vec<Said> = mine
@@ -408,6 +446,7 @@ pub fn summary<'a>(
         statements: statements(&said, def_b, con_b),
         attested,
         waived,
+        untaken: untaken.filter(|_| withdrawn.is_none()),
         withdrawn,
         conflict,
         waiver_moved: withdrawn.is_none()
@@ -415,6 +454,22 @@ pub fn summary<'a>(
             && mine.iter().any(|(_, s)| s.kind == Kind::Waived),
         lapsed,
     }
+}
+
+/// Explain why an untaken statement did not count under Law W (#1847).
+pub fn untaken_why(s: &Statement, config_path: &str) -> String {
+    let stamp = s.effective_author();
+    let (what, key, verb) = match s.kind {
+        Kind::Waived => ("waiver", "waived_from", "sets nothing aside here"),
+        Kind::Attested => ("attestation", "attested_from", "does not count here"),
+        Kind::Withdrawn => ("withdrawal", "waived_from", "does not count here"),
+    };
+    let who = match stamp.author() {
+        writfold_core::author::Author::Model => format!("a model's {what}"),
+        writfold_core::author::Author::Unwitnessed => format!("an unwitnessed {what}"),
+        writfold_core::author::Author::Operator => format!("an operator's {what}"),
+    };
+    format!("{who} {verb} ({key} @{config_path} to change it)")
 }
 
 /// The continuation line a standing statement shows: `attested: <text>
@@ -435,59 +490,4 @@ pub fn more(f: &Filed, s: &Statement) -> crate::emit::More {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Kind, Statement, bytes, parse};
-
-    fn sample() -> Statement {
-        Statement {
-            kind: Kind::Waived,
-            obligation: "unit".into(),
-            run: "run-1".into(),
-            subject: "demo".into(),
-            commit: Some("abc".into()),
-            content: "sha256:00".into(),
-            form: Some(2),
-            definition: "sha256:11".into(),
-            text: "flaky on this host; CI covers it".into(),
-            by: "owner".into(),
-            session: None,
-            recorded: "2026-11-11T00:00:00Z".into(),
-            seq: 1,
-            saw: Some(Vec::new()),
-            author: None,
-        }
-    }
-
-    #[test]
-    fn a_session_is_kept_and_absent_keeps_the_bytes() -> Result<(), String> {
-        let plain = String::from_utf8(bytes(&sample())).map_err(|e| e.to_string())?;
-        assert!(!plain.contains("\"session\""));
-        let mut s = sample();
-        s.session = Some("3f9c-a".into());
-        let text = String::from_utf8(bytes(&s)).map_err(|e| e.to_string())?;
-        let back = parse(&text, "run-1", "unit-x.json")?;
-        assert_eq!(back.session.as_deref(), Some("3f9c-a"));
-        Ok(())
-    }
-
-    #[test]
-    fn statements_round_trip_and_edits_are_invalid() -> Result<(), String> {
-        let text = String::from_utf8(bytes(&sample())).map_err(|e| e.to_string())?;
-        let back = parse(&text, "run-1", "unit-x.json")?;
-        assert_eq!(
-            (back.kind, back.text.as_str()),
-            (Kind::Waived, sample().text.as_str())
-        );
-        assert!(
-            parse(
-                &text.replace("\"waived\"", "\"attested\""),
-                "run-1",
-                "unit-x.json"
-            )
-            .is_err()
-        );
-        assert!(parse(&text, "run-2", "unit-x.json").is_err());
-        assert!(parse(&text, "run-1", "lint-x.json").is_err());
-        Ok(())
-    }
-}
+mod tests;

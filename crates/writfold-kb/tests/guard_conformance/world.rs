@@ -132,7 +132,7 @@ fn gate(w: &World, spec: &Value, top: PathBuf) -> TestResult {
         run: Some(RUN.into()),
         repo: Some(top),
     };
-    let exit = writfold_kb::run(&w.request(Verb::Gate(GateVerb::Say(say))))?.exit;
+    let exit = writfold_kb::run(&w.operator_request(Verb::Gate(GateVerb::Say(say))))?.exit;
     match exit {
         0 => Ok(()),
         _ => Err(format!("the gate statement was refused ({exit})").into()),

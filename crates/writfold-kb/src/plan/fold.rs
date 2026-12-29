@@ -75,6 +75,8 @@ pub struct Step {
     pub locked: bool,
     pub done: Option<(String, Done)>,
     pub skipped: Option<(String, Skip)>,
+    /// A skip recorded on disk that did not count under Law W (`skipped_from`, #1847).
+    pub untaken_skip: Option<(String, Skip)>,
     /// Where its window begins.
     pub begin: Baseline,
     /// A loop step's body and bounds (#76).

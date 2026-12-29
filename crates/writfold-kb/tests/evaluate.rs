@@ -56,7 +56,13 @@ struct Log {
 
 impl Log {
     fn call(&mut self, shown: &str, verb: Verb) -> TestResult<(String, u8)> {
-        let (text, exit) = self.w.run(&self.w.request(verb))?;
+        let req = match &verb {
+            Verb::Gate(GateVerb::Say(_)) | Verb::Plan(PlanVerb::Skip { .. }) => {
+                self.w.operator_request(verb)
+            }
+            _ => self.w.request(verb),
+        };
+        let (text, exit) = self.w.run(&req)?;
         self.text
             .push_str(&format!("$ writfold kb {shown}\n{text}# exit={exit}\n\n"));
         Ok((text, exit))

@@ -201,7 +201,12 @@ fn old_epoch_writes_stop_and_fresh_writes_name_the_same_current_revision() -> Te
         stale(&w, verb.clone(), &winner)?;
         assert_ne!(parent(&w, REVISED)?, old);
         let before = files(&w)?;
-        let (text, exit) = w.run(&w.request(verb))?;
+        let req = if matches!(verb, Verb::Plan(PlanVerb::Skip { .. })) {
+            w.operator_request(verb)
+        } else {
+            w.request(verb)
+        };
+        let (text, exit) = w.run(&req)?;
         assert_eq!(exit, 0, "{text}");
         assert!(
             text.contains(&format!("step {current} [current]")),

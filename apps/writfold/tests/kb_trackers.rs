@@ -63,7 +63,7 @@ fn demo(name: &str) -> Result<Demo> {
     let setup = r#"set -e
 git init -q -b main && writfold kb init >/dev/null
 mkdir -p proposals/decision ktlo/2026
-d() { printf -- '---\nid: decision/%s\nkind: decision\ntitle: %s\nstatus: accepted\ncreated: 2026-05-01\n---\n\n## Decision\n\n%s\n' "$1" "$2" "$2" > "proposals/decision/$1.md"; }
+d() { printf -- '---\nid: decision/%s\nkind: decision\ntitle: %s\nstatus: accepted\naccepted_author: operator/typed\ncreated: 2026-05-01\n---\n\n## Decision\n\n%s\n' "$1" "$2" "$2" > "proposals/decision/$1.md"; }
 d 2026-05-01-batch 'Batch ledger writes'
 d 2026-05-02-quiet 'Quiet hours'
 printf -- '---\nticket: HBR-7\ntitle: Batch the writes\nstatus: open\ncreated: 2026-05-01\n---\n\n# HBR-7\n' > ktlo/2026/hbr-7-batch.md

@@ -102,6 +102,14 @@ pub struct Skip {
     pub author: Option<crate::author::Stamp>,
 }
 
+impl Skip {
+    pub fn effective_author(&self) -> crate::author::Stamp {
+        self.author
+            .clone()
+            .unwrap_or_else(crate::author::Stamp::unwitnessed)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum Event {
     Splice(Splice),

@@ -45,7 +45,11 @@ impl Kb {
     pub(super) fn verb(
         &self,
         call: &Call,
-        (read, ((network, free), checkers)): (Line, ((bool, bool), Checkers)),
+        (read, ((network, free), checkers), operator_answered): (
+            Line,
+            ((bool, bool), Checkers),
+            bool,
+        ),
         progress: &mut dyn FnMut(&str),
     ) -> Outcome {
         match read {
@@ -60,6 +64,11 @@ impl Kb {
                 request.contain.approved = network;
                 request.contain.stop = Some(self.stops.flag(call.id, call.agent));
                 request.contain.checkers = checkers;
+                request.contain.witness = Some(self.names.host_witness(
+                    call,
+                    &self.session,
+                    operator_answered,
+                ));
                 let note = self.seated(&mut request);
                 let ran = self.ran(&mut request, (free, offered_by));
                 self.stops.done(call.id);

@@ -107,12 +107,14 @@ pub fn judge_gate_for<'a>(
         .filter(|i| *i < premised.len())
         .map(|i| premised.swap_remove(i))
         .unwrap_or_default();
+    let author_policy = definition.author_policy();
     let statements = statement::summary(
         &filings.statements,
         &definition.id,
         repo,
         &definition.digest,
         content,
+        &author_policy,
     );
     Judged {
         same_definition: receipt.is_none_or(|(_, r)| r.definition == definition.digest),

@@ -19,7 +19,13 @@ use writfold_kb::plan::PlanVerb;
 const MINE: &str = "schema = \"writfold-plan/1\"\nname = \"mine\"\nsteps = [\"implement:\"]\n";
 
 fn call(w: &World, verb: Verb) -> TestResult<(String, u8)> {
-    w.run(&w.request(verb))
+    let req = match &verb {
+        Verb::Gate(GateVerb::Cover(_) | GateVerb::Say(_)) | Verb::Plan(PlanVerb::Skip { .. }) => {
+            w.operator_request(verb)
+        }
+        _ => w.request(verb),
+    };
+    w.run(&req)
 }
 
 fn plan(w: &World, verb: PlanVerb) -> TestResult<(String, u8)> {

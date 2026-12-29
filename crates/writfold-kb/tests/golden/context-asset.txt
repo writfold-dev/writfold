@@ -35,5 +35,5 @@ dossier dossier:harbor-api Harbor billing API @inventory/dossiers/harbor-api.md:
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7
   via: mentions @runs/run-20261101T090000Z-a1b2c3/checkpoint.md
 # note: 1 citation(s) in the home files have no cached verdict; run `writfold kb stale inventory/assets/harbor-api.json`
-# coverage=complete records=28/28 shown=14 omitted=0 frontier=1 kb=d5db758bda80 index=fresh cursor=none q=78f997bb79f5
+# coverage=complete records=28/28 shown=14 omitted=0 frontier=1 kb=f811340bd0f8 index=fresh cursor=none q=78f997bb79f5
 # exit=0

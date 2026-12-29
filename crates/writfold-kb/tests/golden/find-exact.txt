@@ -8,5 +8,5 @@ ticket HBR-99 [done] Ledger flush stalls on slow disk @ktlo/2026/hbr-99-flush-st
   match: text-any ticket: HBR-99 @ktlo/2026/hbr-99-flush-stall.md:2
 investigation inv:2026/2026-02-10-flush-stalls [concluded] Flush stalls on the ledger store @investigations/2026/2026-02-10-flush-stalls/README.md:8
   match: text-any tickets: [HBR-99] @investigations/2026/2026-02-10-flush-stalls/README.md:5
-# coverage=complete records=28/28 shown=5 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=0711fa1dff17
+# coverage=complete records=28/28 shown=5 omitted=0 kb=f811340bd0f8 index=rebuilt cursor=none q=0711fa1dff17
 # exit=0

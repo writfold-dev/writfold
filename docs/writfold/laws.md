@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=47 laws_only_of_them=143`
+`NOT_RUN kernels=45 laws_only_of_them=137`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -1676,7 +1676,7 @@ The keeping adds none later: a second keeping, or any number of them, changes no
 later_keeping_adds_nothing {α : Type} [BEq α] (pol : Class → Takes) (k : Kept α) (later : List (Kept α)) (d : Decision α) : accepts pol (keptOf (k :: later)) d = accepts pol (keptOf [k]) d
 ```
 
-- Proved, not yet run (#1847): `author.accepts`
+- Implemented by: `author.accepts`
 - Derived: keptOf over held_stays; author-later-keeping-adds breaks held_stays
 
 ### `Calculus.Author.changed_falls_out`
@@ -1687,7 +1687,7 @@ A changed record falls out: a decision kept with one digest is not kept with ano
 changed_falls_out {α : Type} [BEq α] [LawfulBEq α] (k : Kept α) (d d' : Decision α) (h : isKept k d = true) (hid : d'.id = d.id) (hd : d'.digest ≠ d.digest) : isKept k d' = false
 ```
 
-- Proved, not yet run (#1847): `author.is_kept`
+- Implemented by: `author.is_kept`
 - Caught by: `author-kept-by-id-alone`
 
 ### `Calculus.Author.keeping_keeps_what_stood`
@@ -1698,7 +1698,7 @@ The keeping keeps what stood and nothing else.
 keeping_keeps_what_stood {α : Type} [BEq α] [LawfulBEq α] (ds : List (Decision α)) (d : Decision α) (h : isKept (keep ds) d = true) : ∃ e ∈ ds, e.accepted = true ∧ e.id = d.id ∧ e.digest = d.digest
 ```
 
-- Proved, not yet run (#1847): `author.is_kept`
+- Implemented by: `author.is_kept`
 - Caught by: `author-kept-by-id-alone`, `author-keep-everything`
 
 ### `Calculus.Author.empty_keeping_keeps_none`
@@ -1709,7 +1709,7 @@ A KB that kept nothing keeps nothing: the strict start.
 empty_keeping_keeps_none {α : Type} [BEq α] (d : Decision α) : isKept (keptOf ([] : List (Kept α))) d = false
 ```
 
-- Proved, not yet run (#1847): `author.is_kept`
+- Implemented by: `author.is_kept`
 - Derived: isKept on empty keptOf
 
 ### `Calculus.Author.unkept_unwitnessed_accepts_nothing`
@@ -1720,7 +1720,7 @@ Under the defaults, a decision that is not kept is accepted only by the operator
 unkept_unwitnessed_accepts_nothing {α : Type} [BEq α] (k : Kept α) (d : Decision α) (hk : isKept k d = false) (h : accepts defaultTakes k d = true) : d.witness = .answer ∨ d.witness = .typed
 ```
 
-- Proved, not yet run (#1847): `author.accepts`
+- Implemented by: `author.accepts`
 - Caught by: `author-unkept-accepts`
 
 ### `Calculus.Author.accepts_only_accepted`
@@ -1731,7 +1731,7 @@ Nothing that reads otherwise is accepted by a keeping or by an author.
 accepts_only_accepted {α : Type} [BEq α] (pol : Class → Takes) (k : Kept α) (d : Decision α) (h : accepts pol k d = true) : d.accepted = true
 ```
 
-- Proved, not yet run (#1847): `author.accepts`
+- Implemented by: `author.accepts`
 - Caught by: `author-unkept-accepts`
 
 ## Receipt validity: the clock of the individual filing
@@ -14157,8 +14157,6 @@ kernel that runs, or it goes.
 
 | Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |
 |---|---|---|---|
-| `author.accepts` | #1847 | `Calculus.Author.later_keeping_adds_nothing`, `Calculus.Author.unkept_unwitnessed_accepts_nothing`, `Calculus.Author.accepts_only_accepted` | — |
-| `author.is_kept` | #1847 | `Calculus.Author.changed_falls_out`, `Calculus.Author.keeping_keeps_what_stood`, `Calculus.Author.empty_keeping_keeps_none` | — |
 | `gate.state` | #1901 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes`, `Calculus.deciding_none_iff` |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.compact.before` | #1588 | `Calculus.Compact.cut_needs_due`, `Calculus.Compact.appended_counts`, `Calculus.Compact.cut_spaced`, `Calculus.Compact.hard_always_tries`, `Calculus.Compact.summaries_spaced`, `Calculus.Compact.over_limit_only_spaced`, `Calculus.Compact.spent_never_cuts`, `Calculus.Compact.summary_leaves_one`, `Calculus.Compact.last_request_cuts_bare`, `Calculus.Compact.never_cut_unlimited` | — |

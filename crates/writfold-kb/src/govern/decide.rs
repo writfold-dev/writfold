@@ -33,37 +33,44 @@ fn refused(text: String) -> KbError {
     KbError::Refused(text)
 }
 
-/// The change to `rec` (read as `text` and `doc`), as one replacement and the guard of any evidence.
-pub fn ops(
+fn effective_from_state(
     session: &Session<'_>,
-    (rec, text, doc): (&Rec, &str, &MarkdownDocument),
-    to: &str,
-    s: &SetStatus,
-    cwd: &Path,
-) -> Result<Vec<Op>> {
-    let from = rec.status.as_deref().unwrap_or("draft");
-    if doc.field("workflow_version").map(str::trim) != Some("3") {
-        return Err(refused(format!(
-            "{} is not a workflow 3 record (workflow_version: 3); v1 writes only those",
-            rec.id
-        )));
+    rec: &Rec,
+    text: &str,
+    from: &str,
+) -> (State, State) {
+    let raw = State::parse(from);
+    if raw != State::Accepted {
+        return (raw, raw);
     }
-    let needs = step(State::parse(from), State::parse(to)).ok_or_else(|| {
-        refused(format!(
-            "{} cannot go from {from} to {to} with v1 writes",
-            rec.id
-        ))
-    })?;
-    let by = s.by.as_deref().map(str::trim).unwrap_or_default();
-    given(needs, to, by, s)?;
-    let read = reads(session, (rec, doc), needs, s, cwd)?;
-    let date = time::date(session.now);
-    let mut changes: Vec<(&str, Option<String>)> = vec![
-        ("status", Some(to.into())),
-        ("updated", Some(date.clone())),
-        ("last_actor", Some(by.into())),
-    ];
-    let mut ops = Vec::new();
+    let policy = crate::author::policy::kb_policy(&session.ws.root);
+    let kept = crate::author::keeping::read(&session.ws.root)
+        .map(|k| k.kernel_entries())
+        .unwrap_or_default();
+    let judged = crate::author::keeping::judge_bytes(
+        &policy,
+        &kept,
+        &rec.id,
+        Some("accepted"),
+        text.as_bytes(),
+    );
+    let eff = if judged == crate::author::keeping::Acceptance::Unwitnessed {
+        State::Proposed
+    } else {
+        raw
+    };
+    (raw, eff)
+}
+
+fn apply_state_fields(
+    session: &Session<'_>,
+    (rec, doc): (&Rec, &MarkdownDocument),
+    to: &str,
+    by: &str,
+    read: Read,
+    changes: &mut Vec<(&'static str, Option<String>)>,
+    ops: &mut Vec<Op>,
+) -> Result<Option<String>> {
     let mut fact = None;
     match State::parse(to) {
         State::Rejected if doc.field("decided_by").is_none_or(|v| v.trim().is_empty()) => {
@@ -99,11 +106,52 @@ pub fn ops(
                 changes.push(("verifier", Some(by.into())));
             }
         }
-        State::Superseded => {
-            changes.push(("superseded_by", read.successor));
-        }
+        State::Superseded => changes.push(("superseded_by", read.successor)),
         _ => {}
     }
+    Ok(fact)
+}
+
+/// The change to `rec` (read as `text` and `doc`), as one replacement and the guard of any evidence.
+pub fn ops(
+    session: &Session<'_>,
+    (rec, text, doc): (&Rec, &str, &MarkdownDocument),
+    to: &str,
+    s: &SetStatus,
+    cwd: &Path,
+) -> Result<Vec<Op>> {
+    let from = rec.status.as_deref().unwrap_or("draft");
+    if doc.field("workflow_version").map(str::trim) != Some("3") {
+        return Err(refused(format!(
+            "{} is not a workflow 3 record (workflow_version: 3); v1 writes only those",
+            rec.id
+        )));
+    }
+    let (raw_from, effective_from) = effective_from_state(session, rec, text, from);
+    let needs = step(effective_from, State::parse(to)).ok_or_else(|| {
+        if raw_from == State::Accepted && effective_from == State::Proposed {
+            refused(format!(
+                "{} reads accepted, but nobody vouches for its acceptance; accept it again with a witness (or set accepted_from in .writfold/kb.toml)",
+                rec.id
+            ))
+        } else {
+            refused(format!(
+                "{} cannot go from {from} to {to} with v1 writes",
+                rec.id
+            ))
+        }
+    })?;
+    let by = s.by.as_deref().map(str::trim).unwrap_or_default();
+    given(needs, to, by, s)?;
+    let read = reads(session, (rec, doc), needs, s, cwd)?;
+    let date = time::date(session.now);
+    let mut changes: Vec<(&str, Option<String>)> = vec![
+        ("status", Some(to.into())),
+        ("updated", Some(date.clone())),
+        ("last_actor", Some(by.into())),
+    ];
+    let mut ops = Vec::new();
+    let fact = apply_state_fields(session, (rec, doc), to, by, read, &mut changes, &mut ops)?;
     let line = log_line(&date, to, by, fact.as_deref(), s.note.as_deref());
     let borrowed: Vec<(&str, Option<&str>)> =
         changes.iter().map(|(k, v)| (*k, v.as_deref())).collect();

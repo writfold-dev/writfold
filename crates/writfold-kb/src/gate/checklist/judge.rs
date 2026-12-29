@@ -281,8 +281,19 @@ fn entries<'a>(
     present: &mut Present<'_, '_, '_>,
 ) -> Result<Vec<Entry<'a>>> {
     let mut entries = Vec::new();
+    let author_policy = d.author_policy();
     for spec in d.checklist.iter().flat_map(|s| &s.items) {
-        let rows = rows_of(&filings.covers, &d.id, &spec.id, &subject.name);
+        let raw_rows = rows_of(&filings.covers, &d.id, &spec.id, &subject.name);
+        let taken_rows = crate::author::taken(&author_policy, raw_rows, |(_, c)| {
+            let act = match c.outcome {
+                Outcome::Supported => writfold_core::author::Act::CoverSupported,
+                Outcome::NoneFound => writfold_core::author::Act::CoverNoneFound,
+                Outcome::NotApplicable => writfold_core::author::Act::CoverNotApplicable,
+                Outcome::Unsupported => writfold_core::author::Act::CoverUnsupported,
+            };
+            (act, c.effective_author().witness)
+        });
+        let rows = taken_rows.items();
         let prefix = format!("{}.{}-", d.id, super::cover::file_item(&spec.id));
         let any_unread = filings.covers.iter().any(|f| {
             f.parsed.is_err()
@@ -301,7 +312,7 @@ fn entries<'a>(
             mut why,
             unsnapped,
             heads,
-        } = pick_row(d, spec, against, (&rows, any_unread), present)?;
+        } = pick_row(d, spec, against, (rows, any_unread), present)?;
         if unsnapped && item == Item::Supported {
             why = Some(
                 "cites no look that kept a snapshot, which `snapshot` asks of this item".into(),
@@ -391,6 +402,7 @@ pub fn judge<'a>(
             &subject.name,
             &d.digest,
             &content,
+            &d.author_policy(),
         );
         out.push(Judged {
             standing: checklist::standing(rollup, statements.statements.waived_current),

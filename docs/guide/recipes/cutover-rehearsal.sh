@@ -39,7 +39,9 @@ git add -A && git commit -qm "service with its gates and handoff policy" && git 
 POLICY=$(git rev-parse HEAD)
 git clone -q "$DIR/origin/kb.git" "$DIR/kbseed" 2>/dev/null
 cd "$DIR/kbseed" && git checkout -q -b main && writfold kb init >/dev/null
+printf 'accepted_from = ["operator", "unwitnessed"]\n' >> .writfold/kb.toml
 mkdir -p .writfold/plans
+printf 'schema = "writfold-plan-required/1"\nskipped_from = ["operator", "unwitnessed"]\n' > .writfold/plans/required.toml
 printf 'schema = "writfold-plan/1"\nname = "ship"\nsteps = ["build: build", "test: test", "lint: lint"]\n' > .writfold/plans/ship.toml
 git add -A && git commit -qm "KB with the ship plan" && git push -q origin main
 echo "policy revision: $POLICY"

@@ -44,12 +44,15 @@ fn read(session: &Session<'_>, target: &str, (depth, rels): (usize, &[String])) 
     let mut answer = Answer::default();
     let home = query::record(&session.conn, &format!("dossier:{}", rec.id))?;
     let mut row = primary(session, &rec);
-    let live = super::why::live(&rec);
+    let live = super::why::live_in(session, &rec);
     let mut details = Vec::new();
     if live {
         let source = super::decision_source::read(session, &rec);
         row.more
             .push(super::decision::acceptance(&rec, &source, &mut answer));
+        if let Some(note) = super::why::acceptance_note(session, &rec) {
+            row.more.push(note);
+        }
         if session.at.is_none() {
             details = super::decision::context(
                 session,
@@ -60,6 +63,8 @@ fn read(session: &Session<'_>, target: &str, (depth, rels): (usize, &[String])) 
                 &mut answer,
             );
         }
+    } else if let Some(note) = super::why::acceptance_note(session, &rec) {
+        row.more.push(note);
     }
     answer.rows.push(row);
     if live {

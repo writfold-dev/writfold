@@ -18,12 +18,12 @@ decision proposal/decision/2026-02-01-drop-retries [rejected] Drop client retrie
 dossier dossier:harbor-api Harbor billing API @inventory/dossiers/harbor-api.md:1
   match: text-any Flush stalls when the store's disk is slow. ⟦cite kind=code repo=demo-service rev=0bb94c03d11fcae64e @inventory/dossiers/harbor-api.md:9
 decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledger writes in the API @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5
-  match: text-any Batching keeps the flush under the store's fsync budget. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:25
+  match: text-any Batching keeps the flush under the store's fsync budget. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:26
 evidence ev:harbor/flush-latency Flush latency evidence @harbor/evidence/flush-latency.md:1
   match: text-any # Flush latency evidence @harbor/evidence/flush-latency.md:1
 decision proposal/decision/2026-04-01-shard-ledger [draft] Shard the ledger by tenant @proposals/decision/2026-04-01-shard-ledger/proposal.md:5
   match: text-any Large tenants dominate the flush. @proposals/decision/2026-04-01-shard-ledger/proposal.md:13
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
   match: text-any ⟦cite kind=record path=ktlo/2026/hbr-101-slow-ledger-flush.md state=todo⟧ moved on. A sketch: @harbor/STATUS.md:11
-# coverage=complete records=28/28 shown=13 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=6c7a0cb1c866
+# coverage=complete records=28/28 shown=13 omitted=0 kb=f811340bd0f8 index=fresh cursor=none q=6c7a0cb1c866
 # exit=0

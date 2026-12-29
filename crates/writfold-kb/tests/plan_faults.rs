@@ -53,6 +53,16 @@ fn verb(name: &str) -> PlanVerb {
 }
 
 fn request(kb: &Path, name: &str) -> Request {
+    let mut contain = writfold_kb::gate::contain::Contain::default();
+    if name == "skip" {
+        contain.door = writfold_kb::gate::contain::Door::Agent;
+        contain.witness = Some(writfold_kb::workspace::HostWitness {
+            witness: writfold_core::author::Witness::Typed,
+            session: None,
+            agent: None,
+            model: None,
+        });
+    }
     Request {
         verb: Verb::Plan(verb(name)),
         kb: Some(kb.to_path_buf()),
@@ -62,7 +72,7 @@ fn request(kb: &Path, name: &str) -> Request {
         json: false,
         now: Some(NOW),
         probe: writfold_kb::write::no_probe,
-        contain: Default::default(),
+        contain,
     }
 }
 

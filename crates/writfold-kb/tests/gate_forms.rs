@@ -25,7 +25,7 @@ fn say(w: &World, kind: Kind, id: &str) -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    let out = writfold_kb::run(&w.request(Verb::Gate(say)))?;
+    let out = writfold_kb::run(&w.operator_request(Verb::Gate(say)))?;
     assert_eq!(out.exit, 0, "{}", out.text);
     Ok(())
 }

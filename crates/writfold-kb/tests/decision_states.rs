@@ -73,13 +73,11 @@ fn proposed(w: &World) -> TestResult {
 
 fn accepted(w: &World) -> TestResult {
     proposed(w)?;
-    write(
-        w,
-        SetStatus {
-            by: Some("ops".into()),
-            ..set("accepted")
-        },
-    )?;
+    let (out, exit) = w.run(&w.operator_request(Verb::Write(Write::SetStatus(SetStatus {
+        by: Some("ops".into()),
+        ..set("accepted")
+    }))))?;
+    assert_eq!(exit, 0, "{out}");
     Ok(())
 }
 

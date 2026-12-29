@@ -128,7 +128,7 @@ pub fn check(w: &World, id: &str) -> TestResult<u8> {
 }
 
 pub fn say(w: &World, kind: Kind, id: &str) -> TestResult {
-    let output = writfold_kb::run(&w.request(Verb::Gate(GateVerb::Say(Say {
+    let output = writfold_kb::run(&w.operator_request(Verb::Gate(GateVerb::Say(Say {
         kind,
         id: id.into(),
         text: "looked at it".into(),

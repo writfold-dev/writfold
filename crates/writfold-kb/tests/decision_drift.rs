@@ -16,6 +16,11 @@ const TOKEN: &str = "⟦cite kind=proposal id=decision/not-here state=draft⟧\n
 
 fn fixture(body: &str) -> TestResult<World> {
     let w = world(&[])?;
+    fs::create_dir_all(w.kb.join(".writfold"))?;
+    fs::write(
+        w.kb.join(".writfold/kb.toml"),
+        "schema = \"writfold-kb/1\"\naccepted_from = [\"operator\", \"unwitnessed\"]\n",
+    )?;
     let text = format!(
         "---\nid: decision/drift\nkind: decision\nstatus: accepted\n---\n\n## Why\n\nKeep the batches small.\n\n## Evidence\n\n{body}"
     );

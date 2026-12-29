@@ -262,6 +262,19 @@ impl World {
         }
     }
 
+    /// A request witnessed as typed by the operator (`Door::Agent` + `Witness::Typed`).
+    pub fn operator_request(&self, verb: Verb) -> Request {
+        let mut req = self.request(verb);
+        req.contain.door = writfold_kb::gate::contain::Door::Agent;
+        req.contain.witness = Some(writfold_kb::workspace::HostWitness {
+            witness: writfold_core::author::Witness::Typed,
+            session: None,
+            agent: None,
+            model: None,
+        });
+        req
+    }
+
     /// Run, and return the output with this world's paths made stable.
     pub fn run(&self, request: &Request) -> TestResult<(String, u8)> {
         let output = writfold_kb::run(request)?;

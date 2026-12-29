@@ -82,15 +82,14 @@ fn advance(w: &World) -> TestResult {
 }
 
 fn skip(w: &World) -> TestResult {
-    verb(
-        w,
-        Verb::Plan(PlanVerb::Skip {
-            reason: "no interface changes".into(),
-            by: "you".into(),
-            run: run(),
-            repo: Some(w.code.clone()),
-        }),
-    )
+    let (text, exit) = w.run(&w.operator_request(Verb::Plan(PlanVerb::Skip {
+        reason: "no interface changes".into(),
+        by: "you".into(),
+        run: run(),
+        repo: Some(w.code.clone()),
+    })))?;
+    assert_eq!(exit, 0, "{text}");
+    Ok(())
 }
 
 fn gate(w: &World, id: &str) -> TestResult {

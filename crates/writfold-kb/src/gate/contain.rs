@@ -77,6 +77,8 @@ pub struct Contain {
     pub undeclared: Arc<AtomicBool>,
     /// Who asked for `--allow-secret-shape` on this invocation (#1824).
     pub allow_secret_shape: crate::workspace::SecretBypass,
+    /// Host-vouched author witness for in-process harness calls (#1847).
+    pub witness: Option<crate::workspace::HostWitness>,
 }
 
 impl Default for Contain {
@@ -91,6 +93,7 @@ impl Default for Contain {
             checkers: Checkers::Free,
             undeclared: Arc::default(),
             allow_secret_shape: crate::workspace::SecretBypass::None,
+            witness: None,
         }
     }
 }

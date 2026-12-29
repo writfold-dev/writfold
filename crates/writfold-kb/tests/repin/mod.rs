@@ -72,7 +72,12 @@ pub fn verb(w: &World, verb: &str) -> PlanVerb {
 }
 
 pub fn plan(w: &World, name: &str) -> TestResult<(String, u8)> {
-    match writfold_kb::run(&w.request(Verb::Plan(verb(w, name)))) {
+    let req = if matches!(name, "skip" | "repin") {
+        w.operator_request(Verb::Plan(verb(w, name)))
+    } else {
+        w.request(Verb::Plan(verb(w, name)))
+    };
+    match writfold_kb::run(&req) {
         Ok(out) => Ok((out.text, out.exit)),
         Err(e) => Ok((e.to_string(), e.exit_code())),
     }

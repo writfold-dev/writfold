@@ -9,6 +9,7 @@ use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::hook::HookEnv;
 
 mod audit_ends;
+mod author;
 mod child_stop;
 mod cuts;
 mod deliver;

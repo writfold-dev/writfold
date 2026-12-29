@@ -87,14 +87,20 @@ fn read(session: &Session<'_>, target: &str) -> Result<Answer> {
     };
     let mut row = record_row(session, &rec);
     let mut answer = Answer::default();
-    if super::why::live(&rec) {
+    if super::why::live_in(session, &rec) {
         let source = super::decision_source::read(session, &rec);
         row.more.extend(fields(source.as_deref().ok(), &rec));
         row.more
             .push(super::decision::acceptance(&rec, &source, &mut answer));
+        if let Some(note) = super::why::acceptance_note(session, &rec) {
+            row.more.push(note);
+        }
     } else {
         let text = session.text(&rec.path).unwrap_or_default();
         row.more.extend(fields(Some(&text), &rec));
+        if let Some(note) = super::why::acceptance_note(session, &rec) {
+            row.more.push(note);
+        }
     }
     if rec.kind == "decision" && rec.status.as_deref() == Some("superseded") {
         let chain = crate::revision::chain::walk(session, rec.clone())?;

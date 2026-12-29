@@ -18,5 +18,5 @@ asset quay-worker [sunsetting] Quay batch worker @inventory/assets/quay-worker.j
   via: consumes (from) harbor-api @inventory/relationships/consumes__quay-worker__harbor-api.json:4
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7
   via: mentions @runs/run-20261101T090000Z-a1b2c3/checkpoint.md
-# coverage=complete records=28/28 shown=10 omitted=0 frontier=3 kb=d5db758bda80 index=fresh cursor=none q=04b590779f9e
+# coverage=complete records=28/28 shown=10 omitted=0 frontier=3 kb=f811340bd0f8 index=fresh cursor=none q=04b590779f9e
 # exit=0

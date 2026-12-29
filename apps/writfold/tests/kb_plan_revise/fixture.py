@@ -127,7 +127,12 @@ scope = ["src/**"]
     if required:
         (plans / "required.toml").write_text('''schema = "writfold-plan-required/1"
 end = ["notes", "release"]
+skipped_from = ["operator", "unwitnessed"]
 unskippable = ["release"]
+''')
+    else:
+        (plans / "required.toml").write_text('''schema = "writfold-plan-required/1"
+skipped_from = ["operator", "unwitnessed"]
 ''')
     call(store, BINARY, "kb", "record", "ticket", "TASK-1", "--title", "Design",
          "--status", "todo", "--summary", "one module")

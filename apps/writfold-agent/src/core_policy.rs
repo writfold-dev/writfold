@@ -197,6 +197,7 @@ impl CorePolicy {
             return match call.kind {
                 Kind::Deliver => self.delivery_checked(call),
                 Kind::Publish => self.publish_checked(call),
+                Kind::Kb => self.kb_author_verdict(agent, call),
                 _ => Verdict::pass(),
             };
         }
@@ -471,6 +472,7 @@ impl Policy for CorePolicy {
 }
 
 mod attempts_site;
+mod author_site;
 mod bind_site;
 mod deliver_site;
 mod goal_site;

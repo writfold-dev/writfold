@@ -131,7 +131,7 @@ fn waive_kb(w: &World) -> TestResult<String> {
         run: Some(RUN.into()),
         repo: Some(w.kb.clone()),
     });
-    let output = writfold_kb::run(&w.request(Verb::Gate(verb)))?;
+    let output = writfold_kb::run(&w.operator_request(Verb::Gate(verb)))?;
     assert_eq!(output.exit, 0, "{}", output.text);
     Ok(output.text)
 }

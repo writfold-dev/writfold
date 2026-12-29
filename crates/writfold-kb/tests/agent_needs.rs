@@ -212,7 +212,7 @@ fn a_waived_need_stands_as_accept_says() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    writfold_kb::run(&w.request(Verb::Gate(say)))?;
+    writfold_kb::run(&w.operator_request(Verb::Gate(say)))?;
     let (text, exit) = prepare(&w, "pkg")?;
     assert_eq!(exit, 0, "{text}");
     let record = std::fs::read_to_string(w.base.join("pkg/invocation.json"))?;

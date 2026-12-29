@@ -68,7 +68,12 @@ fn say(w: &World, kind: Kind, check: &str) -> TestResult<(String, u8)> {
         run: Some(RUN.into()),
         mode: None,
     };
-    deliver(w, verb, NOW + 120)
+    let mut request = w.operator_request(Verb::Deliver(verb));
+    request.now = Some(NOW + 120);
+    Ok(match writfold_kb::run(&request) {
+        Ok(out) => (out.text, out.exit),
+        Err(err) => (err.to_string(), err.exit_code()),
+    })
 }
 
 fn status(w: &World) -> TestResult<(String, u8)> {

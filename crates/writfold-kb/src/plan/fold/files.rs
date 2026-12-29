@@ -125,17 +125,25 @@ pub(in crate::plan) fn recorded(
         Read::Under(locks) => Some(locks),
         _ => None,
     };
+    let skip_policy = crate::plan::required::find(root, None)
+        .map(|r| r.author_policy())
+        .unwrap_or_else(|_| crate::author::default_policy());
     let (graph, pins) = match inventory::read(root, run_dir, run) {
         Ok(policy) => {
-            let res = history.resolve(run, &snapshots, Some(&policy), locked);
+            let res = history.resolve(run, &snapshots, Some(&policy), locked, &skip_policy);
             (res, policy.pins)
         }
         Err(why) if history.revised() => (Err(why), Vec::new()),
         Err(_) => {
             let res = lenient_locks(root, run_dir, run, matches!(mode, Read::Comparison)).and_then(
                 |lenient| {
-                    let mut graph =
-                        history.resolve(run, &snapshots, None, locked.or(lenient.as_deref()))?;
+                    let mut graph = history.resolve(
+                        run,
+                        &snapshots,
+                        None,
+                        locked.or(lenient.as_deref()),
+                        &skip_policy,
+                    )?;
                     if lenient.is_none() {
                         graph
                             .invalid
@@ -181,7 +189,14 @@ pub fn fold_locked(
 ) -> Graph {
     let mut snapshots = Snapshots::default();
     let history = History::parse(run, dir, files, snapshot, &mut snapshots, &mut |_, _, _| {});
+    let allow_all = crate::author::policy::build(
+        None,
+        Some(&["operator".into(), "model".into(), "unwitnessed".into()]),
+        None,
+        None,
+        None,
+    );
     history
-        .resolve(run, &snapshots, None, Some(locked))
+        .resolve(run, &snapshots, None, Some(locked), &allow_all)
         .unwrap_or_else(|why| blocked(dir, why))
 }

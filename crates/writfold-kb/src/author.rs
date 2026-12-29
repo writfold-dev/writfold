@@ -12,9 +12,45 @@
 //! `"author"` reads as `unwitnessed`; a legacy record with no `"author"` key
 //! reads as `model` with `marker` when it carries a non-empty `"session"`, else
 //! `unwitnessed`. Never derives an author from `--by` text.
+pub mod keeping;
+pub mod policy;
+
 use crate::workspace::Workspace;
 use serde_json::{Value, json};
-use writfold_core::author::{self, Author, Class, Policy, Witness};
+use writfold_core::author::{self, Act, Author, Class, Policy, Witness};
+
+/// Records that survived Law W's authorship filter ([`taken`]).
+///
+/// Only [`taken`] constructs a `Taken<T>`, so fold callers cannot forget to
+/// filter by [`writfold_core::author::counts`].
+#[derive(Clone, Debug)]
+pub struct Taken<T>(Vec<T>);
+
+impl<T> Taken<T> {
+    pub fn items(&self) -> &[T] {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> Vec<T> {
+        self.0
+    }
+}
+
+/// Filter `items` through [`writfold_core::author::counts`] under `policy`.
+pub fn taken<T>(
+    policy: &Policy,
+    items: Vec<T>,
+    classify: impl Fn(&T) -> (Act, Witness),
+) -> Taken<T> {
+    let kept = items
+        .into_iter()
+        .filter(|item| {
+            let (act, witness) = classify(item);
+            author::counts(policy, act, witness)
+        })
+        .collect();
+    Taken(kept)
+}
 
 /// A record's author stamp, written alongside `by` in create-only filings.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -76,9 +112,19 @@ impl Stamp {
         }
     }
 
-    /// Resolve the filing stamp for a write in `ws`: `$WRITFOLD_SESSION`
-    /// marker yields `model/marker`, otherwise `unwitnessed`. Never reads `--by`.
+    /// Resolve the filing stamp for a write in `ws`:
+    /// 1. Host-vouched in-process witness (`Harness`, `Answer`, `Typed`),
+    /// 2. `$WRITFOLD_SESSION` marker (`Marker`),
+    /// 3. Otherwise `unwitnessed`. Never reads `--by`.
     pub fn for_workspace(ws: &Workspace) -> Self {
+        if let Some(w) = &ws.seat.witness {
+            return Self {
+                witness: w.witness,
+                session: w.session.clone(),
+                agent: w.agent.clone(),
+                model: w.model.clone(),
+            };
+        }
         match &ws.seat.session {
             Some(session) if !session.is_empty() => Self::marker(session.clone()),
             _ => Self::unwitnessed(),

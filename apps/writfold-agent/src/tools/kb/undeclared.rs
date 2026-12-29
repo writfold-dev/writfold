@@ -19,6 +19,9 @@ impl Kb {
         match ran {
             Err(_) if free && request.contain.undeclared.load(Ordering::SeqCst) => {
                 request.contain.door = writfold_kb::gate::contain::Door::Cli;
+                if let Some(w) = &mut request.contain.witness {
+                    w.witness = writfold_core::author::Witness::Harness;
+                }
                 let ran = writfold_kb::run_as(request, Some(&self.session));
                 ran.map(|out| (out, true))
             }

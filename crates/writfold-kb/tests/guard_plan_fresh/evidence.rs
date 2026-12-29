@@ -26,7 +26,10 @@ fn only_done_steps_in_live_rounds_count() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };
-    assert_eq!(plan(&w, skip)?, 0);
+    assert_eq!(
+        w.run(&w.operator_request(writfold_kb::Verb::Plan(skip)))?.1,
+        0
+    );
     advance(&w)?;
     edit(&w)?;
     assert!(refusal(&w, false)?.contains("attempt#1/try"));
@@ -107,7 +110,9 @@ fn a_done_delivery_depends_on_its_bound_candidate_and_discloses_waivers() -> Tes
         run: Some(RUN.into()),
         mode: None,
     };
-    assert_eq!(delivery::deliver(&w, say, NOW + 120)?.1, 0);
+    let mut req = w.operator_request(writfold_kb::Verb::Deliver(say));
+    req.now = Some(NOW + 120);
+    assert_eq!(w.run(&req)?.1, 0);
     advance(&w)?;
     delivery::prepare(&w, "brief", "other draft\n", NOW + 180)?;
     passed(&w)?;

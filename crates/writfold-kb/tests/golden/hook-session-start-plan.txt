@@ -9,12 +9,12 @@ ticket HBR-101 [in-progress] Slow ledger flush at month end @ktlo/2026/hbr-101-s
 investigation inv:2026/2026-06-01-flush-stalls-again [open] Flush stalls return @investigations/2026/2026-06-01-flush-stalls-again/README.md:7
 decision proposal/decision/2026-04-01-shard-ledger [draft] Shard the ledger by tenant @proposals/decision/2026-04-01-shard-ledger/proposal.md:5
 decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledger writes in the API @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5
-  why: Group ledger writes into batches of up to 500 rows per transaction. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:24
-commit d5db758bda80 2026-11-05 fixture KB
+  why: Group ledger writes into batches of up to 500 rows per transaction. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:25
+commit f811340bd0f8 2026-11-05 fixture KB
 # note: commits listed since 2026-11-03T16:00:00Z
 # note: 9 citation(s) have no cached verdict; run `writfold kb stale`
 # note: no project matched the working directory: it is outside the KB, in no repository with a remote; showing a KB-wide brief (pass a project, or --all)
-# coverage=partial records=30/30 shown=9 omitted=0 answer=unknown reason=no-home kb=d5db758bda80+dirty:2 index=fresh cursor=none q=5fd1130d20a7
+# coverage=partial records=30/30 shown=9 omitted=0 answer=unknown reason=no-home kb=f811340bd0f8+dirty:2 index=fresh cursor=none q=5fd1130d20a7
 
 Current run (`writfold kb resume --packet`):
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7 !current
@@ -31,7 +31,7 @@ checkpoint 2026-11-03T16:00:00Z entry 2 of 2 @runs/run-20261101T090000Z-a1b2c3/c
   note: Batching is live in staging. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:8
   note: Next: measure flush time on the month-end replay, then HBR-101 can close. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:9
 # note: selected by named run: run-20261101T090000Z-a1b2c3 is current here
-# coverage=complete records=30/30 shown=5 omitted=0 required=5 required_omitted=0 optional_omitted=0 packet=complete kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
+# coverage=complete records=30/30 shown=5 omitted=0 required=5 required_omitted=0 optional_omitted=0 packet=complete kb=f811340bd0f8+dirty:2 index=fresh cursor=none q=3f3e03266f75
 
 Plan position (`writfold kb plan status`) for run run-20261101T090000Z-a1b2c3: step 1/2
 step change#1/implement [current] owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1

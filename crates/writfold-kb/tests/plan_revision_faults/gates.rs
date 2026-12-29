@@ -74,7 +74,7 @@ require = ["research.backfilled"]
 
 fn pass(w: &World) -> TestResult {
     check(&w.request(gate(w, "backfill", None)), 0)?;
-    check(&w.request(say(w, "other", Kind::Waived)), 0)
+    check(&w.operator_request(say(w, "other", Kind::Waived)), 0)
 }
 
 #[test]
@@ -177,7 +177,7 @@ fn an_unresolved_route_does_not_block_repository_or_record_evidence() -> TestRes
     let (text, exit) = w.run(&w.request(gate(&w, "unit", Some("HBR-101"))))?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.contains("record=HBR-101@"), "{text}");
-    let (text, exit) = w.run(&w.request(say(&w, "review", Kind::Waived)))?;
+    let (text, exit) = w.run(&w.operator_request(say(&w, "review", Kind::Waived)))?;
     assert_eq!(exit, 0, "{text}");
     for part in [
         "review [waived]",

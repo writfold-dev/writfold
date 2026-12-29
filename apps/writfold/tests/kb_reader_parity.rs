@@ -18,7 +18,7 @@ fn cited(name: &str, fake: bool) -> Result<Root> {
     put(
         &w.kb().join("proposals/decision/2026-11-01-one.md"),
         &format!(
-            "---\nid: {DECISION}\nkind: decision\ntitle: Pick one\nstatus: accepted\ncreated: 2026-11-01\nupdated: 2026-11-01\nproject: harbor\n---\n\n## Context\n\nWe chose it. {GONE}\n"
+            "---\nid: {DECISION}\nkind: decision\ntitle: Pick one\nstatus: accepted\naccepted_author: operator/typed\ncreated: 2026-11-01\nupdated: 2026-11-01\nproject: harbor\n---\n\n## Context\n\nWe chose it. {GONE}\n"
         ),
     )?;
     max_age(&w, Some("7d"))?;

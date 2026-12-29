@@ -308,11 +308,13 @@ fn waived_and_attested_are_never_satisfied() -> TestResult {
         "looks short",
     ))));
     assert!(refused.is_err_and(|e| e.to_string().contains("is a mechanical check")));
-    let (text, _) = deliver(
-        &w,
-        say(Kind::Waived, "paragraphs.bounded", "the channel accepts it"),
-        NOW + 120,
-    )?;
+    let mut waive_req = w.operator_request(Verb::Deliver(say(
+        Kind::Waived,
+        "paragraphs.bounded",
+        "the channel accepts it",
+    )));
+    waive_req.now = Some(NOW + 120);
+    let (text, _) = w.run(&waive_req)?;
     assert!(text.contains("recorded"), "{text}");
     deliver(
         &w,

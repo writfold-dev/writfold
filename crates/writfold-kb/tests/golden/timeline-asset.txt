@@ -9,5 +9,5 @@ investigation inv:2026/2026-06-01-flush-stalls-again [open] 2026-06-02 updated F
 asset harbor-db [active] 2026-10-01 verified Harbor ledger store @inventory/assets/harbor-db.json:16
 ticket HBR-101 [in-progress] 2026-10-28 created Slow ledger flush at month end @ktlo/2026/hbr-101-slow-ledger-flush.md:8
 ticket HBR-101 [in-progress] 2026-11-03 updated Slow ledger flush at month end @ktlo/2026/hbr-101-slow-ledger-flush.md:9
-# coverage=complete records=28/28 shown=11 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=8b1cd10e63fa
+# coverage=complete records=28/28 shown=11 omitted=0 kb=f811340bd0f8 index=fresh cursor=none q=8b1cd10e63fa
 # exit=0

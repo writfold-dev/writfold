@@ -9,6 +9,7 @@ project: harbor
 references: [harbor-api, harbor-db]
 landed: []
 decided_by: ops-review
+accepted_author: operator/typed
 superseded_by:
 target: harbor-api write path
 ---

@@ -187,6 +187,7 @@ fn a_member_acting_elsewhere_reads_that_work_trees_run() -> TestResult {
     let tree = Seat {
         session: None,
         tree: Some(std::fs::canonicalize(&w.code)?),
+        witness: None,
     };
     seat::make_current(&state, &tree, OTHER)?;
     std::fs::write(state.join("current-run"), format!("{RUN}\n"))?;

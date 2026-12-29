@@ -26,7 +26,11 @@ pub(super) fn record(w: &World) -> TestResult {
             repo: Some(w.code.clone()),
         },
     ] {
-        let mut request = w.request(Verb::Plan(verb));
+        let mut request = if matches!(verb, PlanVerb::Skip { .. }) {
+            w.operator_request(Verb::Plan(verb))
+        } else {
+            w.request(Verb::Plan(verb))
+        };
         request.now = Some(1_793_620_800);
         let (text, exit) = w.run(&request)?;
         assert_eq!(exit, 0, "{text}");

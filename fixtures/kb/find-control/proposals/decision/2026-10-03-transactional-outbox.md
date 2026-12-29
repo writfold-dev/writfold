@@ -3,6 +3,7 @@ id: decision/2026-10-03-transactional-outbox
 kind: decision
 title: Commit an outbox entry with every invoice
 status: accepted
+accepted_author: operator/typed
 created: 2026-10-03
 updated: 2026-10-03
 project: harbor

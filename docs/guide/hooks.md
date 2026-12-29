@@ -118,6 +118,15 @@ Advice that is always there is not read, so every line the packet prints either 
 | Current run | a run is current | nothing; its draft and proposal rows carry `resume`'s own `confirm:` and `accept` commands, which name an action for a person to choose | orients; not changed here (an issue if they are to be cut) |
 | Plan position and its `next:` | the run has a plan | the next gate or step | `step.met` and `gates.met` at stop and at commit |
 | Inbox: drafts | a session left a draft | nothing now (`confirm:` was cut) | orients |
+
+## Who said it under hooks
+
+Every statement, waiver, skip, cover row, and decision acceptance records its `author` (`model`, `operator`, or `unwitnessed`) from the host's witness, never from `--by`.
+
+- A command that runs inside a Claude Code session exports `WRITFOLD_SESSION`, so Core records it as `model` (witness `marker`).
+- A command that a person runs in their own shell under Claude Code's hooks has no harness witness, so Core records it as `unwitnessed` (witness `none`). Under hooks a person's statement is `unwitnessed`, never `operator`.
+- By default (`default_takes`), only a witnessed `operator` (an answer on the native harness's confirmation box, or a typed `/kb` statement in the native harness) can waive a gate, skip a plan step, mark a checklist item `not-applicable`, or accept a decision.
+- A project working under Claude Code's hooks opts into `unwitnessed` statements per file with one line: `waived_from = ["operator", "unwitnessed"]` in `.writfold/gates/<id>.toml`, `skipped_from = ["operator", "unwitnessed"]` in `.writfold/plans/required.toml`, or `accepted_from = ["operator", "unwitnessed"]` in `.writfold/kb.toml`. `writfold kb policy` lists each such line under `left-open`. Existing accepted decisions from before authorship was recorded are kept once by `writfold kb migrate` in `.writfold/kept-acceptances.json`.
 | Inbox: proposals, `review:` | a proposal waits | review; accept only when the user asks | kept as a prohibition; `kb guard check` with a rule `commands = ["writfold kb proposals accept"]`, `action = "ask"` holds it |
 | Inbox: blocked turns, `next:` | a stop rule blocked a turn | meet the rule's requirement | the stop rule that blocked it |
 | Inbox: unevaluated runs, `next:` | an ended session left its `reflect` step open | the evaluation | the plan's `reflect` step, held by `step.met` at stop |

@@ -18,7 +18,12 @@ pub(super) fn plan(w: &World, action: &str) -> TestResult {
         },
         _ => PlanVerb::Advance { run, repo },
     };
-    let (text, exit) = w.run(&w.request(Verb::Plan(verb)))?;
+    let req = if action == "skip" {
+        w.operator_request(Verb::Plan(verb))
+    } else {
+        w.request(Verb::Plan(verb))
+    };
+    let (text, exit) = w.run(&req)?;
     assert_eq!(exit, 0, "{text}");
     Ok(())
 }

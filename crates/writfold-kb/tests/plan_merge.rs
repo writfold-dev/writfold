@@ -75,7 +75,11 @@ fn plan(w: &World, kb: &Path, command: &str) -> TestResult<(String, u8)> {
         },
         _ => PlanVerb::Advance { run, repo: None },
     };
-    let mut request = w.request(Verb::Plan(verb));
+    let mut request = if matches!(verb, PlanVerb::Skip { .. }) {
+        w.operator_request(Verb::Plan(verb))
+    } else {
+        w.request(Verb::Plan(verb))
+    };
     request.kb = Some(kb.to_path_buf());
     let (text, exit) = w.run(&request)?;
     assert!(exit == 0 || head == "status", "{command}: {text}");

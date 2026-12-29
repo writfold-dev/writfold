@@ -52,6 +52,13 @@ fn child() -> TestResult {
         Err(_) => cover_verb(&code, "errors", Outcome::Supported, &["gate:unit"]),
     };
     let mut req = request(&kb, Verb::Gate(verb));
+    req.contain.door = writfold_kb::gate::contain::Door::Agent;
+    req.contain.witness = Some(writfold_kb::workspace::HostWitness {
+        witness: writfold_core::author::Witness::Typed,
+        session: None,
+        agent: None,
+        model: None,
+    });
     req.probe = abort_at;
     writfold_kb::run(&req)?;
     Ok(())
@@ -143,7 +150,7 @@ fn a_killed_batch_leaves_a_prefix_of_valid_rows() -> TestResult {
         assert!(published <= 2, "at {}", step.name());
         let (verify, exit) = w.run(&w.request(Verb::IndexVerify))?;
         assert!(exit == 0 && !verify.contains("unreadable"), "{verify}");
-        writfold_kb::run(&w.request(Verb::Gate(batch_verb(&w.code, file))))?;
+        writfold_kb::run(&w.operator_request(Verb::Gate(batch_verb(&w.code, file))))?;
         assert_eq!(valid_rows(&w.kb)?, published + 2);
         let (text, _) = status(&w)?;
         assert_eq!(item(&text, "errors"), "supported", "after {}", step.name());

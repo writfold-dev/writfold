@@ -91,7 +91,12 @@ steps = ["intake:", "old:", "work:{gates}", "build:{gates}", "check:", "ship:"]
         from: None,
     });
     for verb in [set, advance(), skip()] {
-        check(&w.request(verb), 0)?;
+        let req = if matches!(verb, Verb::Plan(PlanVerb::Skip { .. })) {
+            w.operator_request(verb)
+        } else {
+            w.request(verb)
+        };
+        check(&req, 0)?;
     }
     Ok(w)
 }

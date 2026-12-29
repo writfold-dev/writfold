@@ -70,7 +70,7 @@ pub fn cover(
     refs: &[&str],
 ) -> writfold_kb::error::Result<writfold_kb::emit::Output> {
     let verb = cover_verb(&w.code, item, outcome, refs);
-    writfold_kb::run(&w.request(Verb::Gate(verb)))
+    writfold_kb::run(&w.operator_request(Verb::Gate(verb)))
 }
 
 pub fn gate(w: &World, verb: GateVerb) -> TestResult<(String, u8)> {

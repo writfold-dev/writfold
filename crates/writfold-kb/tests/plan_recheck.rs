@@ -81,7 +81,12 @@ fn verb(command: &str) -> PlanVerb {
 }
 
 fn plan(w: &World, command: &str) -> TestResult<(String, u8)> {
-    w.run(&w.request(Verb::Plan(verb(command))))
+    let req = if command == "skip" {
+        w.operator_request(Verb::Plan(verb(command)))
+    } else {
+        w.request(Verb::Plan(verb(command)))
+    };
+    w.run(&req)
 }
 
 /// The run's plan files (events, snapshots and policy pins) with their bytes.

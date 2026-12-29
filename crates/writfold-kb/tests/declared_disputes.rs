@@ -33,7 +33,10 @@ fn pair() -> TestResult<World> {
             w.kb.join(format!("proposals/decision/2026-11-11-{title}/proposal.md"));
         // A date also matches other fixtures with unchecked evidence via FTS.
         let body = fs::read_to_string(&file)?
-            .replace("status: draft", "status: accepted")
+            .replace(
+                "status: draft",
+                "status: accepted\naccepted_author: operator/typed",
+            )
             .replace("title: ", "title: quillpair ");
         let revision = material_revision(&parse_document(body.clone())?)?;
         let binding = format!("accepted_revision: {}", revision.as_str());

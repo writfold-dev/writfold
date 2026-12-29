@@ -24,7 +24,7 @@ fn pair() -> TestResult<World> {
         fs::create_dir(&dir)?;
         let body = format!(
             "---\nid: decision/{name}\nkind: decision\ntitle: {name}\nstatus: accepted\n\
-             target_source: ledger\nworkflow_version: 3\naccepted_revision: \n---\n\n## Why\n\nPrefer {name}.\n"
+             accepted_author: operator/typed\ntarget_source: ledger\nworkflow_version: 3\naccepted_revision: \n---\n\n## Why\n\nPrefer {name}.\n"
         );
         let revision = material_revision(&parse_document(body.clone())?)?;
         let binding = format!("accepted_revision: {}", revision.as_str());

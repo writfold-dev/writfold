@@ -24,7 +24,7 @@ fn batch(w: &support::World, text: &str) -> writfold_kb::error::Result<writfold_
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    writfold_kb::run(&w.request(Verb::Gate(verb)))
+    writfold_kb::run(&w.operator_request(Verb::Gate(verb)))
 }
 
 fn refusal(result: writfold_kb::error::Result<writfold_kb::emit::Output>) -> (String, u8) {
@@ -216,7 +216,7 @@ fn a_reasoned_row_may_cite_observations_only() -> TestResult {
     if let GateVerb::Cover(c) = &mut verb {
         c.reason = Some("the probe timed out".into());
     }
-    writfold_kb::run(&w.request(Verb::Gate(verb)))?;
+    writfold_kb::run(&w.operator_request(Verb::Gate(verb)))?;
     let (text, _) = status(&w)?;
     assert_eq!(checklist::item(&text, "perf"), "unsupported", "{text}");
     let row = contents(&w.kb)?;

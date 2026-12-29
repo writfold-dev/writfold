@@ -35,7 +35,7 @@ fn waive(w: &World, id: &str) -> writfold_kb::error::Result<writfold_kb::emit::O
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    writfold_kb::run(&w.request(Verb::Gate(say)))
+    writfold_kb::run(&w.operator_request(Verb::Gate(say)))
 }
 
 fn packet_required(w: &World) -> TestResult<usize> {
@@ -89,7 +89,7 @@ fn a_gate_that_accepts_only_satisfied_refuses_a_waiver() -> TestResult {
         session: None,
         recorded: "2026-11-11T00:30:00Z".into(),
         seq: 1,
-        author: None,
+        author: Some(writfold_kb::author::Stamp::typed()),
     };
     let file =
         w.kb.join(format!("runs/{RUN}/statements/unit-by-hand.json"));
@@ -200,7 +200,7 @@ fn cover_with_reason(
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    writfold_kb::run(&w.request(Verb::Gate(verb)))
+    writfold_kb::run(&w.operator_request(Verb::Gate(verb)))
 }
 
 #[test]

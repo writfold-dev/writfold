@@ -27,8 +27,57 @@ fn rank(status: Option<&str>) -> u8 {
     }
 }
 
-pub(super) fn live(rec: &Rec) -> bool {
-    rec.kind == "decision" && rank(rec.status.as_deref()) <= 1
+pub(super) fn live_in(session: &Session<'_>, rec: &Rec) -> bool {
+    if rec.kind != "decision" || rank(rec.status.as_deref()) > 1 {
+        return false;
+    }
+    if rec.status.as_deref() == Some("accepted") {
+        return acceptance_in(session, rec) != crate::author::keeping::Acceptance::Unwitnessed;
+    }
+    true
+}
+
+/// Judge a decision's `status: accepted` under Law W at the session's snapshot (#1847).
+pub(super) fn acceptance_in(
+    session: &Session<'_>,
+    rec: &Rec,
+) -> crate::author::keeping::Acceptance {
+    if rec.kind != "decision" || rec.status.as_deref() != Some("accepted") {
+        return crate::author::keeping::Acceptance::Other;
+    }
+    let policy = crate::author::policy::kb_policy(&session.ws.root);
+    let kept = crate::author::keeping::read(&session.ws.root)
+        .map(|k| k.kernel_entries())
+        .unwrap_or_default();
+    let Some(text) = session.text(&rec.path) else {
+        return crate::author::keeping::Acceptance::Unwitnessed;
+    };
+    crate::author::keeping::judge_bytes(
+        &policy,
+        &kept,
+        &rec.id,
+        rec.status.as_deref(),
+        text.as_bytes(),
+    )
+}
+
+/// Human note for a kept or unwitnessed `status: accepted` decision (#1847).
+pub(super) fn acceptance_note(session: &Session<'_>, rec: &Rec) -> Option<More> {
+    match acceptance_in(session, rec) {
+        crate::author::keeping::Acceptance::Kept => Some(More {
+            label: "accepted",
+            text: "from before authorship was recorded".into(),
+            ..More::default()
+        }),
+        crate::author::keeping::Acceptance::Unwitnessed => Some(More {
+            label: "accepted",
+            text: "nobody vouches for it (accepted_from @.writfold/kb.toml to change it)".into(),
+            ..More::default()
+        }),
+        crate::author::keeping::Acceptance::Counted | crate::author::keeping::Acceptance::Other => {
+            None
+        }
+    }
 }
 
 /// Candidate decisions: an exact target, then title, ID or `target` text,
@@ -74,7 +123,7 @@ fn read(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Answer
     let mut found: Vec<(Rec, Vec<String>)> = Vec::new();
     for rec in candidates(session, text)? {
         let (rec, chain, told) = follow(session, rec)?;
-        let live = told && live(&rec);
+        let live = told && live_in(session, &rec);
         if live && answered.insert(rec.id.clone()) {
             found.push((rec, chain));
         } else if !live && !others.iter().any(|o: &Rec| o.id == rec.id) {
@@ -117,6 +166,9 @@ fn read(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Answer
             if untold.contains(&rec.id) {
                 row.flags.push("successor-unknown".into());
             }
+            if let Some(note) = acceptance_note(session, rec) {
+                row.more.push(note);
+            }
             answer.rows.push(row);
         }
     }
@@ -144,6 +196,9 @@ fn live_rows(
         };
         let mut row = decision_row(session, rec, chain, sections, source.as_deref().ok())?;
         row.more.push(decision::acceptance(rec, &source, answer));
+        if let Some(note) = acceptance_note(session, rec) {
+            row.more.push(note);
+        }
         decision::why(session, rec, source.is_ok(), &mut room, &mut row, answer)?;
         answer.rows.push(row);
     }

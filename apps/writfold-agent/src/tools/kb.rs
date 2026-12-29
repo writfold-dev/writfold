@@ -7,7 +7,7 @@
 //! is one query; a quote left open is refused, never guessed at.
 mod author;
 mod claimed;
-mod line;
+pub(crate) mod line;
 mod named;
 mod note;
 mod ran;
@@ -118,6 +118,7 @@ impl Kb {
                 checkers: Checkers::Free,
                 undeclared: Default::default(),
                 allow_secret_shape: request.contain.allow_secret_shape,
+                witness: request.contain.witness.clone(),
             };
         }
         Ok(read)
@@ -133,21 +134,53 @@ impl Kb {
 }
 
 impl Kb {
-    /// The operator's look (#857): the same runner, no call and no record.
-    /// Core's rows and its exit code.
+    /// The operator's `/kb` (#857, #1847): reads or operator-typed statements
+    /// from the closed author table, stamped with `Witness::Typed`.
     pub fn look(&self, line: &str) -> Result<(String, u8), String> {
         let call = (writfold_harness::id::AgentId::MAIN, u64::MAX);
-        let shell = || format!("/kb only reads: run `writfold kb {line}` in a shell");
+        let shell = || {
+            format!(
+                "/kb only reads and files operator statements: run `writfold kb {line}` in a shell"
+            )
+        };
         match self.request(line, call, "operator")? {
             line::Line::Flow { args, .. } => Ok(self.flow(args)),
-            line::Line::Core { request, .. } if !reads::reads(&request.verb) => Err(shell()),
-            line::Line::Core { request, .. } => {
+            line::Line::Core { mut request, .. }
+                if reads::reads(&request.verb) || is_operator_typed(&request.verb) =>
+            {
+                if !reads::reads(&request.verb) {
+                    request.contain.witness = Some(writfold_kb::workspace::HostWitness {
+                        witness: writfold_core::author::Witness::Typed,
+                        session: None,
+                        agent: None,
+                        model: None,
+                    });
+                }
                 let out = writfold_kb::run_as(&request, Some(&self.session))
                     .map_err(|error| format!("kb: {error}"))?;
                 Ok((out.text, out.exit))
             }
+            line::Line::Core { .. } => Err(shell()),
         }
     }
+}
+
+/// Verbs the operator may file directly via `/kb` with `Witness::Typed` (#1847).
+fn is_operator_typed(verb: &writfold_kb::Verb) -> bool {
+    use writfold_kb::{
+        Verb, deliver::DeliverVerb, gate::GateVerb, plan::PlanVerb, proposal::ProposalVerb,
+        write::Write,
+    };
+    matches!(
+        verb,
+        Verb::Gate(
+            GateVerb::Say(_) | GateVerb::Cover(_) | GateVerb::CoverBatch(_) | GateVerb::SetAside(_)
+        ) | Verb::Deliver(
+            DeliverVerb::Say { .. } | DeliverVerb::Withdraw { .. } | DeliverVerb::Posted { .. }
+        ) | Verb::Plan(PlanVerb::Skip { .. } | PlanVerb::Repin { .. } | PlanVerb::Revise { .. })
+            | Verb::Write(Write::SetStatus(_))
+            | Verb::Proposal(ProposalVerb::Accept { .. } | ProposalVerb::Drop { .. })
+    )
 }
 
 impl Tool for Kb {
@@ -195,8 +228,9 @@ impl Tool for Kb {
         };
         let files = self.named(&read, &cwd);
         let does = reads::does_of(&read);
+        let operator_answered = claims.answered && !claims.open;
         match self.claimed(call, claims, (does, &files)) {
-            Ok(held) => self.verb(call, (read, held), progress),
+            Ok(held) => self.verb(call, (read, held, operator_answered), progress),
             Err(why) => failed(why),
         }
     }

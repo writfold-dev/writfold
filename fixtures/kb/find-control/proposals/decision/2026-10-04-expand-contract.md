@@ -3,6 +3,7 @@ id: decision/2026-10-04-expand-contract
 kind: decision
 title: Expand the schema before retiring predecessor columns
 status: accepted
+accepted_author: operator/typed
 created: 2026-10-04
 updated: 2026-10-04
 project: harbor

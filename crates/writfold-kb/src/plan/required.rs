@@ -25,7 +25,7 @@ use sha2::Digest;
 use std::path::{Path, PathBuf};
 
 pub const SCHEMA: &str = "writfold-plan-required/1";
-const KEYS: [&str; 4] = ["schema", "start", "end", "unskippable"];
+const KEYS: [&str; 5] = ["schema", "start", "end", "unskippable", "skipped_from"];
 
 /// The required templates, by name, and where the file was read from.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -34,9 +34,18 @@ pub struct Required {
     pub end: Vec<String>,
     /// Required templates whose steps `plan skip` refuses.
     pub unskippable: Vec<String>,
+    /// Authors whose `plan skip` counts (#1847).
+    pub skipped_from: Option<Vec<String>>,
     pub source: Option<String>,
     /// `sha256:<hex>` of the file's bytes, when there is a file.
     pub digest: Option<String>,
+}
+
+impl Required {
+    /// The authorship policy for plan skips (#1847).
+    pub fn author_policy(&self) -> writfold_core::author::Policy {
+        crate::author::policy::build(None, self.skipped_from.as_deref(), None, None, None)
+    }
 }
 
 fn bad(why: String) -> KbError {
@@ -126,8 +135,9 @@ pub fn parse_shown(bytes: &[u8], shown: &str) -> Result<(Required, Vec<Spanned<T
         }
     }
     let locked = unskippable(&mut c, start.as_deref(), end.as_deref());
-    let parts = (|| Some((start?, end?, locked?)))();
-    let (start, end, locked) = c
+    let skipped_from = crate::author::policy::check_list(&mut c, "skipped_from");
+    let parts = (|| Some((start?, end?, locked?, skipped_from?)))();
+    let (start, end, locked, skipped_from) = c
         .finish(parts)
         .map_err(|r| KbError::Definition(Box::new(r)))?;
     let plain = |items: &[Spanned<Text>]| items.iter().map(|i| i.value.text.clone()).collect();
@@ -135,6 +145,7 @@ pub fn parse_shown(bytes: &[u8], shown: &str) -> Result<(Required, Vec<Spanned<T
         start: plain(&start),
         end: plain(&end),
         unskippable: locked,
+        skipped_from,
         source: None,
         digest: None,
     };

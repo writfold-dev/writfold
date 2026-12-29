@@ -52,11 +52,14 @@ pub enum ProposalsMode {
 }
 
 /// Parsed settings of `.writfold/kb.toml`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Config {
     pub each_write: bool,
     pub push: PushMode,
     pub proposals: ProposalsMode,
+    pub accepted_from: Option<Vec<String>>,
+    pub reopened_from: Option<Vec<String>>,
+    pub settled_from: Option<Vec<String>>,
 }
 
 /// The setting of the KB of `ws`.
@@ -95,8 +98,13 @@ pub fn push_mode(ws: &Workspace) -> PushMode {
     config_at(&ws.root).map_or(PushMode::Never, |cfg| cfg.push)
 }
 
-/// The file's keys, each a word or a boolean.
-fn keys(text: &str) -> std::result::Result<BTreeMap<String, String>, String> {
+enum EntryVal {
+    Word(String),
+    List(Vec<String>),
+}
+
+/// The file's keys, each a word, boolean, or string list.
+fn keys(text: &str) -> std::result::Result<BTreeMap<String, EntryVal>, String> {
     let mut sink = Sink::new(SETTING, text);
     let doc = toml::read_in(text, &mut sink, toml::Dialect::Tables);
     if sink.errors() > 0 {
@@ -104,19 +112,36 @@ fn keys(text: &str) -> std::result::Result<BTreeMap<String, String>, String> {
     }
     let mut found = BTreeMap::new();
     for entry in doc.entries {
-        let word = match entry.value {
+        let val = match entry.value {
             Slot::Value(value) => match value.value {
-                Value::Str(word) => word.text,
-                Value::Bool(word) => word.to_string(),
-                Value::Int(_) | Value::List(_) | Value::Ints(_) => {
-                    return Err(format!("{} is not a word", entry.key.value));
+                Value::Str(word) => EntryVal::Word(word.text),
+                Value::Bool(word) => EntryVal::Word(word.to_string()),
+                Value::List(items) => {
+                    EntryVal::List(items.into_iter().map(|s| s.value.text).collect())
+                }
+                Value::Int(_) | Value::Ints(_) => {
+                    return Err(format!("{} is not a word or list", entry.key.value));
                 }
             },
             Slot::Broken => return Err(format!("{} does not read", entry.key.value)),
         };
-        found.insert(entry.key.value, word);
+        found.insert(entry.key.value, val);
     }
     Ok(found)
+}
+
+fn author_list(
+    keys: &BTreeMap<String, EntryVal>,
+    key: &str,
+) -> std::result::Result<Option<Vec<String>>, String> {
+    let Some(val) = keys.get(key) else {
+        return Ok(None);
+    };
+    let raw = match val {
+        EntryVal::Word(w) => vec![w.clone()],
+        EntryVal::List(list) => list.clone(),
+    };
+    crate::author::policy::validate_words(key, &raw).map(Some)
 }
 
 /// Whether `.writfold/kb.toml` reads: what a guide's example is held to.
@@ -127,26 +152,43 @@ pub fn check(text: &str) -> std::result::Result<(), String> {
 /// Parse `.writfold/kb.toml`.
 pub fn parse_config(text: &str) -> std::result::Result<Config, String> {
     let keys = keys(text)?;
-    let known = ["schema", "commit", "sign", "push", "proposals", "kb"];
+    let known = [
+        "schema",
+        "commit",
+        "sign",
+        "push",
+        "proposals",
+        "kb",
+        "accepted_from",
+        "reopened_from",
+        "settled_from",
+    ];
     if let Some(key) = keys.keys().find(|key| !known.contains(&key.as_str())) {
         return Err(format!("{key} is not a key of {SCHEMA}"));
     }
-    let word = |key: &str| keys.get(key).map(String::as_str);
-    if word("schema") != Some(SCHEMA) {
+    let word = |key: &str| match keys.get(key) {
+        Some(EntryVal::Word(w)) => Ok(Some(w.as_str())),
+        Some(EntryVal::List(_)) => Err(format!("{key} is not a word")),
+        None => Ok(None),
+    };
+    if word("schema")? != Some(SCHEMA) {
         // A project's pointer at its KB and nothing more.
-        return match (word("kb"), keys.len()) {
+        return match (word("kb")?, keys.len()) {
             (Some(_), 1) => Ok(Config {
                 each_write: false,
                 push: PushMode::Never,
                 proposals: ProposalsMode::Local,
+                accepted_from: None,
+                reopened_from: None,
+                settled_from: None,
             }),
             _ => Err(format!("schema is not \"{SCHEMA}\"")),
         };
     }
-    if !matches!(word("sign"), None | Some("false")) {
+    if !matches!(word("sign")?, None | Some("false")) {
         return Err("signed commits are not built yet; write sign = false".to_owned());
     }
-    let each_write = match word("commit") {
+    let each_write = match word("commit")? {
         None | Some("none") => false,
         Some("each-write") => true,
         Some(other) => {
@@ -155,7 +197,7 @@ pub fn parse_config(text: &str) -> std::result::Result<Config, String> {
             ));
         }
     };
-    let push = match word("push") {
+    let push = match word("push")? {
         None | Some("never") => PushMode::Never,
         Some("after-write") => PushMode::AfterWrite,
         Some(other) => {
@@ -164,7 +206,7 @@ pub fn parse_config(text: &str) -> std::result::Result<Config, String> {
             ));
         }
     };
-    let proposals = match word("proposals") {
+    let proposals = match word("proposals")? {
         None | Some("local") => ProposalsMode::Local,
         Some("tracked") => ProposalsMode::Tracked,
         Some(other) => {
@@ -177,6 +219,9 @@ pub fn parse_config(text: &str) -> std::result::Result<Config, String> {
         each_write,
         push,
         proposals,
+        accepted_from: author_list(&keys, "accepted_from")?,
+        reopened_from: author_list(&keys, "reopened_from")?,
+        settled_from: author_list(&keys, "settled_from")?,
     })
 }
 

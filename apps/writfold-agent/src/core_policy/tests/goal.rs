@@ -271,6 +271,10 @@ fn planned(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> 
         at.join(".writfold/plans/change.toml"),
         "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"first: unit\", \"second: unit\"]\n",
     )?;
+    std::fs::write(
+        at.join(".writfold/plans/required.toml"),
+        "schema = \"writfold-plan-required/1\"\nskipped_from = [\"operator\", \"unwitnessed\"]\n",
+    )?;
     for args in [
         &["add", "-A"][..],
         &[

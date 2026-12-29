@@ -13,7 +13,7 @@ mod units_support;
 
 use helpers::{RUN, put};
 use support::{TestResult, World};
-use units_support::{UNITS, cover, gate, members, report, scope, status, world};
+use units_support::{UNITS, cover, members, report, scope, status, world};
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
 
@@ -76,7 +76,7 @@ fn a_waived_scope_gives_no_units() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    let (text, _) = gate(&w, say);
+    let (text, _) = w.run(&w.operator_request(writfold_kb::Verb::Gate(say)))?;
     let text = format!("{text}\n{}", status(&w));
     assert!(
         text.contains("the scope gate related-scope is waived, not satisfied by a check"),

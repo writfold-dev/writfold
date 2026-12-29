@@ -194,6 +194,7 @@ fn a_session_pointer_decides_before_the_work_tree() -> TestResult {
     let seat_a = Seat {
         session: Some("session-a".into()),
         tree: Some(w.code.clone()),
+        witness: None,
     };
     seat::make_current(&state(&w), &seat_a, &first)?;
     // A second session starts its own run in the same work tree.
@@ -235,6 +236,7 @@ fn an_ended_run_is_reported_not_skipped() -> TestResult {
     let seat_a = Seat {
         session: Some("session-a".into()),
         tree: None,
+        witness: None,
     };
     seat::make_current(&state(&w), &seat_a, &mine)?;
     let theirs = start(&w, &w.code, "Close HBR-102")?;
@@ -269,6 +271,7 @@ fn make_current_checks_the_codec_before_writing_any_pointer() -> TestResult {
     let seat = Seat {
         session: Some("session-a".into()),
         tree: Some(w.code.clone()),
+        witness: None,
     };
     for id in ["", " A", "A\t", "A\r\nB", "A\nB"] {
         assert!(seat::make_current(&local, &seat, id).is_err(), "{id:?}");

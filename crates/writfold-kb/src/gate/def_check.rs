@@ -9,12 +9,14 @@ use crate::defs::{Check, Field, Slot, Spanned, Text, Value};
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const KEYS: [&str; 34] = [
+const KEYS: [&str; 36] = [
     "called_by",
     "items_from",
     "units",
     "empty",
     "accept",
+    "attested_from",
+    "waived_from",
     "schema",
     "id",
     "version",
@@ -45,9 +47,11 @@ const KEYS: [&str; 34] = [
     "outputs",
     "network",
 ];
-const COMMON: [&str; 8] = [
+const COMMON: [&str; 10] = [
     "called_by",
     "accept",
+    "attested_from",
+    "waived_from",
     "schema",
     "id",
     "version",
@@ -219,6 +223,52 @@ fn instructions(c: &mut Check<'_>, dir: &Path) -> Option<Option<Instructions>> {
     }
 }
 
+struct AuthorFields {
+    attested_from: Option<Option<Vec<String>>>,
+    waived_from: Option<Option<Vec<String>>>,
+}
+
+fn author_fields(c: &mut Check<'_>) -> AuthorFields {
+    AuthorFields {
+        attested_from: crate::author::policy::check_list(c, "attested_from"),
+        waived_from: crate::author::policy::check_list(c, "waived_from"),
+    }
+}
+
+struct Header {
+    class: String,
+    id: String,
+    version: i64,
+    description: Option<String>,
+    instructions: Option<Instructions>,
+}
+
+fn check_header(c: &mut Check<'_>, stem: &str, dir: &Path) -> Option<Header> {
+    let written = match c.doc.get("class").map(|e| &e.value) {
+        Some(Slot::Value(v)) => match &v.value {
+            Value::Str(t) => Some(t.text.clone()),
+            _ => None,
+        },
+        _ => None,
+    };
+    c.unknown_keys(&KEYS, &keys_for(written.as_deref()), "not a gate key");
+    let class = class(c);
+    schema(c, SCHEMA);
+    crate::defs::called_by::check(c);
+    let id = c.need_text("id", &format!("id = \"{stem}\""));
+    let id = id.filter(|id| c.named("id", id, stem));
+    let version = c.need_int("version", (1, i64::from(u32::MAX)), 1, "version = 1");
+    let description = description(c);
+    let instructions = instructions(c, dir);
+    Some(Header {
+        class: class?,
+        id: id?.value.text,
+        version: version?.value,
+        description: description?,
+        instructions: instructions?,
+    })
+}
+
 /// Parse and check one definition; every fault is in the report.
 pub fn check(
     text: &str,
@@ -228,23 +278,14 @@ pub fn check(
     file: &str,
 ) -> Result<Definition, Report> {
     let mut c = Check::read(file, text, "a gate definition");
-    let written = match c.doc.get("class").map(|e| &e.value) {
-        Some(Slot::Value(v)) => match &v.value {
-            Value::Str(t) => Some(t.text.clone()),
-            _ => None,
-        },
-        _ => None,
-    };
-    c.unknown_keys(&KEYS, &keys_for(written.as_deref()), "not a gate key");
-    let class = class(&mut c);
-    schema(&mut c, SCHEMA);
-    crate::defs::called_by::check(&mut c);
-    let id = c.need_text("id", &format!("id = \"{stem}\""));
-    let id = id.filter(|id| c.named("id", id, stem));
-    let version = c.need_int("version", (1, i64::from(u32::MAX)), 1, "version = 1");
-    let description = description(&mut c);
-    let instructions = instructions(&mut c, dir);
-    let Some(class) = class else {
+    let Some(Header {
+        class,
+        id,
+        version,
+        description,
+        instructions,
+    }) = check_header(&mut c, stem, dir)
+    else {
         return c.finish(None);
     };
     let require = def_class::require(&mut c, &class);
@@ -254,6 +295,10 @@ pub fn check(
     let scope = scope(&mut c, judges, &class);
     let checklist = super::checklist::spec::check(&mut c, &class);
     let accept = super::def_accept::check(&mut c, &class);
+    let AuthorFields {
+        attested_from,
+        waived_from,
+    } = author_fields(&mut c);
     let ages_as = def_class::ages_as(&mut c, &class);
     let retain = super::retain::check(&mut c, &class);
     let unknown_exit = super::unknown_exit::check(&mut c, &class);
@@ -267,28 +312,29 @@ pub fn check(
     let built = (|| {
         let (argv, workdir, timeout_seconds) = command?;
         alone?;
-        let id = id?.value.text;
         let premise_order = premises?;
         let mut premises = premise_order.clone();
         premises.sort();
-        Some(Definition {
+        let mut d = Definition {
             path: format!("{DIR}/{id}.toml"),
             id,
-            version: version?.value,
+            version,
             class,
             argv: argv.into_iter().map(|a| a.value.text).collect(),
             workdir,
             timeout_seconds,
             unknown_exit: unknown_exit?,
             scope: scope?,
-            description: description?,
+            description,
             origin,
             judges: judges?,
-            instructions: instructions?,
+            instructions,
             require: require?,
             files: files?,
             checklist: checklist?,
             accept: accept?,
+            attested_from: attested_from?,
+            waived_from: waived_from?,
             ages_as: ages_as?,
             retain: retain?,
             premises,
@@ -298,11 +344,9 @@ pub fn check(
             contain: contain?,
             dir: dir.to_path_buf(),
             digest: String::new(),
-        })
-    })();
-    let built = built.map(|mut d| {
+        };
         d.digest = digest(&d);
-        d
-    });
+        Some(d)
+    })();
     c.finish(built)
 }

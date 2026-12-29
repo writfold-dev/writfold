@@ -113,8 +113,15 @@ pub fn judge<'a>(obligations: Vec<Obligation>, c: &Candidate, f: &'a Filings) ->
                 .map(|(_, r)| r.definition == ob.digest && r.content == content)
                 .collect();
             let (checked, at) = state_heads(&evidence, &head_flags, &same_bytes, any_unread);
-            let statements =
-                statement::summary(&f.statements, &ob.name, &c.id, &ob.digest, &content);
+            let author_policy = crate::author::default_policy();
+            let statements = statement::summary(
+                &f.statements,
+                &ob.name,
+                &c.id,
+                &ob.digest,
+                &content,
+                &author_policy,
+            );
             let attested = ob.class == "attested";
             Judged {
                 standing: standing(attested, checked, statements.statements),

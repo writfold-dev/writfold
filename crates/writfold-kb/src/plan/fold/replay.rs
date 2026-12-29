@@ -127,6 +127,7 @@ impl History {
         snapshots: &Snapshots,
         policy: Option<&Inventory>,
         locked: Option<&[String]>,
+        skip_policy: &writfold_core::author::Policy,
     ) -> Result<Graph, String> {
         let mut graph = Graph {
             invalid: std::mem::take(&mut self.invalid),
@@ -162,7 +163,7 @@ impl History {
             } else {
                 locked.unwrap_or(locks)
             };
-            tree::build(&mut graph, snapshots, &order, &closes, locks);
+            tree::build(&mut graph, snapshots, &order, &closes, locks, skip_policy);
             if self.routed {
                 check_prefix(&graph, &order, fixed)?;
             }
@@ -175,7 +176,14 @@ impl History {
                 if self.routed {
                     check_tip(&graph, policy.ok_or("missing policy")?)?;
                     if let Some(alternate) = locked {
-                        tree::build(&mut graph, snapshots, &order, &closes, alternate);
+                        tree::build(
+                            &mut graph,
+                            snapshots,
+                            &order,
+                            &closes,
+                            alternate,
+                            skip_policy,
+                        );
                     }
                 }
                 return Ok(graph);

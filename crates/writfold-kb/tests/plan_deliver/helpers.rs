@@ -63,7 +63,22 @@ pub fn fixture() -> TestResult<World> {
 }
 
 pub fn call(w: &World, verb: Verb) -> TestResult<(String, u8)> {
-    w.run(&w.request(verb))
+    let op = matches!(
+        &verb,
+        Verb::Plan(PlanVerb::Skip { .. } | PlanVerb::Repin { .. })
+            | Verb::Gate(
+                writfold_kb::gate::GateVerb::Say(_)
+                    | writfold_kb::gate::GateVerb::Cover(_)
+                    | writfold_kb::gate::GateVerb::CoverBatch(_)
+            )
+            | Verb::Deliver(DeliverVerb::Say { .. })
+    );
+    let req = if op {
+        w.operator_request(verb)
+    } else {
+        w.request(verb)
+    };
+    w.run(&req)
 }
 
 pub fn set(w: &World, template: &str) -> TestResult<(String, u8)> {
@@ -148,7 +163,12 @@ pub fn say(w: &World, kind: Kind, id: &str, check: &str, at: i64) -> TestResult<
         run: Some(RUN.into()),
         mode: None,
     };
-    deliver(w, verb, at)
+    let mut request = w.operator_request(Verb::Deliver(verb));
+    request.now = Some(at);
+    Ok(match writfold_kb::run(&request) {
+        Ok(out) => (out.text, out.exit),
+        Err(err) => (err.to_string(), err.exit_code()),
+    })
 }
 
 pub fn deliver_status(w: &World) -> TestResult<(String, u8)> {

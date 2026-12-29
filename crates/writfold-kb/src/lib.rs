@@ -148,6 +148,20 @@ fn seated(
     }
     let mut ws = workspace::discover(request.kb.as_deref(), &request.cwd)?;
     ws.seat.session = seat::session_id(session);
+    ws.seat.witness = match &request.contain.witness {
+        Some(w)
+            if matches!(
+                w.witness,
+                writfold_core::author::Witness::Answer | writfold_core::author::Witness::Typed
+            ) && request.contain.door != gate::contain::Door::Agent =>
+        {
+            return Err(error::KbError::Refused(
+                "operator witness (answer/typed) is only accepted from an in-process harness call"
+                    .into(),
+            ));
+        }
+        other => other.clone(),
+    };
     ws.hook = hook;
     ws.look = look;
     ws.secret_bypass = match request.contain.allow_secret_shape {

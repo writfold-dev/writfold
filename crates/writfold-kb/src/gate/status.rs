@@ -391,6 +391,13 @@ fn gate_row(
     };
     if let Some((f, s)) = shown {
         row.more.push(statement::more(f, s));
+    } else if let Some((f, s)) = judged.statements.untaken {
+        row.flags.push("not-counted".into());
+        row.more.push(statement::more(f, s));
+        row.more.push(line(
+            "why",
+            statement::untaken_why(s, &shown_path(d, subject)),
+        ));
     }
     if judged.standing == Standing::Checked(State::Satisfied) {
         return Ok(row);

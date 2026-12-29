@@ -11,7 +11,11 @@ const COMPLETE: &str = "run-20261109T090000Z-a1b2c3";
 const UNPLANNED: &str = "run-20261101T090000Z-a1b2c3";
 
 fn call(w: &World, verb: Verb) -> TestResult<Value> {
-    let mut request = w.request(verb);
+    let mut request = if matches!(verb, Verb::Plan(PlanVerb::Skip { .. })) {
+        w.operator_request(verb)
+    } else {
+        w.request(verb)
+    };
     request.json = true;
     request.budget = writfold_kb::MAX_BUDGET;
     Ok(serde_json::from_str(&w.run(&request)?.0)?)

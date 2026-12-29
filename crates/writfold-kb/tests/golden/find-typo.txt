@@ -18,5 +18,5 @@ asset tide-dashboard [active] Tide latency dashboard @inventory/assets/tide-dash
   match: text-any "locator": "https://example.invalid/acme/harbor-api.git" @inventory/assets/tide-dashboard.json:13
 doc doc:runs/run-20261101T090000Z-a1b2c3/checkpoint.md @runs/run-20261101T090000Z-a1b2c3/checkpoint.md
   match: text-any Started the rollout plan for harbor-api. @runs/run-20261101T090000Z-a1b2c3/checkpoint.md:4
-# coverage=complete records=28/28 shown=10 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=26db5b4bebd2
+# coverage=complete records=28/28 shown=10 omitted=0 kb=f811340bd0f8 index=fresh cursor=none q=26db5b4bebd2
 # exit=0

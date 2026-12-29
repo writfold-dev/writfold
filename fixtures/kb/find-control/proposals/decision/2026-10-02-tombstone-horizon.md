@@ -3,6 +3,7 @@ id: decision/2026-10-02-tombstone-horizon
 kind: decision
 title: Retain tombstones beyond the replica absence horizon
 status: accepted
+accepted_author: operator/typed
 created: 2026-10-02
 updated: 2026-10-02
 project: harbor

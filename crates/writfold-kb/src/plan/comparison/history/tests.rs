@@ -180,7 +180,7 @@ fn closes_require_agreement_order_and_the_recorded_lock_list() -> Result {
         put(
             root,
             &skip,
-            json!({"event":"skip", "node":node, "reason":"later", "by":"owner"}),
+            json!({"event":"skip", "node":node, "reason":"later", "by":"owner", "author":{"kind":"operator","witness":"typed"}}),
         )?;
         assert_eq!(pair(root)[0].reason, Some("conflicting-closes"));
         fs::remove_file(root.join(done_path(node)))?;

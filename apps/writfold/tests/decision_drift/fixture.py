@@ -44,6 +44,8 @@ class Fixture(unittest.TestCase):
         self.repo.mkdir()
         self.call("git", "init", "-qb", "main")
         self.kb("init")
+        kb_toml = self.repo / ".writfold/kb.toml"
+        kb_toml.write_text(kb_toml.read_text() + 'accepted_from = ["operator", "unwitnessed"]\n')
         self.refs = self.repo / "proposals/decision"
         self.refs.mkdir(parents=True)
         for i in range(1, 8):

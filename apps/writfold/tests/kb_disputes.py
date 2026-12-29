@@ -51,7 +51,7 @@ class Disputes(unittest.TestCase):
         path = self.repo / document(name)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"---\nid: decision/{name}\nkind: decision\ntitle: {name}\n"
-                        f"status: accepted\ntarget_source: ledger\n{fields}---\n\n"
+                        f"status: accepted\naccepted_author: operator/typed\ntarget_source: ledger\n{fields}---\n\n"
                         f"## Why\n\nUse {name} writes.\n{evidence}")
 
     def link(self, name, status="explicit", **fields):

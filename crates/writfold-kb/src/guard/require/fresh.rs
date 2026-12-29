@@ -214,6 +214,7 @@ mod tests {
             locked: false,
             done: Some((String::new(), done)),
             skipped: None,
+            untaken_skip: None,
             begin: Baseline::default(),
             repeat: None,
             premises: Vec::new(),

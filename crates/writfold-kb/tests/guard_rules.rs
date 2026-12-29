@@ -129,7 +129,9 @@ fn say(w: &World, kind: Kind, id: &str) -> TestResult<u8> {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    gate(w, verb)
+    let mut req = w.operator_request(Verb::Gate(verb));
+    req.cwd = w.code.clone();
+    Ok(w.run(&req)?.1)
 }
 
 #[test]

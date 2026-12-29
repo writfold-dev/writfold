@@ -199,7 +199,7 @@ fn a_plan_that_skips_the_gate_does_not_change_the_answer() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };
-    let (text, exit) = w.run(&w.request(Verb::Plan(skip)))?;
+    let (text, exit) = w.run(&w.operator_request(Verb::Plan(skip)))?;
     assert_eq!(exit, 0, "{text}");
     let (text, exit) = handoff(&w, &rev, "HEAD")?;
     assert_eq!(exit, 2, "{text}");

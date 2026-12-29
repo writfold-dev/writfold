@@ -160,7 +160,7 @@ fn an_ungrounded_reference_or_a_waiver_is_refused_at_write() -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    writfold_kb::run(&w.request(Verb::Gate(say)))?;
+    writfold_kb::run(&w.operator_request(Verb::Gate(say)))?;
     let why = refusal(cover(&w, "errors", Outcome::Supported, &["gate:unit"]));
     assert!(why.contains("not grounded (waived)"), "{why}");
     let waiver = std::fs::read_dir(w.kb.join(format!("runs/{RUN}/statements")))?
@@ -337,7 +337,7 @@ fn attest_and_run_are_refused_and_waive_sets_the_gate_aside() -> TestResult {
     }
     let why = refusal(writfold_kb::run(&w.request(Verb::Gate(on_unit))));
     assert!(why.contains("is a mechanical gate"), "{why}");
-    writfold_kb::run(&w.request(Verb::Gate(say(Kind::Waived, "docs-only change"))))?;
+    writfold_kb::run(&w.operator_request(Verb::Gate(say(Kind::Waived, "docs-only change"))))?;
     let (text, _) = status(&w)?;
     assert_eq!(standing(&text, "review"), "waived", "{text}");
     assert!(

@@ -82,7 +82,12 @@ pub fn plan(w: &World, verb: &str, name: &str) -> TestResult<(String, u8)> {
         },
         _ => PlanVerb::Advance { run, repo },
     };
-    w.run(&w.request(Verb::Plan(verb)))
+    let req = if matches!(verb, PlanVerb::Skip { .. }) {
+        w.operator_request(Verb::Plan(verb))
+    } else {
+        w.request(Verb::Plan(verb))
+    };
+    w.run(&req)
 }
 
 pub fn events(w: &World) -> Vec<String> {

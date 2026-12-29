@@ -5,7 +5,7 @@ doc doc:runs/run-20261101T090000Z-a1b2c3/checkpoint.md @runs/run-20261101T090000
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
   match: text next: month-end replay @harbor/STATUS.md:4
 decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledger writes in the API @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5
-  match: text Single-row writes made the store the bottleneck at month end. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:20
+  match: text Single-row writes made the store the bottleneck at month end. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:21
 investigation inv:2026/2026-06-01-flush-stalls-again [open] Flush stalls return @investigations/2026/2026-06-01-flush-stalls-again/README.md:7
   match: text-any id: 2026/2026-06-01-flush-stalls-again @investigations/2026/2026-06-01-flush-stalls-again/README.md:2
 investigation inv:2026/2026-02-10-flush-stalls [concluded] Flush stalls on the ledger store @investigations/2026/2026-02-10-flush-stalls/README.md:8
@@ -22,5 +22,5 @@ dossier dossier:harbor-api Harbor billing API @inventory/dossiers/harbor-api.md:
   match: text-any Flush stalls when the store's disk is slow. ⟦cite kind=code repo=demo-service rev=0bb94c03d11fcae64e @inventory/dossiers/harbor-api.md:9
 signature sig:fsync-stall [fixed] Fsync stall on the ledger store @signatures/fsync-stall.md:3
   match: text-any match: [fsync took, re:flush stalled for \d+s] @signatures/fsync-stall.md:4
-# coverage=complete records=28/28 shown=12 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=12e267e03145
+# coverage=complete records=28/28 shown=12 omitted=0 kb=f811340bd0f8 index=fresh cursor=none q=12e267e03145
 # exit=0

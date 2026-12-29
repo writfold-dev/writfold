@@ -3,6 +3,7 @@ pub mod look;
 mod which;
 pub use which::{Asked, Asker, SCHEMA as SETTING_SCHEMA, SETTING, Via, fallback, which};
 pub mod seat;
+pub use seat::HostWitness;
 pub mod sync_state;
 
 use crate::error::{KbError, Result};

@@ -67,7 +67,12 @@ fn plan(w: &World, skip: bool) -> TestResult<(String, u8)> {
         },
         false => PlanVerb::Advance { run, repo },
     };
-    let out = writfold_kb::run(&w.request(Verb::Plan(verb)))?;
+    let req = if skip {
+        w.operator_request(Verb::Plan(verb))
+    } else {
+        w.request(Verb::Plan(verb))
+    };
+    let out = writfold_kb::run(&req)?;
     Ok((out.text, out.exit))
 }
 

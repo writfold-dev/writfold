@@ -334,6 +334,7 @@ fn the_effective_directory_selects_the_plan() -> TestResult {
     let tree = Seat {
         session: None,
         tree: Some(other),
+        witness: None,
     };
     seat::make_current(&w.kb.join(".git/writfold"), &tree, OTHER)?;
     current(&w)?;

@@ -9,12 +9,12 @@ ticket HBR-101 [in-progress] Slow ledger flush at month end @ktlo/2026/hbr-101-s
 investigation inv:2026/2026-06-01-flush-stalls-again [open] Flush stalls return @investigations/2026/2026-06-01-flush-stalls-again/README.md:7
 decision proposal/decision/2026-04-01-shard-ledger [draft] Shard the ledger by tenant @proposals/decision/2026-04-01-shard-ledger/proposal.md:5
 decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledger writes in the API @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5
-  why: Group ledger writes into batches of up to 500 rows per transaction. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:24
-commit d5db758bda80 2026-11-05 fixture KB
+  why: Group ledger writes into batches of up to 500 rows per transaction. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:25
+commit f811340bd0f8 2026-11-05 fixture KB
 # note: commits listed since 2026-11-03T16:00:00Z
 # note: 9 citation(s) have no cached verdict; run `writfold kb stale`
 # note: no project matched the working directory: it is outside the KB, in no repository with a remote; showing a KB-wide brief (pass a project, or --all)
-# coverage=partial records=30/30 shown=9 omitted=0 answer=unknown reason=no-home kb=d5db758bda80+dirty:2 index=fresh cursor=none q=5fd1130d20a7
+# coverage=partial records=30/30 shown=9 omitted=0 answer=unknown reason=no-home kb=f811340bd0f8+dirty:2 index=fresh cursor=none q=5fd1130d20a7
 
 Current run (`writfold kb resume --packet`):
 run run-20261101T090000Z-a1b2c3 [open] Batch ledger writes rollout @runs/run-20261101T090000Z-a1b2c3/manifest.json:7 !current
@@ -37,7 +37,7 @@ draft s-01 [open] Measured the month-end flush on replay 1; batching holds. @<WO
 # note: selected by named run: run-20261101T090000Z-a1b2c3 is current here
 # note: 10 of 17 required rows did not fit in --budget-tokens 500: raise it, or page with writfold kb resume run-20261101T090000Z-a1b2c3 (use --cursor and raise --budget-tokens if a row does not fit)
 # note: 1 optional row(s) left out to fit the budget; writfold kb resume run-20261101T090000Z-a1b2c3 shows them
-# coverage=partial records=30/30 shown=7 omitted=0 answer=unknown reason=budget required=17 required_omitted=10 optional_omitted=1 packet=partial kb=d5db758bda80+dirty:2 index=fresh cursor=none q=3f3e03266f75
+# coverage=partial records=30/30 shown=7 omitted=0 answer=unknown reason=budget required=17 required_omitted=10 optional_omitted=1 packet=partial kb=f811340bd0f8+dirty:2 index=fresh cursor=none q=3f3e03266f75
 
 Plan position (`writfold kb plan status`) for run run-20261101T090000Z-a1b2c3: step 1/2
 step change#1/implement [current] owes: unit [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-change.1.json:1

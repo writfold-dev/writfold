@@ -10,7 +10,7 @@ mod helpers;
 mod support;
 mod ways_run;
 
-use helpers::{deliver, prepare, status, withdraw};
+use helpers::{prepare, status, withdraw};
 use support::{NOW, TestResult, world};
 use ways_run::{leaves, snapshot};
 use writfold_kb::Verb;
@@ -72,7 +72,9 @@ fn deliver_waive_and_withdraw_leave_statements() -> TestResult {
         mode: None,
     };
     let before = snapshot(&w)?;
-    let (text, exit) = deliver(&w, say, NOW + 180)?;
+    let mut req = w.operator_request(Verb::Deliver(say));
+    req.now = Some(NOW + 180);
+    let (text, exit) = w.run(&req)?;
     assert_eq!(exit, 0, "{text}");
     let waived = snapshot(&w)?;
     leaves(

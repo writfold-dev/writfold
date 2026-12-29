@@ -4,5 +4,5 @@ proposal 16a41fbba45340f7 [pending] ticket HBR-130: Replay is slow after a resta
 proposal e491f7d5217860e1 [pending] decision: Flush the ledger in batches @<WORLD>/kb/.git/writfold/proposals/e491f7d5217860e1.json !proposal !local
   field: created=2026-11-11T00:00:00Z
   accept: writfold kb proposals accept e491f7d5217860e1
-# coverage=complete records=28/28 shown=2 omitted=0 proposals=2 kb=d5db758bda80 index=fresh cursor=none q=49d321ce1b83
+# coverage=complete records=28/28 shown=2 omitted=0 proposals=2 kb=f811340bd0f8 index=fresh cursor=none q=49d321ce1b83
 # exit=0

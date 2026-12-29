@@ -3,6 +3,7 @@ id: decision/2026-10-01-read-only-outage
 kind: decision
 title: Serve cached balances while ledger quorum is unavailable
 status: accepted
+accepted_author: operator/typed
 created: 2026-10-01
 updated: 2026-10-01
 project: harbor

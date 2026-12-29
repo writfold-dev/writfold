@@ -144,7 +144,23 @@ impl Endpoint {
         let Some(blob) = blob(session, git, &rec.path, &raw) else {
             return Self::unknown("decision blob unavailable");
         };
-        let state = State::parse(fields.get_or("status", ""));
+        let mut state = State::parse(fields.get_or("status", ""));
+        if state == State::Accepted {
+            let policy = crate::author::policy::kb_policy(&session.ws.root);
+            let kept = crate::author::keeping::read(&session.ws.root)
+                .map(|k| k.kernel_entries())
+                .unwrap_or_default();
+            if crate::author::keeping::judge_bytes(
+                &policy,
+                &kept,
+                id,
+                Some("accepted"),
+                raw.as_bytes(),
+            ) == crate::author::keeping::Acceptance::Unwitnessed
+            {
+                state = State::Proposed;
+            }
+        }
         // A told chain confirms replacement but never substitutes the successor.
         let (state, reason) = if matches!(state, State::Superseded | State::Rejected)
             && !chain::walk(session, rec).is_ok_and(|chain| chain.told != Successor::Unknown)

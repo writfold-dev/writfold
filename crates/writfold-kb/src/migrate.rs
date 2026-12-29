@@ -82,13 +82,15 @@ pub fn is_kb_own_repo(ws: &Workspace) -> bool {
 }
 
 /// Build the migration plan without touching disk.
-fn plan(ws: &Workspace) -> Result<Plan> {
+fn plan(session: &Session<'_>) -> Result<Plan> {
+    let ws = session.ws;
     let mut ops = Vec::new();
     let mut worktrees = Vec::new();
     let mut rows = Vec::new();
     let has_marker = ws.root.join(TRACKED_MARKER).is_file();
     plan_setting(ws, has_marker, &mut ops, &mut rows)?;
     plan_worktrees(ws, &mut ops, &mut worktrees, &mut rows)?;
+    plan_keeping(session, &mut ops, &mut rows)?;
     if has_marker {
         let old = crate::files::whole(ws.root.join(TRACKED_MARKER))?;
         ops.push(Op::Remove {
@@ -230,6 +232,33 @@ fn plan_worktrees(
     Ok(())
 }
 
+/// Create `.writfold/kept-acceptances.json` once for accepted decisions that
+/// predate recorded authorship (#1847). Never replaces an existing keeping.
+fn plan_keeping(session: &Session<'_>, ops: &mut Vec<Op>, rows: &mut Vec<Row>) -> Result<()> {
+    let path = crate::author::keeping::PATH;
+    if session.ws.root.join(path).exists() {
+        return Ok(());
+    }
+    let keeping = crate::author::keeping::build(session)?;
+    if keeping.entries.is_empty() {
+        return Ok(());
+    }
+    let count = keeping.entries.len();
+    ops.push(Op::Create {
+        path: path.to_owned(),
+        bytes: keeping.to_bytes(),
+    });
+    rows.push(Row {
+        kind: "migrate",
+        id: path.to_owned(),
+        status: Some("create".into()),
+        text: format!("keep {count} accepted decision(s) from before authorship was recorded"),
+        path: Some(path.to_owned()),
+        ..Row::default()
+    });
+    Ok(())
+}
+
 /// Format a sidecar JSON object without its `"worktree"` key, preserving the
 /// standard field order and all remaining values verbatim.
 fn format_without_worktree(map: &Map<String, Value>) -> Result<Vec<u8>> {
@@ -275,7 +304,8 @@ pub fn execute(
         ));
     };
     let tool = GitTool::locate()?;
-    let planned = plan(ws)?;
+    let session = Session::open(ws, Some(&tool), false, now)?;
+    let planned = plan(&session)?;
     let mut answer = Answer {
         rows: planned.rows,
         counts: vec![("changes", planned.ops.len())],

@@ -44,4 +44,42 @@ impl Names {
             None => format!("model:{model} agent:agent-{number}"),
         }
     }
+
+    /// Structured host witness for a `kb` tool call (#1847).
+    pub(crate) fn host_witness(
+        &self,
+        call: &Call,
+        session: &str,
+        operator_answered: bool,
+    ) -> writfold_kb::workspace::HostWitness {
+        if operator_answered {
+            return writfold_kb::workspace::HostWitness {
+                witness: writfold_core::author::Witness::Answer,
+                session: None,
+                agent: None,
+                model: None,
+            };
+        }
+        let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
+        let model = args["model"].as_str().map(str::to_owned);
+        let agent = if call.agent == AgentId::MAIN {
+            Some("main".to_owned())
+        } else {
+            let names = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+            let declared = self.declared.lock().unwrap_or_else(PoisonError::into_inner);
+            let number = call.agent.0;
+            Some(
+                match names.get(&number).filter(|name| declared.contains(*name)) {
+                    Some(name) => name.clone(),
+                    None => format!("agent-{number}"),
+                },
+            )
+        };
+        writfold_kb::workspace::HostWitness {
+            witness: writfold_core::author::Witness::Harness,
+            session: Some(session.to_owned()),
+            agent,
+            model,
+        }
+    }
 }

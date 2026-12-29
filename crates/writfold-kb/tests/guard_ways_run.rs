@@ -38,7 +38,7 @@ fn say(w: &World, kind: Kind, id: &str, text: &str) -> TestResult {
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
-    writfold_kb::run(&w.request(Verb::Gate(verb)))?;
+    writfold_kb::run(&w.operator_request(Verb::Gate(verb)))?;
     Ok(())
 }
 

@@ -34,12 +34,23 @@ pub const SHARED: &str = "current-run";
 /// The variable a session's ID reaches verbs under.
 pub const SESSION_ENV: &str = "WRITFOLD_SESSION";
 
+/// Host-vouched author witness passed from an in-process harness call (#1847).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostWitness {
+    pub witness: writfold_core::author::Witness,
+    pub session: Option<String>,
+    pub agent: Option<String>,
+    pub model: Option<String>,
+}
+
 /// Who is asking: a session, a work tree, both or neither.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Seat {
     pub session: Option<String>,
     /// The canonical top of the work tree, when it is not the KB's own.
     pub tree: Option<PathBuf>,
+    /// Host-vouched witness for in-process harness calls (`None` for CLI).
+    pub witness: Option<HostWitness>,
 }
 
 /// The run a seat's pointers name, and the pointer that decided.
@@ -79,12 +90,15 @@ impl Seat {
         Self {
             session,
             tree: tree_of(kb_tree, dir),
+            witness: None,
         }
     }
 
     /// This seat's session, acting in `dir`.
     pub fn moved_to(&self, ws: &Workspace, dir: &Path) -> Self {
-        Self::at(ws, self.session.clone(), dir)
+        let mut seat = Self::at(ws, self.session.clone(), dir);
+        seat.witness = self.witness.clone();
+        seat
     }
 
     /// `session s-1, work tree /w/repo, and the shared pointer`.
