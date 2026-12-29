@@ -67,17 +67,26 @@ def presentEmpty : Held → Bool → Bool
 /-- `countPlaces` over a given reading of the ends. -/
 def countWith (ends : Vocabulary → KB → Asset → RelationDecl → List String × Bool)
     (v : Vocabulary) (kb : KB) (a : Asset) : List Fit :=
+  (if v.relationsWhole then [] else [placed .yes .unknown]) ++
   v.relations.filterMap (fun r => match r.each with
     | none => none
     | some ask =>
-      if v.takes r a.kind then some (placed .yes (counted ask (ends v kb a r).2 (ends v kb a r).1))
-      else none)
+      match v.takes r a.kind with
+      | .yes => some (countFit .yes (counted ask (ends v kb a r).2 (ends v kb a r).1))
+      | .unknown => some (countFit .unknown .unknown)
+      | .no => none)
 
 /-- `requiredPlaces` over a given presence. -/
-def requiredWith (present : Held → Bool → Bool) (a : Asset) (ds : List KindDecl) : List Fit :=
+def requiredWith (present : Held → Bool → Bool) (v : Vocabulary) (a : Asset) (w : Name)
+    (ds : List KindDecl) : List Fit :=
   let keys := ds.flatMap (fun e => e.fields.map (·.key))
+  let whole := (climb v.up v.kinds.length w).2
   ds.flatMap (fun d => d.required.map (fun key =>
-    placed .yes (search true (present (a.held key) (decide (key ∈ keys))))))
+    let typed := decide (key ∈ keys)
+    let h := a.held key
+    let read := present h typed
+    let fact := if typed || whole || read = present h true then search true read else .unknown
+    placed .yes fact))
 
 /-- `kindPlaces` over a given presence. -/
 def kindWith (present : Held → Bool → Bool) (v : Vocabulary) (a : Asset) (w : Name) : List Fit :=
@@ -85,7 +94,7 @@ def kindWith (present : Held → Bool → Bool) (v : Vocabulary) (a : Asset) (w 
   | none => []
   | some _ =>
     let ds := v.chainDecls w
-    requiredWith present a ds ++ fieldPlaces a ds ++ chainPlace v w
+    requiredWith present v a w ds ++ fieldPlaces a ds ++ chainPlace v w
 
 /-- An asset's fit under a plant; `"none"` is `Instance.fit`. -/
 def fitWith (plant : String) (v : Vocabulary) (kb : KB) (a : Asset) : Fit :=
@@ -121,7 +130,7 @@ def isAtom (v : Vocabulary) (a : Asset) (k : String) : Tri :=
   | none => .no
   | some w =>
     if w ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x = k)) w
-    else search v.whole false
+    else search v.kindsWhole false
 
 def Atom.judge (plant : String) (v : Vocabulary) (kb : KB) (a : Asset) : Atom → Tri
   | .out rel to => overTarget plant kb (fun t => outAtom v kb a rel t) to
@@ -153,7 +162,7 @@ def refuses (v : Vocabulary) (kb : KB) (rel src dst : String) : Bool :=
       | some _, some a =>
         let es := (endsOf v kb a r).1
         let t := res.getD dst
-        v.takes r a.kind && l.live (Table.of v r.lifecycle) = .yes && !(es.contains t) &&
+        v.takes r a.kind = .yes && l.live (Table.of v r.lifecycle) = .yes && !(es.contains t) &&
           differ (es ++ [t])
       | some _, none => false
     | _, _ => false
@@ -171,6 +180,11 @@ structure Case where
   scanWhole : Bool := true
   proposal : Option (String × String × String) := none
 
+def atomScanWhole (v : Vocabulary) (recordsWhole : Bool) : Planted.Atom → Bool
+  | .fitIs _ => recordsWhole && v.whole
+  | .isK _ | .has _ => recordsWhole && v.kindsWhole
+  | .out _ _ | .inn _ _ => recordsWhole && v.relationsWhole && v.lifecyclesWhole
+
 def Case.report (plant : String) (c : Case) : IO Unit := do
   for a in c.kb.assets do
     let f := fit c.v c.kb a
@@ -184,7 +198,7 @@ def Case.report (plant : String) (c : Case) : IO Unit := do
     for (a, r) in rs do
       IO.println s!"{c.n} Q{i} {a.id} {triWord r}"
     let scan : Scan := ⟨(rs.filter (·.2 = .yes)).length, (rs.filter (·.2 = .unknown)).length,
-      c.scanWhole⟩
+      atomScanWhole c.v c.scanWhole atom⟩
     IO.println s!"{c.n} E{i} {expectWord (expect .none scan)}"
   match c.proposal with
   | none => pure ()

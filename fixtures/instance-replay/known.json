@@ -1,265 +1,65 @@
 {
- "about": "The differences the replay finds today, each by KB (#1670), all on `partial` KBs, where a definition file does not read. Calculus has one `whole` flag for the three vocabulary directories and drops an unread declaration; the program keeps a flag per directory and holds an unknown place (#1659, #1660). `binary:out-vs-count` is the counted place of a relation that may or may not count an asset while the kinds are not whole. Written by `instance-replay run --known PATH --record`; never edited by hand.",
+ "about": "The differences the replay finds today, each by KB (#1670): 38 `partial` KBs where the program knows the filename stem of an unread vocabulary file while Calculus tracks per-directory `whole` (#1660) or where `takes = unknown` leaves `counted` untyped (`binary:out-vs-count`), and 5 `malformed` KBs where the program uses `endTold` on an unread asset file (#1789) while `Calculus.Instance` still uses `endOf`. Written by `instance-replay run --known PATH --record`; never edited by hand.",
  "differences": {
-  "partial 11456755541834672": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a2 --expect none: writfold unknown, Calculus.expect holds"
+  "malformed 1384478078347891": [
+   "fit: rel:r2: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=6, the model misfit=7",
+   "totals: writfold untyped=2, the model untyped=1"
+  ],
+  "malformed 15590167408335367": [
+   "binary:alias-end-kind: rel:r3: from 'n-a5' names a5 for the count, and its from place is untyped (no asset has the ID 'n-a5')",
+   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect violated",
+   "where:out: out:depends-on of a5: writfold unknown, the model yes",
+   "where:out: out:run-by of a5: writfold unknown, the model yes"
+  ],
+  "malformed 19254932684476393": [
+   "expect: out:run-by --expect none: writfold unknown, Calculus.expect violated",
+   "where:out: out:run-by of a4: writfold unknown, the model yes"
+  ],
+  "malformed 24836719666984615": [
+   "expect: out:run-by --expect none: writfold unknown, Calculus.expect violated",
+   "where:out: out:run-by of a1: writfold unknown, the model yes"
+  ],
+  "malformed 346650427372033": [
+   "binary:alias-end-kind: rel:r3: from 'n-a1' names a1 for the count, and its from place is untyped (no asset has the ID 'n-a1')",
+   "fit: rel:r2: writfold untyped, Calculus.Instance misfit",
+   "fit: rel:r3: writfold untyped, Calculus.Instance fits",
+   "totals: writfold fits=2, the model fits=3",
+   "totals: writfold misfit=6, the model misfit=7",
+   "totals: writfold untyped=4, the model untyped=2",
+   "where:out: out:run-by of a1: writfold unknown, the model yes"
   ],
   "partial 13538398484739626": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a4 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a1: writfold misfit, Calculus.Instance untyped",
-   "fit: a4: writfold misfit, Calculus.Instance untyped",
-   "link: record link depends-on a3 a3: writfold admitted, the model refused",
-   "totals: writfold misfit=6, the model misfit=4",
-   "totals: writfold untyped=6, the model untyped=8",
-   "where:fit: fit:fits of a1: writfold no, the model unknown",
-   "where:fit: fit:fits of a4: writfold no, the model unknown",
-   "where:fit: fit:misfit of a1: writfold yes, the model unknown",
-   "where:fit: fit:misfit of a4: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a1: writfold no, the model yes",
-   "where:fit: fit:untyped of a4: writfold no, the model yes",
-   "where:is: is:job of a1: writfold no, the model unknown",
-   "where:is: is:job of a4: writfold no, the model unknown"
+   "link: record link depends-on a3 a3: writfold admitted, the model refused"
   ],
   "partial 13741578739580324": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
    "link: record link depends-on a4 a3: writfold admitted, the model refused"
   ],
-  "partial 13885993647341372": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:run-by=a2 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a3 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r2: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=7, the model misfit=4",
-   "totals: writfold untyped=0, the model untyped=3",
-   "where:fit: fit:fits of a2: writfold no, the model unknown",
-   "where:fit: fit:misfit of a2: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a2: writfold no, the model yes",
-   "where:is: is:svc of a2: writfold no, the model unknown"
-  ],
   "partial 14914235407688978": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: a4: writfold misfit, Calculus.Instance untyped",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
    "link: record link depends-on a4 a1: writfold admitted, the model refused",
    "totals: writfold fits=2, the model fits=0",
-   "totals: writfold misfit=6, the model misfit=5",
-   "totals: writfold untyped=3, the model untyped=6",
-   "where:fit: fit:fits of a4: writfold no, the model unknown",
-   "where:fit: fit:misfit of a4: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a4: writfold no, the model yes",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown",
-   "where:is: is:db of a4: writfold no, the model unknown"
+   "totals: writfold untyped=3, the model untyped=5",
+   "where:in: in:depends-on of a1: writfold yes, the model unknown"
   ],
   "partial 16016800955059802": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect violated",
-   "expect: has:port --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=n-a4 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a2: writfold untyped, Calculus.Instance fits",
-   "totals: writfold fits=0, the model fits=1",
-   "totals: writfold untyped=5, the model untyped=4",
-   "where:fit: fit:fits of a2: writfold unknown, the model yes",
-   "where:fit: fit:misfit of a2: writfold unknown, the model no",
-   "where:fit: fit:untyped of a2: writfold yes, the model no",
    "where:is: is:team of a4: writfold no, the model unknown"
   ],
   "partial 16560604045400306": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
    "where:is: is:db of a1: writfold no, the model unknown"
-  ],
-  "partial 16835038744371104": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r4: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r5: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold misfit=7, the model misfit=4",
-   "totals: writfold untyped=1, the model untyped=6"
-  ],
-  "partial 17040174868193762": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a1: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=2, the model misfit=1",
-   "totals: writfold untyped=0, the model untyped=1",
-   "where:fit: fit:fits of a1: writfold no, the model unknown",
-   "where:fit: fit:misfit of a1: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a1: writfold no, the model yes",
-   "where:is: is:db of a1: writfold no, the model unknown"
-  ],
-  "partial 17201119138529402": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 17353706380427792": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "fit: a2: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=5, the model misfit=4",
-   "totals: writfold untyped=4, the model untyped=5",
-   "where:fit: fit:fits of a2: writfold no, the model unknown",
-   "where:fit: fit:misfit of a2: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a2: writfold no, the model yes",
-   "where:is: is:db of a2: writfold no, the model unknown"
-  ],
-  "partial 17662433839737440": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r3: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=8, the model misfit=5",
-   "totals: writfold untyped=1, the model untyped=4"
   ],
   "partial 18337802037433328": [
-   "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no",
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: has:tags --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r3: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold fits=4, the model fits=1",
-   "totals: writfold misfit=3, the model misfit=2",
-   "totals: writfold untyped=0, the model untyped=4",
-   "where:out: out:depends-on of a0: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
+   "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no"
   ],
   "partial 19794223437251330": [
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=5",
-   "where:is: is:team of a0: writfold no, the model unknown",
-   "where:out: out:depends-on of a3: writfold yes, the model unknown"
-  ],
-  "partial 19986288972763298": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a1 --expect none: writfold unknown, Calculus.expect holds"
+   "where:is: is:team of a0: writfold no, the model unknown"
   ],
   "partial 20693396218947968": [
-   "expect: in:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=n-a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a2 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=1, the model fits=0",
    "totals: writfold untyped=4, the model untyped=5"
-  ],
-  "partial 21468381847799024": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 24665269379749550": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: is:db --expect none: writfold holds, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=both --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a1: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=2, the model misfit=1",
-   "totals: writfold untyped=0, the model untyped=1",
-   "where:fit: fit:fits of a1: writfold no, the model unknown",
-   "where:fit: fit:misfit of a1: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a1: writfold no, the model yes",
-   "where:is: is:db of a1: writfold no, the model unknown"
-  ],
-  "partial 24951257866106600": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r4: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold misfit=3, the model misfit=2",
-   "totals: writfold untyped=3, the model untyped=6",
-   "where:in: in:depends-on of a0: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
-  ],
-  "partial 258470925580382": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a3 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=n-a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=1",
-   "totals: writfold untyped=0, the model untyped=1"
-  ],
-  "partial 27902698685725478": [
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a5 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a4 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=6, the model misfit=4",
-   "totals: writfold untyped=1, the model untyped=3",
-   "where:fit: fit:fits of a2: writfold no, the model unknown",
-   "where:fit: fit:misfit of a2: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a2: writfold no, the model yes",
-   "where:is: is:svc of a2: writfold no, the model unknown"
   ],
   "partial 28238801773642736": [
    "binary:out-vs-count: a1: the count of needs is untyped, out:needs says yes",
@@ -267,148 +67,12 @@
    "binary:out-vs-count: a2: the count of needs is untyped, out:needs says no",
    "binary:out-vs-count: a2: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a3: the count of needs is untyped, out:needs says no",
-   "binary:out-vs-count: a3: the count of run-by is untyped, out:run-by says no",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=4, the model misfit=3",
-   "totals: writfold untyped=3, the model untyped=4"
-  ],
-  "partial 28411141863989678": [
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=2, the model misfit=0",
-   "totals: writfold untyped=3, the model untyped=6"
+   "binary:out-vs-count: a3: the count of run-by is untyped, out:run-by says no"
   ],
   "partial 28442668721795282": [
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=5, the model untyped=7",
-   "where:is: is:svc of a5: writfold no, the model unknown",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown"
-  ],
-  "partial 28816770583849124": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:needs=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=both --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=3, the model misfit=2",
-   "totals: writfold untyped=0, the model untyped=2",
-   "where:fit: fit:fits of a2: writfold no, the model unknown",
-   "where:fit: fit:misfit of a2: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a2: writfold no, the model yes",
-   "where:in: in:depends-on of a2: writfold yes, the model unknown",
-   "where:is: is:db of a2: writfold no, the model unknown",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown"
-  ],
-  "partial 30851461305406484": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a0 --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 31376738376251228": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect violated",
-   "fit: a1: writfold untyped, Calculus.Instance fits",
-   "totals: writfold fits=0, the model fits=1",
-   "totals: writfold untyped=6, the model untyped=5",
-   "where:fit: fit:fits of a1: writfold unknown, the model yes",
-   "where:fit: fit:misfit of a1: writfold unknown, the model no",
-   "where:fit: fit:untyped of a1: writfold yes, the model no"
-  ],
-  "partial 31417888067916704": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=2, the model misfit=1",
-   "totals: writfold untyped=1, the model untyped=2"
-  ],
-  "partial 32099670043018220": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a1: writfold misfit, Calculus.Instance untyped",
-   "fit: a2: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=5, the model misfit=3",
-   "totals: writfold untyped=1, the model untyped=3",
-   "where:fit: fit:fits of a1: writfold no, the model unknown",
-   "where:fit: fit:fits of a2: writfold no, the model unknown",
-   "where:fit: fit:misfit of a1: writfold yes, the model unknown",
-   "where:fit: fit:misfit of a2: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a1: writfold no, the model yes",
-   "where:fit: fit:untyped of a2: writfold no, the model yes",
-   "where:is: is:svc of a1: writfold no, the model unknown",
-   "where:is: is:svc of a2: writfold no, the model unknown"
-  ],
-  "partial 33300513816900464": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 33546663639950444": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on=n-a5 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=n-a5 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a4: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=6, the model misfit=5",
-   "totals: writfold untyped=1, the model untyped=2",
-   "where:fit: fit:fits of a4: writfold no, the model unknown",
-   "where:fit: fit:misfit of a4: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a4: writfold no, the model yes",
-   "where:is: is:job of a4: writfold no, the model unknown"
-  ],
-  "partial 33554963985071456": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r4: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=1",
-   "totals: writfold misfit=5, the model misfit=4",
-   "totals: writfold untyped=1, the model untyped=3",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown",
-   "where:out: out:depends-on of a0: writfold yes, the model unknown"
-  ],
-  "partial 35942209179985688": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a2 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=6, the model misfit=4",
-   "totals: writfold untyped=0, the model untyped=3"
+   "where:is: is:svc of a5: writfold no, the model unknown"
   ],
   "partial 37835330264413310": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=a4 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a5 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=1, the model fits=0",
    "totals: writfold untyped=6, the model untyped=7"
@@ -420,60 +84,17 @@
    "totals: writfold untyped=2, the model untyped=3",
    "where:out: out:depends-on of a1: writfold yes, the model unknown"
   ],
-  "partial 38190953448592004": [
-   "expect: in:needs=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=5"
-  ],
   "partial 3887125693568792": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: is:db --expect none: writfold holds, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a1: writfold misfit, Calculus.Instance untyped",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
    "link: record link depends-on a3 a2: writfold admitted, the model refused",
    "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=4, the model misfit=3",
-   "totals: writfold untyped=2, the model untyped=4",
-   "where:fit: fit:fits of a1: writfold no, the model unknown",
-   "where:fit: fit:misfit of a1: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a1: writfold no, the model yes",
-   "where:is: is:db of a1: writfold no, the model unknown"
+   "totals: writfold untyped=2, the model untyped=3"
   ],
   "partial 38892362952250778": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=n-a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
    "link: record link depends-on a1 a0: writfold admitted, the model refused"
   ],
-  "partial 40814827784770454": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 43136472850738670": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=1, the model untyped=3"
-  ],
   "partial 43240703837428766": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
    "expect: out:depends-on=n-a1 --expect none: writfold violated, Calculus.expect unknown",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
@@ -485,10 +106,6 @@
    "where:out=: out:depends-on=n-a1 of a0: writfold yes, the model unknown"
   ],
   "partial 43315008684413270": [
-   "expect: in:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=n-a1 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r4: writfold fits|free, Calculus.Instance untyped",
@@ -497,10 +114,7 @@
   ],
   "partial 43692803967161396": [
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=a3 --expect none: writfold unknown, Calculus.expect holds",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a3 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=2, the model fits=0",
@@ -510,40 +124,16 @@
    "where:out: out:depends-on of a4: writfold yes, the model unknown"
   ],
   "partial 44418982252583060": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
    "link: record link depends-on a1 a1: writfold admitted, the model refused"
   ],
-  "partial 44498656210333814": [
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=4, the model misfit=3",
-   "totals: writfold untyped=3, the model untyped=5"
-  ],
   "partial 4633996433021456": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a2 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=1, the model fits=0",
    "totals: writfold untyped=2, the model untyped=3",
+   "where:has: has:port of a1: writfold no, the model unknown",
    "where:is: is:svc of a1: writfold no, the model unknown"
   ],
   "partial 46651438848433214": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=1, the model fits=0",
    "totals: writfold untyped=1, the model untyped=2"
@@ -553,58 +143,18 @@
    "binary:out-vs-count: a3: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a4: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a5: the count of run-by is untyped, out:run-by says no",
-   "expect: in:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a2 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=4, the model misfit=3",
-   "totals: writfold untyped=3, the model untyped=4",
    "where:is: is:db of a3: writfold no, the model unknown"
   ],
-  "partial 50263371333124784": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:needs=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=n-a4 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=3, the model fits=1",
-   "totals: writfold misfit=5, the model misfit=3",
-   "totals: writfold untyped=1, the model untyped=5",
-   "where:fit: fit:fits of a2: writfold no, the model unknown",
-   "where:fit: fit:misfit of a2: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a2: writfold no, the model yes",
-   "where:in: in:depends-on of a3: writfold yes, the model unknown",
-   "where:is: is:db of a2: writfold no, the model unknown",
-   "where:out: out:depends-on of a3: writfold yes, the model unknown"
-  ],
   "partial 50399837854838852": [
-   "expect: has:port --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=1, the model misfit=0",
-   "totals: writfold untyped=4, the model untyped=5",
    "where:is: is:db of a0: writfold no, the model unknown"
   ],
   "partial 51633225895287752": [
-   "binary:out-vs-count: a0: the count of run-by is untyped, out:run-by says no",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=2, the model misfit=1",
-   "totals: writfold untyped=2, the model untyped=3"
+   "binary:out-vs-count: a0: the count of run-by is untyped, out:run-by says no"
   ],
   "partial 53256867331397312": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
    "expect: in:depends-on=a3 --expect none: writfold violated, Calculus.expect unknown",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on=n-a2 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
@@ -620,26 +170,10 @@
    "where:out: out:depends-on of a3: writfold yes, the model unknown"
   ],
   "partial 53539783525767404": [
-   "expect: has:tier --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:run-by=n-a2 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=n-a2 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r3: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold fits=3, the model fits=0",
-   "totals: writfold misfit=3, the model misfit=2",
-   "totals: writfold untyped=3, the model untyped=7",
-   "where:in: in:depends-on of a2: writfold yes, the model unknown",
-   "where:is: is:job of a0: writfold no, the model unknown",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown"
+   "where:is: is:job of a0: writfold no, the model unknown"
   ],
   "partial 54230355960183086": [
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
    "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
@@ -662,10 +196,7 @@
   ],
   "partial 54778658093144492": [
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=both --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r4: writfold fits|free, Calculus.Instance untyped",
@@ -677,111 +208,28 @@
    "where:out: out:depends-on of a0: writfold yes, the model unknown",
    "where:out: out:depends-on of a1: writfold yes, the model unknown"
   ],
-  "partial 558058619406128": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: has:flag --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on=a2 --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=5, the model misfit=4",
-   "totals: writfold untyped=3, the model untyped=5",
-   "where:has: has:flag of a1: writfold unknown, the model no",
-   "where:out: out:depends-on of a0: writfold yes, the model unknown",
-   "where:out=: out:depends-on=a2 of a0: writfold yes, the model unknown"
-  ],
-  "partial 56355558884997194": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=4, the model misfit=2",
-   "totals: writfold untyped=0, the model untyped=3"
-  ],
   "partial 56903349517134038": [
-   "expect: in:depends-on=nowhere --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a1 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:r4: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=2, the model fits=0",
    "totals: writfold untyped=3, the model untyped=5"
   ],
   "partial 5743192839092330": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: is:db --expect none: writfold holds, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=a3 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
    "totals: writfold fits=2, the model fits=1",
-   "totals: writfold untyped=0, the model untyped=1",
-   "where:is: is:db of a2: writfold no, the model unknown"
+   "totals: writfold untyped=0, the model untyped=1"
   ],
   "partial 58223065583904878": [
    "binary:out-vs-count: a2: the count of run-by is untyped, out:run-by says no",
-   "expect: has:port --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=both --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
    "where:is: is:svc of a2: writfold no, the model unknown"
   ],
   "partial 60783885192738368": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a2 --expect none: writfold unknown, Calculus.expect holds",
    "link: record link depends-on a1 a0: writfold admitted, the model refused",
    "where:is: is:svc of a0: writfold no, the model unknown"
   ],
-  "partial 61262619580794008": [
-   "expect: has:tags --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r2: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r3: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=7, the model misfit=5",
-   "totals: writfold untyped=2, the model untyped=5"
-  ],
-  "partial 63475612848519962": [
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=n-a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 63932949671581538": [
-   "expect: in:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 64034527601561540": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=a4 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=nowhere --expect none: writfold unknown, Calculus.expect holds"
-  ],
   "partial 64125038677941770": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on=a1 --expect none: writfold unknown, Calculus.expect holds",
    "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
    "link: record link depends-on a1 a2: writfold admitted, the model refused",
    "totals: writfold fits=1, the model fits=0",
@@ -790,134 +238,23 @@
    "where:out: out:depends-on of a1: writfold yes, the model unknown"
   ],
   "partial 64266732843878096": [
-   "expect: has:owner --expect none: writfold unknown, Calculus.expect holds",
    "where:is: is:svc of a1: writfold no, the model unknown"
   ],
-  "partial 64677689268176456": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=both --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=1",
-   "totals: writfold untyped=0, the model untyped=1"
-  ],
   "partial 64772947211535632": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on=a4 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on=a4 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a1: writfold misfit, Calculus.Instance untyped",
-   "fit: a4: writfold misfit, Calculus.Instance untyped",
-   "link: record link depends-on a0 a2: writfold admitted, the model refused",
-   "totals: writfold misfit=5, the model misfit=3",
-   "totals: writfold untyped=2, the model untyped=4",
-   "where:fit: fit:fits of a1: writfold no, the model unknown",
-   "where:fit: fit:fits of a4: writfold no, the model unknown",
-   "where:fit: fit:misfit of a1: writfold yes, the model unknown",
-   "where:fit: fit:misfit of a4: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a1: writfold no, the model yes",
-   "where:fit: fit:untyped of a4: writfold no, the model yes",
-   "where:is: is:db of a1: writfold no, the model unknown",
-   "where:is: is:db of a4: writfold no, the model unknown"
-  ],
-  "partial 65264287270300628": [
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r4: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=4, the model fits=1",
-   "totals: writfold untyped=2, the model untyped=5"
+   "link: record link depends-on a0 a2: writfold admitted, the model refused"
   ],
   "partial 65345805185067386": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=3, the model misfit=2",
-   "totals: writfold untyped=2, the model untyped=4",
-   "where:in: in:depends-on of a0: writfold yes, the model unknown",
    "where:is: is:svc of a0: writfold no, the model unknown"
   ],
-  "partial 67656681084898814": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: has:owner --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=a1 --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 68432853413476742": [
-   "expect: has:flag --expect none: writfold unknown, Calculus.expect holds"
-  ],
-  "partial 6886408351163498": [
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=3, the model misfit=2",
-   "totals: writfold untyped=2, the model untyped=4",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown"
-  ],
   "partial 69357851399661344": [
-   "expect: fit:misfit --expect none: writfold violated, Calculus.expect unknown",
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: is:job --expect none: writfold holds, Calculus.expect unknown",
-   "expect: out:depends-on=a0 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a0: writfold misfit, Calculus.Instance untyped",
    "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
    "link: record link depends-on a0 a0: writfold admitted, the model refused",
    "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=1, the model misfit=0",
-   "totals: writfold untyped=4, the model untyped=6",
-   "where:fit: fit:fits of a0: writfold no, the model unknown",
-   "where:fit: fit:misfit of a0: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a0: writfold no, the model yes",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown",
-   "where:is: is:job of a0: writfold no, the model unknown"
-  ],
-  "partial 69362684794522046": [
-   "fit: rel:r0: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=4, the model misfit=3",
-   "totals: writfold untyped=1, the model untyped=2"
-  ],
-  "partial 70342353864741482": [
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect violated",
-   "expect: in:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:needs=n-a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:needs=n-a1 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: a0: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=2, the model misfit=1",
-   "totals: writfold untyped=3, the model untyped=4",
-   "where:fit: fit:fits of a0: writfold no, the model unknown",
-   "where:fit: fit:misfit of a0: writfold yes, the model unknown",
-   "where:fit: fit:untyped of a0: writfold no, the model yes",
-   "where:is: is:svc of a0: writfold no, the model unknown"
-  ],
-  "partial 70919142396856754": [
-   "fit: rel:r3: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold misfit=1, the model misfit=0",
-   "totals: writfold untyped=6, the model untyped=7"
-  ],
-  "partial 7641458989353536": [
-   "expect: has:tags --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:r1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r2: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=6",
-   "where:has: has:tags of a2: writfold unknown, the model no",
-   "where:out: out:depends-on of a0: writfold yes, the model unknown",
-   "where:out: out:depends-on of a3: writfold yes, the model unknown"
+   "totals: writfold untyped=4, the model untyped=5",
+   "where:in: in:depends-on of a1: writfold yes, the model unknown"
   ],
   "partial 9039463926041564": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
    "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
    "expect: in:depends-on=a1 --expect none: writfold violated, Calculus.expect unknown",
    "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
@@ -928,24 +265,6 @@
    "where:in: in:depends-on of a1: writfold yes, the model unknown",
    "where:in=: in:depends-on=a1 of a1: writfold yes, the model unknown",
    "where:out: out:depends-on of a1: writfold yes, the model unknown"
-  ],
-  "partial 9997697686186820": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect holds",
-   "expect: fit:untyped --expect none: writfold unknown, Calculus.expect holds",
-   "expect: has:tier --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: in:run-by=a1 --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:needs --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by --expect none: writfold unknown, Calculus.expect holds",
-   "expect: out:run-by=n-a1 --expect none: writfold unknown, Calculus.expect holds",
-   "fit: rel:r0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:r1: writfold misfit, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold misfit=5, the model misfit=4",
-   "totals: writfold untyped=0, the model untyped=2",
-   "where:has: has:tier of a1: writfold unknown, the model no",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown"
   ]
  }
 }

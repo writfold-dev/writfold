@@ -123,9 +123,16 @@ def gather(state: dict, plant: str = "none") -> dict:
     whole = (remainder == 0 and invalid == 0) or plant == "whole-ignores-unread"
     if plant == "invalid-is-free":
         whole = whole or (remainder == len(rem_links) and invalid == 0)
+    vocab_unread = [e["path"] for e in state.get("extra", []) if e["reads"] == "vocab"]
+    kinds_whole = not any("/kinds/" in p for p in vocab_unread)
+    relations_whole = not any("/relations/" in p for p in vocab_unread)
+    lifecycles_whole = not any("/lifecycles/" in p for p in vocab_unread)
     return {"assets": assets, "links": links, "whole": whole, "remainder": remainder,
             "rem_links": rem_links,
-            "vocab_whole": not any(e["reads"] == "vocab" for e in state.get("extra", []))}
+            "kinds_whole": kinds_whole,
+            "relations_whole": relations_whole,
+            "lifecycles_whole": lifecycles_whole,
+            "vocab_whole": kinds_whole and relations_whole and lifecycles_whole}
 
 
 # --- Lean data --------------------------------------------------------------------
@@ -188,7 +195,9 @@ def lean_case(n: int, state: dict, atoms: list[str], proposal, plant: str) -> st
     vocab = (f"{{ kinds := {lean_list([lean_kind(k) for k in v['kinds']])}, "
              f"relations := {lean_list([lean_relation(x) for x in v['relations']])}, "
              f"lifecycles := {lean_list([lean_life(l) for l in v['lifecycles']])}, "
-             f"whole := {'true' if g['vocab_whole'] else 'false'} }}")
+             f"kindsWhole := {'true' if g['kinds_whole'] else 'false'}, "
+             f"relationsWhole := {'true' if g['relations_whole'] else 'false'}, "
+             f"lifecyclesWhole := {'true' if g['lifecycles_whole'] else 'false'} }}")
     assets, names = g["assets"], names_of(g["assets"])
     links, ids = [], []
     for link in g["links"]:
@@ -226,10 +235,13 @@ class Lean:
         self.work, self.jobs = work, jobs
         self.prelude = (root / "fixtures" / "instance-replay" / "Prelude.lean").read_text()
         work.mkdir(parents=True, exist_ok=True)
-        calculus = root / "proofs" / "Calculus"
+        proofs = root / "proofs"
+        calculus = proofs / "Calculus"
         self.name = f"instance-replay-{int(time.time() * 1000) % 10**9}"
         mounts = ["-v", f"{calculus}:/work/proofs/Calculus:ro",
-                  "-v", f"{calculus.parent / 'Calculus.lean'}:/work/proofs/Calculus.lean:ro",
+                  "-v", f"{proofs / 'Calculus.lean'}:/work/proofs/Calculus.lean:ro",
+                  "-v", f"{proofs / 'lakefile.toml'}:/work/proofs/lakefile.toml:ro",
+                  "-v", f"{proofs / 'lake-manifest.json'}:/work/proofs/lake-manifest.json:ro",
                   "-v", f"{work}:/replay"]
         subprocess.run(["docker", "run", "-d", "--rm", "--name", self.name, "--network", "none",
                         "--cpus", str(jobs), *mounts, image, "sleep", "infinity"],

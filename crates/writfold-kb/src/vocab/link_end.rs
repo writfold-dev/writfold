@@ -203,37 +203,52 @@ pub fn edges(
 ) -> rusqlite::Result<Vec<Edge>> {
     let mut names = Names::new(conn);
     let whole = names.all_told()?;
-    let sql = match (out, whole) {
-        (true, true) => format!(
-            "SELECT dst, src, status, prov_path, prov_line FROM edges WHERE {} AND rel = ?2 \
-             AND (?3 IS NULL OR dst = ?3) ORDER BY src, rel, dst, prov_path, prov_line",
-            may_name("src", "?1")
-        ),
-        (true, false) => "SELECT dst, src, status, prov_path, prov_line FROM edges \
-             WHERE rel = ?2 AND (?3 IS NULL OR dst = ?3) \
-             ORDER BY src, rel, dst, prov_path, prov_line"
-            .to_owned(),
-        (false, true) => format!(
-            "SELECT src, src, status, prov_path, prov_line FROM edges WHERE dst = ?1 AND rel = ?2 \
-             AND (?3 IS NULL OR {}) ORDER BY src, rel, dst, prov_path, prov_line",
-            may_name("src", "?3")
-        ),
-        (false, false) => "SELECT src, src, status, prov_path, prov_line FROM edges \
-             WHERE dst = ?1 AND rel = ?2 ORDER BY src, rel, dst, prov_path, prov_line"
-            .to_owned(),
+    let map = |r: &rusqlite::Row<'_>| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+            r.get::<_, u32>(4)?,
+        ))
     };
-    let rows = conn
-        .prepare_cached(&sql)?
-        .query_map((id, rel, end), |r| {
-            Ok((
-                r.get(0)?,
-                r.get::<_, String>(1)?,
-                r.get(2)?,
-                r.get(3)?,
-                r.get(4)?,
-            ))
-        })?
-        .collect::<rusqlite::Result<Vec<(String, String, String, String, u32)>>>()?;
+    let rows: Vec<(String, String, String, String, u32)> = match (out, whole) {
+        (true, true) => {
+            let sql = format!(
+                "SELECT dst, src, status, prov_path, prov_line FROM edges WHERE {} AND rel = ?2 \
+                 AND (?3 IS NULL OR dst = ?3) ORDER BY src, rel, dst, prov_path, prov_line",
+                may_name("src", "?1")
+            );
+            conn.prepare_cached(&sql)?
+                .query_map((id, rel, end), map)?
+                .collect::<rusqlite::Result<_>>()?
+        }
+        (true, false) => conn
+            .prepare_cached(
+                "SELECT dst, src, status, prov_path, prov_line FROM edges \
+                 WHERE rel = ?1 AND (?2 IS NULL OR dst = ?2) \
+                 ORDER BY src, rel, dst, prov_path, prov_line",
+            )?
+            .query_map((rel, end), map)?
+            .collect::<rusqlite::Result<_>>()?,
+        (false, true) => {
+            let sql = format!(
+                "SELECT src, src, status, prov_path, prov_line FROM edges WHERE dst = ?1 AND rel = ?2 \
+                 AND (?3 IS NULL OR {}) ORDER BY src, rel, dst, prov_path, prov_line",
+                may_name("src", "?3")
+            );
+            conn.prepare_cached(&sql)?
+                .query_map((id, rel, end), map)?
+                .collect::<rusqlite::Result<_>>()?
+        }
+        (false, false) => conn
+            .prepare_cached(
+                "SELECT src, src, status, prov_path, prov_line FROM edges \
+                 WHERE dst = ?1 AND rel = ?2 ORDER BY src, rel, dst, prov_path, prov_line",
+            )?
+            .query_map((id, rel), map)?
+            .collect::<rusqlite::Result<_>>()?,
+    };
     let mut out_edges = Vec::new();
     for (other, src, status, path, line) in rows {
         let from = match (out, end) {
@@ -338,6 +353,13 @@ mod tests {
         assert_eq!(resolve(&conn, "web")?, From::Untold);
         assert_eq!(resolve(&conn, "front")?, From::Untold);
         assert_eq!(resolve(&conn, "ghost")?, From::Untold);
+        // `edges` works both when all files read and when an unread file is present.
+        conn.execute_batch(
+            "CREATE TABLE edges(src TEXT, rel TEXT, dst TEXT, status TEXT, prov_path TEXT, prov_line INTEGER);
+             INSERT INTO edges VALUES ('front', 'uses', 'api', 'explicit', 'r.json', 1);",
+        )?;
+        assert_eq!(edges(&conn, "web", (true, "uses"), None)?.len(), 1);
+        assert_eq!(edges(&conn, "api", (false, "uses"), Some("web"))?.len(), 1);
         Ok(())
     }
 }
