@@ -9,10 +9,9 @@ mod support;
 
 use std::path::{Path, PathBuf};
 use support::{NOW, TestResult, World, world};
-use writfold_core::native::run::Door;
 use writfold_kb::Verb;
 use writfold_kb::gate::GateVerb;
-use writfold_kb::gate::contain::Contain;
+use writfold_kb::gate::contain::{Contain, Door};
 
 const RUN: &str = "run-20261101T090000Z-a1b2c3";
 

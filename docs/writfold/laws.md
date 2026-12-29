@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=467 declared_out=335 remainder=0 of 802`
+`LAW_COVERAGE judged=463 declared_out=337 remainder=0 of 800`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -5894,94 +5894,6 @@ bounce_on_end (waiting : Nat) : (atEnd waiting).1 = waiting ∧ (atEnd waiting).
 
 From `proofs/Calculus/Run.lean`.
 
-### `Calculus.Run.work_clears_its_rung`
-
-A work folder clears the folders rung for what it covers and nothing else: the network and `outside` are as asked, and a write is added only for a write there.
-
-```lean
-work_clears_its_rung (r : Reach) (covered writes : Bool) : (withWork r covered writes).network = r.network ∧ (withWork r covered writes).outside = r.outside ∧ ((withWork r covered writes).write = true → r.write = true ∨ writes = true) ∧ (covered = false → withWork r covered writes = r) ∧ (covered = true → (withWork r covered writes).folders = false)
-```
-
-- Implemented by: `native.run.with_work`
-- Caught by: `run-law-work-network`
-
-### `Calculus.Run.child_work_narrows`
-
-An agent without write, and with no yes to the call, writes in no work folder.
-
-```lean
-child_work_narrows (worker : Worker) (held : Grants) (c : Tri) (r : Reach) (a : Approved) (w' n' f' k : Bool) (hw : held .write = false) (ha : a.write = false) (ho : r.outside = false) : admit worker held c (withWork r true true).write (withWork r true true).network (withWork r true true).folders (withWork r true true).outside a ≠ .run w' n' f' k
-```
-
-- Implemented by: `native.run.with_work`
-- Caught by: `run-law-work-unwritten`
-
-### `Calculus.Run.readonly_never_runs`
-
-A read-only worker never runs a command.
-
-```lean
-readonly_never_runs (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) : admit .readOnly held c w n f o a = .refused .readOnly
-```
-
-- Implemented by: `native.run.admit`
-- Caught by: `run-law-readonly-runs`
-
-### `Calculus.Run.run_within_grants`
-
-A command runs only for a writer holding `shell`.
-
-```lean
-run_within_grants (worker : Worker) (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : worker = .writer ∧ held .shell = true
-```
-
-- Implemented by: `native.run.admit`
-- Caught by: `run-law-readonly-runs`
-
-### `Calculus.Run.reach_within_approval`
-
-Every part of the admitted reach is held or approved for that rung, and only what the call asked for is admitted.
-
-```lean
-reach_within_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : (w' = true → held .write = true ∨ a.write = true ∨ (o = true ∧ a.outside = true)) ∧ (n' = true → held .network = true ∨ a.network = true ∨ (o = true ∧ a.outside = true)) ∧ (f' = true → a.folders = true ∨ (o = true ∧ a.outside = true)) ∧ (w' = true → w = true ∨ o = true) ∧ (n' = true → n = true ∨ o = true) ∧ (f' = true → f = true)
-```
-
-- Implemented by: `native.run.admit`
-- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
-
-### `Calculus.Run.uncontained_needs_approval`
-
-A command runs uncontained only when the call asked for `outside` and the operator approved `outside`.
-
-```lean
-uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) (hk : k = false) : o = true ∧ a.outside = true
-```
-
-- Implemented by: `native.run.admit`
-- Caught by: `run-law-open-unapproved`, `run-law-open-by-default`
-
-### `Calculus.Run.contained_when_not_asked`
-
-A call that did not ask for `outside` runs contained or not at all: missing containment never becomes an open run by itself.
-
-```lean
-contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri) (w n f : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f false a = .run w' n' f' k) : k = true ∧ c = .yes
-```
-
-- Implemented by: `native.run.admit`
-- Caught by: `run-law-open-by-default`
-
-### `Calculus.Run.reach_cover_is_partial`
-
-A cover of the folders clears the folders rung and no other: a call that runs on it alone holds its write and its network itself, and stays inside.
-
-```lean
-reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri) (w n f o cover : Bool) (w' n' f' k : Bool) (h : admit worker held c w n f o ⟨false, false, cover, false⟩ = .run w' n' f' k) : (w' = true → held .write = true) ∧ (n' = true → held .network = true) ∧ o = false ∧ (f = true → cover = true)
-```
-
-- Implemented by: `native.run.admit`
-- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
-
 ### `Calculus.Run.could_not_exactly_when`
 
 A command could not have made a change exactly when it was contained, its sandbox did guard the place, and it was read-only for it: the call did not ask to write, or the place is reserved.
@@ -6006,13 +5918,13 @@ violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Land
 
 ### `Calculus.Run.work_reserved`
 
-A reserved place, in a work folder as in the tree: a contained command could not have changed it, and what an uncontained one changed there is told as beside it, like any of its changes, never judged.
+A reserved place: a contained command could not have changed it, and what an uncontained one changed there is told as beside it, like any of its changes, never judged.
 
 ```lean
-work_reserved (r : Reach) (covered writes complete : Bool) : could true (withWork r covered writes).write .reserved = false ∧ (attributed [.reserved] complete (withWork r covered writes).write false).own = (if complete then .beside 1 else .unknown)
+work_reserved (write complete : Bool) : could true write .reserved = false ∧ (attributed [.reserved] complete write false).own = (if complete then .beside 1 else .unknown)
 ```
 
-- Implemented by: `native.run.with_work`
+- Implemented by: `native.run.attribute`
 - Caught by: `run-law-uncontained-judged`, `run-law-contained-ignored`, `run-law-reserved-could`
 
 ### `Calculus.Run.unguarded_never_set_aside`
@@ -6144,72 +6056,6 @@ elsewhere_never_counted (changes : List Landed) (complete write contained : Bool
 
 - Implemented by: `native.run.attribute`
 - Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
-
-### `Calculus.Run.agent_never_open`
-
-The agent's door never starts a command uncontained.
-
-```lean
-agent_never_open (available declared network approved : Bool) : gatePlan .agent available declared network approved ≠ .open
-```
-
-- Implemented by: `native.run.gate_plan`
-- Caught by: `run-law-agent-opens`
-
-### `Calculus.Run.open_only_for_the_command_line`
-
-A command starts uncontained only through the command line, and only when the gate declares no outputs or containment is not available.
-
-```lean
-open_only_for_the_command_line (door : Door) (available declared network approved : Bool) (h : gatePlan door available declared network approved = .open) : door = .cli ∧ (declared = false ∨ available = false)
-```
-
-- Implemented by: `native.run.gate_plan`
-- Caught by: `run-law-agent-opens`, `run-law-cli-stays-open`
-
-### `Calculus.Run.contained_needs_cover`
-
-A contained command has declared outputs and containment that works.
-
-```lean
-contained_needs_cover (door : Door) (available declared network approved : Bool) (n : Bool) (h : gatePlan door available declared network approved = .contained n) : declared = true ∧ available = true ∧ n = network
-```
-
-- Implemented by: `native.run.gate_plan`
-- Caught by: `run-law-cli-ignores-cover`
-
-### `Calculus.Run.network_needs_approval`
-
-The network is on only when the gate declares it, and, through the agent's door, the operator approved it.
-
-```lean
-network_needs_approval (door : Door) (available declared network approved : Bool) (h : gatePlan door available declared network approved = .contained true) : network = true ∧ (door = .cli ∨ approved = true)
-```
-
-- Implemented by: `native.run.gate_plan`
-- Caught by: `run-law-network-unapproved`
-
-### `Calculus.Run.refused_only_for_the_agent`
-
-A refusal is the agent's door.
-
-```lean
-refused_only_for_the_agent (door : Door) (available declared network approved : Bool) (w : Shut) (h : gatePlan door available declared network approved = .refused w) : door = .agent
-```
-
-- Implemented by: `native.run.gate_plan`
-- Caught by: `run-law-cli-refuses`
-
-### `Calculus.Run.command_line_contains_when_it_can`
-
-The command line contains whenever it can.
-
-```lean
-command_line_contains_when_it_can (available declared network approved : Bool) (hd : declared = true) (ha : available = true) : gatePlan .cli available declared network approved = .contained network
-```
-
-- Implemented by: `native.run.gate_plan`
-- Caught by: `run-law-cli-stays-open`
 
 ### `Calculus.Run.run_never_credits`
 
@@ -6506,50 +6352,6 @@ grantable_reads_no_secret (f : Folder) : grantable f = true ↔ f.write = false 
 
 - Implemented by: `native.approval.grantable`
 - Caught by: `approval-law-folder-write`, `approval-law-folder-secret`
-
-### `Calculus.Approval.session_clears_its_rungs`
-
-The session's approvals of folders and hosts never clear a write.
-
-```lean
-session_clears_its_rungs (folders hosts : Bool) : (sessionRungs folders hosts).write = false ∧ (sessionRungs folders hosts).network = hosts ∧ (sessionRungs folders hosts).folders = folders
-```
-
-- Implemented by: `native.approval.session_rungs`
-- Caught by: `approval-law-session-writes`
-
-### `Calculus.Approval.outside_never_covered`
-
-No cover clears `outside`: a call that leaves the sandbox does not run on the session's approvals.
-
-```lean
-outside_never_covered (worker : Run.Worker) (held : Grants.Grants) (c : Tri) (w n f folders hosts : Bool) (w' n' f' k : Bool) : Run.admit worker held c w n f true (sessionRungs folders hosts) ≠ .run w' n' f' k
-```
-
-- Implemented by: `native.approval.session_rungs`
-- Caught by: `approval-law-session-outside`
-
-### `Calculus.Approval.deny_never_lifted`
-
-No cover lifts a deny: without a writer holding `shell` nothing runs, and a rule's deny stays a deny.
-
-```lean
-deny_never_lifted (held : Grants.Grants) (c : Tri) (w n f o folders hosts : Bool) : Run.admit .readOnly held c w n f o (sessionRungs folders hosts) = .refused .readOnly ∧ settle .deny (if folders then some .session else none) = .deny
-```
-
-- Implemented by: `native.approval.session_rungs`
-- Caught by: `approval-law-settle-deny-session`
-
-### `Calculus.Approval.child_cover_narrows`
-
-A child gets of its parent's cleared rungs only what its own grants allow, and never more than its parent has.
-
-```lean
-child_cover_narrows (child : Grants.Grants) (parent : Run.Approved) : ((childRungs child parent).write = true → parent.write = true ∧ child .write = true) ∧ ((childRungs child parent).network = true → parent.network = true ∧ child .network = true) ∧ ((childRungs child parent).folders = true → parent.folders = true ∧ child .read = true) ∧ (childRungs child parent).outside = false
-```
-
-- Implemented by: `native.approval.child_rungs`
-- Caught by: `approval-law-child-widens`
 
 ### `Calculus.Approval.approval_meets_nothing`
 
@@ -8304,6 +8106,72 @@ whole_never_guarded (r : Nat) (e x : Effect) (s : Said) (h : answerWhole r e = s
 
 - Implemented by: `native.authority.answer.answer_whole`
 - Caught by: `authority-law-whole-guarded`
+
+### `Calculus.Authority.binds_free_needs_held`
+
+A command starts outside the sandbox if and only if `Run` at `Guarded` is among its held effects.
+
+```lean
+binds_free_needs_held (held : List Effect) (c : Tri) : binds held c = .free ↔ ∃ e ∈ held, e.act = .run ∧ e.place = .guarded
+```
+
+- Implemented by: `native.authority.binds.binds`
+- Caught by: `authority-law-binds-free-without-held`
+
+### `Calculus.Authority.binds_contained_needs_run_and_met`
+
+A contained start holds `Run` or `Gate`, has containment met, and holds no free run.
+
+```lean
+binds_contained_needs_run_and_met (held : List Effect) (c : Tri) (w n : Bool) (bs : List Bind) (h : binds held c = .contained w n bs) : (∃ e ∈ held, e.act = .run ∨ e.act = .gate) ∧ c = .yes ∧ ∀ e ∈ held, ¬ (e.act = .run ∧ e.place = .guarded)
+```
+
+- Implemented by: `native.authority.binds.binds`
+- Caught by: `authority-law-binds-without-run`
+
+### `Calculus.Authority.binds_write_has_held`
+
+A contained command gets write access to the work tree only when `Write` at `Tree` is held.
+
+```lean
+binds_write_has_held (held : List Effect) (c : Tri) (n : Bool) (bs : List Bind) (h : binds held c = .contained true n bs) : ∃ e ∈ held, e.act = .write ∧ e.place = .tree
+```
+
+- Implemented by: `native.authority.binds.binds`
+- Caught by: `authority-law-binds-write-without-held`
+
+### `Calculus.Authority.binds_network_has_held`
+
+A contained command gets network access only when `Reach` is held.
+
+```lean
+binds_network_has_held (held : List Effect) (c : Tri) (w : Bool) (bs : List Bind) (h : binds held c = .contained w true bs) : ∃ e ∈ held, e.act = .reach
+```
+
+- Implemented by: `native.authority.binds.binds`
+- Caught by: `authority-law-binds-network-without-held`
+
+### `Calculus.Authority.binds_folder_has_held`
+
+Every folder bound into a contained command comes from a held `Read` or `Write` effect beyond the work tree (never `Reserved` or `Tree`).
+
+```lean
+binds_folder_has_held (held : List Effect) (c : Tri) (w n : Bool) (bs : List Bind) (h : binds held c = .contained w n bs) : ∀ b ∈ bs, ∃ e ∈ held, e.name = b.path ∧ (e.place = .beyond ∨ e.place = .guarded) ∧ ((b.write = false ∧ e.act = .read) ∨ (b.write = true ∧ e.act = .write))
+```
+
+- Implemented by: `native.authority.binds.binds`
+- Caught by: `authority-law-binds-folder-without-held`
+
+### `Calculus.Authority.binds_refused_uncontained`
+
+A refusal for missing containment happens only when containment is not met and no free run is held.
+
+```lean
+binds_refused_uncontained (held : List Effect) (c : Tri) (h : binds held c = .refused .uncontained) : c ≠ .yes ∧ ∀ e ∈ held, ¬ (e.act = .run ∧ e.place = .guarded)
+```
+
+- Implemented by: `native.authority.binds.binds`
+- Caught by: `authority-law-binds-free-without-held`
 
 ## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
 
@@ -14527,7 +14395,6 @@ kernel that runs, or it goes.
 | `native.absent.start` | `Calculus.Absent.start` | `Writfold.Core.Conform.absent_start_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
-| `native.approval.child_rungs` | `Calculus.Approval.childRungs` | `Writfold.Core.Conform.approval_child_rungs_implements` |
 | `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
@@ -14535,7 +14402,6 @@ kernel that runs, or it goes.
 | `native.approval.need` | `Calculus.Approval.need` | `Writfold.Core.Conform.approval_need_implements` |
 | `native.approval.project_ok` | `Calculus.Approval.projectOk` | `Writfold.Core.Conform.approval_project_ok_implements` |
 | `native.approval.renew` | `Calculus.Approval.renew` | `Writfold.Core.Conform.approval_renew_implements` |
-| `native.approval.session_rungs` | `Calculus.Approval.sessionRungs` | `Writfold.Core.Conform.approval_session_rungs_implements` |
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
@@ -14558,6 +14424,7 @@ kernel that runs, or it goes.
 | `native.authority.again.same_run` | `Calculus.Authority.sameRun` | `Writfold.Core.Conform.authority_same_run_implements` |
 | `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
 | `native.authority.answer.answer_whole` | `Calculus.Authority.answerWhole` | `Writfold.Core.Conform.authority_answer_whole_implements` |
+| `native.authority.binds.binds` | `Calculus.Authority.binds` | `Writfold.Core.Conform.authority_binds_implements` |
 | `native.authority.child.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
 | `native.authority.decide.covers` | `Calculus.Authority.covers` | `Writfold.Core.Conform.authority_covers_implements` |
 | `native.authority.decide.decide` | `Calculus.Authority.decide'` | `Writfold.Core.Conform.authority_decide_implements` |
@@ -14674,13 +14541,10 @@ kernel that runs, or it goes.
 | `native.retry.admit` | `Calculus.Retry.admit` | `Writfold.Core.Conform.retry_admit_implements` |
 | `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
 | `native.retry.safe_status` | `Calculus.Retry.safeStatus` | `Writfold.Core.Conform.retry_safe_status_implements` |
-| `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
 | `native.run.attribute` | `Calculus.Run.attributed` | `Writfold.Core.Conform.attribute_implements` |
 | `native.run.could` | `Calculus.Run.could` | `Writfold.Core.Conform.could_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
-| `native.run.gate_plan` | `Calculus.Run.gatePlan` | `Writfold.Core.Conform.gate_plan_implements` |
 | `native.run.violates` | `Calculus.Run.Violates` | `Writfold.Core.Conform.violates_spec` |
-| `native.run.with_work` | `Calculus.Run.withWork` | `Writfold.Core.Conform.run_with_work_implements` |
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
@@ -15021,6 +14885,8 @@ and the theorem that says what the absent key does.
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
 | `native.authority.answer.never_kept` | whether nothing is kept for the session, used inside answer and answer_whole; authority_never_kept_spec proves it is the rung above beyond |
 | `native.authority.answer.yes` | the statement an answer is, used inside answer and answer_whole; authority_yes_spec proves what it says |
+| `native.authority.binds.copy_words` | word slice copy used inside folder_bind; authority_copy_words_spec proves it preserves the list |
+| `native.authority.binds.folder_bind` | maps one held beyond-tree Read/Write effect to a Bind; authority_folder_bind_spec proves it is Calculus.Authority.folderBind |
 | `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
 | `native.authority.child.fits_twice` | whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |

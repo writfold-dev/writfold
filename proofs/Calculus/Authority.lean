@@ -2072,5 +2072,168 @@ theorem whole_never_guarded (r : Nat) (e x : Effect) (s : Said)
     cases he : e.far <;> simp [he, Far.rank] at low <;>
       simp [covers, hx, he, Far.rank]
 
+/-! ## Starting a command from its held effects (#1352) -/
+
+/-- Why a command cannot start from its held effects. -/
+inductive NoStart where
+  | notHeld
+  | uncontained
+  deriving DecidableEq
+
+/-- How a command starts from its held effects. -/
+inductive Start where
+  | free
+  | contained (write network : Bool) (binds : List Bind)
+  | refused (why : NoStart)
+  deriving DecidableEq
+
+/-- A folder beyond the tree that `e` holds for binding, if any. Reserved
+places and the work tree itself are never bound as extra folders. -/
+def folderBind (e : Effect) : Option Bind :=
+  if e.place = .beyond ∨ e.place = .guarded then
+    match e.act with
+    | .read => some ⟨e.name, false⟩
+    | .write => some ⟨e.name, true⟩
+    | _ => none
+  else none
+
+/-- How a command starts from the effects its permit holds: free when `Run`
+at `Guarded` is held; else contained when `contained = .yes`, with the tree
+writable when `Write` at `Tree` is held, the network when `Reach` is held,
+and each held beyond-tree folder bound for its use; refused when neither
+`Run` nor `Gate` is held, or when containment is not available and no free
+run is held. -/
+def binds (held : List Effect) (contained : Tri) : Start :=
+  let canRun := held.any fun e => decide (e.act = .run ∨ e.act = .gate)
+  let free := held.any fun e => decide (e.act = .run ∧ e.place = .guarded)
+  let write := held.any fun e => decide (e.act = .write ∧ e.place = .tree)
+  let network := held.any fun e => decide (e.act = .reach)
+  let folders := held.filterMap folderBind
+  if free then .free
+  else if !canRun then .refused .notHeld
+  else match contained with
+    | .yes => .contained write network folders
+    | .no | .unknown => .refused .uncontained
+
+/-- A command starts outside the sandbox if and only if `Run` at `Guarded`
+is among its held effects. -/
+theorem binds_free_needs_held (held : List Effect) (c : Tri) :
+    binds held c = .free ↔ ∃ e ∈ held, e.act = .run ∧ e.place = .guarded := by
+  dsimp only [binds]
+  constructor
+  · intro h
+    split at h
+    · rename_i hf
+      obtain ⟨e, he, hp⟩ := List.any_eq_true.mp hf
+      exact ⟨e, he, by simpa using hp⟩
+    · split at h
+      · cases h
+      · cases c <;> cases h
+  · rintro ⟨e, he, ha, hp⟩
+    have hf : (held.any fun x => decide (x.act = .run ∧ x.place = .guarded)) = true :=
+      List.any_eq_true.mpr ⟨e, he, by simp [ha, hp]⟩
+    simp only [hf, ↓reduceIte]
+
+/-- A contained start holds `Run` or `Gate`, has containment met, and holds no
+free run. -/
+theorem binds_contained_needs_run_and_met (held : List Effect) (c : Tri)
+    (w n : Bool) (bs : List Bind) (h : binds held c = .contained w n bs) :
+    (∃ e ∈ held, e.act = .run ∨ e.act = .gate) ∧ c = .yes ∧
+      ∀ e ∈ held, ¬ (e.act = .run ∧ e.place = .guarded) := by
+  dsimp only [binds] at h
+  split at h
+  · cases h
+  · rename_i hf
+    split at h
+    · cases h
+    · rename_i hr
+      cases c with
+      | yes =>
+        have hr' : (held.any fun e => decide (e.act = .run ∨ e.act = .gate)) = true := by
+          cases h1 : (held.any fun e => decide (e.act = .run ∨ e.act = .gate)) with
+          | true => rfl
+          | false => exact absurd (by rw [h1]; rfl) hr
+        obtain ⟨e, he, hp⟩ := List.any_eq_true.mp hr'
+        refine ⟨⟨e, he, by simpa using hp⟩, rfl, fun x hx ⟨ha, hpl⟩ => hf ?_⟩
+        exact List.any_eq_true.mpr ⟨x, hx, by simp [ha, hpl]⟩
+      | no => cases h
+      | unknown => cases h
+
+/-- A contained command gets write access to the work tree only when `Write`
+at `Tree` is held. -/
+theorem binds_write_has_held (held : List Effect) (c : Tri) (n : Bool) (bs : List Bind)
+    (h : binds held c = .contained true n bs) :
+    ∃ e ∈ held, e.act = .write ∧ e.place = .tree := by
+  dsimp only [binds] at h
+  split at h; · cases h
+  split at h; · cases h
+  cases c with
+  | yes =>
+    simp only [Start.contained.injEq] at h
+    obtain ⟨e, he, hp⟩ := List.any_eq_true.mp h.1
+    exact ⟨e, he, by simpa using hp⟩
+  | no => cases h
+  | unknown => cases h
+
+/-- A contained command gets network access only when `Reach` is held. -/
+theorem binds_network_has_held (held : List Effect) (c : Tri) (w : Bool) (bs : List Bind)
+    (h : binds held c = .contained w true bs) :
+    ∃ e ∈ held, e.act = .reach := by
+  dsimp only [binds] at h
+  split at h; · cases h
+  split at h; · cases h
+  cases c with
+  | yes =>
+    simp only [Start.contained.injEq] at h
+    obtain ⟨e, he, hp⟩ := List.any_eq_true.mp h.2.1
+    exact ⟨e, he, by simpa using hp⟩
+  | no => cases h
+  | unknown => cases h
+
+/-- Every folder bound into a contained command comes from a held `Read` or
+`Write` effect beyond the work tree (never `Reserved` or `Tree`). -/
+theorem binds_folder_has_held (held : List Effect) (c : Tri) (w n : Bool) (bs : List Bind)
+    (h : binds held c = .contained w n bs) :
+    ∀ b ∈ bs, ∃ e ∈ held, e.name = b.path ∧
+      (e.place = .beyond ∨ e.place = .guarded) ∧
+      ((b.write = false ∧ e.act = .read) ∨ (b.write = true ∧ e.act = .write)) := by
+  dsimp only [binds] at h
+  split at h; · cases h
+  split at h; · cases h
+  cases c with
+  | yes =>
+    cases h
+    intro b hb
+    obtain ⟨e, he, hfb⟩ := List.mem_filterMap.mp hb
+    unfold folderBind at hfb
+    split at hfb
+    · rename_i hpl
+      cases hact : e.act <;> simp [hact] at hfb
+      · subst hfb; exact ⟨e, he, rfl, hpl, Or.inl ⟨rfl, hact⟩⟩
+      · subst hfb; exact ⟨e, he, rfl, hpl, Or.inr ⟨rfl, hact⟩⟩
+    · cases hfb
+  | no => cases h
+  | unknown => cases h
+
+/-- A refusal for missing containment happens only when containment is not met
+and no free run is held. -/
+theorem binds_refused_uncontained (held : List Effect) (c : Tri)
+    (h : binds held c = .refused .uncontained) :
+    c ≠ .yes ∧ ∀ e ∈ held, ¬ (e.act = .run ∧ e.place = .guarded) := by
+  dsimp only [binds] at h
+  split at h
+  · cases h
+  · rename_i hf
+    split at h
+    · cases h
+    · cases c with
+      | yes => cases h
+      | no =>
+        refine ⟨by decide, fun x hx ⟨ha, hpl⟩ => hf ?_⟩
+        exact List.any_eq_true.mpr ⟨x, hx, by simp [ha, hpl]⟩
+      | unknown =>
+        refine ⟨by decide, fun x hx ⟨ha, hpl⟩ => hf ?_⟩
+        exact List.any_eq_true.mpr ⟨x, hx, by simp [ha, hpl]⟩
+
 end Calculus.Authority
 

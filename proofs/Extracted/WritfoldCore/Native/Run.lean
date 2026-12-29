@@ -2,11 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
-public import Extracted.WritfoldCore.Native.Grants
-public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Run.Types
-public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -25,356 +21,15 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::native::run::Reach]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 87:0-92:1
-    Visibility: public -/
-structure native.run.Reach where
-  write : Bool
-  network : Bool
-  folders : Bool
-  outside : Bool
-
-/-- [writfold_core::native::run::Approved]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 97:0-102:1
-    Visibility: public -/
-structure native.run.Approved where
-  write : Bool
-  network : Bool
-  folders : Bool
-  outside : Bool
-
-/-- [writfold_core::native::run::admit]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 107:0-150:1
-    Visibility: public -/
-def native.run.admit
-  (worker : native.run.Worker) (held : native.grants.Grants)
-  (contained : guard.Fact) (asked : native.run.Reach)
-  (approved : native.run.Approved) :
-  Result native.run.Admission
-  := do
-  match worker with
-  | native.run.Worker.ReadOnly =>
-    ok (native.run.Admission.Refused native.run.Barred.ReadOnly)
-  | native.run.Worker.Writer =>
-    let b ← native.grants.allows held native.grants.Effect.Shell
-    if b
-    then
-      if asked.outside
-      then
-        if approved.outside
-        then ok (native.run.Admission.Run true true asked.folders false)
-        else ok (native.run.Admission.Refused native.run.Barred.Outside)
-      else
-        if asked.write
-        then
-          if approved.write
-          then
-            if asked.network
-            then
-              if approved.network
-              then
-                if asked.folders
-                then
-                  if approved.folders
-                  then
-                    match contained with
-                    | guard.Fact.Met =>
-                      ok (native.run.Admission.Run asked.write asked.network
-                        asked.folders true)
-                    | guard.Fact.Unmet =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                    | guard.Fact.Unknown =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                  else
-                    ok (native.run.Admission.Refused native.run.Barred.Folder)
-                else
-                  match contained with
-                  | guard.Fact.Met =>
-                    ok (native.run.Admission.Run asked.write asked.network
-                      asked.folders true)
-                  | guard.Fact.Unmet =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                  | guard.Fact.Unknown =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-              else
-                let b1 ←
-                  native.grants.allows held native.grants.Effect.Network
-                if b1
-                then
-                  if asked.folders
-                  then
-                    if approved.folders
-                    then
-                      match contained with
-                      | guard.Fact.Met =>
-                        ok (native.run.Admission.Run asked.write asked.network
-                          asked.folders true)
-                      | guard.Fact.Unmet =>
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Uncontained)
-                      | guard.Fact.Unknown =>
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Uncontained)
-                    else
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Folder)
-                  else
-                    match contained with
-                    | guard.Fact.Met =>
-                      ok (native.run.Admission.Run asked.write asked.network
-                        asked.folders true)
-                    | guard.Fact.Unmet =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                    | guard.Fact.Unknown =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                else
-                  ok (native.run.Admission.Refused native.run.Barred.Network)
-            else
-              if asked.folders
-              then
-                if approved.folders
-                then
-                  match contained with
-                  | guard.Fact.Met =>
-                    ok (native.run.Admission.Run asked.write asked.network
-                      asked.folders true)
-                  | guard.Fact.Unmet =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                  | guard.Fact.Unknown =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                else ok (native.run.Admission.Refused native.run.Barred.Folder)
-              else
-                match contained with
-                | guard.Fact.Met =>
-                  ok (native.run.Admission.Run asked.write asked.network
-                    asked.folders true)
-                | guard.Fact.Unmet =>
-                  ok (native.run.Admission.Refused
-                    native.run.Barred.Uncontained)
-                | guard.Fact.Unknown =>
-                  ok (native.run.Admission.Refused
-                    native.run.Barred.Uncontained)
-          else
-            let b1 ← native.grants.allows held native.grants.Effect.Write
-            if b1
-            then
-              if asked.network
-              then
-                if approved.network
-                then
-                  if asked.folders
-                  then
-                    if approved.folders
-                    then
-                      match contained with
-                      | guard.Fact.Met =>
-                        ok (native.run.Admission.Run asked.write asked.network
-                          asked.folders true)
-                      | guard.Fact.Unmet =>
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Uncontained)
-                      | guard.Fact.Unknown =>
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Uncontained)
-                    else
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Folder)
-                  else
-                    match contained with
-                    | guard.Fact.Met =>
-                      ok (native.run.Admission.Run asked.write asked.network
-                        asked.folders true)
-                    | guard.Fact.Unmet =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                    | guard.Fact.Unknown =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                else
-                  let b2 ←
-                    native.grants.allows held native.grants.Effect.Network
-                  if b2
-                  then
-                    if asked.folders
-                    then
-                      if approved.folders
-                      then
-                        match contained with
-                        | guard.Fact.Met =>
-                          ok (native.run.Admission.Run asked.write
-                            asked.network asked.folders true)
-                        | guard.Fact.Unmet =>
-                          ok (native.run.Admission.Refused
-                            native.run.Barred.Uncontained)
-                        | guard.Fact.Unknown =>
-                          ok (native.run.Admission.Refused
-                            native.run.Barred.Uncontained)
-                      else
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Folder)
-                    else
-                      match contained with
-                      | guard.Fact.Met =>
-                        ok (native.run.Admission.Run asked.write asked.network
-                          asked.folders true)
-                      | guard.Fact.Unmet =>
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Uncontained)
-                      | guard.Fact.Unknown =>
-                        ok (native.run.Admission.Refused
-                          native.run.Barred.Uncontained)
-                  else
-                    ok (native.run.Admission.Refused native.run.Barred.Network)
-              else
-                if asked.folders
-                then
-                  if approved.folders
-                  then
-                    match contained with
-                    | guard.Fact.Met =>
-                      ok (native.run.Admission.Run asked.write asked.network
-                        asked.folders true)
-                    | guard.Fact.Unmet =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                    | guard.Fact.Unknown =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                  else
-                    ok (native.run.Admission.Refused native.run.Barred.Folder)
-                else
-                  match contained with
-                  | guard.Fact.Met =>
-                    ok (native.run.Admission.Run asked.write asked.network
-                      asked.folders true)
-                  | guard.Fact.Unmet =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                  | guard.Fact.Unknown =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-            else ok (native.run.Admission.Refused native.run.Barred.Write)
-        else
-          if asked.network
-          then
-            if approved.network
-            then
-              if asked.folders
-              then
-                if approved.folders
-                then
-                  match contained with
-                  | guard.Fact.Met =>
-                    ok (native.run.Admission.Run asked.write asked.network
-                      asked.folders true)
-                  | guard.Fact.Unmet =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                  | guard.Fact.Unknown =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                else ok (native.run.Admission.Refused native.run.Barred.Folder)
-              else
-                match contained with
-                | guard.Fact.Met =>
-                  ok (native.run.Admission.Run asked.write asked.network
-                    asked.folders true)
-                | guard.Fact.Unmet =>
-                  ok (native.run.Admission.Refused
-                    native.run.Barred.Uncontained)
-                | guard.Fact.Unknown =>
-                  ok (native.run.Admission.Refused
-                    native.run.Barred.Uncontained)
-            else
-              let b1 ← native.grants.allows held native.grants.Effect.Network
-              if b1
-              then
-                if asked.folders
-                then
-                  if approved.folders
-                  then
-                    match contained with
-                    | guard.Fact.Met =>
-                      ok (native.run.Admission.Run asked.write asked.network
-                        asked.folders true)
-                    | guard.Fact.Unmet =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                    | guard.Fact.Unknown =>
-                      ok (native.run.Admission.Refused
-                        native.run.Barred.Uncontained)
-                  else
-                    ok (native.run.Admission.Refused native.run.Barred.Folder)
-                else
-                  match contained with
-                  | guard.Fact.Met =>
-                    ok (native.run.Admission.Run asked.write asked.network
-                      asked.folders true)
-                  | guard.Fact.Unmet =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-                  | guard.Fact.Unknown =>
-                    ok (native.run.Admission.Refused
-                      native.run.Barred.Uncontained)
-              else ok (native.run.Admission.Refused native.run.Barred.Network)
-          else
-            if asked.folders
-            then
-              if approved.folders
-              then
-                match contained with
-                | guard.Fact.Met =>
-                  ok (native.run.Admission.Run asked.write asked.network
-                    asked.folders true)
-                | guard.Fact.Unmet =>
-                  ok (native.run.Admission.Refused
-                    native.run.Barred.Uncontained)
-                | guard.Fact.Unknown =>
-                  ok (native.run.Admission.Refused
-                    native.run.Barred.Uncontained)
-              else ok (native.run.Admission.Refused native.run.Barred.Folder)
-            else
-              match contained with
-              | guard.Fact.Met =>
-                ok (native.run.Admission.Run asked.write asked.network
-                  asked.folders true)
-              | guard.Fact.Unmet =>
-                ok (native.run.Admission.Refused native.run.Barred.Uncontained)
-              | guard.Fact.Unknown =>
-                ok (native.run.Admission.Refused native.run.Barred.Uncontained)
-    else ok (native.run.Admission.Refused native.run.Barred.NoShell)
-
-/-- [writfold_core::native::run::with_work]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 157:0-167:1
-    Visibility: public -/
-def native.run.with_work
-  (asked : native.run.Reach) (covered : Bool) (writes : Bool) :
-  Result native.run.Reach
-  := do
-  if covered
-  then
-    if asked.write
-    then ok { asked with folders := false }
-    else ok { asked with write := writes, folders := false }
-  else ok asked
-
 /-- [writfold_core::native::run::Attributed]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 205:0-210:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 64:0-69:1
     Visibility: public -/
 structure native.run.Attributed where
   own : native.run.Attribution
   elsewhere : Std.Usize
 
 /-- [writfold_core::native::run::could]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 214:0-223:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 73:0-82:1
     Visibility: public -/
 def native.run.could
   (contained : Bool) (write : Bool) (landed : native.run.Landed) :
@@ -390,7 +45,7 @@ def native.run.could
   else ok true
 
 /-- [writfold_core::native::run::violates]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 227:0-232:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 86:0-91:1
     Visibility: public -/
 def native.run.violates
   (write : Bool) (landed : native.run.Landed) : Result Bool := do
@@ -401,7 +56,7 @@ def native.run.violates
   | native.run.Landed.Unguarded => ok true
 
 /-- [writfold_core::native::run::attribute]: loop body 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 245:4-254:5
+    Source: 'crates/writfold-core/src/native/run.rs', lines 104:4-113:5
     Visibility: public -/
 @[rust_loop_body]
 def native.run.attribute_loop.body
@@ -430,7 +85,7 @@ def native.run.attribute_loop.body
   else ok (done (mine, bad))
 
 /-- [writfold_core::native::run::attribute]: loop 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 245:4-254:5
+    Source: 'crates/writfold-core/src/native/run.rs', lines 104:4-113:5
     Visibility: public -/
 @[rust_loop]
 def native.run.attribute_loop
@@ -444,7 +99,7 @@ def native.run.attribute_loop
     (i, mine, bad)
 
 /-- [writfold_core::native::run::attribute]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 237:0-270:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 96:0-129:1
     Visibility: public -/
 def native.run.attribute
   (changes : Slice native.run.Landed) (complete : Bool) (write : Bool)
@@ -486,38 +141,8 @@ def native.run.attribute
   let i1 ← i - mine
   ok { own, elsewhere := i1 }
 
-/-- [writfold_core::native::run::gate_plan]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 311:0-339:1
-    Visibility: public -/
-def native.run.gate_plan
-  (door : native.run.Door) (available : Bool) (declared : Bool)
-  (network : Bool) (approved : Bool) :
-  Result native.run.Plan
-  := do
-  match door with
-  | native.run.Door.Agent =>
-    if declared
-    then
-      if available
-      then
-        if network
-        then
-          if approved
-          then ok (native.run.Plan.Contained network)
-          else ok (native.run.Plan.Refused native.run.Shut.Network)
-        else ok (native.run.Plan.Contained network)
-      else ok (native.run.Plan.Refused native.run.Shut.Unavailable)
-    else ok (native.run.Plan.Refused native.run.Shut.Undeclared)
-  | native.run.Door.Cli =>
-    if declared
-    then
-      if available
-      then ok (native.run.Plan.Contained network)
-      else ok native.run.Plan.Open
-    else ok native.run.Plan.Open
-
 /-- [writfold_core::native::run::credits]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 353:0-358:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 143:0-148:1
     Visibility: public -/
 def native.run.credits (origin : native.run.Producer) : Result Bool := do
   match origin with

@@ -13,8 +13,8 @@
 //! and there is no network unless the definition says so.
 //!
 //! How a command starts is the proved kernel's answer
-//! ([`writfold_core::native::run::gate_plan`]): through the harness's `kb`
-//! tool a gate is never run uncontained and is refused when it declares no
+//! ([`writfold_core::native::authority::binds`], #1352): through the harness's
+//! `kb` tool a gate is never run uncontained and is refused when it declares no
 //! outputs, when containment is unavailable, or when it declares the network
 //! and the operator has not approved it; through `writfold kb gate run`
 //! (under Claude Code, or typed by a person) it is contained when it can be
@@ -30,9 +30,20 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use writfold_core::native::run::{Door, Plan, Shut, gate_plan};
+use writfold_core::guard::Fact;
+use writfold_core::native::authority::{Act, At, Effect, NoStart, Start, binds};
 use writfold_runtime::contain::{self, Tools};
 use writfold_runtime::fs::{ContainedRoot, RelativePath};
+
+/// Which door a gate's command is started from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Door {
+    /// The harness's `kb` tool: an agent asked for it.
+    Agent,
+    /// `writfold kb gate run` as an operator (or another tool, such as
+    /// Claude Code) types it.
+    Cli,
+}
 
 /// At most this many declared outputs.
 pub const MAX_OUTPUTS: usize = 16;
@@ -215,32 +226,46 @@ pub enum How {
 /// before anything is recorded.
 pub fn decide(contain: &Contain, cover: Option<&Cover>, gate: &str) -> Result<How> {
     let door = contain.door;
-    let needs_probe = cover.is_some() || door == Door::Agent;
-    let available = needs_probe && contain::available();
+    let declared = cover.is_some();
     let network = cover.is_some_and(|c| c.network);
-    match gate_plan(door, available, cover.is_some(), network, contain.approved) {
-        Plan::Contained { network } => Ok(How::Contained { network }),
-        Plan::Open => Ok(How::Open),
-        Plan::Refused(why) => {
-            if why == Shut::Undeclared {
-                contain.undeclared.store(true, Ordering::SeqCst);
-            }
-            Err(KbError::Refused(refusal(why, gate)))
+    if door == Door::Agent {
+        if !declared {
+            contain.undeclared.store(true, Ordering::SeqCst);
+            return Err(KbError::Refused(format!(
+                "gate {gate} declares no `outputs`, so its command cannot be contained, and a gate run through the agent is never run uncontained\nnext: declare what it writes in .writfold/gates/{gate}.toml (`outputs = [\"target\"]`, or `outputs = []` for nothing but {{artifacts}})"
+            )));
+        }
+        if network && !contain.approved {
+            return Err(KbError::Refused(format!(
+                "gate {gate} declares network = \"{ALLOWED}\" and the operator has not approved it for this call\nnext: ask the operator to approve this exact call, or to run `writfold kb gate run {gate}` in a terminal"
+            )));
         }
     }
-}
-
-fn refusal(why: Shut, gate: &str) -> String {
-    match why {
-        Shut::Undeclared => format!(
-            "gate {gate} declares no `outputs`, so its command cannot be contained, and a gate run through the agent is never run uncontained\nnext: declare what it writes in .writfold/gates/{gate}.toml (`outputs = [\"target\"]`, or `outputs = []` for nothing but {{artifacts}})"
-        ),
-        Shut::Unavailable => format!(
+    let needs_probe = declared || door == Door::Agent;
+    let contained = if needs_probe && contain::available() {
+        Fact::Met
+    } else {
+        Fact::Unmet
+    };
+    let effect = |act, at| Effect {
+        act,
+        at,
+        name: Vec::new(),
+        call: 0,
+    };
+    let mut held = vec![effect(Act::Gate, At::Tree)];
+    if network && (door == Door::Cli || contain.approved) {
+        held.push(effect(Act::Reach, At::Beyond));
+    }
+    if door == Door::Cli && (!declared || contained != Fact::Met) {
+        held.push(effect(Act::Run, At::Guarded));
+    }
+    match binds(&held, contained) {
+        Start::Contained { network, .. } => Ok(How::Contained { network }),
+        Start::Free => Ok(How::Open),
+        Start::Refused(NoStart::Uncontained | NoStart::NotHeld) => Err(KbError::Refused(format!(
             "gate {gate} cannot run here: containment (bubblewrap with user namespaces) is not available, and a gate run through the agent is never run uncontained\nnext: the operator runs `writfold kb gate run {gate}` in a terminal"
-        ),
-        Shut::Network => format!(
-            "gate {gate} declares network = \"{ALLOWED}\" and the operator has not approved it for this call\nnext: ask the operator to approve this exact call, or to run `writfold kb gate run {gate}` in a terminal"
-        ),
+        ))),
     }
 }
 

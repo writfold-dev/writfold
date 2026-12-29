@@ -1,24 +1,11 @@
-//! One supervised command (#456, `proofs/Calculus/Run.lean`): whether it
-//! may start, under what containment, and how what it changed on disk is
-//! attributed to it. Containment itself (Landlock, seccomp), observing the
-//! file system before and after, and supervising the process are the
-//! host's: containment, not proof.
+//! One supervised command (#456, `proofs/Calculus/Run.lean`): how what a
+//! command changed on disk is attributed to it, and that a command's exit
+//! is never gate credit. How a command starts from its held effects is
+//! [`super::authority::binds`] (#1352). Containment itself (Landlock,
+//! seccomp), observing the file system before and after, and supervising
+//! the process are the host's: containment, not proof.
 //!
-//! Laws (each a theorem in `Calculus.Run`, linked by `admit_implements`
-//! and `attribute_implements`):
-//! - `readonly_never_runs`: a read-only worker never runs a command.
-//! - `run_within_grants`: a command runs only with `shell` granted, and
-//!   with write or network access exactly when it asked for it and holds it.
-//! - `reach_within_approval`: every part of the reach that was admitted
-//!   is held or approved for that rung, and only what the call asked for is
-//!   admitted.
-//! - `reach_cover_is_partial`: a session cover of the folders clears the
-//!   folders rung only; `outside_never_covered`: no cover clears `outside`.
-//! - `uncontained_needs_approval`: a command runs uncontained only when the
-//!   call asked for `outside` and the call was approved.
-//! - `contained_when_not_asked`: a call that did not ask for `outside` runs
-//!   contained or not at all; missing containment never becomes an open
-//!   run by itself.
+//! Laws (each a theorem in `Calculus.Run`, linked by `*_implements`):
 //! - `violation_survives_gap`: a change a contained command could have made
 //!   to a reserved place, outside the granted tree, or without write access,
 //!   is a violation even if the inventory is incomplete.
@@ -35,136 +22,8 @@
 //!   is.
 //! - `clean_needs_complete`: a command is reported as having changed
 //!   nothing only from a complete inventory.
-//! - `agent_never_open`, `open_only_for_the_command_line`,
-//!   `contained_needs_cover`, `network_needs_approval`: a gate's command
-//!   started through the agent is contained, with the network only when
-//!   declared and approved; the command line contains when it can.
-//! - `work_clears_its_rung`, `child_work_narrows`, `work_reserved`: a work
-//!   folder is the tree, so a write there needs write (#1292).
 //! - `run_never_credits`: a command's outcome is never gate credit; only
 //!   Core's own gate path records a receipt.
-use super::grants::{self, Effect, Grants};
-use crate::guard::Fact;
-
-/// Whether the worker may change anything at all.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Worker {
-    ReadOnly,
-    Writer,
-}
-
-/// Why a command may not start.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Barred {
-    ReadOnly,
-    NoShell,
-    Write,
-    Network,
-    /// A named folder beyond the work tree, which needs an approval.
-    Folder,
-    /// Leaving the sandbox, which needs an approval.
-    Outside,
-    Uncontained,
-}
-
-/// The kernel's answer for one command.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Admission {
-    Run {
-        write: bool,
-        network: bool,
-        /// Named folders beyond the work tree are bound.
-        folders: bool,
-        contained: bool,
-    },
-    Refused(Barred),
-}
-
-/// What the call asked for beyond a read-only run in the work tree: the
-/// reach ladder (`write` and `network` as before, named `folders`, and
-/// `outside`, which is everything).
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Reach {
-    pub write: bool,
-    pub network: bool,
-    pub folders: bool,
-    pub outside: bool,
-}
-
-/// What the operator approved, rung by rung: an answer for one rung is not
-/// an answer for another.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Approved {
-    pub write: bool,
-    pub network: bool,
-    pub folders: bool,
-    pub outside: bool,
-}
-
-/// Whether a command may start and how. `approved` says, for each rung,
-/// whether the operator approved it for this call; a rung the agent neither
-/// holds nor has approved refuses the call with that rung's own reason.
-pub fn admit(
-    worker: Worker,
-    held: Grants,
-    contained: Fact,
-    asked: Reach,
-    approved: Approved,
-) -> Admission {
-    if let Worker::ReadOnly = worker {
-        return Admission::Refused(Barred::ReadOnly);
-    }
-    if !grants::allows(held, Effect::Shell) {
-        return Admission::Refused(Barred::NoShell);
-    }
-    if asked.outside {
-        return if approved.outside {
-            Admission::Run {
-                write: true,
-                network: true,
-                folders: asked.folders,
-                contained: false,
-            }
-        } else {
-            Admission::Refused(Barred::Outside)
-        };
-    }
-    if asked.write && !approved.write && !grants::allows(held, Effect::Write) {
-        return Admission::Refused(Barred::Write);
-    }
-    if asked.network && !approved.network && !grants::allows(held, Effect::Network) {
-        return Admission::Refused(Barred::Network);
-    }
-    if asked.folders && !approved.folders {
-        return Admission::Refused(Barred::Folder);
-    }
-    match contained {
-        Fact::Met => Admission::Run {
-            write: asked.write,
-            network: asked.network,
-            folders: asked.folders,
-            contained: true,
-        },
-        Fact::Unmet | Fact::Unknown => Admission::Refused(Barred::Uncontained),
-    }
-}
-
-/// What a call reaches once the session's work folders are read as the
-/// tree (#1292). `covered`: every folder the call names is a work folder or
-/// lies in one (`approval::covers_work`); `writes`: one of them is to be
-/// written. A covered folder is no longer a folder beyond the tree, and a
-/// write there is a write of the tree. Nothing else changes.
-pub fn with_work(asked: Reach, covered: bool, writes: bool) -> Reach {
-    if !covered {
-        return asked;
-    }
-    Reach {
-        write: asked.write || writes,
-        network: asked.network,
-        folders: false,
-        outside: asked.outside,
-    }
-}
 
 /// Where one observed change landed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -266,75 +125,6 @@ pub fn attribute(changes: &[Landed], complete: bool, write: bool, ran: Ran) -> A
     Attributed {
         own,
         elsewhere: changes.len() - mine,
-    }
-}
-
-/// Which door a gate's command is started from.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Door {
-    /// The harness's `kb` tool: an agent asked for it.
-    Agent,
-    /// `writfold kb gate run` as an operator (or another tool, such as
-    /// Claude Code) types it.
-    Cli,
-}
-
-/// Why a gate's command may not start through the agent's door.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Shut {
-    /// The gate declares no `outputs`, so what it may write is not known.
-    Undeclared,
-    /// Containment is not available on this machine.
-    Unavailable,
-    /// The gate declares the network and the operator has not approved it.
-    Network,
-}
-
-/// How a gate's command is started.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Plan {
-    /// In the sandbox: the tree read-only, the gate's declared outputs
-    /// writable, the network only when `network`.
-    Contained {
-        network: bool,
-    },
-    /// As before, uncontained, and the receipt records `contained = false`.
-    Open,
-    Refused(Shut),
-}
-
-/// How a gate's command starts (#456). `declared` says the definition
-/// names its `outputs`; `network` says it declares the network; `approved`
-/// says the operator approved that network for this call. The agent's door
-/// never starts a command uncontained; the command-line door contains when
-/// it can and otherwise runs the gate as it always did, said on the receipt.
-pub fn gate_plan(
-    door: Door,
-    available: bool,
-    declared: bool,
-    network: bool,
-    approved: bool,
-) -> Plan {
-    match door {
-        Door::Agent => {
-            if !declared {
-                return Plan::Refused(Shut::Undeclared);
-            }
-            if !available {
-                return Plan::Refused(Shut::Unavailable);
-            }
-            if network && !approved {
-                return Plan::Refused(Shut::Network);
-            }
-            Plan::Contained { network }
-        }
-        Door::Cli => {
-            if declared && available {
-                Plan::Contained { network }
-            } else {
-                Plan::Open
-            }
-        }
     }
 }
 

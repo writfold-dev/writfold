@@ -1,154 +1,13 @@
-import Calculus.Grants
 /-!
 # One supervised command (#456, docs/rfcs/2026-12-18-harness-effect-kernels.md)
 
-Whether a command may start and under what containment, and how what it
-changed on disk is attributed to it. Containment itself is the host's and
-is described as containment, not proof: these laws say when the harness
-asks for it and what it concludes from what it observed.
+How what a command changed on disk is attributed to it, and that a
+command's outcome is never gate credit. How a command starts from its held
+effects is `Calculus.Authority.binds` (#1352). Containment itself is the
+host's and is described as containment, not proof: these laws say what the
+harness concludes from what it observed.
 -/
 namespace Calculus.Run
-
-open Calculus.Grants (Effect Grants)
-
-inductive Worker where
-  | readOnly | writer
-  deriving DecidableEq
-
-inductive Barred where
-  | readOnly | noShell | write | network | folder | outside | uncontained
-  deriving DecidableEq
-
-inductive Admission where
-  | run (write network folders contained : Bool)
-  | refused (why : Barred)
-  deriving DecidableEq
-
-/-- What the operator approved, rung by rung. -/
-structure Approved where
-  write : Bool
-  network : Bool
-  folders : Bool
-  outside : Bool
-  deriving DecidableEq
-
-/-- Whether a command may start and how. `a` says for each rung whether the
-operator approved it for this call. -/
-def admit (worker : Worker) (held : Grants) (contained : Tri)
-    (write network folders outside : Bool) (a : Approved) : Admission :=
-  if worker = .readOnly then .refused .readOnly
-  else if held .shell = false then .refused .noShell
-  else if outside then (if a.outside then .run true true folders false else .refused .outside)
-  else if write ∧ a.write = false ∧ held .write = false then .refused .write
-  else if network ∧ a.network = false ∧ held .network = false then .refused .network
-  else if folders ∧ a.folders = false then .refused .folder
-  else if contained = .yes then .run write network folders true
-  else .refused .uncontained
-
-/-- What a call reaches, rung by rung. -/
-structure Reach where
-  write : Bool
-  network : Bool
-  folders : Bool
-  outside : Bool
-  deriving DecidableEq
-
-/-- What a call reaches once the work folders are read as the tree: a
-covered folder is no longer beyond it, and a write there is a write of the
-tree. -/
-def withWork (r : Reach) (covered writes : Bool) : Reach :=
-  if covered then ⟨r.write || writes, r.network, false, r.outside⟩ else r
-
-/-- A work folder clears the folders rung for what it covers and nothing
-else: the network and `outside` are as asked, and a write is added only for
-a write there. -/
-theorem work_clears_its_rung (r : Reach) (covered writes : Bool) :
-    (withWork r covered writes).network = r.network ∧
-    (withWork r covered writes).outside = r.outside ∧
-    ((withWork r covered writes).write = true → r.write = true ∨ writes = true) ∧
-    (covered = false → withWork r covered writes = r) ∧
-    (covered = true → (withWork r covered writes).folders = false) := by
-  cases covered <;> cases writes <;> simp [withWork]
-
-/-- An agent without write, and with no yes to the call, writes in no work
-folder. -/
-theorem child_work_narrows (worker : Worker) (held : Grants) (c : Tri) (r : Reach)
-    (a : Approved) (w' n' f' k : Bool)
-    (hw : held .write = false) (ha : a.write = false) (ho : r.outside = false) :
-    admit worker held c (withWork r true true).write (withWork r true true).network
-      (withWork r true true).folders (withWork r true true).outside a ≠ .run w' n' f' k := by
-  simp only [withWork, ↓reduceIte, Bool.or_true, ho]
-  unfold admit
-  repeat' split
-  all_goals simp_all
-
-/-- A read-only worker never runs a command. -/
-theorem readonly_never_runs (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) :
-    admit .readOnly held c w n f o a = .refused .readOnly := by
-  simp [admit]
-
-/-- A command runs only for a writer holding `shell`. -/
-theorem run_within_grants (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o : Bool) (a : Approved) (w' n' f' k : Bool)
-    (h : admit worker held c w n f o a = .run w' n' f' k) :
-    worker = .writer ∧ held .shell = true := by
-  unfold admit at h
-  repeat' split at h
-  all_goals (try cases h)
-  all_goals (cases worker <;> simp_all)
-
-/-- Every part of the admitted reach is held or approved for that rung, and
-only what the call asked for is admitted. -/
-theorem reach_within_approval (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o : Bool) (a : Approved) (w' n' f' k : Bool)
-    (h : admit worker held c w n f o a = .run w' n' f' k) :
-    (w' = true → held .write = true ∨ a.write = true ∨ (o = true ∧ a.outside = true)) ∧
-    (n' = true → held .network = true ∨ a.network = true ∨ (o = true ∧ a.outside = true)) ∧
-    (f' = true → a.folders = true ∨ (o = true ∧ a.outside = true)) ∧
-    (w' = true → w = true ∨ o = true) ∧
-    (n' = true → n = true ∨ o = true) ∧
-    (f' = true → f = true) := by
-  rcases a with ⟨aw, an, af, ao⟩
-  unfold admit at h
-  repeat' split at h
-  all_goals (try cases h)
-  all_goals (try simp_all)
-  all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> cases aw <;> cases an <;> simp_all)
-
-/-- A command runs uncontained only when the call asked for `outside` and
-the operator approved `outside`. -/
-theorem uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o : Bool) (a : Approved) (w' n' f' k : Bool)
-    (h : admit worker held c w n f o a = .run w' n' f' k)
-    (hk : k = false) : o = true ∧ a.outside = true := by
-  unfold admit at h
-  repeat' split at h
-  all_goals (try cases h)
-  all_goals simp_all
-
-/-- A call that did not ask for `outside` runs contained or not at all:
-missing containment never becomes an open run by itself. -/
-theorem contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri)
-    (w n f : Bool) (a : Approved) (w' n' f' k : Bool)
-    (h : admit worker held c w n f false a = .run w' n' f' k) :
-    k = true ∧ c = .yes := by
-  unfold admit at h
-  repeat' split at h
-  all_goals (try cases h)
-  all_goals simp_all
-
-/-- A cover of the folders clears the folders rung and no other: a call that
-runs on it alone holds its write and its network itself, and stays inside. -/
-theorem reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o cover : Bool) (w' n' f' k : Bool)
-    (h : admit worker held c w n f o ⟨false, false, cover, false⟩ = .run w' n' f' k) :
-    (w' = true → held .write = true) ∧ (n' = true → held .network = true) ∧
-    o = false ∧ (f = true → cover = true) := by
-  unfold admit at h
-  repeat' split at h
-  all_goals (try cases h)
-  all_goals (try simp_all)
-  all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> simp_all)
 
 /-- Where one observed change landed. `unguarded`: a place the call may not
 change that its sandbox left writable all the same. -/
@@ -228,12 +87,12 @@ theorem violation_survives_gap (changes : List Landed) (complete write : Bool)
     List.any_eq_true.mpr ⟨l, List.mem_filter.mpr ⟨hl, hc⟩, decide_eq_true hv⟩
   simp [attributed, told, attribution, this]
 
-/-- A reserved place, in a work folder as in the tree: a contained command
-could not have changed it, and what an uncontained one changed there is told
-as beside it, like any of its changes, never judged. -/
-theorem work_reserved (r : Reach) (covered writes complete : Bool) :
-    could true (withWork r covered writes).write .reserved = false ∧
-    (attributed [.reserved] complete (withWork r covered writes).write false).own
+/-- A reserved place: a contained command could not have changed it, and
+what an uncontained one changed there is told as beside it, like any of its
+changes, never judged. -/
+theorem work_reserved (write complete : Bool) :
+    could true write .reserved = false ∧
+    (attributed [.reserved] complete write false).own
       = (if complete then .beside 1 else .unknown) := by
   refine ⟨rfl, ?_⟩
   cases complete <;> simp [attributed, told, besides, could]
@@ -370,71 +229,6 @@ theorem elsewhere_never_counted (changes : List Landed) (complete write containe
       split at h <;> cases h
   rw [count]
   exact split_length (could contained write) changes
-
-/-- Which door a gate's command is started from. -/
-inductive Door where
-  | agent | cli
-  deriving DecidableEq
-
-inductive Shut where
-  | undeclared | unavailable | network
-  deriving DecidableEq
-
-inductive Plan where
-  | contained (network : Bool)
-  | open
-  | refused (why : Shut)
-  deriving DecidableEq
-
-/-- How a gate's command starts. -/
-def gatePlan (door : Door) (available declared network approved : Bool) : Plan :=
-  match door with
-  | .agent =>
-    if declared = false then .refused .undeclared
-    else if available = false then .refused .unavailable
-    else if network ∧ approved = false then .refused .network
-    else .contained network
-  | .cli => if declared ∧ available then .contained network else .open
-
-/-- The agent's door never starts a command uncontained. -/
-theorem agent_never_open (available declared network approved : Bool) :
-    gatePlan .agent available declared network approved ≠ .open := by
-  cases available <;> cases declared <;> cases network <;> cases approved <;> simp [gatePlan]
-
-/-- A command starts uncontained only through the command line, and only
-when the gate declares no outputs or containment is not available. -/
-theorem open_only_for_the_command_line (door : Door) (available declared network approved : Bool)
-    (h : gatePlan door available declared network approved = .open) :
-    door = .cli ∧ (declared = false ∨ available = false) := by
-  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
-    simp_all [gatePlan]
-
-/-- A contained command has declared outputs and containment that works. -/
-theorem contained_needs_cover (door : Door) (available declared network approved : Bool) (n : Bool)
-    (h : gatePlan door available declared network approved = .contained n) :
-    declared = true ∧ available = true ∧ n = network := by
-  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
-    simp_all [gatePlan]
-
-/-- The network is on only when the gate declares it, and, through the
-agent's door, the operator approved it. -/
-theorem network_needs_approval (door : Door) (available declared network approved : Bool)
-    (h : gatePlan door available declared network approved = .contained true) :
-    network = true ∧ (door = .cli ∨ approved = true) := by
-  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
-    simp_all [gatePlan]
-
-/-- A refusal is the agent's door. -/
-theorem refused_only_for_the_agent (door : Door) (available declared network approved : Bool) (w : Shut)
-    (h : gatePlan door available declared network approved = .refused w) : door = .agent := by
-  cases door <;> cases available <;> cases declared <;> cases network <;> cases approved <;>
-    simp_all [gatePlan]
-
-/-- The command line contains whenever it can. -/
-theorem command_line_contains_when_it_can (available declared network approved : Bool)
-    (hd : declared = true) (ha : available = true) :
-    gatePlan .cli available declared network approved = .contained network := by
-  simp [gatePlan, hd, ha]
 
 /-- Who produced an outcome. -/
 inductive Producer where

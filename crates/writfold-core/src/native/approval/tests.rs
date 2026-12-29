@@ -200,36 +200,6 @@ fn a_project_file_may_not_declare_held() {
 }
 
 #[test]
-fn a_cover_clears_its_own_rung_and_a_child_gets_what_it_holds() {
-    let both = session_rungs(true, true);
-    assert!(both.folders && both.network && !both.write && !both.outside);
-    assert!(!session_rungs(true, false).network);
-    let none = Grants {
-        read: false,
-        write: false,
-        shell: true,
-        network: false,
-        kb: false,
-        gate: false,
-        plan: false,
-        skill: false,
-        spawn: false,
-        mail: false,
-        deliver: false,
-        publish: false,
-        commit: false,
-        ask: false,
-    };
-    assert_eq!(child_rungs(none, both), session_rungs(false, false));
-    let held = Grants {
-        read: true,
-        network: true,
-        ..none
-    };
-    assert_eq!(child_rungs(held, both), both);
-}
-
-#[test]
 fn only_a_folder_read_that_holds_no_sign_in_may_have_an_answer_for_the_session() {
     for (write, secret) in [(false, false), (true, false), (false, true), (true, true)] {
         let folder = Folder {

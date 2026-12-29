@@ -2,8 +2,6 @@ import Calculus.Approval
 import Extracted.WritfoldCore.Native.Approval
 import Writfold.Guard
 import Writfold.Conform.Words
-import Writfold.Conform.Grants
-import Writfold.Conform.Run
 
 /-!
 # What proceeds, what asks, what an operator's answer can do (#544)
@@ -333,22 +331,6 @@ theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path :
   apply WP.spec_mono (approval_within_loop_spec granted path false)
   intro r hr
   simpa using hr
-
-/-- The rungs the session's approvals clear. -/
-theorem approval_session_rungs_implements (folders hosts : Bool) :
-    native.approval.session_rungs folders hosts ⦃ a =>
-      approvedOf a = Calculus.Approval.sessionRungs folders hosts ⦄ := by
-  simp [native.approval.session_rungs, WP.spec_ok, approvedOf, Calculus.Approval.sessionRungs]
-
-/-- What of its parent's cleared rungs a child gets. -/
-theorem approval_child_rungs_implements (child : native.grants.Grants)
-    (parent : native.run.Approved) :
-    native.approval.child_rungs child parent ⦃ a =>
-      approvedOf a = Calculus.Approval.childRungs (grantsOf child) (approvedOf parent) ⦄ := by
-  unfold native.approval.child_rungs
-  rcases parent with ⟨w, n, f, o⟩
-  cases w <;> cases n <;> cases f <;>
-    simp [WP.spec_ok, approvedOf, Calculus.Approval.childRungs, grantsOf]
 
 /-- Whether the requirement is met after an answer. -/
 theorem approval_met_after_implements (met : Bool) (a : Option native.approval.Answer) :

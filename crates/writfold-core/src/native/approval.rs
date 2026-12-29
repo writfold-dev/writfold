@@ -30,14 +30,10 @@
 //! - `grantable_reads_no_secret`: only a folder read, and one that holds no
 //!   sign-in, may have an answer for the session. What an answer covers is
 //!   [`super::authority::covers`].
-//! - `session_clears_no_write_or_outside`, `child_cover_narrows`: the rungs
-//!   a session's approvals clear, and what of them a child gets.
 //! - `approval_meets_nothing`, `passed_owed_not_settled`: an owed step the
 //!   operator allowed once stays owed until its rule passes by itself.
-use super::grants::Grants;
 
 mod work;
-use super::run::Approved;
 use crate::guard::{Decision, combine};
 use alloc::vec::Vec;
 pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
@@ -241,28 +237,6 @@ fn within(granted: &[Vec<u64>], path: &[u64]) -> bool {
         index += 1;
     }
     found
-}
-
-/// The rungs the session's approvals of folders and hosts clear for a call:
-/// never a write and never `outside`.
-pub fn session_rungs(folders: bool, hosts: bool) -> Approved {
-    Approved {
-        write: false,
-        network: hosts,
-        folders,
-        outside: false,
-    }
-}
-
-/// What of its parent's cleared rungs a child gets: only what its own
-/// grants allow.
-pub fn child_rungs(child: Grants, parent: Approved) -> Approved {
-    Approved {
-        write: parent.write && child.write,
-        network: parent.network && child.network,
-        folders: parent.folders && child.read,
-        outside: false,
-    }
 }
 
 /// Whether an answer leaves the rule's requirement met. It never does: an

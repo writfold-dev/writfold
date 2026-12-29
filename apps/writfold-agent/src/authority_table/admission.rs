@@ -6,8 +6,8 @@ use crate::tools::effects::{self, Paths};
 use crate::tools::run::args;
 use std::path::PathBuf;
 use writfold_core::guard::Fact;
+use writfold_core::native::authority::{self, Effect, Start};
 use writfold_core::native::mode;
-use writfold_core::native::run::{Door, Plan, gate_plan};
 use writfold_harness::claim::Claims;
 use writfold_harness::engine::Permit;
 use writfold_harness::event::Shown;
@@ -361,39 +361,53 @@ impl Place {
         };
         let want = args::parse(&call.args)?;
         // Containment is taken as there, so the table is one on every machine.
-        Ok(
-            match run.admitted(&want, (permit.allowed(), Fact::Met, &call.args)) {
-                Ok((write, network, open)) => {
-                    let place = if open { "free" } else { "contained" };
-                    let write = if write { " +write" } else { "" };
-                    let network = if network { " +network" } else { "" };
-                    let why = permit.allowed().dropped.first();
-                    let kept = why.map_or(String::new(), |dropped| {
-                        format!(" ({})", dropped.why.line())
-                    });
-                    format!(" {place}{write}{network}{kept}")
-                }
-                Err(why) => format!(
-                    ", tool refuses ({})",
-                    why.lines().next().unwrap_or_default()
-                ),
-            },
-        )
+        Ok(match run.admitted(&want, (permit.allowed(), Fact::Met)) {
+            Ok((write, network, open)) => {
+                let place = if open { "free" } else { "contained" };
+                let write = if write { " +write" } else { "" };
+                let network = if network { " +network" } else { "" };
+                let why = permit.allowed().dropped.first();
+                let kept = why.map_or(String::new(), |dropped| {
+                    format!(" ({})", dropped.why.line())
+                });
+                format!(" {place}{write}{network}{kept}")
+            }
+            Err(why) => format!(
+                ", tool refuses ({})",
+                why.lines().next().unwrap_or_default()
+            ),
+        })
     }
 
     /// The door of a gate run through the agent, as `writfold-kb` asks it.
     fn gate(&self, permit: &Permit, declared: bool, network: bool) -> String {
         let approved = crate::tools::network_approved(permit.allowed());
         // A free run takes the command-line door for an undeclared gate.
-        let door = match permit.allowed().free() && !declared {
-            true => Door::Cli,
-            false => Door::Agent,
+        let free = permit.allowed().free() && !declared;
+        if !free && !declared {
+            return ", gate refuses (Undeclared)".into();
+        }
+        if !free && network && !approved {
+            return ", gate refuses (Network)".into();
+        }
+        let effect = |act, at| Effect {
+            act,
+            at,
+            name: Vec::new(),
+            call: 0,
         };
-        match gate_plan(door, true, declared, network, approved) {
-            Plan::Contained { network: false } => " contained".into(),
-            Plan::Contained { network: true } => " contained +network".into(),
-            Plan::Open => " free".into(),
-            Plan::Refused(why) => format!(", gate refuses ({why:?})"),
+        let mut held = vec![effect(Act::Gate, writfold_harness::wants::At::Tree)];
+        if network && (free || approved) {
+            held.push(effect(Act::Reach, writfold_harness::wants::At::Beyond));
+        }
+        if free {
+            held.push(effect(Act::Run, writfold_harness::wants::At::Guarded));
+        }
+        match authority::binds(&held, Fact::Met) {
+            Start::Contained { network: false, .. } => " contained".into(),
+            Start::Contained { network: true, .. } => " contained +network".into(),
+            Start::Free => " free".into(),
+            Start::Refused(why) => format!(", gate refuses ({why:?})"),
         }
     }
 }

@@ -4,7 +4,6 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Handoff.Types
-public import Extracted.WritfoldCore.Native.Run.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -346,6 +345,14 @@ inductive native.absent.Why where
 | NotAlone : native.absent.Why
 | PlanNotAllowed : native.absent.Why
 
+/-- [writfold_core::native::absent::Start]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 107:0-110:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.Start where
+| Go : native.absent.Start
+| Refuse : native.absent.Why → native.absent.Start
+
 /-- [writfold_core::native::absent::Goes]
     Source: 'crates/writfold-core/src/native/absent.rs', lines 154:0-161:1
     Visibility: public -/
@@ -356,7 +363,7 @@ inductive native.absent.Goes where
 | Unanswered : native.absent.Goes
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 48:0-57:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 44:0-53:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -366,7 +373,7 @@ inductive native.approval.Mode where
 | Open : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 61:0-74:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 57:0-70:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -378,7 +385,7 @@ inductive native.approval.Class where
 | Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 78:0-82:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 74:0-78:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -387,7 +394,7 @@ inductive native.approval.Standing where
 | Off : native.approval.Standing
 
 /-- [writfold_core::native::authority::Act]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 66:0-88:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 68:0-90:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Act where
@@ -411,7 +418,7 @@ inductive native.authority.Act where
 | Ask : native.authority.Act
 
 /-- [writfold_core::native::authority::Name]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 211:0-217:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 213:0-219:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Name where
@@ -464,15 +471,6 @@ inductive native.commit.Refusal where
 | Rule : native.commit.Refusal
 | Off : native.commit.Refusal
 | Operator : native.commit.Refusal
-
-/-- [writfold_core::native::commit::Admission]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 105:0-109:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.commit.Admission where
-| Commit : native.commit.Admission
-| Ask : native.commit.Admission
-| Refuse : native.commit.Refusal → native.commit.Admission
 
 /-- [writfold_core::native::compact::Item]
     Source: 'crates/writfold-core/src/native/compact.rs', lines 13:0-22:1
@@ -634,23 +632,6 @@ inductive native.report.Verdict where
 | Send : native.report.Verdict
 | Ask : native.report.Verdict
 | Refuse : native.report.Why → native.report.Verdict
-
-/-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 72:0-81:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.run.Admission where
-| Run : Bool → Bool → Bool → Bool → native.run.Admission
-| Refused : native.run.Barred → native.run.Admission
-
-/-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 295:0-304:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.run.Plan where
-| Contained : Bool → native.run.Plan
-| Open : native.run.Plan
-| Refused : native.run.Shut → native.run.Plan
 
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1

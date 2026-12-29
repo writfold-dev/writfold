@@ -1,16 +1,14 @@
 //! `run COMMAND` with optional `{"write": bool, "network": bool,
 //! "timeout_s": n}` (#456): one shell command in the work tree, contained.
 //!
-//! The proved `native::run::admit` decides whether it may start: never for
-//! a read-only worker, only with `shell` granted, write and network only
-//! when asked for and held, and never uncontained under the default policy
-//! (an uncontained mode is the owner's open question; it stays refused).
-//! What the command changed is observed before and after and attributed by
-//! the proved `native::run::attribute`; a change the call had no right to
-//! make is a violation. A command's exit is never a receipt
-//! (`native::run::credits`): gates run with `kb gate run`, which Core
-//! records. A command that outlives its time is stopped with every
-//! descendant and returns an error, never nothing.
+//! The proved `native::authority::binds` decides whether it may start and
+//! with what accesses from its held effects (#1352). What the command changed
+//! is observed before and after and attributed by the proved
+//! `native::run::attribute`; a change the call had no right to make is a
+//! violation. A command's exit is never a receipt (`native::run::credits`):
+//! gates run with `kb gate run`, which Core records. A command that outlives
+//! its time is stopped with every descendant and returns an error, never
+//! nothing.
 pub(crate) mod args;
 mod barred;
 mod blame;
@@ -37,11 +35,9 @@ use std::sync::Arc;
 use std::time::Duration;
 use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
+use writfold_core::native::authority::{self, Effect, Start};
 use writfold_core::native::grants::Grants;
-use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Ran, Reach, Worker, admit, attribute, could,
-    with_work,
-};
+use writfold_core::native::run::{Attribution, Landed, Ran, attribute, could};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
 use writfold_harness::id::AgentId;
@@ -88,69 +84,32 @@ impl Run {
         self
     }
 
-    /// What the proved admission gives this call: write, network, and
+    /// What the proved `authority::binds` gives this call: write, network, and
     /// whether it runs open; else why it does not run.
     pub(crate) fn admitted(
         &self,
         want: &args::Asked,
-        (allowed, contained, args): (&Allowed, Fact, &str),
+        (allowed, contained): (&Allowed, Fact),
     ) -> Result<(bool, bool, bool), String> {
         let held = allowed.agent;
-        if !allowed.does(Act::Run) {
-            return Err("error: not run: the call's effects were not judged".into());
-        }
         // What it asks to reach in a work folder is part of the tree.
         let named = |paths: &[String]| paths.iter().all(|path| self.work.named(path).is_some());
-        let writes = want
-            .folders
-            .iter()
-            .any(|path| self.work.named(path).is_some());
         let covered = want.names_folders() && named(&want.folders) && named(&want.read);
         if !allowed.open && needs_why(want, held, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
-        // The sandbox gives what is held: what the call asked and the
-        // engine let pass, and in open what nothing turns off. With the free
-        // run held there is no sandbox.
-        let free = allowed.free();
-        let tree = allowed.open && allowed.holds(Act::Write, At::Tree);
-        let reached = allowed.does(Act::Reach);
-        let reach = Reach {
-            write: want.write || writes || tree || free,
-            network: want.network || (allowed.open && reached),
-            folders: want.names_folders(),
-            outside: want.outside || free,
-        };
-        let reach = with_work(reach, covered, writes);
-        // Write is the agent's own, or the operator's yes to this very call.
-        // The network is never the grant alone: it was held as an effect too.
-        let approved = Approved {
-            write: allowed.answered || free || tree,
-            network: allowed.answered || (reached && held.network),
-            // A folder to write beyond the tree is a write too.
-            folders: allowed.answered
-                || free
-                || !want.names_folders()
-                || ((allowed.does(Act::Read) || allowed.does(Act::Write))
-                    && (want.folders.is_empty() || held.write)),
-            outside: allowed.answered || free,
-        };
-        // Every agent that may use the shell may run a command; what it may
-        // change is its grants' word.
-        // The network is never the grant alone: a standing or the operator
-        // cleared it as well.
-        let held = Grants {
-            network: false,
-            ..held
-        };
-        match admit(Worker::Writer, held, contained, reach, approved) {
-            Admission::Run {
-                write,
-                network,
-                contained,
-                ..
-            } => Ok((write, network, !contained)),
-            Admission::Refused(why) => Err(barred::said(why, args)),
+        let effects: Vec<Effect> = (allowed.held.iter())
+            .map(|want| Effect {
+                act: want.act,
+                at: want.at,
+                name: Vec::new(),
+                call: 0,
+            })
+            .collect();
+        match authority::binds(&effects, contained) {
+            Start::Free => Ok((true, true, true)),
+            Start::Contained { write, network, .. } => Ok((write, network, false)),
+            Start::Refused(why) => Err(barred::said(why)),
         }
     }
 }
@@ -242,11 +201,10 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let (write, network, open) =
-            match self.admitted(&want, (allowed, containment(), &call.args)) {
-                Ok(admitted) => admitted,
-                Err(why) => return failed(why),
-            };
+        let (write, network, open) = match self.admitted(&want, (allowed, containment())) {
+            Ok(admitted) => admitted,
+            Err(why) => return failed(why),
+        };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let judged = |more| folders::as_judged(call, &more).map(|()| more);
         let mut more = match folders::resolved(&want, home.as_deref()).and_then(judged) {

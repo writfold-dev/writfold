@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -27,5 +28,14 @@ namespace writfold_core
 inductive native.commit.Approval where
 | Once : Std.U64 → native.commit.Approval
 | Session : Std.U64 → native.commit.Approval
+
+/-- [writfold_core::native::commit::Admission]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 105:0-109:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.Admission where
+| Commit : native.commit.Admission
+| Ask : native.commit.Admission
+| Refuse : native.commit.Refusal → native.commit.Admission
 
 end writfold_core

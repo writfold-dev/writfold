@@ -107,7 +107,7 @@ impl Kb {
             request.kb = Some(self.kb.clone());
             // A gate's command through the agent is contained or not run (#456).
             request.contain = writfold_kb::gate::contain::Contain {
-                door: writfold_core::native::run::Door::Agent,
+                door: writfold_kb::gate::contain::Door::Agent,
                 tools: self.roots.now().tools(),
                 // Set once the call holds what it claims.
                 approved: false,

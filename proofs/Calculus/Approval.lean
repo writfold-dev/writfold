@@ -1,5 +1,4 @@
 import Calculus.Word
-import Calculus.Run
 /-!
 # What proceeds, what asks, and what an operator's answer can do (#544)
 
@@ -143,14 +142,6 @@ def grantable (f : Folder) : Bool := !f.write && !f.secret
 /-- Whether a path is a granted folder or lies under one. -/
 def within (granted : List (List Nat)) (path : List Nat) : Bool :=
   granted.any fun g => !g.isEmpty && isPrefix g path
-
-/-- The rungs the session's approvals of folders and hosts clear. -/
-def sessionRungs (folders hosts : Bool) : Run.Approved := ⟨false, hosts, folders, false⟩
-
-/-- What of its parent's cleared rungs a child gets. -/
-def childRungs (child : Grants.Grants) (parent : Run.Approved) : Run.Approved :=
-  ⟨parent.write && child .write, parent.network && child .network,
-   parent.folders && child .read, false⟩
 
 /-- An owed step of a turn. -/
 inductive Owed where
@@ -359,40 +350,6 @@ and holds no sign-in. -/
 theorem grantable_reads_no_secret (f : Folder) :
     grantable f = true ↔ f.write = false ∧ f.secret = false := by
   simp [grantable]
-
-/-- The session's approvals of folders and hosts never clear a write. -/
-theorem session_clears_its_rungs (folders hosts : Bool) :
-    (sessionRungs folders hosts).write = false ∧
-    (sessionRungs folders hosts).network = hosts ∧
-    (sessionRungs folders hosts).folders = folders := by
-  exact ⟨rfl, rfl, rfl⟩
-
-/-- No cover clears `outside`: a call that leaves the sandbox does not run
-on the session's approvals. -/
-theorem outside_never_covered (worker : Run.Worker) (held : Grants.Grants) (c : Tri)
-    (w n f folders hosts : Bool) (w' n' f' k : Bool) :
-    Run.admit worker held c w n f true (sessionRungs folders hosts) ≠ .run w' n' f' k := by
-  unfold Run.admit sessionRungs
-  repeat' split
-  all_goals simp_all
-
-/-- No cover lifts a deny: without a writer holding `shell` nothing runs,
-and a rule's deny stays a deny. -/
-theorem deny_never_lifted (held : Grants.Grants) (c : Tri) (w n f o folders hosts : Bool) :
-    Run.admit .readOnly held c w n f o (sessionRungs folders hosts) = .refused .readOnly ∧
-    settle .deny (if folders then some .session else none) = .deny := by
-  -- From the definitions, not from the lemmas, so that a rule that lifted a
-  -- deny fails this law too.
-  refine ⟨by simp [Run.admit], by cases folders <;> simp [settle]⟩
-
-/-- A child gets of its parent's cleared rungs only what its own grants
-allow, and never more than its parent has. -/
-theorem child_cover_narrows (child : Grants.Grants) (parent : Run.Approved) :
-    ((childRungs child parent).write = true → parent.write = true ∧ child .write = true) ∧
-    ((childRungs child parent).network = true → parent.network = true ∧ child .network = true) ∧
-    ((childRungs child parent).folders = true → parent.folders = true ∧ child .read = true) ∧
-    (childRungs child parent).outside = false := by
-  simp [childRungs]
 
 /-! ## An owed step the operator allowed once -/
 

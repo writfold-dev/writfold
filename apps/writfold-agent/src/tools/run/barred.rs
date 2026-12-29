@@ -2,7 +2,7 @@
 use super::sandbox;
 use crate::roots::{Met, Roots, Shared};
 use std::path::PathBuf;
-use writfold_core::native::run::Barred;
+use writfold_core::native::authority::NoStart;
 use writfold_harness::id::CallId;
 
 /// The way to a toolchain the sandbox hides.
@@ -133,22 +133,10 @@ pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
     }
 }
 
-/// The next rung, said in the refusal: a call never widens by itself, and
-/// the operator's approval of the exact call is what a rung above standing
-/// needs; without it a rung is refused with the way to ask.
-pub(super) fn said(why: Barred, args: &str) -> String {
-    let wait = "it needs the operator's approval of this exact call";
+/// Why a command could not start from its held effects (#1352).
+pub(super) fn said(why: NoStart) -> String {
     match why {
-        Barred::ReadOnly => "refused: a read-only worker runs no command".into(),
-        Barred::NoShell => "refused: this agent holds no shell grant".into(),
-        Barred::Write => format!("refused: the command asked to write and this agent holds no write grant; {wait}\nnext: run it without \"write\", or tell the operator which command to run"),
-        Barred::Network => format!("refused: the command asked for the network and this agent holds no network grant; {wait}\nnext: run it without \"network\", or tell the operator which command to run"),
-        Barred::Folder => format!("refused: the call names folders beyond the work tree; {wait}\nnext: run it inside the work tree, or tell the operator which folders it needs"),
-        Barred::Outside => {
-            let next = writfold_harness::rung::next(args);
-            let next = next.as_deref().unwrap_or("run it inside the sandbox, or tell the operator which command to run");
-            format!("refused: the call asked to run outside the sandbox; {wait}\nnext: {next}")
-        }
-        Barred::Uncontained => "refused: containment (bubblewrap with user namespaces) is not available here, and a command runs uncontained only when the call asks for \"outside\" and the operator approves it\nnext: ask with \"outside\": true and a \"why\", which needs the operator's approval".into(),
+        NoStart::NotHeld => "error: not run: the call's effects were not judged".into(),
+        NoStart::Uncontained => "refused: containment (bubblewrap with user namespaces) is not available here, and a command runs uncontained only when the call asks for \"outside\" and the operator approves it\nnext: ask with \"outside\": true and a \"why\", which needs the operator's approval".into(),
     }
 }

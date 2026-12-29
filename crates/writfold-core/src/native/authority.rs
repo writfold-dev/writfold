@@ -54,10 +54,12 @@ mod decide;
 pub use decide::{Decided, Named, Permitted, covers, decide, permit, strength};
 mod again;
 mod answer;
+mod binds;
 mod child;
 mod free;
 pub use again::{Bind, Run, again, same_run};
 pub use answer::{answer, answer_whole};
+pub use binds::{NoStart, Start, binds};
 pub use child::attenuate;
 pub use free::{bars, free_run, might};
 

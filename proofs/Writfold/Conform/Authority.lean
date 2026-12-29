@@ -2,10 +2,12 @@ import Calculus.Authority
 import Extracted.WritfoldCore.Native.Authority
 import Extracted.WritfoldCore.Native.Authority.Again
 import Extracted.WritfoldCore.Native.Authority.Answer
+import Extracted.WritfoldCore.Native.Authority.Binds
 import Extracted.WritfoldCore.Native.Authority.Child
 import Extracted.WritfoldCore.Native.Authority.Decide
 import Extracted.WritfoldCore.Native.Authority.Free
 import Writfold.Conform.Approval
+import Writfold.Conform.Grants
 
 /-!
 # One authority (#1291)
@@ -1673,5 +1675,173 @@ theorem authority_again_implements (request : U64) (shown now : native.authority
         · simp only [ite_true]
           refine WP.spec_mono (authority_answer_implements request e none) (fun r hr => ?_)
           simpa using hr
+
+def bindsNoStartOf : native.authority.binds.NoStart → Calculus.Authority.NoStart
+  | .NotHeld => .notHeld
+  | .Uncontained => .uncontained
+
+def bindsStartOf : native.authority.binds.Start → Calculus.Authority.Start
+  | .Free => .free
+  | .Contained w n bs => .contained w n (bs.val.map bindOf)
+  | .Refused r => .refused (bindsNoStartOf r)
+
+/-- Copying a slice of words produces the same list of numbers. -/
+theorem authority_copy_words_loop_spec (words : Slice U64) (out : alloc.vec.Vec U64) (i : Usize)
+    (hi : i.val ≤ words.val.length)
+    (hout : out.val = words.val.take i.val) :
+    native.authority.binds.copy_words_loop words out i ⦃ r =>
+      r.val = words.val ⦄ := by
+  unfold native.authority.binds.copy_words_loop
+  apply loop.spec_decr_nat
+    (fun s : alloc.vec.Vec U64 × Usize => words.val.length - s.2.val)
+    (fun s : alloc.vec.Vec U64 × Usize => s.2.val ≤ words.val.length ∧
+      s.1.val = words.val.take s.2.val)
+  · rintro ⟨acc, idx⟩ ⟨hidx, hacc⟩
+    dsimp only at hidx hacc
+    unfold native.authority.binds.copy_words_loop.body
+    dsimp only
+    split
+    · have hil : idx.val < words.val.length := by scalar_tac
+      step as ⟨w, hw⟩
+      step as ⟨acc1, hacc1⟩
+      step as ⟨idx1, hidx1⟩
+      refine ⟨by scalar_tac, ?_, by scalar_tac⟩
+      rw [hacc1, hacc, hidx1, List.take_succ_eq_append_getElem hil, hw]
+    · have hlen : idx.val = words.val.length := by scalar_tac
+      simp only [WP.spec_ok]
+      rw [hacc, hlen, List.take_length]
+  · exact ⟨hi, hout⟩
+
+/-- Copying a slice of words preserves it exactly. -/
+theorem authority_copy_words_spec (words : Slice U64) :
+    native.authority.binds.copy_words words ⦃ r => r.val = words.val ⦄ := by
+  unfold native.authority.binds.copy_words
+  exact authority_copy_words_loop_spec words (alloc.vec.Vec.new U64) 0#usize (by simp) (by simp)
+
+/-- `folder_bind` implements `Calculus.Authority.folderBind`. -/
+theorem authority_folder_bind_spec (e : native.authority.Effect) :
+    native.authority.binds.folder_bind e ⦃ r =>
+      r.map bindOf = Calculus.Authority.folderBind (effectOfKernel e) ⦄ := by
+  unfold native.authority.binds.folder_bind Calculus.Authority.folderBind
+  rcases e with ⟨act, pl, nm, call⟩
+  cases pl with
+  | Tree => simp [WP.spec_ok, effectOfKernel, authorityPlaceOf]
+  | Reserved => simp [WP.spec_ok, effectOfKernel, authorityPlaceOf]
+  | Beyond =>
+    simp only [Std.bind_ok, ↓reduceIte, effectOfKernel, authorityPlaceOf, true_or]
+    cases act <;> try (simp [WP.spec_ok, actOfKernel]; done)
+    · step with authority_copy_words_spec as ⟨v, hv⟩
+      simp [bindOf, actOfKernel, hv, alloc.vec.Vec.deref]
+    · step with authority_copy_words_spec as ⟨v, hv⟩
+      simp [bindOf, actOfKernel, hv, alloc.vec.Vec.deref]
+  | Guarded =>
+    simp only [Std.bind_ok, ↓reduceIte, effectOfKernel, authorityPlaceOf, or_true]
+    cases act <;> try (simp [WP.spec_ok, actOfKernel]; done)
+    · step with authority_copy_words_spec as ⟨v, hv⟩
+      simp [bindOf, actOfKernel, hv, alloc.vec.Vec.deref]
+    · step with authority_copy_words_spec as ⟨v, hv⟩
+      simp [bindOf, actOfKernel, hv, alloc.vec.Vec.deref]
+
+/-- The loop of `binds` computes the four flags and the folder binds over the
+prefix of held effects. -/
+theorem authority_binds_loop_spec (held : Slice native.authority.Effect) :
+    native.authority.binds.binds_loop held false false false false
+      (alloc.vec.Vec.new native.authority.again.Bind) 0#usize ⦃ r =>
+      let es := held.val.map effectOfKernel
+      r.1 = es.any (fun e => decide (e.act = .run ∨ e.act = .gate)) ∧
+      r.2.1 = es.any (fun e => decide (e.act = .run ∧ e.place = .guarded)) ∧
+      r.2.2.1 = es.any (fun e => decide (e.act = .write ∧ e.place = .tree)) ∧
+      r.2.2.2.1 = es.any (fun e => decide (e.act = .reach)) ∧
+      r.2.2.2.2.val.map bindOf = es.filterMap Calculus.Authority.folderBind ⦄ := by
+  unfold native.authority.binds.binds_loop
+  let pref := fun n => (held.val.map effectOfKernel).take n
+  let pRun : Calculus.Authority.Effect → Bool :=
+    fun x => decide (x.act = .run ∨ x.act = .gate)
+  let pFree : Calculus.Authority.Effect → Bool :=
+    fun x => decide (x.act = .run ∧ x.place = .guarded)
+  let pWrite : Calculus.Authority.Effect → Bool :=
+    fun x => decide (x.act = .write ∧ x.place = .tree)
+  let pNet : Calculus.Authority.Effect → Bool :=
+    fun x => decide (x.act = .reach)
+  let inv : Bool × Bool × Bool × Bool × alloc.vec.Vec native.authority.again.Bind × Usize → Prop :=
+    fun s =>
+      let n := s.2.2.2.2.2.val
+      n ≤ held.val.length ∧
+      s.2.2.2.2.1.val.length ≤ n ∧
+      s.1 = (pref n).any pRun ∧
+      s.2.1 = (pref n).any pFree ∧
+      s.2.2.1 = (pref n).any pWrite ∧
+      s.2.2.2.1 = (pref n).any pNet ∧
+      s.2.2.2.2.1.val.map bindOf = (pref n).filterMap Calculus.Authority.folderBind
+  apply loop.spec_decr_nat
+    (fun s : Bool × Bool × Bool × Bool × alloc.vec.Vec native.authority.again.Bind × Usize =>
+      held.val.length - s.2.2.2.2.2.val)
+    inv
+  · rintro ⟨cr, fr, wr, nw, fs, idx⟩ ⟨hidx, hfl, hcr, hfr, hwr, hnw, hfs⟩
+    dsimp only at hidx hfl hcr hfr hwr hnw hfs
+    unfold native.authority.binds.binds_loop.body
+    dsimp only
+    split
+    · have hil : idx.val < held.val.length := by scalar_tac
+      have hil' : idx.val < (held.val.map effectOfKernel).length := by simpa using hil
+      step as ⟨e, he⟩
+      have hstep : pref (idx.val + 1) = pref idx.val ++ [effectOfKernel e] := by
+        simp only [pref, List.take_succ_eq_append_getElem hil', List.getElem_map, he]
+      rcases e with ⟨act, pl, nm, call⟩
+      refine WP.spec_bind (Pₘ := fun p =>
+        p.1 = (cr || pRun (effectOfKernel ⟨act, pl, nm, call⟩)) ∧
+        p.2.1 = (fr || pFree (effectOfKernel ⟨act, pl, nm, call⟩)) ∧
+        p.2.2.1 = (wr || pWrite (effectOfKernel ⟨act, pl, nm, call⟩)) ∧
+        p.2.2.2.1 = (nw || pNet (effectOfKernel ⟨act, pl, nm, call⟩)) ∧
+        p.2.2.2.2.1 = act ∧ p.2.2.2.2.2 = pl) ?_ ?_
+      · cases act <;> cases pl <;>
+          simp [WP.spec_ok, Std.bind_ok, pRun, pFree, pWrite, pNet, effectOfKernel, actOfKernel, authorityPlaceOf]
+      · rintro ⟨cr1, fr1, wr1, nw1, a, a1⟩ ⟨h1, h2, h3, h4, ha, ha1⟩
+        dsimp only at h1 h2 h3 h4 ha ha1
+        subst ha ha1
+        step with authority_folder_bind_spec as ⟨o, ho⟩
+        cases o with
+        | none =>
+          simp only [Option.map_none] at ho
+          simp only [Std.bind_ok]
+          step as ⟨idx1, hidx1⟩
+          refine ⟨⟨by scalar_tac, by scalar_tac, ?_, ?_, ?_, ?_, ?_⟩, by scalar_tac⟩
+          · rw [hidx1, hstep, List.any_append, ← hcr]; simpa using h1
+          · rw [hidx1, hstep, List.any_append, ← hfr]; simpa using h2
+          · rw [hidx1, hstep, List.any_append, ← hwr]; simpa using h3
+          · rw [hidx1, hstep, List.any_append, ← hnw]; simpa using h4
+          · rw [hidx1, hstep, List.filterMap_append, ← hfs]; simp [← ho]
+        | some b =>
+          simp only [Option.map_some] at ho
+          have hroom : fs.val.length < Usize.max := by scalar_tac
+          step as ⟨fs1, hfs1⟩
+          step as ⟨idx1, hidx1⟩
+          refine ⟨⟨by scalar_tac, ?_, ?_, ?_, ?_, ?_, ?_⟩, by scalar_tac⟩
+          · rw [hfs1, List.length_append, hidx1]; simp; omega
+          · rw [hidx1, hstep, List.any_append, ← hcr]; simpa using h1
+          · rw [hidx1, hstep, List.any_append, ← hfr]; simpa using h2
+          · rw [hidx1, hstep, List.any_append, ← hwr]; simpa using h3
+          · rw [hidx1, hstep, List.any_append, ← hnw]; simpa using h4
+          · rw [hidx1, hstep, List.filterMap_append, hfs1, List.map_append, hfs]; simp [← ho]
+    · have hlen : idx.val = held.val.length := by scalar_tac
+      have hall : pref idx.val = held.val.map effectOfKernel := by
+        simp [pref, hlen]
+      simp only [WP.spec_ok]
+      rw [← hall]
+      exact ⟨hcr, hfr, hwr, hnw, hfs⟩
+  · simp [inv, pref]
+
+/-- Starting a command from its held effects implements `Calculus.Authority.binds`. -/
+theorem authority_binds_implements (held : Slice native.authority.Effect) (contained : guard.Fact) :
+    native.authority.binds.binds held contained ⦃ s =>
+      bindsStartOf s = Calculus.Authority.binds (held.val.map effectOfKernel) (factTri contained) ⦄ := by
+  unfold native.authority.binds.binds Calculus.Authority.binds
+  step with authority_binds_loop_spec as ⟨cr, fr, wr, nw, fs, hcr, hfr, hwr, hnw, hfs⟩
+  rw [← hcr, ← hfr, ← hwr, ← hnw, ← hfs]
+  cases fr
+  · cases cr
+    · simp [WP.spec_ok, bindsStartOf, bindsNoStartOf]
+    · cases contained <;> simp [WP.spec_ok, bindsStartOf, bindsNoStartOf, factTri]
+  · simp [WP.spec_ok, bindsStartOf]
 
 end Writfold.Core.Conform
