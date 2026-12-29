@@ -3,7 +3,7 @@
 use super::{Engine, effect::gate};
 use crate::{
     id::{AgentId, Consult},
-    site::{Site, Verdict},
+    site::{Origin, Ruling, Site, Verdict},
     tool::Kind,
     turn::Phase,
 };
@@ -51,6 +51,29 @@ impl Engine {
         }
     }
 
+    /// Dispatch either a single model call or a batch.
+    pub(crate) fn asked_event(
+        &mut self,
+        event: crate::event::Event,
+        out: &mut Vec<crate::event::Command>,
+    ) {
+        match event {
+            crate::event::Event::ModelCall {
+                agent,
+                tool,
+                kind,
+                subject,
+                args,
+            } => self.asked(
+                agent,
+                vec![crate::event::Wanted::plain(tool, kind, subject, args)],
+                out,
+            ),
+            crate::event::Event::ModelCalls { agent, calls } => self.asked(agent, calls, out),
+            _ => {}
+        }
+    }
+
     /// A site that itself says `ask` at pre-tool says something is owed
     /// and was refused twice: the request is of kind `owed`, and the
     /// reason and next step are kept for the box.
@@ -66,6 +89,7 @@ impl Engine {
         }
         if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
             held.owed = Some((verdict.reason.clone(), verdict.fix.clone()));
+            held.owed_step = verdict.decision == Ruling::Ask(Origin::Owed);
         }
     }
 }

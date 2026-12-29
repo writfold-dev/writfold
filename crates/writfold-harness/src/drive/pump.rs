@@ -25,7 +25,7 @@ impl Driver {
             self.ahead(Event::Work(crate::event::WorkAsk::Gone { path }));
         }
         for command in std::mem::take(&mut self.held) {
-            self.carry_out(command, ports, &mut shown);
+            self.carry_out(command, engine, ports, &mut shown);
         }
         self.flights.drain(&mut Vec::new());
         let first = self.queue.iter().any(Event::goes_first);
@@ -46,7 +46,7 @@ impl Driver {
                 };
                 self.note(&starting, ports.journal.as_deref_mut(), &mut shown);
                 for command in engine.step(starting) {
-                    self.carry_out(command, ports, &mut shown);
+                    self.carry_out(command, engine, ports, &mut shown);
                 }
             }
             match engine.at_start(&call) {
@@ -80,7 +80,7 @@ impl Driver {
         let event = aside::told(event, ports.tools);
         self.note(&event, ports.journal.as_deref_mut(), shown);
         for command in engine.step(event) {
-            self.carry_out(command, ports, shown);
+            self.carry_out(command, engine, ports, shown);
         }
         self.flights.withdraw(engine, ports.model);
     }

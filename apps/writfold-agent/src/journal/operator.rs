@@ -19,6 +19,19 @@ fn of_call(v: &Value) -> Result<(AgentId, CallId), String> {
     ))
 }
 
+fn owed_renewed(v: &Value) -> Result<Event, String> {
+    let met = v["met"]
+        .as_array()
+        .ok_or("an owed_renewed without its met list")?
+        .iter()
+        .map(|flag| flag.as_bool().ok_or("a non-bool in owed_renewed.met"))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Event::OwedRenewed {
+        agent: agent(v, "agent")?,
+        met,
+    })
+}
+
 /// The operator's decisions (#546), and the host's counts and seals.
 pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
     Ok(Some(match key {
@@ -72,6 +85,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
         "starting" => of_call(v).map(|(agent, call)| Event::Starting { agent, call })?,
+        "owed_renewed" => owed_renewed(v)?,
         "list_approvals" => Event::ListApprovals,
         "show_modes" => Event::ShowModes,
         "work" => Event::Work(super::work::decode(v)?),

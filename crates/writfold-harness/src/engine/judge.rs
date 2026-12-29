@@ -62,6 +62,7 @@ impl Held {
             child_said: None,
             child_status: None,
             owed: None,
+            owed_step: false,
             answered: false,
             ruled: false,
             asked: Vec::new(),

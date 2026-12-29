@@ -156,6 +156,7 @@ impl Engine {
                 owed: None,
                 brought: Vec::new(),
                 carried: Vec::new(),
+                passed_owed: Vec::new(),
             },
         );
         self.mail.open(agent);

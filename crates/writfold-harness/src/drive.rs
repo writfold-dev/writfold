@@ -180,6 +180,34 @@ impl Driver {
         shown
     }
 
+    /// Check whether any owed step allowed once for `agent` is now met
+    /// (#1702). Pushes `Event::OwedRenewed` when at least one clears and
+    /// returns the summary of steps still owed afterwards.
+    fn check_passed_owed(
+        &mut self,
+        agent: crate::id::AgentId,
+        engine: &Engine,
+        ports: &mut Ports<'_>,
+    ) -> Option<String> {
+        let checks = engine.passed_owed_checks(agent);
+        if checks.is_empty() {
+            return None;
+        }
+        let met: Vec<bool> = checks
+            .iter()
+            .map(|(owner, call)| ports.policy.met_for(*owner, call).unwrap_or(false))
+            .collect();
+        if met.iter().any(|&was_met| was_met) {
+            self.push(Event::OwedRenewed {
+                agent,
+                met: met.clone(),
+            });
+            engine.passed_owed_after(agent, &met)
+        } else {
+            engine.passed_owed_summary(agent)
+        }
+    }
+
     /// Ask the policy at a site, and queue its verdict. After a call
     /// settled, read again what Core says is owed (a view, never a guess).
     fn consulted(
@@ -192,6 +220,7 @@ impl Driver {
             Option<&str>,
         ),
         consult: crate::id::Consult,
+        engine: &Engine,
         ports: &mut Ports<'_>,
         shown: &mut Vec<View>,
     ) {
@@ -206,8 +235,17 @@ impl Driver {
             site,
             crate::site::Site::PostTool | crate::site::Site::SubagentReturn
         );
+        let remaining_passed = if settles || site == crate::site::Site::Stop {
+            self.check_passed_owed(agent, engine, ports)
+        } else {
+            None
+        };
         if settles && let Some(what) = ports.policy.owes(agent) {
-            shown.push(View::Owes { agent, what });
+            let combined = crate::engine::owed::combine_owes(what, remaining_passed);
+            shown.push(View::Owes {
+                agent,
+                what: combined,
+            });
         }
         let refused =
             site == crate::site::Site::PreTool && wayout::refuses(verdict.decision.word());
@@ -244,7 +282,13 @@ impl Driver {
         }
     }
 
-    fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+    fn carry_out(
+        &mut self,
+        command: Command,
+        engine: &Engine,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
         match command {
             Command::Show(view) => {
                 if let View::AgentAdded { agent, name, .. } = &view {
@@ -273,7 +317,7 @@ impl Driver {
             } => {
                 let said = said.as_deref();
                 let asked = (site, agent, call.as_ref(), outcome.as_ref(), said);
-                self.consulted(asked, consult, ports, shown);
+                self.consulted(asked, consult, engine, ports, shown);
             }
             Command::Use { agent, choice } => ports.model.choose(agent, &choice),
             Command::Cut {

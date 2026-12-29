@@ -50,6 +50,9 @@ fn about_answers(event: &Event) -> Value {
         Event::Starting { agent, call } => {
             json!({"starting": {"agent": agent.0, "call": call.0}})
         }
+        Event::OwedRenewed { agent, met } => {
+            json!({"owed_renewed": {"agent": agent.0, "met": met}})
+        }
         Event::ListApprovals => json!({"list_approvals": true}),
         _ => json!({"show_modes": true}),
     }
@@ -195,9 +198,11 @@ pub fn applied(event: &Event) -> Value {
         | Event::Uncertain(_)
         | Event::SessionEnd { .. } => hosted(event),
         Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
-        Event::Revoke { .. } | Event::Starting { .. } | Event::ListApprovals | Event::ShowModes => {
-            about_answers(event)
-        }
+        Event::Revoke { .. }
+        | Event::Starting { .. }
+        | Event::OwedRenewed { .. }
+        | Event::ListApprovals
+        | Event::ShowModes => about_answers(event),
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": super::stamp::mine()}),
         Event::SessionStart => json!({"session_start": super::stamp::mine()}),

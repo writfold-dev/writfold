@@ -59,12 +59,16 @@ fn a_configure_line_identifies_its_address_rule() -> TestResult {
 }
 
 /// What ends an approval, and what reads it again as a call starts.
-pub(super) fn approvals() -> [Event; 2] {
+pub(super) fn approvals() -> [Event; 3] {
     let starting = Event::Starting {
         agent: AgentId(1),
         call: CallId(4),
     };
-    [Event::Revoke { approval: 1 }, starting]
+    let renewed = Event::OwedRenewed {
+        agent: AgentId(1),
+        met: vec![true, false],
+    };
+    [Event::Revoke { approval: 1 }, starting, renewed]
 }
 
 pub(super) fn partial_outcome() -> Outcome {

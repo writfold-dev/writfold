@@ -234,6 +234,7 @@ impl Engine {
                 held.answers.append(&mut held.asked);
             }
         }
+        self.note_passed_owed(open.agent, pos, answer, out);
         self.settle_call(open.agent, pos, open.consult, allowed, out);
     }
 

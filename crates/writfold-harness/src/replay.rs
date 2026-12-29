@@ -139,6 +139,7 @@ impl Memory {
             | Event::Model(..)
             | Event::Counted { .. }
             | Event::Starting { .. }
+            | Event::OwedRenewed { .. }
             | Event::Resumed => {}
         }
     }

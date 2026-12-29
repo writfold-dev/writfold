@@ -254,6 +254,7 @@ impl Driver {
             | Event::AllowOpen { .. }
             | Event::Revoke { .. }
             | Event::Starting { .. }
+            | Event::OwedRenewed { .. }
             | Event::Work(_)
             | Event::ListApprovals
             | Event::ShowModes
@@ -283,7 +284,7 @@ impl Driver {
         let mut shown = Vec::new();
         self.note(&event, ports.journal.as_deref_mut(), &mut shown);
         for command in engine.step(event) {
-            self.carry_beside(command, ports, &mut shown);
+            self.carry_beside(command, engine, ports, &mut shown);
         }
         self.flights.withdraw(engine, ports.model);
         match aside {
@@ -294,7 +295,13 @@ impl Driver {
 
     /// Carry out what reads nothing a running call may be writing; the rest
     /// waits for it to end.
-    fn carry_beside(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+    fn carry_beside(
+        &mut self,
+        command: Command,
+        engine: &Engine,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
         match command {
             Command::Show(_)
             | Command::Release(_)
@@ -302,7 +309,7 @@ impl Driver {
             | Command::Request { .. }
             | Command::Use { .. }
             | Command::Ask { .. }
-            | Command::Dispatch { .. } => self.carry_out(command, ports, shown),
+            | Command::Dispatch { .. } => self.carry_out(command, engine, ports, shown),
             Command::Consult {
                 agent,
                 site: Site::MailDeliver,

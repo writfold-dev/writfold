@@ -250,6 +250,13 @@ pub trait Policy {
         None
     }
 
+    /// Whether the guard rule that asked about `call` (an owed step allowed
+    /// once) now passes on its own, read only: no refusal count bumped, no
+    /// record written (#1702). `None` when the policy cannot say.
+    fn met_for(&mut self, _agent: AgentId, _call: &Call) -> Option<bool> {
+        None
+    }
+
     /// A call was refused before it ran (#456): a way out the operator can
     /// take, as a question with options, or `None`. The host raises it as a
     /// request no call waits on; nothing is ever run for it.

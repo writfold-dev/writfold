@@ -504,24 +504,18 @@ laws = ["Calculus.Approval.approval_meets_nothing"]
 
 [[link]]
 function = "native.approval.approve"
-runs = false
-issue = 1692
 implements = "Calculus.Approval.approve"
 theorem = "Writfold.Core.Conform.approval_approve_implements"
 laws = ["Calculus.Approval.approve_never_clears", "Calculus.Approval.allowed_once_stays_owed"]
 
 [[link]]
 function = "native.approval.renew"
-runs = false
-issue = 1692
 implements = "Calculus.Approval.renew"
 theorem = "Writfold.Core.Conform.approval_renew_implements"
 laws = ["Calculus.Approval.passed_dropped_only_met"]
 
 [[link]]
 function = "native.approval.settled"
-runs = false
-issue = 1692
 implements = "Calculus.Approval.settled"
 theorem = "Writfold.Core.Conform.approval_settled_implements"
 laws = ["Calculus.Approval.passed_owed_not_settled"]

@@ -51,6 +51,7 @@ impl Engine {
             text: text.clone(),
             places: super::attach::places(&message.brings),
         }));
+        self.keep_owed_on_prompt(agent, out);
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), false));
             state.prompt = Some(text);
@@ -276,6 +277,7 @@ impl Engine {
     }
 
     pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
+        let how = self.settle_owed_end(agent, how, out);
         self.note_ran_out(agent, how, out);
         out.push(Command::Show(View::TurnEnded { agent, how }));
         self.drop_brought(agent);
@@ -341,6 +343,7 @@ impl Engine {
         {
             notes.push(format!("it ended with its stop still owing: {owed}"));
         }
+        notes.extend(self.passed_owed_notes(agent));
         let place = self.placed(agent);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
@@ -377,6 +380,7 @@ impl Engine {
             self.give_waiting_back(out);
         }
         if let Some((parent_id, _)) = parent {
+            self.propagate_passed_owed(agent, parent_id, out);
             self.give_back(agent, parent_id);
         }
         // The report waits for the journal's counts: the host journals the

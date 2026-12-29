@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=29 laws_only_of_them=47`
+`NOT_RUN kernels=26 laws_only_of_them=43`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -5660,7 +5660,7 @@ An approval never clears an owed step.
 approve_never_clears (s : Owed) (a : Option Answer) : settled (approve s a) = settled s
 ```
 
-- Proved, not yet run (#1692): `native.approval.approve`
+- Implemented by: `native.approval.approve`
 - Caught by: `approval-law-approve-clears`
 
 ### `Calculus.Approval.passed_owed_not_settled`
@@ -5671,7 +5671,7 @@ A passed step is settled only if its rule has since been met: a step the operato
 passed_owed_not_settled (met : Bool) : settled (renew .passed met) = true → met = true
 ```
 
-- Proved, not yet run (#1692): `native.approval.settled`
+- Implemented by: `native.approval.settled`
 - Caught by: `approval-law-passed-settles`
 
 ### `Calculus.Approval.passed_dropped_only_met`
@@ -5682,7 +5682,7 @@ A passed step is dropped only by being met.
 passed_dropped_only_met (met : Bool) : renew .passed met = .clear ↔ met = true
 ```
 
-- Proved, not yet run (#1692): `native.approval.renew`
+- Implemented by: `native.approval.renew`
 - Caught by: `approval-law-passed-settles`
 
 ### `Calculus.Approval.allowed_once_stays_owed`
@@ -5693,7 +5693,7 @@ Allowing an owed step once leaves it owed and, judged again with no approval, ow
 allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .once)) met) = true → met = true
 ```
 
-- Proved, not yet run (#1692): `native.approval.approve`
+- Implemented by: `native.approval.approve`
 - Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
 
 ## Which mode a session may be in, and who may change it
@@ -11896,14 +11896,11 @@ kernel that runs, or it goes.
 | `inventory.unreadable` | #1692 | — | `Calculus.whole_iff_no_remainder`, `Calculus.whole_append` |
 | `native.absent.question` | #1692 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.admit` | #1692 | `Calculus.admit_closed`, `Calculus.hooks_only_narrow`, `Calculus.admit_generalises_read` | — |
-| `native.approval.approve` | #1692 | `Calculus.Approval.approve_never_clears`, `Calculus.Approval.allowed_once_stays_owed` | — |
 | `native.approval.covers_hosts` | #1692 | `Calculus.Approval.hosts_cover_subset` | — |
 | `native.approval.declared` | #1692 | `Calculus.Approval.declared_prefix_plain_only` | — |
 | `native.approval.met_after` | #1692 | `Calculus.Approval.approval_meets_nothing` | — |
 | `native.approval.need` | #1692 | `Calculus.Approval.rule_deny_stays`, `Calculus.Approval.need_pass_iff`, `Calculus.Approval.no_operator_never_asks` | — |
-| `native.approval.renew` | #1692 | `Calculus.Approval.passed_dropped_only_met` | — |
 | `native.approval.settle` | #1692 | `Calculus.Approval.approval_never_lifts_deny`, `Calculus.Approval.pass_needs_answer`, `Calculus.Approval.settle_only_asks` | — |
-| `native.approval.settled` | #1692 | `Calculus.Approval.passed_owed_not_settled` | — |
 | `native.approval.worded` | #1692 | `Calculus.Approval.project_word_only_narrows`, `Calculus.Approval.project_word_is_heard` | — |
 | `native.authority.act_of` | #1692 | `Calculus.Authority.attenuate_is_within` | — |
 | `native.called` | #1692 | `Calculus.Native.called_iff`, `Calculus.Native.absent_needs_closed`, `Calculus.Native.unresolved_unknown` | — |

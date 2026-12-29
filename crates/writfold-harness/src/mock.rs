@@ -116,6 +116,10 @@ impl Policy for MockPolicy {
         )
     }
 
+    fn met_for(&mut self, agent: AgentId, call: &Call) -> Option<bool> {
+        Some(self.unmet(Site::PreTool, agent, Some(call)).is_none())
+    }
+
     fn consult(&mut self, asked: Asked<'_>) -> Verdict {
         let (site, agent, call) = (asked.site, asked.agent, asked.call);
         let named = call.map(|asked| format!("{} {}", asked.tool, asked.subject));

@@ -66,7 +66,8 @@ fn during(event: &Event, later: &VecDeque<Msg>) -> bool {
         | Event::Cut { .. }
         | Event::Sealed { .. }
         | Event::Counted { .. }
-        | Event::Starting { .. } => false,
+        | Event::Starting { .. }
+        | Event::OwedRenewed { .. } => false,
         // Caught by the guard above.
         Event::Interrupt { .. }
         | Event::Revoke { .. }

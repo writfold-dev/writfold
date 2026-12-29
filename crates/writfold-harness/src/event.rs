@@ -239,6 +239,9 @@ pub enum Event {
 
     /// A call that passed by a session approval starts: read it again.
     Starting { agent: AgentId, call: CallId },
+    /// Read-only check of owed steps allowed once by the operator (#1702):
+    /// one boolean per step, true when its rule now passes on its own.
+    OwedRenewed { agent: AgentId, met: Vec<bool> },
     /// Something asked of the work folders (#1293).
     Work(WorkAsk),
     /// `/approvals`: what is in force and what was given once, with digests.

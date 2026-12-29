@@ -10,7 +10,7 @@
 //! only in call order, and a request is sent only with fuel left.
 use crate::{
     bus::{Envelope, Mailboxes},
-    event::{Command, Event, Released, Spent, View, Wanted},
+    event::{Command, Event, Released, Spent, View},
     id::{AgentId, CallId, Consult, RequestId},
     site::Site,
     tool::{Call, Outcome},
@@ -38,6 +38,7 @@ mod judge;
 mod limits;
 mod mail;
 mod moded;
+pub(crate) mod owed;
 mod place;
 mod questions;
 mod refusals;
@@ -232,6 +233,8 @@ pub(crate) struct Agent {
     /// obligation from another, and what the last turn ended owing (#916).
     pub brought: Vec<Option<String>>,
     pub carried: Vec<String>,
+    /// Owed steps allowed once by the operator and not yet met (#1702).
+    pub passed_owed: Vec<owed::PassedOwed>,
 }
 
 /// One call of the step in progress, beside what the batch kernel keeps.
@@ -253,6 +256,8 @@ pub(crate) struct Held {
     /// was refused twice (#483). Its reason and the one next step. Not a
     /// standing's question: an approval of it meets nothing.
     pub owed: Option<(String, Option<String>)>,
+    /// True when the site escalated an unmet obligation (`Origin::Owed`, #1702).
+    pub owed_step: bool,
     /// The operator said yes to this very call, in a box.
     pub answered: bool,
     /// A rule asked about this call.
@@ -425,24 +430,12 @@ impl Engine {
                 verdict,
             } => self.verdict(agent, site, consult, call, verdict, &mut out),
             Event::ModelText { agent, text } => self.text(agent, text, &mut out),
-            Event::ModelCall {
-                agent,
-                tool,
-                kind,
-                subject,
-                args,
-            } => self.asked(
-                agent,
-                vec![Wanted::plain(tool, kind, subject, args)],
-                &mut out,
-            ),
-            Event::ModelCalls { agent, calls } => self.asked(agent, calls, &mut out),
+            Event::ModelCall { .. } | Event::ModelCalls { .. } => self.asked_event(event, &mut out),
             Event::ModelUsage { .. } | Event::ModelItems { .. } | Event::ItemsDropped { .. } => {
                 self.accounted(event, &mut out)
             }
             Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
             Event::ModelDone { agent } => self.done(agent, &mut out),
-            output @ Event::ToolOutput { .. } => self.hosted(output, &mut out),
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
             Event::Interrupt { agent } => {
                 self.drop_hold(agent, &mut out);
@@ -467,11 +460,13 @@ impl Engine {
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }
-            way @ (Event::WayOut { .. }
+            way @ (Event::ToolOutput { .. }
+            | Event::WayOut { .. }
             | Event::Settled { .. }
             | Event::Loaded { .. }
             | Event::Uncertain(_)
-            | Event::Work(_)) => self.hosted(way, &mut out),
+            | Event::Work(_)
+            | Event::OwedRenewed { .. }) => self.hosted(way, &mut out),
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),

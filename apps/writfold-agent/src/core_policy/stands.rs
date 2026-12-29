@@ -1,11 +1,12 @@
 //! The pin, the time and where the session stands, for its journal (#849).
 use super::{CorePolicy, refusal};
 use writfold_core::{
-    guard::Decision,
+    guard::{Decision, Fact, combine},
     native::policy::judge,
     site::{Basis, Posture},
 };
-use writfold_harness::{id::AgentId, site::Verdict};
+use writfold_harness::{id::AgentId, site::Verdict, tool::Call};
+use writfold_kb::guard::site as guard_site;
 
 impl CorePolicy {
     /// The pin as it is now; a refusal naming the change when it moved.
@@ -35,6 +36,19 @@ impl CorePolicy {
         Some(unmet.map(|reason| {
             refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
         }))
+    }
+
+    /// Whether the guard rule that asked about `call` is now met, read
+    /// only: no refusal count bumped, no shell snapshot written (#1702).
+    pub(super) fn call_met(&self, agent: AgentId, call: &Call) -> Option<bool> {
+        self.pinned().ok()?;
+        let event = crate::site_event::of(self, agent.0, call, None);
+        let input = event.canonical();
+        let cwd = self.cwd_of(agent.0);
+        let places = (cwd.as_path(), self.home.as_deref());
+        let sited = guard_site::decide(&self.ws, &input, places, self.now(), Posture::Deny);
+        let decided = combine(sited.decision, judge(Fact::Met, sited.posture, sited.basis));
+        Some(decided == Decision::Pass)
     }
 
     pub(crate) fn now(&self) -> i64 {

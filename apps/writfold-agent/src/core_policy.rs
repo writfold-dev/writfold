@@ -406,6 +406,10 @@ impl Policy for CorePolicy {
         self.owed(agent)
     }
 
+    fn met_for(&mut self, agent: AgentId, call: &Call) -> Option<bool> {
+        self.call_met(agent, call)
+    }
+
     // In `open` the policy says what holds (#1542).
     fn mode(&mut self, shown: &writfold_harness::event::ModeShown) {
         self.attempts.open = shown.mode == writfold_harness::event::Mode::Open;
