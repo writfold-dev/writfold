@@ -6,7 +6,7 @@ x-qualified-tools: &qualified-tools
   platform: linux/amd64
   working_dir: /work/writfold
   cpus: ${WRITFOLD_BUILD_CPUS:-16}
-  mem_limit: ${WRITFOLD_BUILD_MEMORY:-12884901888}
+  mem_limit: ${WRITFOLD_BUILD_MEMORY:-25769803776}
   pids_limit: 1024
   init: true
   environment:
@@ -77,7 +77,7 @@ services:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: /work/writfold
-      WRITFOLD_TEST_JOBS: ${WRITFOLD_TEST_JOBS:-12}
+      WRITFOLD_TEST_JOBS: ${WRITFOLD_TEST_JOBS:-16}
     # The tests make many small repositories and fsync them; on a busy disk
     # that made the gate three times slower and failed a test (#1101). Docker
     # mounts a tmpfs noexec unless told otherwise, and tests run scripts they

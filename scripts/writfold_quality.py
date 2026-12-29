@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
-import shutil
 import tempfile
+import threading
 import time
 import tomllib
 
@@ -26,34 +28,49 @@ class Producer:
         self.checks: list[dict] = []
         self.fixtures: list[Path] = []
         self.preserved_fixtures: set[Path] = set()
+        self._chmodded: set[Path] = set()
+        self._lock = threading.Lock()
         self.env = dict(os.environ)
         self.env.setdefault("CARGO_TARGET_DIR", "/cache/target/quality")
         self.target = Path(self.env["CARGO_TARGET_DIR"]).resolve()
         self.binary = self.target / "debug/writfold-xtask"
 
     def record(self, name: str, passed: bool, **details: object) -> None:
-        self.checks.append(dict(name=name, required=True, status="pass" if passed else "fail", **details))
-        self.flush()
+        with self._lock:
+            self.checks.append(dict(name=name, required=True, status="pass" if passed else "fail", **details))
+
+    def _register_fixture(self, root: Path) -> None:
+        with self._lock:
+            self.fixtures.append(root)
+
+    def _chmod_fixture(self, root: Path) -> None:
+        root.chmod(0o755)
+        for path in root.rglob("*"):
+            if path.is_symlink():
+                raise OSError(f"unexpected synthetic fixture symlink: {path}")
+            if path.is_dir():
+                path.chmod(0o755)
+            elif root not in self.preserved_fixtures:
+                path.chmod(0o644)
 
     def flush(self) -> None:
-        # Only freshly generated synthetic workspaces are made operator-readable.
-        # Never change permissions on source mounts or prior sealed attempts.
-        for root in self.fixtures:
-            root.chmod(0o755)
-            for path in root.rglob("*"):
-                if path.is_symlink():
-                    raise OSError(f"unexpected synthetic fixture symlink: {path}")
-                if path.is_dir():
-                    path.chmod(0o755)
-                elif root not in self.preserved_fixtures:
-                    path.chmod(0o644)
+        # Only freshly generated synthetic workspaces are made operator-readable,
+        # each walked once (#1903). Never touch source mounts or prior attempts.
+        with self._lock:
+            fixtures = list(self.fixtures)
+            checks = list(self.checks)
+            to_chmod = [root for root in fixtures if root not in self._chmodded]
+        for root in to_chmod:
+            self._chmod_fixture(root)
+        with self._lock:
+            self._chmodded.update(to_chmod)
         artifacts = []
         for path in sorted(self.evidence.rglob("*")):
             if path.is_file() and path.name != "obligations.json":
                 artifacts.append({"path": str(path.relative_to(self.evidence)),
                                   "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-        receipt = dict(checks=self.checks, skips=[], artifacts=artifacts,
-                       fixtures=[str(root.relative_to(self.evidence)) for root in self.fixtures])
+        receipt = dict(checks=checks, skips=[], artifacts=artifacts,
+                       fixtures=[str(root.relative_to(self.evidence)) for root in fixtures])
         (self.evidence / "obligations.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
     def command(self, name: str, args: list[str], cwd: Path | None = None) -> tuple[int, str]:
@@ -114,7 +131,7 @@ class Producer:
 
     def fixture(self, name: str, source: str, package: str = "writfold-domain", main: bool = False) -> Path:
         root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
-        self.fixtures.append(root)
+        self._register_fixture(root)
         workspace = '[workspace]\n'
         if package in {'writfold-domain', 'writfold'}:
             tree = 'apps' if package == 'writfold' else 'crates'
@@ -127,7 +144,7 @@ class Producer:
             f'{workspace}[package]\nname="{package}"\nversion="0.0.0"\nedition="2024"\n')
         return root
 
-    def syntax_calibrations(self) -> None:
+    def syntax_calibration_tasks(self) -> list:
         cases = [
             ("safe-control", 'pub fn safe() -> &\'static str { "https://host//not-a-comment" }\n', None),
             ("comments-control", "// ignored\n" * 450 + "pub fn safe() {}\n", None),
@@ -166,16 +183,26 @@ class Producer:
             ("expect-attribute-allowance", '#[expect(clippy::unwrap_used, reason = "calibration")] pub fn hidden() {}', "unsafe-allowance"),
             ("expect-path-runtime", 'pub fn hidden() -> fn(Option<u8>, &str) -> u8 { Option::expect }', "production-panic"),
         ]
-        for name, source, rule in cases:
+        tasks = []
+
+        def run_case(name: str, source: str, rule: str | None) -> None:
             root = self.fixture(name, source)
             metadata = self.metadata(f"calibration-{name}-metadata", root, False)
             if metadata:
                 self.inspect(f"calibration-{name}", root, metadata, rule)
-        root = self.fixture("orchestration", "\n".join(f"const N{i}: u8 = 0;" for i in range(251)), "writfold", True)
-        metadata = self.metadata("calibration-orchestration-metadata", root, False)
-        if metadata:
-            self.inspect("calibration-orchestration", root, metadata, "module-budget")
-        for level in ("forbid", "allow"):
+
+        for name, source, rule in cases:
+            tasks.append(lambda n=name, s=source, r=rule: run_case(n, s, r))
+
+        def run_orchestration() -> None:
+            root = self.fixture("orchestration", "\n".join(f"const N{i}: u8 = 0;" for i in range(251)), "writfold", True)
+            metadata = self.metadata("calibration-orchestration-metadata", root, False)
+            if metadata:
+                self.inspect("calibration-orchestration", root, metadata, "module-budget")
+
+        tasks.append(run_orchestration)
+
+        def run_manifest(level: str) -> None:
             root = self.fixture(f"manifest-{level}", "pub fn safe() {}")
             with (root / "Cargo.toml").open("a") as manifest:
                 manifest.write(f'\n[lints.rust]\nunsafe_code="{level}"\n')
@@ -183,12 +210,12 @@ class Producer:
             if metadata:
                 self.lint_policy(f"calibration-manifest-{level}", root, metadata, reject=level == "allow")
 
-    def module_calibrations(self) -> None:
-        for name, escaped, panic in [
-            ("module-owned", False, False),
-            ("module-owned-panic", False, True),
-            ("module-escape", True, False),
-        ]:
+        for level in ("forbid", "allow"):
+            tasks.append(lambda lv=level: run_manifest(lv))
+        return tasks
+
+    def module_calibration_tasks(self) -> list:
+        def run_one(name: str, escaped: bool, panic: bool) -> None:
             root = self.fixture(name, "")
             if escaped:
                 selected = root.parent / (root.name + "-outside.rs")
@@ -207,31 +234,42 @@ class Producer:
                 rule = "opaque-module" if escaped else "production-panic" if panic else None
                 self.inspect(f"calibration-{name}", root, metadata, rule)
 
-    def convention_calibrations(self) -> None:
+        return [
+            lambda n=name, e=escaped, p=panic: run_one(n, e, p)
+            for name, escaped, panic in [
+                ("module-owned", False, False),
+                ("module-owned-panic", False, True),
+                ("module-escape", True, False),
+            ]
+        ]
+
+    def convention_calibration_tasks(self) -> list:
         # A convention literal outside the register fails (#190); a
         # neighbouring literal that names no convention passes.
-        for name, literal, rule in [
-            ("convention-literal", "refs/remotes/origin/main", "convention-literal"),
-            ("convention-clean", "refs/heads/main", None),
-        ]:
+        def run_one(name: str, literal: str, rule: str | None) -> None:
             root = self.fixture(name, f'pub fn upstream() -> &\'static str {{ "{literal}" }}\n')
             metadata = self.metadata(f"calibration-{name}-metadata", root, False)
             if metadata:
                 self.inspect(f"calibration-{name}", root, metadata, rule)
 
-    def effect_calibrations(self) -> None:
+        return [
+            lambda n=name, l=literal, r=rule: run_one(n, l, r)
+            for name, literal, rule in [
+                ("convention-literal", "refs/remotes/origin/main", "convention-literal"),
+                ("convention-clean", "refs/heads/main", None),
+            ]
+        ]
+
+    def effect_calibration_tasks(self) -> list:
         # A raw write in a tool, in a function that takes no claim, fails
         # (#1430); the same line in a listed function passes.
         write = 'std::fs::write("a", "b")'
         # A start whose command was made elsewhere.
         started = 'fn made() -> C { C }\nstruct C;\nimpl C { fn spawn(&self) -> std::io::Result<()> { Ok(()) } }\n'
-        for name, module, function, body, rule in [
-            ("unclaimed-effect", "planted", "put", write, "unclaimed-effect"),
-            ("unclaimed-start", "planted", "put", "made().spawn()", "unclaimed-effect"),
-            ("unclaimed-helper", "retain", "keep", write, None),
-        ]:
+
+        def run_one(name: str, module: str, function: str, body: str, rule: str | None) -> None:
             root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
-            self.fixtures.append(root)
+            self._register_fixture(root)
             (root / "Cargo.toml").write_text(
                 '[workspace]\nresolver="3"\nmembers=["apps/writfold-agent"]\n')
             package = root / "apps/writfold-agent"
@@ -247,28 +285,35 @@ class Producer:
             if found:
                 self.inspect(f"calibration-{name}", root, found, rule)
 
-    def boundary_calibrations(self) -> None:
+        return [
+            lambda n=name, m=module, f=function, b=body, r=rule: run_one(n, m, f, b, r)
+            for name, module, function, body, rule in [
+                ("unclaimed-effect", "planted", "put", write, "unclaimed-effect"),
+                ("unclaimed-start", "planted", "put", "made().spawn()", "unclaimed-effect"),
+                ("unclaimed-helper", "retain", "keep", write, None),
+            ]
+        ]
+
+    def boundary_calibration_tasks(self) -> list:
         # The module boundaries (#1389) on copies of the KB crate: an upward
         # edge in emit.rs (the kb component) is named, a listed edge the code does not have fails,
         # and a reference under cfg(test) changes nothing.
         crate = Path("crates/writfold-kb")
         planted = "use crate::gate::Planted;\n"
         row = '  { from = "emit", to = "gate", sites = 1 },\n'
-        for name, source, listed, rule in [
-            ("boundary-upward", planted, "", "boundary"),
-            ("boundary-stale", "", row, "boundary-stale"),
-            ("boundary-test-control", "#[cfg(test)]\n" + planted, "", None),
-        ]:
+
+        def run_one(name: str, source: str, listed: str, rule: str | None) -> None:
             root = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=self.evidence))
-            self.fixtures.append(root)
+            self._register_fixture(root)
             shutil.copytree(self.root / crate / "src", root / crate / "src")
             shutil.copy(self.root / crate / "Cargo.toml", root / crate / "Cargo.toml")
             heading = "[crate.writfold-kb]\n"
             text = (self.root / "boundaries.toml").read_text()
             before, after = text.split(heading)
             if listed:
-                if "against = []\n" in after.split("\n[", 1)[0]:
-                    after = after.replace("against = []\n", "against = [\n" + listed + "]\n", 1)
+                section = after.split("\n[", 1)[0]
+                if "against = []" in section:
+                    after = after.replace("against = []", "against = [\n" + listed + "]", 1)
                 else:
                     after = after.replace("against = [\n", "against = [\n" + listed, 1)
             (root / "boundaries.toml").write_text(before + heading + after)
@@ -294,14 +339,17 @@ class Producer:
                 passed = False
             self.record(f"calibration-{name}", passed, exit_status=code, expected_rule=rule)
 
-    def graph_calibrations(self) -> None:
-        for kind, table, optional in [
-            ("renamed", "dependencies", ""),
-            ("optional", "dependencies", ", optional=true"),
-            ("build", "build-dependencies", ""),
-            ("dev", "dev-dependencies", ""),
-            ("target", "target.'cfg(windows)'.dependencies", ""),
-        ]:
+        return [
+            lambda n=name, s=source, l=listed, r=rule: run_one(n, s, l, r)
+            for name, source, listed, rule in [
+                ("boundary-upward", planted, "", "boundary"),
+                ("boundary-stale", "", row, "boundary-stale"),
+                ("boundary-test-control", "#[cfg(test)]\n" + planted, "", None),
+            ]
+        ]
+
+    def graph_calibration_tasks(self) -> list:
+        def run_arch(kind: str, table: str, optional: str) -> None:
             root = self.fixture(f"architecture-{kind}", "pub fn safe() {}")
             dependency = root / "runtime"
             (dependency / "src").mkdir(parents=True)
@@ -312,7 +360,8 @@ class Producer:
             metadata = self.metadata(f"calibration-architecture-{kind}-metadata", root, False)
             if metadata:
                 self.inspect(f"calibration-architecture-{kind}", root, metadata, "architecture")
-        for package in ("openssl", "native-tls"):
+
+        def run_tls(package: str) -> None:
             root = self.fixture(f"tls-{package}", "pub fn safe() {}")
             dependency = root / "forbidden"
             (dependency / "src").mkdir(parents=True)
@@ -325,50 +374,69 @@ class Producer:
             if metadata:
                 self.inspect(f"calibration-tls-{package}", root, metadata, "tls")
 
-    def nominal_calibrations(self) -> None:
+        tasks = [
+            lambda k=kind, t=table, o=optional: run_arch(k, t, o)
+            for kind, table, optional in [
+                ("renamed", "dependencies", ""),
+                ("optional", "dependencies", ", optional=true"),
+                ("build", "build-dependencies", ""),
+                ("dev", "dev-dependencies", ""),
+                ("target", "target.'cfg(windows)'.dependencies", ""),
+            ]
+        ]
+        tasks.extend(lambda p=pkg: run_tls(p) for pkg in ("openssl", "native-tls"))
+        return tasks
+
+    def nominal_calibration_tasks(self) -> list:
         domain = self.root / "crates/writfold-domain"
         pairs = [("wrong-id", "ContentDigest", "GitObjectId"),
                  ("wrong-revision", "DesignRevision", "ProposalMaterialRevision"),
                  ("wrong-unit", "ByteCount", "GitObjectFormat")]
-        for name, expected, supplied in pairs:
-            for negative in (False, True):
-                suffix = "reject" if negative else "control"
-                actual = supplied if negative else expected
-                source = (f"fn accept(_: writfold_domain::{expected}) {{}}\n"
-                          f"fn exercise(value: writfold_domain::{actual}) {{ accept(value); }}\nfn main() {{}}\n")
-                # Separate roots must not share a cached successful consumer.
-                package = f"nominal-{name}-{suffix}-{time.monotonic_ns()}"
-                root = self.fixture(f"{name}-{suffix}", source, package, True)
-                with (root / "Cargo.toml").open("a") as manifest:
-                    manifest.write(f'\n[dependencies]\nwritfold-domain={{path={json.dumps(str(domain))}}}\n')
-                lock_code, _ = self.command(f"{name}-{suffix}-lock", ["cargo", "generate-lockfile", "--offline"], root)
-                self.record(f"{name}-{suffix}-lock", lock_code == 0, exit_status=lock_code)
-                if lock_code != 0:
-                    continue
-                code, output = self.command(f"{name}-{suffix}", ["cargo", "check", "--locked", "--offline", "--message-format=json"], root)
-                try:
-                    messages = [json.loads(line) for line in output.splitlines() if line.strip()]
-                    finished = [message for message in messages if message.get("reason") == "build-finished"]
-                    completed = len(finished) == 1 and finished[0].get("success") is (not negative)
-                    errors = [message["message"] for message in messages
-                              if message.get("reason") == "compiler-message" and message["message"]["level"] == "error"]
-                    artifacts = [message for message in messages if message.get("reason") == "compiler-artifact"
-                                 and message.get("target", {}).get("name") == package]
-                    fresh_control = (len(artifacts) == 1 and artifacts[0].get("fresh") is False
-                                     and artifacts[0]["target"].get("src_path") == str(root / "src/main.rs"))
-                    intended = len(errors) == 1 and errors[0].get("code", {}).get("code") == "E0308"
-                    if intended:
-                        diagnostic = errors[0]
-                        intended = expected in diagnostic.get("rendered", "") and supplied in diagnostic.get("rendered", "") and any(
-                            span["is_primary"] and span["file_name"] == "src/main.rs" and span["line_start"] == 2
-                            for span in diagnostic["spans"])
-                    passed = completed and ((code == 101 and intended) if negative
-                                            else (code == 0 and not errors and fresh_control))
-                except (ValueError, KeyError, TypeError, AttributeError):
-                    passed = False
-                self.record(f"{name}-{suffix}", passed, exit_status=code,
-                            expected_error="E0308" if negative else None,
-                            consumer_package=package, source_sha256=hashlib.sha256(source.encode()).hexdigest())
+
+        def run_one(name: str, expected: str, supplied: str, negative: bool) -> None:
+            suffix = "reject" if negative else "control"
+            actual = supplied if negative else expected
+            source = (f"fn accept(_: writfold_domain::{expected}) {{}}\n"
+                      f"fn exercise(value: writfold_domain::{actual}) {{ accept(value); }}\nfn main() {{}}\n")
+            # Separate roots must not share a cached successful consumer.
+            package = f"nominal-{name}-{suffix}-{time.monotonic_ns()}"
+            root = self.fixture(f"{name}-{suffix}", source, package, True)
+            with (root / "Cargo.toml").open("a") as manifest:
+                manifest.write(f'\n[dependencies]\nwritfold-domain={{path={json.dumps(str(domain))}}}\n')
+            lock_code, _ = self.command(f"{name}-{suffix}-lock", ["cargo", "generate-lockfile", "--offline"], root)
+            self.record(f"{name}-{suffix}-lock", lock_code == 0, exit_status=lock_code)
+            if lock_code != 0:
+                return
+            code, output = self.command(f"{name}-{suffix}", ["cargo", "check", "--locked", "--offline", "--message-format=json"], root)
+            try:
+                messages = [json.loads(line) for line in output.splitlines() if line.strip()]
+                finished = [message for message in messages if message.get("reason") == "build-finished"]
+                completed = len(finished) == 1 and finished[0].get("success") is (not negative)
+                errors = [message["message"] for message in messages
+                          if message.get("reason") == "compiler-message" and message["message"]["level"] == "error"]
+                artifacts = [message for message in messages if message.get("reason") == "compiler-artifact"
+                             and message.get("target", {}).get("name") == package]
+                fresh_control = (len(artifacts) == 1 and artifacts[0].get("fresh") is False
+                                 and artifacts[0]["target"].get("src_path") == str(root / "src/main.rs"))
+                intended = len(errors) == 1 and errors[0].get("code", {}).get("code") == "E0308"
+                if intended:
+                    diagnostic = errors[0]
+                    intended = expected in diagnostic.get("rendered", "") and supplied in diagnostic.get("rendered", "") and any(
+                        span["is_primary"] and span["file_name"] == "src/main.rs" and span["line_start"] == 2
+                        for span in diagnostic["spans"])
+                passed = completed and ((code == 101 and intended) if negative
+                                        else (code == 0 and not errors and fresh_control))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                passed = False
+            self.record(f"{name}-{suffix}", passed, exit_status=code,
+                        expected_error="E0308" if negative else None,
+                        consumer_package=package, source_sha256=hashlib.sha256(source.encode()).hexdigest())
+
+        return [
+            lambda n=name, e=expected, s=supplied, neg=negative: run_one(n, e, s, neg)
+            for name, expected, supplied in pairs
+            for negative in (False, True)
+        ]
 
     def lint_policy(self, name: str, root: Path, metadata: Path, reject: bool = False) -> None:
         workspace = tomllib.loads((root / "Cargo.toml").read_text()).get("workspace", {})
@@ -390,12 +458,28 @@ class Producer:
         report.write_text(json.dumps({"violations": violations}, indent=2) + "\n")
         self.record(name, bool(violations) if reject else not violations, violations=violations)
 
+    def _run_parallel(self, tasks: list, workers: int) -> None:
+        if not tasks:
+            return
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            futures = [pool.submit(task) for task in tasks]
+            for future in futures:
+                future.result()
+
     def run(self) -> None:
-        self.simple("rustfmt", ["cargo", "fmt", "--all", "--", "--check"])
-        self.simple("clippy-default", ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--offline", "--", "-Dwarnings"])
+        workers = min(8, max(2, os.cpu_count() or 4))
+
+        # Start rustfmt alongside clippy-default (rustfmt does not lock Cargo's
+        # target dir or package cache).
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fmt_future = pool.submit(self.simple, "rustfmt", ["cargo", "fmt", "--all", "--", "--check"])
+            self.simple("clippy-default", ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--offline", "--", "-Dwarnings"])
+            fmt_future.result()
+
         self.simple("clippy-all-features", ["cargo", "clippy", "--workspace", "--all-targets", "--all-features", "--locked", "--offline", "--", "-Dwarnings"])
         built = self.simple("xtask-build", ["cargo", "build", "-p", "writfold-xtask", "--locked", "--offline"])
         metadata = self.metadata("workspace-metadata", self.root, True)
+
         if metadata:
             self.lint_policy("workspace-unsafe-manifests", self.root, metadata)
         else:
@@ -404,52 +488,59 @@ class Producer:
             self.inspect("workspace-syntax-architecture", self.root, metadata)
         else:
             self.record("workspace-syntax-architecture", False, reason="required build/metadata prerequisite failed")
+
+        # Fan out all independent calibrations, read-only Python checks, and
+        # tauten-check (which uses its own target dir `tauten-v2`) concurrently (#1903).
+        tasks = []
         if built:
-            self.simple("xtask-kernels", [str(self.binary), "kernels", "--root", str(self.root)])
-            self.syntax_calibrations()
-            self.module_calibrations()
-            self.convention_calibrations()
-            self.effect_calibrations()
-            self.boundary_calibrations()
-            self.graph_calibrations()
+            tasks.append(lambda: self.simple("xtask-kernels", [str(self.binary), "kernels", "--root", str(self.root)]))
+            tasks.extend(self.syntax_calibration_tasks())
+            tasks.extend(self.module_calibration_tasks())
+            tasks.extend(self.convention_calibration_tasks())
+            tasks.extend(self.effect_calibration_tasks())
+            tasks.extend(self.boundary_calibration_tasks())
+            tasks.extend(self.graph_calibration_tasks())
         else:
             self.record("checker-calibration", False, reason="xtask build failed; no calibration executed")
-        self.nominal_calibrations()
-        # Calculus core mutants static checks (#361).
-        self.simple("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"])
-        self.simple("core-mutant-cones-self-test", [sys.executable, "laws/core_mutants.py", "--self-test"])
-        # Every required theorem is in Calibrate.lean or in the shrinking backlog (#124, #1898).
-        self.simple("claims-coverage", [sys.executable, "laws/claims_coverage.py"])
-        # tauten 2.0 compiler-backed MIR/HIR analysis with calibrations (#1898).
-        tauten_step.run(self)
-        self.simple("law-coverage", [sys.executable, "laws/law_coverage.py"])
-        self.simple("laws-page", [sys.executable, "laws/laws_page.py"])
-        self.simple("law-coverage-tests", [sys.executable, "laws/test_law_coverage.py"])
-        # The Rust sema and Lean's `check` agree on shared cases (#302).
-        self.simple("wf-cases-self-test", [sys.executable, "laws/wf_cases.py", "--self-test"])
-        self.simple("wf-cases", [sys.executable, "laws/wf_cases.py"])
-        # The TOML subset against Python's tomllib (#336).
-        self.simple("toml-subset-self-test", [sys.executable, "scripts/toml_subset.py", "--self-test"])
-        self.simple("toml-subset", [sys.executable, "scripts/toml_subset.py"])
-        self.simple("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"])
-        # The release command's preflight rules, resume and gate refusal (#366 to #368).
-        self.simple("release-tests", [sys.executable, "scripts/test_release.py"])
-        # THIRD-PARTY-NOTICES holds the licenses of the locked dependencies (#1275).
-        self.simple("third-party-notices", [sys.executable, "scripts/third_party_notices.py", "--check"])
-        # A test run leaves nothing in the temp directory (#532; the full
-        # check is scripts/check_test_tmp.py).
-        self.simple("check-test-tmp-self-test", [sys.executable, "scripts/check_test_tmp.py", "--self-test"])
-        # Every RFC's status and implementation are README values, and the
-        # README's index agrees with the frontmatter (#223).
-        self.simple("rfc-frontmatter-self-test", [sys.executable, "scripts/rfc_frontmatter.py", "--self-test"])
-        self.simple("rfc-frontmatter", [sys.executable, "scripts/rfc_frontmatter.py"])
-        # The translation splitter keeps every declaration (#95).
-        self.simple("split-translation", [sys.executable, "proofs/split.py", "--self-test"])
-        # Every model, Kani harness and loom test is declared and has a record
-        # of its current inputs; no tool runs here (#1390).
-        self.simple("bounded-tests", [sys.executable, "scripts/test_bounded.py"])
-        self.simple("bounded-record", [sys.executable, "scripts/bounded", "check"])
-        self.flush()
+        tasks.extend(self.nominal_calibration_tasks())
+
+        python_checks = [
+            # Calculus core mutants static checks (#361).
+            ("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"]),
+            ("core-mutant-cones-self-test", [sys.executable, "laws/core_mutants.py", "--self-test"]),
+            # Every required theorem is in Calibrate.lean or in the shrinking backlog (#124, #1898).
+            ("claims-coverage", [sys.executable, "laws/claims_coverage.py"]),
+            ("law-coverage", [sys.executable, "laws/law_coverage.py"]),
+            ("laws-page", [sys.executable, "laws/laws_page.py"]),
+            ("law-coverage-tests", [sys.executable, "laws/test_law_coverage.py"]),
+            # The Rust sema and Lean's `check` agree on shared cases (#302).
+            ("wf-cases-self-test", [sys.executable, "laws/wf_cases.py", "--self-test"]),
+            ("wf-cases", [sys.executable, "laws/wf_cases.py"]),
+            # The TOML subset against Python's tomllib (#336).
+            ("toml-subset-self-test", [sys.executable, "scripts/toml_subset.py", "--self-test"]),
+            ("toml-subset", [sys.executable, "scripts/toml_subset.py"]),
+            ("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"]),
+            # The release command's preflight rules, resume and gate refusal (#366 to #368).
+            ("release-tests", [sys.executable, "scripts/test_release.py"]),
+            # THIRD-PARTY-NOTICES holds the licenses of the locked dependencies (#1275).
+            ("third-party-notices", [sys.executable, "scripts/third_party_notices.py", "--check"]),
+            # A test run leaves nothing in the temp directory (#532).
+            ("check-test-tmp-self-test", [sys.executable, "scripts/check_test_tmp.py", "--self-test"]),
+            # Every RFC's status and implementation agree with the index (#223).
+            ("rfc-frontmatter-self-test", [sys.executable, "scripts/rfc_frontmatter.py", "--self-test"]),
+            ("rfc-frontmatter", [sys.executable, "scripts/rfc_frontmatter.py"]),
+            # The translation splitter keeps every declaration (#95).
+            ("split-translation", [sys.executable, "proofs/split.py", "--self-test"]),
+            # Every model, Kani harness and loom test is declared and recorded (#1390).
+            ("bounded-tests", [sys.executable, "scripts/test_bounded.py"]),
+            ("bounded-record", [sys.executable, "scripts/bounded", "check"]),
+        ]
+        for check_name, argv in python_checks:
+            tasks.append(lambda n=check_name, a=argv: self.simple(n, a))
+        # tauten 2.0 compiler-backed MIR/HIR analysis with synthetic calibrations (#1898, #1903).
+        tasks.append(lambda: tauten_step.run(self))
+
+        self._run_parallel(tasks, workers)
 
 
 def main() -> int:
@@ -463,6 +554,8 @@ def main() -> int:
         producer.run()
     except Exception as error:
         producer.record("producer-completion", False, reason=f"{type(error).__name__}: {error}")
+    finally:
+        producer.flush()
     return 0 if producer.checks and all(check["status"] == "pass" for check in producer.checks) else 1
 
 

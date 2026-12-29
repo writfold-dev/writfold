@@ -964,7 +964,7 @@ class TautenStep(unittest.TestCase):
                 self.assertEqual((root / "tauten-check.stdout").read_text(), "finding")
                 producer.record.assert_called_once_with("tauten-check", False, exit_status=1,
                                                         tool="cargo-tauten 2.0.3")
-                return [("committed-passes", False, "copy failed")]
+                return [("pure-effect-named", False, "copy failed")]
 
             with mock.patch.object(tauten_step, "version", return_value="tauten-v2"), \
                     mock.patch.object(tauten_step, "pinned", return_value="2.0.3"), \
@@ -973,14 +973,13 @@ class TautenStep(unittest.TestCase):
                     mock.patch.object(tauten_step, "check", return_value=(1, "finding")), \
                     mock.patch.object(tauten_step, "calibrations", calibrate):
                 tauten_step.run(producer)
-            producer.record.assert_called_with("tauten-calibration-committed-passes", False,
+            producer.record.assert_called_with("tauten-calibration-pure-effect-named", False,
                                                output="copy failed")
 
     def test_v2_calibrations_cover_effects_join_handles_and_persisted_shapes(self):
         import tauten_step
         names = [name for name, _plant, _held in tauten_step.CALIBRATIONS]
         self.assertEqual(names, [
-            "committed-passes",
             "pure-effect-named",
             "join-handle-drop-named",
             "persisted-drift-named",

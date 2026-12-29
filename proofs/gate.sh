@@ -91,8 +91,19 @@ stamp "core mutants: static checks"
 python3 "$ROOT/laws/core_mutants.py" --check-sites
 
 # 5. In-Lean kernel calibration (all 673 claims), parallelized via
-#    TAUTEN_CALIBRATE_SHARD=k/n (tauten v2.0.3).
-SHARDS="${WRITFOLD_CALIBRATE_SHARDS:-4}"
+#    TAUTEN_CALIBRATE_SHARD=k/n (tauten v2.0.3, #1903).
+if [[ -z "${WRITFOLD_CALIBRATE_SHARDS:-}" ]]; then
+  NCPUS="$(nproc 2>/dev/null || echo 4)"
+  if [[ "$NCPUS" -ge 16 ]]; then
+    SHARDS=12
+  elif [[ "$NCPUS" -ge 8 ]]; then
+    SHARDS=8
+  else
+    SHARDS=4
+  fi
+else
+  SHARDS="$WRITFOLD_CALIBRATE_SHARDS"
+fi
 stamp "in-Lean calibration (Calibrate.lean, $SHARDS shard(s))"
 if [[ "$SHARDS" -le 1 ]]; then
   (

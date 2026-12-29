@@ -53,7 +53,9 @@ def environment(attempt: evidence.Attempt, image: str) -> dict:
     env.update(WRITFOLD_TOOL_IMAGE=image, WRITFOLD_ATTEMPT=str(attempt.directory),
                WRITFOLD_BUILD_CPUS=str(allocation["cpus"]),
                WRITFOLD_BUILD_MEMORY=str(allocation["memory_bytes"]),
-               WRITFOLD_BUILD_JOBS=str(allocation["cargo_jobs"]), PYTHONDONTWRITEBYTECODE="1",
+               WRITFOLD_BUILD_JOBS=str(allocation["cargo_jobs"]),
+               WRITFOLD_TEST_JOBS=str(allocation["cpus"]),
+               PYTHONDONTWRITEBYTECODE="1",
                WRITFOLD_WORKTREE=worktree_id(), WRITFOLD_WORKTREE_PATH=str(ROOT.resolve()))
     return env
 

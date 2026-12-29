@@ -1,18 +1,18 @@
-"""The `tauten-check` quality step (tauten 2.0 / v2.0.3, #1898).
+"""The `tauten-check` quality step (tauten 2.0 / v2.0.3, #1898, #1903).
 
 Runs compiler-backed MIR/HIR analysis (`cargo-tauten check` + `tauten-driver`
 on pinned `nightly-2026-09-17`) offline against `tauten.v2.toml`,
 `tauten-modules-ratchet.toml`, and `tauten-persisted.lock`. Passes when
 `error_count == 0` and `budget_clean == true`.
 
-Four calibrations run on tracked copies of the tree:
-- `committed-passes`: clean tracked copy passes with 0 errors.
-- `pure-effect-named`: planted `std::fs::read` in pure `writfold-domain`
-  fails naming `TAU-E001` and `writfold_domain`.
-- `join-handle-drop-named`: planted detached `std::thread::spawn` in
-  `writfold-runtime` fails naming `TAU-A020` and `writfold_runtime`.
-- `persisted-drift-named`: added field on persisted `writfold_records::model::Record`
-  fails naming `TAU-P001`.
+Three synthetic calibrations verify the analyzer refuses planted defects
+without recompiling the whole repository (#1903):
+- `pure-effect-named`: planted `std::fs::read` in a zero-effect crate
+  fails naming `TAU-E001` and `tauten_planted`.
+- `join-handle-drop-named`: planted detached `std::thread::spawn` with
+  `deny_join_handle_drop = true` fails naming `TAU-A020` and `tauten_planted`.
+- `persisted-drift-named`: added field on locked persisted struct
+  `tauten_planted::Persisted` fails naming `TAU-P001`.
 """
 from __future__ import annotations
 
@@ -26,11 +26,33 @@ import subprocess
 import tempfile
 
 TOOLCHAIN = "nightly-2026-09-17"
-DOMAIN_LIB = "crates/writfold-domain/src/lib.rs"
-RUNTIME_LIB = "crates/writfold-runtime/src/lib.rs"
-RECORD_MODEL = "crates/writfold-records/src/model.rs"
 # Seconds for one `cargo-tauten check` (typically ~20-30s cold).
 TIMEOUT = 600
+
+PLANTED_CARGO = '[workspace]\nresolver = "3"\nmembers = ["planted"]\n'
+PLANTED_CRATE_CARGO = '[package]\nname = "tauten_planted"\nversion = "0.0.0"\nedition = "2024"\n'
+PLANTED_LOCK = json.dumps(
+    {
+        "format_version": 1,
+        "shapes": {
+            "tauten_planted::Persisted": {
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "covered_adts": {
+                    "tauten_planted::Persisted": {
+                        "kind": "struct",
+                        "variants": [
+                            {
+                                "name": "Persisted",
+                                "fields": [{"name": "version", "ty": "u32"}],
+                            }
+                        ],
+                    }
+                },
+            }
+        },
+    },
+    indent=2,
+)
 
 
 def pinned(root: Path) -> str | None:
@@ -117,46 +139,67 @@ def check(tree: Path, env: dict, timeout: int, target_dir: Path | None = None) -
     return done.returncode, done.stdout + done.stderr
 
 
-def copy(root: Path, into: Path) -> Path:
-    """A copy of the tracked files of `root` (no target, no .git)."""
-    listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout
-    for name in filter(None, listed.decode().split("\0")):
-        source = root / name
-        if source.is_file() and not source.is_symlink():
-            (into / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, into / name)
+def synthetic_workspace(into: Path, source: str, config: str, lock: str | None = None) -> Path:
+    """Create a minimal zero-dependency synthetic workspace for calibration."""
+    (into / "planted/src").mkdir(parents=True, exist_ok=True)
+    (into / "Cargo.toml").write_text(PLANTED_CARGO)
+    (into / "planted/Cargo.toml").write_text(PLANTED_CRATE_CARGO)
+    (into / "planted/src/lib.rs").write_text(source)
+    (into / "tauten.v2.toml").write_text(config)
+    if lock is not None:
+        (into / "tauten-persisted.lock").write_text(lock)
     return into
 
 
-def append(path: Path, text: str) -> None:
-    with path.open("a") as out:
-        out.write(text)
-
-
 def plant_pure_effect(tree: Path) -> None:
-    append(
-        tree / DOMAIN_LIB,
-        '\n#[doc(hidden)]\npub fn tauten_calibration() -> std::io::Result<Vec<u8>> {\n'
-        '    std::fs::read("tauten-calibration")\n}\n',
+    config = (
+        '[components.tauten_planted]\n'
+        'match = ["tauten_planted"]\n'
+        'effects = []\n'
+        'allowed_deps = []\n'
     )
+    source = (
+        'pub fn tauten_calibration() -> std::io::Result<Vec<u8>> {\n'
+        '    std::fs::read("tauten-calibration")\n'
+        '}\n'
+    )
+    synthetic_workspace(tree, source, config)
 
 
 def plant_join_handle_drop(tree: Path) -> None:
-    append(
-        tree / RUNTIME_LIB,
-        "\n#[doc(hidden)]\npub fn tauten_calibration() {\n    std::thread::spawn(|| {});\n}\n",
+    config = (
+        '[components.tauten_planted]\n'
+        'match = ["tauten_planted"]\n'
+        'effects = []\n'
+        'allowed_deps = []\n\n'
+        '[protocol]\n'
+        'deny_join_handle_drop = true\n'
     )
+    source = (
+        'pub fn tauten_calibration() {\n'
+        '    std::thread::spawn(|| {});\n'
+        '}\n'
+    )
+    synthetic_workspace(tree, source, config)
 
 
 def plant_persisted_drift(tree: Path) -> None:
-    path = tree / RECORD_MODEL
-    text = path.read_text()
-    updated = text.replace(
-        "pub struct Facts {\n",
-        "pub struct Facts {\n    pub tauten_calibration_field: u8,\n",
-        1,
+    config = (
+        '[components.tauten_planted]\n'
+        'match = ["tauten_planted"]\n'
+        'effects = []\n'
+        'allowed_deps = []\n\n'
+        '[persisted]\n'
+        'lock_file = "tauten-persisted.lock"\n'
+        'types = ["tauten_planted::Persisted"]\n'
     )
-    path.write_text(updated)
+    source = (
+        'pub struct Persisted {\n'
+        '    pub version: u32,\n'
+        '    pub tauten_calibration_field: u8,\n'
+        '}\n'
+    )
+    synthetic_workspace(tree, source, config, lock=PLANTED_LOCK)
 
 
 def refused(*words: str):
@@ -164,10 +207,9 @@ def refused(*words: str):
 
 
 CALIBRATIONS = [
-    ("committed-passes", None, lambda code, out: code == 0),
-    ("pure-effect-named", plant_pure_effect, refused("TAU-E001", "writfold_domain")),
-    ("join-handle-drop-named", plant_join_handle_drop, refused("TAU-A020", "writfold_runtime")),
-    ("persisted-drift-named", plant_persisted_drift, refused("TAU-P001", "writfold_records::model::Record")),
+    ("pure-effect-named", plant_pure_effect, refused("TAU-E001", "tauten_planted")),
+    ("join-handle-drop-named", plant_join_handle_drop, refused("TAU-A020", "tauten_planted")),
+    ("persisted-drift-named", plant_persisted_drift, refused("TAU-P001", "tauten_planted::Persisted")),
 ]
 
 
@@ -175,21 +217,17 @@ def calibrations(
     root: Path,
     env: dict,
     timeout: int,
-    workers: int = 2,
+    workers: int = 3,
     named: list[str] | None = None,
 ) -> list[tuple[str, bool, str]]:
-    """Run each calibration on an isolated copy of the tracked tree."""
+    """Run each calibration on a self-contained synthetic workspace (#1903)."""
+    del root  # Synthetic workspaces need no repository copy.
     with tempfile.TemporaryDirectory(prefix="tauten-calibration-") as scratch:
         def one(calibration) -> tuple[str, bool, str]:
             name, plant, held = calibration
-            tree = copy(root, Path(scratch) / name)
-            if plant:
-                plant(tree)
-            target = (
-                Path(env["CARGO_TARGET_DIR"]) / "tauten-calibration" / name
-                if env.get("CARGO_TARGET_DIR")
-                else Path(scratch) / f"target-{name}"
-            )
+            tree = Path(scratch) / name
+            plant(tree)
+            target = Path(scratch) / f"target-{name}"
             code, out = check(tree, env, timeout, target_dir=target)
             return name, held(code, out), out[-400:]
 
