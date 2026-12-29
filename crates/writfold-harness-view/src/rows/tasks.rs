@@ -100,14 +100,14 @@ pub(super) fn laid_task(scene: &Scene, task: &TaskRow, focused: bool) -> Row {
 
 /// Format the fold summary text for hidden agents and/or tasks (#950).
 pub(super) fn fold_words(agents: usize, tasks: usize, working: usize) -> String {
-    let plural = |n, one, many| format!("{n} {}", if n == 1 { one } else { many });
+    let unit = |n, one, many| if n == 1 { one } else { many };
     let what = match (agents, tasks) {
-        (a, 0) => format!("more {}", plural(a, "agent", "agents")),
-        (0, t) => format!("more {}", plural(t, "task", "tasks")),
+        (a, 0) => format!("{a} more {}", unit(a, "agent", "agents")),
+        (0, t) => format!("{t} more {}", unit(t, "task", "tasks")),
         (a, t) => format!(
-            "more {} and {}",
-            plural(a, "agent", "agents"),
-            plural(t, "task", "tasks")
+            "{a} more {} and {t} {}",
+            unit(a, "agent", "agents"),
+            unit(t, "task", "tasks")
         ),
     };
     let mut words = format!("    + {what}");

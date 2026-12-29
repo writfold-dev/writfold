@@ -405,5 +405,12 @@ pub(super) fn rows(place: &Place) -> Vec<Row> {
     all.extend(files(place));
     all.extend(kept::files(place));
     all.extend(others());
+    all.push(row(
+        "task read",
+        "task",
+        Kind::Shell,
+        "task",
+        r#"{"id":1,"do":"read"}"#.into(),
+    ));
     all
 }

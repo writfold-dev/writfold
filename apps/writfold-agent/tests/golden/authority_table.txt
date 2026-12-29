@@ -1030,6 +1030,20 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: asks again | auto: asks; yes: asks again | flow: asks; yes: asks again | open: asks; yes: held
 owed, refused  | confirm: asks; yes: asks again | auto: asks; yes: asks again | flow: asks; yes: asks again | open: refused (a rule of this policy says so)
 
+== task read
+nothing said   | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+operator held  | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+operator ask   | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+operator off   | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+project no     | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+network off    | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+a child        | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+writing child  | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+no operator    | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: no such session | open: no such session
+rule denies    | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+rule asks      | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+owed, refused  | confirm: refused (not run: no tool named `task` said what this) | auto: refused (not run: no tool named `task` said what this) | flow: refused (not run: no tool named `task` said what this) | open: refused (not run: no tool named `task` said what this)
+
 == run with network, again after a yes for the session
 nothing said   | confirm: held | auto: held | flow: held | open: not asked
 operator held  | confirm: not asked | auto: not asked | flow: not asked | open: not asked

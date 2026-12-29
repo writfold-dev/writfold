@@ -201,7 +201,7 @@ fn a_planted_temporary_name_is_never_followed() -> TestResult {
     std::fs::write(&victim, "keep\n").map_err(|e| e.to_string())?;
     let temp = edit
         .tree
-        .join(format!("src/.a.rs.writfold-edit-{}", std::process::id()));
+        .join(format!("src/.a.rs.writfold-edit-{}-2", std::process::id()));
     std::os::unix::fs::symlink(&victim, &temp).map_err(|e| e.to_string())?;
     let refused = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
     assert_eq!(refused.status, Status::Error, "{}", refused.text);
