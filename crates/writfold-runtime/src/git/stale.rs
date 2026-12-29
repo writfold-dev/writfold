@@ -95,8 +95,7 @@ fn low(number: impl TryInto<u64>) -> u32 {
 /// modification time has another inode or change time, and they are at
 /// least half of the sample. A file that was edited or touched is not
 /// compared, so a tree that was worked in is never said to be stale.
-fn looks_stale(listing: &[u8], top: &Path, by: Compared) -> bool {
-    let entries = entries(listing);
+fn looks_stale_stored<'a>(entries: &[Stored<'a>], top: &Path, by: Compared) -> bool {
     let step = entries.len().div_ceil(SAMPLE).max(1);
     let (mut sampled, mut compared, mut differ) = (0_usize, 0_usize, 0_usize);
     for stored in entries.iter().step_by(step) {
@@ -122,9 +121,15 @@ fn looks_stale(listing: &[u8], top: &Path, by: Compared) -> bool {
     compared > 0 && differ == compared && compared.saturating_mul(2) >= sampled
 }
 
+fn looks_stale(listing: &[u8], top: &Path, by: Compared) -> bool {
+    looks_stale_stored(&entries(listing), top, by)
+}
+
 const LISTING: [&str; 2] = ["--debug", "-z"];
 
 /// [`looks_stale`] for the files under `pathspec` of the KB's repository.
+/// Reads index stats in-process via `gix-index` (#1894), falling back to
+/// `git ls-files --debug -z` when needed.
 pub fn kb_index_stale(
     executable: &GitExecutable<'_>,
     repository: KbRepository<'_>,
@@ -135,13 +140,26 @@ pub fn kb_index_stale(
     let Some(top) = repository.work_tree else {
         return Ok(false);
     };
-    let args = ["ls-files", LISTING[0], LISTING[1], "--", pathspec];
-    let listing = read(executable, repository, &args, &[], budgets, cancelled)?;
     // An unset setting is an exit code of its own: the default.
     let compared = Compared::of(|args| {
         let args = [&["config"], args].concat();
         read(executable, repository, &args, &[], budgets, cancelled).ok()
     });
+    if let Some(stats) = super::gix_read::read_index_stats(repository.git_dir, pathspec)? {
+        let stored: Vec<Stored<'_>> = stats
+            .iter()
+            .map(|s| Stored {
+                path: &s.path,
+                changed: s.changed,
+                modified: s.modified,
+                inode: s.inode,
+                size: s.size,
+            })
+            .collect();
+        return Ok(looks_stale_stored(&stored, top, compared));
+    }
+    let args = ["ls-files", LISTING[0], LISTING[1], "--", pathspec];
+    let listing = read(executable, repository, &args, &[], budgets, cancelled)?;
     Ok(looks_stale(&listing, top, compared))
 }
 

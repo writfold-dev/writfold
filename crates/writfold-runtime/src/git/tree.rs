@@ -82,8 +82,21 @@ pub fn pinned_tree(
 }
 
 /// Also inventory gitlink paths so that an omitted event cannot vanish
-/// silently. Never pass their object IDs to the blob reader.
+/// silently. Never pass their object IDs to the blob reader. Runs in-process
+/// via `gix-odb` (#1894).
 pub fn pinned_tree_and_links(
+    _executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    commit: &GitObjectId,
+    _budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<(Vec<TreeBlob>, Vec<String>), GitError> {
+    super::gix_read::pinned_tree_and_links(git_dir, commit, true, cancelled)
+}
+
+/// Native `git rev-parse` + `ls-tree` reference implementation for differential
+/// parity testing (#1894).
+pub fn pinned_tree_and_links_native(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
     commit: &GitObjectId,
@@ -111,16 +124,17 @@ pub fn pinned_tree_and_links(
     listed(executable, git_dir, commit, budgets, cancelled)
 }
 
-/// [`pinned_tree`] of a commit this run has just resolved in that clone: one
-/// `ls-tree`, without asking again whether the id names a commit (#1212).
+/// [`pinned_tree`] of a commit this run has just resolved in that clone:
+/// in-process via `gix-odb` (#1894).
 pub fn resolved_tree(
-    executable: &GitExecutable<'_>,
+    _executable: &GitExecutable<'_>,
     git_dir: &Path,
     commit: &GitObjectId,
-    budgets: GitBudgets,
+    _budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<Vec<TreeBlob>, GitError> {
-    listed(executable, git_dir, commit, budgets, cancelled).map(|(blobs, _)| blobs)
+    super::gix_read::pinned_tree_and_links(git_dir, commit, false, cancelled)
+        .map(|(blobs, _)| blobs)
 }
 
 fn listed(
@@ -194,9 +208,21 @@ fn tree_entry(
     }))
 }
 
-/// The exact bytes of each blob in `ids`, in the same order. Large loads are
-/// split over parallel supervised readers; each reader has the full budgets.
+/// The exact bytes of each blob in `ids`, in the same order. Runs in-process
+/// via `gix-odb` (#1894).
 pub fn pinned_blobs(
+    _executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    ids: &[GitObjectId],
+    _budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<Vec<u8>>, GitError> {
+    super::gix_read::pinned_blobs(git_dir, ids, cancelled)
+}
+
+/// Native `git cat-file --batch` reference implementation for differential
+/// parity testing (#1894).
+pub fn pinned_blobs_native(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
     ids: &[GitObjectId],

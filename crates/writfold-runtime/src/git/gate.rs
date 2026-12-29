@@ -22,13 +22,25 @@ pub struct GateEntry {
     pub mode: u32,
 }
 
-/// Every entry of `commit`'s tree, recursively (`ls-tree -r -z`), as
-/// top-relative paths. Non-UTF-8 paths are refused.
+/// Every entry of `commit`'s tree, recursively, as top-relative paths.
+/// Runs in-process via `gix-odb` (#1894); non-UTF-8 paths are refused.
+pub fn gate_ls_tree(
+    _executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    commit: &GitObjectId,
+    _budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<GateEntry>, GitError> {
+    super::gix_read::ls_tree(git_dir, commit, cancelled)
+}
+
+/// Native `git ls-tree -r -z` reference implementation, kept for differential
+/// parity testing against [`gate_ls_tree`] (#1894).
 #[expect(
     clippy::map_err_ignore,
     reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
 )]
-pub fn gate_ls_tree(
+pub fn gate_ls_tree_native(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
     commit: &GitObjectId,
@@ -63,20 +75,33 @@ pub fn gate_ls_tree(
 }
 
 /// One blob of a tree with its size in bytes.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SizedEntry {
     pub path: String,
     pub id: String,
     pub size: u64,
 }
 
-/// Every blob of `commit`'s tree, recursively, with its size (`ls-tree -r
-/// -l -z`). Submodules and other non-blob entries are left out; non-UTF-8
-/// paths are refused.
+/// Every blob of `commit`'s tree, recursively, with its size. Submodules and
+/// other non-blob entries are left out; non-UTF-8 paths are refused. Runs
+/// in-process via `gix-odb` (#1894).
+pub fn store_ls_tree(
+    _executable: &GitExecutable<'_>,
+    git_dir: &Path,
+    commit: &GitObjectId,
+    _budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<SizedEntry>, GitError> {
+    super::gix_read::sized_ls_tree(git_dir, commit, cancelled)
+}
+
+/// Native `git ls-tree -r -l -z` reference implementation for differential
+/// parity testing against [`store_ls_tree`] (#1894).
 #[expect(
     clippy::map_err_ignore,
     reason = "Utf8Error only carries a byte offset; the refusal names the field that was not UTF-8"
 )]
-pub fn store_ls_tree(
+pub fn store_ls_tree_native(
     executable: &GitExecutable<'_>,
     git_dir: &Path,
     commit: &GitObjectId,

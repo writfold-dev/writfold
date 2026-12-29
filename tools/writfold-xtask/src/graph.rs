@@ -171,6 +171,7 @@ fn walk<'a>(
     }
     if terminal_closure(name)
         && !platform
+        && !git_runtime_shim(owner, name)
         && owner != "writfold-agent"
         && !(matches!(owner, "writfold-app" | "writfold") && cli_closure(name))
         && !(owner == "writfold" && name == "unicode-width")
@@ -310,6 +311,31 @@ fn terminal_closure(name: &str) -> bool {
                 | "unicode-segmentation"
                 | "unicode-width"
         )
+}
+
+/// Pure-Rust synchronization and platform shims pulled in by the `gix-*`
+/// read-only Git crates (`writfold-runtime`, #1894, RFC
+/// 2026-12-29-gix-readonly-git). Admitted for `writfold-runtime` and its
+/// downstream Core crates while keeping `crossterm`, `signal-hook*`, `mio`
+/// and `unicode-width` strictly restricted to the agent.
+fn git_runtime_shim(owner: &str, name: &str) -> bool {
+    matches!(
+        owner,
+        "writfold-runtime" | "writfold-index" | "writfold-kb" | "writfold-app" | "writfold"
+    ) && gix_closure(name)
+}
+
+fn gix_closure(name: &str) -> bool {
+    matches!(
+        name,
+        "lock_api"
+            | "log"
+            | "parking_lot"
+            | "parking_lot_core"
+            | "redox_syscall"
+            | "scopeguard"
+            | "winapi-util"
+    )
 }
 
 /// clap and the crates it builds with (#55): the argument parser of

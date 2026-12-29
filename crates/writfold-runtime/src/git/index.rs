@@ -23,11 +23,26 @@ pub struct IndexEntry {
     pub skipped: bool,
 }
 
-/// Every entry of the index with its flags (`ls-files -s -v -z`), as
-/// top-relative paths: the tag before an entry is a small letter for a
-/// path taken as unchanged, and `S` or `s` for one left alone. Non-UTF-8
-/// paths are refused.
+/// Every entry of the index with its flags, as top-relative paths. Reads
+/// `<git_dir>/index` in-process via `gix-index` (#1894), falling back to
+/// supervised `git ls-files -s -v -z --full-name` only when an unsupported
+/// sparse-directory index entry or extension is encountered. Non-UTF-8 paths
+/// are refused.
 pub fn gate_index(
+    executable: &GitExecutable<'_>,
+    repository: KbRepository<'_>,
+    budgets: GitBudgets,
+    cancelled: &AtomicBool,
+) -> Result<Vec<IndexEntry>, GitError> {
+    if let Some(entries) = super::gix_read::read_index(repository.git_dir)? {
+        return Ok(entries);
+    }
+    gate_index_native(executable, repository, budgets, cancelled)
+}
+
+/// Native `git ls-files -s -v -z --full-name` reference implementation for
+/// fallback and differential parity testing (#1894).
+pub fn gate_index_native(
     executable: &GitExecutable<'_>,
     repository: KbRepository<'_>,
     budgets: GitBudgets,

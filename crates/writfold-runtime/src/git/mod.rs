@@ -26,6 +26,7 @@ mod admission;
 mod command;
 mod error;
 mod gate;
+pub mod gix_read;
 pub mod host;
 mod index;
 mod kb;
@@ -51,9 +52,10 @@ pub use admission::{GitExecutable, GitRepository};
 pub use error::GitError;
 pub use gate::{
     GateEntry, MergeBase, SizedEntry, edit_hash_bytes, gate_hash_paths, gate_ls_tree,
-    gate_merge_base, gate_worktree_add, gate_worktree_remove, kb_blob_id, store_ls_tree,
+    gate_ls_tree_native, gate_merge_base, gate_worktree_add, gate_worktree_remove, kb_blob_id,
+    store_ls_tree, store_ls_tree_native,
 };
-pub use index::{IndexEntry, gate_index};
+pub use index::{IndexEntry, gate_index, gate_index_native};
 pub use kb::{
     KbCommit, KbDirty, KbRepository, KbStatus, kb_batch_check, kb_commit, kb_config, kb_diff_tree,
     kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status, statuses_run,
@@ -80,7 +82,10 @@ pub use objects::{GitBlob, GitEntry};
 pub use receive::{PolicyFile, receive_checkout, receive_files, receive_init, receive_tip};
 pub use start::commands_built;
 use std::time::Duration;
-pub use tree::{TreeBlob, pinned_blobs, pinned_tree, pinned_tree_and_links, resolved_tree};
+pub use tree::{
+    TreeBlob, pinned_blobs, pinned_blobs_native, pinned_tree, pinned_tree_and_links,
+    pinned_tree_and_links_native, resolved_tree,
+};
 use writfold_domain::ByteCount;
 
 /// Per-command output limits, per-blob bytes, and a total read deadline.

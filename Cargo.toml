@@ -59,6 +59,14 @@ clap = { version = "=4.6.7", default-features = false, features = ["std", "help"
 ureq = { version = "=2.12.1", default-features = false, features = ["tls"] }
 proc-macro2 = { version = "=1.0.107", features = ["span-locations"] }
 syn = { version = "=2.0.119", features = ["full", "visit"] }
+# Pure-Rust in-process read-only Git inspection (#1894, RFC 2026-12-29-gix-readonly-git):
+# loose + pack ODB over zlib-rs, object decoding, index flags/stat, and ref resolution.
+# No network, transport, protocol, async runtime, signal hooks, or C toolchain.
+gix-hash = { version = "=0.29.0", default-features = false, features = ["sha1", "sha256"] }
+gix-index = { version = "=0.59.0", default-features = false }
+gix-object = { version = "=0.67.0", default-features = false }
+gix-odb = { version = "=0.88.0", default-features = false }
+gix-ref = { version = "=0.70.0", default-features = false }
 # tauten 2.0 runtime library & Sovel macros (#1899): narrow capabilities,
 # decidable refinement types, revision-stamped workflow state, and MIR markers.
 tauten = { git = "https://github.com/tauten-dev/tauten", tag = "v2.0.3" }
