@@ -307,7 +307,10 @@ def unread(name, how):
     os.set_blocking(session.fd, False)
 
     def full():
-        return told(f'/proc/{session.pid}/wchan') in ('wait_woken', 'n_tty_write')
+        return any(
+            told(f'{task}/wchan') in ('wait_woken', 'n_tty_write')
+            for task in glob.glob(f'/proc/{session.pid}/task/*')
+        )
 
     # Typed and drawn, and nothing of it read.
     end = time.time() + 60
