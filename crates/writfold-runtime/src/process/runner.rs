@@ -15,7 +15,8 @@ pub(crate) struct Output {
 #[path = "tailed.rs"]
 pub(super) mod tailed;
 pub use tailed::{
-    Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input, run_tailed_until,
+    Tail, TailLimits, Tailed, TailedEnd, run_bounded, run_tailed, run_tailed_input,
+    run_tailed_until,
 };
 
 struct OwnedChild<'a> {
@@ -28,6 +29,8 @@ struct OwnedChild<'a> {
     supervisor: &'a ProcessSupervisor,
     /// For a command whose end this process waits for: see [`super::Watcher`].
     watcher: Option<super::Watcher>,
+    /// Descendants observed before `TERM` so reparented processes still die at `KILL`.
+    escaped: Vec<Pid>,
 }
 
 impl<'a> OwnedChild<'a> {
@@ -51,6 +54,7 @@ impl<'a> OwnedChild<'a> {
             group,
             reaped: false,
             watcher: None,
+            escaped: Vec::new(),
             supervisor,
         };
         if let Some(pipe) = &owned.stdin {
@@ -65,19 +69,29 @@ impl<'a> OwnedChild<'a> {
         Ok(owned)
     }
 
-    fn kill_group(&self) -> Result<(), ProcessError> {
-        self.signal_group(Signal::KILL)
-    }
-
-    fn signal_group(&self, signal: Signal) -> Result<(), ProcessError> {
+    fn check_signallable(&self) -> Result<(), ProcessError> {
         if self.reaped {
             return Err(ProcessError::UnsupportedProfile(
                 "cannot signal a reaped child",
             ));
         }
-        // Also refuse a lost reservation before signalling. Independent reaping
-        // remains outside the admitted process-wide supervisor profile.
         self.exited()?;
+        Ok(())
+    }
+
+    fn kill_group(&self) -> Result<(), ProcessError> {
+        self.check_signallable()?;
+        super::group::kill_family_with(self.group, &self.escaped);
+        Ok(())
+    }
+
+    fn signal_group(&mut self, signal: Signal) -> Result<(), ProcessError> {
+        self.check_signallable()?;
+        for pid in super::group::signal_family(self.group, signal) {
+            if !self.escaped.contains(&pid) {
+                self.escaped.push(pid);
+            }
+        }
         match kill_process_group(self.group, signal) {
             Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
             Err(error) => Err(ProcessError::Cleanup(error.into())),

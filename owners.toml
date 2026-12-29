@@ -47,3 +47,13 @@ evidence = "crates/writfold-kb/src/gate/receipt.rs"
 second = [
   { module = "scripts/writfold_gate.py", apart = "the runner's own record of one run; nothing reads it to decide" },
 ]
+
+[[concept]]
+name = "child-process"
+what = "supervise a child process group, watch it, and end it with TERM before KILL"
+owner = "crates/writfold-runtime/src/process"
+marks = [
+  { path = "kill_process_group" },
+  { path = "kill_process" },
+]
+evidence = "crates/writfold-runtime/tests/tailed_killed.rs"

@@ -1,9 +1,11 @@
 //! The operator's date at a time: what a response is recorded under, written
 //! then, so a later change of time zone moves no old day.
 use std::{
-    process::{Command, Stdio},
+    process::Command,
     sync::atomic::{AtomicI64, AtomicU64, Ordering},
+    time::Duration,
 };
+use writfold_runtime::process::{self, TailLimits, TailedEnd};
 
 /// The zone as last asked, for what must start no program: a paint.
 static ZONE: AtomicI64 = AtomicI64::new(0);
@@ -11,6 +13,13 @@ static ZONE: AtomicI64 = AtomicI64::new(0);
 static ASKED: AtomicU64 = AtomicU64::new(0);
 /// The least seconds between two questions for [`ZONE`].
 const AGAIN: u64 = 600;
+
+/// Bounds for one `date` invocation (#1678).
+const DATE_LIMITS: TailLimits = TailLimits {
+    tail: 4096,
+    timeout: Duration::from_secs(5),
+    grace: Duration::from_secs(1),
+};
 
 /// Ask [`zone`] for [`known_zone`], unless that was done lately. It starts a
 /// program, so it is never called from a paint.
@@ -28,18 +37,20 @@ pub fn known_zone() -> i64 {
     ZONE.load(Ordering::Relaxed)
 }
 
+fn ask_date(args: &[&str], input: &[u8]) -> Option<String> {
+    let mut cmd = Command::new("date");
+    cmd.args(args).env("LC_ALL", "C");
+    let ran = process::run_bounded(&mut cmd, input, DATE_LIMITS, &|| false).ok()?;
+    (ran.end == TailedEnd::Exited(0))
+        .then(|| String::from_utf8(ran.stdout.bytes).ok())
+        .flatten()
+}
+
 /// `2026-12-22`, in the operator's time zone, asked of `date`; in UTC where
 /// that cannot be had.
 pub fn local(at: u64) -> String {
-    let asked = Command::new("date")
-        .args(["-d", &format!("@{at}"), "+%F"])
-        .env("LC_ALL", "C")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output();
-    let said = (asked.ok())
-        .filter(|out| out.status.success())
-        .and_then(|out| String::from_utf8(out.stdout).ok())
+    let stamp = format!("@{at}");
+    let said = ask_date(&["-d", &stamp, "+%F"], &[])
         .map(|text| text.trim().to_owned())
         .filter(|day| day.len() == 10);
     said.unwrap_or_else(|| writfold_kb::time::date(i64::try_from(at).unwrap_or(i64::MAX)))
@@ -48,16 +59,26 @@ pub fn local(at: u64) -> String {
 /// The operator's seconds east of UTC at `at`, asked of `date`; none where
 /// that cannot be had, and times are then said in UTC.
 pub fn zone(at: u64) -> i64 {
-    let asked = Command::new("date")
-        .args(["-d", &format!("@{at}"), "+%z"])
-        .env("LC_ALL", "C")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output();
-    let said = (asked.ok())
-        .filter(|out| out.status.success())
-        .and_then(|out| String::from_utf8(out.stdout).ok());
-    said.and_then(|text| offset(text.trim())).unwrap_or(0)
+    let stamp = format!("@{at}");
+    ask_date(&["-d", &stamp, "+%z"], &[])
+        .and_then(|text| offset(text.trim()))
+        .unwrap_or(0)
+}
+
+/// Format many Unix timestamps in one bounded `date -f -` call (#1678).
+pub fn format_many(seconds: &[i64], format: &str) -> Option<Vec<String>> {
+    let asked: String = seconds.iter().map(|at| format!("@{at}\n")).collect();
+    let mut cmd = Command::new("date");
+    cmd.args(["-f", "-", format]).env("LC_ALL", "C");
+    let limits = TailLimits {
+        tail: 256 * 1024,
+        ..DATE_LIMITS
+    };
+    let ran = process::run_bounded(&mut cmd, asked.as_bytes(), limits, &|| false).ok()?;
+    let text = (ran.end == TailedEnd::Exited(0))
+        .then(|| String::from_utf8(ran.stdout.bytes).ok())
+        .flatten()?;
+    Some(text.lines().map(str::to_owned).collect())
 }
 
 /// `+0530` in seconds.

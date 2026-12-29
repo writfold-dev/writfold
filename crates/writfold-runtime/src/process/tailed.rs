@@ -8,12 +8,12 @@
 //! the deadline passes (TERM, a grace period, then KILL), the whole group
 //! is killed and reaped, so nothing the command started outlives it. A
 //! [`super::super::Watcher`] kills the group when this process is gone first.
-use super::{OwnedChild, retryable};
-use crate::process::{ProcessError, ProcessSupervisor};
+use super::{OwnedChild, nonblocking, retryable};
+use crate::process::{ProcessError, ProcessSupervisor, group};
 use rustix::process::Signal;
 use std::io::{Read, Write};
 use std::os::unix::process::ExitStatusExt;
-use std::process::Command;
+use std::process::{ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// How long pipes are still read after the group was killed; a descendant
@@ -93,6 +93,196 @@ pub fn run_tailed_input(
     supervised(command, input, limits, supervisor, &|| false)
 }
 
+/// Run `command` to its end in a watched process group without requiring a
+/// process-wide subreaper ([`ProcessSupervisor`]): feeds `input`, keeps
+/// bounded tails up to `limits.tail`, stops on deadline or `stop` via
+/// TERM -> grace -> [`group::kill_family`], and drains pipes for at most
+/// [`DRAIN`] so leaked pipe holders never hang the caller (#1678).
+pub fn run_bounded(
+    command: &mut Command,
+    input: &[u8],
+    limits: TailLimits,
+    stop: &dyn Fn() -> bool,
+) -> Result<Tailed, ProcessError> {
+    let started = Instant::now();
+    let deadline = started
+        .checked_add(limits.timeout)
+        .ok_or(ProcessError::UnsupportedProfile("deadline overflow"))?;
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let (mut child, grp, watcher) = group::spawn_group(command)?;
+    let mut pipes = Pipes {
+        stdin: child.stdin.take(),
+        stdout: child.stdout.take(),
+        stderr: child.stderr.take(),
+    };
+    pipes.set_nonblocking()?;
+    let mut out = (Tail::default(), Tail::default());
+    let mut target = Standalone {
+        group: grp,
+        escaped: Vec::new(),
+    };
+    let early = drive_pipes(
+        &mut pipes,
+        input,
+        &mut out,
+        (limits, deadline),
+        stop,
+        &mut target,
+    )?;
+    group::kill_family_with(grp, &target.escaped);
+    drain_bounded(&mut pipes, &mut out, limits.tail)?;
+    drop(pipes);
+    drop(watcher);
+    let status = child.wait().map_err(ProcessError::Cleanup)?;
+    finish_tailed(early, status, out, started.elapsed())
+}
+
+struct Pipes {
+    stdin: Option<ChildStdin>,
+    stdout: Option<ChildStdout>,
+    stderr: Option<ChildStderr>,
+}
+
+impl Pipes {
+    fn set_nonblocking(&self) -> Result<(), ProcessError> {
+        if let Some(p) = &self.stdin {
+            nonblocking(p)?;
+        }
+        if let Some(p) = &self.stdout {
+            nonblocking(p)?;
+        }
+        if let Some(p) = &self.stderr {
+            nonblocking(p)?;
+        }
+        Ok(())
+    }
+}
+
+trait Target {
+    fn exited(&self) -> Result<bool, ProcessError>;
+    fn term(&mut self) -> Result<(), ProcessError>;
+    fn kill(&mut self) -> Result<(), ProcessError>;
+}
+
+struct Standalone {
+    group: rustix::process::Pid,
+    escaped: Vec<rustix::process::Pid>,
+}
+
+impl Target for Standalone {
+    fn exited(&self) -> Result<bool, ProcessError> {
+        Ok(group::group_over(self.group))
+    }
+
+    fn term(&mut self) -> Result<(), ProcessError> {
+        for pid in group::signal_family(self.group, Signal::TERM) {
+            if !self.escaped.contains(&pid) {
+                self.escaped.push(pid);
+            }
+        }
+        Ok(())
+    }
+
+    fn kill(&mut self) -> Result<(), ProcessError> {
+        group::kill_family_with(self.group, &self.escaped);
+        Ok(())
+    }
+}
+
+impl Target for OwnedChild<'_> {
+    fn exited(&self) -> Result<bool, ProcessError> {
+        OwnedChild::exited(self)
+    }
+
+    fn term(&mut self) -> Result<(), ProcessError> {
+        OwnedChild::signal_group(self, Signal::TERM)
+    }
+
+    fn kill(&mut self) -> Result<(), ProcessError> {
+        OwnedChild::kill_group(self)
+    }
+}
+
+fn drive_pipes(
+    pipes: &mut Pipes,
+    input: &[u8],
+    out: &mut (Tail, Tail),
+    (limits, deadline): (TailLimits, Instant),
+    stop: &dyn Fn() -> bool,
+    target: &mut impl Target,
+) -> Result<Option<TailedEnd>, ProcessError> {
+    let mut sent = 0;
+    let mut early = None;
+    let mut grace = limits.grace;
+    let mut termed: Option<Instant> = None;
+    loop {
+        let fed = feed_pipe(&mut pipes.stdin, input, &mut sent)?;
+        let progressed = pump_pipes(pipes, out, limits.tail)? || fed;
+        if target.exited()? {
+            return Ok(early);
+        }
+        let now = Instant::now();
+        match termed {
+            None if now >= deadline || stop() => {
+                early = Some(if now >= deadline {
+                    TailedEnd::TimedOut
+                } else {
+                    grace = grace.min(STOPPING);
+                    TailedEnd::Stopped
+                });
+                target.term()?;
+                termed = Some(now);
+            }
+            Some(at) if now.duration_since(at) >= grace => {
+                target.kill()?;
+            }
+            _ => {}
+        }
+        if !progressed {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+fn drain_bounded(
+    pipes: &mut Pipes,
+    out: &mut (Tail, Tail),
+    limit: usize,
+) -> Result<(), ProcessError> {
+    let until = Instant::now() + DRAIN;
+    while (pipes.stdout.is_some() || pipes.stderr.is_some()) && Instant::now() < until {
+        if !pump_pipes(pipes, out, limit)? {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    pipes.stdout.take();
+    pipes.stderr.take();
+    Ok(())
+}
+
+fn finish_tailed(
+    early: Option<TailedEnd>,
+    status: std::process::ExitStatus,
+    out: (Tail, Tail),
+    elapsed: Duration,
+) -> Result<Tailed, ProcessError> {
+    let end = match (early, status.code(), status.signal()) {
+        (Some(early), _, _) => early,
+        (None, Some(code), _) => TailedEnd::Exited(code),
+        (None, None, Some(signal)) => TailedEnd::Signaled(signal),
+        (None, None, None) => return Err(ProcessError::UnsupportedProfile("exit status")),
+    };
+    Ok(Tailed {
+        end,
+        stdout: out.0,
+        stderr: out.1,
+        elapsed,
+    })
+}
+
 fn supervised(
     command: &mut Command,
     input: &[u8],
@@ -106,70 +296,39 @@ fn supervised(
         .ok_or(ProcessError::UnsupportedProfile("deadline overflow"))?;
     let mut child = OwnedChild::spawn(command, supervisor)?;
     child.watcher = Some(super::super::Watcher::over(child.group)?);
-    let mut sent = 0;
-    let mut out = (Tail::default(), Tail::default());
-    let mut early = None;
-    let mut grace = limits.grace;
-    let mut termed: Option<Instant> = None;
-    loop {
-        let fed = feed(&mut child, input, &mut sent)?;
-        let progressed = pump(&mut child, &mut out, limits.tail)? || fed;
-        if child.exited()? {
-            break;
-        }
-        let now = Instant::now();
-        match termed {
-            None if now >= deadline || stop() => {
-                early = Some(if now >= deadline {
-                    TailedEnd::TimedOut
-                } else {
-                    grace = grace.min(STOPPING);
-                    TailedEnd::Stopped
-                });
-                child.signal_group(Signal::TERM)?;
-                termed = Some(now);
-            }
-            Some(at) if now.duration_since(at) >= grace => {
-                child.kill_group()?;
-            }
-            _ => {}
-        }
-        if !progressed {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    }
-    child.kill_group()?;
-    let until = Instant::now() + DRAIN;
-    while (child.stdout.is_some() || child.stderr.is_some()) && Instant::now() < until {
-        if !pump(&mut child, &mut out, limits.tail)? {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    }
-    child.stdout.take();
-    child.stderr.take();
-    let status = child.finish()?;
-    let end = match (early, status.code(), status.signal()) {
-        (Some(early), _, _) => early,
-        (None, Some(code), _) => TailedEnd::Exited(code),
-        (None, None, Some(signal)) => TailedEnd::Signaled(signal),
-        (None, None, None) => return Err(ProcessError::UnsupportedProfile("exit status")),
+    let mut pipes = Pipes {
+        stdin: child.stdin.take(),
+        stdout: child.stdout.take(),
+        stderr: child.stderr.take(),
     };
-    Ok(Tailed {
-        end,
-        stdout: out.0,
-        stderr: out.1,
-        elapsed: started.elapsed(),
-    })
+    let mut out = (Tail::default(), Tail::default());
+    let early = drive_pipes(
+        &mut pipes,
+        input,
+        &mut out,
+        (limits, deadline),
+        stop,
+        &mut child,
+    )?;
+    child.kill_group()?;
+    drain_bounded(&mut pipes, &mut out, limits.tail)?;
+    drop(pipes);
+    let status = child.finish()?;
+    finish_tailed(early, status, out, started.elapsed())
 }
 
 /// Write what stdin takes now; close it once everything is written (or
 /// the command closed its end). Returns whether anything moved.
-fn feed(child: &mut OwnedChild<'_>, input: &[u8], sent: &mut usize) -> Result<bool, ProcessError> {
-    let Some(pipe) = &mut child.stdin else {
+fn feed_pipe(
+    stdin: &mut Option<ChildStdin>,
+    input: &[u8],
+    sent: &mut usize,
+) -> Result<bool, ProcessError> {
+    let Some(pipe) = stdin else {
         return Ok(false);
     };
     if *sent >= input.len() {
-        child.stdin.take();
+        stdin.take();
         return Ok(true);
     }
     match pipe.write(&input[*sent..]) {
@@ -179,7 +338,7 @@ fn feed(child: &mut OwnedChild<'_>, input: &[u8], sent: &mut usize) -> Result<bo
         }
         Err(error) if retryable(&error) => Ok(false),
         Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {
-            child.stdin.take();
+            stdin.take();
             Ok(true)
         }
         Err(error) => Err(error.into()),
@@ -187,13 +346,13 @@ fn feed(child: &mut OwnedChild<'_>, input: &[u8], sent: &mut usize) -> Result<bo
 }
 
 /// Read what both pipes hold now. Returns whether anything moved.
-fn pump(
-    child: &mut OwnedChild<'_>,
+fn pump_pipes(
+    pipes: &mut Pipes,
     out: &mut (Tail, Tail),
     limit: usize,
 ) -> Result<bool, ProcessError> {
-    let a = read_tail(&mut child.stdout, &mut out.0, limit)?;
-    let b = read_tail(&mut child.stderr, &mut out.1, limit)?;
+    let a = read_tail(&mut pipes.stdout, &mut out.0, limit)?;
+    let b = read_tail(&mut pipes.stderr, &mut out.1, limit)?;
     Ok(a || b)
 }
 

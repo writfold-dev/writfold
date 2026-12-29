@@ -1,7 +1,7 @@
 //! Git as the host runs it for a commit (#853): as the operator, outside
 //! the sandbox, with no hook, no file system monitor, no prompt, an
 //! environment of its own and a bound on its time.
-use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
+use rustix::process::{Pid, WaitId, WaitIdOptions, waitid};
 use std::{
     collections::BTreeSet,
     ffi::OsString,
@@ -340,20 +340,9 @@ fn ended(group: Pid) -> std::io::Result<bool> {
 /// first, so it removes its lock files, then killed. The leader is not
 /// reaped before the group is signalled and its watcher gone.
 fn stop(child: &mut Child, watched: Option<Watcher>) -> std::io::Result<()> {
-    let group = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
-    let signal = |what| {
-        if let Some(group) = group {
-            #[expect(clippy::let_underscore_must_use, reason = "it may have ended")]
-            let _ = kill_process_group(group, what);
-        }
-    };
-    signal(Signal::TERM);
-    let asked = Instant::now();
-    let over = |group| ended(group).unwrap_or(false);
-    while asked.elapsed() <= GRACE && !group.is_some_and(over) {
-        std::thread::sleep(Duration::from_millis(5));
+    if let Some(group) = i32::try_from(child.id()).ok().and_then(Pid::from_raw) {
+        writfold_runtime::process::end_group(group, GRACE);
     }
-    signal(Signal::KILL);
     drop(watched);
     child.wait().map(|_| ())
 }

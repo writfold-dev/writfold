@@ -4,16 +4,13 @@
 //! started when it has answered, when the time is up or when the session
 //! ends. No thread is started in it, so no model is called.
 use super::left;
-use rustix::process::{Pid, Signal, kill_process_group};
+use rustix::process::Pid;
 use serde_json::{Value, json};
 use std::{
     ffi::{OsStr, OsString},
     fs::{self, DirBuilder},
     io::{self, BufRead, BufReader, Read, Write},
-    os::unix::{
-        fs::{DirBuilderExt, PermissionsExt},
-        process::CommandExt,
-    },
+    os::unix::fs::{DirBuilderExt, PermissionsExt},
     path::{Path, PathBuf},
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
     sync::{
@@ -23,6 +20,7 @@ use std::{
     time::{Duration, Instant},
 };
 use writfold_harness_view::usage::asked::{Answer, Asked};
+use writfold_runtime::process::{self, Watcher};
 
 /// The time for the whole exchange.
 pub const LIMIT: Duration = Duration::from_secs(5);
@@ -83,8 +81,7 @@ fn held(state: &Mutex<State>) -> MutexGuard<'_, State> {
 }
 
 fn kill(group: Pid) {
-    // A group that has already ended is what was wanted.
-    kill_process_group(group, Signal::KILL).ok();
+    process::kill_family(group);
 }
 
 impl Codex {
@@ -240,13 +237,14 @@ fn passed(name: &OsStr) -> bool {
         || matches!(&*name, "OPENAI_API_KEY" | "PWD" | "OLDPWD" | "PATH"))
 }
 
-fn start(ground: &Ground, program: &Path) -> io::Result<Child> {
+fn start(ground: &Ground, program: &Path) -> io::Result<(Child, Pid, Watcher)> {
     DirBuilder::new()
         .recursive(true)
         .mode(0o700)
         .create(&ground.folder)?;
     let path = std::env::join_paths(search(ground)).map_err(io::Error::other)?;
-    Command::new(program)
+    let mut command = Command::new(program);
+    command
         .arg("app-server")
         .current_dir(&ground.folder)
         .env_clear()
@@ -255,10 +253,8 @@ fn start(ground: &Ground, program: &Path) -> io::Result<Child> {
         .env("PWD", &ground.folder)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        // Its own group: what a wrapper starts is stopped with it.
-        .process_group(0)
-        .spawn()
+        .stderr(Stdio::null());
+    process::spawn_group(&mut command)
 }
 
 fn silent(why: impl Into<String>) -> Answer {
@@ -277,15 +273,15 @@ fn ask(ground: &Ground, state: &Mutex<State>) -> Answer {
     let until = Instant::now() + ground.limit;
     // The lock is held over the start, so that the session's end cannot fall
     // between the start and the note of what to stop.
-    let mut child = {
+    let (mut child, watcher) = {
         let mut held = held(state);
         if held.closed {
             return silent("the session ended");
         }
         match start(ground, &program) {
-            Ok(child) => {
-                held.running = Some(Pid::from_child(&child));
-                child
+            Ok((child, group, watcher)) => {
+                held.running = Some(group);
+                (child, watcher)
             }
             Err(why) => return silent(format!("it did not start: {why}")),
         }
@@ -296,9 +292,10 @@ fn ask(ground: &Ground, state: &Mutex<State>) -> Answer {
     };
     // Before the process is reaped, while its number is still its own.
     if let Some(group) = held(state).running.take() {
-        kill(group);
+        process::end_group(group, process::GRACE);
     }
-    // It is killed: waiting only reaps it.
+    drop(watcher);
+    // It is ended: waiting only reaps it.
     drop(child.wait());
     answer
 }

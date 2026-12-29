@@ -168,3 +168,31 @@ fn a_sandbox_behind_a_shell_goes_with_a_killed_session() -> Test {
     assert!(gone, "the sandbox outlived its session");
     Ok(())
 }
+
+/// A gate command that starts a descendant in a session/group of its own
+/// does not leave that process alive after the gate ends (#1678).
+#[test]
+fn a_gate_command_that_leaves_a_process_in_a_new_group_does_not_outlive_it() -> Test {
+    let dir = std::env::temp_dir().join(format!("writfold-escaped-group-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir)?;
+    let supervisor = ProcessSupervisor::enable()?;
+    let script = "setsid sleep 60 & echo $! > \"$1/escaped\"; wait";
+    let mut command = Command::new("sh");
+    command.args(["-c", script, "sh"]).arg(&dir);
+    let limits = TailLimits {
+        tail: 1024,
+        timeout: Duration::from_millis(500),
+        grace: Duration::from_millis(200),
+    };
+    let ran = run_tailed_input(&mut command, &[], limits, &supervisor)?;
+    assert_eq!(ran.end, writfold_runtime::process::TailedEnd::TimedOut);
+    let escaped = pid(&dir.join("escaped")).ok_or("escaped pid not written")?;
+    let gone = within(Duration::from_secs(3), || !running(&escaped));
+    if !gone {
+        let _ = Command::new("kill").args(["-KILL", &escaped]).status();
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(gone, "escaped descendant {escaped} outlived run_tailed");
+    Ok(())
+}

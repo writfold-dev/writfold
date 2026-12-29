@@ -8,6 +8,7 @@
 | `url-origin` | `crates/writfold-fetch/src/url.rs` | 1 | 0 |
 | `toml-subset` | `crates/writfold-sources/src/defs` | 1 | 0 |
 | `gate-receipt` | `crates/writfold-kb/src/gate/receipt.rs` | 1 | 0 |
+| `child-process` | `crates/writfold-runtime/src/process` | 0 | 0 |
 
 ## `read-a-file`
 
@@ -41,3 +42,10 @@
 - **Marks:** literal `"gate_definition_digest"`
 - **Second implementations:**
   - `scripts/writfold_gate.py` — apart (the runner's own record of one run; nothing reads it to decide)
+
+## `child-process`
+
+- **What:** supervise a child process group, watch it, and end it with TERM before KILL
+- **Owner:** `crates/writfold-runtime/src/process`
+- **Evidence:** `crates/writfold-runtime/tests/tailed_killed.rs`
+- **Marks:** path `kill_process_group`, path `kill_process`

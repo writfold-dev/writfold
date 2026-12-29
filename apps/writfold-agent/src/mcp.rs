@@ -77,7 +77,17 @@ enum Heard {
     Closed,
 }
 
-fn start(server: &Server, cwd: &std::path::Path) -> Result<Child, String> {
+fn start(
+    server: &Server,
+    cwd: &std::path::Path,
+) -> Result<
+    (
+        Child,
+        rustix::process::Pid,
+        writfold_runtime::process::Watcher,
+    ),
+    String,
+> {
     let (program, args) = server
         .command
         .split_first()
@@ -95,8 +105,7 @@ fn start(server: &Server, cwd: &std::path::Path) -> Result<Child, String> {
             command.env(name, value);
         }
     }
-    command
-        .spawn()
+    writfold_runtime::process::spawn_group(&mut command)
         .map_err(|e| format!("MCP server {} could not start: {e}", server.name))
 }
 
@@ -221,16 +230,13 @@ pub fn call(
     limits: Limits,
 ) -> Result<String, String> {
     let until = Instant::now() + limits.wait;
-    let mut child = start(server, cwd)?;
+    let (mut child, group, watcher) = start(server, cwd)?;
     let stdout = child.stdout.take().ok_or("no output to read")?;
     let heard = reader(stdout, limits.cap);
     let outcome = converse(&mut child, &heard, (tool, field, body), until);
     drop(child.stdin.take());
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "the child may already have exited"
-    )]
-    let _ = child.kill();
+    writfold_runtime::process::end_group(group, writfold_runtime::process::GRACE);
+    drop(watcher);
     #[expect(
         clippy::let_underscore_must_use,
         reason = "the child may already have exited"

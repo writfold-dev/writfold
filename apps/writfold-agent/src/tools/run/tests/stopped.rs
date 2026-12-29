@@ -182,24 +182,43 @@ fn esc_while_the_sandbox_starts_leaves_nothing() -> TestResult {
     slow_sandbox(6, true)
 }
 
-/// The harness gone, however it went: the watcher's pipe closes and the
-/// command's group is killed.
+/// The harness gone, however it went: the single process watcher ends the
+/// command's group (TERM then KILL).
 #[test]
 fn a_command_does_not_outlive_the_one_that_holds_it() -> TestResult {
     let mark = mark(7);
-    let mut command = crate::tools::run::group::watched(&shell(&format!("sleep {mark}")));
-    let mut child = command.spawn().map_err(|why| why.to_string())?;
+    let mut command = shell(&format!("sleep {mark}"));
+    let (mut child, leader, watcher) =
+        writfold_runtime::process::spawn_group(&mut command).map_err(|why| why.to_string())?;
     let start = Instant::now();
     while alive(&mark).is_empty() && start.elapsed() < WITHIN {
         std::thread::sleep(Duration::from_millis(10));
     }
-    drop(child.stdin.take());
-    while child.try_wait().map_err(|why| why.to_string())?.is_none() && start.elapsed() < WITHIN {
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    std::thread::sleep(Duration::from_millis(200));
+    writfold_runtime::process::end_group(leader, writfold_runtime::process::GRACE);
+    drop(watcher);
+    let _ = child.wait();
     let left = alive(&mark);
     end(&left)?;
     assert_eq!(left, Vec::<i32>::new());
+    Ok(())
+}
+
+/// A stopped session command receives TERM before KILL so it can clean up
+/// (#1678).
+#[test]
+fn a_stopped_session_command_gets_term_before_kill() -> TestResult {
+    let (dir, _) = tree("term-trap")?;
+    let marker = dir.join("cleaned");
+    let line = format!(
+        "trap 'echo cleaned > \"{}\"; exit 0' TERM; echo started; sleep 30 & wait",
+        marker.display()
+    );
+    let (ended, text, late) = stopped(shell(&line), true);
+    assert!(late < WITHIN, "returned {late:?}: {text}");
+    assert!(matches!(ended, Ended::Cancelled), "{text}");
+    assert_eq!(
+        std::fs::read_to_string(&marker).map_err(|why| why.to_string())?,
+        "cleaned\n"
+    );
     Ok(())
 }

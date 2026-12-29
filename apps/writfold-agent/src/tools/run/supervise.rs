@@ -1,16 +1,18 @@
 //! One command run to its end, or stopped at its bound or by the operator.
-//! The call returns then, whatever its processes do (#1206).
-use super::{group, keep};
+//! The call returns then, whatever its processes do (#1206, #1678).
+use super::keep;
 use crate::tools::retain::Retained;
-use rustix::process::Pid;
+use rustix::process::{Pid, Signal};
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
+use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use writfold_harness::claim::Claimed;
 use writfold_harness::id::CallId;
+use writfold_runtime::process;
 
 /// How one contained process ended.
 pub(super) enum Ended {
@@ -84,12 +86,13 @@ fn pipe(end: &impl AsRawFd) -> Option<PathBuf> {
 }
 
 /// Run the command; stop it and its descendants at `timeout` or when the
-/// operator stops it. Output reaches `progress` as it is produced,
-/// coalesced: a view of the work, never the evidence. Output past what is
-/// shown is retained as `kept_as`'s result.
+/// operator stops it (TERM, grace, then KILL across the process family).
+/// Output reaches `progress` as it is produced, coalesced: a view of the
+/// work, never the evidence. Output past what is shown is retained as
+/// `kept_as`'s result.
 pub(super) fn supervise(
     claimed: &Claimed,
-    cmd: std::process::Command,
+    mut cmd: std::process::Command,
     (timeout, stop): (Duration, &Arc<AtomicBool>),
     kept_as: Option<(&Retained, CallId)>,
     progress: &mut dyn FnMut(&str),
@@ -97,12 +100,13 @@ pub(super) fn supervise(
     if let Err(why) = claimed.of(writfold_harness::wants::Act::Run) {
         return (Ended::NotStarted(why), String::new());
     }
-    let mut child = match group::watched(&cmd).spawn() {
-        Ok(child) => child,
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let (mut child, leader, watcher) = match process::spawn_group(&mut cmd) {
+        Ok(spawned) => spawned,
         Err(why) => return (Ended::NotStarted(why.to_string()), String::new()),
     };
-    let leader = Pid::from_child(&child);
-    let hold = child.stdin.take();
     let mut pipes = Vec::new();
     pipes.extend(child.stdout.as_ref().and_then(pipe));
     pipes.extend(child.stderr.as_ref().and_then(pipe));
@@ -116,29 +120,16 @@ pub(super) fn supervise(
         shown_at: Instant::now(),
         progress,
     };
-    let start = Instant::now();
-    let stopped = loop {
-        view.turn();
-        if group::over(leader) {
-            break None;
-        }
-        if stop.load(Ordering::SeqCst) {
-            break Some(Ended::Cancelled);
-        }
-        if start.elapsed() >= timeout {
-            break Some(Ended::TimedOut);
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    };
+    let (stopped, escaped) = wait_loop(leader, timeout, stop, &mut view);
     // A command that ended of itself may have left something that still
-    // writes; a stopped one is killed first.
+    // writes; a stopped one was already given TERM + grace and is now killed.
     if stopped.is_none() {
-        view.ends(&streams, group::PATIENCE);
+        view.ends(&streams, process::PATIENCE);
     }
-    group::kill(leader);
-    let grace = stopped.as_ref().map_or(SETTLE, |_| group::PATIENCE);
+    process::kill_family_with(leader, &escaped);
+    let grace = stopped.as_ref().map_or(SETTLE, |_| process::PATIENCE);
     let whole = view.ends(&streams, grace);
-    drop(hold);
+    drop(watcher);
     let ended = match child.wait() {
         Ok(status) => stopped.unwrap_or(Ended::Exited(status.code())),
         Err(why) => Ended::NotStarted(why.to_string()),
@@ -150,9 +141,44 @@ pub(super) fn supervise(
     view.flush(true);
     let mut text = shown(&read, kept_as);
     if !whole {
-        text.push_str(&missing(&group::holders(&pipes), leader));
+        text.push_str(&missing(&process::holders(&pipes), leader));
     }
     (ended, text)
+}
+
+/// Wait for `leader` to exit, stopping on `stop` or `timeout` with TERM
+/// followed by [`process::GRACE`] before returning so the caller can KILL.
+fn wait_loop(
+    leader: Pid,
+    timeout: Duration,
+    stop: &Arc<AtomicBool>,
+    view: &mut View<'_>,
+) -> (Option<Ended>, Vec<Pid>) {
+    let start = Instant::now();
+    let mut reason: Option<Ended> = None;
+    let mut termed: Option<Instant> = None;
+    let mut escaped = Vec::new();
+    loop {
+        view.turn();
+        if process::group_over(leader) {
+            return (reason, escaped);
+        }
+        match termed {
+            None if stop.load(Ordering::SeqCst) => {
+                reason = Some(Ended::Cancelled);
+                escaped = process::signal_family(leader, Signal::TERM);
+                termed = Some(Instant::now());
+            }
+            None if start.elapsed() >= timeout => {
+                reason = Some(Ended::TimedOut);
+                escaped = process::signal_family(leader, Signal::TERM);
+                termed = Some(Instant::now());
+            }
+            Some(at) if at.elapsed() >= process::GRACE => return (reason, escaped),
+            _ => {}
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 /// What is said of output that was not read to its end.

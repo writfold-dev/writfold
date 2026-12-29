@@ -3,9 +3,8 @@
 //! work tree that uses it in one folder, so a journal's first line says
 //! whose it is ([`crate::journal::Stood`]).
 use crate::journal::{self, Refused, Stood};
-use std::io::{BufRead, Write};
+use std::io::BufRead;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 use writfold_core::native::absent::{self, Sat};
 use writfold_harness::{event::Event, id::AgentId};
@@ -239,19 +238,7 @@ fn dates(times: &[SystemTime]) -> Vec<String> {
 }
 
 fn local(seconds: &[i64]) -> Option<Vec<String>> {
-    let mut date = Command::new("date")
-        .args(["-f", "-", "+%d %b %H:%M"])
-        .env("LC_ALL", "C")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let asked: String = seconds.iter().map(|at| format!("@{at}\n")).collect();
-    date.stdin.take()?.write_all(asked.as_bytes()).ok()?;
-    let out = date.wait_with_output().ok()?;
-    let text = String::from_utf8(out.stdout).ok()?;
-    (out.status.success()).then(|| text.lines().map(str::to_owned).collect())
+    crate::usage::day::format_many(seconds, "+%d %b %H:%M")
 }
 
 #[cfg(test)]

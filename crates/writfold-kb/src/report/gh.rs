@@ -1,13 +1,15 @@
 //! The tracker through `gh`, as the operator, for the one tracker.
 use super::posted::{LABEL, TRACKER};
 use super::send::{Tracker, Unreached, holds};
-use std::io::{Read as _, Write as _};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
+use writfold_runtime::process::{self, ProcessError, TailLimits, TailedEnd};
 
 /// The longest one call of `gh` is waited for.
 const WAIT: Duration = Duration::from_secs(60);
+/// Most stdout bytes kept from one `gh` call.
+const CAP: usize = 8 * 1024 * 1024;
 /// The code `gh` exits with when nobody is signed in.
 const SIGNED_OUT: i32 = 4;
 /// The one host, whatever the operator's `gh` points at.
@@ -79,65 +81,43 @@ impl Gh {
         command
             .env("GH_PROMPT_DISABLED", "1")
             .env_remove("GH_HOST")
-            .env_remove("GH_REPO")
-            .stderr(Stdio::null());
+            .env_remove("GH_REPO");
         command
     }
 
-    /// What `gh` printed for `args`, given `input`, when it exited 0.
+    /// What `gh` printed for `args`, given `input`, when it exited 0 (#1678).
     fn run(&self, args: &[&str], input: Option<&str>) -> Result<String, Unreached> {
-        let spawned = (self.command())
-            .args(args)
-            .stdin(if input.is_some() {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::piped())
-            .spawn();
-        let mut child = match spawned {
-            Ok(child) => child,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(Unreached::NoClient),
-            Err(e) => return Err(Unreached::NotStarted(format!("gh did not start: {e}"))),
+        self.run_within(args, input, WAIT)
+    }
+
+    fn run_within(
+        &self,
+        args: &[&str],
+        input: Option<&str>,
+        timeout: Duration,
+    ) -> Result<String, Unreached> {
+        let mut cmd = self.command();
+        cmd.args(args);
+        let limits = TailLimits {
+            tail: CAP,
+            timeout,
+            grace: process::GRACE,
         };
-        // Written and read beside the wait: a full pipe would otherwise hold
-        // it. A child that does not read its input says so by its exit.
-        let writing = (child.stdin.take().zip(input.map(str::to_owned)))
-            .map(|(mut pipe, text)| std::thread::spawn(move || pipe.write_all(text.as_bytes())));
-        let pipe = child.stdout.take();
-        let reading = std::thread::spawn(move || {
-            let mut text = String::new();
-            pipe.map(|mut p| p.read_to_string(&mut text));
-            text
-        });
-        let deadline = Instant::now() + WAIT;
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break status,
-                Ok(None) if Instant::now() < deadline => {
-                    std::thread::sleep(Duration::from_millis(20));
+        let ran =
+            match process::run_bounded(&mut cmd, input.unwrap_or("").as_bytes(), limits, &|| false)
+            {
+                Ok(ran) => ran,
+                Err(ProcessError::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {
+                    return Err(Unreached::NoClient);
                 }
-                Ok(None) | Err(_) => {
-                    child.kill().ok();
-                    child.wait().ok();
-                    drop(reading.join());
-                    if let Some(writing) = writing {
-                        drop(writing.join());
-                    }
-                    return Err(failed("gh did not answer in time"));
-                }
-            }
-        };
-        let text = reading.join().unwrap_or_default();
-        let unread = writing.is_some_and(|writing| !matches!(writing.join(), Ok(Ok(()))));
-        match status.code() {
-            Some(0) if unread => Err(failed("gh did not read what it was given")),
-            Some(0) => Ok(text),
-            Some(SIGNED_OUT) => Err(Unreached::NoClient),
-            code => Err(Unreached::Failed(format!(
-                "gh exited {}",
-                code.map_or_else(|| "on a signal".to_owned(), |c| c.to_string())
-            ))),
+                Err(e) => return Err(Unreached::NotStarted(format!("gh did not start: {e}"))),
+            };
+        match ran.end {
+            TailedEnd::Exited(0) => Ok(String::from_utf8_lossy(&ran.stdout.bytes).into_owned()),
+            TailedEnd::Exited(SIGNED_OUT) => Err(Unreached::NoClient),
+            TailedEnd::Exited(code) => Err(Unreached::Failed(format!("gh exited {code}"))),
+            TailedEnd::Signaled(_) => Err(failed("gh exited on a signal")),
+            TailedEnd::TimedOut | TailedEnd::Stopped => Err(failed("gh did not answer in time")),
         }
     }
 }
@@ -147,12 +127,15 @@ impl Gh {
     /// machine only, and what it prints, a token, is not read.
     #[must_use]
     pub fn signed_in(&self) -> bool {
-        (self.command())
-            .args(["auth", "token", "--hostname", HOST])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .status()
-            .is_ok_and(|done| done.success())
+        let mut cmd = self.command();
+        cmd.args(["auth", "token", "--hostname", HOST]);
+        let limits = TailLimits {
+            tail: 0,
+            timeout: WAIT,
+            grace: process::GRACE,
+        };
+        process::run_bounded(&mut cmd, &[], limits, &|| false)
+            .is_ok_and(|ran| ran.end == TailedEnd::Exited(0))
     }
 }
 
@@ -236,5 +219,51 @@ impl Tracker for Gh {
         field("title")
             .zip(field("body"))
             .ok_or_else(|| failed("gh's issue has no title or body"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::time::Instant;
+
+    /// A `gh` client that leaves a background process holding stdout open
+    /// cannot hang `Gh::run_within` past its bound (#1678).
+    #[test]
+    fn gh_does_not_hang_when_a_descendant_holds_stdout_open()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = writfold_runtime::testdir::Dir::new("gh-pipe-holder")?;
+        let fake = dir.path().join("fake-gh");
+        let mark = format!("49.1678{}", std::process::id());
+        std::fs::write(
+            &fake,
+            format!("#!/bin/sh\n(setsid sleep {mark} &)\necho ok\n"),
+        )?;
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))?;
+        let client = Gh {
+            program: fake,
+            tracker: "owner/repo".to_owned(),
+        };
+        let started = Instant::now();
+        let out = client.run_within(&["noop"], None, Duration::from_secs(2));
+        let elapsed = started.elapsed();
+        // Clean up the intentionally detached sleeper if still alive.
+        if let Ok(entries) = std::fs::read_dir("/proc") {
+            let want = format!("sleep\0{mark}\0");
+            for entry in entries.flatten() {
+                if std::fs::read(entry.path().join("cmdline")).is_ok_and(|b| b == want.as_bytes())
+                    && let Some(pid) = entry.file_name().to_str()
+                {
+                    let _ = Command::new("kill").args(["-KILL", pid]).status();
+                }
+            }
+        }
+        assert!(
+            elapsed < Duration::from_secs(6),
+            "gh hung for {elapsed:?} with a leaked pipe holder"
+        );
+        assert_eq!(out.map(|s| s.trim().to_owned()), Ok("ok".to_owned()));
+        Ok(())
     }
 }

@@ -15,7 +15,6 @@ mod barred;
 mod blame;
 mod bytes;
 pub mod folders;
-mod group;
 mod inventory;
 mod keep;
 mod own;

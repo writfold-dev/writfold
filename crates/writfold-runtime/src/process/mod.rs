@@ -1,12 +1,19 @@
-//! Owned Linux subprocess groups shared by native Git readers.
+//! Owned Linux subprocess groups shared by native Git readers, gates, and
+//! session commands (#1678).
 mod error;
+pub mod group;
 mod runner;
 mod supervisor;
 mod watch;
 
 pub use error::{ProcessError, signal_name};
+pub use group::{
+    GRACE, PATIENCE, end_group, group_over, holders, kill_family, kill_family_with, signal_family,
+    signal_group, spawn_group,
+};
 pub use runner::{
-    Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input, run_tailed_until,
+    Tail, TailLimits, Tailed, TailedEnd, run_bounded, run_tailed, run_tailed_input,
+    run_tailed_until,
 };
 pub(crate) use runner::{check_stop, run};
 pub use supervisor::ProcessSupervisor;
