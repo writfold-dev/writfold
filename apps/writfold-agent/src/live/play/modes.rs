@@ -41,17 +41,23 @@ fn command(wanted: Option<Mode>, present: &mut Present, (scene, live): (&mut Sce
 
 /// The box was answered.
 fn opened(choice: Opened, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
+    use writfold_core::native::mode::{self, OpenAnswer};
     present.close_open_box();
-    let keep = match choice {
+    let answer = match choice {
         Opened::No => return scene.note("open stays off"),
-        Opened::Session => false,
-        Opened::Keep => match keep_in_cycle() {
+        Opened::Session => OpenAnswer::Session,
+        Opened::Keep => OpenAnswer::Keep,
+    };
+    let keep = if mode::keeps(answer) {
+        match keep_in_cycle() {
             Ok(()) => true,
             Err(why) => {
                 scene.note(&format!("kept for this session only: {why}"));
                 false
             }
-        },
+        }
+    } else {
+        false
     };
     send(live, Event::AllowOpen { keep });
     send(live, Event::Mode(Mode::Open));

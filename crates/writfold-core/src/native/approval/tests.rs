@@ -17,7 +17,6 @@ const WORDS: [Option<Standing>; 4] = [
     Some(Standing::Ask),
     Some(Standing::Off),
 ];
-const DECISIONS: [Decision; 3] = [Decision::Pass, Decision::Ask, Decision::Deny];
 const ANSWERS: [Option<Answer>; 4] = [
     None,
     Some(Answer::Once),
@@ -25,11 +24,11 @@ const ANSWERS: [Option<Answer>; 4] = [
     Some(Answer::Refuse),
 ];
 
-fn strictness(d: Decision) -> u8 {
-    match d {
-        Decision::Pass => 0,
-        Decision::Ask => 1,
-        Decision::Deny => 2,
+fn standing_rank(s: Standing) -> u8 {
+    match s {
+        Standing::Held => 0,
+        Standing::Ask => 1,
+        Standing::Off => 2,
     }
 }
 
@@ -56,7 +55,7 @@ fn what_passes_in_a_mode_passes_in_a_looser_one() {
                 for declared in WORDS {
                     let tight = standing(*tighter, class, declared);
                     let loose = standing(*looser, class, declared);
-                    assert!(strictness(decision(loose)) <= strictness(decision(tight)));
+                    assert!(standing_rank(loose) <= standing_rank(tight));
                 }
             }
         }
@@ -92,72 +91,11 @@ fn a_file_cannot_hold_leaving_the_sandbox_short_of_open() {
 }
 
 #[test]
-fn a_projects_word_only_narrows() {
-    for project in [None, Some(Standing::Ask), Some(Standing::Off)] {
-        for operator in WORDS {
-            for mode in MODES {
-                for class in CLASSES {
-                    let with = standing(mode, class, worded(project, operator));
-                    let without = standing(mode, class, operator);
-                    assert!(strictness(decision(with)) >= strictness(decision(without)));
-                }
-            }
-        }
-    }
-}
-
-#[test]
-fn need_passes_only_when_the_site_and_every_effect_pass() {
-    let lists: [&[Standing]; 5] = [
-        &[],
-        &[Standing::Held],
-        &[Standing::Held, Standing::Held],
-        &[Standing::Held, Standing::Ask],
-        &[Standing::Off, Standing::Held],
-    ];
-    for site in DECISIONS {
-        for list in lists {
-            for present in [false, true] {
-                let got = need(site, list, present);
-                let held = list.iter().all(|s| *s == Standing::Held);
-                assert_eq!(got == Decision::Pass, site == Decision::Pass && held);
-                if site == Decision::Deny {
-                    assert_eq!(got, Decision::Deny);
-                }
-                if !present {
-                    assert_ne!(got, Decision::Ask);
-                }
-            }
-        }
-    }
-}
-
-#[test]
-fn an_answer_passes_only_an_ask_and_only_by_once_or_session() {
-    for d in DECISIONS {
-        for a in ANSWERS {
-            let got = settle(d, a);
-            if d == Decision::Deny {
-                assert_eq!(got, Decision::Deny);
-            }
-            let approved = matches!(a, Some(Answer::Once | Answer::Session));
-            assert_eq!(
-                d == Decision::Ask && got == Decision::Pass,
-                d == Decision::Ask && approved
-            );
-        }
-    }
-}
-
-#[test]
 fn an_approval_never_clears_a_step_and_only_being_met_does() {
     for a in ANSWERS {
         for step in [Owed::Clear, Owed::Owing, Owed::Passed] {
             let got = approve(step, a);
             assert_eq!(settled(got), settled(step));
-        }
-        for met in [false, true] {
-            assert_eq!(met_after(met, a), met);
         }
     }
     assert_eq!(approve(Owed::Owing, Some(Answer::Once)), Owed::Passed);

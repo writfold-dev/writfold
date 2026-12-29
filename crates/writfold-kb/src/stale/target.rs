@@ -1,6 +1,6 @@
 //! The Git provider's resolver (#179, RFC 2026-11-27-citation-target): which
 //! commit a repository's citations are judged against, chosen by the proved
-//! [`writfold_core::target::choose`] from the local map's `ref=` and from how
+//! [`writfold_core::target::choose_in`] from the local map's `ref=` and from how
 //! each of the clone's remotes names the cited repository; and what that
 //! commit can support, settled by [`writfold_core::referent::settle`].
 //!

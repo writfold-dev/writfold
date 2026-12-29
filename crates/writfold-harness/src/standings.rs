@@ -3,10 +3,11 @@
 //! reading of a call into what it reaches for.
 //!
 //! The kernels are Core's, proved: `approval::standing` (a mode can only
-//! add a question; `outside` is never held), `approval::need` (a call
-//! passes only when its site passed and every effect it needs is held, and
-//! with no operator a question is a deny) and `approval::effective` (the
-//! stricter of the project file's standing and the operator's).
+//! add a question; `outside` is never held), `authority::decide` and
+//! `authority::permit` (a call passes only when its site passed and every
+//! effect it needs is held, and with no operator a question is a deny) and
+//! `approval::effective` (the stricter of the project file's standing and
+//! the operator's).
 use writfold_core::guard::Decision;
 pub use writfold_core::native::approval::Standing;
 use writfold_core::native::approval::{Class, Mode};

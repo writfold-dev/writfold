@@ -77,65 +77,6 @@ def tableOf : Option extent.Lines → extent.Coverage
   | some l =>
     if l.returned.val = l.total.val ∧ (l.total.val = 0 ∨ l.first.val = 1) then .Whole else .Part
 
-/-- One read's coverage, for every input. -/
-theorem coverage_spec (o : Option extent.Lines) :
-    extent.coverage o ⦃ c => c = tableOf o ⦄ := by
-  unfold extent.coverage
-  cases o with
-  | none => simp [tableOf]
-  | some l =>
-    simp only [tableOf]
-    split
-    · rename_i h1
-      have e1 : l.returned.val = l.total.val := by scalar_tac
-      split
-      · rename_i h2
-        have e2 : l.total.val = 0 := by scalar_tac
-        simp [e1, e2]
-      · rename_i h2
-        have e2 : l.total.val ≠ 0 := by scalar_tac
-        split
-        · rename_i h3
-          have e3 : l.first.val = 1 := by scalar_tac
-          simp [e1, e3]
-        · rename_i h3
-          have e3 : l.first.val ≠ 1 := by scalar_tac
-          simp [e1, e2, e3]
-    · rename_i h1
-      have e1 : l.returned.val ≠ l.total.val := by scalar_tac
-      simp [e1]
-
-/-- `coverage` never fails, for any input. -/
-theorem coverage_total (o : Option extent.Lines) : extent.coverage o ⦃ _ => True ⦄ :=
-  WP.spec_mono (coverage_spec o) (fun _ _ => trivial)
-
-/-- A read whose counts were not reported is never whole. -/
-theorem untold_never_whole : extent.coverage none ⦃ c => c ≠ .Whole ⦄ := by
-  unfold extent.coverage
-  simp
-
-/-- A read is whole exactly when it returned every line from the first, or
-the file has none. -/
-theorem whole_iff_all_lines (l : extent.Lines) :
-    extent.coverage (some l) ⦃ c => c = .Whole ↔
-      l.returned.val = l.total.val ∧ (l.total.val = 0 ∨ l.first.val = 1) ⦄ := by
-  unfold extent.coverage
-  simp only
-  split
-  · rename_i h1
-    have e1 : l.returned.val = l.total.val := by scalar_tac
-    split
-    · simp [e1]; scalar_tac
-    · split
-      · simp [e1]; scalar_tac
-      · rename_i h2 h3
-        have e2 : l.total.val ≠ 0 := by scalar_tac
-        have e3 : l.first.val ≠ 1 := by scalar_tac
-        simp [e2, e3]
-  · rename_i h1
-    have e1 : l.returned.val ≠ l.total.val := by scalar_tac
-    simp [e1]
-
 /-! ## Reads in order -/
 
 /-- The lines one read returned, as the calculus counts them. -/

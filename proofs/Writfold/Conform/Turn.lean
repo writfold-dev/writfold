@@ -1,17 +1,14 @@
 import Calculus.Turn
-import Calculus.Admit
-import Extracted.WritfoldCore.Native
 import Extracted.WritfoldCore.Native.Turn
 import Writfold.Conform.Read
 import Writfold.Round
 
 /-!
-# The turn kernel and the admission of any call (#464)
+# The turn kernel (#464)
 
 `native::turn::step` is the whole decision of what may happen next in a
-turn, and `native::admit` the closed admission of one call of any kind.
-Both are linked to the calculus for every input: every phase, every input,
-every call identity and every bound. The engine's bookkeeping around them
+turn, linked to the calculus for every input: every phase, every input,
+every call identity and every bound. The engine's bookkeeping around it
 (which call is pending, what is recorded, how a site is consulted) is
 tested, not proved.
 -/
@@ -166,39 +163,5 @@ theorem step_implements (t : native.turn.Turn) (i : native.turn.Input) (limit : 
          · simp [h, WP.spec_ok, turnOf, phaseOf, outputOf]; done)
       | (apply WP.spec_mono (turn_stop_spec _ _ _); intro r hr
          simpa [turnOf, phaseOf, decisionOf] using hr)
-
-/-- General admission composes Core's two closed sites, then the project's
-hooks, closed too, and the strictest decision. -/
-theorem admit_implements (a : native.read.Authority) (hooks : site.Basis)
-    (call approval : Option Usize) :
-    native.admit a hooks call approval ⦃ d =>
-      decisionOf d = Calculus.admitCall (authorityOf a) (basisOf hooks) call approval ⦄ := by
-  cases call with
-  | none => simp [native.admit, decisionOf, Calculus.admitCall]
-  | some key =>
-    simp only [native.admit, lift, Calculus.admitCall]
-    step with Core.Guard.all_met_spec as ⟨b, hb⟩
-    have eq : b = (Calculus.Tri.all [factTri a.live, factTri a.decoded, factTri a.granted,
-        factTri a.covered, factTri a.contained, factTri a.active]).admits := by
-      rw [Bool.eq_iff_iff, hb, Calculus.Tri.admits_iff, Calculus.Tri.all_eq_yes]
-      have met (f : guard.Fact) : factTri f = .yes ↔ f = .Met := by cases f <;> simp [factTri]
-      simp [Array.to_slice, Array.make, met]
-    simp only [authorityOf, ← eq]
-    split
-    · step with site_decide_implements as ⟨d, hd⟩
-      step with site_decide_implements as ⟨r, hr⟩
-      step with site_decide_implements as ⟨o, ho⟩
-      step with Core.Guard.combine_spec as ⟨v, hv⟩
-      step with Core.Guard.combine_spec as ⟨w, hw⟩
-      have join (x y : guard.Decision) : decisionOf (Core.Guard.combineOf x y) =
-          Calculus.Decision.join (decisionOf x) (decisionOf y) := by cases x <;> cases y <;> rfl
-      have hg : Calculus.Decision.join (Calculus.Native.guards (authorityOf a))
-          (Calculus.Site.decide (basisOf hooks) .deny) = decisionOf w := by
-        rw [hw, join, hv, join, hd, hr, ho]; rfl
-      simp only [authorityOf] at hg
-      simp only [hg]
-      cases w <;> cases approval <;> simp [decisionOf]
-      split <;> simp
-    · simp [decisionOf]
 
 end Writfold.Core.Conform

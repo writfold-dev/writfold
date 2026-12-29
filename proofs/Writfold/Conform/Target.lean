@@ -283,10 +283,4 @@ theorem choose_in_implements (p : target.Pinned) (d : Bool) (rs : Slice target.R
   apply WP.spec_mono (choose_in_spec p d rs)
   intro c hc; rw [hc]; exact choose_in_resolves p d rs.val
 
-/-- `target::choose` implements `Calculus.resolve` (undeclared). -/
-theorem choose_implements (p : target.Pinned) (rs : Slice target.Remote) :
-    target.choose p rs ⦃ c =>
-      resolutionOf rs.val (toN c) = Calculus.resolve (candidates p false rs.val) ⦄ := by
-  rw [undeclared_is_choose]; exact choose_in_implements p false rs
-
 end Writfold.Core.Conform

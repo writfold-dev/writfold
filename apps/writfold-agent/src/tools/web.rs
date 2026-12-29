@@ -8,8 +8,9 @@
 //! per-origin approval) was decided at its site. The page is untrusted: its
 //! text is wrapped in a marker naming the origin, the snapshot and the
 //! citation, and the host reads nothing in it as an instruction. A web
-//! result is never a read of the work tree (`native::web::saw`); its receipt
-//! says `source=web:URL`. Tested, not proved.
+//! result is never a read of the work tree (tested in
+//! `core_policy::tests::witnesses`); its receipt says `source=web:URL`.
+//! Tested, not proved.
 pub mod address;
 mod html;
 mod pin;

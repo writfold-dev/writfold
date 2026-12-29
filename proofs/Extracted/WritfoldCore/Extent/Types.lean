@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::extent::Coverage]
-    Source: 'crates/writfold-core/src/extent.rs', lines 35:0-42:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 32:0-39:1
     Visibility: public -/
 @[discriminant isize]
 inductive extent.Coverage where

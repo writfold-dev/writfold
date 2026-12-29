@@ -1,9 +1,6 @@
 //! What a remembered event covered of its subject (#371, #387; RFC
 //! 2026-12-04-read-extent): law U at an event (`proofs/Calculus/Extent.lean`).
 //!
-//! - [`coverage`] is what one read's reported line counts say of its
-//!   file: every line from the first ([`Coverage::Whole`]), some
-//!   ([`Coverage::Part`]), or nothing told ([`Coverage::Untold`]).
 //! - [`chain`] is what reads taken in order say: a read extends the reach
 //!   only when it starts at or before the line after it, so a gap adds
 //!   nothing; reads that disagree on the file's length, or whose lines lie
@@ -41,21 +38,6 @@ pub enum Coverage {
     Untold,
 }
 
-/// One read's coverage: `Whole` when it returned every line from the
-/// first (or the file has none), `Part` otherwise, `Untold` with no counts.
-pub fn coverage(lines: Option<Lines>) -> Coverage {
-    match lines {
-        None => Coverage::Untold,
-        Some(l) => {
-            if l.returned == l.total && (l.total == 0 || l.first == 1) {
-                Coverage::Whole
-            } else {
-                Coverage::Part
-            }
-        }
-    }
-}
-
 /// Whether a read is of a file of `total` lines and its lines lie in it.
 /// A read that returned no line lies anywhere.
 pub fn fits(read: Lines, total: u64) -> bool {
@@ -86,8 +68,7 @@ pub fn extend(reach: u64, read: Lines) -> u64 {
 
 /// Reads of one file taken in the order given: `Untold` for none, `Part`
 /// when one does not fit the file the first names, else `Whole` exactly
-/// when their reach is the file's last line. `chain(&[l])` is
-/// `coverage(Some(l))`.
+/// when their reach is the file's last line.
 pub fn chain(reads: &[Lines]) -> Coverage {
     if reads.is_empty() {
         return Coverage::Untold;
@@ -147,7 +128,7 @@ pub fn told(cut: bool, hits: &[bool]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Coverage, Lines, chain, coverage, read_witness, told};
+    use super::{Coverage, Lines, chain, read_witness, told};
 
     const fn l(first: u64, returned: u64, total: u64) -> Lines {
         Lines {
@@ -159,16 +140,21 @@ mod tests {
 
     #[test]
     fn one_read_is_whole_only_from_the_first_line_to_the_last() {
-        assert_eq!(coverage(None), Coverage::Untold);
-        assert_eq!(coverage(Some(l(1, 411, 411))), Coverage::Whole);
-        assert_eq!(coverage(Some(l(1, 40, 411))), Coverage::Part);
-        assert_eq!(coverage(Some(l(2, 411, 411))), Coverage::Part);
-        assert_eq!(coverage(Some(l(1, 0, 0))), Coverage::Whole);
+        assert_eq!(chain(&[]), Coverage::Untold);
+        assert_eq!(chain(&[l(1, 411, 411)]), Coverage::Whole);
+        assert_eq!(chain(&[l(1, 40, 411)]), Coverage::Part);
+        assert_eq!(chain(&[l(2, 411, 411)]), Coverage::Part);
+        assert_eq!(chain(&[l(1, 0, 0)]), Coverage::Whole);
         for first in 0..4 {
             for returned in 0..4 {
                 for total in 0..4 {
                     let one = l(first, returned, total);
-                    assert_eq!(chain(&[one]), coverage(Some(one)), "{one:?}");
+                    let want = if one.returned == one.total && (one.total == 0 || one.first == 1) {
+                        Coverage::Whole
+                    } else {
+                        Coverage::Part
+                    };
+                    assert_eq!(chain(&[one]), want, "{one:?}");
                 }
             }
         }

@@ -156,13 +156,4 @@ theorem attribute_implements (changes : Slice native.run.Landed)
         simp only [List.length_nil, List.length_cons] at hn split
         scalar_tac
 
-def producerOf : native.run.Producer → Calculus.Run.Producer
-  | .Gate => .gate
-  | .Command => .command
-  | .Tool => .tool
-
-theorem credits_implements (p : native.run.Producer) :
-    native.run.credits p ⦃ b => b = Calculus.Run.credits (producerOf p) ⦄ := by
-  cases p <;> simp [native.run.credits, Calculus.Run.credits, producerOf]
-
 end Writfold.Core.Conform

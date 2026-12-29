@@ -83,19 +83,6 @@ theorem settle_only_withholds (r : Bool) (rel : referent.Relation) (v : verdict.
   apply WP.spec_mono (settle_spec r rel v)
   intro x hx; subst hx; exact settleOf_withholds r rel v
 
-theorem judge_spec (r : Bool) (rel : referent.Relation) (f : verdict.Observed) :
-    referent.judge r rel f ⦃ x => x = settleOf r rel (observedOf f) ⦄ := by
-  unfold referent.judge
-  apply WP.spec_bind (observed_spec f)
-  intro v hv; subst hv
-  exact settle_spec r rel _
-
-theorem judge_fresh_needs (r : Bool) (rel : referent.Relation) (f : verdict.Observed) :
-    referent.judge r rel f ⦃ x => x = .Fresh → r = true ∧ observedOf f = .Fresh ⦄ := by
-  apply WP.spec_mono (judge_spec r rel f)
-  intro x hx hfresh; subst hx
-  cases r <;> cases rel <;> cases h : observedOf f <;> simp_all [settleOf, claimsB]
-
 theorem settleOf_refines (r : Bool) (rel rel' : referent.Relation) (v : verdict.Verdict)
     (h : rel' ≠ .Behind) (hd : settleOf r rel v ≠ settleOf true rel' v) :
     settleOf r rel v = .Unverifiable := by
@@ -111,29 +98,5 @@ theorem settleOf_settle (r : Bool) (rel : referent.Relation) (v : verdict.Verdic
     settleOf r rel v = Calculus.settle Core.Verdict.words r (refutableB rel) v := by
   cases r <;> cases rel <;> cases v <;>
     simp [settleOf, Calculus.settle, Core.Verdict.words, Core.Verdict.claimsChange, refutableB, claimsB]
-
-theorem judge_refines (r : Bool) (rel rel' : referent.Relation) (f : verdict.Observed)
-    (h : rel' ≠ .Behind) :
-    referent.judge r rel f ⦃ x =>
-      x = settleOf true rel' (observedOf f) ∨ x = .Unverifiable ⦄ := by
-  apply WP.spec_mono (judge_spec r rel f)
-  intro x hx; subst hx
-  rw [settleOf_settle, settleOf_settle]
-  have hf : refutableB rel = true → refutableB rel' = true := by cases rel' <;> simp_all [refutableB]
-  exact Calculus.settle_refines _ r _ true _ _ (fun _ => rfl) hf
-
-/-- Knowing more about the fact and about the referent refines the
-verdict: a resolved, refutable referent and a fuller observation never
-contradict a verdict that was told. -/
-theorem judge_monotone {f g : verdict.Observed} (r r' : Bool) (rel rel' : referent.Relation)
-    (hk : Core.Verdict.Knows f g) (hr : r = true → r' = true)
-    (hrel : refutableB rel = true → refutableB rel' = true) :
-    referent.judge r rel f ⦃ x =>
-      referent.judge r' rel' g ⦃ y => Calculus.Words.refines Core.Verdict.words x y ⦄ ⦄ := by
-  apply WP.spec_mono (judge_spec r rel f); intro x hx
-  apply WP.spec_mono (judge_spec r' rel' g); intro y hy
-  subst hx hy
-  rw [settleOf_settle, settleOf_settle]
-  exact Calculus.settle_monotone _ _ _ _ _ hr hrel (Core.Verdict.observedOf_mono hk)
 
 end Writfold.Core.Referent

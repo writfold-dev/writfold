@@ -16,7 +16,7 @@ Only the first three are in the citation. The **line** is a fact of the team, so
 
 ## Who judges what
 
-A provider (Git today) finds the replica, resolves the line (`writfold_core::target::choose_in`, proved), says how the cited snapshot relates to it, and observes the bytes there. It never supplies a verdict: the verdict is `writfold_core::referent::judge` of those facts, which only withholds (an unresolved line, or one behind the cited snapshot, supports no change). Both are laws of the calculus ([laws](../writfold/laws.md)).
+A provider (Git today) finds the replica, resolves the line (`writfold_core::target::choose_in`, proved), says how the cited snapshot relates to it, and observes the bytes there. It never supplies a verdict: the verdict is `writfold_core::verdict::observed` followed by `writfold_core::referent::settle` of those facts, which only withholds (an unresolved line, or one behind the cited snapshot, supports no change). Both are laws of the calculus ([laws](../writfold/laws.md)).
 
 | Kind | Identity | Line | Judged by |
 |---|---|---|---|

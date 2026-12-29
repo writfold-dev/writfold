@@ -20,14 +20,6 @@ fn a_credential_goes_to_its_own_origins_only() {
 }
 
 #[test]
-fn another_provider_is_asked_about_or_refused() {
-    assert_eq!(goes(1, 1, &[], false), Goes::Send);
-    assert_eq!(goes(2, 1, &[2], false), Goes::Send);
-    assert_eq!(goes(2, 1, &[3], true), Goes::Ask);
-    assert_eq!(goes(2, 1, &[], false), Goes::Refuse);
-}
-
-#[test]
 fn a_name_is_read_as_it_was_written() {
     let known = known();
     assert_eq!(split(b"kimi/k3", &known, 0), named(1, b"k3"));

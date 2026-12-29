@@ -95,14 +95,6 @@ theorem verdict_with_mark_implements {v w : verdict.Verdict} (m : Bool)
   apply WP.spec_mono (Core.Verdict.with_mark_spec w m); intro y hy
   subst hx hy; exact markOf_mono m h
 
-theorem verdict_decide_implements {f g : verdict.Observed} (m : Bool)
-    (h : Core.Verdict.Knows f g) :
-    verdict.decide f m ⦃ x =>
-      verdict.decide g m ⦃ y => Calculus.Words.refines (markWords m) x y ⦄ ⦄ := by
-  apply WP.spec_mono (Core.Verdict.decide_spec f m); intro x hx
-  apply WP.spec_mono (Core.Verdict.decide_spec g m); intro y hy
-  subst hx hy; exact markOf_mono m (Core.Verdict.observedOf_mono h)
-
 /-! ## Stores: the pinned verdict, receipts, the clone -/
 
 /-- A clone that lacks the cited commit knows less than one that has it. -/

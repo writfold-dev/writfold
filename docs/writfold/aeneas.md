@@ -18,24 +18,16 @@ This complements, and does not replace, the existing layers:
 ## What is proved today
 
 **Direct reads (#146, #452).** `native::read::contract` requires all ten
-binding and syntax facts, `extent` checks the actual returned byte interval
-including the stop tag, and `admit` applies a closed posture at both sites.
+binding and syntax facts, and `extent` checks the actual returned byte interval
+including the stop tag.
 `Calculus/Read.lean` proves the omitted prefix and suffix reconstruct the
 whole source with exactly the returned bytes. `Conform/Read.lean` proves
-all three extracted operations including slice bounds. Identifying the
+both extracted operations including slice bounds. Identifying the
 source, selecting lines, resolving approvals and gathering guard facts are
 outside those proofs. A matching contract is neither admission nor a claim
 that a model received the result.
 
-**Native start evidence (#452, kernel only).** `native::called` searches
-one reconciled inventory for an exact adapter-start witness. The extracted
-loop preserves the search on the unread suffix, including completeness
-lost on a gap or a pending intent (`Conform/Native.lean`). The link covers
-all input slices and keys, even an unresolved query. Identity interning,
-reading and sealing the journal and observing the adapter are not part of
-that proof. The console does not supply these observations.
-
-**The harness turn and general admission (#464).** `native::turn::step`
+**The harness turn (#464).** `native::turn::step`
 is the whole decision of what may happen next in one agent's turn in the
 harness: the engine (`crates/writfold-harness`) does only what it answers.
 `Calculus/Turn.lean` proves, for every phase, input, call identity and
@@ -55,13 +47,8 @@ ends any turn in progress; a rejected input changes nothing. A stop refused
 only for what the last turn already ended owing (`carried_iff`) ends the turn
 at once (`carried_ends_unsettled`), never settled (`carried_never_settles`),
 and any other refusal keeps its bound (`fresh_keeps_its_bound`) (#916).
-`native::admit` generalises a direct read's admission to a call of any
-kind with the project's own hooks as a third closed site:
-`Calculus/Admit.lean` proves it passes exactly when every site passed
-(`admit_closed`), that a hook only narrows (`hooks_only_narrow`), and that
-with no hooks it is a direct read's (`admit_generalises_read`).
-`Conform/Turn.lean` links both extracted functions (`step_implements`,
-including the `u8` stop count, and `admit_implements`). The engine's
+`Conform/Turn.lean` links `native::turn::step` (`step_implements`,
+including the `u8` stop count). The engine's
 bookkeeping around the step (which call is pending, how a site is
 consulted, what is recorded) is tested, not proved; the engine alone can
 make the `Permit` a `Dispatch` command carries (a private field and a test
@@ -104,15 +91,15 @@ only if every replacement applied in order (`all_or_nothing`), each
 (`each_unique_exact`), it lies wholly within bytes the session read
 (`within_read`, `outside_refused`), and a create never overwrites
 (`create_needs_absent`); a read is fresh only at the file's present digest
-and write generation. `native::grants` computes a
-subagent's grants as a meet: `grants_narrow` (a child is allowed nothing its
-parent is not), `never_more_than_asked`, `spawn_needs_spawn` and
-`narrow_trans` (any depth). `native::run` admits a supervised command
-(`readonly_never_runs`, `run_within_grants`, and `reach_within_approval`,
-`uncontained_needs_approval` and `contained_when_not_asked`: an open run
-only for a call that asked for it and was approved), attributes what it changed (`violation_survives_gap`,
-`clean_needs_complete`) and never counts its outcome as gate credit
-(`run_never_credits`). `native::receipt` computes a read result's coverage
+and write generation. `native::authority::child::attenuate` computes a
+subagent's statements from its parent's (`attenuate_narrows`,
+`lacking_is_denied`, `attenuate_trans`) and `native::grants` lends and
+returns `Act::Plan` (`lend_takes_from_parent`, `return_restores`).
+`native::authority::binds` decides whether a supervised command may start
+from its held effects (#1352) and `native::run::attribute` attributes what
+it changed (`violation_survives_gap`, `clean_needs_complete`); a command's
+exit is never gate credit (tested in `core_policy::tests::witnesses`).
+`native::receipt` computes a read result's coverage
 from the proved extent (`gap_stays_gap`, `range_never_whole`,
 `left_exact`) and whether it can witness `saw:` (`unknown_never_saw`,
 `unrecorded_never_saw`). `native::commit` decides whether the host may make
@@ -646,12 +633,9 @@ kernels received two booleans (`same_definition`, `same_scope`) computed in
 
 - `about_spec`: a record is about the present exactly when its recorded
   definition and content digests equal the present ones.
-- `evidence_spec`, `judge_spec`: `gate::judge` is `state` over each receipt
-  compared by `evidence`, where the content is the same only when the present
-  content is not empty. `judge_satisfied_iff`: `satisfied` exactly when the
-  newest receipt about the present definition and non-empty content passed.
-  `judge_other_bytes`, `judge_empty_content`: receipts about other bytes, or
-  unreadable present content, never satisfy.
+- `evidence_spec`: `gate::evidence` compares each receipt against the
+  present definition and content digests, where the content is the same only
+  when the present content is not empty.
 - `stands_spec`, `statements_spec`: an attestation or a waiver stands
   exactly when one is about the present; `attested_any` counts every
   attestation.
@@ -665,7 +649,7 @@ kernels received two booleans (`same_definition`, `same_scope`) computed in
   `advance_facts_ok_iff`: admitted exactly when the step is current and
   every gate it names stands met; `advance_undefined_refused`.
 - `done_only_when_met`: the assurance sentence end to end. Given that each
-  standing gate's standing is the kernels' (`judge`, `statements`,
+  standing gate's standing is the kernels' (`evidence`, `state`, `statements`,
   `standing`) on its receipts, statements and present digests, an admitted
   advance means every gate of the step stands on evidence about the present
   digests, as in `met_only_when_current`.

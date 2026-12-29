@@ -1,8 +1,9 @@
 //! Auto and confirm (#550) share this file: what a call needs of the
 //! operator before it runs. Auto asks only what the standings say and
 //! `outside` always; confirm also asks before a change. The kernels are
-//! Core's: `approval::standing` and `approval::need`, proved; a rule's deny
-//! stays a deny and with no operator a question is a refusal.
+//! Core's: `approval::standing` and `authority::decide` / `authority::permit`,
+//! proved; a rule's deny stays a deny and with no operator a question is a
+//! refusal.
 //! The `ask` tool in the engine (#549). A call of kind `ask` is judged at
 //! pre-tool like any other; dispatching it raises a request to the
 //! operator on the same queue as a permission (#546). The operator is the

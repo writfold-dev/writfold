@@ -24,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::mode::rank]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 25:0-32:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 24:0-31:1
     Visibility: public -/
 def native.mode.rank (mode : native.approval.Mode) : Result Std.U8 := do
   match mode with
@@ -34,7 +34,7 @@ def native.mode.rank (mode : native.approval.Mode) : Result Std.U8 := do
   | native.approval.Mode.Open => ok 3#u8
 
 /-- [writfold_core::native::mode::stricter]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 35:0-37:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 34:0-36:1
     Visibility: public -/
 def native.mode.stricter
   (a : native.approval.Mode) (b : native.approval.Mode) :
@@ -47,7 +47,7 @@ def native.mode.stricter
   else ok b
 
 /-- [writfold_core::native::mode::within]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 40:0-42:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 39:0-41:1
     Visibility: public -/
 def native.mode.within
   (mode : native.approval.Mode) (ceiling : native.approval.Mode) :
@@ -58,7 +58,7 @@ def native.mode.within
   ok (i <= i1)
 
 /-- [writfold_core::native::mode::ceiling]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 46:0-55:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 45:0-54:1
     Visibility: public -/
 def native.mode.ceiling
   (folder : Option native.approval.Mode)
@@ -78,14 +78,14 @@ def native.mode.ceiling
   | some mode => native.mode.stricter most1 mode
 
 /-- [writfold_core::native::mode::{impl core::clone::Clone for writfold_core::native::mode::Asker}::clone]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:9-58:14
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:9-57:14
     Visibility: public -/
 def native.mode.Asker.Insts.CoreCloneClone.clone
   (self : native.mode.Asker) : Result native.mode.Asker := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::clone::Clone for writfold_core::native::mode::Asker}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:9-58:14 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:9-57:14 -/
 @[reducible]
 def native.mode.Asker.Insts.CoreCloneClone : core.clone.Clone native.mode.Asker
   := {
@@ -93,7 +93,7 @@ def native.mode.Asker.Insts.CoreCloneClone : core.clone.Clone native.mode.Asker
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::marker::Copy for writfold_core::native::mode::Asker}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:16-58:20 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:16-57:20 -/
 @[reducible]
 def native.mode.Asker.Insts.CoreMarkerCopy : core.marker.Copy native.mode.Asker
   := {
@@ -101,7 +101,7 @@ def native.mode.Asker.Insts.CoreMarkerCopy : core.marker.Copy native.mode.Asker
 }
 
 /-- [writfold_core::native::mode::{impl core::fmt::Debug for writfold_core::native::mode::Asker}::fmt]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:22-58:27
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:22-57:27
     Visibility: public -/
 def native.mode.Asker.Insts.CoreFmtDebug.fmt
   (self : native.mode.Asker) (f : core.fmt.Formatter) :
@@ -122,7 +122,7 @@ def native.mode.Asker.Insts.CoreFmtDebug.fmt
   | native.mode.Asker.Peer => core.fmt.Formatter.write_str f (toStr "Peer")
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::fmt::Debug for writfold_core::native::mode::Asker}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:22-58:27 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:22-57:27 -/
 @[reducible]
 def native.mode.Asker.Insts.CoreFmtDebug : core.fmt.Debug native.mode.Asker
   := {
@@ -130,7 +130,7 @@ def native.mode.Asker.Insts.CoreFmtDebug : core.fmt.Debug native.mode.Asker
 }
 
 /-- [writfold_core::native::mode::{impl core::cmp::PartialEq<writfold_core::native::mode::Asker> for writfold_core::native::mode::Asker}::eq]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:33-58:42
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:33-57:42
     Visibility: public -/
 def native.mode.Asker.Insts.CoreCmpPartialEqAsker.eq
   (self : native.mode.Asker) (other : native.mode.Asker) : Result Bool := do
@@ -139,7 +139,7 @@ def native.mode.Asker.Insts.CoreCmpPartialEqAsker.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::cmp::PartialEq<writfold_core::native::mode::Asker> for writfold_core::native::mode::Asker}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:33-58:42 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:33-57:42 -/
 @[reducible]
 def native.mode.Asker.Insts.CoreCmpPartialEqAsker : core.cmp.PartialEq
   native.mode.Asker native.mode.Asker := {
@@ -147,7 +147,7 @@ def native.mode.Asker.Insts.CoreCmpPartialEqAsker : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::cmp::Eq for writfold_core::native::mode::Asker}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:29-58:31 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:29-57:31 -/
 @[reducible]
 impl_def native.mode.Asker.Insts.CoreCmpEq : core.cmp.Eq native.mode.Asker := {
   partialEqInst := native.mode.Asker.Insts.CoreCmpPartialEqAsker
@@ -156,14 +156,14 @@ impl_def native.mode.Asker.Insts.CoreCmpEq : core.cmp.Eq native.mode.Asker := {
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::marker::StructuralPartialEq for writfold_core::native::mode::Asker}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:33-58:42 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 57:33-57:42 -/
 @[reducible]
 def native.mode.Asker.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.mode.Asker := {
 }
 
 /-- [writfold_core::native::mode::operator]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 78:0-83:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 77:0-82:1
     Visibility: public -/
 def native.mode.operator (asker : native.mode.Asker) : Result Bool := do
   match asker with
@@ -178,14 +178,14 @@ def native.mode.operator (asker : native.mode.Asker) : Result Bool := do
   | native.mode.Asker.Peer => ok false
 
 /-- [writfold_core::native::mode::{impl core::clone::Clone for writfold_core::native::mode::OpenAnswer}::clone]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:9-86:14
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:9-85:14
     Visibility: public -/
 def native.mode.OpenAnswer.Insts.CoreCloneClone.clone
   (self : native.mode.OpenAnswer) : Result native.mode.OpenAnswer := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::clone::Clone for writfold_core::native::mode::OpenAnswer}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:9-86:14 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:9-85:14 -/
 @[reducible]
 def native.mode.OpenAnswer.Insts.CoreCloneClone : core.clone.Clone
   native.mode.OpenAnswer := {
@@ -193,7 +193,7 @@ def native.mode.OpenAnswer.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::marker::Copy for writfold_core::native::mode::OpenAnswer}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:16-86:20 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:16-85:20 -/
 @[reducible]
 def native.mode.OpenAnswer.Insts.CoreMarkerCopy : core.marker.Copy
   native.mode.OpenAnswer := {
@@ -201,7 +201,7 @@ def native.mode.OpenAnswer.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::mode::{impl core::fmt::Debug for writfold_core::native::mode::OpenAnswer}::fmt]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:22-86:27
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:22-85:27
     Visibility: public -/
 def native.mode.OpenAnswer.Insts.CoreFmtDebug.fmt
   (self : native.mode.OpenAnswer) (f : core.fmt.Formatter) :
@@ -215,7 +215,7 @@ def native.mode.OpenAnswer.Insts.CoreFmtDebug.fmt
   | native.mode.OpenAnswer.No => core.fmt.Formatter.write_str f (toStr "No")
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::fmt::Debug for writfold_core::native::mode::OpenAnswer}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:22-86:27 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:22-85:27 -/
 @[reducible]
 def native.mode.OpenAnswer.Insts.CoreFmtDebug : core.fmt.Debug
   native.mode.OpenAnswer := {
@@ -223,7 +223,7 @@ def native.mode.OpenAnswer.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::mode::{impl core::cmp::PartialEq<writfold_core::native::mode::OpenAnswer> for writfold_core::native::mode::OpenAnswer}::eq]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:33-86:42
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:33-85:42
     Visibility: public -/
 def native.mode.OpenAnswer.Insts.CoreCmpPartialEqOpenAnswer.eq
   (self : native.mode.OpenAnswer) (other : native.mode.OpenAnswer) :
@@ -234,7 +234,7 @@ def native.mode.OpenAnswer.Insts.CoreCmpPartialEqOpenAnswer.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::cmp::PartialEq<writfold_core::native::mode::OpenAnswer> for writfold_core::native::mode::OpenAnswer}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:33-86:42 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:33-85:42 -/
 @[reducible]
 def native.mode.OpenAnswer.Insts.CoreCmpPartialEqOpenAnswer :
   core.cmp.PartialEq native.mode.OpenAnswer native.mode.OpenAnswer := {
@@ -242,7 +242,7 @@ def native.mode.OpenAnswer.Insts.CoreCmpPartialEqOpenAnswer :
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::cmp::Eq for writfold_core::native::mode::OpenAnswer}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:29-86:31 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:29-85:31 -/
 @[reducible]
 impl_def native.mode.OpenAnswer.Insts.CoreCmpEq : core.cmp.Eq
   native.mode.OpenAnswer := {
@@ -252,14 +252,14 @@ impl_def native.mode.OpenAnswer.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::marker::StructuralPartialEq for writfold_core::native::mode::OpenAnswer}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:33-86:42 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 85:33-85:42 -/
 @[reducible]
 def native.mode.OpenAnswer.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.mode.OpenAnswer := {
 }
 
 /-- [writfold_core::native::mode::in_cycle]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 98:0-100:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 97:0-99:1
     Visibility: public -/
 def native.mode.in_cycle (allowed : Bool) (kept : Bool) : Result Bool := do
   if allowed
@@ -267,7 +267,7 @@ def native.mode.in_cycle (allowed : Bool) (kept : Bool) : Result Bool := do
   else ok kept
 
 /-- [writfold_core::native::mode::keeps]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 103:0-105:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 102:0-104:1
     Visibility: public -/
 def native.mode.keeps (answer : native.mode.OpenAnswer) : Result Bool := do
   match answer with
@@ -276,7 +276,7 @@ def native.mode.keeps (answer : native.mode.OpenAnswer) : Result Bool := do
   | native.mode.OpenAnswer.No => ok false
 
 /-- [writfold_core::native::mode::next]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 109:0-127:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 108:0-126:1
     Visibility: public -/
 def native.mode.next
   (current : native.approval.Mode) (open_in_cycle : Bool)
@@ -298,14 +298,14 @@ def native.mode.next
   else ok native.approval.Mode.Confirm
 
 /-- [writfold_core::native::mode::{impl core::clone::Clone for writfold_core::native::mode::Turned}::clone]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:9-130:14
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:9-129:14
     Visibility: public -/
 def native.mode.Turned.Insts.CoreCloneClone.clone
   (self : native.mode.Turned) : Result native.mode.Turned := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::clone::Clone for writfold_core::native::mode::Turned}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:9-130:14 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:9-129:14 -/
 @[reducible]
 def native.mode.Turned.Insts.CoreCloneClone : core.clone.Clone
   native.mode.Turned := {
@@ -313,7 +313,7 @@ def native.mode.Turned.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::marker::Copy for writfold_core::native::mode::Turned}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:16-130:20 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:16-129:20 -/
 @[reducible]
 def native.mode.Turned.Insts.CoreMarkerCopy : core.marker.Copy
   native.mode.Turned := {
@@ -321,7 +321,7 @@ def native.mode.Turned.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::mode::{impl core::fmt::Debug for writfold_core::native::mode::Turned}::fmt]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:22-130:27
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:22-129:27
     Visibility: public -/
 def native.mode.Turned.Insts.CoreFmtDebug.fmt
   (self : native.mode.Turned) (f : core.fmt.Formatter) :
@@ -342,7 +342,7 @@ def native.mode.Turned.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "NotTheOperator")
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::fmt::Debug for writfold_core::native::mode::Turned}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:22-130:27 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:22-129:27 -/
 @[reducible]
 def native.mode.Turned.Insts.CoreFmtDebug : core.fmt.Debug native.mode.Turned
   := {
@@ -350,7 +350,7 @@ def native.mode.Turned.Insts.CoreFmtDebug : core.fmt.Debug native.mode.Turned
 }
 
 /-- [writfold_core::native::mode::{impl core::cmp::PartialEq<writfold_core::native::mode::Turned> for writfold_core::native::mode::Turned}::eq]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:33-130:42
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:33-129:42
     Visibility: public -/
 def native.mode.Turned.Insts.CoreCmpPartialEqTurned.eq
   (self : native.mode.Turned) (other : native.mode.Turned) : Result Bool := do
@@ -374,7 +374,7 @@ def native.mode.Turned.Insts.CoreCmpPartialEqTurned.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::cmp::PartialEq<writfold_core::native::mode::Turned> for writfold_core::native::mode::Turned}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:33-130:42 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:33-129:42 -/
 @[reducible]
 def native.mode.Turned.Insts.CoreCmpPartialEqTurned : core.cmp.PartialEq
   native.mode.Turned native.mode.Turned := {
@@ -382,14 +382,14 @@ def native.mode.Turned.Insts.CoreCmpPartialEqTurned : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::mode::{impl core::cmp::Eq for writfold_core::native::mode::Turned}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:29-130:31
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:29-129:31
     Visibility: public -/
 def native.mode.Turned.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.mode.Turned) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::cmp::Eq for writfold_core::native::mode::Turned}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:29-130:31 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:29-129:31 -/
 @[reducible]
 def native.mode.Turned.Insts.CoreCmpEq : core.cmp.Eq native.mode.Turned := {
   partialEqInst := native.mode.Turned.Insts.CoreCmpPartialEqTurned
@@ -398,14 +398,14 @@ def native.mode.Turned.Insts.CoreCmpEq : core.cmp.Eq native.mode.Turned := {
 }
 
 /-- Trait implementation: [writfold_core::native::mode::{impl core::marker::StructuralPartialEq for writfold_core::native::mode::Turned}]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:33-130:42 -/
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 129:33-129:42 -/
 @[reducible]
 def native.mode.Turned.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.mode.Turned := {
 }
 
 /-- [writfold_core::native::mode::switch]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 146:0-173:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 145:0-172:1
     Visibility: public -/
 def native.mode.switch
   (wanted : native.approval.Mode) (asker : native.mode.Asker) (unlocked : Bool)
@@ -442,7 +442,7 @@ def native.mode.switch
   else ok native.mode.Turned.NotTheOperator
 
 /-- [writfold_core::native::mode::start]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 178:0-197:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 177:0-196:1
     Visibility: public -/
 def native.mode.start
   (flag : Option native.approval.Mode) (file : Option native.approval.Mode)
@@ -469,7 +469,7 @@ def native.mode.start
     else ok none
 
 /-- [writfold_core::native::mode::resume]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 201:0-214:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 200:0-213:1
     Visibility: public -/
 def native.mode.resume
   (was : native.approval.Mode) (flag : Option native.approval.Mode)
@@ -487,12 +487,5 @@ def native.mode.resume
     let m ← native.mode.stricter word ceiling
     ok (some m)
   | some _ => native.mode.start flag none ceiling
-
-/-- [writfold_core::native::mode::child_mode]:
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 218:0-220:1
-    Visibility: public -/
-def native.mode.child_mode
-  (session : native.approval.Mode) : Result native.approval.Mode := do
-  ok session
 
 end writfold_core

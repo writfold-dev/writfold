@@ -3,8 +3,6 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Flow.Types
-public import Extracted.WritfoldCore.Guard
-public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -254,24 +252,5 @@ def flow.row_rule
             scope := scope1,
             require := require1
           })
-
-/-- [writfold_core::flow::rule_decision]:
-    Source: 'crates/writfold-core/src/flow.rs', lines 117:0-126:1
-    Visibility: public -/
-def flow.rule_decision
-  (rule : flow.Rule) (matched : Bool) (facts : Slice guard.Fact) :
-  Result guard.Decision
-  := do
-  if matched
-  then
-    let b ← guard.all_met facts
-    if b
-    then ok guard.Decision.Pass
-    else
-      match rule.act with
-      | flow.Act.Deny => ok guard.Decision.Deny
-      | flow.Act.Ask => ok guard.Decision.Ask
-      | flow.Act.Block => ok guard.Decision.Deny
-  else ok guard.Decision.Pass
 
 end writfold_core

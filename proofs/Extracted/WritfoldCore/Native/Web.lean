@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::web::allowed]:
-    Source: 'crates/writfold-core/src/native/web.rs', lines 17:0-22:1
+    Source: 'crates/writfold-core/src/native/web.rs', lines 16:0-21:1
     Visibility: public -/
 def native.web.allowed
   (in_operator : Bool) (in_project : Option Bool) : Result Bool := do
@@ -30,11 +30,5 @@ def native.web.allowed
   | some held => if in_operator
                  then ok held
                  else ok false
-
-/-- [writfold_core::native::web::saw]:
-    Source: 'crates/writfold-core/src/native/web.rs', lines 25:0-27:1
-    Visibility: public -/
-def native.web.saw (_recorded : Bool) (_whole : Bool) : Result Bool := do
-  ok false
 
 end writfold_core

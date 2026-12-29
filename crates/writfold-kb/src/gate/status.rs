@@ -2,7 +2,7 @@
 //! receipts and its statements (never stored): `open`, `satisfied`,
 //! `stale`, `failed`, `unknown`, and the two statement standings
 //! `attested` and `waived`. The digest comparisons and the decisions are
-//! the kernel's ([`writfold_core::gate::judge`],
+//! the kernel's ([`writfold_core::gate::heads::state_heads`],
 //! [`writfold_core::gate::statements`], [`writfold_core::gate::standing`]);
 //! this module gathers the facts and renders rows for `gate status`,
 //! `gate lines` and `resume`.

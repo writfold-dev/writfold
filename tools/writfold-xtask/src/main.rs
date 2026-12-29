@@ -3,6 +3,7 @@ mod boundaries;
 mod claims;
 mod conventions;
 mod graph;
+mod kernels;
 mod macros;
 mod rings;
 mod rust_attributes;
@@ -30,9 +31,10 @@ fn run() -> Result<bool, Box<dyn std::error::Error>> {
     match args.next().as_deref() {
         Some("quality") => {}
         Some("boundaries") => return Ok(boundaries::run(args)?),
+        Some("kernels") => return Ok(kernels::run(args)?),
         _ => {
             return Err(
-                "usage: writfold-xtask quality --root PATH --metadata PATH --report PATH, or boundaries"
+                "usage: writfold-xtask quality --root PATH --metadata PATH --report PATH, boundaries, or kernels"
                     .into(),
             );
         }

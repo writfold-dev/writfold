@@ -166,4 +166,7 @@ theorem timely_closed_never_passes (f : Timely) (p : Posture) (hp : p ≠ .open)
   | notInTime a => cases a <;> cases p <;> simp_all [Site.timely, Site.decide, Posture.undecided, Decision.join]
   | notMatched => cases p <;> simp_all [Site.timely, Site.decide, Posture.undecided]
 
+/-- A site passes under a closed posture: no rules, no match or a judged pass. -/
+def Passing (b : Basis) : Prop := b = .noRules ∨ b = .noMatch ∨ b = .judged .pass
+
 end Calculus

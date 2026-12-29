@@ -1,6 +1,7 @@
 //! Spawn by profile (#531): Core's agent profiles (`.writfold/agents/
 //! <id>.toml`, `writfold-agent-profile/2`) say what a child asks for, and
-//! the proved kernel still narrows it (`profile_only_asks`). The host reads
+//! the proved kernel still narrows it (`authority::attenuate`,
+//! `attenuate_narrows`). The host reads
 //! the declared profiles once, before the session starts, and tells the
 //! engine (`Event::Profiles`, journaled). A spawn of a declared profile is
 //! also `agent prepare` in process, at the `subagent-start` site

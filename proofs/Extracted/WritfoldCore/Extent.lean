@@ -23,33 +23,15 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::extent::Lines]
-    Source: 'crates/writfold-core/src/extent.rs', lines 27:0-31:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 24:0-28:1
     Visibility: public -/
 structure extent.Lines where
   first : Std.U64
   returned : Std.U64
   total : Std.U64
 
-/-- [writfold_core::extent::coverage]:
-    Source: 'crates/writfold-core/src/extent.rs', lines 46:0-57:1
-    Visibility: public -/
-def extent.coverage
-  (lines : Option extent.Lines) : Result extent.Coverage := do
-  match lines with
-  | none => ok extent.Coverage.Untold
-  | some l =>
-    if l.returned = l.total
-    then
-      if l.total = 0#u64
-      then ok extent.Coverage.Whole
-      else
-        if l.first = 1#u64
-        then ok extent.Coverage.Whole
-        else ok extent.Coverage.Part
-    else ok extent.Coverage.Part
-
 /-- [writfold_core::extent::fits]:
-    Source: 'crates/writfold-core/src/extent.rs', lines 61:0-71:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 43:0-53:1
     Visibility: public -/
 def extent.fits (read : extent.Lines) (total : Std.U64) : Result Bool := do
   if read.total != total
@@ -69,7 +51,7 @@ def extent.fits (read : extent.Lines) (total : Std.U64) : Result Bool := do
       else ok false
 
 /-- [writfold_core::extent::extend]:
-    Source: 'crates/writfold-core/src/extent.rs', lines 75:0-85:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 57:0-67:1
     Visibility: public -/
 def extent.extend
   (reach : Std.U64) (read : extent.Lines) : Result Std.U64 := do
@@ -89,7 +71,7 @@ def extent.extend
         else ok reach
 
 /-- [writfold_core::extent::chain]: loop body 0:
-    Source: 'crates/writfold-core/src/extent.rs', lines 98:4-110:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 79:4-91:1
     Visibility: public -/
 @[rust_loop_body]
 def extent.chain_loop.body
@@ -114,7 +96,7 @@ def extent.chain_loop.body
     else ok (done extent.Coverage.Part)
 
 /-- [writfold_core::extent::chain]: loop 0:
-    Source: 'crates/writfold-core/src/extent.rs', lines 98:4-110:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 79:4-91:1
     Visibility: public -/
 @[rust_loop]
 def extent.chain_loop
@@ -127,7 +109,7 @@ def extent.chain_loop
     (reach, i)
 
 /-- [writfold_core::extent::chain]:
-    Source: 'crates/writfold-core/src/extent.rs', lines 91:0-110:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 72:0-91:1
     Visibility: public -/
 def extent.chain (reads : Slice extent.Lines) : Result extent.Coverage := do
   let b ← core.slice.Slice.is_empty reads
@@ -138,7 +120,7 @@ def extent.chain (reads : Slice extent.Lines) : Result extent.Coverage := do
     extent.chain_loop reads l.total 0#u64 0#usize
 
 /-- [writfold_core::extent::read_witness]:
-    Source: 'crates/writfold-core/src/extent.rs', lines 116:0-127:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 97:0-108:1
     Visibility: public -/
 def extent.read_witness
   (recorded : Slice Std.U8) (present : Slice Std.U8) (cover : extent.Coverage)
@@ -166,7 +148,7 @@ def extent.read_witness
       else ok false
 
 /-- [writfold_core::extent::told]: loop body 0:
-    Source: 'crates/writfold-core/src/extent.rs', lines 139:4-146:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 120:4-127:1
     Visibility: public -/
 @[rust_loop_body]
 def extent.told_loop.body
@@ -183,7 +165,7 @@ def extent.told_loop.body
   else ok (done false)
 
 /-- [writfold_core::extent::told]: loop 0:
-    Source: 'crates/writfold-core/src/extent.rs', lines 139:4-146:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 120:4-127:1
     Visibility: public -/
 @[rust_loop]
 def extent.told_loop
@@ -193,7 +175,7 @@ def extent.told_loop
     i
 
 /-- [writfold_core::extent::told]:
-    Source: 'crates/writfold-core/src/extent.rs', lines 132:0-146:1
+    Source: 'crates/writfold-core/src/extent.rs', lines 113:0-127:1
     Visibility: public -/
 def extent.told (cut : Bool) (hits : Slice Bool) : Result Bool := do
   let n ←

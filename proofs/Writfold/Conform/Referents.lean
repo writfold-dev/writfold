@@ -278,14 +278,4 @@ theorem settle_implements (r : Bool) (rel : referent.Relation) (v : verdict.Verd
   cases r <;> cases rel <;> cases v <;>
     simp [Core.Referent.settleOf, Calculus.settle, verdictWords, refutable, Core.Referent.claimsB]
 
-theorem judge_implements (r : Bool) (rel : referent.Relation) (f : verdict.Observed) :
-    referent.judge r rel f ⦃ x =>
-      x = Calculus.judge verdictWords Core.Verdict.observedOf r (refutable rel) f ⦄ := by
-  apply WP.spec_mono (Core.Referent.judge_spec r rel f)
-  intro x hx; rw [hx]
-  unfold Calculus.judge
-  generalize Core.Verdict.observedOf f = v
-  cases r <;> cases rel <;> cases v <;>
-    simp [Core.Referent.settleOf, Calculus.settle, verdictWords, refutable, Core.Referent.claimsB]
-
 end Writfold.Core.Conform

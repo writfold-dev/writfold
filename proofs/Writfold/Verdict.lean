@@ -461,14 +461,6 @@ theorem mark_never_fresh (v : verdict.Verdict) :
   intro r hr; subst hr
   cases v <;> simp [Strong]
 
-theorem decide_spec (f : verdict.Observed) (m : Bool) :
-    verdict.decide f m ⦃ r => r = if Strong (observedOf f) = true then observedOf f
-      else if m then .Marked else observedOf f ⦄ := by
-  unfold verdict.decide
-  step with observed_spec as ⟨ v, hv ⟩
-  subst hv
-  exact with_mark_spec _ m
-
 /-! ## Checkers -/
 
 /-- The handshake's outcome: the protocol first, then the kind, then the

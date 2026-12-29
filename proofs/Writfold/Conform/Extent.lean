@@ -88,19 +88,6 @@ theorem extent_chain_implements (reads : Slice extent.Lines) :
   simp only [chainOf, hall, ↓reduceIte]
   split <;> simp_all
 
-/-- `extent::coverage` is `Calculus.covered` over the account one read
-gives: the chain of one. -/
-theorem extent_coverage_implements (o : Option extent.Lines) :
-    extent.coverage o ⦃ c => coverageTri c = Calculus.covered (readsAccount o.toList) ⦄ := by
-  apply WP.spec_mono (Core.Extent.coverage_spec o)
-  intro c hc
-  rw [hc]
-  cases o with
-  | none => rfl
-  | some l =>
-    rw [← Core.Extent.chainOf_one, coverageTri_chainOf]
-    rfl
-
 /-- The word two digests say: the same bytes, other bytes, or not told
 when either could not be read. -/
 def sameTri (recorded present : List U8) : Calculus.Tri :=

@@ -106,17 +106,6 @@ theorem approval_effective_implements (p o : native.approval.Standing) :
   cases p <;> cases o <;>
     simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.effective, Calculus.Approval.Standing.rank]
 
-/-- What the files say of an effect. -/
-@[step]
-theorem approval_worded_implements (p o : Option native.approval.Standing) :
-    native.approval.worded p o ⦃ r =>
-      r.map approvalStandingOf = Calculus.Approval.worded (p.map approvalStandingOf)
-        (o.map approvalStandingOf) ⦄ := by
-  unfold native.approval.worded
-  rcases p with _ | p <;> (try cases p) <;> rcases o with _ | o <;> (try cases o) <;>
-    simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.worded, native.approval.effective,
-      Calculus.Approval.effective, Calculus.Approval.Standing.rank]
-
 /-- Whether a project file may declare a standing. -/
 @[step]
 theorem approval_project_ok_implements (s : native.approval.Standing) :
@@ -124,66 +113,9 @@ theorem approval_project_ok_implements (s : native.approval.Standing) :
   unfold native.approval.project_ok
   cases s <;> simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.projectOk]
 
-/-- What a standing decides. -/
-@[step]
-theorem approval_decision_implements (s : native.approval.Standing) :
-    native.approval.decision s ⦃ d => decisionOf d = Calculus.Approval.Standing.decision (approvalStandingOf s) ⦄ := by
-  cases s <;> simp [native.approval.decision, WP.spec_ok, decisionOf, approvalStandingOf,
-    Calculus.Approval.Standing.decision]
-
 theorem approval_combine_join (x y : guard.Decision) :
     decisionOf (Core.Guard.combineOf x y) = Calculus.Decision.join (decisionOf x) (decisionOf y) := by
   cases x <;> cases y <;> rfl
-
-/-- The loop: the site's decision joined with every standing's, in order. -/
-theorem approval_need_loop_spec (stands : Slice native.approval.Standing) (d : guard.Decision) :
-    native.approval.need_loop stands d 0#usize ⦃ r =>
-      decisionOf r = (stands.val.map approvalStandingOf).foldl
-        (fun acc s => Calculus.Decision.join acc s.decision) (decisionOf d) ⦄ := by
-  unfold native.approval.need_loop
-  apply loop.spec_decr_nat (fun p : guard.Decision × Usize => stands.val.length - p.2.val)
-    (fun p : guard.Decision × Usize =>
-      ((stands.val.drop p.2.val).map approvalStandingOf).foldl
-        (fun acc s => Calculus.Decision.join acc s.decision) (decisionOf p.1) =
-      (stands.val.map approvalStandingOf).foldl
-        (fun acc s => Calculus.Decision.join acc s.decision) (decisionOf d))
-  · rintro ⟨c, i⟩ inv
-    unfold native.approval.need_loop.body
-    dsimp only at inv ⊢
-    split
-    · have hil : i.val < stands.val.length := by scalar_tac
-      step as ⟨row, hx⟩
-      step with approval_decision_implements as ⟨dd, hd⟩
-      step with Core.Guard.combine_spec as ⟨v, hv⟩
-      step as ⟨j, hj⟩
-      rw [List.drop_eq_getElem_cons hil, ← hx, List.map_cons, List.foldl_cons] at inv
-      refine ⟨?_, by scalar_tac⟩
-      have hvj : decisionOf v = Calculus.Decision.join (decisionOf c) (approvalStandingOf row).decision := by
-        rw [hv, approval_combine_join, hd]
-      simpa [hj, hvj] using inv
-    · rw [List.drop_of_length_le (by scalar_tac)] at inv
-      simpa [WP.spec_ok] using inv
-  · simp
-
-/-- What a call needs, for every site decision, standing list and operator. -/
-theorem approval_need_implements (site : guard.Decision) (stands : Slice native.approval.Standing)
-    (present : Bool) :
-    native.approval.need site stands present ⦃ r =>
-      decisionOf r = Calculus.Approval.need (decisionOf site) (stands.val.map approvalStandingOf)
-        present ⦄ := by
-  unfold native.approval.need
-  step with approval_need_loop_spec as ⟨d, hd⟩
-  unfold Calculus.Approval.need Calculus.Approval.hold
-  rw [← hd]
-  cases d <;> cases present <;> simp [WP.spec_ok, decisionOf]
-
-/-- What an answer does to a decision. -/
-theorem approval_settle_implements (d : guard.Decision) (a : Option native.approval.Answer) :
-    native.approval.settle d a ⦃ r =>
-      decisionOf r = Calculus.Approval.settle (decisionOf d) (a.map approvalAnswerOf) ⦄ := by
-  unfold native.approval.settle
-  cases d <;> rcases a with _ | x <;> (try cases x) <;>
-    simp [WP.spec_ok, decisionOf, approvalAnswerOf, Calculus.Approval.settle]
 
 /-- The loop: the words compared one by one from an index. -/
 theorem approval_prefix_loop_spec (words argv : Slice U64)
@@ -331,13 +263,6 @@ theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path :
   apply WP.spec_mono (approval_within_loop_spec granted path false)
   intro r hr
   simpa using hr
-
-/-- Whether the requirement is met after an answer. -/
-theorem approval_met_after_implements (met : Bool) (a : Option native.approval.Answer) :
-    native.approval.met_after met a ⦃ b =>
-      b = Calculus.Approval.metAfter met (a.map approvalAnswerOf) ⦄ := by
-  unfold native.approval.met_after
-  rcases a with _ | x <;> (try cases x) <;> simp [WP.spec_ok, Calculus.Approval.metAfter]
 
 /-- What an answer does to an owed step. -/
 theorem approval_approve_implements (s : native.approval.Owed) (a : Option native.approval.Answer) :

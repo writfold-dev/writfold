@@ -67,37 +67,4 @@ theorem extent_implements (source : Slice U8) (w : native.read.Range)
       rw [Bool.eq_iff_iff, decide_eq_true_eq, hok, hs]
       rfl
 
-def authorityOf (a : native.read.Authority) : Calculus.Native.Authority :=
-  ⟨factTri a.live, factTri a.decoded, factTri a.granted, factTri a.covered,
-   factTri a.contained, factTri a.active, basisOf a.delivery, basisOf a.rules⟩
-
-/-- Direct admission composes the existing closed sites and strictest decision. -/
-theorem read_admit_implements (a : native.read.Authority) (call approval : Option Usize) :
-    native.read.admit a call approval ⦃ d =>
-      decisionOf d = Calculus.Native.admit (authorityOf a) call approval ⦄ := by
-  cases call with
-  | none => simp [native.read.admit, decisionOf, Calculus.Native.admit]
-  | some key =>
-    simp only [native.read.admit, lift, Calculus.Native.admit]
-    step with Core.Guard.all_met_spec as ⟨b, hb⟩
-    have eq : b = (Calculus.Tri.all [factTri a.live, factTri a.decoded, factTri a.granted,
-        factTri a.covered, factTri a.contained, factTri a.active]).admits := by
-      rw [Bool.eq_iff_iff, hb, Calculus.Tri.admits_iff, Calculus.Tri.all_eq_yes]
-      have met (f : guard.Fact) : factTri f = .yes ↔ f = .Met := by cases f <;> simp [factTri]
-      simp [Array.to_slice, Array.make, met]
-    simp only [authorityOf, ← eq]
-    split
-    · step with site_decide_implements as ⟨d, hd⟩
-      step with site_decide_implements as ⟨r, hr⟩
-      step with Core.Guard.combine_spec as ⟨v, hv⟩
-      have hg : Calculus.Native.guards (authorityOf a) = decisionOf v := by
-        have join : decisionOf (Core.Guard.combineOf d r) =
-            Calculus.Decision.join (decisionOf d) (decisionOf r) := by cases d <;> cases r <;> rfl
-        rw [hv, join, hd, hr]; rfl
-      simp only [authorityOf] at hg
-      simp only [hg]
-      cases v <;> cases approval <;> simp [decisionOf]
-      split <;> simp
-    · simp [decisionOf]
-
 end Writfold.Core.Conform

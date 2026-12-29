@@ -52,14 +52,6 @@ def commitAdmissionOf : native.commit.Admission → Calculus.Commit.Admission
   | .Ask => .ask
   | .Refuse why => .refuse (commitRefusalOf why)
 
-/-- The standing that governs an act, for every act and pair of standings. -/
-theorem commit_governing_implements (act : native.commit.Act)
-    (c p : native.approval.Standing) :
-    native.commit.governing act c p ⦃ r =>
-      approvalStandingOf r = Calculus.Commit.governing (commitActOf act) (approvalStandingOf c)
-        (approvalStandingOf p) ⦄ := by
-  cases act <;> simp [native.commit.governing, WP.spec_ok, commitActOf, Calculus.Commit.governing]
-
 /-- Whether a session approval covers an act on a branch. -/
 @[step]
 theorem commit_covers_implements (held : U64) (act : native.commit.Act) (branch : Option U64) :

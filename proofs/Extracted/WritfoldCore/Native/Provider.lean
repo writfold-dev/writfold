@@ -3,7 +3,6 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Native.Provider.Types
-public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -23,14 +22,14 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::provider::{impl core::clone::Clone for writfold_core::native::provider::Wear}::clone]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:9-23:14
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:9-20:14
     Visibility: public -/
 def native.provider.Wear.Insts.CoreCloneClone.clone
   (self : native.provider.Wear) : Result native.provider.Wear := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::clone::Clone for writfold_core::native::provider::Wear}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:9-23:14 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:9-20:14 -/
 @[reducible]
 def native.provider.Wear.Insts.CoreCloneClone : core.clone.Clone
   native.provider.Wear := {
@@ -38,7 +37,7 @@ def native.provider.Wear.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::marker::Copy for writfold_core::native::provider::Wear}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:16-23:20 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:16-20:20 -/
 @[reducible]
 def native.provider.Wear.Insts.CoreMarkerCopy : core.marker.Copy
   native.provider.Wear := {
@@ -46,7 +45,7 @@ def native.provider.Wear.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::provider::{impl core::fmt::Debug for writfold_core::native::provider::Wear}::fmt]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:22-23:27
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:22-20:27
     Visibility: public -/
 def native.provider.Wear.Insts.CoreFmtDebug.fmt
   (self : native.provider.Wear) (f : core.fmt.Formatter) :
@@ -58,7 +57,7 @@ def native.provider.Wear.Insts.CoreFmtDebug.fmt
   | native.provider.Wear.Bare => core.fmt.Formatter.write_str f (toStr "Bare")
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::fmt::Debug for writfold_core::native::provider::Wear}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:22-23:27 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:22-20:27 -/
 @[reducible]
 def native.provider.Wear.Insts.CoreFmtDebug : core.fmt.Debug
   native.provider.Wear := {
@@ -66,7 +65,7 @@ def native.provider.Wear.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::provider::{impl core::cmp::PartialEq<writfold_core::native::provider::Wear> for writfold_core::native::provider::Wear}::eq]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:33-23:42
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:33-20:42
     Visibility: public -/
 def native.provider.Wear.Insts.CoreCmpPartialEqWear.eq
   (self : native.provider.Wear) (other : native.provider.Wear) :
@@ -77,7 +76,7 @@ def native.provider.Wear.Insts.CoreCmpPartialEqWear.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::cmp::PartialEq<writfold_core::native::provider::Wear> for writfold_core::native::provider::Wear}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:33-23:42 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:33-20:42 -/
 @[reducible]
 def native.provider.Wear.Insts.CoreCmpPartialEqWear : core.cmp.PartialEq
   native.provider.Wear native.provider.Wear := {
@@ -85,7 +84,7 @@ def native.provider.Wear.Insts.CoreCmpPartialEqWear : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::cmp::Eq for writfold_core::native::provider::Wear}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:29-23:31 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:29-20:31 -/
 @[reducible]
 impl_def native.provider.Wear.Insts.CoreCmpEq : core.cmp.Eq
   native.provider.Wear := {
@@ -95,101 +94,21 @@ impl_def native.provider.Wear.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::marker::StructuralPartialEq for writfold_core::native::provider::Wear}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 23:33-23:42 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 20:33-20:42 -/
 @[reducible]
 def native.provider.Wear.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.provider.Wear := {
 }
 
-/-- [writfold_core::native::provider::{impl core::clone::Clone for writfold_core::native::provider::Goes}::clone]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:9-30:14
-    Visibility: public -/
-def native.provider.Goes.Insts.CoreCloneClone.clone
-  (self : native.provider.Goes) : Result native.provider.Goes := do
-  ok self
-
-/-- Trait implementation: [writfold_core::native::provider::{impl core::clone::Clone for writfold_core::native::provider::Goes}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:9-30:14 -/
-@[reducible]
-def native.provider.Goes.Insts.CoreCloneClone : core.clone.Clone
-  native.provider.Goes := {
-  clone := native.provider.Goes.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [writfold_core::native::provider::{impl core::marker::Copy for writfold_core::native::provider::Goes}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:16-30:20 -/
-@[reducible]
-def native.provider.Goes.Insts.CoreMarkerCopy : core.marker.Copy
-  native.provider.Goes := {
-  cloneInst := native.provider.Goes.Insts.CoreCloneClone
-}
-
-/-- [writfold_core::native::provider::{impl core::fmt::Debug for writfold_core::native::provider::Goes}::fmt]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:22-30:27
-    Visibility: public -/
-def native.provider.Goes.Insts.CoreFmtDebug.fmt
-  (self : native.provider.Goes) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | native.provider.Goes.Send => core.fmt.Formatter.write_str f (toStr "Send")
-  | native.provider.Goes.Ask => core.fmt.Formatter.write_str f (toStr "Ask")
-  | native.provider.Goes.Refuse =>
-    core.fmt.Formatter.write_str f (toStr "Refuse")
-
-/-- Trait implementation: [writfold_core::native::provider::{impl core::fmt::Debug for writfold_core::native::provider::Goes}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:22-30:27 -/
-@[reducible]
-def native.provider.Goes.Insts.CoreFmtDebug : core.fmt.Debug
-  native.provider.Goes := {
-  fmt := native.provider.Goes.Insts.CoreFmtDebug.fmt
-}
-
-/-- [writfold_core::native::provider::{impl core::cmp::PartialEq<writfold_core::native::provider::Goes> for writfold_core::native::provider::Goes}::eq]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:33-30:42
-    Visibility: public -/
-def native.provider.Goes.Insts.CoreCmpPartialEqGoes.eq
-  (self : native.provider.Goes) (other : native.provider.Goes) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- Trait implementation: [writfold_core::native::provider::{impl core::cmp::PartialEq<writfold_core::native::provider::Goes> for writfold_core::native::provider::Goes}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:33-30:42 -/
-@[reducible]
-def native.provider.Goes.Insts.CoreCmpPartialEqGoes : core.cmp.PartialEq
-  native.provider.Goes native.provider.Goes := {
-  eq := native.provider.Goes.Insts.CoreCmpPartialEqGoes.eq
-}
-
-/-- Trait implementation: [writfold_core::native::provider::{impl core::cmp::Eq for writfold_core::native::provider::Goes}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:29-30:31 -/
-@[reducible]
-impl_def native.provider.Goes.Insts.CoreCmpEq : core.cmp.Eq
-  native.provider.Goes := {
-  partialEqInst := native.provider.Goes.Insts.CoreCmpPartialEqGoes
-  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    native.provider.Goes.Insts.CoreCmpEq
-}
-
-/-- Trait implementation: [writfold_core::native::provider::{impl core::marker::StructuralPartialEq for writfold_core::native::provider::Goes}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 30:33-30:42 -/
-@[reducible]
-def native.provider.Goes.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq native.provider.Goes := {
-}
-
 /-- [writfold_core::native::provider::Named]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 39:0-42:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 28:0-31:1
     Visibility: public -/
 structure native.provider.Named where
   provider : Std.Usize
   id : alloc.vec.Vec Std.U8
 
 /-- [writfold_core::native::provider::{impl core::fmt::Debug for writfold_core::native::provider::Named}::fmt]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:9-38:14
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:9-27:14
     Visibility: public -/
 def native.provider.Named.Insts.CoreFmtDebug.fmt
   (self : native.provider.Named) (f : core.fmt.Formatter) :
@@ -203,7 +122,7 @@ def native.provider.Named.Insts.CoreFmtDebug.fmt
     "provider") dyn (toStr "id") dyn1
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::fmt::Debug for writfold_core::native::provider::Named}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:9-38:14 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:9-27:14 -/
 @[reducible]
 def native.provider.Named.Insts.CoreFmtDebug : core.fmt.Debug
   native.provider.Named := {
@@ -211,7 +130,7 @@ def native.provider.Named.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::provider::{impl core::cmp::PartialEq<writfold_core::native::provider::Named> for writfold_core::native::provider::Named}::eq]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:20-38:29
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:20-27:29
     Visibility: public -/
 def native.provider.Named.Insts.CoreCmpPartialEqNamed.eq
   (self : native.provider.Named) (other : native.provider.Named) :
@@ -223,7 +142,7 @@ def native.provider.Named.Insts.CoreCmpPartialEqNamed.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::cmp::PartialEq<writfold_core::native::provider::Named> for writfold_core::native::provider::Named}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:20-38:29 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:20-27:29 -/
 @[reducible]
 def native.provider.Named.Insts.CoreCmpPartialEqNamed : core.cmp.PartialEq
   native.provider.Named native.provider.Named := {
@@ -231,14 +150,14 @@ def native.provider.Named.Insts.CoreCmpPartialEqNamed : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::provider::{impl core::cmp::Eq for writfold_core::native::provider::Named}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:16-38:18
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:16-27:18
     Visibility: public -/
 def native.provider.Named.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.provider.Named) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::cmp::Eq for writfold_core::native::provider::Named}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:16-38:18 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:16-27:18 -/
 @[reducible]
 def native.provider.Named.Insts.CoreCmpEq : core.cmp.Eq native.provider.Named
   := {
@@ -248,14 +167,14 @@ def native.provider.Named.Insts.CoreCmpEq : core.cmp.Eq native.provider.Named
 }
 
 /-- Trait implementation: [writfold_core::native::provider::{impl core::marker::StructuralPartialEq for writfold_core::native::provider::Named}]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 38:20-38:29 -/
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 27:20-27:29 -/
 @[reducible]
 def native.provider.Named.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.provider.Named := {
 }
 
 /-- [writfold_core::native::provider::holds]: loop body 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 47:4-54:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 36:4-43:1
     Visibility: public -/
 @[rust_loop_body]
 def native.provider.holds_loop.body
@@ -273,7 +192,7 @@ def native.provider.holds_loop.body
   else ok (done false)
 
 /-- [writfold_core::native::provider::holds]: loop 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 47:4-54:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 36:4-43:1
     Visibility: public -/
 @[rust_loop]
 def native.provider.holds_loop
@@ -285,7 +204,7 @@ def native.provider.holds_loop
     index
 
 /-- [writfold_core::native::provider::holds]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 45:0-54:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 34:0-43:1
     Visibility: public -/
 @[reducible]
 def native.provider.holds
@@ -293,7 +212,7 @@ def native.provider.holds
   native.provider.holds_loop list wanted 0#usize
 
 /-- [writfold_core::native::provider::attach]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 57:0-63:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 46:0-52:1
     Visibility: public -/
 def native.provider.attach
   (own : Slice Std.U64) (host : Std.U64) : Result native.provider.Wear := do
@@ -302,27 +221,8 @@ def native.provider.attach
   then ok native.provider.Wear.Attach
   else ok native.provider.Wear.Bare
 
-/-- [writfold_core::native::provider::goes]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 66:0-74:1
-    Visibility: public -/
-def native.provider.goes
-  («to» : Std.U64) (session : Std.U64) (allowed : Slice Std.U64)
-  (operator : Bool) :
-  Result native.provider.Goes
-  := do
-  if «to» = session
-  then ok native.provider.Goes.Send
-  else
-    let b ← native.provider.holds allowed «to»
-    if b
-    then ok native.provider.Goes.Send
-    else
-      if operator
-      then ok native.provider.Goes.Ask
-      else ok native.provider.Goes.Refuse
-
 /-- [writfold_core::native::provider::slash]: loop body 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 79:4-86:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 57:4-64:1
     Visibility: public -/
 @[rust_loop_body]
 def native.provider.slash_loop.body
@@ -340,7 +240,7 @@ def native.provider.slash_loop.body
   else ok (done index)
 
 /-- [writfold_core::native::provider::slash]: loop 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 79:4-86:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 57:4-64:1
     Visibility: public -/
 @[rust_loop]
 def native.provider.slash_loop
@@ -350,14 +250,14 @@ def native.provider.slash_loop
     index
 
 /-- [writfold_core::native::provider::slash]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 77:0-86:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 55:0-64:1
     Visibility: public -/
 @[reducible]
 def native.provider.slash (text : Slice Std.U8) : Result Std.Usize := do
   native.provider.slash_loop text 0#usize
 
 /-- [writfold_core::native::provider::heads]: loop body 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 94:4-101:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 72:4-79:1
     Visibility: public -/
 @[rust_loop_body]
 def native.provider.heads_loop.body
@@ -376,7 +276,7 @@ def native.provider.heads_loop.body
   else ok (done true)
 
 /-- [writfold_core::native::provider::heads]: loop 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 94:4-101:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 72:4-79:1
     Visibility: public -/
 @[rust_loop]
 def native.provider.heads_loop
@@ -389,7 +289,7 @@ def native.provider.heads_loop
     index
 
 /-- [writfold_core::native::provider::heads]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 89:0-101:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 67:0-79:1
     Visibility: public -/
 def native.provider.heads
   («name» : Slice Std.U8) (text : Slice Std.U8) (len : Std.Usize) :
@@ -405,7 +305,7 @@ def native.provider.heads
     else native.provider.heads_loop «name» text len 0#usize
 
 /-- [writfold_core::native::provider::find]: loop body 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 107:4-114:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 85:4-92:1
     Visibility: public -/
 @[rust_loop_body]
 def native.provider.find_loop.body
@@ -426,7 +326,7 @@ def native.provider.find_loop.body
   else ok (done index)
 
 /-- [writfold_core::native::provider::find]: loop 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 107:4-114:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 85:4-92:1
     Visibility: public -/
 @[rust_loop]
 def native.provider.find_loop
@@ -439,7 +339,7 @@ def native.provider.find_loop
     index
 
 /-- [writfold_core::native::provider::find]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 105:0-114:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 83:0-92:1
     Visibility: public -/
 @[reducible]
 def native.provider.find
@@ -450,7 +350,7 @@ def native.provider.find
   native.provider.find_loop known text len 0#usize
 
 /-- [writfold_core::native::provider::rest]: loop body 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 120:4-123:5
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 98:4-101:5
     Visibility: public -/
 @[rust_loop_body]
 def native.provider.rest_loop.body
@@ -468,7 +368,7 @@ def native.provider.rest_loop.body
   else ok (done left)
 
 /-- [writfold_core::native::provider::rest]: loop 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 120:4-123:5
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 98:4-101:5
     Visibility: public -/
 @[rust_loop]
 def native.provider.rest_loop
@@ -480,7 +380,7 @@ def native.provider.rest_loop
     (left, index)
 
 /-- [writfold_core::native::provider::rest]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 117:0-125:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 95:0-103:1
     Visibility: public -/
 @[reducible]
 def native.provider.rest
@@ -490,7 +390,7 @@ def native.provider.rest
   native.provider.rest_loop text (alloc.vec.Vec.new Std.U8) «from»
 
 /-- [writfold_core::native::provider::split]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 129:0-144:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 107:0-122:1
     Visibility: public -/
 def native.provider.split
   (text : Slice Std.U8) (known : Slice (alloc.vec.Vec Std.U8))
@@ -516,7 +416,7 @@ def native.provider.split
     ok { provider := session, id := v }
 
 /-- [writfold_core::native::provider::show]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 147:0-154:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 125:0-132:1
     Visibility: public -/
 def native.provider.show
   (provider : Slice Std.U8) (id : Slice Std.U8) :
@@ -527,7 +427,7 @@ def native.provider.show
   alloc.vec.Vec.extend_from_slice core.clone.CloneU8 text1 id
 
 /-- [writfold_core::native::provider::short]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 158:0-165:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 136:0-143:1
     Visibility: public -/
 def native.provider.short
   (provider : Slice Std.U8) (id : Slice Std.U8)

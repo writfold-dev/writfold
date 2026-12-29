@@ -105,9 +105,6 @@ def resume (was : Mode) (flag : Option Mode) (most : Mode) : Option Mode :=
       | m => m
     some (stricter word most)
 
-/-- The mode a child's calls are judged in. -/
-def childMode (session : Mode) : Mode := session
-
 /-! ## The ceiling -/
 
 /-- The stricter of two asks at least as much as the first. -/
@@ -218,9 +215,5 @@ theorem resume_never_open (was : Mode) (flag : Option Mode) (most : Mode)
   rcases flag with _ | f
   · cases was <;> cases most <;> revert h <;> decide
   · exact open_starts_by_flag (some f) none most h
-
-/-- A child is never looser than its session. -/
-theorem child_mode_at_most_parent (session : Mode) :
-    (childMode session).rank ≤ session.rank := Nat.le_refl _
 
 end Calculus.Mode

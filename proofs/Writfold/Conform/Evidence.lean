@@ -130,17 +130,6 @@ theorem gate_state_implements (rs : Slice gate.Evidence) :
   rintro ⟨s, o⟩ hr
   exact gate_stateSpec_decided _ s o hr
 
-/-- `judge` is `state` over each receipt's evidence about the present
-definition and content. -/
-theorem gate_judge_implements (rs : Slice gate.Recorded) (d c : Slice U8) :
-    gate.judge rs d c ⦃ r => stateTri r.1 =
-      ((Calculus.deciding Prod.snd (fun p => Core.Gate.isCurrent p.1)
-        (rs.val.map (Core.Gate.evid d.val c.val)).zipIdx).map
-        (fun p => outcomeTri p.1.outcome)).getD .no ⦄ := by
-  apply WP.spec_mono (Core.Gate.judge_spec rs d c)
-  rintro ⟨s, o⟩ hr
-  exact gate_stateSpec_decided _ s o hr
-
 /-- The newest bound receipt is the deciding record of the bound ones. -/
 theorem gate_newest_bound_implements (rs : Slice gate.Evidence) :
     gate.newest_bound rs ⦃ r => r.map (·.val) =

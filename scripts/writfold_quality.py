@@ -401,6 +401,7 @@ class Producer:
         else:
             self.record("workspace-syntax-architecture", False, reason="required build/metadata prerequisite failed")
         if built:
+            self.simple("xtask-kernels", [str(self.binary), "kernels", "--root", str(self.root)])
             self.syntax_calibrations()
             self.module_calibrations()
             self.convention_calibrations()

@@ -10,7 +10,7 @@ lengths of the key lists are below `Usize.max` (`hs`, `hr`).
 -/
 open Aeneas Aeneas.Std Result
 open writfold_core
-open Writfold.Core.Flow (ruleOf rowOf decisionOf)
+open Writfold.Core.Flow (ruleOf rowOf)
 
 namespace Writfold.Core.Conform
 
@@ -21,12 +21,5 @@ theorem row_rule_implements (place : flow.Place) (say : flow.Say) (agents : Bool
     flow.row_rule place say agents scope require audited bound ⦃ r =>
       r.map ruleOf = Calculus.Flow.rowRule (rowOf place say agents scope require audited bound) ⦄ :=
   Flow.row_rule_spec place say agents scope require audited bound hs hr
-
-/-- `rule_decision` is `Calculus.Flow.ruleDecision`. -/
-theorem rule_decision_implements (rule : flow.Rule) (matched : Bool) (facts : Slice guard.Fact) :
-    flow.rule_decision rule matched facts ⦃ d =>
-      decisionOf d = Calculus.Flow.ruleDecision (ruleOf rule) matched
-        (facts.val.all Writfold.Core.Guard.metF) ⦄ :=
-  Flow.rule_decision_spec rule matched facts
 
 end Writfold.Core.Conform

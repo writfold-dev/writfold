@@ -73,31 +73,6 @@ def rowRule (r : Row) : Option Rule :=
       mode := if r.audited then .audit else .enforce, bound := r.bound
       scope := r.scope, require := r.require }
 
-/-- What a rule that matched decides once its requirements are judged. -/
-def ruleDecision (rule : Rule) (matched allMet : Bool) : Decision :=
-  if !matched || allMet then .pass
-  else match rule.act with
-    | .ask => .ask
-    | .deny => .deny
-    | .block => .deny
-
-/-- No compiled row has an action that admits: while a requirement is
-unmet, a compiled rule that matched does not pass. -/
-theorem compiled_never_passes (r : Row) (rule : Rule) (h : rowRule r = some rule) :
-    ruleDecision rule true false ≠ .pass := by
-  have _ := h
-  unfold ruleDecision
-  cases rule.act <;> simp
-
-/-- A compiled rule passes only when it did not match or every
-requirement is met. -/
-theorem compiled_pass_iff (r : Row) (rule : Rule) (h : rowRule r = some rule)
-    (matched allMet : Bool) :
-    ruleDecision rule matched allMet = .pass ↔ matched = false ∨ allMet = true := by
-  have _ := h
-  unfold ruleDecision
-  cases hm : matched <;> cases ha : allMet <;> cases rule.act <;> simp
-
 /-- What a compiled rule is: the row passed the three checks and the rule
 is its copy. -/
 theorem rowRule_some (r : Row) (rule : Rule) (h : rowRule r = some rule) :
@@ -164,32 +139,5 @@ theorem compiled_act (r : Row) (rule : Rule) (h : rowRule r = some rule) :
   obtain ⟨_, _, _, e⟩ := rowRule_some r rule h
   rw [e]
   cases hp : r.place <;> cases r.say <;> simp [actOf]
-
-/-- Folding decisions to a pass passes each of them. -/
-theorem fold_pass_mem (xs : List Decision) (acc : Decision)
-    (h : xs.foldl Decision.join acc = .pass) : acc = .pass ∧ ∀ x ∈ xs, x = .pass := by
-  induction xs generalizing acc with
-  | nil => simpa using h
-  | cons x xs ih =>
-    simp only [List.foldl_cons] at h
-    obtain ⟨h1, h2⟩ := ih _ h
-    obtain ⟨ha, hx⟩ := Decision.join_eq_pass.mp h1
-    exact ⟨ha, by intro y hy; rcases List.mem_cons.mp hy with rfl | hy; exact hx; exact h2 y hy⟩
-
-/-- `flow_adds_no_pass`, instantiated with the compile: the rules compiled
-from a flow's rows beside the rules written by hand pass only when the hand
-rules alone pass and each compiled rule did not match or has every
-requirement met. -/
-theorem flow_adds_no_pass_compiled (hand : List Decision)
-    (rules : List (Rule × Bool × Bool))
-    (hc : ∀ x ∈ rules, ∃ r, rowRule r = some x.1)
-    (h : (hand ++ rules.map (fun x => ruleDecision x.1 x.2.1 x.2.2)).foldl Decision.join .pass = .pass) :
-    hand.foldl Decision.join .pass = .pass ∧ ∀ x ∈ rules, x.2.1 = false ∨ x.2.2 = true := by
-  refine ⟨SitePolicy.flow_adds_no_pass _ _ h, fun x hx => ?_⟩
-  obtain ⟨r, hr⟩ := hc x hx
-  rw [List.foldl_append] at h
-  have h2 := (fold_pass_mem _ _ h).2 (ruleDecision x.1 x.2.1 x.2.2)
-    (List.mem_map.mpr ⟨x, hx, rfl⟩)
-  exact (compiled_pass_iff r x.1 hr x.2.1 x.2.2).mp h2
 
 end Calculus.Flow

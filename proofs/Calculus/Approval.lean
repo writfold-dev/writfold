@@ -88,14 +88,6 @@ def standing (m : Mode) (c : Class) (declared : Option Standing) : Standing :=
     | _, _ => .held
   | _, none => unsaid m c
 
-/-- What the files say of an effect: the stricter where both speak, the one
-that speaks where only one does. -/
-def worded (project operator : Option Standing) : Option Standing :=
-  match project, operator with
-  | none, w => w
-  | some p, none => some p
-  | some p, some o => some (effective p o)
-
 /-- How loose a mode is. -/
 def Mode.rank : Mode → Nat
   | .confirm => 0
@@ -167,10 +159,6 @@ def settled : Owed → Bool
   | .clear => true
   | _ => false
 
-/-- Whether the rule's requirement is met after an answer: an answer records
-no witness. -/
-def metAfter (met : Bool) (_ : Option Answer) : Bool := met
-
 /-! ## Standing and need -/
 
 /-- In auto mode an effect inside the sandbox keeps the standing a file
@@ -226,19 +214,6 @@ theorem protected_push_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .
 theorem open_holds_all_but_off (c : Class) (d : Option Standing) (h : d ≠ some .off) :
     standing .open c d = .held := by
   rcases d with _ | s <;> (try cases s) <;> simp_all [standing]
-
-/-- What a project's file says is heard, whatever the operator's says. -/
-theorem project_word_is_heard (m : Mode) (c : Class) (p : Standing) (o : Option Standing)
-    (h : p ≠ .held) : (standing m c (some p)).rank ≤ (standing m c (worded (some p) o)).rank := by
-  cases p <;> rcases o with _ | o <;> (try cases o) <;> cases m <;> cases c <;> revert h <;> decide
-
-/-- A project's word, which is never `held`, only narrows, whether or not
-the operator's file says a word. -/
-theorem project_word_only_narrows (m : Mode) (c : Class) (p o : Option Standing)
-    (h : p ≠ some .held) :
-    (standing m c o).rank ≤ (standing m c (worded p o)).rank := by
-  rcases p with _ | p <;> (try cases p) <;> rcases o with _ | o <;> (try cases o) <;>
-    cases m <;> cases c <;> revert h <;> decide
 
 /-- Whatever the project file says, the effective standing is at least as
 strict as the operator's and as the project's own, and is one of them. -/
@@ -352,10 +327,6 @@ theorem grantable_reads_no_secret (f : Folder) :
   simp [grantable]
 
 /-! ## An owed step the operator allowed once -/
-
-/-- An answer records no witness: the requirement is met after it exactly
-when it was before. -/
-theorem approval_meets_nothing (met : Bool) (a : Option Answer) : metAfter met a = met := rfl
 
 /-- An approval never clears an owed step. -/
 theorem approve_never_clears (s : Owed) (a : Option Answer) : settled (approve s a) = settled s := by

@@ -2,13 +2,14 @@
 //! child and posting mail. Both are ordinary calls. They were judged at
 //! their site like any other, and their results are recorded and released
 //! the same way.
-use super::spawn_args::{asked, refusal};
+pub(super) use super::spawn_args::child_status;
+use super::spawn_args::{askable_for, asked, child_held, refusal, reported};
 use super::{Agent, Engine, Tree};
-use crate::profile::{ALL_ACTS, Rows, acts_named, child_asks, effect_names, lacks_from, meet_acts};
+use crate::profile::{ALL_ACTS, Rows, lacks_from};
 use crate::{
     event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
-    tool::{Allowed, Call, Coverage, Kind, Outcome, Receipt, Status},
+    tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
     turn::{Ended, Phase},
 };
 use writfold_core::native::{
@@ -24,95 +25,24 @@ impl Agent {
     pub(crate) fn holds(&self, act: Act) -> bool {
         !self.lacks.contains(&act)
     }
-
     /// The acts this agent holds, in canonical order.
     pub(crate) fn held_acts(&self) -> Vec<Act> {
-        ALL_ACTS
-            .into_iter()
-            .filter(|act| self.holds(*act))
-            .collect()
+        ALL_ACTS.into_iter().filter(|a| self.holds(*a)).collect()
     }
-
     /// Remove `act` from what this agent holds.
     pub(crate) fn drop_act(&mut self, act: Act) {
         if !self.lacks.contains(&act) {
             self.lacks.push(act);
         }
     }
-
     /// Restore `act` to what this agent holds.
     pub(crate) fn give_act(&mut self, act: Act) {
         self.lacks.retain(|a| *a != act);
     }
 }
 
-/// The authority to run one call. Its field is private to this module and
-/// the only place that makes one is [`Engine::dispatch`], which runs only
-/// when the proved turn kernel answered `Dispatch` for the agent's pending
-/// call (#464). It is not `Clone`: one permit, one run.
-#[derive(Debug, Eq, PartialEq)]
-pub struct Permit {
-    call: Call,
-    allowed: Allowed,
-}
-
-impl Permit {
-    /// The permit for `call`: only the engine makes one, after a kernel
-    /// said the call may run.
-    pub(super) fn of(call: Call, allowed: Allowed) -> Self {
-        Self { call, allowed }
-    }
-
-    /// The call this permit runs.
-    pub fn call(&self) -> &Call {
-        &self.call
-    }
-
-    /// What the call was judged to hold.
-    pub fn allowed(&self) -> &Allowed {
-        &self.allowed
-    }
-}
-
 pub(super) fn report(status: Status, text: String) -> Outcome {
     reported(status, text, None)
-}
-
-/// The child's status is known before its report is sealed, counted or judged.
-pub(super) fn child_status(how: Ended) -> Status {
-    match how {
-        Ended::Settled => Status::Ok,
-        Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
-    }
-}
-
-/// A report, with the agent it came from as the receipt's source.
-fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
-    Outcome {
-        did: Vec::new(),
-        status,
-        text,
-        receipt: Receipt {
-            record: None,
-            source: from.map(|agent| format!("agent:{}", agent.0)),
-            coverage: Coverage::Unknown,
-            lines: None,
-        },
-    }
-}
-
-/// What a spawn's result says of what the child may ask the operator for,
-/// and what it asked for and was not given (#552).
-fn asking_line(given: &[&str], dropped: &[&str]) -> String {
-    let said = |names: &[&str]| match names {
-        [] => "nothing".to_owned(),
-        _ => names.join(", "),
-    };
-    let mut line = format!("it may ask the operator for: {}", said(given));
-    if !dropped.is_empty() {
-        line.push_str(&format!(" (dropped: {})", said(dropped)));
-    }
-    line
 }
 
 impl Engine {
@@ -263,21 +193,28 @@ impl Engine {
         let (held, together) = parent.sharing;
         let cap = budget::share(held, together, options.requests.is_some());
         let (left, kid, verdict) = budget::child(parent.budget, fuel, cap, self.limits.live);
-        let named = options.requests.map(|_| fuel);
-        let why = super::allowance::unmet((verdict, kid.fuel), named, parent.budget.fuel);
+        let why = super::allowance::unmet(
+            (verdict, kid.fuel),
+            options.requests.map(|_| fuel),
+            parent.budget.fuel,
+        );
         let asks = asked(&mut options, profile.as_ref());
-        let parent_held = parent.held_acts();
-        let parent_spawn = parent.holds(Act::Spawn);
-        let parent_plan = parent.holds(Act::Plan);
-        let parent_write = parent.holds(Act::Write);
+        let (parent_held, parent_spawn, parent_plan, parent_write) = (
+            parent.held_acts(),
+            parent.holds(Act::Spawn),
+            parent.holds(Act::Plan),
+            parent.holds(Act::Write),
+        );
         let lent = grants::lend(parent_spawn, parent_plan, asks.contains(&Act::Plan));
-        let holder = self.holder(call.agent);
-        let admitted = fleet::admit(options.write, parent_write, options.own, holder);
-        let tree = if admitted == Admit::Own {
-            fleet::fresh(self.last_tree)
-        } else {
-            None
-        };
+        let admitted = fleet::admit(
+            options.write,
+            parent_write,
+            options.own,
+            self.holder(call.agent),
+        );
+        let tree = (admitted == Admit::Own)
+            .then(|| fleet::fresh(self.last_tree))
+            .flatten();
         let why = refusal(
             why.as_deref(),
             lent.is_some(),
@@ -285,37 +222,16 @@ impl Engine {
             !parent_write,
             self.own_trees && tree.is_some(),
         );
-        // Either refusal is made before the child starts: it costs no
-        // request and takes no budget.
         let picked = match why {
             Some(why) => Err(format!("not started: {why}")),
-            // A call that got here was held or answered, so a model on no
-            // list is this child's (#1350).
             None => self.pick_model(&options, profile.as_ref(), self.added(call)),
         };
         let picked = match picked {
             Ok(picked) => picked,
-            Err(text) => {
-                self.returned(call.id, report(Status::Error, text), out);
-                return;
-            }
+            Err(text) => return self.returned(call.id, report(Status::Error, text), out),
         };
-        let (kept_plan, kid_plan) = lent.unwrap_or((parent_plan, false));
-        let mut held = if lent.is_some() {
-            meet_acts(&asks, &parent_held)
-        } else {
-            child_asks()
-        };
-        if !kid_plan {
-            held.retain(|act| *act != Act::Plan);
-        }
-        if matches!(admitted, Admit::Lend | Admit::Own) {
-            if !held.contains(&Act::Write) {
-                held.push(Act::Write);
-            }
-        } else {
-            held.retain(|act| *act != Act::Write);
-        }
+        let (kept_plan, _) = lent.unwrap_or((parent_plan, false));
+        let held = child_held(&asks, &parent_held, lent, admitted);
         if let Some(parent) = self.agents.get_mut(&call.agent) {
             parent.budget = left;
             if parent_plan && !kept_plan {
@@ -323,31 +239,50 @@ impl Engine {
                 parent.lent_plan = true;
             }
         }
-        let (askable, given) = self.askable_for(
-            call.agent,
-            parent_spawn,
-            (
-                &options.askable,
-                profile.as_ref().and_then(|p| p.askable.as_deref()),
-            ),
+        let ask_cfg = (
+            options.askable.as_slice(),
+            profile.as_ref().and_then(|p| p.askable.as_deref()),
         );
+        let (askable, given) = self.askable_for(call.agent, parent_spawn, ask_cfg);
+        self.start_child(
+            call,
+            kid,
+            held,
+            askable,
+            (admitted, tree),
+            (picked, given),
+            options,
+            profile,
+            out,
+        );
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "internal spawn hand-off")]
+    fn start_child(
+        &mut self,
+        call: &Call,
+        kid: Budget,
+        held: Vec<Act>,
+        askable: Vec<Act>,
+        where_to: (Admit, Option<u64>),
+        (picked, given): (Option<crate::children::Picked>, String),
+        options: super::spawn_args::Options,
+        profile: Option<crate::profile::Profile>,
+        out: &mut Vec<Command>,
+    ) {
         let (child, mut shown) =
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
             state.askable = askable;
             state.asked = options.requests;
         }
-        self.place(child, (admitted, tree), &mut shown);
+        self.place(child, where_to, &mut shown);
         out.extend(shown);
         let given = Self::name_model(child, picked, given, out);
         self.tell_parent(call, child, &given);
-        let rows = profile.map(|profile| profile.rows).unwrap_or_default();
-        self.start_rows(child, rows, out);
-        let task = super::steer::Waiting {
-            text: options.task,
-            brings: None,
-        };
-        self.prompt(child, task, out);
+        self.start_rows(child, profile.map(|p| p.rows).unwrap_or_default(), out);
+        let text = options.task;
+        self.prompt(child, super::steer::Waiting { text, brings: None }, out);
     }
 
     /// Where the child works: the shared tree it was lent, or a tree of its
@@ -407,29 +342,14 @@ impl Engine {
         &self,
         parent: AgentId,
         parent_spawn: bool,
-        (named, declared): (&[String], Option<&[Act]>),
+        asked: (&[String], Option<&[Act]>),
     ) -> (Vec<Act>, String) {
-        let named = acts_named(named.iter().map(String::as_str)).unwrap_or_default();
-        // A profile's list is what it may ask; the spawn's list, when it has
-        // one, can only narrow it (the meet).
-        let named = match declared {
-            None => named,
-            Some(declared) if named.is_empty() => declared.to_vec(),
-            Some(declared) => meet_acts(&named, declared),
-        };
         let theirs = self
             .agents
             .get(&parent)
             .map(|p| p.askable.as_slice())
             .unwrap_or_default();
-        let askable = if parent_spawn {
-            meet_acts(&named, theirs)
-        } else {
-            Vec::new()
-        };
-        let (given, all) = (effect_names(&askable), effect_names(&named));
-        let dropped: Vec<&str> = all.into_iter().filter(|n| !given.contains(n)).collect();
-        (askable, asking_line(&given, &dropped))
+        askable_for(theirs, parent_spawn, asked)
     }
 
     /// Who holds the shared tree's write, as `agent` sees it.
@@ -508,5 +428,33 @@ impl Engine {
             outcome.did = vec![crate::did::Did::Stopped];
         }
         self.returned(call, outcome, out);
+    }
+}
+
+/// The authority to run one call. Its field is private to this module and
+/// the only place that makes one is [`super::Engine::dispatch`], which runs only
+/// when the proved turn kernel answered `Dispatch` for the agent's pending
+/// call (#464). It is not `Clone`: one permit, one run.
+#[derive(Debug, Eq, PartialEq)]
+pub struct Permit {
+    call: Call,
+    allowed: Allowed,
+}
+
+impl Permit {
+    /// The permit for `call`: only the engine makes one, after a kernel
+    /// said the call may run.
+    pub(super) fn of(call: Call, allowed: Allowed) -> Self {
+        Self { call, allowed }
+    }
+
+    /// The call this permit runs.
+    pub fn call(&self) -> &Call {
+        &self.call
+    }
+
+    /// What the call was judged to hold.
+    pub fn allowed(&self) -> &Allowed {
+        &self.allowed
     }
 }

@@ -1,5 +1,4 @@
-use super::{Authority, Basis, Contract, Decision, Fact, Range, Stop, admit, contract, extent};
-use Decision::{Ask, Deny, Pass};
+use super::{Contract, Fact, Range, Stop, contract, extent};
 use Fact::{Met, Unknown, Unmet};
 
 fn assignments<const N: usize>(mut run: impl FnMut([Fact; N])) {
@@ -59,52 +58,6 @@ fn all_59049_binding_inventories() {
             Met
         };
         assert_eq!(contract(&c), expected, "{c:?}");
-    });
-}
-
-#[test]
-fn every_pair_of_closed_sites_and_prerequisites() {
-    let sites = [
-        (Basis::Undecided, Deny),
-        (Basis::Judged(Deny), Deny),
-        (Basis::Judged(Ask), Ask),
-        (Basis::Judged(Pass), Pass),
-        (Basis::NoMatch, Pass),
-        (Basis::NoRules, Pass),
-    ];
-    assignments(|row| {
-        let [live, decoded, granted, covered, contained, active] = row;
-        for (delivery, d) in sites {
-            for (rules, r) in sites {
-                let a = Authority {
-                    live,
-                    decoded,
-                    granted,
-                    covered,
-                    contained,
-                    active,
-                    delivery,
-                    rules,
-                };
-                for call in [None, Some(usize::MAX)] {
-                    for answer in [None, Some(0), Some(usize::MAX)] {
-                        let expected =
-                            if row != [Met; 6] || call.is_none() || [d, r].contains(&Deny) {
-                                Deny
-                            } else if [d, r].contains(&Ask) && answer != call {
-                                Ask
-                            } else {
-                                Pass
-                            };
-                        assert_eq!(
-                            admit(&a, call, answer),
-                            expected,
-                            "{a:?} {call:?} {answer:?}"
-                        );
-                    }
-                }
-            }
-        }
     });
 }
 

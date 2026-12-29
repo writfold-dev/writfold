@@ -3,13 +3,9 @@
 module
 public import Aeneas
 public import Extracted.WritfoldCore.Bytes
-public import Extracted.WritfoldCore.Guard
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Native.Read.Types
 public import Extracted.WritfoldCore.Query
-public import Extracted.WritfoldCore.Site
-public import Extracted.WritfoldCore.Site.Types
-public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -29,7 +25,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::read::Contract]
-    Source: 'crates/writfold-core/src/native/read.rs', lines 9:0-20:1
+    Source: 'crates/writfold-core/src/native/read.rs', lines 8:0-19:1
     Visibility: public -/
 structure native.read.Contract where
   invocation : guard.Fact
@@ -44,7 +40,7 @@ structure native.read.Contract where
   output_shape : guard.Fact
 
 /-- [writfold_core::native::read::contract]:
-    Source: 'crates/writfold-core/src/native/read.rs', lines 23:0-36:1
+    Source: 'crates/writfold-core/src/native/read.rs', lines 22:0-35:1
     Visibility: public -/
 def native.read.contract (c : native.read.Contract) : Result guard.Fact := do
   let s ←
@@ -56,7 +52,7 @@ def native.read.contract (c : native.read.Contract) : Result guard.Fact := do
   query.matched s
 
 /-- [writfold_core::native::read::Range]
-    Source: 'crates/writfold-core/src/native/read.rs', lines 48:0-52:1
+    Source: 'crates/writfold-core/src/native/read.rs', lines 47:0-51:1
     Visibility: public -/
 structure native.read.Range where
   begin : Std.Usize
@@ -64,7 +60,7 @@ structure native.read.Range where
   stop : native.read.Stop
 
 /-- [writfold_core::native::read::extent]:
-    Source: 'crates/writfold-core/src/native/read.rs', lines 56:0-80:1
+    Source: 'crates/writfold-core/src/native/read.rs', lines 55:0-79:1
     Visibility: public -/
 def native.read.extent
   (source : Slice Std.U8) (wanted : native.read.Range)
@@ -122,52 +118,5 @@ def native.read.extent
                       (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)
                       source { start := wanted.begin, «end» := wanted.end }
                   bytes.same s text
-
-/-- [writfold_core::native::read::Authority]
-    Source: 'crates/writfold-core/src/native/read.rs', lines 84:0-93:1
-    Visibility: public -/
-structure native.read.Authority where
-  live : guard.Fact
-  decoded : guard.Fact
-  granted : guard.Fact
-  covered : guard.Fact
-  contained : guard.Fact
-  active : guard.Fact
-  delivery : site.Basis
-  rules : site.Basis
-
-/-- [writfold_core::native::read::admit]:
-    Source: 'crates/writfold-core/src/native/read.rs', lines 97:0-121:1
-    Visibility: public -/
-def native.read.admit
-  (a : native.read.Authority) (call : Option Std.Usize)
-  (approval : Option Std.Usize) :
-  Result guard.Decision
-  := do
-  match call with
-  | none => ok guard.Decision.Deny
-  | some key =>
-    let s ←
-      lift (Array.to_slice
-        (Array.make 6#usize [
-          a.live, a.decoded, a.granted, a.covered, a.contained, a.active
-          ]))
-    let b ← guard.all_met s
-    if b
-    then
-      let delivery ← site.decide a.delivery site.Posture.Deny
-      let rules ← site.decide a.rules site.Posture.Deny
-      let decision ← guard.combine delivery rules
-      match decision with
-      | guard.Decision.Pass => ok guard.Decision.Pass
-      | guard.Decision.Deny => ok guard.Decision.Deny
-      | guard.Decision.Ask =>
-        match approval with
-        | none => ok guard.Decision.Ask
-        | some answer =>
-          if answer = key
-          then ok guard.Decision.Pass
-          else ok guard.Decision.Ask
-    else ok guard.Decision.Deny
 
 end writfold_core

@@ -11,7 +11,7 @@
 //! names; reading the file, the lint and the generated text are the
 //! caller's.
 
-use crate::guard::{Decision, Fact, Mode, all_met};
+use crate::guard::Mode;
 use alloc::vec::Vec;
 
 /// Which site a row is judged at.
@@ -111,20 +111,6 @@ pub fn row_rule(
     })
 }
 
-/// What a rule that matched decides once its requirements are judged:
-/// `Pass` when they are all met, otherwise a refusal (a block is a refusal
-/// of the turn's end).
-pub fn rule_decision(rule: &Rule, matched: bool, facts: &[Fact]) -> Decision {
-    if !matched || all_met(facts) {
-        return Decision::Pass;
-    }
-    match rule.act {
-        Act::Ask => Decision::Ask,
-        Act::Deny => Decision::Deny,
-        Act::Block => Decision::Deny,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -187,26 +173,5 @@ mod tests {
         let audit = must(Place::Before, Say::Default, false, &[], &[1], true, Some(9));
         assert!(matches!(audit.mode, Mode::Audit) && audit.until == Some(9));
         assert!(must(Place::Stop, Say::Default, true, &[], &[1], false, None).agents);
-    }
-
-    #[test]
-    fn a_compiled_rule_never_passes_on_an_unmet_requirement() {
-        for place in [Place::Before, Place::Stop] {
-            for say in [Say::Default, Say::Deny, Say::Ask] {
-                let rule = must(place, say, false, &[], &[1], false, None);
-                assert!(matches!(
-                    rule_decision(&rule, true, &[Fact::Unmet]),
-                    Decision::Deny | Decision::Ask
-                ));
-                assert!(matches!(
-                    rule_decision(&rule, true, &[Fact::Met]),
-                    Decision::Pass
-                ));
-                assert!(matches!(
-                    rule_decision(&rule, false, &[Fact::Unmet]),
-                    Decision::Pass
-                ));
-            }
-        }
     }
 }

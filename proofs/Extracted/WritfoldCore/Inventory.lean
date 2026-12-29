@@ -70,49 +70,8 @@ def inventory.complete_loop
 def inventory.complete (roots : Slice inventory.Root) : Result Bool := do
   inventory.complete_loop roots 0#usize
 
-/-- [writfold_core::inventory::unreadable]: loop body 0:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 46:4-51:5
-    Visibility: public -/
-@[rust_loop_body]
-def inventory.unreadable_loop.body
-  (roots : Slice inventory.Root) (index : Std.Usize) (count : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
-  := do
-  let i := Slice.len roots
-  if index < i
-  then
-    let r ← Slice.index_usize roots index
-    let b ← inventory.readable r
-    let count1 ← if b
-                   then ok count
-                   else count + 1#usize
-    let index1 ← index + 1#usize
-    ok (cont (index1, count1))
-  else ok (done count)
-
-/-- [writfold_core::inventory::unreadable]: loop 0:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 46:4-51:5
-    Visibility: public -/
-@[rust_loop]
-def inventory.unreadable_loop
-  (roots : Slice inventory.Root) (index : Std.Usize) (count : Std.Usize) :
-  Result Std.Usize
-  := do
-  loop
-    (fun (index1, count1) => inventory.unreadable_loop.body roots index1
-      count1)
-    (index, count)
-
-/-- [writfold_core::inventory::unreadable]:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 43:0-53:1
-    Visibility: public -/
-@[reducible]
-def inventory.unreadable
-  (roots : Slice inventory.Root) : Result Std.Usize := do
-  inventory.unreadable_loop roots 0#usize 0#usize
-
 /-- [writfold_core::inventory::lines_clean_over]:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 57:0-59:1
+    Source: 'crates/writfold-core/src/inventory.rs', lines 42:0-44:1
     Visibility: public -/
 def inventory.lines_clean_over
   (complete : Bool) (summary : policy.Summary)
@@ -124,7 +83,7 @@ def inventory.lines_clean_over
   else ok false
 
 /-- [writfold_core::inventory::all_true]: loop body 0:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 64:4-71:1
+    Source: 'crates/writfold-core/src/inventory.rs', lines 49:4-56:1
     Visibility: public -/
 @[rust_loop_body]
 def inventory.all_true_loop.body
@@ -142,7 +101,7 @@ def inventory.all_true_loop.body
   else ok (done true)
 
 /-- [writfold_core::inventory::all_true]: loop 0:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 64:4-71:1
+    Source: 'crates/writfold-core/src/inventory.rs', lines 49:4-56:1
     Visibility: public -/
 @[rust_loop]
 def inventory.all_true_loop
@@ -152,14 +111,14 @@ def inventory.all_true_loop
     index
 
 /-- [writfold_core::inventory::all_true]:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 62:0-71:1
+    Source: 'crates/writfold-core/src/inventory.rs', lines 47:0-56:1
     Visibility: public -/
 @[reducible]
 def inventory.all_true (met : Slice Bool) : Result Bool := do
   inventory.all_true_loop met 0#usize
 
 /-- [writfold_core::inventory::unplanned_clean]:
-    Source: 'crates/writfold-core/src/inventory.rs', lines 76:0-78:1
+    Source: 'crates/writfold-core/src/inventory.rs', lines 61:0-63:1
     Visibility: public -/
 def inventory.unplanned_clean
   (complete : Bool) (met : Slice Bool) (valid : Bool) : Result Bool := do

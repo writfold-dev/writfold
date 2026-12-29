@@ -158,23 +158,6 @@ pub fn answers(need: Need, bound: Bound) -> bool {
     }
 }
 
-/// Whether some reference from `index` on is grounded and answers the item.
-pub fn answered_from(need: Need, refs: &[Ref], index: usize) -> bool {
-    let mut at = index;
-    while at < refs.len() {
-        if refs[at].grounded && answers(need, refs[at].bound) {
-            return true;
-        }
-        at += 1;
-    }
-    false
-}
-
-/// Whether some cited reference is grounded and answers the item.
-pub fn answered(need: Need, refs: &[Ref]) -> bool {
-    answered_from(need, refs, 0)
-}
-
 /// Whether some cited reference answers the item under law P: it grounds,
 /// the checklist takes its issuer, and its binding answers the need.
 pub fn answered_under(need: Need, allowed: &Takes, refs: &[Ref]) -> bool {
@@ -209,8 +192,8 @@ pub fn item_under(newest: Option<Row>, answered: bool) -> Item {
 #[cfg(test)]
 mod tests {
     use super::{
-        Bound, For, Issuer, Need, Ref, Takes, answered, answered_under, answers, item_under, need,
-        relate, takes,
+        Bound, For, Issuer, Need, Ref, Takes, answered_under, answers, item_under, need, relate,
+        takes,
     };
     use crate::checklist::{Item, Outcome, Row, item};
     use alloc::vec::Vec;
@@ -227,30 +210,6 @@ mod tests {
                 matches!(b, Bound::Named | Bound::This)
             );
             assert_eq!(answers(Need::Named, b), b == Bound::Named);
-        }
-    }
-
-    #[test]
-    fn answered_is_some_grounded_answering_ref() {
-        let mut all: Vec<Ref> = Vec::new();
-        for b in BOUNDS {
-            for g in [false, true] {
-                all.push(Ref {
-                    grounded: g,
-                    bound: b,
-                    issuer: Issuer::Look,
-                });
-            }
-        }
-        for need in NEEDS {
-            for mask in 0..(1u32 << all.len()) {
-                let refs: Vec<Ref> = (0..all.len())
-                    .filter(|i| mask & (1 << i) != 0)
-                    .map(|i| all[i])
-                    .collect();
-                let want = refs.iter().any(|r| r.grounded && answers(need, r.bound));
-                assert_eq!(answered(need, &refs), want);
-            }
         }
     }
 
@@ -309,7 +268,8 @@ mod tests {
                         bound: b,
                         issuer: i,
                     }];
-                    assert_eq!(answered_under(need, &ALL, &refs), answered(need, &refs));
+                    let want = refs.iter().any(|r| r.grounded && answers(need, r.bound));
+                    assert_eq!(answered_under(need, &ALL, &refs), want);
                     let none = Takes {
                         check: false,
                         citation: false,

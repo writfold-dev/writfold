@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::provider::Wear]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 24:0-27:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 21:0-24:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.provider.Wear where

@@ -101,111 +101,6 @@ theorem evidence_spec (r : gate.Recorded) (d c : Slice U8) :
     · cases b <;> simp_all [alloc.vec.Vec.deref, Slice.from_val]
     · cases b2 <;> simp_all [alloc.vec.Vec.deref, Slice.from_val]
 
-theorem judge_loop_spec (rs : Slice gate.Recorded) (d c : Slice U8)
-    (out : alloc.vec.Vec gate.Evidence) (i : Usize) (hi : i.val ≤ rs.val.length)
-    (hout : out.val = (rs.val.take i.val).map (evid d.val c.val)) :
-    gate.judge_loop rs d c out i ⦃ r => r.val = rs.val.map (evid d.val c.val) ⦄ := by
-  unfold gate.judge_loop
-  apply loop.spec_decr_nat (fun p : alloc.vec.Vec gate.Evidence × Usize => rs.val.length - p.2.val)
-    (fun p : alloc.vec.Vec gate.Evidence × Usize => p.2.val ≤ rs.val.length ∧
-      p.1.val = (rs.val.take p.2.val).map (evid d.val c.val))
-  · rintro ⟨out, i⟩ ⟨hi, hout⟩
-    unfold gate.judge_loop.body
-    dsimp only at hi hout ⊢
-    split
-    · rename_i hlt
-      step as ⟨ x, hx ⟩
-      step with evidence_spec as ⟨ e, he ⟩
-      have hlen : out.val.length < Usize.max := by
-        rw [hout]; simp; scalar_tac
-      apply WP.spec_bind (alloc.vec.Vec.push_spec _ _ hlen)
-      intro out1 hout1
-      apply WP.spec_bind (Usize.add_spec (by scalar_tac))
-      intro i' hi'
-      simp only [WP.spec_ok]
-      have hi1 : i'.val = i.val + 1 := by scalar_tac
-      and_intros
-      all_goals try scalar_tac
-      rw [hout1, hout, hi1, he, hx, List.take_add_one,
-        List.getElem?_eq_getElem (show i.val < rs.val.length by scalar_tac)]
-      simp only [Option.toList, List.map_append, List.map_cons, List.map_nil]
-    · rename_i hge
-      simp only [WP.spec_ok]
-      have : i.val = rs.val.length := by scalar_tac
-      rw [hout, this, List.take_length]
-  · exact ⟨hi, hout⟩
-
-/-- `judge` is `state` over each receipt compared with the present digests. -/
-theorem judge_spec (rs : Slice gate.Recorded) (d c : Slice U8) :
-    gate.judge rs d c ⦃ r => StateSpec (rs.val.map (evid d.val c.val)) r ⦄ := by
-  unfold gate.judge
-  apply WP.spec_bind (judge_loop_spec rs d c (alloc.vec.Vec.new gate.Evidence) 0#usize
-    (by simp) (by simp))
-  intro all hall
-  apply WP.spec_mono (state_spec (alloc.vec.Vec.deref all))
-  intro r hr
-  simpa [alloc.vec.Vec.deref, Slice.from_val, hall] using hr
-
-/-- The gate is `satisfied` exactly when the newest receipt about the present
-definition and the present, non-empty content passed. -/
-theorem judge_satisfied_iff (rs : Slice gate.Recorded) (d c : Slice U8) :
-    gate.judge rs d c ⦃ r => r.1 = .Satisfied ↔
-      ∃ i, ∃ h : i < rs.val.length, About d.val c.val rs.val[i] ∧
-        (∀ j (hj : j < rs.val.length), i < j → ¬ About d.val c.val rs.val[j]) ∧
-        rs.val[i].outcome = .Pass ⦄ := by
-  unfold gate.judge
-  apply WP.spec_bind (judge_loop_spec rs d c (alloc.vec.Vec.new gate.Evidence) 0#usize
-    (by simp) (by simp))
-  intro all hall
-  apply WP.spec_mono (state_satisfied_iff (alloc.vec.Vec.deref all))
-  intro r hr
-  have hv : (alloc.vec.Vec.deref all).val = rs.val.map (evid d.val c.val) := by
-    simpa [alloc.vec.Vec.deref, Slice.from_val] using hall
-  rw [hr]
-  constructor
-  · rintro ⟨i, h, hcur, hlater, hpass⟩
-    have hi : i < rs.val.length := by simpa [hv] using h
-    refine ⟨i, hi, ?_, ?_, ?_⟩
-    · have := hcur; simp only [hv, List.getElem_map] at this
-      exact (isCurrent_evid _ _ _).mp this
-    · intro j hj hij habout
-      have := hlater j (by simpa [hv] using hj) hij
-      simp only [hv, List.getElem_map] at this
-      rw [(isCurrent_evid _ _ _).mpr habout] at this
-      simp at this
-    · have := hpass; simp only [hv, List.getElem_map] at this
-      simpa [evid] using this
-  · rintro ⟨i, hi, habout, hlater, hpass⟩
-    refine ⟨i, by simpa [hv] using hi, ?_, ?_, ?_⟩
-    · simp only [hv, List.getElem_map]
-      exact (isCurrent_evid _ _ _).mpr habout
-    · intro j hj hij
-      have hj' : j < rs.val.length := by simpa [hv] using hj
-      simp only [hv, List.getElem_map]
-      cases hb : isCurrent (evid d.val c.val rs.val[j])
-      · rfl
-      · exact absurd ((isCurrent_evid _ _ _).mp hb) (hlater j hj' hij)
-    · simp only [hv, List.getElem_map]
-      simpa [evid] using hpass
-
-/-- Receipts about other bytes never satisfy, whatever outcome they record:
-with no receipt about the present content the state is `stale` (or `open`). -/
-theorem judge_other_bytes (rs : Slice gate.Recorded) (d c : Slice U8)
-    (h : ∀ r ∈ rs.val, r.content.val ≠ c.val) :
-    gate.judge rs d c ⦃ r => r.1 ≠ .Satisfied ⦄ := by
-  apply WP.spec_mono (judge_satisfied_iff rs d c)
-  intro r hr hs
-  obtain ⟨i, hi, ⟨_, hc, _⟩, _, _⟩ := hr.mp hs
-  exact h _ (List.getElem_mem hi) hc
-
-/-- With no readable content (an empty digest), no receipt satisfies. -/
-theorem judge_empty_content (rs : Slice gate.Recorded) (d c : Slice U8) (h : c.val = []) :
-    gate.judge rs d c ⦃ r => r.1 ≠ .Satisfied ⦄ := by
-  apply WP.spec_mono (judge_satisfied_iff rs d c)
-  intro r hr hs
-  obtain ⟨i, hi, ⟨_, _, hc, _⟩, _, _⟩ := hr.mp hs
-  exact hc h
-
 /-! ## `stands` and `statements` -/
 
 /-- A statement is about the present definition and content, and bound to
@@ -368,9 +263,10 @@ met only on evidence about the present digests: a checked obligation's
 newest receipt about the present definition and (non-empty) content passed;
 or an attestation about them stands for an attested-class obligation; or a
 waiver about them stands. -/
-theorem met_only_when_current (rs : Slice gate.Recorded) (fs : Slice gate.Said)
-    (ac : Bool) (d c : Slice U8) :
-    (do let r ← gate.judge rs d c
+theorem met_only_when_current (es : Slice gate.Evidence) (rs : Slice gate.Recorded)
+    (fs : Slice gate.Said) (ac : Bool) (d c : Slice U8)
+    (hes : es.val = rs.val.map (evid d.val c.val)) :
+    (do let r ← gate.state es
         let st ← gate.statements fs d c
         gate.standing ac r.1 st) ⦃ x => Met x →
       (ac = false ∧ ∃ i, ∃ h : i < rs.val.length, About d.val c.val rs.val[i] ∧
@@ -378,7 +274,7 @@ theorem met_only_when_current (rs : Slice gate.Recorded) (fs : Slice gate.Said)
         rs.val[i].outcome = .Pass) ∨
       (ac = true ∧ ∃ f ∈ fs.val, f.attested = true ∧ AboutS d.val c.val f) ∨
       (∃ f ∈ fs.val, f.attested = false ∧ AboutS d.val c.val f) ⦄ := by
-  step with judge_satisfied_iff as ⟨ r, hr ⟩
+  step with state_satisfied_iff as ⟨ r, hr ⟩
   step with statements_spec as ⟨ st, hac, hwc, _ ⟩
   apply WP.spec_mono (standing_spec ac r.1 st)
   intro x hx hmet
@@ -386,7 +282,18 @@ theorem met_only_when_current (rs : Slice gate.Recorded) (fs : Slice gate.Said)
   cases ac
   · simp only [Bool.false_eq_true, ↓reduceIte] at hmet
     rcases hmet with hs | hw
-    · exact Or.inl ⟨rfl, hr.mp hs⟩
+    · obtain ⟨i, h, hcur, hlater, hpass⟩ := hr.mp hs
+      have hi : i < rs.val.length := by simpa [hes] using h
+      refine Or.inl ⟨rfl, i, hi, ?_, ?_, ?_⟩
+      · have := hcur; simp only [hes, List.getElem_map] at this
+        exact (isCurrent_evid _ _ _).mp this
+      · intro j hj hij habout
+        have := hlater j (by simpa [hes] using hj) hij
+        simp only [hes, List.getElem_map] at this
+        rw [(isCurrent_evid _ _ _).mpr habout] at this
+        simp at this
+      · have := hpass; simp only [hes, List.getElem_map] at this
+        simpa [evid] using this
     · exact Or.inr (Or.inr (hwc.mp hw))
   · simp only [↓reduceIte] at hmet
     rcases hmet with ha | hw
@@ -527,10 +434,11 @@ computed for gate `k`: when gate `k` stands, its standing is the kernels'
 (`judge`, `statements`, `standing`) on that gate's receipts, statements and
 present digests. -/
 theorem done_only_when_met (nodes : Slice plan.Node) (pos : Usize) (gs : Slice plan.GateFact)
-    (rs : Nat → Slice gate.Recorded) (fs : Nat → Slice gate.Said) (ac : Nat → Bool)
-    (d c : Nat → Slice U8)
+    (es : Nat → Slice gate.Evidence) (rs : Nat → Slice gate.Recorded) (fs : Nat → Slice gate.Said)
+    (ac : Nat → Bool) (d c : Nat → Slice U8)
+    (hes : ∀ k, (es k).val = (rs k).val.map (Gate.evid (d k).val (c k).val))
     (judged : ∀ k (hk : k < gs.val.length) s a, gs.val[k]'hk = .Stands s a →
-      (do let r ← gate.judge (rs k) (d k) (c k)
+      (do let r ← gate.state (es k)
           let st ← gate.statements (fs k) (d k) (c k)
           gate.standing (ac k) r.1 st) = ok s) :
     plan.advance nodes pos gs ⦃ r => r = .Ok () → ∀ k (hk : k < gs.val.length),
@@ -543,7 +451,7 @@ theorem done_only_when_met (nodes : Slice plan.Node) (pos : Usize) (gs : Slice p
   apply WP.spec_mono (advance_facts_ok_iff nodes pos gs)
   intro r hr hok k hk
   obtain ⟨s, a, hs, hmet⟩ := (hr.mp hok).2 _ (List.getElem_mem hk)
-  have hcomp := Gate.met_only_when_current (rs k) (fs k) (ac k) (d k) (c k)
+  have hcomp := Gate.met_only_when_current (es k) (rs k) (fs k) (ac k) (d k) (c k) (hes k)
   rw [judged k hk s a hs, WP.spec_ok] at hcomp
   exact hcomp hmet.met
 

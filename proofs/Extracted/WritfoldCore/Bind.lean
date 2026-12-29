@@ -102,60 +102,8 @@ def bind.answers (need : bind.Need) (bound : bind.Bound) : Result Bool := do
     | bind.Bound.Other => ok false
     | bind.Bound.Unbound => ok false
 
-/-- [writfold_core::bind::answered_from]: loop body 0:
-    Source: 'crates/writfold-core/src/bind.rs', lines 164:4-171:1
-    Visibility: public -/
-@[rust_loop_body]
-def bind.answered_from_loop.body
-  (need : bind.Need) (refs : Slice bind.Ref) («at» : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i := Slice.len refs
-  if «at» < i
-  then
-    let r ← Slice.index_usize refs «at»
-    if r.grounded
-    then
-      let b ← bind.answers need r.bound
-      if b
-      then ok (done true)
-      else let at1 ← «at» + 1#usize
-           ok (cont at1)
-    else let at1 ← «at» + 1#usize
-         ok (cont at1)
-  else ok (done false)
-
-/-- [writfold_core::bind::answered_from]: loop 0:
-    Source: 'crates/writfold-core/src/bind.rs', lines 164:4-171:1
-    Visibility: public -/
-@[rust_loop]
-def bind.answered_from_loop
-  (need : bind.Need) (refs : Slice bind.Ref) («at» : Std.Usize) :
-  Result Bool
-  := do
-  loop
-    (fun at1 => bind.answered_from_loop.body need refs at1)
-    «at»
-
-/-- [writfold_core::bind::answered_from]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 162:0-171:1
-    Visibility: public -/
-@[reducible]
-def bind.answered_from
-  (need : bind.Need) (refs : Slice bind.Ref) (index : Std.Usize) :
-  Result Bool
-  := do
-  bind.answered_from_loop need refs index
-
-/-- [writfold_core::bind::answered]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 174:0-176:1
-    Visibility: public -/
-def bind.answered
-  (need : bind.Need) (refs : Slice bind.Ref) : Result Bool := do
-  bind.answered_from need refs 0#usize
-
 /-- [writfold_core::bind::answered_under]: loop body 0:
-    Source: 'crates/writfold-core/src/bind.rs', lines 182:4-190:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 165:4-173:1
     Visibility: public -/
 @[rust_loop_body]
 def bind.answered_under_loop.body
@@ -184,7 +132,7 @@ def bind.answered_under_loop.body
   else ok (done false)
 
 /-- [writfold_core::bind::answered_under]: loop 0:
-    Source: 'crates/writfold-core/src/bind.rs', lines 182:4-190:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 165:4-173:1
     Visibility: public -/
 @[rust_loop]
 def bind.answered_under_loop
@@ -197,7 +145,7 @@ def bind.answered_under_loop
     «at»
 
 /-- [writfold_core::bind::answered_under]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 180:0-190:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 163:0-173:1
     Visibility: public -/
 @[reducible]
 def bind.answered_under
@@ -207,7 +155,7 @@ def bind.answered_under
   bind.answered_under_loop need allowed refs 0#usize
 
 /-- [writfold_core::bind::item_under]:
-    Source: 'crates/writfold-core/src/bind.rs', lines 195:0-207:1
+    Source: 'crates/writfold-core/src/bind.rs', lines 178:0-190:1
     Visibility: public -/
 def bind.item_under
   (newest : Option checklist.Row) (answered : Bool) :

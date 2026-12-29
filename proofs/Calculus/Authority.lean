@@ -1461,12 +1461,12 @@ a fetch passes exactly when `web.allowed` says so, is refused exactly when
 the project leaves the origin out, and otherwise asks. -/
 theorem listed_is_allowed (md : Mode) (hm : md ≠ .open) (ops : List Nat)
     (proj : Option (List Nat)) (o call : Nat) :
-    let e : Effect := ⟨.fetch, .beyond, [o], call⟩
-    (decide' (mode md ++ listed ops ++ unlisted proj) e true true).word =
+    (decide' (mode md ++ listed ops ++ unlisted proj) ⟨.fetch, .beyond, [o], call⟩ true true).word =
       if Web.allowed (decide (o ∈ ops)) (proj.map fun ps => decide (o ∈ ps)) = true then .pass
       else if proj.map (fun ps => decide (o ∈ ps)) = some false then .deny
       else .ask := by
-  intro e
+  let e : Effect := ⟨.fetch, .beyond, [o], call⟩
+  change (decide' (mode md ++ listed ops ++ unlisted proj) e true true).word = _
   have hmode : top e (mode md) = 0 := by
     rw [top_mode]
     cases md <;> first | rfl | exact absurd rfl hm
@@ -1734,30 +1734,6 @@ theorem top_sends (allowed : List Nat) (to call : Nat) :
     · simp [h1]; split <;> omega
     · have h2 : ¬ to = a := fun e => h1 e.symm
       simp [h1, h2]
-
-/-- A verdict on where content goes, as a decision. -/
-def verdict : Provider.Goes → Decision
-  | .send => .pass
-  | .ask => .ask
-  | .refuse => .deny
-
-/-- For a provider that is not the session's, in a mode that does not hold
-what is beyond, the statements decide what `goes` decides. -/
-theorem send_is_goes (md : Mode) (hm : md ≠ .open) (allowed : List Nat) (to session call : Nat)
-    (other : to ≠ session) (operator : Bool) :
-    (decide' (mode md ++ sends allowed) ⟨.send, .beyond, [to], call⟩ operator true).word =
-      verdict (Provider.goes to session allowed operator) := by
-  have hmode : top ⟨.send, .beyond, [to], call⟩ (mode md) = 0 := by
-    rw [top_mode]
-    cases md <;> first | rfl | exact absurd rfl hm
-  have free : stopped (mode md ++ sends allowed) ⟨.send, .beyond, [to], call⟩ = false := by
-    simp [stopped, freeRun]
-  rw [decide_word]
-  unfold heard
-  simp only [free, Bool.false_eq_true, ↓reduceIte]
-  rw [top_append, hmode, top_sends]
-  by_cases h : to ∈ allowed <;> cases operator <;>
-    simp [h, other, wordAt, verdict, Provider.goes]
 
 /-! ## What a free run implies
 

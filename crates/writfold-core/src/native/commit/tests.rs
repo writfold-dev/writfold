@@ -158,14 +158,7 @@ fn a_project_never_adds_a_commit() {
 }
 
 #[test]
-fn a_commit_standing_or_approval_says_nothing_of_a_push() {
-    for commit in STANDINGS {
-        for publish in STANDINGS {
-            assert_eq!(governing(Act::Commit, commit, publish), commit);
-            assert_eq!(governing(Act::Push, commit, publish), publish);
-            assert_eq!(governing(Act::Post, commit, publish), publish);
-        }
-    }
+fn a_commit_approval_says_nothing_of_a_push() {
     for branch in BRANCHES {
         assert_eq!(covers(1, Act::Commit, branch), branch == Some(1));
         assert!(!covers(1, Act::Push, branch));

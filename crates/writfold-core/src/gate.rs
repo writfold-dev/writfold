@@ -6,7 +6,7 @@
 //! scope covers is [`crate::scope`].
 //!
 //! The decisions `outcome`, `outcome_kept`, `bound`, `current`, `newest_bound`, `about`,
-//! `evidence`, `judge`, `state`, `stands`, `statements`, `standing` and
+//! `evidence`, `state`, `stands`, `statements`, `standing` and
 //! `Standing::met` are in the Charon
 //! `start_from` list (named one by one, so the derived trait
 //! impls and the `name`/`parse` text conveniences are never translated);
@@ -280,18 +280,6 @@ pub fn evidence(receipt: &Recorded, definition: &[u8], content: &[u8]) -> Eviden
         same_scope: !content.is_empty() && crate::bytes::same(&receipt.content, content),
         bound: receipt.bound,
     }
-}
-
-/// [`state`] of a gate's receipts, each compared with the present
-/// definition and content digests by [`evidence`].
-pub fn judge(receipts: &[Recorded], definition: &[u8], content: &[u8]) -> (State, Option<usize>) {
-    let mut all: Vec<Evidence> = Vec::new();
-    let mut index = 0;
-    while index < receipts.len() {
-        all.push(evidence(&receipts[index], definition, content));
-        index += 1;
-    }
-    state(&all)
 }
 
 /// What stands for an obligation once statements are counted: a checked

@@ -139,3 +139,83 @@ pub fn binds(held: &[Effect], contained: Fact) -> Start {
         Fact::Unmet | Fact::Unknown => Start::Refused(NoStart::Uncontained),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+
+    fn eff(act: Act, at: At, name: &[u64]) -> Effect {
+        Effect {
+            act,
+            at,
+            name: name.to_vec(),
+            call: 1,
+        }
+    }
+
+    #[test]
+    fn binds_starts_from_held_effects_alone() {
+        let run_tree = eff(Act::Run, At::Tree, &[1]);
+        let run_free = eff(Act::Run, At::Guarded, &[1]);
+        let gate_tree = eff(Act::Gate, At::Tree, &[]);
+        let write_tree = eff(Act::Write, At::Tree, &[]);
+        let write_reserved = eff(Act::Write, At::Reserved, &[9]);
+        let reach = eff(Act::Reach, At::Beyond, &[]);
+        let read_beyond = eff(Act::Read, At::Beyond, &[2, 3]);
+        let write_beyond = eff(Act::Write, At::Beyond, &[4, 5]);
+        assert_eq!(binds(&[], Fact::Met), Start::Refused(NoStart::NotHeld));
+        assert_eq!(
+            binds(&[write_tree.clone(), reach.clone()], Fact::Met),
+            Start::Refused(NoStart::NotHeld)
+        );
+        assert_eq!(
+            binds(core::slice::from_ref(&run_tree), Fact::Unmet),
+            Start::Refused(NoStart::Uncontained)
+        );
+        assert_eq!(
+            binds(core::slice::from_ref(&run_tree), Fact::Unknown),
+            Start::Refused(NoStart::Uncontained)
+        );
+        assert_eq!(
+            binds(core::slice::from_ref(&run_free), Fact::Unmet),
+            Start::Free
+        );
+        assert_eq!(binds(&[run_tree.clone(), run_free], Fact::Met), Start::Free);
+        assert_eq!(
+            binds(&[gate_tree, reach.clone()], Fact::Met),
+            Start::Contained {
+                write: false,
+                network: true,
+                binds: Vec::new(),
+            }
+        );
+        assert_eq!(
+            binds(
+                &[
+                    run_tree,
+                    write_tree,
+                    write_reserved,
+                    reach,
+                    read_beyond,
+                    write_beyond,
+                ],
+                Fact::Met,
+            ),
+            Start::Contained {
+                write: true,
+                network: true,
+                binds: vec![
+                    Bind {
+                        path: vec![2, 3],
+                        write: false,
+                    },
+                    Bind {
+                        path: vec![4, 5],
+                        write: true,
+                    },
+                ],
+            }
+        );
+    }
+}

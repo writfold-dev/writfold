@@ -22,8 +22,6 @@
 //!   is.
 //! - `clean_needs_complete`: a command is reported as having changed
 //!   nothing only from a complete inventory.
-//! - `run_never_credits`: a command's outcome is never gate credit; only
-//!   Core's own gate path records a receipt.
 
 /// Where one observed change landed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -125,25 +123,6 @@ pub fn attribute(changes: &[Landed], complete: bool, write: bool, ran: Ran) -> A
     Attributed {
         own,
         elsewhere: changes.len() - mine,
-    }
-}
-
-/// Who produced an outcome.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Producer {
-    /// Core's own `kb gate run`, which records its receipt.
-    Gate,
-    /// A supervised command, whatever its exit status or output.
-    Command,
-    /// Any other tool.
-    Tool,
-}
-
-/// Whether an outcome can be gate credit.
-pub fn credits(origin: Producer) -> bool {
-    match origin {
-        Producer::Gate => true,
-        Producer::Command | Producer::Tool => false,
     }
 }
 

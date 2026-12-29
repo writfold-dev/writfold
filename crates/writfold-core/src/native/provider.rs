@@ -12,9 +12,6 @@
 //!   of its own origins.
 //! - `unknown_host_bare`, `others_host_bare`: an origin of no provider, or of
 //!   another, gets none.
-//! - `allowed_goes`, `outside_asks_or_refuses`: a request is sent only to the
-//!   session's provider or an allowed one; any other is asked about, or
-//!   refused where there is nobody to ask.
 //! - `named_round_trip`, `bare_is_session`, `short_round_trip`: the name
 //!   shown is read back as the provider and the id it was made from.
 use alloc::vec::Vec;
@@ -24,14 +21,6 @@ use alloc::vec::Vec;
 pub enum Wear {
     Attach,
     Bare,
-}
-
-/// Whether a request may go to a provider.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Goes {
-    Send,
-    Ask,
-    Refuse,
 }
 
 /// A model's name read: the provider's place in the table, and the id.
@@ -59,17 +48,6 @@ pub fn attach(own: &[u64], host: u64) -> Wear {
         Wear::Attach
     } else {
         Wear::Bare
-    }
-}
-
-/// `operator`: whether there is somebody to ask.
-pub fn goes(to: u64, session: u64, allowed: &[u64], operator: bool) -> Goes {
-    if to == session || holds(allowed, to) {
-        Goes::Send
-    } else if operator {
-        Goes::Ask
-    } else {
-        Goes::Refuse
     }
 }
 

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::run::Landed]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 30:0-40:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 28:0-38:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Landed where
@@ -31,7 +31,7 @@ inductive native.run.Landed where
 | Unguarded : native.run.Landed
 
 /-- [writfold_core::native::run::Attribution]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 44:0-52:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 42:0-50:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Attribution where
@@ -42,20 +42,11 @@ inductive native.run.Attribution where
 | Beside : Std.Usize → native.run.Attribution
 
 /-- [writfold_core::native::run::Ran]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 57:0-60:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 55:0-58:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Ran where
 | Contained : native.run.Ran
 | Open : native.run.Ran
-
-/-- [writfold_core::native::run::Producer]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 133:0-140:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.run.Producer where
-| Gate : native.run.Producer
-| Command : native.run.Producer
-| Tool : native.run.Producer
 
 end writfold_core

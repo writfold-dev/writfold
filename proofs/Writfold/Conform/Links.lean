@@ -232,22 +232,6 @@ theorem answered_under_implements (need : bind.Need) (a : bind.Takes) (refs : Sl
   funext r
   exact hitUnder_answers need a r
 
-/-- `bind::answered` is `Calculus.answered` at `Want.top`'s issuers. -/
-theorem answered_implements (need : bind.Need) (refs : Slice bind.Ref) :
-    bind.answered need refs ⦃ x =>
-      x = Calculus.answered ⟨Calculus.Want.top.takes, needBinding need⟩ (refs.val.map citedOf) ⦄ := by
-  apply WP.spec_mono (Core.Bind.answered_spec need refs)
-  intro x hx; subst hx
-  have h := Core.Bind.takes_all_unchanged need refs.val
-  rw [← h]
-  simp only [Core.Bind.answeredUnderB, Calculus.answered, List.any_map]
-  congr 1
-  funext r
-  rw [hitUnder_answers]
-  have hall : takesFn Core.Bind.allTakes = Calculus.Want.top.takes := by
-    funext i; cases i <;> rfl
-  simp only [Function.comp, hall]
-
 /-- Law P at the kernel, transferred: a reference made for another item
 answers no item that asks for its own evidence or names it. -/
 theorem bind_other_never_answers (need : bind.Need) (a : bind.Takes) (r : bind.Ref)

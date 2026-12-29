@@ -19,11 +19,6 @@ def providerWearOf : native.provider.Wear → Calculus.Provider.Wear
   | .Attach => .attach
   | .Bare => .bare
 
-def providerGoesOf : native.provider.Goes → Calculus.Provider.Goes
-  | .Send => .send
-  | .Ask => .ask
-  | .Refuse => .refuse
-
 /-- A list of numbers, or the bytes of a text, as the calculus reads them. -/
 def providerNatsOf (list : Slice U64) : List Nat := list.val.map (·.val)
 
@@ -80,22 +75,6 @@ theorem provider_attach_implements (own : Slice U64) (host : U64) :
   subst hb
   by_cases h : host.val ∈ providerNatsOf own <;>
     simp [h, WP.spec_ok, providerWearOf, Calculus.Provider.attach]
-
-theorem provider_goes_implements (dest session : U64) (allowed : Slice U64) (operator : Bool) :
-    native.provider.goes dest session allowed operator ⦃ r =>
-      providerGoesOf r = Calculus.Provider.goes dest.val session.val (providerNatsOf allowed) operator ⦄ := by
-  unfold native.provider.goes Calculus.Provider.goes
-  split
-  · rename_i he
-    simp [WP.spec_ok, providerGoesOf, (number_eq _ _).mp he]
-  · rename_i he
-    have hne : dest.val ≠ session.val := fun h => he ((number_eq _ _).mpr h)
-    apply WP.spec_bind (provider_holds_spec allowed dest)
-    intro b hb
-    subst hb
-    by_cases h : dest.val ∈ providerNatsOf allowed
-    · simp [h, WP.spec_ok, providerGoesOf]
-    · cases operator <;> simp [h, hne, WP.spec_ok, providerGoesOf]
 
 /-- The place of the first `/`, or the length. -/
 theorem provider_slash_spec (text : Slice U8) :

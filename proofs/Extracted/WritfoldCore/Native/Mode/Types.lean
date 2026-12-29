@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::mode::Asker]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 59:0-75:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 58:0-74:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.mode.Asker where
@@ -37,7 +37,7 @@ inductive native.mode.Asker where
 | Peer : native.mode.Asker
 
 /-- [writfold_core::native::mode::OpenAnswer]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 87:0-93:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 86:0-92:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.mode.OpenAnswer where
@@ -46,7 +46,7 @@ inductive native.mode.OpenAnswer where
 | No : native.mode.OpenAnswer
 
 /-- [writfold_core::native::mode::Turned]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 131:0-142:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:0-141:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.mode.Turned where

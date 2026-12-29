@@ -18,8 +18,4 @@ theorem web_allowed_implements (o : Bool) (p : Option Bool) :
   cases o <;> rcases p with _ | h <;> (try cases h) <;>
     simp [native.web.allowed, WP.spec_ok, Calculus.Web.allowed]
 
-theorem web_saw_implements (recorded whole : Bool) :
-    native.web.saw recorded whole ⦃ b => b = Calculus.Web.saw recorded whole ⦄ := by
-  simp [native.web.saw, WP.spec_ok, Calculus.Web.saw]
-
 end Writfold.Core.Conform

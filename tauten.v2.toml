@@ -288,7 +288,7 @@ allowed_deps = [
 
 [components.writfold_xtask]
 match = ["writfold_xtask"]
-effects = ["fs.read", "fs.write", "env"]
+effects = ["fs.read", "fs.write", "env", "process"]
 allowed_deps = []
 
 [protocol]

@@ -1,7 +1,6 @@
 //! One direct pinned read (#146, #452). The host resolves complete identities
 //! and preserves refusal details. None of these functions dispatches a call.
-use crate::guard::{self, Decision, Fact};
-use crate::site::{self, Basis, Posture};
+use crate::guard::Fact;
 
 /// Evidence for one observed request/reply pair. No caller-selected list:
 /// an unknown fact cannot disappear by leaving a field out.
@@ -77,47 +76,6 @@ pub fn extent(
         }
         _ => false,
     }
-}
-
-/// Direct calls only. Resolve authority before collecting both guard bases.
-#[derive(Clone, Copy, Debug)]
-pub struct Authority {
-    pub live: Fact,
-    pub decoded: Fact,
-    pub granted: Fact,
-    pub covered: Fact,
-    pub contained: Fact,
-    pub active: Fact,
-    pub delivery: Basis,
-    pub rules: Basis,
-}
-
-/// An approval discharges only an Ask for this exact operation. The host
-/// must resolve the call and consume the answer once under the writer.
-pub fn admit(a: &Authority, call: Option<usize>, approval: Option<usize>) -> Decision {
-    let Some(key) = call else {
-        return Decision::Deny;
-    };
-    if !guard::all_met(&[
-        a.live,
-        a.decoded,
-        a.granted,
-        a.covered,
-        a.contained,
-        a.active,
-    ]) {
-        return Decision::Deny;
-    }
-    let delivery = site::decide(a.delivery, Posture::Deny);
-    let rules = site::decide(a.rules, Posture::Deny);
-    let decision = guard::combine(delivery, rules);
-    if let Decision::Ask = decision
-        && let Some(answer) = approval
-        && answer == key
-    {
-        return Decision::Pass;
-    }
-    decision
 }
 
 #[cfg(test)]

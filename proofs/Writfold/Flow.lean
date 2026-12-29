@@ -88,30 +88,6 @@ theorem act_of_spec (p : flow.Place) (s : flow.Say) :
   unfold flow.act_of
   cases p <;> cases s <;> simp [WP.spec_ok, actOf, Calculus.Flow.actOf, placeOf, sayOf]
 
-/-- What a compiled rule that matched decides, as the calculus has it. -/
-def decisionOf : guard.Decision → Calculus.Decision
-  | .Pass => .pass
-  | .Ask => .ask
-  | .Deny => .deny
-
-theorem rule_decision_spec (rule : flow.Rule) (matched : Bool) (facts : Slice guard.Fact) :
-    flow.rule_decision rule matched facts ⦃ d =>
-      decisionOf d = Calculus.Flow.ruleDecision (ruleOf rule) matched
-        (facts.val.all Writfold.Core.Guard.metF) ⦄ := by
-  unfold flow.rule_decision
-  by_cases hm : matched = true
-  · simp only [hm, Bool.not_true, Bool.false_or, if_true, ite_true, Bool.false_eq_true, if_false, ite_false, ↓reduceIte]
-    step with Writfold.Core.Passage.all_met_all as ⟨ b, hb ⟩
-    subst hb
-    cases hall : facts.val.all Writfold.Core.Guard.metF
-    · simp only [Bool.false_eq_true, if_false]
-      cases hact : rule.act <;>
-        simp [WP.spec_ok, decisionOf, Calculus.Flow.ruleDecision, ruleOf, actOf, hact, Bool.not_true]
-    · simp [WP.spec_ok, decisionOf, Calculus.Flow.ruleDecision]
-  · have : matched = false := by simpa using hm
-    subst this
-    simp [WP.spec_ok, decisionOf, Calculus.Flow.ruleDecision]
-
 /-- The row the translation's arguments make, in the calculus. -/
 def rowOf (place : flow.Place) (say : flow.Say) (agents : Bool) (scope require : Slice U32)
     (audited : Bool) (bound : Option U32) : Calculus.Flow.Row :=

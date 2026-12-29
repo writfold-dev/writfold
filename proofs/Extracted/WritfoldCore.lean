@@ -85,7 +85,6 @@ public import Extracted.WritfoldCore.Life.Types
 public import Extracted.WritfoldCore.Listing
 public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Miss.Types
-public import Extracted.WritfoldCore.Native
 public import Extracted.WritfoldCore.Native.Absent
 public import Extracted.WritfoldCore.Native.Absent.Types
 public import Extracted.WritfoldCore.Native.Approval
@@ -151,7 +150,6 @@ public import Extracted.WritfoldCore.Native.ToolRoot
 public import Extracted.WritfoldCore.Native.ToolRoot.Types
 public import Extracted.WritfoldCore.Native.Turn
 public import Extracted.WritfoldCore.Native.Turn.Types
-public import Extracted.WritfoldCore.Native.Types
 public import Extracted.WritfoldCore.Native.Web
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Observe.Types

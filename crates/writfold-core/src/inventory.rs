@@ -37,21 +37,6 @@ pub fn complete(roots: &[Root]) -> bool {
     true
 }
 
-/// How many roots are unreadable: each is one counted problem, so every
-/// answer that needs no invalid definition (`gates.met`, `gate status`)
-/// is not met while one remains.
-pub fn unreadable(roots: &[Root]) -> usize {
-    let mut index = 0;
-    let mut count = 0;
-    while index < roots.len() {
-        if !readable(&roots[index]) {
-            count += 1;
-        }
-        index += 1;
-    }
-    count
-}
-
 /// `gate lines` for a planned run over an inventory: never clean when it
 /// is incomplete, else [`lines_clean`].
 pub fn lines_clean_over(complete: bool, summary: &Summary, listed: &[Listed], valid: bool) -> bool {
@@ -79,7 +64,7 @@ pub fn unplanned_clean(complete: bool, met: &[bool], valid: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Root, complete, unplanned_clean, unreadable};
+    use super::{Root, complete, unplanned_clean};
 
     #[test]
     fn an_unreadable_root_makes_the_inventory_incomplete() {
@@ -90,10 +75,6 @@ mod tests {
 
     #[test]
     fn no_aggregate_is_positive_over_an_incomplete_inventory() {
-        assert_eq!(
-            unreadable(&[Root::Unreadable, Root::Absent, Root::Unreadable]),
-            2
-        );
         assert!(unplanned_clean(true, &[true, true], true));
         assert!(!unplanned_clean(false, &[true], true));
         assert!(!unplanned_clean(true, &[], true));

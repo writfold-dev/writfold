@@ -21,7 +21,6 @@ import Calculus.Instance
 import Calculus.Where
 import Calculus.Hiding
 import Calculus.History
-import Calculus.Native
 import Calculus.Read
 import Calculus.Turn
 import Calculus.Budget
@@ -29,7 +28,6 @@ import Calculus.Compact
 import Calculus.Instructions
 import Calculus.Session
 import Calculus.Batch
-import Calculus.Admit
 import Calculus.SitePolicy
 import Calculus.Checkpoint
 import Calculus.KindScope

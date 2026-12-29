@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::read::Stop]
-    Source: 'crates/writfold-core/src/native/read.rs', lines 40:0-44:1
+    Source: 'crates/writfold-core/src/native/read.rs', lines 39:0-43:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.read.Stop where

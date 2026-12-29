@@ -763,7 +763,7 @@ def target.agree_at
   target.agree_at_loop remotes level k declared 0#usize
 
 /-- [writfold_core::target::choose_in]:
-    Source: 'crates/writfold-core/src/target.rs', lines 180:0-206:1
+    Source: 'crates/writfold-core/src/target.rs', lines 175:0-201:1
     Visibility: public -/
 def target.choose_in
   (pinned : target.Pinned) (declared : Bool) (remotes : Slice target.Remote) :
@@ -797,14 +797,5 @@ def target.choose_in
             else ok (target.Choice.Ambiguous target.Why.Disagree)
   | target.Pinned.Resolves => ok target.Choice.Pinned
   | target.Pinned.Missing => ok (target.Choice.Ambiguous target.Why.PinMissing)
-
-/-- [writfold_core::target::choose]:
-    Source: 'crates/writfold-core/src/target.rs', lines 173:0-175:1
-    Visibility: public -/
-def target.choose
-  (pinned : target.Pinned) (remotes : Slice target.Remote) :
-  Result target.Choice
-  := do
-  target.choose_in pinned false remotes
 
 end writfold_core

@@ -241,20 +241,6 @@ theorem universe_partial_never_present (f : units.Scope) (h : f.complete = false
 
 /-! ## Inventories, packets, runs, walks -/
 
-/-- `inventory::unreadable` counts a problem exactly when the inventory is
-not `Calculus.whole`. -/
-theorem unreadable_implements (roots : Slice inventory.Root) :
-    inventory.unreadable roots ⦃ n =>
-      0 < n.val ↔ Calculus.whole (roots.val.map rootMember) = false ⦄ := by
-  apply WP.spec_mono (Core.Inventory.unreadable_pos_iff roots)
-  intro n hn
-  rw [hn, Bool.eq_false_iff, ne_eq, Calculus.whole_iff_no_remainder, not_not]
-  constructor
-  · rintro ⟨r, hr, rfl⟩; exact List.mem_map.mpr ⟨_, hr, rfl⟩
-  · intro hm
-    obtain ⟨r, hr, he⟩ := List.mem_map.mp hm
-    cases r <;> simp_all [rootMember]
-
 /-- A list of met facts as judged members. -/
 def metMember (b : Bool) : Calculus.Member × Calculus.Tri := (.judged, if b then .yes else .no)
 

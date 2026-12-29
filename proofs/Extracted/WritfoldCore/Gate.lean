@@ -305,58 +305,8 @@ def gate.evidence
         bound := receipt.bound
       }
 
-/-- [writfold_core::gate::judge]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 290:4-293:5
-    Visibility: public -/
-@[rust_loop_body]
-def gate.judge_loop.body
-  (receipts : Slice gate.Recorded) (definition : Slice Std.U8)
-  (content : Slice Std.U8) (all : alloc.vec.Vec gate.Evidence)
-  (index : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec gate.Evidence) × Std.Usize)
-    (alloc.vec.Vec gate.Evidence))
-  := do
-  let i := Slice.len receipts
-  if index < i
-  then
-    let r ← Slice.index_usize receipts index
-    let e ← gate.evidence r definition content
-    let all1 ← alloc.vec.Vec.push all e
-    let index1 ← index + 1#usize
-    ok (cont (all1, index1))
-  else ok (done all)
-
-/-- [writfold_core::gate::judge]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 290:4-293:5
-    Visibility: public -/
-@[rust_loop]
-def gate.judge_loop
-  (receipts : Slice gate.Recorded) (definition : Slice Std.U8)
-  (content : Slice Std.U8) (all : alloc.vec.Vec gate.Evidence)
-  (index : Std.Usize) :
-  Result (alloc.vec.Vec gate.Evidence)
-  := do
-  loop
-    (fun (all1, index1) => gate.judge_loop.body receipts definition content
-      all1 index1)
-    (all, index)
-
-/-- [writfold_core::gate::judge]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 287:0-295:1
-    Visibility: public -/
-def gate.judge
-  (receipts : Slice gate.Recorded) (definition : Slice Std.U8)
-  (content : Slice Std.U8) :
-  Result (gate.State × (Option Std.Usize))
-  := do
-  let all ←
-    gate.judge_loop receipts definition content (alloc.vec.Vec.new
-      gate.Evidence) 0#usize
-  let s := alloc.vec.Vec.deref all
-  gate.state s
-
 /-- [writfold_core::gate::{writfold_core::gate::Standing}::met]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 321:4-326:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 309:4-314:5
     Visibility: public -/
 def gate.Standing.met (self : gate.Standing) : Result Bool := do
   let b ←
@@ -373,7 +323,7 @@ def gate.Standing.met (self : gate.Standing) : Result Bool := do
   ok (¬ b)
 
 /-- [writfold_core::gate::Statements]
-    Source: 'crates/writfold-core/src/gate.rs', lines 332:0-339:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 320:0-327:1
     Visibility: public -/
 structure gate.Statements where
   attested_current : Bool
@@ -381,7 +331,7 @@ structure gate.Statements where
   waived_current : Bool
 
 /-- [writfold_core::gate::Said]
-    Source: 'crates/writfold-core/src/gate.rs', lines 343:0-349:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 331:0-337:1
     Visibility: public -/
 structure gate.Said where
   attested : Bool
@@ -390,7 +340,7 @@ structure gate.Said where
   bound : Bool
 
 /-- [writfold_core::gate::stands]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 355:0-363:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 343:0-351:1
     Visibility: public -/
 def gate.stands
   (said : gate.Said) (attested : Bool) (definition : Slice Std.U8)
@@ -408,7 +358,7 @@ def gate.stands
     else ok false
 
 /-- [writfold_core::gate::attests]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 367:0-369:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 355:0-357:1
     Visibility: public -/
 def gate.attests (said : gate.Said) : Result Bool := do
   if said.attested
@@ -416,7 +366,7 @@ def gate.attests (said : gate.Said) : Result Bool := do
   else ok false
 
 /-- [writfold_core::gate::statements]: loop body 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 380:4-391:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 368:4-379:5
     Visibility: public -/
 @[rust_loop_body]
 def gate.statements_loop.body
@@ -447,7 +397,7 @@ def gate.statements_loop.body
   else ok (done (attested_current, attested_any, waived_current))
 
 /-- [writfold_core::gate::statements]: loop 0:
-    Source: 'crates/writfold-core/src/gate.rs', lines 380:4-391:5
+    Source: 'crates/writfold-core/src/gate.rs', lines 368:4-379:5
     Visibility: public -/
 @[rust_loop]
 def gate.statements_loop
@@ -463,7 +413,7 @@ def gate.statements_loop
     (attested_current, attested_any, waived_current, index)
 
 /-- [writfold_core::gate::statements]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 375:0-397:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 363:0-385:1
     Visibility: public -/
 def gate.statements
   (said : Slice gate.Said) (definition : Slice Std.U8) (content : Slice Std.U8)
@@ -475,7 +425,7 @@ def gate.statements
   ok { attested_current, attested_any, waived_current }
 
 /-- [writfold_core::gate::standing]:
-    Source: 'crates/writfold-core/src/gate.rs', lines 403:0-419:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 391:0-407:1
     Visibility: public -/
 def gate.standing
   (attested_class : Bool) (state : gate.State) (statements : gate.Statements) :

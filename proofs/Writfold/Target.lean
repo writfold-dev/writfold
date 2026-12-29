@@ -359,15 +359,6 @@ theorem choose_in_spec (p : target.Pinned) (d : Bool) (rs : Slice target.Remote)
             · rename_i hat; simp_all [toN]
             · rename_i hat; simp_all [toN]
 
-/-- `choose` is `choose_in` for an undeclared repository (#197). -/
-theorem undeclared_is_choose (p : target.Pinned) (rs : Slice target.Remote) :
-    target.choose p rs = target.choose_in p false rs := by
-  unfold target.choose; rfl
-
-theorem choose_spec (p : target.Pinned) (rs : Slice target.Remote) :
-    target.choose p rs ⦃ c => toN c = chooseOf p rs.val ⦄ := by
-  rw [undeclared_is_choose]; exact choose_in_spec p false rs
-
 /-! ## Consequences of the table -/
 
 theorem firstL_found (d : Bool) (lv : Nat) : ∀ (l : List target.Remote) (n i k : Nat),
@@ -424,14 +415,6 @@ theorem chooseOf_remote (d : Bool) (l : List target.Remote) (i : Nat)
   simp only [Nat.sub_zero] at hlt hrk htp
   exact ⟨hlt, by omega, by simp [htp]⟩
 
-theorem other_never_chosen (rs : Slice target.Remote) :
-    target.choose .No rs ⦃ c => ∀ i, c = .Remote i →
-      ∃ hi : i.val < rs.val.length, 0 < rankN rs.val[i.val].names false ∧
-        (tipN rs.val[i.val].tip).isSome ⦄ := by
-  apply WP.spec_mono (choose_spec .No rs)
-  intro c hc i hi; subst hi
-  exact chooseOf_remote false rs.val i.val (by simpa [toN, chooseOf] using hc.symm)
-
 /-- #197: a declared repository's target is a remote at its declared URL,
 with a tip: no fork and no namesake. -/
 theorem declared_only_url (rs : Slice target.Remote) :
@@ -459,11 +442,6 @@ theorem declared_never_head (p : target.Pinned) (rs : Slice target.Remote) :
     · split
       · simp
       · split <;> (try split) <;> simp
-
-theorem pin_decides (rs : Slice target.Remote) :
-    target.choose .Resolves rs ⦃ c => c = .Pinned ⦄ ∧
-    target.choose .Missing rs ⦃ c => c = .Ambiguous .PinMissing ⦄ := by
-  constructor <;> (unfold target.choose target.choose_in; simp)
 
 /-- #197: the map's pin decides whether or not the repository is declared. -/
 theorem pin_decides_in (d : Bool) (rs : Slice target.Remote) :
@@ -496,18 +474,6 @@ theorem chooseOf_disagree (d : Bool) (l : List target.Remote) (a b : Nat) (ha : 
     simp_all
   · have := agreeL_false d (bestL d l) k l a ha hra (by rw [hka]; simp; exact hk)
     simp_all
-
-theorem disagreement_is_ambiguous (rs : Slice target.Remote) (a b : Nat)
-    (ha : a < rs.val.length) (hb : b < rs.val.length)
-    (hra : rankN rs.val[a].names false = bestL false rs.val)
-    (hrb : rankN rs.val[b].names false = bestL false rs.val)
-    (ka kb : Nat) (hka : tipN rs.val[a].tip = some ka) (hkb : tipN rs.val[b].tip = some kb)
-    (hd : ka ≠ kb) :
-    target.choose .No rs ⦃ c => ∀ i, c ≠ .Remote i ⦄ := by
-  apply WP.spec_mono (choose_spec .No rs)
-  intro c hc i hi; subst hi
-  exact chooseOf_disagree false rs.val a b ha hb hra hrb ka kb hka hkb hd i.val
-    (by simpa [toN, chooseOf] using hc.symm)
 
 theorem one_remote_unchanged (r : target.Remote) (k : Nat)
     (hr : 0 < rankN r.names false) (ht : tipN r.tip = some k) :

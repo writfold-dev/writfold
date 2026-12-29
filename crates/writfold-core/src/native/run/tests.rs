@@ -58,10 +58,3 @@ fn attribution_over_every_short_list() {
         }
     }
 }
-
-#[test]
-fn only_the_gate_credits() {
-    assert!(credits(Producer::Gate));
-    assert!(!credits(Producer::Command));
-    assert!(!credits(Producer::Tool));
-}

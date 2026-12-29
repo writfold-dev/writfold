@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::referent::Relation]
-    Source: 'crates/writfold-core/src/referent.rs', lines 19:0-28:1
+    Source: 'crates/writfold-core/src/referent.rs', lines 18:0-27:1
     Visibility: public -/
 @[discriminant isize]
 inductive referent.Relation where

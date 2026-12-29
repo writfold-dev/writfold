@@ -1,7 +1,7 @@
 //! The commit a code or gate citation is judged against (#179, RFC
 //! 2026-11-27-citation-target): a decision, not a convention.
 //!
-//! - [`choose`] picks the target from what the local map pins and how each
+//! - [`choose_in`] picks the target from what the local map pins and how each
 //!   of the clone's remotes relates to the cited repository: a resolving
 //!   pin decides, a missing one is ambiguous; without remotes the clone's
 //!   `HEAD` is judged, as before; otherwise only the remotes at the
@@ -14,7 +14,7 @@
 //!
 //! Reading remotes and their URLs, normalising URLs, finding a remote's
 //! tip and the ancestry walk are the caller's (tested). In the Charon
-//! `start_from` list; `proofs/Writfold/Target.lean` proves [`choose`]
+//! `start_from` list; `proofs/Writfold/Target.lean` proves [`choose_in`]
 //! for every input (docs/writfold/aeneas.md).
 
 /// How a remote's URL relates to the cited repository.
@@ -169,14 +169,9 @@ pub fn agree_at(remotes: &[Remote], level: u8, k: u32, declared: bool) -> bool {
 
 /// The target, in the RFC's order: the pin, no remotes, the candidates at
 /// the strongest level present, a candidate without a default branch, and
-/// candidates that disagree.
-pub fn choose(pinned: Pinned, remotes: &[Remote]) -> Choice {
-    choose_in(pinned, false, remotes)
-}
-
-/// [`choose`], for a repository that may be declared in the KB (#197):
-/// with `declared`, only a remote at the declared URL is a candidate, and a
-/// clone with no remote is at no declared URL (ambiguous, not `HEAD`).
+/// candidates that disagree. With `declared` (#197), only a remote at the
+/// declared URL is a candidate, and a clone with no remote is at no declared
+/// URL (ambiguous, not `HEAD`).
 pub fn choose_in(pinned: Pinned, declared: bool, remotes: &[Remote]) -> Choice {
     match pinned {
         Pinned::Resolves => return Choice::Pinned,
@@ -221,10 +216,10 @@ mod tests {
     #[test]
     fn the_fork_layout_judges_upstream() {
         let fork = vec![r(Names::Other, Some(0)), r(Names::Path, Some(1))];
-        assert_eq!(choose(Pinned::No, &fork), Choice::Remote(1));
+        assert_eq!(choose_in(Pinned::No, false, &fork), Choice::Remote(1));
         let only_fork = vec![r(Names::Other, Some(0))];
         assert_eq!(
-            choose(Pinned::No, &only_fork),
+            choose_in(Pinned::No, false, &only_fork),
             Choice::Ambiguous(Why::NoRemoteNames)
         );
     }
@@ -232,20 +227,20 @@ mod tests {
     #[test]
     fn the_table_in_order() {
         let none: Vec<Remote> = Vec::new();
-        assert_eq!(choose(Pinned::No, &none), Choice::Head);
-        assert_eq!(choose(Pinned::Resolves, &none), Choice::Pinned);
+        assert_eq!(choose_in(Pinned::No, false, &none), Choice::Head);
+        assert_eq!(choose_in(Pinned::Resolves, false, &none), Choice::Pinned);
         assert_eq!(
-            choose(Pinned::Missing, &[r(Names::Url, Some(0))]),
+            choose_in(Pinned::Missing, false, &[r(Names::Url, Some(0))]),
             Choice::Ambiguous(Why::PinMissing)
         );
         // The strongest level decides; weaker candidates are ignored.
         let mixed = [r(Names::Base, Some(5)), r(Names::Url, Some(1))];
-        assert_eq!(choose(Pinned::No, &mixed), Choice::Remote(1));
+        assert_eq!(choose_in(Pinned::No, false, &mixed), Choice::Remote(1));
         let agree = [r(Names::Path, Some(2)), r(Names::Path, Some(2))];
-        assert_eq!(choose(Pinned::No, &agree), Choice::Remote(0));
+        assert_eq!(choose_in(Pinned::No, false, &agree), Choice::Remote(0));
         let disagree = [r(Names::Path, Some(2)), r(Names::Path, Some(3))];
         assert_eq!(
-            choose(Pinned::No, &disagree),
+            choose_in(Pinned::No, false, &disagree),
             Choice::Ambiguous(Why::Disagree)
         );
         // A headless candidate wins over a disagreement, wherever it is.
@@ -255,11 +250,11 @@ mod tests {
             r(Names::Path, None),
         ];
         assert_eq!(
-            choose(Pinned::No, &headless),
+            choose_in(Pinned::No, false, &headless),
             Choice::Ambiguous(Why::NoDefaultBranch)
         );
         let unread = [r(Names::Unread, Some(0)), r(Names::Sole, Some(0))];
-        assert_eq!(choose(Pinned::No, &unread), Choice::Remote(1));
+        assert_eq!(choose_in(Pinned::No, false, &unread), Choice::Remote(1));
         // Declared: only the URL names it; no remote is not HEAD.
         let fork = [r(Names::Url, Some(0)), r(Names::Path, Some(1))];
         assert_eq!(choose_in(Pinned::No, true, &fork), Choice::Remote(0));

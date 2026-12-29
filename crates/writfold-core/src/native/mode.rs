@@ -18,7 +18,6 @@
 //!   after the operator allowed it, in this session or in their own file.
 //! - `resume_never_open`, `open_starts_by_flag`: neither a resume nor a
 //!   file's start mode opens; only the flag does.
-//! - `child_mode_at_most_parent`: a child is never looser than its session.
 use super::approval::Mode;
 
 /// How loose a mode is: a higher number asks less.
@@ -211,12 +210,6 @@ pub fn resume(was: Mode, flag: Option<Mode>, ceiling: Mode) -> Option<Mode> {
             Some(stricter(word, ceiling))
         }
     }
-}
-
-/// The mode a child's calls are judged in: its session's. Its grants narrow
-/// what it may do at all.
-pub fn child_mode(session: Mode) -> Mode {
-    session
 }
 
 #[cfg(test)]

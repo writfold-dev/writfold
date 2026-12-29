@@ -120,10 +120,3 @@ fn a_start_and_a_resume_open_only_by_the_flag() {
     assert_eq!(start(None, Some(Mode::Flow), Mode::Auto), Some(Mode::Auto));
     assert_eq!(start(None, None, Mode::Open), Some(Mode::Auto));
 }
-
-#[test]
-fn a_child_is_judged_in_its_sessions_mode() {
-    for mode in MODES {
-        assert_eq!(child_mode(mode), mode);
-    }
-}

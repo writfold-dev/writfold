@@ -59,12 +59,6 @@ inductive Admission where
   | refuse (why : Refusal)
   deriving DecidableEq
 
-/-- The standing that governs an act. -/
-def governing : Act → Standing → Standing → Standing
-  | .commit, commit, _ => commit
-  | .push, _, publish => publish
-  | .post, _, publish => publish
-
 /-- Whether a session approval for commits on `held` covers an act on a
 branch: a commit on that same branch, and nothing else. -/
 def covers (held : Nat) : Act → Option Nat → Bool
@@ -312,15 +306,10 @@ theorem project_never_admits_more (canWrite canCommit : Bool) (site : Decision)
 
 /-! ## A commit is not a push -/
 
-/-- A push or a post is governed by the publishing standing whatever stands
-for commits, and no approval for commits covers one. -/
-theorem commit_never_publishes (act : Act) (h : act ≠ .commit) (commit publish : Standing)
+/-- No approval for commits covers a push or a post. -/
+theorem commit_never_publishes (act : Act) (h : act ≠ .commit)
     (held : Nat) (branch : Option Nat) :
-    governing act commit publish = publish ∧ covers held act branch = false := by
-  cases act <;> simp_all [governing, covers]
-
-/-- A commit is governed by its own standing. -/
-theorem commit_governs_commit (commit publish : Standing) :
-    governing .commit commit publish = commit := rfl
+    covers held act branch = false := by
+  cases act <;> simp_all [covers]
 
 end Calculus.Commit

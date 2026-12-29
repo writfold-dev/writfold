@@ -3,7 +3,9 @@
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
 use crate::id::AgentId;
-use crate::profile::{Profile, child_asks};
+use crate::profile::{Profile, child_asks, meet_acts};
+use crate::tool::{Coverage, Outcome, Receipt, Status};
+use crate::turn::Ended;
 use writfold_core::native::{authority::Act, fleet::Admit};
 
 /// A spawn's task and what it asks for.
@@ -137,6 +139,96 @@ fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<String
             other => text.push(other),
         }
     }
+}
+
+/// What a child may ask the operator for: what the spawn named (or its
+/// profile's list) met with what its parent may ask for, nothing by default
+/// (#552, #1353); and the spawn result's line saying so.
+pub(super) fn askable_for(
+    theirs: &[Act],
+    parent_spawn: bool,
+    (named, declared): (&[String], Option<&[Act]>),
+) -> (Vec<Act>, String) {
+    let named = crate::profile::acts_named(named.iter().map(String::as_str)).unwrap_or_default();
+    let named = match declared {
+        None => named,
+        Some(declared) if named.is_empty() => declared.to_vec(),
+        Some(declared) => meet_acts(&named, declared),
+    };
+    let askable = if parent_spawn {
+        meet_acts(&named, theirs)
+    } else {
+        Vec::new()
+    };
+    let (given, all) = (
+        crate::profile::effect_names(&askable),
+        crate::profile::effect_names(&named),
+    );
+    let dropped: Vec<&str> = all.into_iter().filter(|n| !given.contains(n)).collect();
+    (askable, asking_line(&given, &dropped))
+}
+
+/// The child's status is known before its report is sealed, counted or judged.
+pub(super) fn child_status(how: Ended) -> Status {
+    match how {
+        Ended::Settled => Status::Ok,
+        Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
+    }
+}
+
+/// A report, with the agent it came from as the receipt's source.
+pub(super) fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
+    Outcome {
+        did: Vec::new(),
+        status,
+        text,
+        receipt: Receipt {
+            record: None,
+            source: from.map(|agent| format!("agent:{}", agent.0)),
+            coverage: Coverage::Unknown,
+            lines: None,
+        },
+    }
+}
+
+/// The acts a child holds: what it asked for met with its parent's, with
+/// `Act::Plan` only when lent and `Act::Write` only when fleet admitted it.
+pub(super) fn child_held(
+    asks: &[Act],
+    parent_held: &[Act],
+    lent: Option<(bool, bool)>,
+    admitted: Admit,
+) -> Vec<Act> {
+    let mut held = if lent.is_some() {
+        meet_acts(asks, parent_held)
+    } else {
+        child_asks()
+    };
+    if !lent.is_some_and(|(_, kid_plan)| kid_plan) {
+        held.retain(|act| *act != Act::Plan);
+    }
+    if matches!(admitted, Admit::Lend | Admit::Own) {
+        if !held.contains(&Act::Write) {
+            held.push(Act::Write);
+        }
+    } else {
+        held.retain(|act| *act != Act::Write);
+    }
+    held
+}
+
+/// What a spawn's result says of what the child may ask the operator for,
+/// and what it asked for and was not given (#552).
+pub(super) fn asking_line(given: &[&str], dropped: &[&str]) -> String {
+    let said = |names: &[&str]| match names {
+        [] => "nothing".to_owned(),
+        _ => names.join(", "),
+    };
+    let mut line = format!("it may ask the operator for: {}", said(given));
+    if !dropped.is_empty() {
+        line.push_str(&format!(" (dropped: {})", said(dropped)));
+    }
+    line
 }
 
 /// What the child asks for: its profile's, or the plain child's.

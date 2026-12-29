@@ -19,22 +19,6 @@ implements = "Calculus.Native.extent"
 theorem = "Writfold.Core.Conform.extent_implements"
 laws = ["Calculus.Native.extent_iff"]
 
-[[link]]
-function = "native.read.admit"
-runs = false
-issue = 1692
-implements = "Calculus.Native.admit"
-theorem = "Writfold.Core.Conform.read_admit_implements"
-laws = ["Calculus.Native.admit_exact", "Calculus.Native.approval_narrows"]
-
-[[link]]
-function = "native.admit"
-runs = false
-issue = 1692
-implements = "Calculus.admitCall"
-theorem = "Writfold.Core.Conform.admit_implements"
-laws = ["Calculus.admit_closed", "Calculus.hooks_only_narrow", "Calculus.admit_generalises_read"]
-
 # Core's policy at the harness's sites, checkpoint.fresh and the kinds key
 # (#483, #466, #474, #476, #472): policy side of the harness formalization.
 [[link]]
@@ -232,14 +216,6 @@ theorem = "Writfold.Core.Conform.provider_attach_implements"
 laws = ["Calculus.Provider.key_goes_home", "Calculus.Provider.unknown_host_bare", "Calculus.Provider.others_host_bare"]
 
 [[link]]
-function = "native.provider.goes"
-runs = false
-issue = 1692
-implements = "Calculus.Provider.goes"
-theorem = "Writfold.Core.Conform.provider_goes_implements"
-laws = ["Calculus.Provider.allowed_goes", "Calculus.Provider.outside_asks_or_refuses"]
-
-[[link]]
 function = "native.provider.split"
 implements = "Calculus.Provider.split"
 theorem = "Writfold.Core.Conform.provider_split_implements"
@@ -257,13 +233,9 @@ implements = "Calculus.Provider.short"
 theorem = "Writfold.Core.Conform.provider_short_implements"
 laws = ["Calculus.Provider.short_round_trip"]
 
-[[local]]
-type = "native.provider.Goes"
-why = "the answer of provider::goes, what the host does with a request; providerGoesOf maps all three"
-
 [[out]]
 function = "native.provider.holds"
-why = "membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership"
+why = "membership in a list, used inside attach; provider_holds_spec proves it is list membership"
 
 [[out]]
 function = "native.provider.slash"
@@ -281,7 +253,7 @@ why = "the place of a known name, used inside split and short; provider_find_spe
 function = "native.provider.rest"
 why = "a copy of a text from a place, used to build answers; provider_rest_spec proves it"
 
-# A sitting with no operator (#1071). `question` is called by nothing yet (#1692).
+# A sitting with no operator (#1071). `question` is called by nothing yet (#1078).
 [[link]]
 function = "native.absent.seat"
 implements = "Calculus.Absent.seat"
@@ -315,7 +287,7 @@ laws = ["Calculus.Absent.bare_resume_stays_on_its_side"]
 [[link]]
 function = "native.absent.question"
 runs = false
-issue = 1692
+issue = 1078
 implements = "Calculus.Absent.question"
 theorem = "Writfold.Core.Conform.absent_question_implements"
 laws = ["Calculus.Absent.operator_is_asked", "Calculus.Absent.hand_needs_absence", "Calculus.Absent.hand_raises_nothing", "Calculus.Absent.handed_is_never_taken"]
@@ -467,36 +439,6 @@ theorem = "Writfold.Core.Conform.approval_project_ok_implements"
 laws = ["Calculus.Approval.project_cannot_hold"]
 
 [[link]]
-function = "native.approval.decision"
-implements = "Calculus.Approval.Standing.decision"
-theorem = "Writfold.Core.Conform.approval_decision_implements"
-laws = ["Calculus.Approval.outside_always_asks", "Calculus.Approval.protected_push_always_asks"]
-
-[[link]]
-function = "native.approval.need"
-runs = false
-issue = 1692
-implements = "Calculus.Approval.need"
-theorem = "Writfold.Core.Conform.approval_need_implements"
-laws = ["Calculus.Approval.rule_deny_stays", "Calculus.Approval.need_pass_iff", "Calculus.Approval.no_operator_never_asks"]
-
-[[link]]
-function = "native.approval.settle"
-runs = false
-issue = 1692
-implements = "Calculus.Approval.settle"
-theorem = "Writfold.Core.Conform.approval_settle_implements"
-laws = ["Calculus.Approval.approval_never_lifts_deny", "Calculus.Approval.pass_needs_answer", "Calculus.Approval.settle_only_asks"]
-
-[[link]]
-function = "native.approval.met_after"
-runs = false
-issue = 1692
-implements = "Calculus.Approval.metAfter"
-theorem = "Writfold.Core.Conform.approval_met_after_implements"
-laws = ["Calculus.Approval.approval_meets_nothing"]
-
-[[link]]
 function = "native.approval.approve"
 implements = "Calculus.Approval.approve"
 theorem = "Writfold.Core.Conform.approval_approve_implements"
@@ -543,14 +485,6 @@ function = "native.approval.work.in_work"
 why = "one folder of covers_work; proved by approval_in_work_implements"
 
 [[link]]
-function = "native.approval.worded"
-runs = false
-issue = 1692
-implements = "Calculus.Approval.worded"
-theorem = "Writfold.Core.Conform.approval_worded_implements"
-laws = ["Calculus.Approval.project_word_only_narrows", "Calculus.Approval.project_word_is_heard"]
-
-[[link]]
 function = "native.mode.ceiling"
 implements = "Calculus.Mode.ceiling"
 theorem = "Writfold.Core.Conform.mode_ceiling_implements"
@@ -570,8 +504,6 @@ laws = ["Calculus.Mode.cycle_needs_allowance"]
 
 [[link]]
 function = "native.mode.keeps"
-runs = false
-issue = 1692
 implements = "Calculus.Mode.keeps"
 theorem = "Writfold.Core.Conform.mode_keeps_implements"
 laws = ["Calculus.Mode.only_keep_writes"]
@@ -605,14 +537,6 @@ function = "native.mode.stricter"
 implements = "Calculus.Mode.stricter"
 theorem = "Writfold.Core.Conform.mode_stricter_implements"
 laws = ["Calculus.Mode.stricter_le_left", "Calculus.Mode.stricter_le_right"]
-
-[[link]]
-function = "native.mode.child_mode"
-runs = false
-issue = 1692
-implements = "Calculus.Mode.childMode"
-theorem = "Writfold.Core.Conform.mode_child_mode_implements"
-laws = ["Calculus.Mode.child_mode_at_most_parent"]
 
 [[local]]
 type = "native.mode.Asker"
@@ -1461,14 +1385,6 @@ laws = [
   "Calculus.Run.contained_reserved_set_aside", "Calculus.Run.unguarded_never_set_aside",
 ]
 
-[[link]]
-function = "native.run.credits"
-runs = false
-issue = 1692
-implements = "Calculus.Run.credits"
-theorem = "Writfold.Core.Conform.credits_implements"
-laws = ["Calculus.Run.run_never_credits", "Calculus.Run.credit_is_gate"]
-
 [[local]]
 type = "native.run.Landed"
 why = "where one observed change landed, an input row of run::attribute; landedOf preserves all four"
@@ -1476,10 +1392,6 @@ why = "where one observed change landed, an input row of run::attribute; landedO
 [[local]]
 type = "native.run.Attribution"
 why = "what a command's changes say, recorded on its result and not a KB word; attributionOf keeps the count"
-
-[[local]]
-type = "native.run.Producer"
-why = "who produced an outcome, an input of run::credits; producerOf preserves all three"
 
 [[link]]
 function = "native.retry.backoff"
@@ -1638,13 +1550,13 @@ laws = ["Calculus.Authority.attenuate_narrows", "Calculus.Authority.attenuate_tr
 function = "native.authority.decide.decide"
 implements = "Calculus.Authority.decide'"
 theorem = "Writfold.Core.Conform.authority_decide_implements"
-laws = ["Calculus.Authority.no_dominates", "Calculus.Authority.held_names_its_grant", "Calculus.Authority.no_operator_never_asks"]
+laws = ["Calculus.Authority.no_dominates", "Calculus.Authority.held_names_its_grant", "Calculus.Authority.no_operator_never_asks", "Calculus.Authority.decide_is_standing", "Calculus.Authority.decide_joins_site", "Calculus.Authority.listed_is_allowed"]
 
 [[link]]
 function = "native.authority.decide.permit"
 implements = "Calculus.Authority.permit"
 theorem = "Writfold.Core.Conform.authority_permit_implements"
-laws = ["Calculus.Authority.would_never_asks", "Calculus.Authority.held_is_passed", "Calculus.Authority.dropped_is_by_no"]
+laws = ["Calculus.Authority.would_never_asks", "Calculus.Authority.held_is_passed", "Calculus.Authority.dropped_is_by_no", "Calculus.Authority.permit_is_need"]
 
 [[link]]
 function = "native.authority.free.bars"
@@ -1797,14 +1709,6 @@ laws = [
   "Calculus.Web.project_only_narrows", "Calculus.Web.no_operator_no_web",
 ]
 
-[[link]]
-function = "native.web.saw"
-runs = false
-issue = 1692
-implements = "Calculus.Web.saw"
-theorem = "Writfold.Core.Conform.web_saw_implements"
-laws = ["Calculus.Web.web_never_saw"]
-
 [[word]]
 type = "native.report.State"
 core = "Calculus.ReportState"
@@ -1825,14 +1729,6 @@ function = "native.report.sendable"
 implements = "Calculus.Report.sendable"
 theorem = "Writfold.Core.Conform.report_sendable_implements"
 laws = ["Calculus.Report.report_off_never_sends", "Calculus.Report.report_send_iff", "Calculus.Report.report_ask_needs_answer", "Calculus.Report.report_denied_never_sends", "Calculus.Report.report_not_ours_never_sends", "Calculus.Report.report_sent_once", "Calculus.Report.report_sending_refuses", "Calculus.Report.report_held_asks_when_unsure", "Calculus.Report.report_asks_only_unanswered", "Calculus.Report.report_answer_is_the_approvals", "Calculus.Report.report_send_is_a_move"]
-
-[[link]]
-function = "native.commit.governing"
-runs = false
-issue = 1692
-implements = "Calculus.Commit.governing"
-theorem = "Writfold.Core.Conform.commit_governing_implements"
-laws = ["Calculus.Commit.commit_never_publishes", "Calculus.Commit.commit_governs_commit"]
 
 [[link]]
 function = "native.commit.covers"
@@ -1929,18 +1825,6 @@ why = "whether a search covers its roots, printed in the result's trailer; searc
 [[local]]
 type = "native.receipt.Cover"
 why = "how much of its file a read's result covers, printed in the result's trailer; coverOf keeps the count left"
-
-[[local]]
-type = "native.Observation"
-why = "an input row of the broker inventory, not a verdict or lifecycle; observationOf preserves each evidence class and its exact key"
-
-[[link]]
-function = "native.called"
-runs = false
-issue = 1692
-implements = "Calculus.Native.called"
-theorem = "Writfold.Core.Conform.called_implements"
-laws = ["Calculus.Native.called_iff", "Calculus.Native.absent_needs_closed", "Calculus.Native.unresolved_unknown"]
 
 [[word]]
 type = "guard.Fact"
@@ -2094,14 +1978,6 @@ implements = "Calculus.settle"
 theorem = "Writfold.Core.Conform.settle_implements"
 laws = ["Calculus.settle_only_withholds", "Calculus.unresolved_never_judged", "Calculus.change_needs_refutable", "Calculus.settle_refines"]
 
-[[link]]
-function = "referent.judge"
-runs = false
-issue = 1692
-implements = "Calculus.judge"
-theorem = "Writfold.Core.Conform.judge_implements"
-laws = ["Calculus.judge_needs"]
-
 [[word]]
 type = "account.Member"
 core = "Calculus.Member"
@@ -2157,14 +2033,6 @@ theorem = "Writfold.Core.Conform.answered_under_implements"
 laws = ["Calculus.answered_iff_witness", "Calculus.answered_is_search", "Calculus.evidence_needs_generation"]
 
 [[link]]
-function = "bind.answered"
-runs = false
-issue = 1692
-implements = "Calculus.answered"
-theorem = "Writfold.Core.Conform.answered_implements"
-laws = ["Calculus.answered_iff_witness", "Calculus.answered_is_search"]
-
-[[link]]
 function = "account.search"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.search_implements"
@@ -2206,14 +2074,6 @@ why = "the per-member test inside account::remainder, linked through it (left_sp
 function = "target.choose_in"
 implements = "Calculus.resolve"
 theorem = "Writfold.Core.Conform.choose_in_implements"
-laws = ["Calculus.resolve_one_mem", "Calculus.resolve_one_agree", "Calculus.resolve_order_free"]
-
-[[link]]
-function = "target.choose"
-runs = false
-issue = 1692
-implements = "Calculus.resolve"
-theorem = "Writfold.Core.Conform.choose_implements"
 laws = ["Calculus.resolve_one_mem", "Calculus.resolve_one_agree", "Calculus.resolve_order_free"]
 
 [[out]]
@@ -3501,17 +3361,11 @@ why = "a look's transport status; the core reads ok (statusOk) and empty (status
 
 [[link]]
 function = "gate.state"
+runs = false
+issue = 1901
 implements = "Calculus.deciding"
 theorem = "Writfold.Core.Conform.gate_state_implements"
 laws = ["Calculus.deciding_is_newest", "Calculus.uncounted_never_decides", "Calculus.older_never_outvotes", "Calculus.deciding_none_iff"]
-
-[[link]]
-function = "gate.judge"
-runs = false
-issue = 1692
-implements = "Calculus.deciding"
-theorem = "Writfold.Core.Conform.gate_judge_implements"
-laws = ["Calculus.deciding_is_newest", "Calculus.uncounted_never_decides", "Calculus.older_never_outvotes"]
 
 [[link]]
 function = "gate.newest_bound"
@@ -3709,7 +3563,7 @@ why = "the counts predicate of the deciding receipt (current_spec); linked throu
 
 [[out]]
 function = "gate.evidence"
-why = "assembles a receipt's facts from bytes (evidence_spec); linked through gate.judge"
+why = "assembles a receipt's facts from bytes (evidence_spec); linked through gate.heads.state_heads"
 
 [[out]]
 function = "gate.stands"
@@ -3790,10 +3644,6 @@ why = "the loop inside pin.holds, linked through it (holds_from_loop_spec)"
 [[out]]
 function = "pin.timed"
 why = "a pin's age from a lifetime and a clock (timed_spec); arithmetic on time, about no law of the core"
-
-[[out]]
-function = "bind.answered_from"
-why = "the loop inside bind.answered (answered_from_loop_spec)"
 
 [[out]]
 function = "bind.item_under"
@@ -3960,14 +3810,6 @@ function = "units.universe"
 implements = "Calculus.whole"
 theorem = "Writfold.Core.Conform.universe_implements"
 laws = ["Calculus.whole_iff_no_remainder"]
-
-[[link]]
-function = "inventory.unreadable"
-runs = false
-issue = 1692
-implements = "Calculus.whole"
-theorem = "Writfold.Core.Conform.unreadable_implements"
-laws = ["Calculus.whole_iff_no_remainder", "Calculus.whole_append"]
 
 [[link]]
 function = "inventory.all_true"
@@ -4309,14 +4151,6 @@ theorem = "Writfold.Core.Conform.verdict_with_mark_implements"
 laws = ["Calculus.Words.refines_trans", "Calculus.Words.told_refines"]
 
 [[link]]
-function = "verdict.decide"
-runs = false
-issue = 1692
-implements = "Calculus.Words.refines"
-theorem = "Writfold.Core.Conform.verdict_decide_implements"
-laws = ["Calculus.Words.refines_trans", "Calculus.Words.told_refines"]
-
-[[link]]
 function = "store.pinned"
 implements = "Calculus.Words.refines"
 theorem = "Writfold.Core.Conform.store_pinned_implements"
@@ -4573,6 +4407,8 @@ laws = ["Calculus.Life.cursor_never_back", "Calculus.Life.firstOpen_some"]
 
 [[link]]
 function = "plan.stale"
+runs = false
+issue = 1901
 implements = "Calculus.Reading.refresh"
 theorem = "Writfold.Core.Conform.plan_stale_implements"
 laws = ["Calculus.Reading.refresh_keeps"]
@@ -5397,14 +5233,6 @@ abstraction = "coverageTri"
 onto = "coverageTri_onto"
 
 [[link]]
-function = "extent.coverage"
-runs = false
-issue = 1692
-implements = "Calculus.covered"
-theorem = "Writfold.Core.Conform.extent_coverage_implements"
-laws = ["Calculus.covered_yes_iff", "Calculus.unaccounted_never_covered", "Calculus.part_never_covered"]
-
-[[link]]
 function = "extent.chain"
 implements = "Calculus.reach"
 theorem = "Writfold.Core.Conform.extent_chain_implements"
@@ -5497,14 +5325,6 @@ function = "flow.row_rule"
 implements = "Calculus.Flow.rowRule"
 theorem = "Writfold.Core.Conform.row_rule_implements"
 laws = ["Calculus.Flow.compiled_keeps_requirements", "Calculus.Flow.compiled_before_names_no_actor", "Calculus.Flow.row_reaches_every_actor", "Calculus.Flow.compiled_audit_ends", "Calculus.Flow.compiled_act", "Calculus.Flow.compiled_stop_scope_is_rows"]
-
-[[link]]
-function = "flow.rule_decision"
-runs = false
-issue = 1692
-implements = "Calculus.Flow.ruleDecision"
-theorem = "Writfold.Core.Conform.rule_decision_implements"
-laws = ["Calculus.Flow.compiled_never_passes", "Calculus.Flow.compiled_pass_iff", "Calculus.Flow.flow_adds_no_pass_compiled"]
 
 [[out]]
 function = "flow.copied"

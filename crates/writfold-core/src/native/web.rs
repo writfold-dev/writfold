@@ -9,7 +9,6 @@
 //!   operator lists it and the project, if it lists any, lists it too. A
 //!   project file can remove an origin and never add one; with no operator
 //!   list there is no web.
-//! - `web_never_saw`: a web result never meets a `saw:` requirement.
 
 /// Whether an origin may be fetched. `in_operator`: the operator's list holds
 /// it (false with no list). `in_project`: `None` when the project names no
@@ -19,11 +18,6 @@ pub fn allowed(in_operator: bool, in_project: Option<bool>) -> bool {
         Some(held) => in_operator && held,
         None => in_operator,
     }
-}
-
-/// Whether a web result witnesses a `saw:` requirement. It never does.
-pub fn saw(_recorded: bool, _whole: bool) -> bool {
-    false
 }
 
 #[cfg(test)]

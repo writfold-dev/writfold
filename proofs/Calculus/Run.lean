@@ -230,21 +230,4 @@ theorem elsewhere_never_counted (changes : List Landed) (complete write containe
   rw [count]
   exact split_length (could contained write) changes
 
-/-- Who produced an outcome. -/
-inductive Producer where
-  | gate | command | tool
-  deriving DecidableEq
-
-/-- Only Core's own gate path can be gate credit. -/
-def credits : Producer → Bool
-  | .gate => true
-  | .command | .tool => false
-
-/-- A command's outcome is never gate credit, whatever it printed or exited. -/
-theorem run_never_credits : credits .command = false := rfl
-
-/-- Gate credit comes only from Core's gate path. -/
-theorem credit_is_gate (p : Producer) (h : credits p = true) : p = .gate := by
-  cases p <;> simp_all [credits]
-
 end Calculus.Run

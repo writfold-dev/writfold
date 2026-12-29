@@ -92,64 +92,6 @@ theorem complete_spec (roots : Slice inventory.Root) :
   rw [hb]
   simp [readableB_iff]
 
-theorem unreadable_loop_spec (roots : Slice inventory.Root) (i count : Usize)
-    (hi : i.val ≤ roots.val.length) (hc : count.val ≤ i.val)
-    (hprefix : 0 < count.val ↔ ∃ j, ∃ (hj : j < i.val) (hj' : j < roots.val.length),
-      roots.val[j] = .Unreadable) :
-    inventory.unreadable_loop roots i count ⦃ n =>
-      0 < n.val ↔ ∃ r ∈ roots.val, r = .Unreadable ⦄ := by
-  unfold inventory.unreadable_loop
-  apply loop.spec_decr_nat (fun p : Usize × Usize => roots.val.length - p.1.val)
-    (fun p : Usize × Usize => p.1.val ≤ roots.val.length ∧ p.2.val ≤ p.1.val ∧
-      (0 < p.2.val ↔ ∃ j, ∃ (hj : j < p.1.val) (hj' : j < roots.val.length),
-        roots.val[j] = .Unreadable))
-  · intro ⟨i, count⟩ ⟨hi, hc, hprefix⟩
-    unfold inventory.unreadable_loop.body
-    dsimp only at hi hc hprefix ⊢
-    split
-    · rename_i hlt
-      step as ⟨ x, hx ⟩
-      step with readable_spec as ⟨ b, hb ⟩
-      have hval : x = roots.val[i.val]'(by scalar_tac) := by rw [← hx]
-      split
-      · rename_i hbt
-        step as ⟨ i', hi' ⟩
-        refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
-        rw [hprefix]
-        constructor
-        · rintro ⟨j, hj, hj', h⟩; exact ⟨j, by scalar_tac, hj', h⟩
-        · rintro ⟨j, hj, hj', h⟩
-          by_cases hji : j < i.val
-          · exact ⟨j, hji, hj', h⟩
-          · have : j = i.val := by scalar_tac
-            subst this
-            have : readableB x = true := by rw [← hb]; exact hbt
-            rw [hval, h] at this; simp [readableB] at this
-      · rename_i hbf
-        step as ⟨ c', hc' ⟩
-        step as ⟨ i', hi' ⟩
-        refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
-        have hx' : roots.val[i.val]'(by scalar_tac) = .Unreadable := by
-          have : readableB x = false := by rw [← hb]; simpa using hbf
-          rw [hval] at this
-          cases h : roots.val[i.val]'(by scalar_tac) <;> simp_all [readableB]
-        exact ⟨fun _ => ⟨i.val, by scalar_tac, by scalar_tac, hx'⟩, fun _ => by scalar_tac⟩
-    · rename_i hge
-      simp only [WP.spec_ok]
-      rw [hprefix]
-      constructor
-      · rintro ⟨j, hj, hj', h⟩; exact ⟨_, List.getElem_mem hj', h⟩
-      · rintro ⟨r, hr, h⟩
-        obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hr
-        exact ⟨j, by scalar_tac, hj, h⟩
-  · exact ⟨hi, hc, hprefix⟩
-
-/-- Some root is counted as a problem exactly when one is unreadable. -/
-theorem unreadable_pos_iff (roots : Slice inventory.Root) :
-    inventory.unreadable roots ⦃ n => 0 < n.val ↔ ∃ r ∈ roots.val, r = .Unreadable ⦄ := by
-  unfold inventory.unreadable
-  exact unreadable_loop_spec roots 0#usize 0#usize (by simp) (by simp) (by simp)
-
 /-- Over an incomplete inventory, the `gates.met` fact counting each
 unreadable root as an invalid definition is never met. -/
 theorem gates_unmet_when_incomplete (o u i n : Usize) (hn : 0 < n.val) (h : i.val + n.val ≤ Usize.max) :
@@ -259,10 +201,6 @@ theorem unplanned_clean_empty (c : Bool) (met : Slice Bool) (v : Bool) (h : met.
 theorem complete_total (roots : Slice inventory.Root) :
     inventory.complete roots ⦃ _ => True ⦄ :=
   WP.spec_mono (complete_spec roots) (fun _ _ => trivial)
-
-theorem unreadable_total (roots : Slice inventory.Root) :
-    inventory.unreadable roots ⦃ _ => True ⦄ :=
-  WP.spec_mono (unreadable_pos_iff roots) (fun _ _ => trivial)
 
 theorem all_true_total (met : Slice Bool) :
     inventory.all_true met ⦃ _ => True ⦄ :=

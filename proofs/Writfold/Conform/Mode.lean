@@ -145,9 +145,4 @@ theorem mode_resume_implements (was : native.approval.Mode)
       native.mode.rank, WP.spec_ok, approvalModeOf, Calculus.Mode.resume, Calculus.Mode.start,
       Calculus.Mode.within, Calculus.Mode.stricter, Calculus.Approval.Mode.rank]
 
-@[step]
-theorem mode_child_mode_implements (m : native.approval.Mode) :
-    native.mode.child_mode m ⦃ r => approvalModeOf r = Calculus.Mode.childMode (approvalModeOf m) ⦄ := by
-  simp [native.mode.child_mode, WP.spec_ok, Calculus.Mode.childMode]
-
 end Writfold.Core.Conform

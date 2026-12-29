@@ -1,4 +1,4 @@
-import Calculus.Admit
+import Calculus.Site
 /-!
 # Core's policy at the harness's sites (#483, #466, #472;
 docs/rfcs/2026-12-18-harness-direction.md)

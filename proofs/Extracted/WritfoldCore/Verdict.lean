@@ -244,7 +244,7 @@ def verdict.lifetime
     | some ttl => ok (verdict.Lifetime.Token ttl)
 
 /-- [writfold_core::verdict::with_mark]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 391:0-407:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 386:0-402:1
     Visibility: public -/
 def verdict.with_mark
   (reached : verdict.Verdict) (marked : Bool) : Result verdict.Verdict := do
@@ -277,16 +277,8 @@ def verdict.with_mark
     then ok verdict.Verdict.Marked
     else ok verdict.Verdict.Due
 
-/-- [writfold_core::verdict::decide]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 386:0-388:1
-    Visibility: public -/
-def verdict.decide
-  (fact : verdict.Observed) (marked : Bool) : Result verdict.Verdict := do
-  let v ← verdict.observed fact
-  verdict.with_mark v marked
-
 /-- [writfold_core::verdict::expired]:
-    Source: 'crates/writfold-core/src/verdict.rs', lines 413:0-421:1
+    Source: 'crates/writfold-core/src/verdict.rs', lines 408:0-416:1
     Visibility: public -/
 def verdict.expired
   (now : Std.I64) (seen : Std.I64) (ttl : Std.I64) : Result Bool := do

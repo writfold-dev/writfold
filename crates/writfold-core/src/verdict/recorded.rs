@@ -167,7 +167,7 @@ pub fn newest(
 mod tests {
     use super::super::aged;
     use super::super::tests::{CHECKERS, SAID};
-    use super::super::{Observed, Verdict, decide};
+    use super::super::{Observed, Verdict, observed};
     use super::{Checker, Pick, Said, Statement, better, newest, recordable, recorded_age};
 
     #[test]
@@ -285,7 +285,7 @@ mod tests {
         let checker = chosen.map_or(Checker::Absent, |s| {
             aged(Checker::Said(s.said), Some(s.age), max)
         });
-        (chosen, decide(Observed::Checked(checker), false))
+        (chosen, observed(Observed::Checked(checker)))
     }
 
     #[test]

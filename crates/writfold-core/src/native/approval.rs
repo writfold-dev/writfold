@@ -17,24 +17,16 @@
 //! - `outside_always_asks`, `protected_push_always_asks`: in every mode but
 //!   open neither is held, whatever is declared.
 //! - `open_holds_all_but_off`: open asks nothing.
-//! - `rule_deny_stays`: no standing and no mode changes a rule's deny.
-//! - `need_pass_iff`: a call passes exactly when its site passed and every
-//!   effect it needs is held.
 //! - `project_never_widens`: whatever a project file says, the effective
 //!   standing is at least as strict as the operator's, and a project file
-//!   cannot declare `held` (`project_cannot_hold`), and `project_word_only_narrows`
-//!   says the same when a file may say nothing.
-//! - `no_operator_never_asks`: with no operator a question is a deny.
-//! - `approval_never_lifts_deny`, `pass_needs_answer`: an answer passes only
-//!   an `ask`, and only when it is `once` or `session`.
+//!   cannot declare `held` (`project_cannot_hold`).
 //! - `grantable_reads_no_secret`: only a folder read, and one that holds no
 //!   sign-in, may have an answer for the session. What an answer covers is
 //!   [`super::authority::covers`].
-//! - `approval_meets_nothing`, `passed_owed_not_settled`: an owed step the
-//!   operator allowed once stays owed until its rule passes by itself.
+//! - `passed_owed_not_settled`: an owed step the operator allowed once stays
+//!   owed until its rule passes by itself.
 
 mod work;
-use crate::guard::{Decision, combine};
 use alloc::vec::Vec;
 pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
 
@@ -122,16 +114,6 @@ fn unsaid(mode: Mode, class: Class) -> Standing {
     }
 }
 
-/// What the files say of an effect, a project's word and the operator's:
-/// the stricter where both speak, the one that speaks where only one does.
-pub fn worded(project: Option<Standing>, operator: Option<Standing>) -> Option<Standing> {
-    match (project, operator) {
-        (None, word) => word,
-        (Some(word), None) => Some(word),
-        (Some(project), Some(operator)) => Some(effective(project, operator)),
-    }
-}
-
 /// The standing of an effect when a project file and the operator each
 /// say one: the stricter of the two, so a repository can only narrow what
 /// the operator allows. A project that says nothing counts as `Held`, the
@@ -151,44 +133,6 @@ pub fn effective(project: Standing, operator: Standing) -> Standing {
 /// start, not ignored.
 pub fn project_ok(declared: Standing) -> bool {
     !matches!(declared, Standing::Held)
-}
-
-/// What a standing decides.
-pub fn decision(s: Standing) -> Decision {
-    match s {
-        Standing::Held => Decision::Pass,
-        Standing::Ask => Decision::Ask,
-        Standing::Off => Decision::Deny,
-    }
-}
-
-/// What a call needs: the site's decision joined with every effect's
-/// standing; with no operator present a question is a deny.
-pub fn need(site: Decision, stands: &[Standing], present: bool) -> Decision {
-    let mut d = site;
-    let mut index = 0;
-    while index < stands.len() {
-        d = combine(d, decision(stands[index]));
-        index += 1;
-    }
-    match d {
-        Decision::Ask if !present => Decision::Deny,
-        Decision::Pass | Decision::Ask | Decision::Deny => d,
-    }
-}
-
-/// What an answer does to a decision: only an `ask` is ever passed, and
-/// only by `once` or `session`.
-pub fn settle(d: Decision, answer: Option<Answer>) -> Decision {
-    match d {
-        Decision::Deny => Decision::Deny,
-        Decision::Pass => Decision::Pass,
-        Decision::Ask => match answer {
-            Some(Answer::Once | Answer::Session) => Decision::Pass,
-            Some(Answer::Refuse) => Decision::Deny,
-            None => Decision::Ask,
-        },
-    }
 }
 
 /// Whether `words` are the first words of `argv`, word for word.
@@ -237,14 +181,6 @@ fn within(granted: &[Vec<u64>], path: &[u64]) -> bool {
         index += 1;
     }
     found
-}
-
-/// Whether an answer leaves the rule's requirement met. It never does: an
-/// answer records no witness.
-pub fn met_after(met: bool, answer: Option<Answer>) -> bool {
-    match answer {
-        None | Some(Answer::Once | Answer::Session | Answer::Refuse) => met,
-    }
 }
 
 /// An owed step of a turn: what a rule still requires before the turn may

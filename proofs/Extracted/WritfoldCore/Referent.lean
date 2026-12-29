@@ -4,8 +4,6 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Referent.Types
 public import Extracted.WritfoldCore.Types
-public import Extracted.WritfoldCore.Verdict
-public import Extracted.WritfoldCore.Verdict.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -25,14 +23,14 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::referent::{impl core::clone::Clone for writfold_core::referent::Relation}::clone]:
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:9-18:14
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:9-17:14
     Visibility: public -/
 def referent.Relation.Insts.CoreCloneClone.clone
   (self : referent.Relation) : Result referent.Relation := do
   ok self
 
 /-- Trait implementation: [writfold_core::referent::{impl core::clone::Clone for writfold_core::referent::Relation}]
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:9-18:14 -/
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:9-17:14 -/
 @[reducible]
 def referent.Relation.Insts.CoreCloneClone : core.clone.Clone referent.Relation
   := {
@@ -40,7 +38,7 @@ def referent.Relation.Insts.CoreCloneClone : core.clone.Clone referent.Relation
 }
 
 /-- Trait implementation: [writfold_core::referent::{impl core::marker::Copy for writfold_core::referent::Relation}]
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:16-18:20 -/
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:16-17:20 -/
 @[reducible]
 def referent.Relation.Insts.CoreMarkerCopy : core.marker.Copy referent.Relation
   := {
@@ -48,7 +46,7 @@ def referent.Relation.Insts.CoreMarkerCopy : core.marker.Copy referent.Relation
 }
 
 /-- [writfold_core::referent::{impl core::fmt::Debug for writfold_core::referent::Relation}::fmt]:
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:22-18:27
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:22-17:27
     Visibility: public -/
 def referent.Relation.Insts.CoreFmtDebug.fmt
   (self : referent.Relation) (f : core.fmt.Formatter) :
@@ -64,7 +62,7 @@ def referent.Relation.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Unknown")
 
 /-- Trait implementation: [writfold_core::referent::{impl core::fmt::Debug for writfold_core::referent::Relation}]
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:22-18:27 -/
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:22-17:27 -/
 @[reducible]
 def referent.Relation.Insts.CoreFmtDebug : core.fmt.Debug referent.Relation
   := {
@@ -72,7 +70,7 @@ def referent.Relation.Insts.CoreFmtDebug : core.fmt.Debug referent.Relation
 }
 
 /-- [writfold_core::referent::{impl core::cmp::PartialEq<writfold_core::referent::Relation> for writfold_core::referent::Relation}::eq]:
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:33-18:42
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:33-17:42
     Visibility: public -/
 def referent.Relation.Insts.CoreCmpPartialEqRelation.eq
   (self : referent.Relation) (other : referent.Relation) : Result Bool := do
@@ -81,7 +79,7 @@ def referent.Relation.Insts.CoreCmpPartialEqRelation.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::referent::{impl core::cmp::PartialEq<writfold_core::referent::Relation> for writfold_core::referent::Relation}]
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:33-18:42 -/
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:33-17:42 -/
 @[reducible]
 def referent.Relation.Insts.CoreCmpPartialEqRelation : core.cmp.PartialEq
   referent.Relation referent.Relation := {
@@ -89,7 +87,7 @@ def referent.Relation.Insts.CoreCmpPartialEqRelation : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::referent::{impl core::cmp::Eq for writfold_core::referent::Relation}]
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:29-18:31 -/
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:29-17:31 -/
 @[reducible]
 impl_def referent.Relation.Insts.CoreCmpEq : core.cmp.Eq referent.Relation := {
   partialEqInst := referent.Relation.Insts.CoreCmpPartialEqRelation
@@ -98,14 +96,14 @@ impl_def referent.Relation.Insts.CoreCmpEq : core.cmp.Eq referent.Relation := {
 }
 
 /-- Trait implementation: [writfold_core::referent::{impl core::marker::StructuralPartialEq for writfold_core::referent::Relation}]
-    Source: 'crates/writfold-core/src/referent.rs', lines 18:33-18:42 -/
+    Source: 'crates/writfold-core/src/referent.rs', lines 17:33-17:42 -/
 @[reducible]
 def referent.Relation.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq referent.Relation := {
 }
 
 /-- [writfold_core::referent::claims_change]:
-    Source: 'crates/writfold-core/src/referent.rs', lines 31:0-36:1
+    Source: 'crates/writfold-core/src/referent.rs', lines 30:0-35:1
     Visibility: public -/
 def referent.claims_change (v : verdict.Verdict) : Result Bool := do
   match v with
@@ -120,7 +118,7 @@ def referent.claims_change (v : verdict.Verdict) : Result Bool := do
   | verdict.Verdict.Due => ok false
 
 /-- [writfold_core::referent::settle]:
-    Source: 'crates/writfold-core/src/referent.rs', lines 40:0-48:1
+    Source: 'crates/writfold-core/src/referent.rs', lines 39:0-47:1
     Visibility: public -/
 def referent.settle
   (resolved : Bool) (relation : referent.Relation) (said : verdict.Verdict) :
@@ -138,15 +136,5 @@ def referent.settle
     | referent.Relation.Diverged => ok said
     | referent.Relation.Unknown => ok said
   else ok verdict.Verdict.Unverifiable
-
-/-- [writfold_core::referent::judge]:
-    Source: 'crates/writfold-core/src/referent.rs', lines 51:0-53:1
-    Visibility: public -/
-def referent.judge
-  (resolved : Bool) (relation : referent.Relation) (fact : verdict.Observed) :
-  Result verdict.Verdict
-  := do
-  let v ← verdict.observed fact
-  referent.settle resolved relation v
 
 end writfold_core

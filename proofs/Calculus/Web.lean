@@ -22,9 +22,6 @@ def allowed (inOperator : Bool) (inProject : Option Bool) : Bool :=
   | some held => inOperator && held
   | none => inOperator
 
-/-- Whether a web result witnesses a `saw:` requirement. -/
-def saw (_ _ : Bool) : Bool := false
-
 /-- An origin is allowed exactly when the operator lists it and the project,
 if it lists any, lists it too. -/
 theorem allowed_iff (o : Bool) (p : Option Bool) :
@@ -50,9 +47,5 @@ theorem no_operator_no_web (p : Option Bool) : allowed false p = false := by
   cases p with
   | none => rfl
   | some h => cases h <;> rfl
-
-/-- A web result never witnesses a `saw:` requirement, however it was
-recorded and whatever it covers. -/
-theorem web_never_saw (recorded whole : Bool) : saw recorded whole = false := rfl
 
 end Calculus.Web

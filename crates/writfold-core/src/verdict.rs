@@ -381,13 +381,8 @@ pub fn lifetime<T>(immutable: bool, token: Option<T>, default: Option<T>) -> Lif
     }
 }
 
-/// The final verdict: an authored mark wins over every verdict except
-/// changed, gone and expired, which say more.
-pub fn decide(fact: Observed, marked: bool) -> Verdict {
-    with_mark(observed(fact), marked)
-}
-
-/// Apply an authored mark to a verdict already reached.
+/// Apply an authored mark to a verdict already reached: an authored mark
+/// wins over every verdict except changed, gone and expired, which say more.
 pub fn with_mark(reached: Verdict, marked: bool) -> Verdict {
     match reached {
         Verdict::Changed | Verdict::Gone | Verdict::Expired => reached,

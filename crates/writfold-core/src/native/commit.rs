@@ -21,8 +21,7 @@
 //! - `commit_no_operator_never_asks`, `asked_then_admitted`: a box is raised
 //!   only with an operator present, and only for a commit that a yes admits.
 //! - `project_never_admits_more`: a project file never adds a commit.
-//! - `commit_never_publishes`: the standing for commits says nothing of a
-//!   push or a post, and no approval for commits covers one.
+//! - `commit_never_publishes`: no approval for commits covers a push or a post.
 use super::approval::Standing;
 use crate::guard::Decision;
 
@@ -105,15 +104,6 @@ pub enum Admission {
     Commit,
     Ask,
     Refuse(Refusal),
-}
-
-/// The standing that governs an act: `commit`'s for a commit, `publish`'s
-/// for whatever leaves the machine.
-pub fn governing(act: Act, commit: Standing, publish: Standing) -> Standing {
-    match act {
-        Act::Commit => commit,
-        Act::Push | Act::Post => publish,
-    }
 }
 
 /// Whether a session approval for commits on the branch `held` covers an

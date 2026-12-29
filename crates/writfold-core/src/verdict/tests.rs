@@ -1,8 +1,8 @@
 //! Exhaustive tests of the verdict kernel.
 use super::{
     Absence, Checker, Described, Found, Handshake, Lifetime, Located, Observed, Pinned, Said,
-    Target, Verdict, aged, decide, declared, exchange, handshake, lifetime, locate, missing,
-    observed, other_blob,
+    Target, Verdict, aged, declared, exchange, handshake, lifetime, locate, missing, observed,
+    other_blob, with_mark,
 };
 
 #[test]
@@ -125,8 +125,9 @@ fn every_observation_has_one_verdict_and_marks_never_hide_a_change() {
             .map(|l| Observed::Code(Target::Missing(Absence::Followed(Some(*l))))),
     );
     for fact in facts {
-        let plain = decide(fact, false);
-        let marked = decide(fact, true);
+        let plain = observed(fact);
+        let marked = with_mark(plain, true);
+        assert_eq!(with_mark(plain, false), plain);
         assert_ne!(plain, Verdict::Marked);
         if matches!(plain, Verdict::Changed | Verdict::Gone | Verdict::Expired) {
             assert_eq!(marked, plain, "{fact:?}");
@@ -146,7 +147,7 @@ fn every_observation_has_one_verdict_and_marks_never_hide_a_change() {
 
 #[test]
 fn the_lifetime_is_immutable_then_the_token_then_the_default() {
-    assert_eq!(decide(Observed::Immutable, false), Verdict::Fresh);
+    assert_eq!(observed(Observed::Immutable), Verdict::Fresh);
     for immutable in [true, false] {
         for token in [Some(1), None] {
             for default in [Some(2), None] {
@@ -193,7 +194,7 @@ pub(super) const CHECKERS: [Checker; 9] = [
 #[test]
 fn only_a_checker_saying_fresh_is_fresh() {
     for checker in CHECKERS {
-        let verdict = decide(Observed::Checked(checker), false);
+        let verdict = observed(Observed::Checked(checker));
         assert_eq!(
             verdict == Verdict::Fresh,
             checker == Checker::Said(Said::Fresh),
@@ -214,7 +215,7 @@ fn only_a_fresh_reply_within_its_max_age_is_fresh() {
                 let got = aged(checker, age, max);
                 let within = max.is_none_or(|m| age.is_some_and(|a| a <= m));
                 assert_eq!(got, if within { checker } else { Checker::Expired });
-                let fresh = decide(Observed::Checked(got), false) == Verdict::Fresh;
+                let fresh = observed(Observed::Checked(got)) == Verdict::Fresh;
                 assert_eq!(
                     fresh,
                     checker == Checker::Said(Said::Fresh) && within,
@@ -273,7 +274,7 @@ fn a_reply_counts_only_after_everything_else_held() {
                         _ => Checker::Failed,
                     };
                     assert_eq!(got, want, "{shake:?} {clean} {readable} {r:?}");
-                    let fresh = decide(Observed::Checked(got), false) == Verdict::Fresh;
+                    let fresh = observed(Observed::Checked(got)) == Verdict::Fresh;
                     assert_eq!(
                         fresh,
                         shake == Handshake::Agreed

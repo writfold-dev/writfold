@@ -14,16 +14,9 @@ inductive Wear where
   | attach | bare
   deriving DecidableEq
 
-inductive Goes where
-  | send | ask | refuse
-  deriving DecidableEq
-
 /-- `own` is every host the credential may be sent to. -/
 def attach (own : List Nat) (host : Nat) : Wear :=
   if host ∈ own then .attach else .bare
-
-def goes (to session : Nat) (allowed : List Nat) (operator : Bool) : Goes :=
-  if to = session ∨ to ∈ allowed then .send else if operator then .ask else .refuse
 
 /-- The byte `/`. -/
 def slash : Nat := 47
@@ -67,22 +60,6 @@ theorem others_host_bare (own other : List Nat) (host : Nat) (there : host ∈ o
     (apart : ∀ h ∈ own, h ∉ other) : attach own host = .bare := by
   have h : host ∉ own := fun mine => apart host mine there
   simp [attach, h]
-
-/-- A request is sent exactly to the session's provider or an allowed one,
-with or without an operator. -/
-theorem allowed_goes (to session : Nat) (allowed : List Nat) (operator : Bool) :
-    goes to session allowed operator = .send ↔ to = session ∨ to ∈ allowed := by
-  unfold goes
-  split
-  · simp_all
-  · cases operator <;> simp_all
-
-/-- Any other is asked about when there is an operator and refused when there
-is none. -/
-theorem outside_asks_or_refuses (to session : Nat) (allowed : List Nat) (operator : Bool)
-    (other : to ≠ session) (outside : to ∉ allowed) :
-    goes to session allowed operator = if operator then .ask else .refuse := by
-  simp [goes, other, outside]
 
 /-- A name shown in full is read back as its provider and its id, whatever
 the id holds and whoever the session's provider is. -/

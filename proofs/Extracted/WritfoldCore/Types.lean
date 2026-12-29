@@ -278,7 +278,7 @@ inductive decision.State where
 | Other : decision.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 302:0-308:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 290:0-296:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where
@@ -354,17 +354,8 @@ inductive native.absent.Start where
 | Go : native.absent.Start
 | Refuse : native.absent.Why → native.absent.Start
 
-/-- [writfold_core::native::absent::Goes]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 154:0-161:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.absent.Goes where
-| Put : native.absent.Goes
-| Hand : native.absent.Goes
-| Unanswered : native.absent.Goes
-
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 44:0-53:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 36:0-45:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -374,7 +365,7 @@ inductive native.approval.Mode where
 | Open : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 57:0-70:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 49:0-62:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -386,7 +377,7 @@ inductive native.approval.Class where
 | Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 74:0-78:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 66:0-70:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -439,7 +430,7 @@ inductive native.budget.Verdict where
 | NoRequests : native.budget.Verdict
 
 /-- [writfold_core::native::commit::Act]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 31:0-38:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 30:0-37:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Act where
@@ -448,7 +439,7 @@ inductive native.commit.Act where
 | Post : native.commit.Act
 
 /-- [writfold_core::native::commit::Place]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 42:0-51:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 41:0-50:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Place where
@@ -458,7 +449,7 @@ inductive native.commit.Place where
 | Missing : native.commit.Place
 
 /-- [writfold_core::native::commit::Refusal]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 82:0-100:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 81:0-99:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Refusal where
@@ -539,15 +530,6 @@ inductive native.policy.Refusal where
 inductive native.policy.Need where
 | DeclaredSkill : native.policy.Need
 | Other : native.policy.Need
-
-/-- [writfold_core::native::provider::Goes]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 31:0-35:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.provider.Goes where
-| Send : native.provider.Goes
-| Ask : native.provider.Goes
-| Refuse : native.provider.Goes
 
 /-- [writfold_core::native::receipt::Found]
     Source: 'crates/writfold-core/src/native/receipt.rs', lines 73:0-76:1

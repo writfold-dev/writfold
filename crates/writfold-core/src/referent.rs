@@ -3,16 +3,15 @@
 //!
 //! A provider resolves the snapshot a citation is judged
 //! against, says how the cited snapshot relates to it, and observes the
-//! bytes there. It never supplies a verdict: [`judge`] computes it as
-//! [`verdict::observed`](crate::verdict::observed) of the fact, then
-//! [`settle`], which only withholds. An unresolved referent supports no
-//! verdict, and a referent behind the cited snapshot cannot show that
-//! anything changed, moved or went.
+//! bytes there. It never supplies a verdict: [`verdict::observed`](crate::verdict::observed)
+//! computes it from the fact, then [`settle`] only withholds. An unresolved
+//! referent supports no verdict, and a referent behind the cited snapshot
+//! cannot show that anything changed, moved or went.
 //!
 //! Nothing here names a provider. In the Charon `start_from` list;
 //! `proofs/Writfold/Referent.lean` proves every function for every input
 //! (docs/writfold/aeneas.md).
-use crate::verdict::{Observed, Verdict, observed};
+use crate::verdict::Verdict;
 
 /// How the cited snapshot relates to the one judged against.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -45,11 +44,6 @@ pub fn settle(resolved: bool, relation: Relation, said: Verdict) -> Verdict {
         Relation::Behind if claims_change(said) => Verdict::Unverifiable,
         Relation::Behind | Relation::Contains | Relation::Diverged | Relation::Unknown => said,
     }
-}
-
-/// A provider's facts to a verdict.
-pub fn judge(resolved: bool, relation: Relation, fact: Observed) -> Verdict {
-    settle(resolved, relation, observed(fact))
 }
 
 #[cfg(test)]
@@ -103,17 +97,5 @@ mod tests {
         ] {
             assert!(!words.contains(&git), "referent.rs names {git}");
         }
-    }
-
-    #[test]
-    fn judge_is_observed_then_settled() {
-        let gone = Observed::State(None);
-        assert_eq!(observed(gone), Verdict::Gone);
-        assert_eq!(judge(true, Relation::Contains, gone), Verdict::Gone);
-        assert_eq!(judge(true, Relation::Behind, gone), Verdict::Unverifiable);
-        assert_eq!(
-            judge(false, Relation::Contains, gone),
-            Verdict::Unverifiable
-        );
     }
 }

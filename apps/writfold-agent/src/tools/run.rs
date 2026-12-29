@@ -5,8 +5,9 @@
 //! with what accesses from its held effects (#1352). What the command changed
 //! is observed before and after and attributed by the proved
 //! `native::run::attribute`; a change the call had no right to make is a
-//! violation. A command's exit is never a receipt (`native::run::credits`):
-//! gates run with `kb gate run`, which Core records. A command that outlives
+//! violation. A command's exit is never a receipt (tested in
+//! `core_policy::tests::witnesses`): gates run with `kb gate run`, which Core
+//! records. A command that outlives
 //! its time is stopped with every descendant and returns an error, never
 //! nothing.
 pub(crate) mod args;
