@@ -1,6 +1,6 @@
-//! #15: attestations and waivers are ordered by (`seq`, file name), not by
-//! their recorded time, so a clock set backwards between two statements
-//! cannot make the older one stand (`order::newest`, `newest_is_max`).
+//! #15, #1818: attestations and waivers are judged by causal heads
+//! (`saw` / `seq`), not by their recorded time, so a clock set backwards
+//! between two statements cannot make the older one stand.
 mod support;
 
 use support::{NOW, TestResult, World, world};

@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=427 declared_out=313 remainder=0 of 740`
+`LAW_COVERAGE judged=433 declared_out=315 remainder=0 of 748`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1000,6 +1000,219 @@ issuer_never_promoted (c : Cited) (g : Bool) (p : Bool) (o : Tri) (k : Class) (h
 ```
 
 - Derived: class_never_promoted at the issuer's class
+
+## Folds over the union of several machines' records (#1818)
+
+From `proofs/Calculus/Union.lean`.
+
+### `Calculus.Union.union_comm`
+
+Either order of a merge holds the same records.
+
+```lean
+union_comm {α : Type} (a b : List α) : (fun x => x ∈ a ++ b) = (fun x => x ∈ b ++ a)
+```
+
+- Derived: List.mem_append commutativity
+
+### `Calculus.Union.union_idem`
+
+Merging the same records again changes nothing.
+
+```lean
+union_idem {α : Type} (a : List α) : (fun x => x ∈ a ++ a) = (fun x => x ∈ a)
+```
+
+- Derived: List.mem_append idempotence
+
+### `Calculus.Union.union_grows`
+
+Nothing recorded is lost by a merge.
+
+```lean
+union_grows {α : Type} (a b : List α) (x : α) (h : x ∈ a) : x ∈ a ++ b
+```
+
+- Derived: List.mem_append left injection
+
+### `Calculus.Union.done_stays`
+
+More records never undo a step.
+
+```lean
+done_stays (has more : Done → Prop) (step : Nat) (h : ∀ d, has d → more d) : StepDone has step → StepDone more step
+```
+
+- Derived: monotonicity of StepDone under subset
+
+### `Calculus.Union.second_done_counts_nothing`
+
+The count is a function of the set of steps named: a second `done` for a step that has one changes nothing.
+
+```lean
+second_done_counts_nothing (steps : List Nat) (recs : List Done) (d e : Done) (hd : d ∈ recs) (he : e.step = d.step) : count steps (e :: recs) = count steps recs
+```
+
+- Caught by: `union-count-the-files`
+
+### `Calculus.Union.nothing_hidden`
+
+A record that withholds and that nobody answered is never read as granted, whatever another writer recorded beside it.
+
+```lean
+nothing_hidden (has : Rec → Prop) : Withheld has 1 → ¬ Granted has
+```
+
+- Implemented by: `gate.heads.state_heads`, `order.deciding`
+- Caught by: `union-any-grant-grants`
+
+### `Calculus.Union.later_decides`
+
+A record whose writer saw every head is the only one that decides: one more run where all are present answers them all.
+
+```lean
+later_decides (has : Rec → Prop) (r : Rec) (hfresh : ∀ q, has q → ¬ q.saw r.id) (hself : ¬ r.saw r.id) (hsaw : ∀ q, Head has q → r.saw q.id) : Head (fun x => has x ∨ x = r) r ∧ ∀ q, Head (fun x => has x ∨ x = r) q → q = r
+```
+
+- Implemented by: `order.heads`, `order.is_head`
+- Caught by: `union-every-record-decides`
+
+### `Calculus.Union.loss_never_grants`
+
+Losing another record never grants: a head that withholds is still a head when another file is gone, so a name in `saw` that is not in the tree answers nothing and hides nothing. Losing the head that withholds is another matter and is not claimed: where an older pass stands behind it, that pass decides again.
+
+```lean
+loss_never_grants (has : Rec → Prop) (x f : Rec) (n : Nat) (hf : Head has f) (hn : n ≤ f.rank) (hx : f ≠ x) : Withheld (fun r => has r ∧ r ≠ x) n
+```
+
+- Implemented by: `order.heads`, `order.is_head`
+- Derived: Head preservation when removing another record
+
+### `Calculus.Union.only_pass_grants`
+
+Only a pass grants: a file that did not read is `unknown`.
+
+```lean
+only_pass_grants (o : Out) : o.rank = 0 → o = Out.pass
+```
+
+- Implemented by: `gate.heads.outcome_rank`
+- Caught by: `union-unknown-grants`
+
+### `Calculus.Union.withdrawal_stands`
+
+A withdrawal that an allowance did not see stands.
+
+```lean
+withdrawal_stands (has : Rec → Prop) (w : Rec) (hw : Head has w) (hr : w.rank = Said.withdraws.rank) : ¬ Granted has
+```
+
+- Implemented by: `order.deciding`
+- Caught by: `union-withdrawal-grants`
+
+### `Calculus.Union.closed_not_open`
+
+A run is never both.
+
+```lean
+closed_not_open (has : Change → Prop) (record : Nat → Prop) : RunClosed has record → ¬ RunOpen has
+```
+
+- Derived: direct contradiction between c.closes = true and false
+
+### `Calculus.Union.unseen_record_not_closed`
+
+A record that one deciding close did not see keeps the run from reading closed, though another deciding close saw it: a run closed on one machine while another went on is not closed over that work.
+
+```lean
+unseen_record_not_closed (has : Change → Prop) (record : Nat → Prop) (c : Change) (i : Nat) (hc : CHead has c) (hi : record i) (hunseen : ¬ c.saw i) : ¬ RunClosed has record
+```
+
+- Caught by: `union-close-ignores-records`, `union-some-close-covers`
+
+### `Calculus.Union.unseen_opening_opens`
+
+An opening nothing saw opens the run, whatever closes arrived beside it.
+
+```lean
+unseen_opening_opens (has : Change → Prop) (c : Change) (hc : has c) (ho : c.closes = false) (hunseen : ∀ d, has d → ¬ d.saw c.id) : RunOpen has
+```
+
+- Derived: direct construction of RunOpen from an unseen opening
+
+### `Calculus.Union.unseen_keeps_key`
+
+A run closed without a look at all of its records keeps its key: no second run is opened beside work that somebody went on with.
+
+```lean
+unseen_keeps_key : freesKey Reads.closedUnseen = false
+```
+
+- Caught by: `union-unseen-frees-the-key`
+
+### `Calculus.Union.old_saw_is_true`
+
+What the reader takes as seen was seen.
+
+```lean
+old_saw_is_true (all : List Old) (about : Old → Bool) (r q : Old) (hr : Numbered all r) (h0 : 0 < q.seq) (h : OldSaw (Series all about) r q) : q.id ∈ r.had
+```
+
+- Implemented by: `order.old_saw`
+- Caught by: `union-lower-number-is-sight`, `union-series-cut-to-present-bytes`
+
+### `Calculus.Union.old_series_last_decides`
+
+A series written in one place reads as today: every record but the last is answered by the next.
+
+```lean
+old_series_last_decides (all : List Old) (q r : Old) (hr : r ∈ all) (hs : q.seq + 1 = r.seq) (ha : Alone all q) : ∃ p ∈ all, OldSaw all p q
+```
+
+- Implemented by: `order.old_saw`
+- Caught by: `union-lower-number-is-sight`
+
+### `Calculus.Union.old_twice_both_decide`
+
+Where a number occurs twice, neither record is taken as seen: both decide, until a record that names them arrives.
+
+```lean
+old_twice_both_decide (all : List Old) (q q' r : Old) (hq' : q' ∈ all) (hs : q'.seq = q.seq) (hne : q'.id ≠ q.id) : ¬ OldSaw all r q
+```
+
+- Implemented by: `order.old_saw`
+- Caught by: `union-lower-number-is-sight`
+
+### `Calculus.Union.lower_number_is_not_sight`
+
+A lower number alone is not sight: the fourth record below was numbered by the rule, and its writer did not have the third.
+
+```lean
+lower_number_is_not_sight : ¬ ∀ (all : List Old) (r q : Old), Numbered all r → q ∈ all → q.seq < r.seq → q.id ∈ r.had
+```
+
+- Derived: counterexample [1, 2, 2, 3] for Numbered
+
+### `Calculus.Union.cut_series_is_not_sight`
+
+The series cut to the present bytes is not enough: with the second record (other bytes, id 3) left out, the first failure looks alone and seen by the last record, whose writer had records 1 and 3 only.
+
+```lean
+cut_series_is_not_sight : OldSaw [⟨1, 1, []⟩, ⟨2, 2, [1]⟩, ⟨4, 3, [1, 3]⟩] ⟨4, 3, [1, 3]⟩ ⟨2, 2, [1]⟩ ∧ 2 ∉ ([1, 3] : List Nat)
+```
+
+- Implemented by: `order.old_saw`
+- Derived: counterexample [1, 2, 3] for OldSaw on a cut series
+
+### `Calculus.Union.recorded_stays`
+
+More records never withdraw a call's record.
+
+```lean
+recorded_stays (has more : Made → Prop) (call : Nat) (h : ∀ m, has m → more m) : Recorded has call → Recorded more call
+```
+
+- Derived: monotonicity of Recorded under subset
 
 ## Receipt validity: the clock of the individual filing
 
@@ -10290,7 +10503,7 @@ endTold_whole_eq_endOf (kb : KB) (claimed : String → Bool) (text : String) (hc
 ```
 
 - Implemented by: `vocab.link_end_told`
-- Caught by: `endTold-whole-returns-ambiguous`
+- Caught by: `endTold-ignores-id`, `endTold-whole-returns-ambiguous`
 
 ### `Calculus.Instance.records_never_flip`
 
@@ -10301,7 +10514,7 @@ records_never_flip (h kb : KB) (hc c : String → Bool) (hhr : HidesRecords h kb
 ```
 
 - Implemented by: `vocab.link_end_told`
-- Caught by: `endTold-ignores-claimed`, `endTold-ignores-whole`
+- Caught by: `endTold-ignores-claimed`, `endTold-ignores-id`, `endTold-ignores-whole`
 
 ### `Calculus.Instance.fromTold_never_flips`
 
@@ -10321,7 +10534,7 @@ An unread record file never flips `KB.endKindTold` when IDs are unique in the fu
 endKindTold_never_flips (h kb : KB) (hc c : String → Bool) (hhr : HidesRecords h kb hc c) (huniq : ∀ a ∈ kb.assets, ∀ b ∈ kb.assets, a.id = b.id → a = b) (text : String) : h.endKindTold hc text = kb.endKindTold c text ∨ h.endKindTold hc text = none
 ```
 
-- Caught by: `endKindTold-ambiguous-reads`
+- Caught by: `endTold-ignores-claimed`, `endTold-ignores-id`, `endTold-ignores-whole`, `endKindTold-ambiguous-reads`
 
 ### `Calculus.Instance.end_kind_is_count_end`
 
@@ -12352,6 +12565,8 @@ kernel that runs, or it goes.
 | `gate.base.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_base_outcome_implements` |
 | `gate.base.pin` | `Calculus.settle` | `Writfold.Core.Conform.gate_base_pin_implements` |
 | `gate.bound_record` | `Calculus.recordBound` | `Writfold.Core.Conform.gate_bound_record_implements` |
+| `gate.heads.outcome_rank` | `Calculus.Union.Out.rank` | `Writfold.Core.Conform.outcome_rank_implements` |
+| `gate.heads.state_heads` | `Calculus.Union.Granted` | `Writfold.Core.Conform.state_heads_implements` |
 | `gate.input.held` | `Calculus.inputsHeld` | `Writfold.Core.Conform.gate_input_held_implements` |
 | `gate.input.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_input_outcome_implements` |
 | `gate.input.whole` | `Calculus.inputsRead` | `Writfold.Core.Conform.gate_input_whole_implements` |
@@ -12581,6 +12796,10 @@ kernel that runs, or it goes.
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |
+| `order.deciding` | `Calculus.Union.Granted` | `Writfold.Core.Conform.deciding_implements` |
+| `order.heads` | `Calculus.Union.Head` | `Writfold.Core.Conform.heads_implements` |
+| `order.is_head` | `Calculus.Union.Head` | `Writfold.Core.Conform.is_head_implements` |
+| `order.old_saw` | `Calculus.Union.OldSaw` | `Writfold.Core.Conform.old_saw_implements` |
 | `packet.complete` | `Calculus.whole` | `Writfold.Core.Conform.packet_complete_implements` |
 | `packet.required_omitted` | `Calculus.remainder` | `Writfold.Core.Conform.required_omitted_implements` |
 | `passage.pass` | `Calculus.pass` | `Writfold.Core.Conform.pass_implements` |
@@ -12838,6 +13057,7 @@ and the theorem that says what the absent key does.
 | `gate.bound` | a conjunction of three facts (bound_spec); an input of the counts predicate |
 | `gate.current` | the counts predicate of the deciding receipt (current_spec); linked through gate.state |
 | `gate.evidence` | assembles a receipt's facts from bytes (evidence_spec); linked through gate.judge |
+| `gate.heads.aged_head` | finds a head on the present bytes that is no longer current (aged_head_spec); helper inside gate.heads.state_heads (#1818) |
 | `gate.input.every` | whether every flag of a list holds (every_spec); the flags of inputsRead, linked through gate.input.whole |
 | `gate.premise.same_set` | byte equality of the receipt's recorded premise IDs with the declared ones, in order (same_set_spec); the sameSet input of premised, linked through gate.premise.evidence |
 | `gate.same_record` | byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord |
@@ -12989,9 +13209,10 @@ and the theorem that says what the absent key does.
 | `ontology.search.lifes_any` | a search or count that bad is built from (lifes_any_spec, bad_abs) |
 | `ontology.search.relations_any` | a search or count that bad is built from (relations_any_spec, bad_abs) |
 | `ontology.search.up` | a search or count that bad is built from (up_spec, bad_abs) |
+| `order.alone` | whether a sequence number appears once in the whole series (alone_spec); helper inside order.old_saw (#1818) |
 | `order.less` | byte-lexicographic order (less_spec); a total order, about no law of the core |
-| `order.newest` | the newest by (seq, name): Calculus.deciding orders by a Nat seq alone and cannot express the name tiebreak (newest_spec) |
 | `order.precedes` | the (seq, name) order (precedes_spec); a total order, about no law of the core |
+| `order.saw_edge` | linear scan of explicit Seen edges (saw_edge_spec); helper inside order.is_head (#1818) |
 | `packet.cut` | how many rows fit a byte budget: prefix-sum arithmetic (cut_spec), no law of the calculus |
 | `pin.holds_from` | the loop inside pin.holds, linked through it (holds_from_loop_spec) |
 | `pin.timed` | a pin's age from a lifetime and a clock (timed_spec); arithmetic on time, about no law of the core |

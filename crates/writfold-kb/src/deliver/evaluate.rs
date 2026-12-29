@@ -74,6 +74,16 @@ pub(super) fn run(
             unique(now, &ob.name)
         );
         notes.push(format!("recorded {path} ({})", evaluated.outcome.name()));
+        let series: Vec<(&str, u64, Option<&[String]>, bool)> = filed
+            .iter()
+            .filter_map(|f| Some((f.name.as_str(), f.parsed.as_ref().ok()?)))
+            .filter(|(_, r)| r.check == ob.name && r.candidate == c.id)
+            .map(|(name, r)| {
+                let same = r.definition == ob.digest && r.content == scope.content;
+                (name, r.seq, r.saw.as_deref(), same)
+            })
+            .collect();
+        let saw = crate::gate::saw::heads_about(&series, false);
         ops.push(Op::Create {
             path,
             bytes: receipt::bytes(&Facts {
@@ -85,6 +95,7 @@ pub(super) fn run(
                 content: &scope.content,
                 evaluated: &evaluated,
                 seq: receipt::next_seq(&filed, &ob.name),
+                saw: &saw,
                 recorded: &time::stamp(now),
             }),
         });

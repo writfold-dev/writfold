@@ -216,8 +216,9 @@ pub struct Receipt {
     pub recorded: String,
     /// The judging order ([`order`]).
     pub seq: u64,
-    /// The receipts its writer had seen ([`super::saw`]); judges nothing.
-    pub saw: Vec<String>,
+    /// The receipts its writer had seen ([`super::saw`]); `None` for
+    /// pre-`saw` receipts judged by consecutive `seq`.
+    pub saw: Option<Vec<String>>,
     /// Files kept with the receipt ([`super::retain`]); checked against
     /// the KB on every read ([`filed`]).
     pub retained: Vec<Retained>,

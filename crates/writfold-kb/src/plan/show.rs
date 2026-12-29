@@ -79,6 +79,10 @@ fn owes(row: &mut Row, gates: &[Gate], run: &str) {
     }
     row.text = format!("owes: {}", listed(&owed));
     for gate in &owed {
+        if let Some(conflict) = &gate.conflict {
+            row.more
+                .push(line("why", format!("{}: {conflict}", gate.id)));
+        }
         if let Some(path) = &gate.read {
             row.more.push(More {
                 label: "read",

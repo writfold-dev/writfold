@@ -39,6 +39,8 @@ pub struct Gate {
     pub delivery: Option<super::delivery::Delivered>,
     /// The definition's `accept`, when written ([`crate::gate::def_accept`]).
     pub accept: Option<Vec<String>>,
+    /// Present when two or more receipts of this gate did not see each other (#1818).
+    pub conflict: Option<String>,
 }
 
 impl Gate {
@@ -126,6 +128,7 @@ fn undefined(id: &str) -> Gate {
         items: Vec::new(),
         delivery: None,
         accept: None,
+        conflict: None,
     }
 }
 
@@ -187,6 +190,7 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
             Vec::new()
         },
         delivery: None,
+        conflict: (j.heads.len() > 1).then(|| crate::gate::head::conflict_summary(&j.heads)),
     }
 }
 

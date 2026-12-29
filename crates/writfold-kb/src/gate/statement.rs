@@ -16,15 +16,16 @@
 //! among the statements already filed for its obligation there, and they
 //! are ordered by (`seq`, file name) as receipts are
 //! ([`writfold_core::order`]); one without it is not a statement
-//! (pre-alpha: no reader for older formats, #496). The one that stands is [`writfold_core::order::newest`], so no
-//! clock decides which waiver or attestation is newest (#15).
+//! (pre-alpha: no reader for older formats, #496). Which statement stands
+//! is decided by causal heads (`saw`, or pre-`saw` consecutive `seq`)
+//! through [`writfold_core::order::deciding`], so no clock decides (#15, #1818).
 use super::receipt::canonical;
 use crate::error::{KbError, Result};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::gate::{Said, Statements, about, statements};
-use writfold_core::order::{self, Keyed};
+use writfold_core::order;
 
 pub const SCHEMA: &str = "writfold-statement/1";
 /// The directory, under a run or a candidate, that holds statements.
@@ -36,6 +37,8 @@ const MAX_TEXT: usize = 2000;
 pub enum Kind {
     Attested,
     Waived,
+    /// A withdrawal of an attestation or waiver on these bytes (#1818).
+    Withdrawn,
 }
 
 impl Kind {
@@ -43,6 +46,7 @@ impl Kind {
         match self {
             Kind::Attested => "attested",
             Kind::Waived => "waived",
+            Kind::Withdrawn => "withdrawn",
         }
     }
 }
@@ -76,8 +80,9 @@ pub struct Statement {
     pub recorded: String,
     /// The order among the obligation's statements, from 1.
     pub seq: u64,
-    /// The statements its writer had seen ([`super::saw`]); judges nothing.
-    pub saw: Vec<String>,
+    /// The statements its writer had seen ([`super::saw`]); `None` for
+    /// pre-`saw` statements judged by consecutive `seq`.
+    pub saw: Option<Vec<String>>,
 }
 
 fn sha(bytes: &[u8]) -> String {
@@ -120,7 +125,9 @@ pub fn bytes(s: &Statement) -> Vec<u8> {
     });
     if let Value::Object(map) = &mut value {
         map.insert("seq".into(), json!(s.seq));
-        map.insert("saw".into(), json!(s.saw));
+        if let Some(saw) = &s.saw {
+            map.insert("saw".into(), json!(saw));
+        }
     }
     if let (Value::Object(map), Some(session)) = (&mut value, &s.session) {
         map.insert("session".into(), json!(session));
@@ -160,7 +167,8 @@ pub fn parse(text: &str, run: &str, name: &str) -> std::result::Result<Statement
     let kind = match text_at(&value, &["kind"])?.as_str() {
         "attested" => Kind::Attested,
         "waived" => Kind::Waived,
-        other => return Err(format!("kind {other} is not attested or waived")),
+        "withdrawn" => Kind::Withdrawn,
+        other => return Err(format!("kind {other} is not attested, waived or withdrawn")),
     };
     let obligation = text_at(&value, &["obligation"])?;
     let filed_run = text_at(&value, &["run"])?;
@@ -242,11 +250,17 @@ pub fn filed(root: &Path, dir: &str, run: &str) -> Vec<Filed> {
 }
 
 /// What the statements say about one obligation on one subject: the
-/// kernel's summary, and the newest current attestation and waiver.
+/// kernel's summary, and the deciding current attestation, waiver or
+/// withdrawal.
 pub struct Summary<'a> {
     pub statements: Statements,
     pub attested: Option<(&'a Filed, &'a Statement)>,
     pub waived: Option<(&'a Filed, &'a Statement)>,
+    /// A standing withdrawal head that withholds any concurrent allowance (#1818).
+    pub withdrawn: Option<(&'a Filed, &'a Statement)>,
+    /// All current statement heads when more than one exists and a withdrawal
+    /// stands against another statement (#1818).
+    pub conflict: Vec<(&'a Filed, &'a Statement)>,
     /// A waiver exists but is about other content or another definition.
     pub waiver_moved: bool,
     /// The newest statement about this subject under the present
@@ -255,20 +269,54 @@ pub struct Summary<'a> {
 }
 
 impl Summary<'_> {
-    /// Why a gate's statement no longer stands, for its row: the form of
-    /// the scope digest it holds, else that a waiver is about something
-    /// else.
+    /// Why a gate's statement no longer stands, for its row: a standing
+    /// withdrawal (naming conflicting statements when writers did not see
+    /// each other), the form of the scope digest it holds, else that a
+    /// waiver is about something else.
     pub fn moved_why(&self) -> Option<String> {
+        if let Some((_, w)) = self.withdrawn {
+            if self.conflict.len() > 1 {
+                let parts: Vec<String> = self
+                    .conflict
+                    .iter()
+                    .map(|(f, s)| format!("{} {}", f.name, s.kind.name()))
+                    .collect();
+                return Some(format!(
+                    "{} statements that did not see each other: {}",
+                    self.conflict.len(),
+                    parts.join(", ")
+                ));
+            }
+            return Some(format!("withdrawn by {}: {}", w.by, w.text));
+        }
         let form = self.lapsed.and_then(|(kind, form)| match kind {
             Kind::Attested => super::subject::form_why(form, "the attestation's", "attest again"),
             Kind::Waived => super::subject::form_why(form, "the waiver's", "waive again"),
+            Kind::Withdrawn => None,
         });
         let waiver = "a waiver exists, but for other content or another definition";
         form.or_else(|| self.waiver_moved.then(|| waiver.to_owned()))
     }
 }
 
-/// Summarise the valid statements about `obligation` on `subject`.
+/// Pick the deciding current head of `kind`, when no withdrawal stands.
+fn pick_kind<'a>(
+    mine: &[(&'a Filed, &'a Statement)],
+    head_flags: &[bool],
+    current: &[bool],
+    kind: Kind,
+) -> Option<(&'a Filed, &'a Statement)> {
+    let stands: Vec<bool> = mine
+        .iter()
+        .enumerate()
+        .map(|(i, (_, s))| current[i] && s.kind == kind)
+        .collect();
+    let zeros = vec![0u8; mine.len()];
+    order::deciding(head_flags, &stands, &zeros).and_then(|i| mine.get(i).copied())
+}
+
+/// Summarise the valid statements about `obligation` on `subject` using
+/// causal heads ([`super::saw::causal_heads`]) and [`order::deciding`].
 pub fn summary<'a>(
     filed: &'a [Filed],
     obligation: &str,
@@ -279,52 +327,71 @@ pub fn summary<'a>(
     let mut mine: Vec<(&Filed, &Statement)> = filed
         .iter()
         .filter_map(|f| f.parsed.as_ref().ok().map(|s| (f, s)))
-        .filter(|(_, s)| s.obligation == obligation)
+        .filter(|(_, s)| s.obligation == obligation && s.subject == subject)
         .collect();
-    mine.sort_by(|a, b| writfold_core::order::cmp((a.1.seq, &a.0.name), (b.1.seq, &b.0.name)));
-    let (definition, content) = (definition.as_bytes(), content.as_bytes());
+    mine.sort_by(|a, b| order::cmp((a.1.seq, &a.0.name), (b.1.seq, &b.0.name)));
+    let (def_b, con_b) = (definition.as_bytes(), content.as_bytes());
+    let prefix = format!("{obligation}-");
+    let any_unread = filed
+        .iter()
+        .any(|f| f.parsed.is_err() && (f.name.is_empty() || f.name.starts_with(&prefix)));
+    let series: Vec<(&str, u64, Option<&[String]>)> = mine
+        .iter()
+        .map(|(f, s)| (f.name.as_str(), s.seq, s.saw.as_deref()))
+        .collect();
+    let head_flags = super::saw::causal_heads(&series, any_unread);
+    let current: Vec<bool> = mine
+        .iter()
+        .map(|(_, s)| about(s.definition.as_bytes(), s.content.as_bytes(), def_b, con_b))
+        .collect();
+    let ranks: Vec<u8> = mine
+        .iter()
+        .map(|(_, s)| u8::from(s.kind == Kind::Withdrawn))
+        .collect();
+    let withdrawn = order::deciding(&head_flags, &current, &ranks)
+        .and_then(|i| mine.get(i).copied())
+        .filter(|(_, s)| s.kind == Kind::Withdrawn);
+    let conflict = match withdrawn {
+        Some(_) => mine
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| head_flags[*i] && current[*i])
+            .map(|(_, pair)| *pair)
+            .collect(),
+        None => Vec::new(),
+    };
+    let (attested, waived) = match withdrawn {
+        Some(_) => (None, None),
+        None => (
+            pick_kind(&mine, &head_flags, &current, Kind::Attested),
+            pick_kind(&mine, &head_flags, &current, Kind::Waived),
+        ),
+    };
     let said: Vec<Said> = mine
         .iter()
-        .map(|(_, s)| Said {
+        .enumerate()
+        .filter(|(i, (_, s))| {
+            s.kind != Kind::Withdrawn && (!current[*i] || (head_flags[*i] && withdrawn.is_none()))
+        })
+        .map(|(_, (_, s))| Said {
             attested: s.kind == Kind::Attested,
             definition: s.definition.as_bytes().to_vec(),
             content: s.content.as_bytes().to_vec(),
-            bound: writfold_core::gate::bound(true, s.subject == subject, true),
+            bound: writfold_core::gate::bound(true, true, true),
         })
         .collect();
-    // Which file stands is the newest one the kernel's `about` admits.
-    let current = |s: &Statement| {
-        s.subject == subject
-            && about(
-                s.definition.as_bytes(),
-                s.content.as_bytes(),
-                definition,
-                content,
-            )
-    };
-    let newest = |kind: Kind| {
-        let keyed: Vec<Keyed> = (mine.iter())
-            .map(|(f, s)| Keyed {
-                seq: s.seq,
-                name: f.name.as_bytes().to_vec(),
-                stands: s.kind == kind && current(s),
-            })
-            .collect();
-        order::newest(&keyed).and_then(|i| mine.get(i).copied())
-    };
-    let attested = newest(Kind::Attested);
-    let waived = newest(Kind::Waived);
     let lapsed = (mine.iter().rev())
-        .find(|(_, s)| s.subject == subject && s.definition.as_bytes() == definition)
+        .find(|(_, s)| s.definition.as_bytes() == def_b)
         .map(|(_, s)| (s.kind, s.form.unwrap_or(1)));
     Summary {
-        statements: statements(&said, definition, content),
+        statements: statements(&said, def_b, con_b),
         attested,
         waived,
-        waiver_moved: waived.is_none()
-            && mine
-                .iter()
-                .any(|(_, s)| s.kind == Kind::Waived && s.subject == subject),
+        withdrawn,
+        conflict,
+        waiver_moved: withdrawn.is_none()
+            && waived.is_none()
+            && mine.iter().any(|(_, s)| s.kind == Kind::Waived),
         lapsed,
     }
 }
@@ -365,7 +432,7 @@ mod tests {
             session: None,
             recorded: "2026-11-11T00:00:00Z".into(),
             seq: 1,
-            saw: Vec::new(),
+            saw: Some(Vec::new()),
         }
     }
 

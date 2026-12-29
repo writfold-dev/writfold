@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::order::less]: loop body 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 21:4-28:1
+    Source: 'crates/writfold-core/src/order.rs', lines 20:4-27:1
     Visibility: public -/
 @[rust_loop_body]
 def order.less_loop.body
@@ -48,7 +48,7 @@ def order.less_loop.body
        ok (done (i2 < i3))
 
 /-- [writfold_core::order::less]: loop 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 21:4-28:1
+    Source: 'crates/writfold-core/src/order.rs', lines 20:4-27:1
     Visibility: public -/
 @[rust_loop]
 def order.less_loop
@@ -58,14 +58,14 @@ def order.less_loop
     i
 
 /-- [writfold_core::order::less]:
-    Source: 'crates/writfold-core/src/order.rs', lines 19:0-28:1
+    Source: 'crates/writfold-core/src/order.rs', lines 18:0-27:1
     Visibility: public -/
 @[reducible]
 def order.less (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   order.less_loop a b 0#usize
 
 /-- [writfold_core::order::precedes]:
-    Source: 'crates/writfold-core/src/order.rs', lines 32:0-37:1
+    Source: 'crates/writfold-core/src/order.rs', lines 31:0-36:1
     Visibility: public -/
 def order.precedes
   (seq_a : Std.U64) (name_a : Slice Std.U8) (seq_b : Std.U64)
@@ -76,64 +76,299 @@ def order.precedes
   then ok (seq_a < seq_b)
   else order.less name_a name_b
 
-/-- [writfold_core::order::Keyed]
-    Source: 'crates/writfold-core/src/order.rs', lines 53:0-57:1
+/-- [writfold_core::order::Seen]
+    Source: 'crates/writfold-core/src/order.rs', lines 51:0-54:1
     Visibility: public -/
-structure order.Keyed where
-  seq : Std.U64
-  «name» : alloc.vec.Vec Std.U8
-  stands : Bool
+structure order.Seen where
+  «by» : Std.Usize
+  saw : Std.Usize
 
-/-- [writfold_core::order::newest]: loop body 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 65:4-76:5
+/-- [writfold_core::order::alone]: loop body 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 60:4-70:1
     Visibility: public -/
 @[rust_loop_body]
-def order.newest_loop.body
-  (items : Slice order.Keyed) (best : Option Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow ((Option Std.Usize) × Std.Usize) (Option Std.Usize))
+def order.alone_loop.body
+  (seqs : Slice Std.U64) (target : Std.U64) (count : Std.Usize) (i : Std.Usize)
+  :
+  Result (ControlFlow (Std.Usize × Std.Usize) Bool)
   := do
-  let i1 := Slice.len items
+  let i1 := Slice.len seqs
   if i < i1
   then
-    let k ← Slice.index_usize items i
-    let best1 ←
-      if k.stands
-      then
-        do
-        let later ←
-          match best with
-          | none => ok true
-          | some b =>
-            do
-            let k1 ← Slice.index_usize items b
-            let s := alloc.vec.Vec.deref k1.name
-            let s1 := alloc.vec.Vec.deref k.name
-            order.precedes k1.seq s k.seq s1
-        if later
-        then ok (some i)
-        else ok best
-      else ok best
-    let i2 ← i + 1#usize
-    ok (cont (best1, i2))
-  else ok (done best)
+    let i2 ← Slice.index_usize seqs i
+    if i2 = target
+    then
+      let count1 ← count + 1#usize
+      if count1 > 1#usize
+      then ok (done false)
+      else let i3 ← i + 1#usize
+           ok (cont (count1, i3))
+    else let i3 ← i + 1#usize
+         ok (cont (count, i3))
+  else ok (done (count = 1#usize))
 
-/-- [writfold_core::order::newest]: loop 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 65:4-76:5
+/-- [writfold_core::order::alone]: loop 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 60:4-70:1
     Visibility: public -/
 @[rust_loop]
-def order.newest_loop
-  (items : Slice order.Keyed) (best : Option Std.Usize) (i : Std.Usize) :
+def order.alone_loop
+  (seqs : Slice Std.U64) (target : Std.U64) (count : Std.Usize) (i : Std.Usize)
+  :
+  Result Bool
+  := do
+  loop
+    (fun (count1, i1) => order.alone_loop.body seqs target count1 i1)
+    (count, i)
+
+/-- [writfold_core::order::alone]:
+    Source: 'crates/writfold-core/src/order.rs', lines 57:0-70:1
+    Visibility: public -/
+@[reducible]
+def order.alone (seqs : Slice Std.U64) (target : Std.U64) : Result Bool := do
+  order.alone_loop seqs target 0#usize 0#usize
+
+/-- [writfold_core::order::old_saw]:
+    Source: 'crates/writfold-core/src/order.rs', lines 76:0-83:1
+    Visibility: public -/
+def order.old_saw
+  (seqs : Slice Std.U64) (any_unread : Bool) (r : Std.Usize) (q : Std.Usize) :
+  Result Bool
+  := do
+  if any_unread
+  then ok false
+  else
+    let i := Slice.len seqs
+    if r >= i
+    then ok false
+    else
+      let i1 := Slice.len seqs
+      if q >= i1
+      then ok false
+      else
+        let sq ← Slice.index_usize seqs q
+        let sr ← Slice.index_usize seqs r
+        if sq > 0#u64
+        then
+          if sq < sr
+          then
+            let i2 ← sr - sq
+            if i2 = 1#u64
+            then order.alone seqs sq
+            else ok false
+          else ok false
+        else ok false
+
+/-- [writfold_core::order::saw_edge]: loop body 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 91:4-98:1
+    Visibility: public -/
+@[rust_loop_body]
+def order.saw_edge_loop.body
+  (edges : Slice order.Seen) (r : Std.Usize) (q : Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len edges
+  if i < i1
+  then
+    let s ← Slice.index_usize edges i
+    if s.by = r
+    then
+      if s.saw = q
+      then ok (done true)
+      else let i2 ← i + 1#usize
+           ok (cont i2)
+    else let i2 ← i + 1#usize
+         ok (cont i2)
+  else ok (done false)
+
+/-- [writfold_core::order::saw_edge]: loop 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 91:4-98:1
+    Visibility: public -/
+@[rust_loop]
+def order.saw_edge_loop
+  (edges : Slice order.Seen) (r : Std.Usize) (q : Std.Usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => order.saw_edge_loop.body edges r q i1)
+    i
+
+/-- [writfold_core::order::saw_edge]:
+    Source: 'crates/writfold-core/src/order.rs', lines 86:0-98:1
+    Visibility: public -/
+def order.saw_edge
+  (edges : Slice order.Seen) (r : Std.Usize) (q : Std.Usize) :
+  Result Bool
+  := do
+  if r = q
+  then ok false
+  else order.saw_edge_loop edges r q 0#usize
+
+/-- [writfold_core::order::is_head]: loop body 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 114:4-129:1
+    Visibility: public -/
+@[rust_loop_body]
+def order.is_head_loop.body
+  (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
+  (any_unread : Bool) (q : Std.Usize) (r : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len seqs
+  if r < i
+  then
+    if r != q
+    then
+      let i1 := Slice.len has_saw
+      let explicit ← if r < i1
+                       then Slice.index_usize has_saw r
+                       else ok false
+      let seen ←
+        if explicit
+        then order.saw_edge edges r q
+        else order.old_saw seqs any_unread r q
+      if seen
+      then ok (done false)
+      else let r1 ← r + 1#usize
+           ok (cont r1)
+    else let r1 ← r + 1#usize
+         ok (cont r1)
+  else ok (done true)
+
+/-- [writfold_core::order::is_head]: loop 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 114:4-129:1
+    Visibility: public -/
+@[rust_loop]
+def order.is_head_loop
+  (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
+  (any_unread : Bool) (q : Std.Usize) (r : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun r1 => order.is_head_loop.body seqs has_saw edges any_unread q r1)
+    r
+
+/-- [writfold_core::order::is_head]:
+    Source: 'crates/writfold-core/src/order.rs', lines 103:0-129:1
+    Visibility: public -/
+def order.is_head
+  (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
+  (any_unread : Bool) (q : Std.Usize) :
+  Result Bool
+  := do
+  let i := Slice.len seqs
+  if q >= i
+  then ok false
+  else order.is_head_loop seqs has_saw edges any_unread q 0#usize
+
+/-- [writfold_core::order::heads]: loop body 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 135:4-138:5
+    Visibility: public -/
+@[rust_loop_body]
+def order.heads_loop.body
+  (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
+  (any_unread : Bool) (out : alloc.vec.Vec Bool) (q : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Bool) × Std.Usize) (alloc.vec.Vec Bool))
+  := do
+  let i := Slice.len seqs
+  if q < i
+  then
+    let b ← order.is_head seqs has_saw edges any_unread q
+    let out1 ← alloc.vec.Vec.push out b
+    let q1 ← q + 1#usize
+    ok (cont (out1, q1))
+  else ok (done out)
+
+/-- [writfold_core::order::heads]: loop 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 135:4-138:5
+    Visibility: public -/
+@[rust_loop]
+def order.heads_loop
+  (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
+  (any_unread : Bool) (out : alloc.vec.Vec Bool) (q : Std.Usize) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  loop
+    (fun (out1, q1) => order.heads_loop.body seqs has_saw edges any_unread out1
+      q1)
+    (out, q)
+
+/-- [writfold_core::order::heads]:
+    Source: 'crates/writfold-core/src/order.rs', lines 132:0-140:1
+    Visibility: public -/
+@[reducible]
+def order.heads
+  (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
+  (any_unread : Bool) :
+  Result (alloc.vec.Vec Bool)
+  := do
+  order.heads_loop seqs has_saw edges any_unread (alloc.vec.Vec.new Bool)
+    0#usize
+
+/-- [writfold_core::order::deciding]: loop body 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 150:4-166:5
+    Visibility: public -/
+@[rust_loop_body]
+def order.deciding_loop.body
+  (heads : Slice Bool) (stands : Slice Bool) (ranks : Slice Std.U8)
+  (best : Option Std.Usize) (best_rank : Std.U8) (i : Std.Usize) :
+  Result (ControlFlow ((Option Std.Usize) × Std.U8 × Std.Usize) (Option
+    Std.Usize))
+  := do
+  let i1 := Slice.len heads
+  if i < i1
+  then
+    let i2 := Slice.len stands
+    if i < i2
+    then
+      let i3 := Slice.len ranks
+      if i < i3
+      then
+        let b ← Slice.index_usize heads i
+        let (best1, best_rank1) ←
+          if b
+          then
+            do
+            let b1 ← Slice.index_usize stands i
+            if b1
+            then
+              let r ← Slice.index_usize ranks i
+              let (i4, i5) ←
+                match best with
+                | none => ok (i, r)
+                | some i6 =>
+                  if r >= best_rank
+                  then ok (i, r)
+                  else ok (i6, best_rank)
+              ok (some i4, i5)
+            else ok (best, best_rank)
+          else ok (best, best_rank)
+        let i4 ← i + 1#usize
+        ok (cont (best1, best_rank1, i4))
+      else ok (done best)
+    else ok (done best)
+  else ok (done best)
+
+/-- [writfold_core::order::deciding]: loop 0:
+    Source: 'crates/writfold-core/src/order.rs', lines 150:4-166:5
+    Visibility: public -/
+@[rust_loop]
+def order.deciding_loop
+  (heads : Slice Bool) (stands : Slice Bool) (ranks : Slice Std.U8)
+  (best : Option Std.Usize) (best_rank : Std.U8) (i : Std.Usize) :
   Result (Option Std.Usize)
   := do
   loop
-    (fun (best1, i1) => order.newest_loop.body items best1 i1)
-    (best, i)
+    (fun (best1, best_rank1, i1) => order.deciding_loop.body heads stands ranks
+      best1 best_rank1 i1)
+    (best, best_rank, i)
 
-/-- [writfold_core::order::newest]:
-    Source: 'crates/writfold-core/src/order.rs', lines 62:0-78:1
+/-- [writfold_core::order::deciding]:
+    Source: 'crates/writfold-core/src/order.rs', lines 146:0-168:1
     Visibility: public -/
 @[reducible]
-def order.newest (items : Slice order.Keyed) : Result (Option Std.Usize) := do
-  order.newest_loop items none 0#usize
+def order.deciding
+  (heads : Slice Bool) (stands : Slice Bool) (ranks : Slice Std.U8) :
+  Result (Option Std.Usize)
+  := do
+  order.deciding_loop heads stands ranks none 0#u8 0#usize
 
 end writfold_core

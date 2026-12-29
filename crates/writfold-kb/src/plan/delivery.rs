@@ -200,6 +200,7 @@ fn build(v: View, seq: u64, detail: bool, run: &str) -> Gate {
             why: v.why,
             posted: None,
         }),
+        conflict: None,
     }
 }
 

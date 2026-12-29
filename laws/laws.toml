@@ -3239,9 +3239,57 @@ why = "byte-lexicographic order (less_spec); a total order, about no law of the 
 function = "order.precedes"
 why = "the (seq, name) order (precedes_spec); a total order, about no law of the core"
 
+[[local]]
+type = "order.Seen"
+why = "one explicit (by, saw) sight link handed to order.is_head and order.heads (#1818), not a word"
+
 [[out]]
-function = "order.newest"
-why = "the newest by (seq, name): Calculus.deciding orders by a Nat seq alone and cannot express the name tiebreak (newest_spec)"
+function = "order.alone"
+why = "whether a sequence number appears once in the whole series (alone_spec); helper inside order.old_saw (#1818)"
+
+[[link]]
+function = "order.old_saw"
+implements = "Calculus.Union.OldSaw"
+theorem = "Writfold.Core.Conform.old_saw_implements"
+laws = ["Calculus.Union.old_saw_is_true", "Calculus.Union.old_series_last_decides", "Calculus.Union.old_twice_both_decide", "Calculus.Union.cut_series_is_not_sight"]
+
+[[out]]
+function = "order.saw_edge"
+why = "linear scan of explicit Seen edges (saw_edge_spec); helper inside order.is_head (#1818)"
+
+[[link]]
+function = "order.is_head"
+implements = "Calculus.Union.Head"
+theorem = "Writfold.Core.Conform.is_head_implements"
+laws = ["Calculus.Union.later_decides", "Calculus.Union.loss_never_grants"]
+
+[[link]]
+function = "order.heads"
+implements = "Calculus.Union.Head"
+theorem = "Writfold.Core.Conform.heads_implements"
+laws = ["Calculus.Union.later_decides", "Calculus.Union.loss_never_grants"]
+
+[[link]]
+function = "order.deciding"
+implements = "Calculus.Union.Granted"
+theorem = "Writfold.Core.Conform.deciding_implements"
+laws = ["Calculus.Union.nothing_hidden", "Calculus.Union.withdrawal_stands"]
+
+[[link]]
+function = "gate.heads.outcome_rank"
+implements = "Calculus.Union.Out.rank"
+theorem = "Writfold.Core.Conform.outcome_rank_implements"
+laws = ["Calculus.Union.only_pass_grants"]
+
+[[out]]
+function = "gate.heads.aged_head"
+why = "finds a head on the present bytes that is no longer current (aged_head_spec); helper inside gate.heads.state_heads (#1818)"
+
+[[link]]
+function = "gate.heads.state_heads"
+implements = "Calculus.Union.Granted"
+theorem = "Writfold.Core.Conform.state_heads_implements"
+laws = ["Calculus.Union.nothing_hidden"]
 
 [[out]]
 function = "verdict.recorded.better"

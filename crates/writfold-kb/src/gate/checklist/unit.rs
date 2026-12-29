@@ -97,6 +97,7 @@ mod tests {
             definition: d.digest.clone(),
             evidence: Vec::new(),
             seq: 1,
+            saw: Some(Vec::new()),
             recorded: "2026-11-26T00:00:00Z".into(),
             unit: super::digests(u, item).map(Some)?,
         })

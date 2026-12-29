@@ -107,19 +107,23 @@ fn resolve_with(conn: &Connection, unread: &Unread, text: &str) -> rusqlite::Res
              JOIN records r ON r.id = a.record_id \
              WHERE a.alias = ?1 ORDER BY a.record_id",
         )?
-        .query_map([text], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+        .query_map([text], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let whole = unread.aliases_whole(&named);
-    Ok(match link_end_told(claimed, whole, holder.is_some(), named.len()) {
-        End::Id => From::One(text.to_owned()),
-        End::Name => named
-            .into_iter()
-            .next()
-            .map_or_else(|| From::Missing(text.to_owned()), |(id, _)| From::One(id)),
-        End::Ambiguous if claimed || !whole => From::Untold,
-        End::Ambiguous => From::Ambiguous(named.into_iter().map(|(id, _)| id).collect()),
-        End::Missing => From::Missing(text.to_owned()),
-    })
+    Ok(
+        match link_end_told(claimed, whole, holder.is_some(), named.len()) {
+            End::Id => From::One(text.to_owned()),
+            End::Name => named
+                .into_iter()
+                .next()
+                .map_or_else(|| From::Missing(text.to_owned()), |(id, _)| From::One(id)),
+            End::Ambiguous if claimed || !whole => From::Untold,
+            End::Ambiguous => From::Ambiguous(named.into_iter().map(|(id, _)| id).collect()),
+            End::Missing => From::Missing(text.to_owned()),
+        },
+    )
 }
 
 /// Resolve the text a link's `from` is written as.

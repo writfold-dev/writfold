@@ -65,6 +65,18 @@ fn item_text(e: &Entry<'_>) -> (String, Option<String>) {
             if let Some(why) = &e.why {
                 text.push_str(&format!("; {why}"));
             }
+            if e.heads.len() > 1 {
+                let parts: Vec<String> = e
+                    .heads
+                    .iter()
+                    .map(|(h, r)| format!("{} {}", h.name, r.outcome.name()))
+                    .collect();
+                text.push_str(&format!(
+                    "; {} cover rows that did not see each other: {}",
+                    e.heads.len(),
+                    parts.join(", ")
+                ));
+            }
             text.push_str(&choices);
             (text, Some(f.path.clone()))
         }

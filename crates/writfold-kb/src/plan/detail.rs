@@ -16,6 +16,9 @@ fn gate_line(gate: &Gate) -> More {
     if let Some((covered, required)) = gate.counts {
         text.push_str(&format!(" {covered}/{required} required covered"));
     }
+    if let Some(conflict) = &gate.conflict {
+        text.push_str(&format!(" ({conflict})"));
+    }
     More {
         extra: Vec::new(),
         label: "gate",

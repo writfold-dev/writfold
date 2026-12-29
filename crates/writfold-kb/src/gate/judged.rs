@@ -1,18 +1,29 @@
 //! One gate judged from the run's receipts: the receipts that are bound to
 //! the subject (a repository, or a KB record, #295) go to the gate kernel
-//! with the present definition and content, and the statements are counted
-//! beside them ([`super::status`] renders the result).
+//! with the present definition and content through causal heads (#1818),
+//! and the statements are counted beside them ([`super::status`] renders
+//! the result).
 use super::def::Definition;
 use super::receipt::Receipt;
 use super::statement;
 use super::status::{Filed, Filings, Judged};
 use writfold_core::gate::{Evidence, Recorded, standing};
 
+/// Whether any non-set-aside unreadable receipt file belongs to `gate`.
+fn any_unread(filings: &Filings, gate: &str) -> bool {
+    let prefix = format!("{gate}-");
+    filings.receipts.iter().any(|f| {
+        f.parsed.is_err()
+            && (f.name.is_empty() || f.name.starts_with(&prefix))
+            && (filings.set_asides.is_empty()
+                || super::set_aside::standing(&filings.root, &filings.set_asides, &f.path)
+                    .is_none())
+    })
+}
+
 /// Judge one gate from the run's receipts (in judging order) against the
 /// present `content`: the scope digest of a repository gate, the
-/// run-record digest of a run-record gate. Each receipt goes to the kernel
-/// with whether it is bound: filed in this run (it parsed), about `repo`,
-/// and intact (it parsed); one that is not counts as absent.
+/// run-record digest of a run-record gate.
 pub fn judge_gate<'a>(
     definition: Definition,
     valid: &[(&'a Filed, &'a Receipt)],
@@ -44,7 +55,11 @@ pub fn judge_gate_for<'a>(
 ) -> Judged<'a> {
     let mine: Vec<(&Filed, &Receipt)> = valid
         .iter()
-        .filter(|(_, r)| r.gate == definition.id)
+        .filter(|(_, r)| {
+            r.gate == definition.id
+                && r.repo == repo
+                && super::record::bound(record, r.record.as_ref())
+        })
         .copied()
         .collect();
     let recorded: Vec<Recorded> = mine
@@ -53,7 +68,7 @@ pub fn judge_gate_for<'a>(
             outcome: r.outcome,
             definition: r.definition.as_bytes().to_vec(),
             content: r.scope.as_bytes().to_vec(),
-            bound: r.repo == repo && super::record::bound(record, r.record.as_ref()),
+            bound: true,
         })
         .collect();
     let stamps: Vec<&str> = mine.iter().map(|(_, r)| r.recorded.as_str()).collect();
@@ -62,7 +77,31 @@ pub fn judge_gate_for<'a>(
         .collect();
     let evidence: Vec<Evidence> =
         super::pins::evidence(&recorded, (&stamps, &premised), &definition, content, clock);
-    let (state, at) = writfold_core::gate::state(&evidence);
+    let unread = any_unread(filings, &definition.id);
+    let series: Vec<(&str, u64, Option<&[String]>)> = mine
+        .iter()
+        .map(|(f, r)| (f.name.as_str(), r.seq, r.saw.as_deref()))
+        .collect();
+    let head_flags = super::saw::causal_heads(&series, unread);
+    let same_bytes: Vec<bool> = recorded
+        .iter()
+        .map(|r| {
+            r.bound
+                && writfold_core::gate::about(
+                    &r.definition,
+                    &r.content,
+                    definition.digest.as_bytes(),
+                    content.as_bytes(),
+                )
+        })
+        .collect();
+    let (state, at) = writfold_core::gate::state_heads(&evidence, &head_flags, &same_bytes, unread);
+    let heads = mine
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| head_flags[*i] && writfold_core::gate::current(&evidence[*i]))
+        .map(|(_, pair)| *pair)
+        .collect();
     let receipt = at.and_then(|i| mine.get(i).copied());
     let premises = at
         .filter(|i| *i < premised.len())
@@ -81,6 +120,7 @@ pub fn judge_gate_for<'a>(
         definition,
         state,
         receipt,
+        heads,
         selected: at.and_then(|i| evidence.get(i).copied()),
         statements,
         checklist: None,

@@ -36,6 +36,7 @@ SECTIONS = {
     "Account.lean": "The accounted universe (law U)",
     "Native.lean": "Native broker observations: a witnessed start and the scope of a negative answer (laws U and P)",
     "Evidence.lean": "Evidence: classes, policy, one record decides",
+    "Union.lean": "Folds over the union of several machines' records (#1818)",
     "Receipt.lean": "Receipt validity: the clock of the individual filing",
     "Site.lean": "Sites and postures (law S)",
     "Scope.lean": "Gate subject scope: run records are never a gate's subject",

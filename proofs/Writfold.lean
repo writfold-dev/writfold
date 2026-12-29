@@ -27,6 +27,8 @@ import Writfold.Context
 import Writfold.Direct
 import Writfold.Idle
 import Writfold.Order
+import Writfold.Union
+import Writfold.Conform.Union
 import Writfold.Subject
 import Writfold.Home
 import Writfold.Brief

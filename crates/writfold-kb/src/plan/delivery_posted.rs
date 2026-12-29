@@ -62,6 +62,7 @@ impl Deliveries {
                 why: None,
                 posted: None,
             }),
+            conflict: None,
         }
     }
 }

@@ -22,8 +22,11 @@ use writfold_core::gate::about;
 pub struct Entry<'a> {
     pub spec: super::spec::Item,
     pub item: Item,
-    /// The newest row, if any.
+    /// The deciding row, if any.
     pub row: Option<(&'a Filed, &'a Cover)>,
+    /// All current causal head rows for this item (#1818); more than one
+    /// when writers did not see each other.
+    pub heads: Vec<(&'a Filed, &'a Cover)>,
     /// Why that row is stale, when it is.
     pub why: Option<String>,
     /// The run's observations made for this item (`observe --for`).
@@ -197,7 +200,80 @@ fn entry<'a>(
     Ok((got, why))
 }
 
-/// Each item of `d` as it stands on `subject`, with its newest row.
+/// Rank one evaluated current cover row by how much it withholds (#1818):
+/// `Unsupported` = 2, not covered (`Stale`, unsnapped or unaccepted) = 1,
+/// covered = 0.
+fn cover_rank(item: Item, spec: &super::spec::Item, unsnapped: bool) -> u8 {
+    if item == Item::Unsupported {
+        return 2;
+    }
+    if checklist::covered_under(item, spec.na, spec.none, unsnapped) {
+        0
+    } else {
+        1
+    }
+}
+
+struct Picked<'a> {
+    row: Option<(&'a Filed, &'a Cover)>,
+    item: Item,
+    why: Option<String>,
+    unsnapped: bool,
+    heads: Vec<(&'a Filed, &'a Cover)>,
+}
+
+/// Choose one item's deciding cover row via causal heads (`saw` / `seq`) and
+/// currency-before-order (#1818).
+fn pick_row<'a>(
+    d: &Definition,
+    spec: &super::spec::Item,
+    against: (&str, Option<&Universe>),
+    (rows, any_unread): (&[(&'a Filed, &'a Cover)], bool),
+    present: &mut Present<'_, '_, '_>,
+) -> Result<Picked<'a>> {
+    let series: Vec<(&str, u64, Option<&[String]>)> = rows
+        .iter()
+        .map(|(f, c)| (f.name.as_str(), c.seq, c.saw.as_deref()))
+        .collect();
+    let head_flags = crate::gate::saw::causal_heads(&series, any_unread);
+    let mut stands = vec![false; rows.len()];
+    let mut ranks = vec![0u8; rows.len()];
+    let mut evaluated: Vec<Option<(Item, Option<String>, bool)>> = vec![None; rows.len()];
+    let mut heads = Vec::new();
+    for (i, pair) in rows.iter().enumerate() {
+        if !head_flags[i] || !currency(d, against, pair.1).0 {
+            continue;
+        }
+        let (got, why) = entry(d, spec, against, Some(*pair), present)?;
+        let unsnapped = spec.snapshot && !present.snapshotted(pair.1);
+        stands[i] = true;
+        ranks[i] = cover_rank(got, spec, unsnapped);
+        evaluated[i] = Some((got, why, unsnapped));
+        heads.push(*pair);
+    }
+    if let Some(at) = writfold_core::order::deciding(&head_flags, &stands, &ranks) {
+        let (item, why, unsnapped) = evaluated[at].take().unwrap_or((Item::Open, None, false));
+        return Ok(Picked {
+            row: Some(rows[at]),
+            item,
+            why,
+            unsnapped,
+            heads,
+        });
+    }
+    let row = rows.last().copied();
+    let (item, why) = entry(d, spec, against, row, present)?;
+    let unsnapped = spec.snapshot && row.is_some_and(|(_, c)| !present.snapshotted(c));
+    Ok(Picked {
+        row,
+        item,
+        why,
+        unsnapped,
+        heads: Vec::new(),
+    })
+}
+
+/// Each item of `d` as it stands on `subject`, with its deciding row.
 fn entries<'a>(
     d: &Definition,
     against: (&str, Option<&Universe>),
@@ -207,15 +283,31 @@ fn entries<'a>(
     let mut entries = Vec::new();
     for spec in d.checklist.iter().flat_map(|s| &s.items) {
         let rows = rows_of(&filings.covers, &d.id, &spec.id, &subject.name);
-        let newest = rows.last().copied();
-        let (item, mut why) = entry(d, spec, against, newest, present)?;
-        let unsnapped = spec.snapshot && newest.is_some_and(|(_, c)| !present.snapshotted(c));
+        let prefix = format!("{}.{}-", d.id, super::cover::file_item(&spec.id));
+        let any_unread = filings.covers.iter().any(|f| {
+            f.parsed.is_err()
+                && (f.name.is_empty() || f.name.starts_with(&prefix))
+                && (filings.set_asides.is_empty()
+                    || crate::gate::set_aside::standing(
+                        &filings.root,
+                        &filings.set_asides,
+                        &f.path,
+                    )
+                    .is_none())
+        });
+        let Picked {
+            row,
+            item,
+            mut why,
+            unsnapped,
+            heads,
+        } = pick_row(d, spec, against, (&rows, any_unread), present)?;
         if unsnapped && item == Item::Supported {
             why = Some(
                 "cites no look that kept a snapshot, which `snapshot` asks of this item".into(),
             );
         }
-        let recorded = match (item, newest) {
+        let recorded = match (item, row) {
             (Item::Supported, Some((_, c))) => present.recorded(c),
             _ => 0,
         };
@@ -223,7 +315,8 @@ fn entries<'a>(
             recorded,
             spec: spec.clone(),
             item,
-            row: newest,
+            row,
+            heads,
             why,
             looked: present.looked(&d.id, &spec.id)?,
             restricted: d.checklist.as_ref().is_some_and(|s| s.restricted()),
@@ -303,6 +396,7 @@ pub fn judge<'a>(
             standing: checklist::standing(rollup, statements.statements.waived_current),
             state: checklist::state(rollup),
             receipt: None,
+            heads: Vec::new(),
             selected: None,
             same_definition: true,
             statements,

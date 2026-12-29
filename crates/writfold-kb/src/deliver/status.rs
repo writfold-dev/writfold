@@ -15,7 +15,7 @@ use crate::error::Result;
 use crate::gate::statement;
 use std::path::Path;
 use writfold_core::delivery::Owed;
-use writfold_core::gate::{Evidence, Standing, State, standing, state};
+use writfold_core::gate::{Evidence, Standing, State, standing, state_heads};
 
 /// One obligation of one candidate.
 pub struct Judged<'a> {
@@ -98,7 +98,21 @@ pub fn judge<'a>(obligations: Vec<Obligation>, c: &Candidate, f: &'a Filings) ->
                     bound: true,
                 })
                 .collect();
-            let (checked, at) = state(&evidence);
+            let prefix = format!("{}-", ob.name);
+            let any_unread = f
+                .receipts
+                .iter()
+                .any(|x| x.parsed.is_err() && (x.name.is_empty() || x.name.starts_with(&prefix)));
+            let series: Vec<(&str, u64, Option<&[String]>)> = mine
+                .iter()
+                .map(|(x, r)| (x.name.as_str(), r.seq, r.saw.as_deref()))
+                .collect();
+            let head_flags = crate::gate::saw::causal_heads(&series, any_unread);
+            let same_bytes: Vec<bool> = mine
+                .iter()
+                .map(|(_, r)| r.definition == ob.digest && r.content == content)
+                .collect();
+            let (checked, at) = state_heads(&evidence, &head_flags, &same_bytes, any_unread);
             let statements =
                 statement::summary(&f.statements, &ob.name, &c.id, &ob.digest, &content);
             let attested = ob.class == "attested";

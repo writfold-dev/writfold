@@ -38,7 +38,7 @@ pub(super) fn record(
 ) -> Result<Output> {
     let flag = match say.kind {
         Kind::Attested => "--statement",
-        Kind::Waived => "--reason",
+        Kind::Waived | Kind::Withdrawn => "--reason",
     };
     let text = statement::check_text(flag, &say.text)?;
     let by = statement::check_text("--by", &say.by)?;
@@ -87,7 +87,7 @@ pub(super) fn record(
         session: ws.seat.session.clone(),
         recorded: time::stamp(now),
         seq: statement::next_seq(&filed, &say.id),
-        saw: Vec::new(),
+        saw: None,
     };
     let bytes = statement::bytes(&super::saw::stamped(&filed, said));
     let path = format!(
@@ -165,16 +165,11 @@ fn answer(
     }
     let report = status::judge(&session, subject, &filings)?;
     let wanted = match say.kind {
-        Kind::Attested => Standing::Attested,
-        Kind::Waived => Standing::Waived,
+        Kind::Attested => Some(Standing::Attested),
+        Kind::Waived => Some(Standing::Waived),
+        Kind::Withdrawn => None,
     };
-    let own = super::own::staled(
-        ws,
-        subject,
-        &report,
-        (&say.id, Some(wanted)),
-        &[path.into()],
-    );
+    let own = super::own::staled(ws, subject, &report, (&say.id, wanted), &[path.into()]);
     let mut answer = Answer {
         notes,
         rows: status::rows(git, subject, &report, &filings)?
@@ -196,6 +191,7 @@ fn answer(
     let verb = match say.kind {
         Kind::Attested => "gate-attest",
         Kind::Waived => "gate-waive",
+        Kind::Withdrawn => "gate-withdraw",
     };
     let frame = super::frame(request, verb, vec![say.id.clone(), rec.id.clone()]);
     session.emit(&answer, &frame)

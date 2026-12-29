@@ -251,7 +251,10 @@ fn a_receipt_that_carries_saw_reads_as_written() -> TestResult {
     let text = include_str!("receipts/saw.json");
     let name = "unit-20261227T061926Z-dcd73d.json";
     let receipt = writfold_kb::gate::receipt::parse(text, RUN, name)?;
-    assert_eq!(receipt.saw, ["unit-20261227T061926Z-e37226.json"]);
+    assert_eq!(
+        receipt.saw.as_deref(),
+        Some(&["unit-20261227T061926Z-e37226.json".to_owned()][..])
+    );
     assert_eq!((receipt.gate.as_str(), receipt.seq), ("unit", 2));
     Ok(())
 }

@@ -2,7 +2,7 @@
   "format_version": 1,
   "shapes": {
     "writfold_kb::gate::receipt::Filed": {
-      "sha256": "777f43df3f6478bbf8fb7cf5a464ee0106df4de3e214b6a9e42ff70261aa91b2",
+      "sha256": "33d2615d669b66e472167c79b98321308477f70e5f3378c36fcf04124eec5ba8",
       "covered_adts": {
         "writfold_core::gate::Ending": {
           "kind": "enum",
@@ -291,9 +291,10 @@
                 },
                 {
                   "name": "saw",
-                  "ty": "std::vec::Vec<std::string::String>",
+                  "ty": "std::option::Option<std::vec::Vec<std::string::String>>",
                   "adt_paths": [
                     "std::alloc::Global",
+                    "std::option::Option",
                     "std::string::String",
                     "std::vec::Vec"
                   ]
@@ -454,7 +455,7 @@
       ]
     },
     "writfold_kb::gate::receipt::Receipt": {
-      "sha256": "6180263968708205bfbc482d3e40c3da8215a865a22779790e4b27aef95f09b3",
+      "sha256": "00e5a2df9e5ca517d8f2685efd74b1d6fab936062a58375bd9e8502abb310aff",
       "covered_adts": {
         "writfold_core::gate::Ending": {
           "kind": "enum",
@@ -710,9 +711,10 @@
                 },
                 {
                   "name": "saw",
-                  "ty": "std::vec::Vec<std::string::String>",
+                  "ty": "std::option::Option<std::vec::Vec<std::string::String>>",
                   "adt_paths": [
                     "std::alloc::Global",
+                    "std::option::Option",
                     "std::string::String",
                     "std::vec::Vec"
                   ]

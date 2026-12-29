@@ -174,7 +174,7 @@ inductive flow.Act where
 | Block : flow.Act
 
 /-- [writfold_core::gate::Outcome]
-    Source: 'crates/writfold-core/src/gate.rs', lines 38:0-43:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 40:0-45:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Outcome where
@@ -196,7 +196,7 @@ inductive crawl.Outcome where
 | Error : crawl.Outcome
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 101:0-109:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 103:0-111:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -205,7 +205,7 @@ inductive gate.Kept where
 | Missing : gate.Kept
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 128:0-140:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 130:0-142:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -233,7 +233,7 @@ inductive decision.State where
 | Other : decision.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 300:0-306:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 302:0-308:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where

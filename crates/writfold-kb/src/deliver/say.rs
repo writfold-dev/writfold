@@ -40,7 +40,7 @@ pub(super) fn say(
     };
     let flag = match kind {
         Kind::Attested => "--statement",
-        Kind::Waived => "--reason",
+        Kind::Waived | Kind::Withdrawn => "--reason",
     };
     let text = statement::check_text(flag, text)?;
     let by = statement::check_text("--by", by)?;
@@ -53,6 +53,7 @@ pub(super) fn say(
         verb: Some(match kind {
             Kind::Attested => "deliver attest",
             Kind::Waived => "deliver waive",
+            Kind::Withdrawn => "deliver withdraw",
         }),
     };
     let c = super::pick::pick(session, &rec, &cands, &want)?;
@@ -94,7 +95,7 @@ pub(super) fn say(
         session: session.ws.seat.session.clone(),
         recorded: time::stamp(now),
         seq: statement::next_seq(&filed, check),
-        saw: Vec::new(),
+        saw: None,
     };
     let bytes = statement::bytes(&crate::gate::saw::stamped(&filed, said));
     let ops = [Op::Create {

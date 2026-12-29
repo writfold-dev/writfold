@@ -140,6 +140,13 @@ fn gate_line(judged: &status::Judged<'_>, width: usize) -> String {
             w = width + 1
         );
     }
+    if judged.heads.len() > 1 {
+        return format!(
+            "{id:<w$} {standing} {}\n",
+            super::head::conflict_summary(&judged.heads),
+            w = width + 1
+        );
+    }
     match judged.receipt {
         Some((f, r)) => format!(
             "{id:<w$} {standing} {} {} {}\n",

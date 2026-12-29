@@ -55,6 +55,9 @@ pub struct Cover {
     pub definition: String,
     pub evidence: Vec<Cited>,
     pub seq: u64,
+    /// The cover rows its writer had seen ([`crate::gate::saw`]); `None` for
+    /// pre-`saw` rows judged by consecutive `seq`.
+    pub saw: Option<Vec<String>>,
     pub recorded: String,
     /// A generated checklist's unit row (#166): the digests of the seed and
     /// of its two members it is about, in that order. Written only then.
@@ -117,6 +120,9 @@ pub fn bytes(c: &Cover) -> Vec<u8> {
         "seq": c.seq,
         "recorded": c.recorded,
     });
+    if let (Some(saw), Value::Object(map)) = (&c.saw, &mut value) {
+        map.insert("saw".into(), json!(saw));
+    }
     if let (Some(session), Value::Object(map)) = (&c.session, &mut value) {
         map.insert("session".into(), json!(session));
     }
@@ -244,6 +250,7 @@ pub fn parse(text: &str, run: &str, name: &str) -> Result<Cover, String> {
             .and_then(Value::as_u64)
             .filter(|n| *n > 0)
             .ok_or("seq is not a count")?,
+        saw: crate::gate::saw::read(&value),
         recorded: s(&value, &["recorded"])?,
         unit: match value.get("unit") {
             None => None,
@@ -286,6 +293,7 @@ mod tests {
                 path: None,
             }],
             seq: 1,
+            saw: Some(Vec::new()),
             recorded: "2026-11-11T00:00:00Z".into(),
             unit: None,
         }

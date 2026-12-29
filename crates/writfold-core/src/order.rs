@@ -7,9 +7,8 @@
 //! [`less`] and [`precedes`] are translated and proved
 //! (`proofs/Writfold/Order.lean`): `precedes` is a strict total order, so
 //! the sort has one answer whatever order the files were listed in.
-//! Attestations and waivers are ordered the same way (since
-//! v0.6.0-dev.12), and the one that stands is chosen by [`newest`]: the
-//! last, under [`precedes`], of those that stand (`newest_is_max`).
+//! Causal heads and deciding over `saw` and pre-`saw` `seq` live here
+//! (`heads`, `deciding`, `proofs/Writfold/Union.lean`, #1818).
 
 use alloc::vec::Vec;
 use core::cmp::Ordering;
@@ -47,29 +46,114 @@ pub fn cmp(a: (u64, &str), b: (u64, &str)) -> Ordering {
     }
 }
 
-/// One statement in the order: its `seq` (0 when it has none), its file
-/// name, and whether it stands (about the present subject and definition).
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Keyed {
-    pub seq: u64,
-    pub name: Vec<u8>,
-    pub stands: bool,
+/// One explicit `saw` link: record `by` named record `saw` in its `saw` list (#1818).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Seen {
+    pub by: usize,
+    pub saw: usize,
 }
 
-/// The position of the newest statement that stands: the one no other
-/// standing statement follows under [`precedes`]; `None` when none
-/// stands. No clock is read.
-pub fn newest(items: &[Keyed]) -> Option<usize> {
-    let mut best: Option<usize> = None;
+/// Whether `target` appears exactly once in `seqs` (`Calculus.Union.Alone`, #1818).
+pub fn alone(seqs: &[u64], target: u64) -> bool {
+    let mut count = 0usize;
     let mut i = 0;
-    while i < items.len() {
-        if items[i].stands {
-            let later = match best {
-                None => true,
-                Some(b) => precedes(items[b].seq, &items[b].name, items[i].seq, &items[i].name),
+    while i < seqs.len() {
+        if seqs[i] == target {
+            count += 1;
+            if count > 1 {
+                return false;
+            }
+        }
+        i += 1;
+    }
+    count == 1
+}
+
+/// Whether an old record `r` (written without `saw`) is taken to have seen
+/// record `q` on the whole readable series `seqs` (`Calculus.Union.OldSaw`, #1818):
+/// no unreadable receipt file in the gate, `seqs[q] > 0`, `seqs[q] + 1 == seqs[r]`,
+/// and `seqs[q]` appears alone in `seqs`.
+pub fn old_saw(seqs: &[u64], any_unread: bool, r: usize, q: usize) -> bool {
+    if any_unread || r >= seqs.len() || q >= seqs.len() {
+        return false;
+    }
+    let sq = seqs[q];
+    let sr = seqs[r];
+    sq > 0 && sq < sr && sr - sq == 1 && alone(seqs, sq)
+}
+
+/// Whether `edges` contains a `Seen { by: r, saw: q }` link with `r != q`.
+pub fn saw_edge(edges: &[Seen], r: usize, q: usize) -> bool {
+    if r == q {
+        return false;
+    }
+    let mut i = 0;
+    while i < edges.len() {
+        if edges[i].by == r && edges[i].saw == q {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether record `q` is a head of the series (`Calculus.Union.Head`, #1818):
+/// no other record `r` saw `q`, by explicit `saw` when `has_saw[r]` is true
+/// or by `old_saw` on the whole series when `has_saw[r]` is false.
+pub fn is_head(seqs: &[u64], has_saw: &[bool], edges: &[Seen], any_unread: bool, q: usize) -> bool {
+    if q >= seqs.len() {
+        return false;
+    }
+    let mut r = 0;
+    while r < seqs.len() {
+        if r != q {
+            let explicit = r < has_saw.len() && has_saw[r];
+            let seen = if explicit {
+                saw_edge(edges, r, q)
+            } else {
+                old_saw(seqs, any_unread, r, q)
             };
-            if later {
-                best = Some(i);
+            if seen {
+                return false;
+            }
+        }
+        r += 1;
+    }
+    true
+}
+
+/// Which records of the series are heads (`is_head` for each index).
+pub fn heads(seqs: &[u64], has_saw: &[bool], edges: &[Seen], any_unread: bool) -> Vec<bool> {
+    let mut out = Vec::new();
+    let mut q = 0;
+    while q < seqs.len() {
+        out.push(is_head(seqs, has_saw, edges, any_unread, q));
+        q += 1;
+    }
+    out
+}
+
+/// The deciding head among the records that stand (`Calculus.Union.Withheld` /
+/// `Granted`, #1818): the standing head with the highest withholding `rank`
+/// (0 grants; higher withholds more). Ties on the highest rank pick the later
+/// index, never letting a lower-rank grant hide a higher-rank withholding head.
+pub fn deciding(heads: &[bool], stands: &[bool], ranks: &[u8]) -> Option<usize> {
+    let mut best: Option<usize> = None;
+    let mut best_rank: u8 = 0;
+    let mut i = 0;
+    while i < heads.len() && i < stands.len() && i < ranks.len() {
+        if heads[i] && stands[i] {
+            let r = ranks[i];
+            match best {
+                None => {
+                    best = Some(i);
+                    best_rank = r;
+                }
+                Some(_) if r >= best_rank => {
+                    best = Some(i);
+                    best_rank = r;
+                }
+                Some(_) => {}
             }
         }
         i += 1;
@@ -79,24 +163,7 @@ pub fn newest(items: &[Keyed]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Keyed, cmp, newest};
-
-    #[test]
-    fn newest_is_the_last_standing() {
-        let k = |seq: u64, name: &str, stands: bool| Keyed {
-            seq,
-            name: name.as_bytes().to_vec(),
-            stands,
-        };
-        assert_eq!(newest(&[]), None);
-        assert_eq!(newest(&[k(1, "a", false)]), None);
-        assert_eq!(newest(&[k(2, "a", true), k(1, "b", true)]), Some(0));
-        assert_eq!(newest(&[k(0, "b", true), k(0, "a", true)]), Some(0));
-        assert_eq!(
-            newest(&[k(1, "a", true), k(3, "a", false), k(2, "a", true)]),
-            Some(2)
-        );
-    }
+    use super::cmp;
 
     /// The comparison is the tuple order on `(seq, name)` it replaces.
     #[test]
@@ -124,5 +191,42 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn causal_heads_and_deciding_never_hide_withholding() {
+        use super::{Seen, deciding, heads, old_saw};
+        let seqs = [1, 1, 2];
+        let has_saw = [true, true, true];
+        let edges = [Seen { by: 2, saw: 1 }];
+        let h = heads(&seqs, &has_saw, &edges, false);
+        assert_eq!(h, [true, false, true]);
+        assert_eq!(deciding(&h, &[true, true, true], &[2, 0, 0]), Some(0));
+        let seqs2 = [1, 1, 2, 3];
+        let has_saw2 = [true, true, true, true];
+        let edges2 = [
+            Seen { by: 2, saw: 1 },
+            Seen { by: 3, saw: 0 },
+            Seen { by: 3, saw: 2 },
+        ];
+        let h2 = heads(&seqs2, &has_saw2, &edges2, false);
+        assert_eq!(h2, [false, false, false, true]);
+        assert_eq!(
+            deciding(&h2, &[true, true, true, true], &[2, 0, 0, 0]),
+            Some(3)
+        );
+        assert_eq!(
+            heads(&[1, 2, 3], &[false, false, false], &[], false),
+            [false, false, true]
+        );
+        assert_eq!(
+            heads(&[1, 2, 2, 3], &[false, false, false, false], &[], false),
+            [false, true, true, true]
+        );
+        assert!(!old_saw(&[1, 2, 3], true, 1, 0));
+        assert_eq!(
+            heads(&[1, 2, 3], &[false, false, false], &[], true),
+            [true, true, true]
+        );
     }
 }

@@ -46,6 +46,7 @@ public import Extracted.WritfoldCore.Flow
 public import Extracted.WritfoldCore.Flow.Types
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Gate.Base
+public import Extracted.WritfoldCore.Gate.Heads
 public import Extracted.WritfoldCore.Gate.Input
 public import Extracted.WritfoldCore.Gate.Premise
 public import Extracted.WritfoldCore.Gate.Types

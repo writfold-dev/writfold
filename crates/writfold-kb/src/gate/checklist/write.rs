@@ -165,6 +165,79 @@ fn item(d: &def::Definition, c: &Cover) -> Result<()> {
 /// Turns an error about the row at an index into one that names it.
 pub(super) type Blame<'a> = &'a dyn Fn(usize, KbError) -> KbError;
 
+/// Causal heads among existing rows of the same gate, item and repo that are
+/// about the same bytes as the row being written (#1818).
+fn cover_saw(
+    rows: &[(&super::Filed, &cover::Cover)],
+    definition: &str,
+    content: &str,
+    unit: Option<&[String; 3]>,
+) -> Vec<String> {
+    let series: Vec<(&str, u64, Option<&[String]>, bool)> = rows
+        .iter()
+        .map(|(f, r)| {
+            let same = r.definition == definition
+                && r.content == content
+                && r.form == crate::gate::subject::FORM
+                && r.unit.as_ref() == unit;
+            (f.name.as_str(), r.seq, r.saw.as_deref(), same)
+        })
+        .collect();
+    crate::gate::saw::heads_about(&series, false)
+}
+
+/// Build one cover row's bytes from `c` on the prepared snapshot.
+fn one_row(
+    cx: &Context<'_, '_>,
+    observed: &[crate::observe::Filed],
+    (d, universe): (&def::Definition, Option<&super::generated::Universe>),
+    (commit, content, now): (&str, &str, i64),
+    c: &Cover,
+) -> Result<Vec<u8>> {
+    item(d, c)?;
+    let (reason, note) = shaped(c)?;
+    let by = check_text("--by", &c.by)?;
+    let evidence = match c.outcome {
+        Outcome::Supported => grounded(cx, &c.references)?,
+        Outcome::NoneFound => super::looks::recorded(cx, &c.references)?,
+        _ => observations(cx, c)?,
+    };
+    if matches!(c.outcome, Outcome::Supported | Outcome::NoneFound) {
+        let looks = super::bound::Looks {
+            observed,
+            root: &cx.session.ws.root,
+        };
+        super::bound::require(&looks, d, (&c.item, c.outcome), &evidence)?;
+    }
+    let rows = super::rows_of(&cx.filings.covers, &c.gate, &c.item, &cx.subject.name);
+    let seq = rows.iter().map(|(_, r)| r.seq).max().unwrap_or(0) + 1;
+    let unit = universe.and_then(|u| super::unit::digests(u, &c.item));
+    let definition = unit
+        .as_ref()
+        .map_or_else(|| super::generated::rows_digest(d), |_| d.digest.clone());
+    let saw = Some(cover_saw(&rows, &definition, content, unit.as_ref()));
+    Ok(cover::bytes(&cover::Cover {
+        gate: c.gate.clone(),
+        item: c.item.clone(),
+        outcome: c.outcome,
+        reason,
+        note,
+        by,
+        session: cx.session.ws.seat.session.clone(),
+        run: cx.filings.run.clone(),
+        repo: cx.subject.name.clone(),
+        commit: commit.to_owned(),
+        content: content.to_owned(),
+        form: crate::gate::subject::FORM,
+        definition,
+        evidence,
+        seq,
+        saw,
+        recorded: time::stamp(now),
+        unit,
+    }))
+}
+
 /// Each row's bytes, in order: every row's evidence grounded against the
 /// run's other gates on one subject snapshot, its `seq` one more than the
 /// highest of its gate and item. `blame` names the row an error is about.
@@ -200,57 +273,19 @@ fn rows(
     };
     let content = plain.snapshot.scoped(&d.patterns()).digest;
     crate::gate::repos::readable(&content, &d.patterns())?;
-    let commit = plain.snapshot.commit.as_str().to_owned();
+    let commit = plain.snapshot.commit.as_str();
     let observed = crate::observe::filed(&session.ws.root, &filings.run_dir);
     let mut out = Vec::new();
     for (index, c) in covers.iter().enumerate() {
-        let one = || -> Result<Vec<u8>> {
-            item(d, c)?;
-            let (reason, note) = shaped(c)?;
-            let by = check_text("--by", &c.by)?;
-            let evidence = match c.outcome {
-                Outcome::Supported => grounded(&cx, &c.references)?,
-                Outcome::NoneFound => super::looks::recorded(&cx, &c.references)?,
-                _ => observations(&cx, c)?,
-            };
-            if matches!(c.outcome, Outcome::Supported | Outcome::NoneFound) {
-                super::bound::require(
-                    &super::bound::Looks {
-                        observed: &observed,
-                        root: &session.ws.root,
-                    },
-                    d,
-                    (&c.item, c.outcome),
-                    &evidence,
-                )?;
-            }
-            let rows = super::rows_of(&filings.covers, &c.gate, &c.item, &subject.name);
-            let seq = rows.iter().map(|(_, r)| r.seq).max().unwrap_or(0) + 1;
-            let unit = (universe.as_ref()).and_then(|u| super::unit::digests(u, &c.item));
-            Ok(cover::bytes(&cover::Cover {
-                gate: c.gate.clone(),
-                item: c.item.clone(),
-                outcome: c.outcome,
-                reason,
-                note,
-                by,
-                session: session.ws.seat.session.clone(),
-                run: filings.run.clone(),
-                repo: subject.name.clone(),
-                commit: commit.clone(),
-                content: content.clone(),
-                form: crate::gate::subject::FORM,
-                definition: match &unit {
-                    Some(_) => d.digest.clone(),
-                    None => super::generated::rows_digest(d),
-                },
-                evidence,
-                seq,
-                recorded: time::stamp(now),
-                unit,
-            }))
-        };
-        out.push(one().map_err(|e| blame(index, e))?);
+        let bytes = one_row(
+            &cx,
+            &observed,
+            (d, universe.as_ref()),
+            (commit, &content, now),
+            c,
+        )
+        .map_err(|e| blame(index, e))?;
+        out.push(bytes);
     }
     Ok(out)
 }

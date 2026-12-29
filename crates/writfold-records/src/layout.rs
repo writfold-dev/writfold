@@ -319,26 +319,75 @@ mod tests {
         Ok(())
     }
 
+    const CLAIM_SAMPLES: [(Kind, &str, &str); 15] = [
+        (
+            Kind::Asset,
+            "inventory/assets/a.json",
+            r#"{"id":"svc-a","aliases":["alpha"]}"#,
+        ),
+        (
+            Kind::Relationship,
+            "inventory/relationships/r.json",
+            r#"{"type":"depends-on","from":"a","to":"b","aliases":["ignored"]}"#,
+        ),
+        (
+            Kind::Dossier,
+            "inventory/dossiers/svc-a.md",
+            "---\naliases: [alpha]\n---\n# D\n",
+        ),
+        (
+            Kind::Proposal,
+            "proposals/decision/2026-01-02-x/proposal.md",
+            "---\nid: p1\naliases: [alpha]\n---\n# P\n",
+        ),
+        (
+            Kind::Ticket,
+            "ktlo/2026/abc-1-x.md",
+            "---\nticket: ABC-1\naliases: [alpha]\n---\n# T\n",
+        ),
+        (
+            Kind::Investigation,
+            "investigations/2026/2026-01-02-x/README.md",
+            "---\nid: i1\naliases: [alpha]\n---\n# I\n",
+        ),
+        (
+            Kind::Signature,
+            "signatures/slow.md",
+            "---\naliases: [alpha]\n---\n# S\n",
+        ),
+        (
+            Kind::Runbook,
+            "runbooks/ops/restart.md",
+            "---\naliases: [alpha]\n---\n# R\n",
+        ),
+        (
+            Kind::Run,
+            "runs/run-1/manifest.json",
+            r#"{"run_id":"run-1","state":"open","aliases":["ignored"]}"#,
+        ),
+        (Kind::Checkpoint, "runs/run-1/checkpoint.md", "# C\n"),
+        (
+            Kind::Correction,
+            "corrections/c1.md",
+            "---\naliases: [alpha]\n---\n# C\n",
+        ),
+        (
+            Kind::Project,
+            "ledger/STATUS.md",
+            "---\nphase: active\naliases: [alpha]\n---\n# L\n",
+        ),
+        (Kind::ProjectLog, "ledger/log/2026-01-02.md", "# Log\n"),
+        (
+            Kind::Evidence,
+            "ledger/evidence/e1.md",
+            "---\naliases: [alpha]\n---\n# E\n",
+        ),
+        (Kind::Doc, "ledger/README.md", "# Doc\n"),
+    ];
+
     #[test]
     fn closed_claims_table_matches_parser() -> Result<(), String> {
-        let samples: [(Kind, &str, &str); 15] = [
-            (Kind::Asset, "inventory/assets/a.json", r#"{"id":"svc-a","aliases":["alpha"]}"#),
-            (Kind::Relationship, "inventory/relationships/r.json", r#"{"type":"depends-on","from":"a","to":"b","aliases":["ignored"]}"#),
-            (Kind::Dossier, "inventory/dossiers/svc-a.md", "---\naliases: [alpha]\n---\n# D\n"),
-            (Kind::Proposal, "proposals/decision/2026-01-02-x/proposal.md", "---\nid: p1\naliases: [alpha]\n---\n# P\n"),
-            (Kind::Ticket, "ktlo/2026/abc-1-x.md", "---\nticket: ABC-1\naliases: [alpha]\n---\n# T\n"),
-            (Kind::Investigation, "investigations/2026/2026-01-02-x/README.md", "---\nid: i1\naliases: [alpha]\n---\n# I\n"),
-            (Kind::Signature, "signatures/slow.md", "---\naliases: [alpha]\n---\n# S\n"),
-            (Kind::Runbook, "runbooks/ops/restart.md", "---\naliases: [alpha]\n---\n# R\n"),
-            (Kind::Run, "runs/run-1/manifest.json", r#"{"run_id":"run-1","state":"open","aliases":["ignored"]}"#),
-            (Kind::Checkpoint, "runs/run-1/checkpoint.md", "# C\n"),
-            (Kind::Correction, "corrections/c1.md", "---\naliases: [alpha]\n---\n# C\n"),
-            (Kind::Project, "ledger/STATUS.md", "---\nphase: active\naliases: [alpha]\n---\n# L\n"),
-            (Kind::ProjectLog, "ledger/log/2026-01-02.md", "# Log\n"),
-            (Kind::Evidence, "ledger/evidence/e1.md", "---\naliases: [alpha]\n---\n# E\n"),
-            (Kind::Doc, "ledger/README.md", "# Doc\n"),
-        ];
-        for (kind, path, body) in samples {
+        for (kind, path, body) in CLAIM_SAMPLES {
             assert_eq!(classify(path), Some(kind), "{path}");
             let facts = crate::parse::parse(path, kind, body.as_bytes())?;
             let claims = kind.claims();
@@ -360,14 +409,28 @@ mod tests {
 
     #[test]
     fn id_owner_and_claims_before_cover_two_and_three_claimants() {
-        let p = ["inventory/assets/a.json", "inventory/assets/b.json", "inventory/assets/c.json"];
+        let p = [
+            "inventory/assets/a.json",
+            "inventory/assets/b.json",
+            "inventory/assets/c.json",
+        ];
         for (i, j) in [(0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1)] {
             let (full, partial) = (super::id_owner([p[i], p[j]]), super::id_owner([p[j]]));
             assert_eq!(super::claims_before(p[i], partial), full != partial);
         }
-        let perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+        let perms = [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ];
         for [u, r1, r2] in perms {
-            let (full, partial) = (super::id_owner([p[u], p[r1], p[r2]]), super::id_owner([p[r1], p[r2]]));
+            let (full, partial) = (
+                super::id_owner([p[u], p[r1], p[r2]]),
+                super::id_owner([p[r1], p[r2]]),
+            );
             assert_eq!(super::claims_before(p[u], partial), full != partial);
         }
         assert!(super::claims_before(p[0], None));

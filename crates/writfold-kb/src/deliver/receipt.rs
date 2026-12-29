@@ -32,6 +32,8 @@ pub struct Facts<'a> {
     /// One more than the highest `seq` among the candidate's receipts of
     /// this check: the judging order, with no clock in it.
     pub seq: u64,
+    /// The check receipts its writer had seen ([`crate::gate::saw`]).
+    pub saw: &'a [String],
     pub recorded: &'a str,
 }
 
@@ -60,6 +62,7 @@ pub fn bytes(f: &Facts<'_>) -> Vec<u8> {
         },
         "evaluator": evaluator(),
         "seq": f.seq,
+        "saw": f.saw,
         "recorded": f.recorded,
     });
     // Advice only when there is some, so a receipt without it keeps the
@@ -94,6 +97,8 @@ pub struct Receipt {
     pub note: Option<String>,
     /// The order among the candidate's receipts of one check, from 1.
     pub seq: u64,
+    /// The check receipts its writer had seen; `None` for pre-`saw` receipts.
+    pub saw: Option<Vec<String>>,
     pub recorded: String,
 }
 
@@ -197,6 +202,7 @@ pub fn parse(text_in: &str, run: &str, candidate: &str, name: &str) -> Result<Re
             .and_then(Value::as_u64)
             .filter(|n| *n > 0)
             .ok_or("seq is missing or not a count")?,
+        saw: crate::gate::saw::read(&value),
         recorded: text(&value, "/recorded")?,
         check,
     })
