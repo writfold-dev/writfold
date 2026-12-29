@@ -6,33 +6,7 @@ B|❯ go
  |· ✉ to tester: also cover TIMEOUT_MS=-1
  :ddddddddddddddddddddddddddddddddddddddd
  |
-== live (2 rows)
- |  ● main          RUN   thinking
- :aaggSSSS          mmmmmmdddddddd
- |    ✗ tester      FAIL  stopped by you                                            1/20 · 3.2k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
-== opened (11 rows)
- |main › tester · stopped by you                                                           3.2k tokens
- :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
- |● Run(cargo test -p harbor timeout)
- :mmSSS
- |◆ Mail(operator → tester) · queued: delivered with tester's next request
- :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ also cover TIMEOUT_MS=-1
- :ffffdddddddddddddddddddddddd
- |◆ Mail(operator → tester) · returned: its recipient's turn ended before delivery
- :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  ⎿ also cover TIMEOUT_MS=-1
- :ffffdddddddddddddddddddddddd
- |                                       AUTO     asks beyond the work tree
- :                                       gggg     ddddddddddddddddddddddddd
- |  
- |  esc back       ↑↓ scroll   tab next agent   ctrl+t next child   m mail       1–5 of 5
- :     ddddd         ddddddd      ddddddddddd         ddddddddddd    ddddd       dddddddd
- |  ● main          RUN   thinking
- :aaggSSSS          mmmmmmdddddddd
-F|▸   ✗ tester      FAIL  stopped by you                                            1/20 · 3.2k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
+== live (0 rows)
 == pager (7 rows)
 B|❯ go
  :ddSS
@@ -56,37 +30,7 @@ B|❯ go
  |· ✉ to tester: also cover TIMEOUT_MS=-1
  :ddddddddddddddddddddddddddddddddddddddd
  |
-== live (2 rows)
- |  ● main          RUN   thinking
- :aaggSSSS          mmmmmmdddddddd
- |    ✗ tester      FAIL  stopped by you    1/20 · 3.2k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddd    ddddfffddddddddddd
-== opened (13 rows)
- |main › tester · stopped by you                   3.2k tokens
- :ddddfffmmmmmmfffdddddddddddddd                   ddddddddddd
- |● Run(cargo test -p harbor timeout)
- :mmSSS
- |◆ Mail(operator → tester) · queued: delivered with tester's
- :hhSSSS                   dddddddddddddddddddddddddddddddddd
- |  next request
- :ffdddddddddddd
- |  ⎿ also cover TIMEOUT_MS=-1
- :ffffdddddddddddddddddddddddd
- |◆ Mail(operator → tester) · returned: its recipient's turn
- :hhSSSS                   ddddddddddddddddddddddddddddddddd
- |  ended before delivery
- :ffddddddddddddddddddddd
- |  ⎿ also cover TIMEOUT_MS=-1
- :ffffdddddddddddddddddddddddd
- |  
- |  AUTO
- :  gggg
- |  esc back       ↑↓ scroll                1–7 of 7
- :     ddddd         ddddddd                dddddddd
- |  ● main          RUN   thinking
- :aaggSSSS          mmmmmmdddddddd
-F|▸   ✗ tester      FAIL  stopped by you    1/20 · 3.2k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddd    ddddfffddddddddddd
+== live (0 rows)
 == pager (9 rows)
 B|❯ go
  :ddSS
@@ -114,33 +58,7 @@ B|> go
  |- @ to tester: also cover TIMEOUT_MS=-1
  :ddddddddddddddddddddddddddddddddddddddd
  |
-== live (2 rows)
- |  * main          RUN   thinking
- :aaggSSSS          mmmmmmdddddddd
- |    x tester      FAIL  stopped by you                                            1/20 - 3.2k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
-== opened (11 rows)
- |main > tester - stopped by you                                                           3.2k tokens
- :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
- |* Run(cargo test -p harbor timeout)
- :mmSSS
- |+ Mail(operator -> tester) - queued: delivered with tester's next request
- :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
- |  | also cover TIMEOUT_MS=-1
- :ffffdddddddddddddddddddddddd
- |+ Mail(operator -> tester) - returned: its recipient's turn ended before delivery
- :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |  | also cover TIMEOUT_MS=-1
- :ffffdddddddddddddddddddddddd
- |                                       AUTO     asks beyond the work tree
- :                                       gggg     ddddddddddddddddddddddddd
- |  
- |  esc back       up/down scroll   tab next agent   ctrl+t next child           1-5 of 5
- :     ddddd              ddddddd      ddddddddddd         ddddddddddd           dddddddd
- |  * main          RUN   thinking
- :aaggSSSS          mmmmmmdddddddd
-F|>   x tester      FAIL  stopped by you                                            1/20 - 3.2k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddd                                            ddddfffddddddddddd
+== live (0 rows)
 == pager (7 rows)
 B|> go
  :ddSS

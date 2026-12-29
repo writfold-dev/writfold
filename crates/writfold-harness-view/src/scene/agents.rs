@@ -97,9 +97,11 @@ impl Scene {
     /// When an agent's row says the next second. The root has a row only
     /// beside a child's.
     pub(super) fn agents_second(&self) -> Option<u64> {
-        self.agents.iter().find(|row| row.parent.is_some())?;
+        self.agents
+            .iter()
+            .find(|row| row.parent.is_some() && !row.retired)?;
         let next = |row: &AgentRow| {
-            if row.parent.is_some() && row.stopped.is_some() {
+            if row.retired || (row.parent.is_some() && row.stopped.is_some()) {
                 return None;
             }
             let ran = self.time_of(row)?;

@@ -95,7 +95,8 @@ pub struct AgentRow {
     pub context: Option<u64>,
     /// How its last turn ended, while it is not at work.
     pub ended: Option<Ended>,
-    /// A child whose parent's turn has ended: its row is no longer shown.
+    /// A child whose turn has ended (or whose parent's turn ended): its row is
+    /// no longer shown in the live fleet strip (#1906).
     pub retired: bool,
     /// Mail queued for this agent and not yet carried by a request.
     pub mail: u32,
@@ -279,7 +280,8 @@ impl Scene {
         self.push(fresh);
     }
 
-    /// An agent's turn ended. A root's end retires its children's rows.
+    /// An agent's turn ended. A child retires from the live fleet immediately
+    /// (#1906), and a root's end retires any remaining child rows.
     fn ended(&mut self, agent: AgentId, how: Ended) {
         let root = self
             .agents
@@ -288,6 +290,9 @@ impl Scene {
         for row in &mut self.agents {
             if row.agent == agent {
                 row.ended = Some(how);
+                if row.parent.is_some() {
+                    row.retired = true;
+                }
             }
             if root && row.parent.is_some() {
                 row.retired = true;

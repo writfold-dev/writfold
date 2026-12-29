@@ -166,10 +166,20 @@ impl Present {
         screen: &mut Inline<W>,
     ) -> io::Result<()> {
         let was = self.picker.mode;
+        let was_confirm = self.picker.confirm.is_some();
+        let was_mailing = self.picker.mailing.is_some();
         if self.picker.settle(roster) {
             self.reader.close_picker();
             self.surface.take_mail();
             self.crossed(was, screen)?;
+        } else {
+            if was_mailing && self.picker.mailing.is_none() {
+                self.reader.refuse_mail();
+                self.surface.take_mail();
+            }
+            if was_confirm && self.picker.confirm.is_none() {
+                self.reader.move_picker(self.picker.mode);
+            }
         }
         self.tell_lists();
         Ok(())

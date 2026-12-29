@@ -7,7 +7,6 @@
   ● main                            WAIT  waiting on 3 agents                            3.2k tokens
     ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.rs)                     3/20 · 3.2k tokens
     ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)                      3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   DONE  done                                    3/20 · 3.2k tokens
 --
 --
   This session                                  requests and tokens, as the provider reported them
@@ -26,7 +25,6 @@
   ● main                            WAIT  waiting on 3 agen…         3.2k tokens
     ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.r…  3/20 · 3.2k tokens
     ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)  3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   DONE  done                3/20 · 3.2k tokens
 --
 --
   This session              requests and tokens, as the provider reported them
@@ -45,7 +43,6 @@
   ● main                WAIT  waiting o…         3.2k tokens
     ● reviewer          RUN   Read(src/…  3/20 · 3.2k tokens
     ● scout       kimi  RUN   Search(ti…  3/20 · 3.2k tokens
-    ✓ docs        zai   DONE  done        3/20 · 3.2k tokens
 --
 --
   agent                                  answered   in   out
@@ -64,7 +61,6 @@
   ● main                            WAIT  waiting on 3 agents                            3.2k tokens
     ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.rs)                     3/20 · 3.2k tokens
     ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)                      3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   DONE  done                                    3/20 · 3.2k tokens
 --
 --
   This session                                  requests and tokens, as the provider reported them
@@ -83,7 +79,6 @@
   ● main                            WAIT  waiting on 3 agen…         3.2k tokens
     ● reviewer    gpt-6.2-sol·high  RUN   Read(src/config.r…  3/20 · 3.2k tokens
     ● scout       kimi/k3.2-flash   RUN   Search(timeout_ms)  3/20 · 3.2k tokens
-    ✓ docs        zai/glm-5.4·max   DONE  done                3/20 · 3.2k tokens
 --
 --
   This session              requests and tokens, as the provider reported them
@@ -102,7 +97,6 @@
   ● main                WAIT  waiting o…         3.2k tokens
     ● reviewer          RUN   Read(src/…  3/20 · 3.2k tokens
     ● scout       kimi  RUN   Search(ti…  3/20 · 3.2k tokens
-    ✓ docs        zai   DONE  done        3/20 · 3.2k tokens
 --
 --
   agent                                  answered   in   out

@@ -3,9 +3,9 @@
     python3 demo_mail.py path/to/writfold-agent
 
 Runs `writfold-agent --demo` in a tmux pane. The demo waits while the
-reviewer is at work: `Down Down Down m`, a line and Enter queue mail that the
-reviewer's next request carries; in a second run `x y` stops it. Exits 1 on
-the first failure.
+reviewer is at work (after tester and docs have finished and left the live
+fleet strip): `Down m`, a line and Enter queue mail that the reviewer's next
+request carries; in a second run `x y` stops it. Exits 1 on the first failure.
 """
 import os
 import subprocess
@@ -22,11 +22,15 @@ class Pane:
     def __init__(self, name):
         self.sock = os.path.join(ROOT, name)
         self.tmux('new-session', '-d', '-x', '100', '-y', '30', AGENT, '--demo')
-        # The demo holds once two children are done and the reviewer works.
+        # The demo holds once two children (tester, docs) are done and only the
+        # reviewer still works in the live fleet strip (#1906).
         for _ in range(160):
             time.sleep(0.25)
-            done = [line for line in self.screen() if '✓ tester' in line or '✓ docs' in line]
-            if len(done) == 2:
+            lines = self.screen()
+            has_reviewer = any('● reviewer' in line for line in lines)
+            gone = not any('● tester' in line or '● docs' in line for line in lines)
+            done = any('waiting on reviewer' in line for line in lines)
+            if has_reviewer and gone and done:
                 break
         time.sleep(0.5)
 
@@ -54,9 +58,11 @@ class Pane:
 
 
 mail = Pane('mail.sock')
-for word in ('~/demo/loader', '62% left', 'demo-small·low', 'demo-medium·high'):
+for word in ('~/demo/loader', '62%', 'demo-medium·high'):
     mail.expect(mail.has(word), f'the demo shows {word}')
-mail.keys('Down', 'Down', 'Down', 'm')
+mail.expect(not mail.has('✓ tester') and not mail.has('✓ docs'),
+            'finished children leave the live fleet strip immediately')
+mail.keys('Down', 'm')
 mail.keys('also check TIMEOUT_MS=-1', literal=True)
 mail.expect(mail.has('To reviewer ✉'), 'm opens a mail line for the reviewer')
 mail.keys('Enter', 'Enter')
@@ -67,10 +73,11 @@ mail.expect(mail.has('delivered with this request'), 'the second host block is s
 own_home.kill_server(mail.sock)
 
 stop = Pane('stop.sock')
-stop.keys('Down', 'Down', 'Down', 'x')
+stop.keys('Down', 'x')
 stop.expect(stop.has('Stop reviewer?'), 'x asks')
 stop.keys('y')
 time.sleep(2)
-stop.expect(stop.has('✗ reviewer') and stop.has('stopped by you'), 'y stops the reviewer')
+stop.expect(not stop.has('● reviewer') and not stop.has('✗ reviewer'),
+            'y stops the reviewer and retires it from the live fleet strip')
 own_home.kill_server(stop.sock)
 print('demo mail: all checks passed')

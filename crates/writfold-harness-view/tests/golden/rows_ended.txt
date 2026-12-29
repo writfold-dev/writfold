@@ -3,7 +3,7 @@
 B|❯ go
  :ddSS
  |
-== live (11 rows)
+== live (8 rows)
  |● Spawn(reviewer)
  :mmSSSSS
  |  ⎿ running · 11m 53s
@@ -18,14 +18,8 @@ B|❯ go
  :ffffddddddddddddddddd
  |  ● main          WAIT  waiting on 3 agents                                   15m 00s · 19.4k tokens
  :aaggSSSS          mmmmmmddddddddddddddddddd                                   dddddddfffdddddddddddd
- |    ✗ reviewer    FAIL  stopped by you                                 9/20 ·  1m 13s · 48.7k tokens
- :aa  bbdddddddd    bbbbbbdddddddddddddd                                 ddddfff ddddddfffdddddddddddd
- |    ✗ tester      FAIL  ended with work owed                           4/20 ·  1m 13s ·  9.9k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddddddddd                           ddddfff ddddddfff ddddddddddd
- |      ○ fixer     IDLE  starting                                       2/10 · 10m 48s ·  1.2M tokens
- :aa    ffmmmmm     dddddddddddddd                                       ddddfffdddddddfff ddddddddddd
- |    ✓ scout       DONE  done                                                      14s
- :aa  ggddddd       ggggggdddd                                                      ddd
+ |    ○ fixer       IDLE  starting                                       2/10 · 10m 48s ·  1.2M tokens
+ :aa  ffmmmmm       dddddddddddddd                                       ddddfffdddddddfff ddddddddddd
 == pager (11 rows)
 B|❯ go
  :ddSS
@@ -54,7 +48,7 @@ B|scout │ ❯ look
 B|❯ go
  :ddSS
  |
-== live (11 rows)
+== live (8 rows)
  |● Spawn(reviewer)
  :mmSSSSS
  |  ⎿ running · 11m 53s
@@ -69,14 +63,8 @@ B|❯ go
  :ffffddddddddddddddddd
  |  ● main          waiting on…         15m 00s · 19.4k tokens
  :aaggSSSS          ddddddddddd         dddddddfffdddddddddddd
- |    ✗ reviewer    stopped by…  9/20 ·  1m 13s · 48.7k tokens
- :aa  bbdddddddd    ddddddddddd  ddddfff ddddddfffdddddddddddd
- |    ✗ tester      ended with…  4/20 ·  1m 13s ·  9.9k tokens
- :aa  bbdddddd      ddddddddddd  ddddfff ddddddfff ddddddddddd
- |      ○ fixer     starting     2/10 · 10m 48s ·  1.2M tokens
- :aa    ffmmmmm     dddddddd     ddddfffdddddddfff ddddddddddd
- |    ✓ scout       done                    14s
- :aa  ggddddd       dddd                    ddd
+ |    ○ fixer       starting     2/10 · 10m 48s ·  1.2M tokens
+ :aa  ffmmmmm       dddddddd     ddddfffdddddddfff ddddddddddd
 == pager (11 rows)
 B|❯ go
  :ddSS
@@ -105,7 +93,7 @@ B|scout │ ❯ look
 B|> go
  :ddSS
  |
-== live (11 rows)
+== live (8 rows)
  |* Spawn(reviewer)
  :mmSSSSS
  |  | running - 11m 53s
@@ -120,14 +108,8 @@ B|> go
  :ffffddddddddddddddddd
  |  * main          WAIT  waiting on 3 agents                                   15m 00s - 19.4k tokens
  :aaggSSSS          mmmmmmddddddddddddddddddd                                   dddddddfffdddddddddddd
- |    x reviewer    FAIL  stopped by you                                 9/20 -  1m 13s - 48.7k tokens
- :aa  bbdddddddd    bbbbbbdddddddddddddd                                 ddddfff ddddddfffdddddddddddd
- |    x tester      FAIL  ended with work owed                           4/20 -  1m 13s -  9.9k tokens
- :aa  bbdddddd      bbbbbbdddddddddddddddddddd                           ddddfff ddddddfff ddddddddddd
- |      o fixer     IDLE  starting                                       2/10 - 10m 48s -  1.2M tokens
- :aa    ffmmmmm     dddddddddddddd                                       ddddfffdddddddfff ddddddddddd
- |    v scout       DONE  done                                                      14s
- :aa  ggddddd       ggggggdddd                                                      ddd
+ |    o fixer       IDLE  starting                                       2/10 - 10m 48s -  1.2M tokens
+ :aa  ffmmmmm       dddddddddddddd                                       ddddfffdddddddfff ddddddddddd
 == pager (11 rows)
 B|> go
  :ddSS

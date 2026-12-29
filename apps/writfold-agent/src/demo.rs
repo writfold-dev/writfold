@@ -255,8 +255,8 @@ fn pass(
         }
         if let Some(view) = waiting.pop_front() {
             pace.next_beat = now.saturating_add(if settles(&view) { PAUSE } else { BEAT });
-            // Two children are done, their rows say so, and the reviewer
-            // still works.
+            // Two children are done and retired from the live fleet, while the
+            // reviewer still works.
             if matches!(&view, View::CallFinished { trailer, .. } if trailer.contains("spawn:")) {
                 pace.ended = pace.ended.saturating_add(1);
             }

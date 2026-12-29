@@ -80,8 +80,9 @@ pub fn after(mode: Mode, key: Key) -> Mode {
 }
 
 /// The agents the rows show, in tree order (each child under its parent,
-/// in spawn order), with their depth. Empty while no child is at work or
-/// waiting for its parent's turn to end: the status line says enough.
+/// in spawn order), with their depth. Empty while no child is active: ended
+/// and stopped children leave the live fleet strip immediately (#1906), and
+/// the status line says enough.
 pub fn roster(scene: &Scene) -> Vec<(AgentId, usize)> {
     let shown =
         |agent: AgentId| (scene.agents.iter()).any(|row| row.agent == agent && !row.retired);
@@ -93,17 +94,24 @@ pub fn roster(scene: &Scene) -> Vec<(AgentId, usize)> {
     if !children {
         return out;
     }
+    let mut visited = Vec::new();
     let mut stack: Vec<(AgentId, usize)> = (scene.agents.iter().rev())
         .filter(|row| row.parent.is_none())
         .map(|row| (row.agent, 0))
         .collect();
     while let Some((agent, depth)) = stack.pop() {
-        if !shown(agent) || out.iter().any(|(seen, _)| *seen == agent) {
+        if visited.contains(&agent) {
             continue;
         }
-        out.push((agent, depth));
+        visited.push(agent);
+        let next_depth = if shown(agent) {
+            out.push((agent, depth));
+            depth.saturating_add(1)
+        } else {
+            depth
+        };
         let kids = (scene.agents.iter().rev()).filter(|row| row.parent == Some(agent));
-        stack.extend(kids.map(|row| (row.agent, depth.saturating_add(1))));
+        stack.extend(kids.map(|row| (row.agent, next_depth)));
     }
     out
 }
@@ -277,12 +285,28 @@ impl Picker {
         }
     }
 
-    /// The roster changed: with nothing left to show, the picker closes.
-    /// True when it closed.
+    /// The roster changed: with nothing left to show, the picker closes; if
+    /// the focused row left the list while others remain, move focus to a live
+    /// item (#1906). True when it closed.
     pub fn settle(&mut self, roster: &[Item]) -> bool {
         if self.mode != Mode::Off && roster.is_empty() {
             *self = Picker::default();
             return true;
+        }
+        if self.confirm.is_some_and(|target| !roster.contains(&target)) {
+            self.confirm = None;
+        }
+        if self
+            .mailing
+            .is_some_and(|target| !roster.contains(&Item::Agent(target)))
+        {
+            self.mailing = None;
+        }
+        if self.mode == Mode::List
+            && let Some(focus) = self.focus
+            && !roster.contains(&focus)
+        {
+            self.focus = first_non_root(roster);
         }
         false
     }

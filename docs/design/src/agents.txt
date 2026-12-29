@@ -27,15 +27,12 @@ x     {f:○} {am:reviewer}    {dim:writing}{>}{dim: 9/20}{f: · }{dim: 3m 02s}{
 x     {f:○} {am:tester}      {am:waiting for the operator}{>}{dim: 4/20}{f: · }{dim: 2m 31s}{f: · }{dim:  9.9k tokens}
 x {focus}{ac:❯}   {f:○} {am:builder}     {ac:✉ 1}{f: · }{dim:Edit(src/timeout.rs)}{>}{dim:12/40}{f: · }{dim:11m 08s}{f: · }{dim:212.4k tokens}
 
-## rowsended | Rows of children that ended | built | A row that ended keeps its numbers: #947.
-The time stops when the child's turn ends, and the row stays until the parent's turn does. The glyph and the words say how it ended; the numbers are what it cost.
+## rowsended | Children that end leave the live fleet | built | Ended and stopped children retire from the live fleet strip immediately (#1906); their receipt, cost and transcript stay in the transcript and `/agents`.
+When a child finishes, fails or is stopped, its row retires from the live fleet strip at once so the strip shows only active work. The transcript prints its `Spawn(...)` summary and cost (see [spawned](#spawned)), and `/agents` keeps its full transcript.
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:5 agents}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:2 agents}
 x {f:╰─} {ac:» writing}{dim: · ↓ agents · esc interrupt · ctrl+o output}
 x   {ok:●} {b:main}          {dim:writing}{>}        {dim:15m 20s}{f: · }{dim: 74.3k tokens}
-x     {ok:✓} {dim:scout}       {dim:done}{>}{dim: 6/20}{f: · }{dim: 1m 12s}{f: · }{dim: 18.0k tokens}
-x     {err:✗} {dim:reviewer}    {dim:stopped by you}{>}{dim: 9/20}{f: · }{dim: 3m 40s}{f: · }{dim: 51.2k tokens}
-x     {err:✗} {dim:tester}      {dim:ended with work owed}{>}{dim:20/20}{f: · }{dim: 8m 03s}{f: · }{dim:  1.2M tokens}
 x     {f:○} {am:builder}     {dim:Run(cargo build --release)}{>}{dim:14/40}{f: · }{dim:13m 48s}{f: · }{dim:240.9k tokens}
 
 ## rowsmany | More agents than rows | built | The count line carries the sum of what is folded: #947.

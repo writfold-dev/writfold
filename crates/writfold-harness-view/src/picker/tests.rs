@@ -64,13 +64,65 @@ fn no_rows_while_the_root_works_alone_or_after_its_turn() {
 }
 
 #[test]
-fn a_finished_child_keeps_its_row_until_the_root_ends() {
-    let mut scene = scene();
-    scene.apply(&View::TurnEnded {
+fn ended_children_leave_the_live_fleet_immediately() {
+    for how in [
+        Ended::Settled,
+        Ended::Unsettled,
+        Ended::Declined,
+        Ended::Held,
+        Ended::Interrupted,
+    ] {
+        let mut s = scene();
+        s.apply(&View::TurnEnded { agent: id(2), how });
+        assert!(!ids(&s).contains(&ag(2)), "{how:?}");
+        assert!(ids(&s).contains(&ag(1)), "{how:?}");
+        // Full history stays on `scene.agents` for `/agents` and opened views.
+        assert!(s.agents.iter().any(|row| row.agent == id(2)), "{how:?}");
+    }
+    // A still-live grandchild stays visible if its parent ends first.
+    let mut s = scene();
+    s.apply(&View::TurnEnded {
+        agent: id(1),
+        how: Ended::Interrupted,
+    });
+    assert_eq!(roster(&s), [(AgentId::MAIN, 0), (id(3), 1), (id(2), 1)]);
+    // Once every child has ended, the live fleet strip collapses to empty.
+    s.apply(&View::TurnEnded {
+        agent: id(3),
+        how: Ended::Settled,
+    });
+    s.apply(&View::TurnEnded {
         agent: id(2),
         how: Ended::Settled,
     });
-    assert!(ids(&scene).contains(&ag(2)));
+    assert!(roster(&s).is_empty());
+}
+
+#[test]
+fn settle_moves_focus_and_clears_pending_actions_when_a_focused_child_retires() {
+    let mut s = scene();
+    let mut picker = Picker::default();
+    picker.key(Key::Click(ag(2)), &ids(&s));
+    picker.key(Key::Stop, &ids(&s));
+    assert_eq!(picker.confirm, Some(ag(2)));
+    s.apply(&View::TurnEnded {
+        agent: id(2),
+        how: Ended::Settled,
+    });
+    assert!(!picker.settle(&ids(&s)));
+    assert_eq!(picker.mode, Mode::List);
+    assert_eq!(picker.focus, Some(ag(1)));
+    assert_eq!(picker.confirm, None);
+
+    picker.key(Key::Mail, &ids(&s));
+    assert_eq!(picker.mailing, Some(id(1)));
+    s.apply(&View::TurnEnded {
+        agent: id(1),
+        how: Ended::Interrupted,
+    });
+    assert!(!picker.settle(&ids(&s)));
+    assert_eq!(picker.focus, Some(ag(3)));
+    assert_eq!(picker.mailing, None);
 }
 
 #[test]
