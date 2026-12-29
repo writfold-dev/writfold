@@ -42,7 +42,7 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
             for (tone, text) in line.runs() {
                 marked.push(tone, text);
             }
-            marked
+            crate::cells::fit_line(marked, room)
         }));
         block.colour.apply(out.get_mut(start..).unwrap_or_default());
     }

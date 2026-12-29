@@ -219,6 +219,8 @@ pub struct Page {
     pub text: Full,
     measure: Measure,
     height: usize,
+    /// Terminal width in columns for clipping painted rows (#1799).
+    width: Option<usize>,
     /// What each row of the screen shows; empty when nothing is known.
     painted: Vec<Shown>,
     /// How many of the last frame's rows were the open blocks'.
@@ -233,10 +235,15 @@ impl Page {
             text: Full::default(),
             measure,
             height,
+            width: None,
             painted: Vec::new(),
             open: 0,
             fixed: 0,
         }
+    }
+
+    pub fn set_width(&mut self, width: usize) {
+        self.width = Some(width);
     }
 
     pub fn sized(&mut self, height: usize) {
@@ -296,12 +303,12 @@ impl Page {
             let plain = |row: &&Shown| moves && row.picked.is_none();
             let was = self.painted.get(at).filter(plain);
             let was = was.and_then(|was| was.line.as_ref());
-            if plain(&row) && inline::grown(&mut out, was, line, theme) {
+            if plain(&row) && inline::grown(&mut out, was, line, self.width, theme) {
                 continue;
             }
-            inline::row(&mut out, line, theme);
+            inline::row(&mut out, line, self.width, theme);
             if let Some(cells) = &row.picked {
-                inline::reverse(&mut out, line, cells, (theme, self.measure));
+                inline::reverse(&mut out, line, cells, self.width, (theme, self.measure));
             }
         }
         self.painted = view;

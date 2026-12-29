@@ -40,10 +40,10 @@ pub enum Form {
     Words,
 }
 
-/// The terminal's columns: the edge keeps the last one out of `room`, and the
-/// design counts the terminal's.
+/// The terminal's columns: `room.width` carries the full terminal width
+/// now that the painter clips every row at the edge (#1799).
 pub fn columns(room: Room) -> usize {
-    room.width.saturating_add(1)
+    room.width
 }
 
 /// The form for a model of `levels` words on a terminal of `columns` with

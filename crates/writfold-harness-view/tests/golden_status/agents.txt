@@ -68,32 +68,32 @@
  :  ddddddSSSSSS                       dd                      dd
  |  AUTO     gpt-6.3-astra  medium                             CTX   74%
  :  gggg     SSSSSSSSSSSSS                                     ddd
- |  ESC stop       S-TAB mode   ^O pager   ↓ fleet             ChatGPT plan
- :     ddddd            ddddd     dddddd    dddddd             dddddddddddd
+ |  ESC stop       S-TAB mode   ^O pager   ↓ fleet             Using ChatGPT plan
+ :     ddddd            ddddd     dddddd    dddddd             dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ         WK    38%
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC stop       S-TAB mode   ↓ fleet     ChatGPT plan
- :     ddddd            ddddd    dddddd     dddddddddddd
+ |  ESC stop       S-TAB mode   ↓ fleet     Using ChatGPT plan
+ :     ddddd            ddddd    dddddd     dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC stop       S-TAB mode   ↓ fleet    ChatGPT plan
- :     ddddd            ddddd    dddddd    dddddddddddd
+ |  ESC stop       S-TAB mode   ↓ fleet    Using ChatGPT plan
+ :     ddddd            ddddd    dddddd    dddddddddddddddddd
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC stop            ChatGPT plan
- :     ddddd            dddddddddddd
+ |  ESC stop            Using ChatGPT plan
+ :     ddddd            dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
  |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
@@ -116,8 +116,8 @@
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC stop       S-TAB mode               ChatGPT plan
- :     ddddd            ddddd               dddddddddddd
+ |  ESC stop       S-TAB mode               Using ChatGPT plan
+ :     ddddd            ddddd               dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
  |  AUTO     ESC stop       S-TAB mode   ^O pager   ↓ fleet                                 Using ChatGPT plan
@@ -128,8 +128,8 @@
  :  gggg        ddddd            ddddd    dddddd             dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  AUTO     ESC stop           ChatGPT plan
- :  gggg        ddddd           dddddddddddd
+ |  AUTO     ESC stop           Using ChatGPT plan
+ :  gggg        ddddd           dddddddddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
  |  AUTO     ESC stop       S-TAB mode   down fleet          Using ChatGPT plan

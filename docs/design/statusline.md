@@ -38,7 +38,7 @@ Decided on 24 December 2026 and built: the three rows under the prompt, in three
 | Keys | the key `Plain`, what it does `Dim` | the key is the first word |
 | News | `Host` for what Writfold did, `Warn` for what is owed or failed, `Good` for a copy, `Dim` for the way of paying | the words, `◆` and `!` |
 
-**Widths.** What is shown depends on the width alone, never on a value. `W` is the width in cells; one cell stays free at the right edge.
+**Widths.** What is shown depends on the width alone, never on a value. `W` is the terminal’s full width in cells; the painter clips every row at `W`, so the last column is used without wrapping.
 
 | Width | Rows | The right column | The middle column |
 |---|---|---|---|
@@ -81,7 +81,7 @@ A copy that failed takes all of row 3 until a key, as today, because its reason 
 
 **With several providers** the first row of the right column is the share of the provider whose model stands beside it, that of the main agent. A model of another provider is written with it (`kimi/k3.1-pro`). The share of a provider that only a child uses is in `/usage`; once it is low it gets the place for news.
 
-**The rows of the agents** under the line keep their own columns. They are a table whose widths follow the names in it, and the line’s columns follow the width of the terminal. They share the two edges: a row starts in the third cell, as the line does, and its numbers end one cell before the edge.
+**The rows of the agents** under the line keep their own columns. They are a table whose widths follow the names in it, and the line’s columns follow the width of the terminal. They share the two edges: a row starts in the third cell, as the line does, and its numbers reach the right edge.
 
 **A light terminal.** On white the tones of today have between 1.8:1 (`Warn`, `Amber`) and 3.3:1 (`Dim`), so `auto`, `confirm`, a low number and the news are hard to read there. That holds for every screen of the harness. The answer is a [light table of the same tones](palette.md#a-light-terminal), each darkened to 4.5:1, chosen by `[screen] theme`. The pictures “with the light table” show it.
 

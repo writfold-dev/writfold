@@ -157,7 +157,7 @@ fn the_status_line_says_sandboxed_where_commands_are() {
     for kept in [false, true] {
         for width in [119, 80, 60, 40] {
             let room = Room {
-                width: width - 1,
+                width,
                 measure: cells,
                 draw: Draw::Full,
             };

@@ -68,16 +68,16 @@
  :  ddddddSSSSSS                       dd                      dd  b  bb
  |  AUTO     gpt-6.3-astra  medium                             CTX !  0%
  :  gggg     SSSSSSSSSSSSS                                     ddd b  bb
- |  ESC×2 rewind   S-TAB mode   ^O pager                       ChatGPT plan
- :       ddddddd        ddddd     dddddd                       dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                       dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ         WK  !  0%
  :  SSSSSS                       dd         dd  b  bb
  |  AUTO     gpt-6.3-astra  medium          CTX !  0%
  :  gggg     SSSSSSSSSSSSS                  ddd b  bb
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
@@ -116,8 +116,8 @@
  :  SSSSSS                       dd         dd  b  bb
  |  AUTO     gpt-6.3-astra  medium          CTX !  0%
  :  gggg     SSSSSSSSSSSSS                  ddd b  bb
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
  |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           ! WK 0%

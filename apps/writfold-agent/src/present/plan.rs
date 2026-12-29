@@ -267,9 +267,15 @@ impl Present {
         let rows: Vec<String> = (lines.iter().enumerate())
             .map(|(at, line)| {
                 let mut out = String::new();
-                inline::row(&mut out, line, screen.theme());
+                inline::row(&mut out, line, Some(room.width), screen.theme());
                 if let Some(cells) = open.pane.cells(at, room.measure) {
-                    inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
+                    inline::reverse(
+                        &mut out,
+                        line,
+                        &cells,
+                        Some(room.width),
+                        (screen.theme(), room.measure),
+                    );
                 }
                 out
             })

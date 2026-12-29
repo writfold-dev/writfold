@@ -68,32 +68,32 @@
  :  SSSSSS                                          ddd        dd
  |  AUTO     gpt-6.3-astra  medium                             CTX   74%
  :  gggg     SSSSSSSSSSSSS                                     ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager                       ChatGPT plan
- :       ddddddd        ddddd     dddddd                       dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                       dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  client  feature/retry-budget-…  14Δ     WK    38%
  :  SSSSSS                          ddd     dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  client  feature/retry-budget-per-upstream-host  14Δ
  :  SSSSSS                                          ddd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC×2 rewind   S-TAB mode   ^O pager   ChatGPT plan
- :       ddddddd        ddddd     dddddd   dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager   Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd   dddddddddddddddddd
 ######## 40
 == status (3 rows)
- |  client  feature/retry-budget-…  14Δ
- :  SSSSSS                          ddd
+ |  client  feature/retry-budget-p…  14Δ
+ :  SSSSSS                           ddd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC×2 rewind        ChatGPT plan
- :       ddddddd        dddddddddddd
+ |  ESC×2 rewind        Using ChatGPT plan
+ :       ddddddd        dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
  |  ~/services/harbor-gateway/crates/client        AUTO     asks beyond the work tree       WK    38%  ####......
@@ -116,8 +116,8 @@
  :  SSSSSS                          ddd     dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
  |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           Using ChatGPT plan
@@ -128,8 +128,8 @@
  :  gggg          ddddddd        ddddd     dddddd            dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  AUTO     ESC×2 rewind       ChatGPT plan
- :  gggg          ddddddd       dddddddddddd
+ |  AUTO     ESC×2 rewind       Using ChatGPT plan
+ :  gggg          ddddddd       dddddddddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
  |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            Using ChatGPT plan

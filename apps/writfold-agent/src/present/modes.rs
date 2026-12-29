@@ -173,11 +173,17 @@ impl Present {
             if at > 0 {
                 out.push_str("\r\n");
             }
-            inline::row(&mut out, line, screen.theme());
+            inline::row(&mut out, line, Some(room.width), screen.theme());
             let row = at.checked_sub(from).filter(|row| *row < page);
             let index = row.map(|row| top.saturating_add(row));
             if let Some(cells) = index.and_then(|index| open.pane.cells(index, room.measure)) {
-                inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
+                inline::reverse(
+                    &mut out,
+                    line,
+                    &cells,
+                    Some(room.width),
+                    (screen.theme(), room.measure),
+                );
             }
         }
         out.push_str(END);

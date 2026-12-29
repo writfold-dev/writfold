@@ -310,11 +310,17 @@ impl Present {
             if at > 0 {
                 out.push_str("\r\n");
             }
-            inline::row(&mut out, line, screen.theme());
+            inline::row(&mut out, line, Some(room.width), screen.theme());
             let shown = at.checked_sub(2).filter(|shown| *shown < page);
             let index = shown.map(|shown| top.saturating_add(shown));
             if let Some(cells) = index.and_then(|index| open.pane.cells(index, room.measure)) {
-                inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
+                inline::reverse(
+                    &mut out,
+                    line,
+                    &cells,
+                    Some(room.width),
+                    (screen.theme(), room.measure),
+                );
             }
         }
         out.push_str(END);

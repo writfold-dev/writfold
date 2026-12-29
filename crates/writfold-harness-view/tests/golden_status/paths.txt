@@ -68,32 +68,32 @@
  :  ddddddSSSSSS                       dd                      dd
  |  AUTO     gpt-6.3-astra  medium                             CTX   74%
  :  gggg     SSSSSSSSSSSSS                                     ddd
- |  esc interrupt   alt+enter a new line   ctrl+c clear        2 paths go with …
- :     dddddddddd            ddddddddddd         dddddd        hhhhhhhhhhhhhhhhf
+ |  esc interrupt   alt+enter a new line   ctrl+c clear        2 paths go with it
+ :     dddddddddd            ddddddddddd         dddddd        hhhhhhhhhhhhhhhhhh
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ         WK    38%
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc interrupt   alt+enter a new line    2 paths go with …
- :     dddddddddd            ddddddddddd    hhhhhhhhhhhhhhhhf
+ |  esc interrupt   alt+enter a new line    2 paths go with it
+ :     dddddddddd            ddddddddddd    hhhhhhhhhhhhhhhhhh
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc interrupt   alt+enter a new line   2 paths go with …
- :     dddddddddd            ddddddddddd   hhhhhhhhhhhhhhhhf
+ |  esc interrupt   alt+enter a new line   2 paths go with it
+ :     dddddddddd            ddddddddddd   hhhhhhhhhhhhhhhhhh
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc interrupt       2 paths go with …
- :     dddddddddd       hhhhhhhhhhhhhhhhf
+ |  esc interrupt       2 paths go with it
+ :     dddddddddd       hhhhhhhhhhhhhhhhhh
 ######## 119 ascii
 == status (3 rows)
  |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
@@ -116,8 +116,8 @@
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc interrupt   alt+enter a new line    2 paths go with ~
- :     dddddddddd            ddddddddddd    hhhhhhhhhhhhhhhhf
+ |  esc interrupt   alt+enter a new line    2 paths go with it
+ :     dddddddddd            ddddddddddd    hhhhhhhhhhhhhhhhhh
 ######## 119x12
 == status (1 rows)
  |  AUTO     esc interrupt   alt+enter a new line   ctrl+c clear                            2 paths go with it
@@ -128,8 +128,8 @@
  :  gggg        dddddddddd            ddddddddddd            hhhhhhhhhhhhhhhhhh
 ######## 48x12
 == status (1 rows)
- |  AUTO     esc interrupt      2 paths go with …
- :  gggg        dddddddddd      hhhhhhhhhhhhhhhhf
+ |  AUTO     esc interrupt      2 paths go with it
+ :  gggg        dddddddddd      hhhhhhhhhhhhhhhhhh
 ######## 80x12 ascii
 == status (1 rows)
  |  AUTO     esc interrupt   alt+enter a new line            2 paths go with it

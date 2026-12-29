@@ -25,35 +25,76 @@ pub(crate) const CLEAR_ROW: &str = "\r\x1b[2K";
 const CLEAR_BELOW: &str = "\x1b[J";
 pub(crate) use crate::cursor::{HIDE_CURSOR, SHOW_CURSOR};
 
-/// Paint one row: its fill across the whole row, each part in its tone.
+/// Prefix of `text` that fits whole glyphs inside `room` cells (#1799).
+/// A glyph that does not fit whole is not drawn, and nothing after it is
+/// (`Place.lean`: `clip_cells`, `clip_is_a_beginning`, `clip_fits`).
+pub(crate) fn clip_str(
+    text: &str,
+    room: usize,
+    measure: writfold_harness_view::cells::Measure,
+) -> (&str, usize) {
+    let mut used = 0_usize;
+    let mut cut = 0_usize;
+    for (at, ch) in text.char_indices() {
+        let wide = measure(ch);
+        if used.saturating_add(wide) > room {
+            break;
+        }
+        used = used.saturating_add(wide);
+        cut = at.saturating_add(ch.len_utf8());
+    }
+    (text.get(..cut).unwrap_or(""), used)
+}
+
+/// Paint one row: its fill across the whole row, each part in its tone,
+/// clipped to `max_width` cells when known (#1799).
 /// Plain and bold text on a fill take the fill's own foreground, so the
 /// row reads on any terminal background.
-pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
+pub(crate) fn row(out: &mut String, line: &Line, max_width: Option<usize>, theme: &Theme) {
     out.push_str(CLEAR_ROW);
-    end_of(out, line, 0, theme);
+    end_of(out, line, 0, 0, max_width, theme);
 }
 
 /// Paint the new end of a row that shows `was`, when that is all that
 /// changed (#1807). False when the whole row is to be written.
-pub(crate) fn grown(out: &mut String, was: Option<&Line>, line: &Line, theme: &Theme) -> bool {
+pub(crate) fn grown(
+    out: &mut String,
+    was: Option<&Line>,
+    line: &Line,
+    max_width: Option<usize>,
+    theme: &Theme,
+) -> bool {
     let Some((cut, cells)) = was
         .filter(|_| !theme.ascii)
         .and_then(|was| moved::grew(was, line))
     else {
         return false;
     };
+    if max_width.is_some_and(|limit| cells >= limit) {
+        return true;
+    }
     // With nothing new, only what a copy of the row takes has changed.
     if cut < line.text.len() {
         moved::to_column(out, cells);
-        end_of(out, line, cut, theme);
+        end_of(out, line, cut, cells, max_width, theme);
     }
     true
 }
 
-/// Paint the row from byte `cut` on, where the cursor is.
-fn end_of(out: &mut String, line: &Line, cut: usize, theme: &Theme) {
+/// Paint the row from byte `cut` on, where the cursor is at column `start_col`.
+fn end_of(
+    out: &mut String,
+    line: &Line,
+    cut: usize,
+    start_col: usize,
+    max_width: Option<usize>,
+    theme: &Theme,
+) {
     let (ground, _) = theme.fill(line.fill);
     out.push_str(ground);
+    let measure: writfold_harness_view::cells::Measure =
+        if theme.ascii { |_| 1 } else { theme.measure() };
+    let mut used = start_col;
     let mut at = 0_usize;
     for (tone, text) in line.runs() {
         let skip = cut.saturating_sub(at);
@@ -61,15 +102,31 @@ fn end_of(out: &mut String, line: &Line, cut: usize, theme: &Theme) {
         let Some(text) = text.get(skip..).filter(|text| !text.is_empty()) else {
             continue;
         };
-        let text = &*crate::theme::painted(text);
+        let text = crate::theme::painted(text);
+        let shown: std::borrow::Cow<'_, str> = if theme.ascii {
+            std::borrow::Cow::Owned(writfold_harness_view::glyph::plain_text(&text))
+        } else {
+            text
+        };
+        let (piece, clipped) = match max_width {
+            Some(limit) => {
+                let room = limit.saturating_sub(used);
+                if room == 0 {
+                    break;
+                }
+                let (slice, taken) = clip_str(&shown, room, measure);
+                if slice.is_empty() {
+                    break;
+                }
+                used = used.saturating_add(taken);
+                (slice, slice.len() < shown.len())
+            }
+            None => (&*shown, false),
+        };
         let (own, over) = theme.run(tone, line.fill);
         out.push_str(own);
         out.push_str(over);
-        if theme.ascii {
-            out.push_str(&writfold_harness_view::glyph::plain_text(text));
-        } else {
-            out.push_str(text);
-        }
+        out.push_str(piece);
         if tone == Tone::Slant && !theme.tone(tone).is_empty() {
             out.push_str("\x1b[23m");
         }
@@ -86,9 +143,13 @@ fn end_of(out: &mut String, line: &Line, cut: usize, theme: &Theme) {
             out.push_str("\x1b[49m");
             out.push_str(ground);
         }
+        if clipped {
+            break;
+        }
     }
-    if !ground.is_empty() {
-        // Erase to the row's end in the fill's colour.
+    if !ground.is_empty() && max_width.is_none_or(|limit| used < limit) {
+        // Erase to the row's end in the fill's colour (skip at column W so
+        // pending-wrap does not erase the last glyph).
         out.push_str("\x1b[K");
     }
     out.push_str("\x1b[0m");
@@ -100,17 +161,31 @@ pub(crate) fn reverse(
     out: &mut String,
     line: &Line,
     cells: &std::ops::Range<usize>,
+    max_width: Option<usize>,
     (theme, measure): (&Theme, writfold_harness_view::cells::Measure),
 ) {
-    let text = crate::select::slice(&line.text, cells, measure);
+    let clamped = match max_width {
+        Some(limit) if cells.start >= limit => return,
+        Some(limit) => cells.start..cells.end.min(limit),
+        None => cells.clone(),
+    };
+    let text = crate::select::slice(&line.text, &clamped, measure);
     let text = crate::theme::painted(&text).into_owned();
     let text = if theme.ascii {
         writfold_harness_view::glyph::plain_text(&text).to_string()
     } else {
         text
     };
-    let column = cells.start.saturating_add(1);
-    out.push_str(&format!("\x1b[{column}G\x1b[7m{text}\x1b[0m"));
+    let shown = match max_width {
+        Some(limit) => {
+            let m: writfold_harness_view::cells::Measure =
+                if theme.ascii { |_| 1 } else { measure };
+            clip_str(&text, limit.saturating_sub(clamped.start), m).0
+        }
+        None => text.as_str(),
+    };
+    let column = clamped.start.saturating_add(1);
+    out.push_str(&format!("\x1b[{column}G\x1b[7m{shown}\x1b[0m"));
 }
 
 /// What the live region shows now, painted to `W`.
@@ -127,6 +202,8 @@ pub struct Inline<W: Write> {
     /// written. A press on a row means nothing where it is not known.
     top: Option<usize>,
     height: usize,
+    /// Terminal width in columns for clipping painted rows (#1799).
+    width: Option<usize>,
     /// Something else wrote on the screen, or its size changed: `top` may be
     /// wrong until this many rows more went to the scrollback. By then the
     /// region ends on the last row, wherever it was.
@@ -155,6 +232,7 @@ impl<W: Write> Inline<W> {
             fixed: 0,
             top: None,
             height: 0,
+            width: None,
             unsure: 0,
             full: None,
             last_bytes: 0,
@@ -204,7 +282,7 @@ impl<W: Write> Inline<W> {
         if !frame.commit.is_empty() {
             self.seek(&mut out, 0);
             for line in &frame.commit {
-                row(&mut out, line, &self.theme);
+                row(&mut out, line, self.width, &self.theme);
                 out.push_str("\r\n");
             }
             out.push_str(CLEAR_BELOW);
@@ -226,8 +304,8 @@ impl<W: Write> Inline<W> {
                 Patch::Set { row: index, line } => {
                     self.seek(&mut out, *index);
                     let was = self.painted.get(*index).filter(|_| self.moves);
-                    if !grown(&mut out, was, line, &self.theme) {
-                        row(&mut out, line, &self.theme);
+                    if !grown(&mut out, was, line, self.width, &self.theme) {
+                        row(&mut out, line, self.width, &self.theme);
                     }
                 }
                 Patch::Truncate { rows } => {
@@ -305,7 +383,11 @@ impl<W: Write> Inline<W> {
 
     /// Take the whole screen (#873): what was on it comes back at the end.
     pub fn go_full(&mut self, height: usize) -> io::Result<()> {
-        self.full = Some(crate::full::Page::new(height, self.theme.measure()));
+        let mut page = crate::full::Page::new(height, self.theme.measure());
+        if let Some(width) = self.width {
+            page.set_width(width);
+        }
+        self.full = Some(page);
         crate::terminal::overlay(true);
         self.raw(crate::terminal::ENTER_OVERLAY)
     }

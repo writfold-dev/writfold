@@ -25,7 +25,7 @@ pub fn screen_row(
     room: Room,
 ) -> Line {
     // A screen is never the one row of a short terminal.
-    let columns: Columns = cells::columns(room.width.saturating_add(1), usize::MAX);
+    let columns: Columns = cells::columns(room.width, usize::MAX);
     if let Some(failed @ Copying::Failed(_)) = copy {
         return copy_row(failed, ("  ", None), room);
     }

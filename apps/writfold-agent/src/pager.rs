@@ -49,12 +49,18 @@ impl Pager {
     }
 
     /// Row `index` of the pane, and its selected cells reversed.
-    fn row(&self, out: &mut String, index: usize, (theme, measure): (&Theme, Measure)) {
+    fn row(
+        &self,
+        out: &mut String,
+        index: usize,
+        width: usize,
+        (theme, measure): (&Theme, Measure),
+    ) {
         match self.pane.rows().get(index) {
             Some(line) => {
-                inline::row(out, line, theme);
+                inline::row(out, line, Some(width), theme);
                 if let Some(cells) = self.pane.cells(index, measure) {
-                    inline::reverse(out, line, &cells, (theme, measure));
+                    inline::reverse(out, line, &cells, Some(width), (theme, measure));
                 }
             }
             None => out.push_str(CLEAR_ROW),
@@ -74,14 +80,14 @@ impl Pager {
         self.pane.painted(rows, (1, page), top);
         let mut out = String::from(BEGIN);
         out.push_str("\x1b[H");
-        inline::row(&mut out, crumb, theme);
+        inline::row(&mut out, crumb, Some(room.width), theme);
         out.push_str("\r\n");
         for index in top..top.saturating_add(page) {
-            self.row(&mut out, index, (theme, room.measure));
+            self.row(&mut out, index, room.width, (theme, room.measure));
             out.push_str("\r\n");
         }
         for (at, line) in below.iter().enumerate() {
-            inline::row(&mut out, line, theme);
+            inline::row(&mut out, line, Some(room.width), theme);
             if at.saturating_add(1) < below.len() {
                 out.push_str("\r\n");
             }
@@ -105,7 +111,7 @@ impl Pager {
         let mut out = String::from(BEGIN);
         out.push_str("\x1b[H");
         for index in top..top.saturating_add(page) {
-            self.row(&mut out, index, (theme, room.measure));
+            self.row(&mut out, index, room.width, (theme, room.measure));
             out.push_str("\r\n");
         }
         let from = top.saturating_add(1).min(end);
@@ -117,7 +123,7 @@ impl Pager {
         ];
         let keys = status::hints(status::Held::Pager);
         let status = status::screen_row((&keys, &[]), &place, copying, room);
-        inline::row(&mut out, &status, theme);
+        inline::row(&mut out, &status, Some(room.width), theme);
         out.push_str(END);
         out
     }

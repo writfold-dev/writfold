@@ -317,6 +317,7 @@ impl Present {
     /// every row is laid out again: the full screen keeps them, where the
     /// shell's scrollback had them for good.
     pub(super) fn follow_size<W: Write>(&mut self, screen: &mut Inline<W>, size: Size) {
+        screen.set_width(size.width);
         let now = (size.width, size.height);
         let Some(full) = screen.full.as_mut().filter(|_| self.laid != now) else {
             return;

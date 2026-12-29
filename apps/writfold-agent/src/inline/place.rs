@@ -10,6 +10,14 @@ impl<W: Write> Inline<W> {
         self.height = height;
     }
 
+    /// Set the terminal width in columns so painted rows clip at the edge (#1799).
+    pub fn set_width(&mut self, width: usize) {
+        self.width = Some(width);
+        if let Some(full) = self.full.as_mut() {
+            full.set_width(width);
+        }
+    }
+
     /// The screen is `height` rows tall now. A region that ended on the
     /// last row still does; otherwise where it starts is no longer known.
     pub fn sized(&mut self, height: usize) {

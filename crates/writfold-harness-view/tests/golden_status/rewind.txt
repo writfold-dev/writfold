@@ -68,32 +68,32 @@
  :  ddddddSSSSSS                       dd                      dd
  |  AUTO     gpt-6.3-astra  medium                             CTX   74%
  :  gggg     SSSSSSSSSSSSS                                     ddd
- |  esc close      enter edit from there   ↑↓ move             ChatGPT plan
- :     dddddd           dddddddddddddddd     ddddd             dddddddddddd
+ |  esc close      enter edit from there   ↑↓ move             Using ChatGPT plan
+ :     dddddd           dddddddddddddddd     ddddd             dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ         WK    38%
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc close      enter edit from there    ChatGPT plan
- :     dddddd           dddddddddddddddd    dddddddddddd
+ |  esc close      enter edit from there    Using ChatGPT plan
+ :     dddddd           dddddddddddddddd    dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc close      enter edit from there   ChatGPT plan
- :     dddddd           dddddddddddddddd   dddddddddddd
+ |  esc close      enter edit from there   Using ChatGPT plan
+ :     dddddd           dddddddddddddddd   dddddddddddddddddd
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc close           ChatGPT plan
- :     dddddd           dddddddddddd
+ |  esc close           Using ChatGPT plan
+ :     dddddd           dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
  |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
@@ -116,8 +116,8 @@
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  esc close      enter edit from there    ChatGPT plan
- :     dddddd           dddddddddddddddd    dddddddddddd
+ |  esc close      enter edit from there    Using ChatGPT plan
+ :     dddddd           dddddddddddddddd    dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
  |  AUTO     esc close      enter edit from there   ↑↓ move   pgup pgdn a page              Using ChatGPT plan
@@ -128,8 +128,8 @@
  :  gggg        dddddd           dddddddddddddddd            dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  AUTO     esc close          ChatGPT plan
- :  gggg        dddddd          dddddddddddd
+ |  AUTO     esc close          Using ChatGPT plan
+ :  gggg        dddddd          dddddddddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
  |  AUTO     esc close      enter edit from there            Using ChatGPT plan

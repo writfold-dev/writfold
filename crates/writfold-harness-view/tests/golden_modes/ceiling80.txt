@@ -27,4 +27,4 @@
 
 
 
-  esc back       ↑↓ move                                    mode · flow
+  esc back       ↑↓ move                                   mode · flow

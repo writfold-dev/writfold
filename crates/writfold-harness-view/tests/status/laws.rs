@@ -76,7 +76,12 @@ fn no_row_is_wider_than_the_terminal_less_one_cell() {
         for state in &all {
             for row in drawn(state, width) {
                 let used = wide(&row.text);
-                assert!(used < width, "{width} {}: {used}: {}", state.name, row.text);
+                assert!(
+                    used <= width,
+                    "{width} {}: {used}: {}",
+                    state.name,
+                    row.text
+                );
             }
         }
     }
@@ -260,7 +265,7 @@ fn a_short_terminal_has_one_row_that_holds_still() {
         for state in states::all() {
             let row = short(&state.fields, state.held, state.asked, width);
             assert!(
-                wide(&row.text) < width,
+                wide(&row.text) <= width,
                 "{width} {}: {}",
                 state.name,
                 row.text

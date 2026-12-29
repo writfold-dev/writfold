@@ -12,10 +12,10 @@ fn one(_: char) -> usize {
     1
 }
 
-/// The room of a terminal of `columns`: its last column is kept free.
+/// The room of a terminal of `columns` (#1799: full width).
 fn room(columns: usize) -> Room {
     Room {
-        width: columns - 1,
+        width: columns,
         measure: one,
         draw: Draw::Full,
     }

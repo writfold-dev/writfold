@@ -68,32 +68,32 @@
  :  ddddddSSSSSS                       dd                      dd
  |  FLOW     gpt-6.3-astra  medium                             CTX   74%
  : WWWWWW    SSSSSSSSSSSSS                                     ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager                       ChatGPT plan
- :       ddddddd        ddddd     dddddd                       dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd                       dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ         WK    38%
  :  SSSSSS                       dd         dd
  |  FLOW     gpt-6.3-astra  medium          CTX   74%
  : WWWWWW    SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
  |  FLOW     gpt-6.3-astra  medium
  : WWWWWW    SSSSSSSSSSSSS
- |  ESC×2 rewind   S-TAB mode   ^O pager   ChatGPT plan
- :       ddddddd        ddddd     dddddd   dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager   Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd   dddddddddddddddddd
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
  |  FLOW     gpt-6.3-astra  medium
  : WWWWWW    SSSSSSSSSSSSS
- |  ESC×2 rewind        ChatGPT plan
- :       ddddddd        dddddddddddd
+ |  ESC×2 rewind        Using ChatGPT plan
+ :       ddddddd        dddddddddddddddddd
 ######## 119 ascii
 == status (3 rows)
  |  ~/src/harbor                                  [FLOW]    asks to leave the sandbox       WK    38%  ####......
@@ -116,8 +116,8 @@
  :  SSSSSS                       dd         dd
  | [FLOW]    gpt-6.3-astra  medium          CTX   74%
  : WWWWWW    SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ChatGPT plan
- :       ddddddd        ddddd     dddddd    dddddddddddd
+ |  ESC×2 rewind   S-TAB mode   ^O pager    Using ChatGPT plan
+ :       ddddddd        ddddd     dddddd    dddddddddddddddddd
 ######## 119x12
 == status (1 rows)
  |  FLOW     ESC×2 rewind   S-TAB mode   ^O pager                                           Using ChatGPT plan
@@ -128,8 +128,8 @@
  : WWWWWW         ddddddd        ddddd     dddddd            dddddddddddddddddd
 ######## 48x12
 == status (1 rows)
- |  FLOW     ESC×2 rewind       ChatGPT plan
- : WWWWWW         ddddddd       dddddddddddd
+ |  FLOW     ESC×2 rewind       Using ChatGPT plan
+ : WWWWWW         ddddddd       dddddddddddddddddd
 ######## 80x12 ascii
 == status (1 rows)
  | [FLOW]    ESC×2 rewind   S-TAB mode   ^O pager            Using ChatGPT plan

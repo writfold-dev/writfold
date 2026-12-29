@@ -138,18 +138,18 @@ impl Drop for Terminal {
     }
 }
 
-/// The columns to lay out for in a terminal `columns` wide: all of it
-/// but the last column, which a full row would wrap on.
+/// The columns to lay out for in a terminal `columns` wide: the full width
+/// now that the painter clips every row at the edge (#1799).
 fn fit(columns: u16) -> usize {
-    usize::from(columns).saturating_sub(1).max(20)
+    usize::from(columns).max(20)
 }
 
 #[cfg(test)]
 mod width_tests {
     #[test]
     fn the_layout_follows_the_terminal_up_to_any_width() {
-        assert_eq!(super::fit(160), 159);
-        assert_eq!(super::fit(80), 79);
+        assert_eq!(super::fit(160), 160);
+        assert_eq!(super::fit(80), 80);
         assert_eq!(super::fit(5), 20);
     }
 }

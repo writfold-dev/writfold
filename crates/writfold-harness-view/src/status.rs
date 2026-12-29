@@ -211,8 +211,8 @@ fn single(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, ro
 }
 
 /// The rows for a terminal of `room`'s width and `height` rows: three, or
-/// one where it is short. None is wider than the terminal less the free
-/// cell at its right edge. `held` names who has the keys.
+/// one where it is short. None is wider than `room.width` (#1799).
+/// `held` names who has the keys.
 pub fn lines(
     fields: &Fields,
     held: Held,
@@ -221,7 +221,7 @@ pub fn lines(
     height: usize,
 ) -> Vec<Line> {
     let columns = columns(room.width, height);
-    let inside = room.width.saturating_sub(1);
+    let inside = room.width;
     let mut rows = if columns.form == cells::Form::Row {
         vec![single(fields, held, asked, columns, room)]
     } else {

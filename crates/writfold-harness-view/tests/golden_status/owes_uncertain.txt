@@ -68,32 +68,32 @@
  :  ddddddSSSSSS                       dd                      dd
  |  AUTO     gpt-6.3-astra  medium                             CTX   74%
  :  gggg     SSSSSSSSSSSSS                                     ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager                       ! owed, 2 uncert…
- :       ddddddd        ddddd     dddddd                       wwwwwwwwwwwwwwwwf
+ |  ESC×2 rewind   S-TAB mode   ^O pager                       ! owed, 2 uncerta…
+ :       ddddddd        ddddd     dddddd                       wwwwwwwwwwwwwwwwwf
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ         WK    38%
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ! owed, 2 uncert…
- :       ddddddd        ddddd     dddddd    wwwwwwwwwwwwwwwwf
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ! owed, 2 uncerta…
+ :       ddddddd        ddddd     dddddd    wwwwwwwwwwwwwwwwwf
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2Δ
  :  ddddddSSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC×2 rewind   S-TAB mode   ^O pager   ! owed, 2 uncert…
- :       ddddddd        ddddd     dddddd   wwwwwwwwwwwwwwwwf
+ |  ESC×2 rewind   S-TAB mode   ^O pager   ! owed, 2 uncerta…
+ :       ddddddd        ddddd     dddddd   wwwwwwwwwwwwwwwwwf
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-default  2Δ
  :  SSSSSS                       dd
  |  AUTO     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ESC×2 rewind        ! owed, 2 uncert…
- :       ddddddd        wwwwwwwwwwwwwwwwf
+ |  ESC×2 rewind        ! owed, 2 uncerta…
+ :       ddddddd        wwwwwwwwwwwwwwwwwf
 ######## 119 ascii
 == status (3 rows)
  |  ~/src/harbor                                   AUTO     asks beyond the work tree       WK    38%  ####......
@@ -116,8 +116,8 @@
  :  SSSSSS                       dd         dd
  |  AUTO     gpt-6.3-astra  medium          CTX   74%
  :  gggg     SSSSSSSSSSSSS                  ddd
- |  ESC×2 rewind   S-TAB mode   ^O pager    ! owed, 2 uncert~
- :       ddddddd        ddddd     dddddd    wwwwwwwwwwwwwwwwf
+ |  ESC×2 rewind   S-TAB mode   ^O pager    ! owed, 2 uncerta~
+ :       ddddddd        ddddd     dddddd    wwwwwwwwwwwwwwwwwf
 ######## 119x12
 == status (1 rows)
  |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager                                           ! work owed, 2 uncertain
@@ -128,8 +128,8 @@
  :  gggg          ddddddd        ddddd     dddddd            wwwwwwwwwwwwwwwwwww
 ######## 48x12
 == status (1 rows)
- |  AUTO     ESC×2 rewind       ! owed, 2 uncert…
- :  gggg          ddddddd       wwwwwwwwwwwwwwwwf
+ |  AUTO     ESC×2 rewind       ! owed, 2 uncerta…
+ :  gggg          ddddddd       wwwwwwwwwwwwwwwwwf
 ######## 80x12 ascii
 == status (1 rows)
  |  AUTO     ESC×2 rewind   S-TAB mode   ^O pager            ! owed, 2 uncertain

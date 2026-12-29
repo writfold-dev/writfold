@@ -406,7 +406,7 @@ fn a_plan_that_cannot_be_read_is_named_and_is_not_no_plan() {
         assert!(!all.contains("No plan is defined"), "{all}");
         assert_eq!(all.contains("change"), !none, "{all}");
         let last = rows.last().copied().unwrap_or_default();
-        assert!(last.ends_with("1 unreadable"), "{last}");
+        assert!(last.ends_with("1 plan cannot be read"), "{last}");
         assert!(!last.contains("0 plans"), "{last}");
     }
 }

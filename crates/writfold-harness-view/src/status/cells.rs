@@ -1,8 +1,9 @@
 //! The status line's arithmetic (#1380): numbers in, cells out. No text
 //! and no drawing is here, so that the cells crate of #1397 can take it over.
 //!
-//! Cells are counted from 0. `W` is the terminal's width; one cell stays
-//! free at the right edge. Every end here is the first cell not used.
+//! Cells are counted from 0. `W` is the terminal's width; the painter clips
+//! every row at `W` so the last column is used (#1799). Every end here is
+//! the first cell not used.
 
 /// The narrowest width that is laid out; a narrower terminal gets that
 /// layout, cut at its edge.
@@ -106,9 +107,9 @@ pub fn columns(width: usize, height: usize) -> Columns {
 }
 
 impl Columns {
-    /// The first cell not used: the one free at the right edge.
+    /// The first cell not used: the terminal's right edge (#1799).
     pub fn edge(self) -> usize {
-        self.width.saturating_sub(1)
+        self.width
     }
 
     /// Where the left column of the first two rows ends.
