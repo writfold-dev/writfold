@@ -102,7 +102,10 @@ fn a_ctrl_g_from_before_the_box_does_not_give_it_the_keyboard() {
     let mut inputs = at.press(ctrl_key('g'), 2_000, true);
     inputs.extend(at.reads(KeyCode::Enter, 2_001, true));
     assert_eq!(to(&inputs), None, "{inputs:?}");
-    assert!(inputs.contains(&Input::File(at::Said::Late)), "it is said");
+    assert!(
+        inputs.contains(&Input::File(words::Said::Late)),
+        "it is said"
+    );
     // The Enter was pressed for a box: it does not send a draft either.
     assert!(!inputs.iter().any(|input| matches!(input, Input::Submit(_))));
     // Pressed while the box stands, it does.
@@ -296,7 +299,7 @@ fn a_reader_that_was_not_woken_answers_no_box() {
     at.draws(A, 5_000);
     at.turns(59_900);
     let read = at.press(ctrl_key('g'), 60_000, true);
-    assert!(read.contains(&Input::File(at::Said::Late)), "{read:?}");
+    assert!(read.contains(&Input::File(words::Said::Late)), "{read:?}");
 }
 
 /// One said to be done that was never sent takes nothing from the next.

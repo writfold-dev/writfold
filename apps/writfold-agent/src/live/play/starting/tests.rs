@@ -1,5 +1,5 @@
 use super::*;
-use crate::edge::{Input, at::Said};
+use crate::edge::{Input, words::Said};
 use crate::inline::Inline;
 use crate::present::Size;
 use writfold_harness_view::status::Fields;

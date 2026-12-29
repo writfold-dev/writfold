@@ -289,6 +289,7 @@ fn marked_if_and_only_if_it_acts() {
             text: &text,
             inert: &pasted,
             folds: &folds,
+            taken: &[],
             prompt,
         };
         let found = super::acts(draft, &known);

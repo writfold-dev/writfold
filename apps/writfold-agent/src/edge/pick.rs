@@ -71,10 +71,10 @@ pub struct Shared {
     screen: AtomicBool,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
-    /// What the file list and its names tell the input thread (#1043).
-    pub at: super::at::Held,
-    /// The skills a prompt can name (#1669).
-    pub skills: super::skills::Held,
+    /// What the file list and its names tell the input thread (#1043, #1686).
+    pub at: super::words::AtHeld,
+    /// The skills a prompt can name (#1669, #1686).
+    pub skills: super::words::SkillsHeld,
     /// A report's box is open: the reader looks in between keys whether the
     /// terminal is wanted for an editor (#890).
     editable: AtomicBool,

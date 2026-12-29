@@ -11,15 +11,26 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+mod focus;
 mod listing;
 pub use crate::rank;
 mod span;
+pub use focus::{Enter, Rows, WordKey, enter, focus};
 pub use listing::Listing;
-pub use span::{Span, Trigger, spans};
+pub use span::{Span, Trigger, spans, spans_with};
 use span::{blank, covered, touches};
 
 /// A range of bytes: from, to.
 type Range = (usize, usize);
+
+/// A picked word held by the editor: its byte range and what was picked
+/// (a path for `@`, or a skill ID for `/`). A pick wins over `inert` and
+/// keeps blanks inside its range as one word (#1686).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Taken<'a> {
+    pub range: Range,
+    pub id: &'a str,
+}
 
 /// What the session declares, and the skills of it that can be loaded.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -46,15 +57,18 @@ impl Known {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Draft<'a> {
     pub text: &'a str,
-    /// The bytes no key typed: they name nothing.
+    /// The bytes no key typed: they name nothing (unless a pick covers them).
     pub inert: &'a [Range],
     /// The folded pastes, in order: each is a word of its own.
     pub folds: &'a [Range],
+    /// Picked words held by the editor (#1686): each is one word and acts
+    /// when a span matches its exact range.
+    pub taken: &'a [Taken<'a>],
     /// It is a prompt whatever it begins with.
     pub prompt: bool,
 }
 
-/// A word that acts: where it is, and the skill it names.
+/// A word that acts: where it is, and the skill or path it names.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Act {
     pub span: Span,
@@ -68,23 +82,29 @@ pub struct Acts {
     pub command: Option<Span>,
     /// The skills that go with the prompt, in its order.
     pub named: Vec<Act>,
+    /// The files that go with the prompt, in its order (#1686).
+    pub paths: Vec<Act>,
     /// The draft begins with a skill where a command could stand: it is a
     /// prompt.
     pub leads: bool,
 }
 
 impl Acts {
-    /// Where the words are that act.
+    /// Where the words are that act (sorted by byte offset).
     pub fn places(&self) -> Vec<Range> {
-        (self.command.into_iter())
+        let mut out: Vec<Range> = (self.command.into_iter())
             .chain(self.named.iter().map(|one| one.span))
+            .chain(self.paths.iter().map(|one| one.span))
             .map(Span::range)
-            .collect()
+            .collect();
+        out.sort_unstable();
+        out
     }
 
-    /// Whether the word at `span` names a skill.
+    /// Whether the word at `span` names a skill or file.
     pub fn names(&self, span: Span) -> bool {
         self.named.iter().any(|one| one.span == span)
+            || self.paths.iter().any(|one| one.span == span)
     }
 
     /// The skills to load, each once.
@@ -97,6 +117,11 @@ impl Acts {
         }
         out
     }
+
+    /// The file paths to bring in, in draft order.
+    pub fn file_paths(&self) -> Vec<String> {
+        self.paths.iter().map(|one| one.id.clone()).collect()
+    }
 }
 
 impl<'a> Draft<'a> {
@@ -107,12 +132,44 @@ impl<'a> Draft<'a> {
         (start, line.trim_end())
     }
 
+    /// All words (`/` and `@`) of this draft, honouring folds and picks.
+    pub fn all_spans(&self) -> Vec<Span> {
+        let mut ranges = [(0_usize, 0_usize); 16];
+        if self.taken.len() <= ranges.len() {
+            for (slot, taken) in ranges.iter_mut().zip(self.taken) {
+                *slot = taken.range;
+            }
+            spans_with(
+                self.text.as_bytes(),
+                self.folds,
+                ranges.get(..self.taken.len()).unwrap_or(&[]),
+            )
+        } else {
+            let owned: Vec<Range> = self.taken.iter().map(|t| t.range).collect();
+            spans_with(self.text.as_bytes(), self.folds, &owned)
+        }
+    }
+
     /// The words that begin with `/`.
     fn slashes(&self) -> impl Iterator<Item = Span> {
-        let slash = |span: &Span| span.trigger == Trigger::Slash;
-        spans(self.text.as_bytes(), self.folds)
+        self.all_spans()
             .into_iter()
-            .filter(slash)
+            .filter(|span| span.trigger == Trigger::Slash)
+    }
+
+    /// The `@` words that match an editor pick exactly (winning over `inert`).
+    fn picked_paths(&self) -> Vec<Act> {
+        self.all_spans()
+            .into_iter()
+            .filter(|span| span.trigger == Trigger::At)
+            .filter_map(|span| {
+                let picked = self.taken.iter().find(|t| t.range == span.range())?;
+                Some(Act {
+                    span,
+                    id: picked.id.to_owned(),
+                })
+            })
+            .collect()
     }
 
     /// The letters after the opener.
@@ -154,11 +211,11 @@ fn commands_have(line: &str) -> bool {
 }
 
 /// What `draft` does when it is sent: the line of a command, or a prompt
-/// with the skills it names. A line that is neither is not sent, and names
-/// nothing.
+/// with the skills and picked files it names. A line that is neither is not
+/// sent, and names nothing.
 pub fn acts(draft: Draft<'_>, known: &Known) -> Acts {
     // Most drafts hold none, and this is asked at every key.
-    if !draft.text.contains('/') {
+    if !draft.text.contains('/') && !draft.text.contains('@') {
         return Acts::default();
     }
     let (start, line) = draft.line();
@@ -170,6 +227,7 @@ pub fn acts(draft: Draft<'_>, known: &Known) -> Acts {
     if draft.prompt || !slash::commandlike(line) {
         return Acts {
             named: named(),
+            paths: draft.picked_paths(),
             ..Acts::default()
         };
     }
@@ -192,6 +250,7 @@ pub fn acts(draft: Draft<'_>, known: &Known) -> Acts {
                 true => Acts {
                     command: None,
                     named,
+                    paths: draft.picked_paths(),
                     leads: true,
                 },
                 false => Acts::default(),
@@ -201,25 +260,44 @@ pub fn acts(draft: Draft<'_>, known: &Known) -> Acts {
     }
 }
 
-/// The word at `cursor` the list of skills is for, and whether it is the
-/// draft's first. A key typed one of its bytes at least, and it is
-/// not a command's or in one's line.
-pub fn listed(draft: Draft<'_>, cursor: usize, known: &Known) -> Option<(Span, bool)> {
-    let span = (draft.slashes()).find(|span| span.at < cursor && cursor <= span.end)?;
-    if covered(draft.inert, span.range()) {
+/// The `/` or `@` word at `cursor` that a list may stand under, and whether
+/// it is the draft's first word (#1686). `shut` is the word range Esc closed
+/// (the list's state, not the draft's).
+pub fn listed_word(
+    draft: Draft<'_>,
+    cursor: usize,
+    known: &Known,
+    shut: Option<Range>,
+) -> Option<(Span, bool)> {
+    let span =
+        (draft.all_spans().into_iter()).find(|span| span.at < cursor && cursor <= span.end)?;
+    if shut == Some(span.range())
+        || covered(draft.inert, span.range())
+        || draft.taken.iter().any(|t| t.range == span.range())
+    {
         return None;
     }
     let (start, line) = draft.line();
     let first = span.at == start;
-    let free = match draft.prompt || !slash::commandlike(line) {
-        true => true,
-        false if first => {
-            let own = line.split_whitespace().next().unwrap_or_default();
-            slash::parse(line).is_err() && !commands_have(line) && !command(own)
-        }
-        false => acts(draft, known).leads,
+    let free = match span.trigger {
+        Trigger::Slash => match draft.prompt || !slash::commandlike(line) {
+            true => true,
+            false if first => {
+                let own = line.split_whitespace().next().unwrap_or_default();
+                slash::parse(line).is_err() && !commands_have(line) && !command(own)
+            }
+            false => acts(draft, known).leads,
+        },
+        Trigger::At => draft.prompt || !slash::commandlike(line) || acts(draft, known).leads,
     };
     free.then_some((span, first))
+}
+
+/// The word at `cursor` the list of skills is for, and whether it is the
+/// draft's first. A key typed one of its bytes at least, and it is
+/// not a command's or in one's line.
+pub fn listed(draft: Draft<'_>, cursor: usize, known: &Known) -> Option<(Span, bool)> {
+    listed_word(draft, cursor, known, None).filter(|(span, _)| span.trigger == Trigger::Slash)
 }
 
 /// Whether Enter on a list sends the draft instead of picking: the word

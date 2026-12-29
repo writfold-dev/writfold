@@ -55,10 +55,8 @@ pub struct Reader {
     /// The key typed in the login box. Never sent as text, never recalled.
     secret: Draft,
     shared: Arc<Shared>,
-    /// The file list (#1043).
-    listing: at::Listing,
-    /// The skills the draft names (#1669).
-    naming: skills::Naming,
+    /// Unified `/` skills and `@` files list state (#1686).
+    words: words::State,
     /// When nothing was there to read.
     looked: board::Looked,
 }
@@ -71,9 +69,9 @@ fn ctrl(key: &KeyEvent, letter: char) -> bool {
 /// said of the paste.
 fn pasted(put: Result<Unseen, Refused>, bytes: usize, draft: Input) -> Vec<Input> {
     let said = match put {
-        Ok(unseen) => unseen.any().then_some(at::Said::Unseen(unseen)),
-        Err(Refused::TooLarge) => Some(at::Said::TooLong(bytes)),
-        Err(Refused::NotText) => Some(at::Said::NotText),
+        Ok(unseen) => unseen.any().then_some(words::Said::Unseen(unseen)),
+        Err(Refused::TooLarge) => Some(words::Said::TooLong(bytes)),
+        Err(Refused::NotText) => Some(words::Said::NotText),
     };
     std::iter::once(draft)
         .chain(said.map(Input::File))
@@ -320,7 +318,7 @@ impl Reader {
         let mut out = self.event(event, at);
         self.say_word(&mut out);
         let removed = self.draft.take_removed();
-        out.extend(removed.map(|number| Input::File(at::Said::Removed(number))));
+        out.extend(removed.map(|number| Input::File(words::Said::Removed(number))));
         self.tell_prompt();
         self.shared.ask_menu(&out);
         out
@@ -359,7 +357,7 @@ impl Reader {
                 let put = self.draft.paste(&text);
                 let folded = put.ok().and_then(|put| put.folded);
                 let mut out = pasted(put.map(|put| put.unseen), text.len(), self.draft());
-                out.extend(folded.map(|size| Input::File(at::Said::Folded(size))));
+                out.extend(folded.map(|size| Input::File(words::Said::Folded(size))));
                 out
             }
             Key::Resize(..) => vec![Input::Resize],
@@ -386,7 +384,7 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut early = early::waiting().into_iter();
     loop {
         let inputs = if state.waits_for_pick() {
-            let inputs = at::answer(&mut state);
+            let inputs = words::answer(&mut state);
             shared.ask_menu(&inputs);
             inputs
         } else {
@@ -477,7 +475,6 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     }
 }
 
-pub mod at;
 pub(crate) mod board;
 mod early;
 mod gone;
@@ -490,6 +487,6 @@ mod screen;
 pub use input::{Input, Page, Rewind};
 pub use screen::ScreenKey;
 mod sign_in;
-pub mod skills;
 #[cfg(test)]
 mod tests;
+pub mod words;

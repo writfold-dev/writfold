@@ -1,7 +1,7 @@
 //! The names of the work tree's files for the `@` list (#1043), on a thread
 //! of their own: a letter is answered from the names held, the walk runs
 //! beside it, and neither the input thread nor the loop reads a folder.
-use crate::edge::{Input, at::Said, pick::Shared};
+use crate::edge::{Input, pick::Shared, words::Said};
 use crate::queue::Queue;
 use crate::tools::search::walk::{self, Bounds};
 use std::collections::BTreeSet;

@@ -85,6 +85,14 @@ fn end(text: &[u8], trigger: Trigger, from: usize, stop: usize) -> usize {
 /// the first byte it may not hold, or where a fold begins. `folds` are the
 /// folded pastes, in order and apart: nothing in them is a word.
 pub fn spans(text: &[u8], folds: &[(usize, usize)]) -> Vec<Span> {
+    spans_with(text, folds, &[])
+}
+
+/// [`spans`], with `taken` pick ranges: inside a pick `(at, to)`, every byte
+/// after the opener counts as part of the word (including blanks, e.g. a
+/// picked path with spaces), and scanning resumes at `to` so typing straight
+/// after a pick extends the word beyond the pick (#1686).
+pub fn spans_with(text: &[u8], folds: &[(usize, usize)], taken: &[(usize, usize)]) -> Vec<Span> {
     let mut found = Vec::new();
     let (mut at, mut fold, mut opens) = (0, 0, true);
     while at < text.len() {
@@ -107,7 +115,10 @@ pub fn spans(text: &[u8], folds: &[(usize, usize)]) -> Vec<Span> {
         };
         match trigger {
             Some(trigger) if opens => {
-                let end = end(text, trigger, at.saturating_add(1), from.min(text.len()));
+                let stop = from.min(text.len());
+                let held = held_end(taken, at, stop);
+                let scan_from = held.max(at.saturating_add(1));
+                let end = end(text, trigger, scan_from, stop);
                 found.push(Span { trigger, at, end });
                 at = end;
                 opens = opener(byte(text, at.saturating_sub(1)));
@@ -119,6 +130,19 @@ pub fn spans(text: &[u8], folds: &[(usize, usize)]) -> Vec<Span> {
         }
     }
     found
+}
+
+/// If a pick in `taken` begins at `at` and fits within `stop`, its end byte;
+/// otherwise `0`.
+fn held_end(taken: &[(usize, usize)], at: usize, stop: usize) -> usize {
+    let mut index = 0;
+    while let Some(&(from, to)) = taken.get(index) {
+        if from == at && to > at && to <= stop {
+            return to;
+        }
+        index = index.saturating_add(1);
+    }
+    0
 }
 
 /// Whether `ranges` and the bytes `at` share one.

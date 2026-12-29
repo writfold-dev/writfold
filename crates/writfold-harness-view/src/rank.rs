@@ -16,6 +16,7 @@ pub enum Class {
     Exact,
     Prefix,
     NameRun,
+    PathPrefix,
     PathRun,
     NameOrder,
     PathOrder,
@@ -147,6 +148,8 @@ pub fn class(path: &str, letters: &str) -> Option<Class> {
 fn within(path: &str, name: &str, letters: &str) -> Class {
     if run(name, letters).is_some() {
         Class::NameRun
+    } else if run(path, letters).is_some_and(|(from, _)| from == 0) {
+        Class::PathPrefix
     } else if run(path, letters).is_some() {
         Class::PathRun
     } else if ordered(name, letters, |_, _| {}) {
@@ -165,12 +168,12 @@ pub fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
     let class = within(path, name, letters);
     let from = match class {
         Class::Exact | Class::Prefix | Class::NameRun | Class::NameOrder => name_at(path),
-        Class::PathRun | Class::PathOrder => 0,
+        Class::PathPrefix | Class::PathRun | Class::PathOrder => 0,
     };
     let text = path.get(from..).unwrap_or_default();
     let shifted = |(a, b): (usize, usize)| (a.saturating_add(from), b.saturating_add(from));
     match class {
-        Class::Exact | Class::Prefix | Class::NameRun | Class::PathRun => {
+        Class::Exact | Class::Prefix | Class::NameRun | Class::PathPrefix | Class::PathRun => {
             run(text, letters).map(shifted).into_iter().collect()
         }
         Class::NameOrder | Class::PathOrder => {

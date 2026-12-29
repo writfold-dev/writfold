@@ -367,7 +367,7 @@ fn an_enter_taken_for_the_box_that_went_is_said_over_a_draft() {
         assert!(matches!(first.first(), Some(Input::Box(..))), "{first:?}");
         reader.shared.give_box(false);
         let second = reader.read(key(KeyCode::Enter));
-        let said = second.contains(&Input::File(at::Said::Doubled));
+        let said = second.contains(&Input::File(words::Said::Doubled));
         assert_eq!(said, says, "{second:?}");
         assert!(!second.iter().any(|one| matches!(one, Input::Submit(_))));
         assert_eq!(reader.draft.text(), draft);

@@ -14,7 +14,7 @@ fn tree() -> BTreeSet<String> {
 
 #[test]
 fn an_at_begins_a_word_only_where_a_path_can_begin() {
-    let at = |text: &str| word(text, text.len()).map(|word| (word.at, word.letters));
+    let at = |text: &str| word_at(text, text.len(), &[]).map(|word| (word.at, word.letters));
     assert_eq!(at("@"), Some((0, String::new())));
     assert_eq!(at("see @src/a"), Some((4, "src/a".to_owned())));
     assert_eq!(at("see (@a"), Some((5, "a".to_owned())));
@@ -23,7 +23,7 @@ fn an_at_begins_a_word_only_where_a_path_can_begin() {
     assert_eq!(at("@a done"), None);
     // The cursor in the middle: the whole word is the letters.
     assert_eq!(
-        word("@abc", 2).map(|word| word.letters),
+        word_at("@abc", 2, &[]).map(|word| word.letters),
         Some("abc".to_owned())
     );
 }

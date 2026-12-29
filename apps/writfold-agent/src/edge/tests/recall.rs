@@ -82,11 +82,10 @@ fn a_long_paste_is_kept_whole_and_one_that_does_not_fit_is_said() {
     assert_eq!(drafted(&kept), Some(log.clone()));
     let refused = reader.read(Key::Paste("x".repeat(crate::editor::MOST)));
     assert_eq!(drafted(&refused), Some(log), "the draft stands");
-    assert!(
-        refused
-            .iter()
-            .any(|input| matches!(input, Input::File(at::Said::TooLong(crate::editor::MOST))))
-    );
+    assert!(refused.iter().any(|input| matches!(
+        input,
+        Input::File(words::Said::TooLong(crate::editor::MOST))
+    )));
 }
 
 /// The text of a pasted prompt that begins as a command does.

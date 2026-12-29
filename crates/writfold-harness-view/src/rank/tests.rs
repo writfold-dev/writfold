@@ -128,3 +128,28 @@ fn without_letters_the_sources_own_order_stands() {
     // The shorter first counts once there is a letter.
     assert_eq!(rank(items(), "e", all).0, ["middle", "longest name"]);
 }
+
+/// All seven classes stand in order: Exact < Prefix < NameRun < PathPrefix <
+/// PathRun < NameOrder < PathOrder (#1686).
+#[test]
+fn all_seven_classes_stand_in_order() {
+    let files = [
+        "vendor/crates/a/z.rs",
+        "crates/a/very/long/path.rs",
+        "x/crates_a_mid.rs",
+        "x/crates_a",
+    ];
+    let items = files.iter().map(|p| (*p, *p, *p));
+    let (rows, _) = rank(items, "crates/a", Class::Exact..=Class::PathOrder);
+    // `crates/a/very/long/path.rs` is PathPrefix, beating shorter `vendor/crates/a/z.rs` (PathRun).
+    assert_eq!(rows.first().copied(), Some("crates/a/very/long/path.rs"));
+    assert_eq!(rows.get(1).copied(), Some("vendor/crates/a/z.rs"));
+    assert_eq!(class("crates/a/x.rs", "crates/a"), Some(Class::PathPrefix));
+    assert_eq!(
+        class("vendor/crates/a/x.rs", "crates/a"),
+        Some(Class::PathRun)
+    );
+    assert_eq!(class("src/a", "a"), Some(Class::Exact));
+    assert_eq!(class("src/ab", "a"), Some(Class::Prefix));
+    assert_eq!(class("src/ba", "a"), Some(Class::NameRun));
+}

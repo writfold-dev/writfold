@@ -345,11 +345,11 @@ impl Reader {
             Goes::Prompt => None,
             Goes::Dropped => {
                 let draft = !self.draft.text().is_empty();
-                let say = draft.then_some(Input::File(super::at::Said::Doubled));
+                let say = draft.then_some(Input::File(super::words::Said::Doubled));
                 Some(say.into_iter().collect())
             }
             Goes::Taken | Goes::Given => Some(vec![Input::Keyboard]),
-            Goes::Late => Some(vec![Input::File(super::at::Said::Late)]),
+            Goes::Late => Some(vec![Input::File(super::words::Said::Late)]),
             // The whole request, in the pager.
             Goes::Box(_) if ctrl(&key, 'o') => {
                 self.paging = true;

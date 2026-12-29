@@ -36,9 +36,6 @@ impl Draft {
             true
         });
         self.unglue();
-        self.closed = (self.closed)
-            .and_then(|at| moved((at, at.saturating_add(1)), edit))
-            .map(|(at, _)| at);
         start
     }
 
@@ -60,24 +57,16 @@ impl Draft {
     }
 
     /// The word the file list is for: an `@` word a key was typed in, that
-    /// is not a path already and that Esc did not close.
+    /// is not a path already (delegated to `words::spans` via `paths::word_at`;
+    /// Esc closure is owned by the list state, not the draft, #1686).
     pub fn word(&self) -> Option<Word> {
         if self.blocks.held(self.cursor).is_some() {
             return None;
         }
-        // A word ends where a folded paste begins, and begins no earlier
-        // than the last one ends.
-        let beside = self.blocks.ranges();
-        let (from, to) = beside.fold((0, self.text.len()), |(from, to), block| match block {
-            (_, end) if end <= self.cursor => (from.max(end), to),
-            (begin, _) => (from, to.min(begin)),
-        });
-        let part = self.text.get(from..to)?;
-        let mut word = paths::word(part, self.cursor.saturating_sub(from))?;
-        word.at = word.at.saturating_add(from);
-        let listed = self.closed != Some(word.at)
-            && !self.marks.iter().any(|(from, _, _)| *from == word.at)
-            && !self.all_pasted(&word);
+        let folds = self.folds();
+        let word = paths::word_at(&self.text, self.cursor, &folds)?;
+        let listed =
+            !self.marks.iter().any(|(from, _, _)| *from == word.at) && !self.all_pasted(&word);
         listed.then_some(word)
     }
 
@@ -86,12 +75,27 @@ impl Draft {
             .all(|byte| (self.pasted.iter()).any(|&(from, to)| from <= byte && byte < to))
     }
 
-    /// The draft as its named skills are read (#1669).
-    pub fn words<'a>(&'a self, folds: &'a [(usize, usize)]) -> words::Draft<'a> {
+    /// The picked words held by the draft, for [`words::Draft`] (#1686).
+    pub fn taken(&self) -> Vec<words::Taken<'_>> {
+        (self.marks.iter())
+            .map(|(from, to, picked)| words::Taken {
+                range: (*from, *to),
+                id: picked.path(),
+            })
+            .collect()
+    }
+
+    /// The draft as its acting words (`/` and `@`) are read (#1669, #1686).
+    pub fn words<'a>(
+        &'a self,
+        folds: &'a [(usize, usize)],
+        taken: &'a [words::Taken<'a>],
+    ) -> words::Draft<'a> {
         words::Draft {
             text: &self.text,
             inert: &self.pasted,
             folds,
+            taken,
             prompt: self.leads_as_prompt(),
         }
     }
@@ -124,21 +128,8 @@ impl Draft {
 
     /// Whether `word` still stands where it was, unchanged.
     pub fn stands(&self, word: &Word) -> bool {
-        let beside = self.blocks.ranges().map(|(begin, _)| begin);
-        let to = beside.filter(|&begin| begin >= word.end()).min();
-        let part = self.text.get(..to.unwrap_or(self.text.len()));
-        part.and_then(|part| paths::word(part, word.end()))
-            .is_some_and(|now| now == *word)
-    }
-
-    /// Esc closed the list on `word`: it is text.
-    pub fn close(&mut self, word: &Word) {
-        self.closed = Some(word.at);
-    }
-
-    /// Whether Esc closed the list on `word`.
-    pub fn closed(&self, word: &Word) -> bool {
-        self.closed == Some(word.at)
+        let folds = self.folds();
+        paths::word_at(&self.text, word.end(), &folds).is_some_and(|now| now == *word)
     }
 
     /// Put a taken row's path where `word` stands, and a space after it.

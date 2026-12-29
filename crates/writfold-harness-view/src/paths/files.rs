@@ -7,7 +7,7 @@ use crate::cells::{Room, cells, fit_line};
 use crate::{
     line::{Fill, Line, Tone},
     list::{self, List, Row},
-    words::rank,
+    words::{self, Enter, Rows, WordKey, rank},
 };
 
 /// At this width and under there is no right cell.
@@ -27,12 +27,19 @@ pub struct Found {
     pub listing: bool,
 }
 
-/// The list: the word, the last rows for it and the focus.
+/// The list: the word, its revision, the last rows for it, the frame focus
+/// and the moved focus — decided by [`words::focus`] and [`words::enter`]
+/// (#1687).
 #[derive(Debug, Default)]
 pub struct Files {
     word: Option<Word>,
+    rev: u64,
     found: Found,
     list: List,
+    /// The row a key moved to for the current word `(at, letters, rev, id)`.
+    moved: Option<(usize, String, u64, String)>,
+    /// The last frame drawn for a word `(at, letters, rev, shown_id)`.
+    painted: Option<(usize, String, u64, Option<String>)>,
 }
 
 impl Files {
@@ -42,7 +49,9 @@ impl Files {
         let ask = word.is_some() && letters(&word) != letters(&self.word);
         if word != self.word {
             // Another word: its focus starts at the first row.
+            self.rev = self.rev.saturating_add(1);
             self.list = List::default();
+            self.moved = None;
         }
         if word.as_ref().map(|word| word.at) != self.word.as_ref().map(|word| word.at) {
             self.found = Found::default();
@@ -74,12 +83,22 @@ impl Files {
 
     /// The row that was in focus is gone, and no key gave it to another.
     pub fn lost(&self) -> bool {
-        self.ready() && !self.found.paths.is_empty() && self.list.at(&self.rows()).is_none()
+        self.ready() && !self.found.paths.is_empty() && self.focused().is_none()
     }
 
     /// A frame with the list was drawn. Rows of other letters hold nothing.
     pub fn drawn(&mut self) {
-        if self.ready() {
+        if let Some(word) = self.word.clone()
+            && self.ready()
+        {
+            let same_word = self.painted.as_ref().is_some_and(|(at, letters, rev, _)| {
+                *at == word.at && *letters == word.letters && *rev == self.rev
+            });
+            if let Some(shown) = self.focused() {
+                self.painted = Some((word.at, word.letters, self.rev, Some(shown)));
+            } else if !same_word {
+                self.painted = Some((word.at, word.letters, self.rev, None));
+            }
             let rows = self.rows();
             self.list.drawn(&rows);
         }
@@ -99,17 +118,107 @@ impl Files {
             .collect()
     }
 
-    /// The path of the row in focus.
+    /// The path of the row in focus, decided by [`words::focus`].
     pub fn focused(&self) -> Option<String> {
-        let rows = self.rows();
-        let at = self.list.at(&rows)?;
-        rows.get(at).map(|row| row.id.clone())
+        let word = self.word.as_ref()?;
+        let wk = WordKey {
+            at: word.at,
+            letters: &word.letters,
+            rev: self.rev,
+        };
+        let ids: Vec<&str> = self.found.paths.iter().map(String::as_str).collect();
+        let rows = Rows {
+            word: WordKey {
+                at: word.at,
+                letters: &self.found.letters,
+                rev: self.rev,
+            },
+            ids: &ids,
+            finished: !self.found.listing,
+        };
+        let moved = self.moved.as_ref().map(|(at, letters, rev, id)| {
+            (
+                WordKey {
+                    at: *at,
+                    letters: letters.as_str(),
+                    rev: *rev,
+                },
+                id.as_str(),
+            )
+        });
+        let last = self.painted.as_ref().and_then(|(at, letters, rev, shown)| {
+            let id = shown.as_deref()?;
+            Some((
+                WordKey {
+                    at: *at,
+                    letters: letters.as_str(),
+                    rev: *rev,
+                },
+                id,
+            ))
+        });
+        words::focus(wk, moved, last, rows).map(str::to_owned)
+    }
+
+    /// What Enter does for the current word, decided by [`words::enter`].
+    pub fn decide_enter<'a>(&'a self, named: Option<&str>) -> Option<Enter<'a>> {
+        let word = self.word.as_ref()?;
+        let wk = WordKey {
+            at: word.at,
+            letters: &word.letters,
+            rev: self.rev,
+        };
+        let ids: Vec<&str> = self.found.paths.iter().map(String::as_str).collect();
+        let rows = Rows {
+            word: WordKey {
+                at: word.at,
+                letters: &self.found.letters,
+                rev: self.rev,
+            },
+            ids: &ids,
+            finished: !self.found.listing,
+        };
+        let moved = self.moved.as_ref().map(|(at, letters, rev, id)| {
+            (
+                WordKey {
+                    at: *at,
+                    letters: letters.as_str(),
+                    rev: *rev,
+                },
+                id.as_str(),
+            )
+        });
+        let painted = self.painted.as_ref().map(|(at, letters, rev, shown)| {
+            (
+                WordKey {
+                    at: *at,
+                    letters: letters.as_str(),
+                    rev: *rev,
+                },
+                shown.as_deref(),
+            )
+        });
+        let decided = match words::enter(wk, named, moved, painted, rows) {
+            Enter::Take(id) => self
+                .found
+                .paths
+                .iter()
+                .find(|p| p.as_str() == id)
+                .map_or(Enter::Nothing, |p| Enter::Take(p.as_str())),
+            Enter::Send => Enter::Send,
+            Enter::Wait => Enter::Wait,
+            Enter::Nothing => Enter::Nothing,
+        };
+        Some(decided)
     }
 
     /// Move the focus.
     pub fn key(&mut self, key: list::Key) {
         let rows = self.rows();
         self.list.key(key, &rows);
+        if let (Some(word), Some(id)) = (&self.word, self.list.focused()) {
+            self.moved = Some((word.at, word.letters.clone(), self.rev, id.to_owned()));
+        }
     }
 
     pub fn lines(&self, room: Room) -> Vec<Line> {

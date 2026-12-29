@@ -1,5 +1,5 @@
 //! What the terminal said, in the loop's terms: the inputs the reader sends.
-use super::{ScreenKey, at};
+use super::ScreenKey;
 use crate::editor::Pastes;
 use crate::full::Move;
 use std::time::Instant;
@@ -68,8 +68,8 @@ pub enum Input {
         text: String,
         cursor: usize,
     },
-    /// What the file list and its names say (#1043).
-    File(at::Said),
+    /// What the file and skill lists and prompt diagnostics say (#1043, #1686).
+    File(super::words::Said),
     /// A key of the box in front, which had the keyboard when it was pressed.
     Box(
         writfold_harness_view::keyboard::Front,

@@ -5,7 +5,11 @@
 //! ([`Picked::taken`]) or a name typed in full ([`Picked::typed`]). What is
 //! made here is then judged as a call by the proved kernels, so this is
 //! tested and not proved.
-use crate::words::rank::{Class, rank};
+use crate::words::{
+    Trigger,
+    rank::{Source, rank_fields},
+    spans,
+};
 use std::collections::BTreeSet;
 
 mod files;
@@ -29,28 +33,16 @@ impl Word {
     }
 }
 
-/// The `@` word the cursor stands in or at the end of. An `@` begins one at
-/// the start of the prompt, or after a space, a quote or an opening bracket.
-pub fn word(text: &str, cursor: usize) -> Option<Word> {
-    let before = text.get(..cursor)?;
-    let begin = before
-        .char_indices()
-        .rev()
-        .find(|(_, c)| c.is_whitespace())
-        .map_or(0, |(at, c)| at.saturating_add(c.len_utf8()));
-    let held = before.get(begin..)?;
-    let at = held.char_indices().rev().find_map(|(at, c)| {
-        let opens = held
-            .get(..at)
-            .and_then(|head| head.chars().next_back())
-            .is_none_or(|c| matches!(c, '"' | '\'' | '`' | '(' | '[' | '{'));
-        (c == '@' && opens).then_some(begin.saturating_add(at))
-    })?;
-    let rest = text.get(at.saturating_add(1)..)?;
-    let letters = rest.split(char::is_whitespace).next().unwrap_or_default();
+/// The `@` word at `cursor`, delegated directly to [`crate::words::spans`]
+/// (one tokenizer for both `/` and `@`, #1686).
+pub fn word_at(text: &str, cursor: usize, folds: &[(usize, usize)]) -> Option<Word> {
+    let span = spans(text.as_bytes(), folds)
+        .into_iter()
+        .find(|span| span.trigger == Trigger::At && span.at < cursor && cursor <= span.end)?;
+    let letters = text.get(span.at.saturating_add(1)..span.end)?.to_owned();
     Some(Word {
-        at,
-        letters: letters.to_owned(),
+        at: span.at,
+        letters,
     })
 }
 
@@ -92,15 +84,15 @@ impl Picked {
     }
 }
 
-/// The best files for `letters`, and how many match in all: by the file's name
-/// first, then by the path.
+/// The best files for `letters`, and how many match in all: all seven classes
+/// (`Exact` ..= `PathOrder`) via [`rank_fields`] with [`Source::Files`] (#1686).
 pub fn matching<'a>(
     files: impl Iterator<Item = &'a String>,
     letters: &str,
 ) -> (Vec<String>, usize) {
     // The files' own order, which a bare `@` shows: the shorter path first.
-    let items = files.map(|path| (path.as_str(), (path.len(), path.as_str()), path));
-    let (rows, all) = rank(items, letters, Class::NameRun..=Class::PathOrder);
+    let items = files.map(|path| ([path.as_str()], (path.len(), path.as_str()), path));
+    let (rows, all) = rank_fields(items, letters, Source::Files);
     (rows.into_iter().cloned().collect(), all)
 }
 

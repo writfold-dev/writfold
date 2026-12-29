@@ -57,8 +57,6 @@ pub struct Draft {
     pasted: Vec<(usize, usize)>,
     /// The words that are paths, each with its place.
     marks: Vec<(usize, usize, Picked)>,
-    /// The `@` Esc closed the list on.
-    closed: Option<usize>,
     /// What the last deletion took (#917).
     killed: keys::Killed,
     /// The pastes that folded, and where the cursor stands to them (#1464).

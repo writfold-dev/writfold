@@ -9,6 +9,7 @@
 | `toml-subset` | `crates/writfold-sources/src/defs` | 1 | 0 |
 | `gate-receipt` | `crates/writfold-kb/src/gate/receipt.rs` | 1 | 0 |
 | `child-process` | `crates/writfold-runtime/src/process` | 0 | 0 |
+| `words-that-act` | `crates/writfold-harness-view/src/words` | 0 | 0 |
 
 ## `read-a-file`
 
@@ -49,3 +50,9 @@
 - **Owner:** `crates/writfold-runtime/src/process`
 - **Evidence:** `crates/writfold-runtime/tests/tailed_killed.rs`
 - **Marks:** path `kill_process_group`, path `kill_process`
+
+## `words-that-act`
+
+- **What:** tokenize, rank, focus, and decide acting words (`/` skills and `@` files) under the prompt
+- **Owner:** `crates/writfold-harness-view/src/words`
+- **Evidence:** `apps/writfold-agent/src/edge/words/tests.rs`
