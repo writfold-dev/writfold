@@ -37,7 +37,7 @@
 //!   without a delivery guard.
 use crate::draft;
 use crate::index::wait::Whole;
-use crate::workspace::{GitTool, Workspace, discover_hooked};
+use crate::workspace::{Workspace, discover_hooked};
 use crate::{Request, Verb, time};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -56,6 +56,7 @@ pub mod selftest_start;
 pub mod site;
 mod start;
 mod subagent;
+mod sync;
 
 pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
@@ -180,37 +181,69 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     ) {
         crate::guard::seen::site(&ws, &input, &cwd, event);
     }
-    let result = match event {
+    let result = dispatch_event(
+        event,
+        &ws,
+        &input,
+        (&cwd, env.home.as_deref()),
+        now,
+        posture,
+    );
+    result.unwrap_or_else(quiet)
+}
+
+fn dispatch_event(
+    event: &str,
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    (cwd, home): (&Path, Option<&Path>),
+    now: i64,
+    posture: Posture,
+) -> Result<HookOutput, String> {
+    match event {
         "session-start" => {
             let source = input.get("source").and_then(Value::as_str);
-            session_mark(&ws, &input, now);
-            crate::guard::ledger::cut_at_start(&ws, &input, now, source);
-            let line = selftest_start::check(&ws, &input, &cwd, &selftest_start::binary());
-            selftest_start::with_line(start::session_start(&ws, &cwd, now, source), line)
+            session_mark(ws, input, now);
+            crate::guard::ledger::cut_at_start(ws, input, now, source);
+            let line = selftest_start::check(ws, input, cwd, &selftest_start::binary());
+            let msg = sync::system_message(ws, now);
+            selftest_start::with_line(start::session_start(ws, cwd, now, source), line)
+                .map(|o| sync::with_system_message(o, msg))
         }
-        "user-prompt-submit" => prompt::user_prompt_submit(&ws, &input, &cwd, now, prompt::limit()),
+        "user-prompt-submit" => prompt::user_prompt_submit(ws, input, cwd, now, prompt::limit()),
         "pre-tool-use" => {
-            let out = site::pre_tool_use(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
+            let out = site::pre_tool_use(ws, input, (cwd, home), now, posture);
             let decided = crate::guard::seen::decision_of(&out.stdout);
-            crate::guard::seen::mark(&ws, &input, &cwd, ("pre", decided));
+            crate::guard::seen::mark(ws, input, cwd, ("pre", decided));
             if decided == "pass" {
-                crate::guard::after::before(&ws, &input, &cwd, now);
+                crate::guard::after::before(ws, input, cwd, now);
             }
             Ok(out)
         }
-        "post-tool-use" => after_call(&ws, &input, &cwd, now),
-        "post-tool-use-failure" => failed_call(&ws, &input, &cwd, now),
+        "post-tool-use" => after_call(ws, input, cwd, now),
+        "post-tool-use-failure" => failed_call(ws, input, cwd, now),
         "pre-compact" => {
-            let noted = crate::guard::ledger::cut_at_compact(&ws, &input, now);
-            record(event, &ws, &input, &cwd, now).map(|o| o.noting(noted))
+            let noted = crate::guard::ledger::cut_at_compact(ws, input, now);
+            let out = record(event, ws, input, cwd, now).map(|o| o.noting(noted));
+            sync::maybe_trigger_sync(ws, event);
+            out
         }
-        "subagent-start" => subagent::start(&ws, &input, &cwd, now),
-        "subagent-stop" => crate::guard::stop(&ws, &input, &cwd, now),
-        "stop" => record(event, &ws, &input, &cwd, now)
-            .and_then(|_| crate::guard::stop(&ws, &input, &cwd, now)),
-        _ => record(event, &ws, &input, &cwd, now),
-    };
-    result.unwrap_or_else(quiet)
+        "subagent-start" => subagent::start(ws, input, cwd, now),
+        "subagent-stop" => crate::guard::stop(ws, input, cwd, now),
+        "stop" => {
+            let out = record(event, ws, input, cwd, now)
+                .and_then(|_| crate::guard::stop(ws, input, cwd, now));
+            sync::maybe_trigger_sync(ws, event);
+            let msg = sync::system_message(ws, now);
+            out.map(|o| sync::with_system_message(o, msg))
+        }
+        "session-end" => {
+            let out = record(event, ws, input, cwd, now);
+            sync::maybe_trigger_sync(ws, event);
+            out
+        }
+        _ => record(event, ws, input, cwd, now),
+    }
 }
 
 /// The session's mark for `delta --since-mark`; best effort.
@@ -406,7 +439,7 @@ fn record(
     };
     let existing = draft::load(&local, session).map_err(|e| e.to_string())?;
     let (key, value) = match event {
-        "pre-compact" => ("place", place(cwd)?),
+        "pre-compact" => ("place", sync::place(cwd)?),
         "post-compact" => match field("compact_summary") {
             Some(text) => (
                 "summary",
@@ -447,21 +480,11 @@ fn record(
     }
     d.insert(key.into(), value);
     d.insert("updated".into(), stamp.into());
-    if crate::write::commit::setting(ws) == crate::write::commit::Setting::EachWrite {
-        let rendered = serde_json::to_string_pretty(&d).unwrap_or_default();
-        let machine = crate::write::commit::secret::machine_secrets();
-        if let Some(hit) = crate::write::commit::secret::check_text(
-            &format!("drafts/{session}.json"),
-            &rendered,
-            &machine,
-        ) {
-            return Err(format!(
-                "refused: {} line {} looks like {}; nothing was written",
-                hit.path, hit.line, hit.kind
-            ));
-        }
-    }
+    sync::check_draft_secret(ws, session, &d)?;
     draft::save(&local, session, &d).map_err(|e| e.to_string())?;
+    if matches!(event, "stop" | "session-end" | "pre-compact") {
+        sync::write_fact_entry(ws, event, session, &d, now);
+    }
     let stdout = if event == "pre-compact" {
         instructions(session)
     } else {
@@ -471,23 +494,6 @@ fn record(
         stdout,
         stderr: String::new(),
     })
-}
-
-/// The repository facts of `cwd`, as a JSON object (empty outside one).
-fn place(cwd: &Path) -> Result<Value, String> {
-    let tool = GitTool::locate().map_err(|e| e.to_string())?;
-    let git = tool.admit().map_err(|e| e.to_string())?;
-    let mut map = Map::new();
-    if let Some(found) = crate::write::run::observe_place(&git, cwd).map_err(|e| e.to_string())? {
-        for (key, value) in found.fields {
-            map.insert(
-                if key == "base" { "head" } else { key }.into(),
-                value.into(),
-            );
-        }
-        map.insert("dirty".into(), found.dirty.into());
-    }
-    Ok(Value::Object(map))
 }
 
 /// What `pre-compact` asks the compaction summary to keep.

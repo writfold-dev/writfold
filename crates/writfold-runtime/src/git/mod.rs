@@ -69,7 +69,7 @@ pub use kb_revision::kb_revision_commit;
 pub use kb_sync::{
     MergeOutcome, PushOutcome, RemoteHeld, SYNC_TIMEOUT, SyncRepo, SyncUpstream,
     kb_sync_diff_files, kb_sync_fetch, kb_sync_is_ancestor, kb_sync_rev_list, kb_sync_rev_parse,
-    kb_sync_upstream,
+    kb_sync_update_ref, kb_sync_upstream,
 };
 pub use kb_sync_ops::{
     kb_sync_cat_file, kb_sync_commit_paths, kb_sync_delete_remote_branch, kb_sync_maintenance,

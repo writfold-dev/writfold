@@ -31,8 +31,10 @@ pub struct SyncUpstream {
     pub remote_branch: String,
     /// Local remote-tracking ref (e.g. `refs/remotes/origin/main`).
     pub tracking_ref: String,
-    /// Configured remote URL, if any.
+    /// Effective fetch URL (`git remote get-url <remote>`).
     pub url: Option<String>,
+    /// Effective push URL (`git remote get-url --push <remote>`).
+    pub push_url: Option<String>,
 }
 
 /// Result of `git merge --no-edit`.
@@ -151,14 +153,50 @@ pub fn kb_sync_upstream(
     if remote_branch.is_empty() {
         return Ok(None);
     }
-    let url = config_get(git, repo, &format!("remote.{remote}.url"), cancelled)?;
+    let url = remote_url(git, repo, &remote, false, cancelled)?;
+    let push_url = remote_url(git, repo, &remote, true, cancelled)?;
     let tracking_ref = format!("refs/remotes/{remote}/{remote_branch}");
     Ok(Some(SyncUpstream {
         remote,
         remote_branch,
         tracking_ref,
         url,
+        push_url,
     }))
+}
+
+fn remote_url(
+    git: &GitExecutable<'_>,
+    repo: SyncRepo<'_>,
+    remote: &str,
+    push: bool,
+    cancelled: &AtomicBool,
+) -> Result<Option<String>, GitError> {
+    let args: &[&str] = if push {
+        &["remote", "get-url", "--push", remote]
+    } else {
+        &["remote", "get-url", remote]
+    };
+    match run_sync(git, repo, args, cancelled) {
+        Ok(bytes) => {
+            let val = String::from_utf8_lossy(&bytes).trim().to_owned();
+            Ok((!val.is_empty()).then_some(val))
+        }
+        Err(GitError::Process(ProcessError::Command { .. })) => Ok(None),
+        Err(other) => Err(other),
+    }
+}
+
+/// Move a local ref (e.g. `refs/writfold/pushed/<remote>/<branch>`) to `oid`.
+pub fn kb_sync_update_ref(
+    git: &GitExecutable<'_>,
+    repo: SyncRepo<'_>,
+    refname: &str,
+    oid: &str,
+    cancelled: &AtomicBool,
+) -> Result<(), GitError> {
+    run_sync(git, repo, &["update-ref", refname, oid], cancelled)?;
+    Ok(())
 }
 
 /// Resolve `rev` to its full commit OID, or `None` if absent.

@@ -176,12 +176,16 @@ fn seated(
         Some(done) => (done, false),
         None => (read(&ws, request, now, None), true),
     };
-    match first {
+    let done = match first {
         Err(error) if !hook && recover::damaged(&ws, &error) => {
             recover::recover(&ws, request, now, (error, reads))
         }
         done => done,
+    };
+    if !hook && !matches!(request.verb, Verb::Sync(_)) && !ws.trace().commits.is_empty() {
+        sync::child::trigger_after_write(&ws, now);
     }
+    done
 }
 
 /// Open the index and answer a reading verb. With `recovered` (why the

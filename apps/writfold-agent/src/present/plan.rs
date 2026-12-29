@@ -137,6 +137,11 @@ impl Present {
         self.watch.as_ref().and_then(Watch::stepped)
     }
 
+    /// The session KB root, when known.
+    pub(super) fn kb_root(&self) -> Option<&std::path::Path> {
+        self.watch.as_ref().map(|w| w.source.kb.as_path())
+    }
+
     /// `/show-plan` opens the screen and reads again.
     pub(super) fn show_plan<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         let Some(watch) = self.watch.as_mut() else {

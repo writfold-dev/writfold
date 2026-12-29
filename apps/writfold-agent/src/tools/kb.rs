@@ -180,6 +180,10 @@ fn is_operator_typed(verb: &writfold_kb::Verb) -> bool {
         ) | Verb::Plan(PlanVerb::Skip { .. } | PlanVerb::Repin { .. } | PlanVerb::Revise { .. })
             | Verb::Write(Write::SetStatus(_))
             | Verb::Proposal(ProposalVerb::Accept { .. } | ProposalVerb::Drop { .. })
+            | Verb::Sync(writfold_kb::sync::SyncOptions {
+                allow_push: true,
+                ..
+            })
     )
 }
 

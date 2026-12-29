@@ -1,5 +1,7 @@
-//! `writfold kb sync [--quiet] [--publish COMMIT]` (#1778):
+//! `writfold kb sync [--quiet] [--publish COMMIT] [--allow-push]` (#1778, #1779):
 //! fetch, merge (never rebase), secret-check, and push (never forced).
+pub mod child;
+pub mod consent;
 pub mod held;
 pub mod lock;
 mod report;
@@ -40,7 +42,13 @@ pub struct SyncOptions {
     pub publish: Option<String>,
     /// Override hard network timeout (defaults to 30s or `WRITFOLD_SYNC_TIMEOUT_MS`).
     pub timeout: Option<Duration>,
+    /// Override quiet window for `--child` (defaults to 5s or `WRITFOLD_SYNC_WINDOW_MS`).
+    pub window: Option<Duration>,
     pub probe: SyncProbe,
+    /// Operator consent (`writfold kb sync --allow-push`, #1779).
+    pub allow_push: bool,
+    /// Internal detached auto-sync child (`writfold kb sync --child`, #1779).
+    pub child: bool,
 }
 
 impl Default for SyncOptions {
@@ -50,7 +58,10 @@ impl Default for SyncOptions {
             automatic: false,
             publish: None,
             timeout: None,
+            window: None,
             probe: no_sync_probe,
+            allow_push: false,
+            child: false,
         }
     }
 }
@@ -69,6 +80,19 @@ pub(super) struct Outcome {
 
 /// Execute `writfold kb sync`.
 pub fn execute(ws: &Workspace, request: &Place, opts: &SyncOptions, now: i64) -> Result<Output> {
+    if opts.allow_push {
+        return consent::allow_push(ws, request, now);
+    }
+    if opts.child {
+        child::run_child_with_probe(ws, opts, now, child::no_child_probe)?;
+        return Ok(Output {
+            text: String::new(),
+            exit: 0,
+            report: None,
+            shown: None,
+            drawn: None,
+        });
+    }
     let Some(repo) = &ws.repo else {
         return Err(KbError::Refused("sync needs a KB under Git".into()));
     };

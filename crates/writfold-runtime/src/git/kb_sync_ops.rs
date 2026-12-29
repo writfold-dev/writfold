@@ -118,7 +118,7 @@ fn conflicted_paths(output: &str) -> Vec<String> {
     paths
 }
 
-/// Push `refspec` (never forced) to `remote` within `repo.timeout`.
+/// Push `refspec` (never forced, never tags or other branches) to `remote`.
 pub fn kb_sync_push(
     git: &GitExecutable<'_>,
     repo: SyncRepo<'_>,
@@ -126,7 +126,12 @@ pub fn kb_sync_push(
     refspec: &str,
     cancelled: &AtomicBool,
 ) -> PushOutcome {
-    match run_sync(git, repo, &["push", remote, refspec], cancelled) {
+    match run_sync(
+        git,
+        repo,
+        &["push", "--no-follow-tags", "--no-tags", remote, refspec],
+        cancelled,
+    ) {
         Ok(_) => PushOutcome::Ok,
         Err(GitError::Process(ProcessError::Deadline)) => PushOutcome::Timeout,
         Err(GitError::Process(ProcessError::Command { stderr, .. })) => {

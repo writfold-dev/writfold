@@ -211,6 +211,12 @@ fn classify(kb: &Path, cwd: &Path, verb: &Verb) -> Option<(Act, Policy, String, 
             format!("proposals drop {id}"),
             "settlement",
         )),
+        Verb::Sync(opts) if opts.allow_push => Some((
+            Act::AllowPush,
+            default_policy(),
+            "sync --allow-push: everything on that branch, your own commits included, goes out within seconds of any write".into(),
+            "push consent",
+        )),
         _ => None,
     }
 }

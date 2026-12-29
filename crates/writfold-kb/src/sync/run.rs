@@ -1,8 +1,8 @@
 //! Core fetch -> merge -> secret-check -> push loop for `kb sync` (#1778).
 use super::held::discover_remote_held;
 use super::report::{
-    HeldFallback, StopRecord, finish_ok, git_busy_marker, is_timeout, record_hold, resolve_timeout,
-    save_stop, stop_with_held,
+    HeldFallback, StopRecord, finish_ok, git_busy_marker, is_timeout, previous_remote_tip,
+    record_hold, resolve_timeout, save_stop, stop_with_held,
 };
 use super::secret::check_push;
 use super::{Outcome, SyncOptions, SyncStep};
@@ -82,6 +82,11 @@ pub(super) fn run_locked(
             format!("branch {branch} has no upstream configured"),
         );
     };
+    if opts.automatic
+        && let Err(why) = super::consent::verify_automatic_target(&upstream)
+    {
+        return stop("stopped:address", why);
+    }
     let ctx = Ctx {
         ws,
         state_dir,
@@ -130,20 +135,13 @@ impl Ctx<'_> {
         policy_changed: &mut Vec<String>,
         remote_held: &mut Vec<HeldBranch>,
     ) -> Result<Step> {
-        let old_tip = self
-            .prev
-            .as_ref()
-            .and_then(|p| p.last_remote_tip.clone())
-            .or_else(|| {
-                kb_sync_rev_parse(
-                    self.git,
-                    self.repo,
-                    &self.upstream.tracking_ref,
-                    &self.cancelled,
-                )
-                .ok()
-                .flatten()
-            });
+        let old_tip = previous_remote_tip(
+            self.prev.as_ref(),
+            self.git,
+            self.repo,
+            self.upstream,
+            &self.cancelled,
+        );
         if let Err(err) = kb_sync_fetch(self.git, self.repo, &self.upstream.remote, &self.cancelled)
         {
             let unpushed = self.count_unpushed(&self.upstream.tracking_ref);

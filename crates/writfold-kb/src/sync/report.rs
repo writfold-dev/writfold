@@ -43,11 +43,16 @@ pub(super) fn save_stop(rec: StopRecord<'_>) -> Result<Outcome> {
         since,
         tries,
         unpushed: rec.unpushed,
+        oldest_unpushed: rec.prev.map_or(0, |p| p.oldest_unpushed),
         held_branch: rec.held_branch.clone(),
         held_status: rec.held_status.clone(),
         remote_held: rec.remote_held.clone(),
         last_remote_tip: rec.prev.and_then(|p| p.last_remote_tip.clone()),
         updated: rec.now,
+        hook_notified_failed: rec.prev.is_some_and(|p| p.hook_notified_failed),
+        hook_notify_recovered: false,
+        wrong_branch_commits: rec.prev.map_or(0, |p| p.wrong_branch_commits),
+        wrong_branch_name: rec.prev.and_then(|p| p.wrong_branch_name.clone()),
     }
     .save(rec.state_dir)?;
     let mut notes = Vec::new();
@@ -214,6 +219,27 @@ pub(super) fn git_busy_marker(repo: &Repo) -> Option<&'static str> {
         .map(|(_, why)| *why)
 }
 
+pub(super) fn previous_remote_tip(
+    prev: Option<&SyncState>,
+    git: &GitExecutable<'_>,
+    repo: SyncRepo<'_>,
+    upstream: &SyncUpstream,
+    cancelled: &AtomicBool,
+) -> Option<String> {
+    let wf = crate::workspace::sync_config::pushed_ref(&upstream.remote, &upstream.remote_branch);
+    prev.and_then(|p| p.last_remote_tip.clone())
+        .or_else(|| {
+            writfold_runtime::git::kb_sync_rev_parse(git, repo, &upstream.tracking_ref, cancelled)
+                .ok()
+                .flatten()
+        })
+        .or_else(|| {
+            writfold_runtime::git::kb_sync_rev_parse(git, repo, &wf, cancelled)
+                .ok()
+                .flatten()
+        })
+}
+
 pub(super) fn is_timeout(err: &GitError) -> bool {
     matches!(err, GitError::Process(ProcessError::Deadline))
 }
@@ -230,6 +256,16 @@ pub(super) fn finish_ok(
     super::held::cleanup_own_held(fb.git, fb.repo, fb.upstream, fb.cid, fb.cancelled);
     let head = writfold_runtime::git::kb_sync_rev_parse(fb.git, fb.repo, "HEAD", fb.cancelled)?;
     if let Some(ref h) = head {
+        let wf_ref = crate::workspace::sync_config::pushed_ref(
+            &fb.upstream.remote,
+            &fb.upstream.remote_branch,
+        );
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best-effort update of last-pushed ref after remote accepted tip"
+        )]
+        let _ =
+            writfold_runtime::git::kb_sync_update_ref(fb.git, fb.repo, &wf_ref, h, fb.cancelled);
         #[expect(
             clippy::let_underscore_must_use,
             reason = "best-effort refresh of remote held refs after deleting own"
@@ -250,17 +286,23 @@ pub(super) fn finish_ok(
         )]
         let _ = writfold_runtime::git::kb_sync_maintenance(fb.git, fb.repo, fb.cancelled);
     }
+    let was_notified = fb.prev.is_some_and(|p| p.hook_notified_failed);
     SyncState {
         status: "ok".into(),
         detail: None,
         since: 0,
         tries: 0,
         unpushed: 0,
+        oldest_unpushed: 0,
         held_branch: None,
         held_status: None,
         remote_held: remote_held.clone(),
         last_remote_tip: head,
         updated: fb.now,
+        hook_notified_failed: false,
+        hook_notify_recovered: was_notified,
+        wrong_branch_commits: 0,
+        wrong_branch_name: None,
     }
     .save(fb.state_dir)?;
     Ok(Outcome {

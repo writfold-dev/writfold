@@ -59,7 +59,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
         "agent" => &["repo", "input", "out", "retry-of", "by", "run", "for"],
         "init" => &["example", "dry-run"],
         "migrate" => &["dry-run"],
-        "sync" => &["quiet", "publish"],
+        "sync" => &["quiet", "publish", "allow-push", "child"],
         "policy" => &["paths", "use"],
         "impact" => &["manifest", "rel"],
         "context" | "path" => &["rel"],
@@ -145,9 +145,13 @@ fn setup_or_policy(
         ("sync", []) => Ok(Verb::Sync(writfold_kb::sync::SyncOptions {
             quiet: switch(common, "quiet"),
             publish: get(common, "publish"),
+            allow_push: switch(common, "allow-push"),
+            child: switch(common, "child"),
             ..Default::default()
         })),
-        ("sync", _) => Err("sync takes no arguments (only --quiet or --publish COMMIT)".into()),
+        ("sync", _) => {
+            Err("sync takes no arguments (only --quiet, --publish COMMIT, or --allow-push)".into())
+        }
         ("policy", []) => match (get(common, "paths"), switch(common, "use")) {
             (Some(_), true) => Err("policy takes --paths GATE or --use, not both".into()),
             (Some(gate), false) => Ok(Verb::PolicyPaths { gate }),

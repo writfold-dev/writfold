@@ -262,11 +262,19 @@ fn automatic_sync_stops_on_policy_change_while_typed_sync_merges_and_names_it() 
     // Clone A has an unpushed commit and runs an automatic sync: stops with stopped:policy,
     // does NOT merge the gate file, and pushes A's tip to a held branch.
     let _ = new_run_checkpoint(&sw.a, "Local work", "Before policy pull.", NOW + 2)?;
-    let auto_opts = SyncOptions {
-        automatic: true,
-        ..Default::default()
-    };
-    let (said, exit) = run_in(&sw.a, Verb::Sync(auto_opts), NOW + 3)?;
+    let xdg = sw.bare.parent().ok_or("parent")?.join("xdg");
+    std::fs::create_dir_all(&xdg)?;
+    let (said, exit) = writfold_kb::workspace::sync_config::with_config_dir(&xdg, || {
+        writfold_kb::workspace::sync_config::write_push_allow(
+            &sw.bare.display().to_string(),
+            "main",
+        )?;
+        let auto_opts = SyncOptions {
+            automatic: true,
+            ..Default::default()
+        };
+        run_in(&sw.a, Verb::Sync(auto_opts), NOW + 3)
+    })?;
     assert_eq!(exit, 2, "{said}");
     assert!(said.contains("stopped:policy"), "{said}");
     assert!(said.contains(".writfold/gates/unit.toml"), "{said}");

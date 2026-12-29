@@ -55,7 +55,6 @@ planned = [
     "HarnessList.tla",
     "HarnessPicture.tla",
     "JudgeStamp.tla",
-    "KbSync.tla",
     "KbUnion.tla",
     "NativeEffect.tla",
 ]
@@ -989,3 +988,24 @@ slow = ["SessionLedger.cfg"]
 "SessionLedger.mutant-TornIsWhole.cfg" = "UnmetIsTrue"
 [model.idle]
 "SessionLedger.cfg" = { actions = ["CrashBeforeLine", "RunFirst", "WriteLate"], because = "AdmitAfterCall is FALSE: a call that runs before its line is written, the line written late and a crash between the two are the mutant AdmitAfterCall, which SessionLedger.mutant-AdmitAfterCall.cfg has" }
+
+[[model]]
+name = "KbSync"
+pass = ["KbSync.cfg"]
+code = [
+  "crates/writfold-kb/src/sync/child.rs::run_child_with_probe",
+  "crates/writfold-kb/src/sync/child.rs::child_locked_loop",
+  "crates/writfold-kb/src/sync/child.rs::trigger_after_write",
+]
+tests = [
+  "crates/writfold-kb/tests/kb_auto_sync.rs",
+]
+[model.violates]
+"KbSync.mutant-MarkCount.cfg" = "OwedOrPushed"
+"KbSync.mutant-MarkFlag.cfg" = "OwedOrPushed"
+"KbSync.mutant-NoLookAgain.cfg" = "QuietMeansPushed"
+"KbSync.mutant-SilentFailure.cfg" = "FailureSaid"
+"KbSync.mutant-SkipInWindow.cfg" = "QuietMeansPushed"
+"KbSync.probe-NotPushedAtRest.cfg" = "AlwaysPushedAtRest"
+[model.idle]
+"KbSync.cfg" = { actions = ["MarkFirst", "Token"], because = "Mutant is \"none\": MarkFirst and Token belong to the MarkCount mutant, which KbSync.mutant-MarkCount.cfg checks" }

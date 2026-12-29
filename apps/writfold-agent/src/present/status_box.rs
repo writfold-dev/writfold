@@ -166,8 +166,35 @@ impl Present {
             own: own.map(|own| own.word),
             news,
             goal: scene.goal().map(|goal| goal.shown().to_owned()),
-            step: self.stepped(),
+            step: self.stepped_with_sync(),
         }
+    }
+
+    /// The plan's status row, carrying any unpushed/failed KB sync status (#1779).
+    fn stepped_with_sync(&self) -> Option<writfold_harness_view::status::Stepped> {
+        let mut step = self.stepped();
+        let kb = self.kb_root()?;
+        let ws = writfold_kb::workspace::discover(Some(kb), kb).ok()?;
+        let now = i64::try_from((self.now)()).unwrap_or(i64::MAX);
+        let sync = writfold_kb::workspace::sync_state::harness_status_line(&ws, now)?;
+        match &mut step {
+            Some(s) => {
+                if s.owes.is_empty() {
+                    s.owes = sync;
+                } else {
+                    s.owes.push_str(" · ");
+                    s.owes.push_str(&sync);
+                }
+            }
+            None => {
+                step = Some(writfold_harness_view::status::Stepped {
+                    template: "kb".into(),
+                    place: sync.strip_prefix("kb: ").unwrap_or(&sync).to_owned(),
+                    owes: String::new(),
+                });
+            }
+        }
+        step
     }
 
     /// The status line: its three rows, or one in a terminal `height` rows

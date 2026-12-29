@@ -106,7 +106,7 @@ const WRITES: [&str; 17] = [
     "write-tree",
 ];
 
-const SYNC: [&str; 14] = [
+const SYNC: [&str; 16] = [
     "cat-file",
     "config",
     "diff-tree",
@@ -117,10 +117,12 @@ const SYNC: [&str; 14] = [
     "merge",
     "merge-base",
     "push",
+    "remote",
     "rev-list",
     "rev-parse",
     "show-ref",
     "symbolic-ref",
+    "update-ref",
 ];
 
 fn list(does: Does) -> &'static [&'static str] {
@@ -212,9 +214,13 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
     if does == Does::Sync {
         sync_arguments(subcommand, args)?;
     }
-    // Only a branch that is not there yet is made with it, or one
-    // transaction is read from standard input (the KB's commit, #1724).
-    if subcommand == "update-ref" && !new_branch(args) && !from_input(args) {
+    // Only a branch that is not there yet is made with it, a transaction is
+    // read from stdin (#1724), or Sync updates its own `refs/writfold/pushed/`.
+    if subcommand == "update-ref"
+        && !new_branch(args)
+        && !from_input(args)
+        && !(does == Does::Sync && is_sync_pushed_ref(args))
+    {
         return Err(Refused::Call(
             "update-ref only makes a new branch or reads a transaction".to_owned(),
         ));
@@ -278,6 +284,13 @@ fn sync_arguments(subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
                 ));
             }
         }
+        "remote" => {
+            if args.first().and_then(|a| a.to_str()) != Some("get-url") {
+                return Err(Refused::Call(
+                    "kb sync remote runs only `get-url`".to_owned(),
+                ));
+            }
+        }
         "symbolic-ref" => {
             let plain = args
                 .iter()
@@ -290,6 +303,13 @@ fn sync_arguments(subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
         _ => {}
     }
     Ok(())
+}
+
+fn is_sync_pushed_ref(args: &[OsString]) -> bool {
+    args.len() == 2
+        && args[0]
+            .to_str()
+            .is_some_and(|r| r.starts_with("refs/writfold/pushed/"))
 }
 
 #[cfg(test)]

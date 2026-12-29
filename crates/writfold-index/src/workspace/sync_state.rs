@@ -1,10 +1,11 @@
-//! Local sync status persisted at `<git dir>/writfold/sync.json` (#1778).
+//! Local sync status persisted at `<git dir>/writfold/sync.json` (#1778, #1779).
 //!
 //! Pure file read/write with zero Git starts so every verb trailer, `brief`,
-//! and `resume` can surface stopped/failed sync state and remote held branches
-//! without adding process overhead.
+//! `resume`, hooks, and the harness status line can surface sync state without
+//! adding process overhead.
 use crate::error::Result;
 use crate::workspace::Workspace;
+use crate::workspace::sync_config::{FastOwed, fast_owed};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -30,11 +31,21 @@ pub struct SyncState {
     pub since: i64,
     pub tries: u32,
     pub unpushed: usize,
+    pub oldest_unpushed: i64,
     pub held_branch: Option<String>,
     pub held_status: Option<String>,
     pub remote_held: Vec<HeldBranch>,
     pub last_remote_tip: Option<String>,
     pub updated: i64,
+    /// True after a hook `systemMessage` has notified the operator of failure;
+    /// cleared once recovery has been announced (#1779).
+    pub hook_notified_failed: bool,
+    /// True when sync recovered after a failure that was announced via hook
+    /// `systemMessage`, so the next hook announces recovery once (#1779).
+    pub hook_notify_recovered: bool,
+    /// Number of Writfold commits made on a branch not named in `[push] allow`.
+    pub wrong_branch_commits: usize,
+    pub wrong_branch_name: Option<String>,
 }
 
 impl SyncState {
@@ -46,33 +57,13 @@ impl SyncState {
         let text = crate::files::text(state_dir.join(FILE)).ok()?;
         let v: Value = serde_json::from_str(&text).ok()?;
         let s = |k: &str| v.get(k).and_then(Value::as_str).map(str::to_owned);
-        let remote_held = v
-            .get("remote_held")
-            .and_then(Value::as_array)
-            .map(|items| {
-                items
-                    .iter()
-                    .filter_map(|item| {
-                        let branch = item.get("branch")?.as_str()?.to_owned();
-                        let commits = usize::try_from(item.get("commits")?.as_u64()?).ok()?;
-                        let runs = item
-                            .get("runs")
-                            .and_then(Value::as_array)
-                            .map(|arr| {
-                                arr.iter()
-                                    .filter_map(|r| r.as_str().map(str::to_owned))
-                                    .collect()
-                            })
-                            .unwrap_or_default();
-                        Some(HeldBranch {
-                            branch,
-                            commits,
-                            runs,
-                        })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let u = |k: &str| {
+            v.get(k)
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(0)
+        };
+        let remote_held = parse_held(v.get("remote_held"));
         Some(Self {
             status: s("status")?,
             detail: s("detail"),
@@ -82,16 +73,26 @@ impl SyncState {
                 .and_then(Value::as_u64)
                 .and_then(|n| u32::try_from(n).ok())
                 .unwrap_or(0),
-            unpushed: v
-                .get("unpushed")
-                .and_then(Value::as_u64)
-                .and_then(|n| usize::try_from(n).ok())
+            unpushed: u("unpushed"),
+            oldest_unpushed: v
+                .get("oldest_unpushed")
+                .and_then(Value::as_i64)
                 .unwrap_or(0),
             held_branch: s("held_branch"),
             held_status: s("held_status"),
             remote_held,
             last_remote_tip: s("last_remote_tip"),
             updated: v.get("updated").and_then(Value::as_i64).unwrap_or(0),
+            hook_notified_failed: v
+                .get("hook_notified_failed")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            hook_notify_recovered: v
+                .get("hook_notify_recovered")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            wrong_branch_commits: u("wrong_branch_commits"),
+            wrong_branch_name: s("wrong_branch_name"),
         })
     }
 
@@ -113,17 +114,50 @@ impl SyncState {
             "since": self.since,
             "tries": self.tries,
             "unpushed": self.unpushed,
+            "oldest_unpushed": self.oldest_unpushed,
             "held_branch": self.held_branch,
             "held_status": self.held_status,
             "remote_held": held,
             "last_remote_tip": self.last_remote_tip,
             "updated": self.updated,
+            "hook_notified_failed": self.hook_notified_failed,
+            "hook_notify_recovered": self.hook_notify_recovered,
+            "wrong_branch_commits": self.wrong_branch_commits,
+            "wrong_branch_name": self.wrong_branch_name,
         });
         let bytes = serde_json::to_vec_pretty(&value)
             .map_err(|e| crate::error::KbError::Usage(format!("sync state: {e}")))?;
         replace(&state_dir.join(FILE), &bytes, Keep::Durable)?;
         Ok(())
     }
+}
+
+fn parse_held(val: Option<&Value>) -> Vec<HeldBranch> {
+    val.and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| {
+                    let branch = item.get("branch")?.as_str()?.to_owned();
+                    let commits = usize::try_from(item.get("commits")?.as_u64()?).ok()?;
+                    let runs = item
+                        .get("runs")
+                        .and_then(Value::as_array)
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|r| r.as_str().map(str::to_owned))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    Some(HeldBranch {
+                        branch,
+                        commits,
+                        runs,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Persistent 8-hex clone identifier under `<git dir>/writfold/clone-id`.
@@ -163,39 +197,170 @@ pub fn format_age(seconds: i64) -> String {
     }
 }
 
-/// Trailer words for any verb when `<git dir>/writfold/sync.json` holds a
-/// non-ok state (#1778). Returns empty when no `sync.json` exists or status is ok.
+/// Trailer words for any verb (#1778, #1779): non-ok `sync.json`, `sync=off`
+/// when `push = "after-write"` lacks consent, or `sync=owed:N`.
 pub fn trailer_words(ws: &Workspace, now: i64) -> Vec<(&'static str, String)> {
-    let Some(state) = SyncState::load(ws) else {
-        return Vec::new();
-    };
-    if state.is_ok() {
-        return Vec::new();
+    let state = SyncState::load(ws);
+    if let Some(st) = state.as_ref().filter(|s| !s.is_ok()) {
+        let mut words = vec![("sync", st.status.clone())];
+        if st.since > 0 && now >= st.since {
+            words.push(("since", format_age(now - st.since)));
+        }
+        if st.tries > 0 {
+            words.push(("tries", st.tries.to_string()));
+        }
+        if st.unpushed > 0 {
+            words.push(("unpushed", st.unpushed.to_string()));
+        }
+        if let Some(branch) = &st.held_branch {
+            words.push(("held", branch.clone()));
+        } else if st.held_status.as_deref() == Some("failed") {
+            words.push(("held", "failed".into()));
+        }
+        return words;
     }
-    let mut words = vec![("sync", state.status.clone())];
-    if state.since > 0 && now >= state.since {
-        words.push(("since", format_age(now - state.since)));
+    match fast_owed(ws) {
+        FastOwed::Off { .. } => vec![("sync", "off".into())],
+        FastOwed::Allowed {
+            head_differs: true, ..
+        } => {
+            let count = state.as_ref().map_or(1, |s| s.unpushed.max(1));
+            let mut words = vec![("sync", format!("owed:{count}"))];
+            if let Some(oldest) = state
+                .as_ref()
+                .map(|s| s.oldest_unpushed)
+                .filter(|&t| t > 0 && now >= t)
+            {
+                words.push(("oldest", format_age(now - oldest)));
+            }
+            words
+        }
+        _ => Vec::new(),
     }
-    if state.tries > 0 {
-        words.push(("tries", state.tries.to_string()));
-    }
-    if state.unpushed > 0 {
-        words.push(("unpushed", state.unpushed.to_string()));
-    }
-    if let Some(branch) = &state.held_branch {
-        words.push(("held", branch.clone()));
-    } else if state.held_status.as_deref() == Some("failed") {
-        words.push(("held", "failed".into()));
-    }
-    words
 }
 
-/// Notes for `brief` summarizing non-ok sync status and any remote held branches.
-pub fn brief_notes(ws: &Workspace) -> Vec<String> {
-    let Some(state) = SyncState::load(ws) else {
-        return Vec::new();
-    };
+/// Extra trailer/answer notes for `sync=off` and wrong-branch commits (#1779).
+pub fn trailer_notes(ws: &Workspace) -> Vec<String> {
+    let state = SyncState::load(ws);
     let mut notes = Vec::new();
+    match fast_owed(ws) {
+        FastOwed::Off { .. } => {
+            notes.push(
+                "sync=off: this KB asks for a push after each write; allow it with writfold kb sync --allow-push"
+                    .into(),
+            );
+        }
+        FastOwed::WrongBranch {
+            branch,
+            head_differs,
+            ..
+        } => {
+            let n = state
+                .as_ref()
+                .filter(|s| s.wrong_branch_name.as_deref() == Some(&branch))
+                .map_or(0, |s| s.wrong_branch_commits);
+            let n = if n > 0 { n } else { usize::from(head_differs) };
+            if n > 0 {
+                notes.push(format!("{n} commits of Writfold on {branch} are not sent"));
+            }
+        }
+        _ => {}
+    }
+    notes
+}
+
+/// Record that this verb made `count` new KB commit(s), updating lightweight
+/// local hints (`unpushed`, `oldest_unpushed`, `wrong_branch_commits`) with
+/// zero Git spawns (#1779).
+pub fn note_commits(ws: &Workspace, count: usize, now: i64) {
+    if count == 0 {
+        return;
+    }
+    let Some(repo) = &ws.repo else {
+        return;
+    };
+    let state_dir = repo.git_dir.join("writfold");
+    match fast_owed(ws) {
+        FastOwed::WrongBranch { branch, .. } => {
+            let mut st = SyncState::load_from(&state_dir).unwrap_or_else(|| SyncState {
+                status: "ok".into(),
+                ..SyncState::default()
+            });
+            if st.wrong_branch_name.as_deref() == Some(&branch) {
+                st.wrong_branch_commits = st.wrong_branch_commits.saturating_add(count);
+            } else {
+                st.wrong_branch_name = Some(branch);
+                st.wrong_branch_commits = count;
+            }
+            st.updated = now;
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "local sync hint update is best-effort"
+            )]
+            let _ = st.save(&state_dir);
+        }
+        FastOwed::Allowed {
+            head_differs: true, ..
+        } => {
+            let mut st = SyncState::load_from(&state_dir).unwrap_or_else(|| SyncState {
+                status: "ok".into(),
+                ..SyncState::default()
+            });
+            if st.is_ok() {
+                st.unpushed = st.unpushed.saturating_add(count);
+                if st.oldest_unpushed == 0 {
+                    st.oldest_unpushed = now;
+                }
+                st.updated = now;
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "local sync hint update is best-effort"
+                )]
+                let _ = st.save(&state_dir);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Concise status string for the interactive harness status line (#1779),
+/// e.g. `"kb: 9 not pushed, remote unreachable 12m"`.
+pub fn harness_status_line(ws: &Workspace, now: i64) -> Option<String> {
+    let state = SyncState::load(ws);
+    if let Some(st) = state.as_ref().filter(|s| !s.is_ok()) {
+        let age = if st.since > 0 && now >= st.since {
+            format!(" {}", format_age(now - st.since))
+        } else {
+            String::new()
+        };
+        let why = match st.status.as_str() {
+            "failed:timeout" | "failed:network" => format!("remote unreachable{age}"),
+            other => other.to_owned(),
+        };
+        return Some(if st.unpushed > 0 {
+            format!("kb: {} not pushed, {why}", st.unpushed)
+        } else {
+            format!("kb: {why}")
+        });
+    }
+    match fast_owed(ws) {
+        FastOwed::Off { .. } => Some("kb: sync=off (allow with kb sync --allow-push)".into()),
+        FastOwed::Allowed {
+            head_differs: true, ..
+        } => {
+            let n = state.as_ref().map_or(1, |s| s.unpushed.max(1));
+            Some(format!("kb: {n} not pushed"))
+        }
+        _ => None,
+    }
+}
+
+/// Notes for `brief` summarizing non-ok sync status, owed/off state, and held branches.
+pub fn brief_notes(ws: &Workspace) -> Vec<String> {
+    let mut notes = trailer_notes(ws);
+    let Some(state) = SyncState::load(ws) else {
+        return notes;
+    };
     if !state.is_ok() {
         let detail = state
             .detail

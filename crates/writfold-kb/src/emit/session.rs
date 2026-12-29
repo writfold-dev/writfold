@@ -97,20 +97,8 @@ impl Answers for Session<'_> {
                 &made
             }
         };
-        let synced;
-        let sync_words = match answer.words.iter().any(|(k, _)| *k == "sync") {
-            true => Vec::new(),
-            false => crate::workspace::sync_state::trailer_words(self.ws, self.now),
-        };
-        let answer = match sync_words.is_empty() {
-            true => answer,
-            false => {
-                let mut copy = answer.clone();
-                copy.words.extend(sync_words);
-                synced = copy;
-                &synced
-            }
-        };
+        let synced = apply_sync_trailer(self.ws, self.now, answer);
+        let answer = synced.as_ref().unwrap_or(answer);
         let (examined, total, unreadable) = match answer.pinned_scope {
             Some(scope) => scope,
             None => query::scope(&self.conn)?,
@@ -129,6 +117,38 @@ impl Answers for Session<'_> {
         }
         Ok(output)
     }
+}
+
+fn apply_sync_trailer(
+    ws: &crate::workspace::Workspace,
+    now: i64,
+    answer: &Answer,
+) -> Option<Answer> {
+    let committed_count = ws
+        .trace()
+        .commits
+        .iter()
+        .filter(|l| l.starts_with("committed "))
+        .count();
+    if committed_count > 0 {
+        crate::workspace::sync_state::note_commits(ws, committed_count, now);
+    }
+    if answer.words.iter().any(|(k, _)| *k == "sync") {
+        return None;
+    }
+    let sync_words = crate::workspace::sync_state::trailer_words(ws, now);
+    let sync_notes = crate::workspace::sync_state::trailer_notes(ws);
+    if sync_words.is_empty() && sync_notes.is_empty() {
+        return None;
+    }
+    let mut copy = answer.clone();
+    copy.words.extend(sync_words);
+    for note in sync_notes {
+        if !copy.notes.contains(&note) {
+            copy.notes.push(note);
+        }
+    }
+    Some(copy)
 }
 
 /// What a write says when the run it takes came from the shared pointer
