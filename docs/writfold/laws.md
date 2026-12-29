@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=454 declared_out=324 remainder=0 of 778`
+`LAW_COVERAGE judged=468 declared_out=333 remainder=0 of 801`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=44 laws_only_of_them=128`
+`NOT_RUN kernels=58 laws_only_of_them=176`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -13291,7 +13291,7 @@ model_only_claims (s : State) (ev : Event) (h : ev ≠ .claim) : step s .model e
 ```
 
 - Proved, not yet run (#1602): `native.goal.step`
-- Caught by: `goal-law-model-sets`, `goal-law-yes-by-model`, `goal-law-claim-withdrawn-by-model`
+- Caught by: `goal-law-model-sets`, `goal-law-witness-by-anyone`, `goal-law-yes-by-model`, `goal-law-claim-withdrawn-by-model`, `goal-law-end-cleared-by-anyone`
 
 ### `Calculus.Goal.claim_only_asks`
 
@@ -13357,7 +13357,7 @@ host_keeps_the_terms (g g' : Goal) (ev : Event) (h : step (.open g) .host ev = .
 ```
 
 - Proved, not yet run (#1602): `native.goal.step`
-- Caught by: `goal-law-more-by-host`, `goal-law-settle-adds`, `goal-law-claims-back-by-host`
+- Caught by: `goal-law-set-over-open`, `goal-law-more-by-host`, `goal-law-finish-by-host`, `goal-law-settle-adds`, `goal-law-yes-by-host`, `goal-law-yes-by-model`, `goal-law-claims-back-by-host`
 
 ### `Calculus.Goal.reached_needs_receipt`
 
@@ -13368,7 +13368,7 @@ reached_needs_receipt (s : State) (w : Who) (ev : Event) (hs : s ≠ .ended .rea
 ```
 
 - Proved, not yet run (#1602): `native.goal.step`
-- Caught by: `goal-law-stale-receipt-counts`, `goal-law-unknown-counts`, `goal-law-witness-by-anyone`, `goal-law-words-reached`
+- Caught by: `goal-law-set-over-open`, `goal-law-stale-receipt-counts`, `goal-law-unknown-counts`, `goal-law-witness-by-anyone`, `goal-law-words-reached`, `goal-law-end-cleared-by-anyone`
 
 ### `Calculus.Goal.words_never_reached`
 
@@ -13390,7 +13390,7 @@ word_ends_by_operator (g : Goal) (w : Who) (ev : Event) (k : How) (hk : k ≠ .r
 ```
 
 - Proved, not yet run (#1602): `native.goal.step`
-- Caught by: `goal-law-finish-by-host`, `goal-law-yes-by-host`, `goal-law-yes-by-model`
+- Caught by: `goal-law-model-sets`, `goal-law-file-sets`, `goal-law-set-over-open`, `goal-law-finish-by-host`, `goal-law-yes-by-host`, `goal-law-yes-by-model`
 
 ### `Calculus.Goal.allowance_grows_by_operator`
 
@@ -13423,7 +13423,7 @@ claim_stands_until_answered (g g' : Goal) (w : Who) (ev : Event) (ha : g.asking 
 ```
 
 - Proved, not yet run (#1602): `native.goal.step`
-- Derived: corollary of model_only_claims and host step arms
+- Caught by: `goal-law-set-over-open`, `goal-law-more-by-host`, `goal-law-finish-by-host`, `goal-law-yes-by-host`, `goal-law-yes-by-model`, `goal-law-claims-back-by-host`
 
 ### `Calculus.Goal.ended_until_operator`
 
@@ -13434,7 +13434,7 @@ ended_until_operator (k : How) (w : Who) (ev : Event) (hw : w ≠ .operator) : s
 ```
 
 - Proved, not yet run (#1602): `native.goal.step`
-- Caught by: `goal-law-end-cleared-by-anyone`
+- Caught by: `goal-law-model-sets`, `goal-law-end-cleared-by-anyone`
 
 ### `Calculus.Goal.no_goal_fuel_as_today`
 
@@ -13466,7 +13466,7 @@ One turn keeps the goal open and conserves remaining plus spent requests.
 turn_open (g : Goal) (want : Nat) : ∃ g', (turn (.open g) want).1 = .open g' ∧ g'.left + (turn (.open g) want).2 = g.left
 ```
 
-- Caught by: `goal-law-turn-overdraws`
+- Caught by: `goal-law-settle-adds`, `goal-law-turn-overdraws`
 
 ### `Calculus.Goal.turns_conserve`
 
@@ -13573,7 +13573,7 @@ settles_only_reached_or_waiting (g : Goal) (e : Evidence) (waiting : Bool) (site
 ```
 
 - Proved, not yet run (#1602): `native.goal.owes`, `native.goal.stop`
-- Derived: corollary of goal_only_refuses and owes
+- Caught by: `goal-law-owes-nothing`
 
 ### `Calculus.Goal.no_goal_stop_bound_as_today`
 
@@ -13683,7 +13683,7 @@ stopped_says_why (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = false
 ```
 
 - Proved, not yet run (#1602): `native.goal.reason`, `native.goal.said`
-- Caught by: `goal-law-idle-with-a-goal`
+- Caught by: `goal-law-idle-with-a-goal`, `goal-law-waiting-at-zero`
 
 ### `Calculus.Goal.claim_says_asking`
 
@@ -13705,7 +13705,7 @@ spent_says_allowance (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = f
 ```
 
 - Proved, not yet run (#1602): `native.goal.said`
-- Caught by: `goal-law-waiting-at-zero`, `goal-law-reason-forgets-zero`
+- Caught by: `goal-law-idle-with-a-goal`, `goal-law-waiting-at-zero`, `goal-law-reason-forgets-zero`
 
 ### `Calculus.Goal.waiting_can_start`
 
@@ -13716,7 +13716,599 @@ waiting_can_start (g : Goal) (running asking wakes : Bool) (last : Ended) (h : s
 ```
 
 - Proved, not yet run (#1602): `native.goal.said`, `native.goal.wake`
-- Caught by: `goal-law-waiting-at-zero`
+- Caught by: `goal-law-claim-not-said`, `goal-law-waiting-at-zero`
+
+## A goal over the run's plan: offer, verdict via policy::summary, bare-step approval, claims, told place, and gate checks (#1651)
+
+From `proofs/Calculus/GoalPlan.lean`.
+
+### `Calculus.GoalPlan.passed_not_open`
+
+A passed step is not open.
+
+```lean
+passed_not_open (s : Step) (h : isPassed s = true) : isOpen s = false
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.is_open`, `native.goal.plan.is_passed`
+- Derived: corollary of isPassed and isOpen over Close constructors
+
+### `Calculus.GoalPlan.passed_close`
+
+`isPassed` holds exactly when the step closed on passing checks.
+
+```lean
+passed_close (s : Step) : isPassed s = true ↔ s.close = .passed
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.is_passed`
+- Caught by: `goal-plan-law-skip-counts`, `goal-plan-law-statement-counts`, `goal-plan-law-waiver-counts`
+
+### `Calculus.GoalPlan.open_close`
+
+`isOpen` holds exactly when the step is still open.
+
+```lean
+open_close (s : Step) : isOpen s = true ↔ s.close = .open
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.is_open`
+- Derived: definition of isOpen over Close constructors
+
+### `Calculus.GoalPlan.good_passed`
+
+A good step closed on passing checks.
+
+```lean
+good_passed (s : Snap) (st : Step) (h : good s st = true) : isPassed st = true
+```
+
+- Caught by: `goal-plan-law-word-closes-a-later-step`
+
+### `Calculus.GoalPlan.good_covered`
+
+A good step either names a gate or was named as bare at the approval.
+
+```lean
+good_covered (s : Snap) (st : Step) (h : good s st = true) : st.gated = true ∨ st.id ∈ s.bare
+```
+
+- Caught by: `goal-plan-law-word-closes-a-later-step`, `goal-plan-law-any-step-is-covered`
+
+### `Calculus.GoalPlan.all_good_none_open`
+
+When every step is good, no step is open.
+
+```lean
+all_good_none_open (s : Snap) (l : List Step) (h : l.all (good s) = true) : current l = none
+```
+
+- Derived: corollary of good_passed and passed_not_open
+
+### `Calculus.GoalPlan.complete_iff`
+
+What `complete` is, in one sentence. Every other law about it is read off this.
+
+```lean
+complete_iff (s : Snap) (p : Plan) : verdict s p = .complete ↔ p.read = true ∧ p.run = s.run ∧ kept s p = true ∧ p.steps ≠ [] ∧ p.required = true ∧ p.moved = false ∧ p.stale = false ∧ p.repinned = false ∧ p.steps.all (good s) = true
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Caught by: `goal-plan-law-closed-is-enough`, `goal-plan-law-snapshot-forgotten`, `goal-plan-law-any-run`, `goal-plan-law-unread-passes`, `goal-plan-law-stale-passes`, `goal-plan-law-moved-passes`, `goal-plan-law-repinned-passes`, `goal-plan-law-required-ignored`, `goal-plan-law-only-approved-steps-owed`
+
+### `Calculus.GoalPlan.empty_never_complete`
+
+**An empty plan is never complete** (matching `policy::summary`'s `NoPlan`).
+
+```lean
+empty_never_complete (s : Snap) (p : Plan) (h : p.steps = []) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff
+
+### `Calculus.GoalPlan.complete_all_passed`
+
+**A complete plan has every step done on a passing check.**
+
+```lean
+complete_all_passed (s : Snap) (p : Plan) (h : verdict s p = .complete) : ∀ st ∈ p.steps, st.close = .passed
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff, good_passed, passed_close
+
+### `Calculus.GoalPlan.complete_checked_or_approved`
+
+**Every step of a complete plan rests on a check, or the operator approved that it has none.**
+
+```lean
+complete_checked_or_approved (s : Snap) (p : Plan) (h : verdict s p = .complete) : ∀ st ∈ p.steps, st.gated = true ∨ st.id ∈ s.bare
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff and good_covered
+
+### `Calculus.GoalPlan.bare_later_never_complete`
+
+**A step with no gate that comes after the approval never completes a plan.** It is closed by the model's word, and nobody approved that.
+
+```lean
+bare_later_never_complete (s : Snap) (p : Plan) (st : Step) (hst : st ∈ p.steps) (hg : st.gated = false) (later : st.id ∉ s.bare) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_checked_or_approved
+
+### `Calculus.GoalPlan.named_is_every_bare`
+
+**The box names every step that has no check,** and only those.
+
+```lean
+named_is_every_bare (p : Plan) (i : Nat) : i ∈ named p ↔ ∃ st ∈ p.steps, st.id = i ∧ st.gated = false
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.named`
+- Caught by: `goal-plan-law-box-names-open-steps-only`
+
+### `Calculus.GoalPlan.approval_covers_its_plan`
+
+**The approval covers exactly the plan it showed:** every step of it has a gate or was named.
+
+```lean
+approval_covers_its_plan (p : Plan) : ∀ st ∈ p.steps, covered (snap p) st = true
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.snap`
+- Caught by: `goal-plan-law-any-step-is-covered`, `goal-plan-law-approval-forgets-what-it-named`
+
+### `Calculus.GoalPlan.complete_keeps_approved`
+
+**Every step the operator approved is still there, and passed.** A plan that lost a step is never complete, so a goal is not reached by making the plan smaller.
+
+```lean
+complete_keeps_approved (s : Snap) (p : Plan) (h : verdict s p = .complete) : ∀ i ∈ s.ids, ∃ st ∈ p.steps, st.id = i ∧ st.close = .passed
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff and complete_all_passed
+
+### `Calculus.GoalPlan.smaller_never_complete`
+
+**A plan that lost an approved step is never complete.**
+
+```lean
+smaller_never_complete (s : Snap) (p : Plan) (i : Nat) (hi : i ∈ s.ids) (gone : i ∉ ids p) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_keeps_approved
+
+### `Calculus.GoalPlan.skip_never_complete`
+
+**A skip never reaches.** Nor does a statement, a waiver or an open step, whoever made it.
+
+```lean
+skip_never_complete (s : Snap) (p : Plan) (st : Step) (hst : st ∈ p.steps) (h : st.close = .skipped) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_all_passed
+
+### `Calculus.GoalPlan.attest_never_complete`
+
+**A step closed by attestation never completes a plan.**
+
+```lean
+attest_never_complete (s : Snap) (p : Plan) (st : Step) (hst : st ∈ p.steps) (h : st.close = .attested) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_all_passed
+
+### `Calculus.GoalPlan.waive_never_complete`
+
+**A step closed by waiver never completes a plan.**
+
+```lean
+waive_never_complete (s : Snap) (p : Plan) (st : Step) (hst : st ∈ p.steps) (h : st.close = .waived) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_all_passed
+
+### `Calculus.GoalPlan.open_never_complete`
+
+**An open step never completes a plan.**
+
+```lean
+open_never_complete (s : Snap) (p : Plan) (st : Step) (hst : st ∈ p.steps) (h : st.close = .open) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_all_passed
+
+### `Calculus.GoalPlan.added_is_owed`
+
+**A step added after the approval is owed.** While any step is open, approved or not, the plan says which step is owed.
+
+```lean
+added_is_owed (s : Snap) (p : Plan) (hr : p.read = true) (hrun : p.run = s.run) (hk : kept s p = true) (st : Step) (hst : st ∈ p.steps) (h : isOpen st = true) : ∃ i, verdict s p = .owed i
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Caught by: `goal-plan-law-only-approved-steps-owed`
+
+### `Calculus.GoalPlan.unread_never`
+
+**An unread plan yields `unknown`.**
+
+```lean
+unread_never (s : Snap) (p : Plan) (h : p.read = false) : fact (verdict s p) = .unknown
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.fact`, `native.goal.plan.verdict`
+- Caught by: `goal-plan-law-unread-passes`
+
+### `Calculus.GoalPlan.other_run_never`
+
+**Another run's plan says nothing.**
+
+```lean
+other_run_never (s : Snap) (p : Plan) (h : p.run ≠ s.run) : fact (verdict s p) = .unknown
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.fact`, `native.goal.plan.verdict`
+- Caught by: `goal-plan-law-any-run`
+
+### `Calculus.GoalPlan.stale_never`
+
+**A stale plan is never complete.**
+
+```lean
+stale_never (s : Snap) (p : Plan) (h : p.stale = true) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff
+
+### `Calculus.GoalPlan.moved_never`
+
+**A plan whose policy moved is never complete.**
+
+```lean
+moved_never (s : Snap) (p : Plan) (h : p.moved = true) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff
+
+### `Calculus.GoalPlan.repinned_never`
+
+**A repinned run's plan is never complete.**
+
+```lean
+repinned_never (s : Snap) (p : Plan) (h : p.repinned = true) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff
+
+### `Calculus.GoalPlan.required_never`
+
+**A plan missing a required template is never complete.**
+
+```lean
+required_never (s : Snap) (p : Plan) (h : p.required = false) : verdict s p ≠ .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff
+
+### `Calculus.GoalPlan.met_iff_complete`
+
+**Only `complete` is a pass.**
+
+```lean
+met_iff_complete (v : Verdict) : fact v = .met ↔ v = .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.fact`
+- Caught by: `goal-plan-law-exceptions-met`, `goal-plan-law-changed-met`
+
+### `Calculus.GoalPlan.reached_iff`
+
+**A plan reaches the goal iff it is complete and had an open step at approval.**
+
+```lean
+reached_iff (s : Snap) (p : Plan) : reached s p = true ↔ verdict s p = .complete ∧ 0 < s.opens
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.reached`
+- Caught by: `goal-plan-law-reached-without-an-open-step`
+
+### `Calculus.GoalPlan.exceptions_only_by_word`
+
+**What is closed with an exception is the operator's to judge.** The host has no pass for it, so by `Goal.lean` (`reached_needs_receipt`) the goal ends only by the operator's word.
+
+```lean
+exceptions_only_by_word (s : Snap) (p : Plan) (h : verdict s p = .exceptions) : reached s p = false
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.reached`
+- Caught by: `goal-plan-law-exceptions-met`
+
+### `Calculus.GoalPlan.reached_needs_open_at_approval`
+
+**Reached needs a step that was open at the approval.**
+
+```lean
+reached_needs_open_at_approval (s : Snap) (p : Plan) (h : reached s p = true) : 0 < s.opens
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.reached`
+- Derived: corollary of reached_iff
+
+### `Calculus.GoalPlan.reorder_same`
+
+**A revision changes nothing.** Two plans with the same steps in another order are complete together.
+
+```lean
+reorder_same (s : Snap) (p q : Plan) (h : p.steps.Perm q.steps) (hr : p.read = q.read) (hrun : p.run = q.run) (hq : p.required = q.required) (hm : p.moved = q.moved) (hs : p.stale = q.stale) (hp : p.repinned = q.repinned) : verdict s p = .complete ↔ verdict s q = .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff over List.Perm
+
+### `Calculus.GoalPlan.owed_has_open`
+
+**An `owed` verdict witnesses an open step in the plan.**
+
+```lean
+owed_has_open (s : Snap) (p : Plan) (i : Nat) (ho : verdict s p = .owed i) : ∃ st ∈ p.steps, isOpen st = true
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Caught by: `goal-plan-law-closed-is-enough`, `goal-plan-law-snapshot-forgotten`, `goal-plan-law-any-run`, `goal-plan-law-unread-passes`, `goal-plan-law-stale-passes`, `goal-plan-law-moved-passes`, `goal-plan-law-repinned-passes`, `goal-plan-law-required-ignored`, `goal-plan-law-only-approved-steps-owed`
+
+### `Calculus.GoalPlan.reorder_still_owed`
+
+**A revision never hides an open step.**
+
+```lean
+reorder_still_owed (s : Snap) (p q : Plan) (h : p.steps.Perm q.steps) (hr : q.read = true) (hrun : q.run = s.run) (hk : kept s q = true) (i : Nat) (ho : verdict s p = .owed i) : ∃ j, verdict s q = .owed j
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of owed_has_open and added_is_owed
+
+### `Calculus.GoalPlan.offered_has_open_check`
+
+**A goal over a plan is offered only where a check stands open.** Never for no plan, a plan with nothing open, or open steps that name no gate.
+
+```lean
+offered_has_open_check (p : Plan) (b : Bool) (h : offer p = .plan b) : p.read = true ∧ p.ended = false ∧ ∃ st ∈ p.steps, st.close = .open ∧ st.gated = true
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`
+- Caught by: `goal-plan-law-offer-with-no-check`, `goal-plan-law-offer-on-a-closed-run`
+
+### `Calculus.GoalPlan.empty_never_offered`
+
+**An empty plan is never offered.**
+
+```lean
+empty_never_offered (p : Plan) (b : Bool) (h : p.steps = []) : offer p ≠ .plan b
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`
+- Derived: corollary of offered_has_open_check
+
+### `Calculus.GoalPlan.gateless_never_offered`
+
+**A plan with no gated step is never offered.**
+
+```lean
+gateless_never_offered (p : Plan) (b : Bool) (h : ∀ st ∈ p.steps, st.gated = false) : offer p ≠ .plan b
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`
+- Derived: corollary of offered_has_open_check
+
+### `Calculus.GoalPlan.closed_run_never_offered`
+
+**A closed run's plan is never offered.**
+
+```lean
+closed_run_never_offered (p : Plan) (b : Bool) (h : p.ended = true) : offer p ≠ .plan b
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`
+- Derived: corollary of offered_has_open_check
+
+### `Calculus.GoalPlan.by_host_only_if_possible`
+
+**The host is named as the one who ends it only where it can.** If a step is closed by a skip, a statement or a waiver before the approval, or the run was repinned, the box says that the operator's word ends it.
+
+```lean
+by_host_only_if_possible (p : Plan) (h : offer p = .plan true) : p.repinned = false ∧ ∀ st ∈ p.steps, st.close = .open ∨ st.close = .passed
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`
+- Caught by: `goal-plan-law-offer-with-no-check`, `goal-plan-law-offer-on-a-closed-run`, `goal-plan-law-host-named-anyway`
+
+### `Calculus.GoalPlan.offered_snapshot_has_open`
+
+**An offered plan's snapshot has an open step,** so a goal that is reached rests on a done record written after the approval.
+
+```lean
+offered_snapshot_has_open (p : Plan) (b : Bool) (h : offer p = .plan b) : 0 < (snap p).opens
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`, `native.goal.plan.snap`
+- Derived: corollary of offered_has_open_check
+
+### `Calculus.GoalPlan.reached_passed_a_check`
+
+**A reached goal passed a check that stood open at the approval.**
+
+```lean
+reached_passed_a_check (p₀ p : Plan) (b : Bool) (h₀ : offer p₀ = .plan b) (h : reached (snap p₀) p = true) : ∃ st₀ ∈ p₀.steps, st₀.close = .open ∧ st₀.gated = true ∧ ∃ st ∈ p.steps, st.id = st₀.id ∧ st.close = .passed
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.offer`, `native.goal.plan.reached`, `native.goal.plan.snap`
+- Derived: corollary of offered_has_open_check, reached_iff, complete_keeps_approved
+
+### `Calculus.GoalPlan.box_is_true`
+
+**The box is true.** It is approved only for the plan it showed.
+
+```lean
+box_is_true (shown now : Nat) (h : approve shown now = true) : shown = now
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.approve`
+- Caught by: `goal-plan-law-box-approved-unseen`
+
+### `Calculus.GoalPlan.claim_needs_closed`
+
+**No claim while a step is open.** A claim reaches the operator only when the plan was read, is the approved run's, holds every approved step, and no step is open.
+
+```lean
+claim_needs_closed (s : Snap) (p : Plan) (h : mayClaim (verdict s p) = true) : p.read = true ∧ p.run = s.run ∧ kept s p = true ∧ current p.steps = none ∧ p.required = true
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.may_claim`
+- Caught by: `goal-plan-law-snapshot-forgotten`, `goal-plan-law-any-run`, `goal-plan-law-unread-passes`, `goal-plan-law-required-ignored`, `goal-plan-law-only-approved-steps-owed`, `goal-plan-law-claim-while-open`, `goal-plan-law-claim-on-another-plan`
+
+### `Calculus.GoalPlan.no_plan_claims_as_today`
+
+**With no plan as the goal's check, claims are judged as today.**
+
+```lean
+no_plan_claims_as_today (p : Plan) : claims none p = true
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.claims`
+- Derived: definition of claims on none
+
+### `Calculus.GoalPlan.lead_at`
+
+`lead` indexes the current (first open) step.
+
+```lean
+lead_at (l : List Step) (st : Step) (h : current l = some st) : l[lead l]? = some st
+```
+
+- Caught by: `goal-plan-law-place-one-short`
+
+### `Calculus.GoalPlan.lead_closed`
+
+Every step before `lead` is closed.
+
+```lean
+lead_closed (l : List Step) (j : Nat) (h : j < lead l) : ∃ st, l[j]? = some st ∧ isOpen st = false
+```
+
+- Derived: induction over lead
+
+### `Calculus.GoalPlan.told_is_current`
+
+**The place told is the current step's.** `step k of n` names the first open step: it is the k-th of the list, every step before it is closed, and n is the whole list, children and skipped steps included.
+
+```lean
+told_is_current (p : Plan) (k n i : Nat) (h : told p = some (k, n, i)) : n = p.steps.length ∧ ∃ st, p.steps[k - 1]? = some st ∧ st.id = i ∧ isOpen st = true ∧ ∀ j, j < k - 1 → ∃ before, p.steps[j]? = some before ∧ isOpen before = false
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.told`
+- Caught by: `goal-plan-law-place-names-the-count`
+
+### `Calculus.GoalPlan.told_none_iff`
+
+**`told` is `none` iff every step of the plan is closed.**
+
+```lean
+told_none_iff (p : Plan) : told p = none ↔ ∀ st ∈ p.steps, isOpen st = false
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.told`
+- Derived: corollary of told and current
+
+### `Calculus.GoalPlan.closeFirst_all`
+
+Closing the first open step with a non-pass close never makes all steps good unless it did nothing.
+
+```lean
+closeFirst_all (s : Snap) (c : Close) (hc : c ≠ .passed) (l : List Step) (h : (closeFirst c l).all (good s) = true) : closeFirst c l = l
+```
+
+- Derived: induction over closeFirst with good_passed and passed_close
+
+### `Calculus.GoalPlan.only_a_pass_completes`
+
+**Only a pass completes a plan.** If the plan is complete after a skip, a statement, a waiver or a splice, it was complete before it: none of them brings a goal nearer.
+
+```lean
+only_a_pass_completes (s : Snap) (p : Plan) (v : Verb) (hv : v ≠ .pass) (h : verdict s (apply v p) = .complete) : verdict s p = .complete
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.verdict`
+- Derived: corollary of complete_iff and closeFirst_all
+
+### `Calculus.GoalPlan.passes_satisfied`
+
+`passes` holds iff a gate stands `satisfied`.
+
+```lean
+passes_satisfied (s : Standing) : passes s = true ↔ s = .satisfied
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.passes`
+- Caught by: `goal-plan-law-statement-meets-a-gate`, `goal-plan-law-waiver-meets-a-gate`
+
+### `Calculus.GoalPlan.gates_met_iff`
+
+**A goal's gates are met only by passing receipts.**
+
+```lean
+gates_met_iff (l : List Standing) : gatesFact l = .met ↔ l ≠ [] ∧ ∀ s ∈ l, s = .satisfied
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.gates_fact`
+- Caught by: `goal-plan-law-no-gate-meets`, `goal-plan-law-one-pass-is-enough`
+
+### `Calculus.GoalPlan.statement_never_meets`
+
+**A statement never meets a goal's gate, and neither does a waiver.**
+
+```lean
+statement_never_meets (l : List Standing) (h : .attested ∈ l) : gatesFact l ≠ .met
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.gates_fact`
+- Derived: corollary of gates_met_iff
+
+### `Calculus.GoalPlan.waiver_never_meets`
+
+**A waiver never meets a goal's gate.**
+
+```lean
+waiver_never_meets (l : List Standing) (h : .waived ∈ l) : gatesFact l ≠ .met
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.gates_fact`
+- Derived: corollary of gates_met_iff
+
+### `Calculus.GoalPlan.no_gate_never_meets`
+
+**An empty gate list never meets a goal.**
+
+```lean
+no_gate_never_meets : gatesFact [] ≠ .met
+```
+
+- Proved, not yet run (#1652): `native.goal.plan.gates_fact`
+- Caught by: `goal-plan-law-no-gate-meets`
 
 ## Proved, not yet run
 
@@ -13754,6 +14346,20 @@ kernel that runs, or it goes.
 | `native.goal.fuel` | #1602 | `Calculus.Goal.no_goal_fuel_as_today`, `Calculus.Goal.goal_fuel_is_left` | — |
 | `native.goal.may_start` | #1602 | `Calculus.Goal.prompt_clears_the_end` | — |
 | `native.goal.owes` | #1602 | `Calculus.Goal.no_goal_same_stop`, `Calculus.Goal.open_unreached_never_settles`, `Calculus.Goal.words_never_settle`, `Calculus.Goal.waiting_is_not_owed`, `Calculus.Goal.asking_is_not_owed`, `Calculus.Goal.settles_only_reached_or_waiting` | — |
+| `native.goal.plan.approve` | #1652 | `Calculus.GoalPlan.box_is_true` | — |
+| `native.goal.plan.claims` | #1652 | `Calculus.GoalPlan.no_plan_claims_as_today` | — |
+| `native.goal.plan.fact` | #1652 | `Calculus.GoalPlan.met_iff_complete`, `Calculus.GoalPlan.unread_never`, `Calculus.GoalPlan.other_run_never` | — |
+| `native.goal.plan.gates_fact` | #1652 | `Calculus.GoalPlan.gates_met_iff`, `Calculus.GoalPlan.statement_never_meets`, `Calculus.GoalPlan.waiver_never_meets`, `Calculus.GoalPlan.no_gate_never_meets` | — |
+| `native.goal.plan.is_open` | #1652 | `Calculus.GoalPlan.open_close`, `Calculus.GoalPlan.passed_not_open` | — |
+| `native.goal.plan.is_passed` | #1652 | `Calculus.GoalPlan.passed_close`, `Calculus.GoalPlan.passed_not_open` | — |
+| `native.goal.plan.may_claim` | #1652 | `Calculus.GoalPlan.claim_needs_closed` | — |
+| `native.goal.plan.named` | #1652 | `Calculus.GoalPlan.named_is_every_bare` | — |
+| `native.goal.plan.offer` | #1652 | `Calculus.GoalPlan.offered_has_open_check`, `Calculus.GoalPlan.empty_never_offered`, `Calculus.GoalPlan.gateless_never_offered`, `Calculus.GoalPlan.closed_run_never_offered`, `Calculus.GoalPlan.by_host_only_if_possible`, `Calculus.GoalPlan.offered_snapshot_has_open`, `Calculus.GoalPlan.reached_passed_a_check` | — |
+| `native.goal.plan.passes` | #1652 | `Calculus.GoalPlan.passes_satisfied` | — |
+| `native.goal.plan.reached` | #1652 | `Calculus.GoalPlan.reached_iff`, `Calculus.GoalPlan.exceptions_only_by_word`, `Calculus.GoalPlan.reached_needs_open_at_approval`, `Calculus.GoalPlan.reached_passed_a_check` | — |
+| `native.goal.plan.snap` | #1652 | `Calculus.GoalPlan.approval_covers_its_plan`, `Calculus.GoalPlan.offered_snapshot_has_open`, `Calculus.GoalPlan.reached_passed_a_check` | — |
+| `native.goal.plan.told` | #1652 | `Calculus.GoalPlan.told_is_current`, `Calculus.GoalPlan.told_none_iff` | — |
+| `native.goal.plan.verdict` | #1652 | `Calculus.GoalPlan.complete_iff`, `Calculus.GoalPlan.empty_never_complete`, `Calculus.GoalPlan.complete_all_passed`, `Calculus.GoalPlan.complete_checked_or_approved`, `Calculus.GoalPlan.bare_later_never_complete`, `Calculus.GoalPlan.complete_keeps_approved`, `Calculus.GoalPlan.smaller_never_complete`, `Calculus.GoalPlan.skip_never_complete`, `Calculus.GoalPlan.attest_never_complete`, `Calculus.GoalPlan.waive_never_complete`, `Calculus.GoalPlan.open_never_complete`, `Calculus.GoalPlan.added_is_owed`, `Calculus.GoalPlan.unread_never`, `Calculus.GoalPlan.other_run_never`, `Calculus.GoalPlan.stale_never`, `Calculus.GoalPlan.moved_never`, `Calculus.GoalPlan.repinned_never`, `Calculus.GoalPlan.required_never`, `Calculus.GoalPlan.reorder_same`, `Calculus.GoalPlan.owed_has_open`, `Calculus.GoalPlan.reorder_still_owed`, `Calculus.GoalPlan.only_a_pass_completes` | — |
 | `native.goal.reason` | #1602 | `Calculus.Goal.stopped_says_why` | — |
 | `native.goal.said` | #1602 | `Calculus.Goal.open_never_idle`, `Calculus.Goal.stopped_says_why`, `Calculus.Goal.claim_says_asking`, `Calculus.Goal.spent_says_allowance`, `Calculus.Goal.waiting_can_start` | — |
 | `native.goal.step` | #1602 | `Calculus.Goal.opened_by_operator`, `Calculus.Goal.one_goal_at_a_time`, `Calculus.Goal.others_change_nothing`, `Calculus.Goal.model_only_claims`, `Calculus.Goal.claim_only_asks`, `Calculus.Goal.claim_never_ends`, `Calculus.Goal.no_claim_at_zero`, `Calculus.Goal.one_claim_at_a_time`, `Calculus.Goal.claim_is_counted`, `Calculus.Goal.host_keeps_the_terms`, `Calculus.Goal.reached_needs_receipt`, `Calculus.Goal.words_never_reached`, `Calculus.Goal.word_ends_by_operator`, `Calculus.Goal.allowance_grows_by_operator`, `Calculus.Goal.claims_grow_by_operator`, `Calculus.Goal.claim_stands_until_answered`, `Calculus.Goal.ended_until_operator`, `Calculus.Goal.prompt_clears_the_end` | — |
@@ -14012,6 +14618,20 @@ kernel that runs, or it goes.
 | `native.goal.fuel` | `Calculus.Goal.fuel` | `Writfold.Core.Conform.goal_fuel_implements` |
 | `native.goal.may_start` | `Calculus.Goal.mayStart` | `Writfold.Core.Conform.goal_may_start_implements` |
 | `native.goal.owes` | `Calculus.Goal.owes` | `Writfold.Core.Conform.goal_owes_implements` |
+| `native.goal.plan.approve` | `Calculus.GoalPlan.approve` | `Writfold.Core.Conform.goal_plan_approve_implements` |
+| `native.goal.plan.claims` | `Calculus.GoalPlan.claims` | `Writfold.Core.Conform.goal_plan_claims_implements` |
+| `native.goal.plan.fact` | `Calculus.GoalPlan.fact` | `Writfold.Core.Conform.goal_plan_fact_implements` |
+| `native.goal.plan.gates_fact` | `Calculus.GoalPlan.gatesFact` | `Writfold.Core.Conform.goal_plan_gates_fact_implements` |
+| `native.goal.plan.is_open` | `Calculus.GoalPlan.isOpen` | `Writfold.Core.Conform.goal_plan_is_open_implements` |
+| `native.goal.plan.is_passed` | `Calculus.GoalPlan.isPassed` | `Writfold.Core.Conform.goal_plan_is_passed_implements` |
+| `native.goal.plan.may_claim` | `Calculus.GoalPlan.mayClaim` | `Writfold.Core.Conform.goal_plan_may_claim_implements` |
+| `native.goal.plan.named` | `Calculus.GoalPlan.named` | `Writfold.Core.Conform.goal_plan_named_implements` |
+| `native.goal.plan.offer` | `Calculus.GoalPlan.offer` | `Writfold.Core.Conform.goal_plan_offer_implements` |
+| `native.goal.plan.passes` | `Calculus.GoalPlan.passes` | `Writfold.Core.Conform.goal_plan_passes_implements` |
+| `native.goal.plan.reached` | `Calculus.GoalPlan.reached` | `Writfold.Core.Conform.goal_plan_reached_implements` |
+| `native.goal.plan.snap` | `Calculus.GoalPlan.snap` | `Writfold.Core.Conform.goal_plan_snap_implements` |
+| `native.goal.plan.told` | `Calculus.GoalPlan.told` | `Writfold.Core.Conform.goal_plan_told_implements` |
+| `native.goal.plan.verdict` | `Calculus.GoalPlan.verdict` | `Writfold.Core.Conform.goal_plan_verdict_implements` |
 | `native.goal.reason` | `Calculus.Goal.reason` | `Writfold.Core.Conform.goal_reason_implements` |
 | `native.goal.said` | `Calculus.Goal.said` | `Writfold.Core.Conform.goal_said_implements` |
 | `native.goal.step` | `Calculus.Goal.step` | `Writfold.Core.Conform.goal_step_implements` |
@@ -14267,6 +14887,7 @@ kernel that runs, or it goes.
 | `native.goal.GoalHow` | `Calculus.Goal.How` | `goalHowOf` (onto: `goalHowOf_onto`) |
 | `native.goal.GoalReason` | `Calculus.Goal.Reason` | `goalReasonOf` (onto: `goalReasonOf_onto`) |
 | `native.goal.Who` | `Calculus.Goal.Who` | `goalWhoOf` (onto: `goalWhoOf_onto`) |
+| `native.goal.plan.GoalPlanOffer` | `Calculus.GoalPlan.Offer` | `goalPlanOfferOf` (onto: `goalPlanOfferOf_onto`) |
 | `native.report.State` | `Calculus.ReportState` | `reportStateOf` (onto: `reportStateOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `plan.part.Whole` | `Calculus.PlanPart.Whole` | `planWholeOf` (onto: `planWholeOf_onto`) |
@@ -14455,6 +15076,15 @@ and the theorem that says what the absent key does.
 | `native.goal.by_main` | closed Who predicate helper inside native.goal.step (goal_by_main_implements, #1601) |
 | `native.goal.by_operator` | closed Who predicate helper inside native.goal.step (goal_by_operator_implements, #1601) |
 | `native.goal.open_goal` | initial open GoalState constructor inside native.goal.step (goal_open_goal_implements, #1601) |
+| `native.goal.plan.all_covered` | bare-step coverage helper inside native.goal.plan.verdict (goal_plan_all_covered_spec, #1651) |
+| `native.goal.plan.all_open_or_passed` | clean-plan loop helper inside offer (goal_plan_all_open_or_passed_spec, #1651) |
+| `native.goal.plan.any_open_gated` | open-gated-step loop helper inside offer (goal_plan_any_open_gated_spec, #1651) |
+| `native.goal.plan.closes_of` | step-close projection helper feeding policy.summary inside verdict (goal_plan_closes_of_spec, #1651) |
+| `native.goal.plan.contains_id` | slice membership loop helper inside all_covered (goal_plan_contains_id_spec, #1651) |
+| `native.goal.plan.first_open_id` | first-open-step loop helper inside offer and verdict (goal_plan_first_open_id_spec, #1651) |
+| `native.goal.plan.has_step_id` | step-id search loop helper inside kept (goal_plan_has_step_id_spec, #1651) |
+| `native.goal.plan.kept` | snapshot retention helper inside native.goal.plan.verdict (goal_plan_kept_spec, #1651) |
+| `native.goal.plan.unsure` | closed Standing predicate helper inside gates_fact (goal_plan_unsure_implements, #1651) |
 | `native.goal.proves` | evidence freshness helper inside native.goal.reaches (goal_proves_implements, #1601) |
 | `native.goal.reaches` | goal check helper inside native.goal.{step,owes} (goal_reaches_implements, #1601) |
 | `native.goal.step_open` | open-state transition helper inside native.goal.step (goal_step_open_implements, #1601) |

@@ -1106,7 +1106,7 @@ whether the plan read as one order; the run; and the facts `stale`,
 cover the plan as they cover a gate: the host ends the goal only on
 `complete`, the claim only asks, and everything else is the operator's.
 
-**Model:** `spec/HarnessGoalPlan.tla` (planned). The draft is
+**Model:** [`spec/HarnessGoalPlan.tla`](../../spec/HarnessGoalPlan.tla). The draft is
 [`HarnessGoalPlan.tla`](2026-12-26-a-goal-holds-the-session/HarnessGoalPlan.tla):
 one run's plan of two steps, the first with no gate, and a third that may
 be spliced in with a gate or with none; the plan's verbs taken by anyone
@@ -1200,7 +1200,7 @@ Not run: any gate of the repository, and nothing through the engine.
 | Step | What | Depends on | Release |
 |---|---|---|---|
 | P0. The place in the note, [#1650](https://github.com/writfold-dev/writfold/issues/1650) | With a goal open on a run with a plan, the goal's note and the note of a refused end carry the plan's line, and the goal's row its place. No kernel: the line is `kb resume`'s | step 0 | v0.6.0-dev.91.7.3 |
-| P1. Laws, [#1651](https://github.com/writfold-dev/writfold/issues/1651) | `native/goal/plan.rs`, its part of `proofs/Calculus/Goal.lean`, `spec/HarnessGoalPlan.tla` (planned), the mutants; called by nothing | step 1 (#1601) | the proof run of v0.6.0-dev.91.8, as its last rider; if it is late it is dropped from that run, and it and P2 move behind v0.6.0-dev.95 |
+| P1. Laws, [#1651](https://github.com/writfold-dev/writfold/issues/1651) | `native/goal/plan.rs`, `proofs/Calculus/GoalPlan.lean`, `spec/HarnessGoalPlan.tla`, the mutants; called by nothing | step 1 (#1601) | the proof run of v0.6.0-dev.91.8, as its last rider; if it is late it is dropped from that run, and it and P2 move behind v0.6.0-dev.95 |
 | P2. `/goal plan`, [#1652](https://github.com/writfold-dev/writfold/issues/1652) | The box and its refusals, the snapshot in the journal, the verdict at the stop, the claim's guard and the host's rows in its box, the closing rows | P1, step 3 (#1603) | v0.6.0-dev.92, after #1603 |
 
 ### Decided

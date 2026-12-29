@@ -422,5 +422,7 @@ pub fn said(g: &Goal, running: bool, asking: bool, wakes: bool, last: Ended) -> 
     }
 }
 
+pub mod plan;
+
 #[cfg(test)]
 mod tests;

@@ -783,6 +783,32 @@ private def calSpecs_16 : List ClaimSpec := [
   { fn := `writfold_core.native.goal.said, theorems := [`Writfold.Core.Conform.goal_said_implements], total := some `Writfold.Core.Conform.goal_said_implements },
 ]
 
+def calSpecs_17 : List ClaimSpec := [
+  { fn := `writfold_core.native.goal.plan.is_open, theorems := [`Writfold.Core.Conform.goal_plan_is_open_implements], total := some `Writfold.Core.Conform.goal_plan_is_open_implements },
+  { fn := `writfold_core.native.goal.plan.is_passed, theorems := [`Writfold.Core.Conform.goal_plan_is_passed_implements], total := some `Writfold.Core.Conform.goal_plan_is_passed_implements },
+  { fn := `writfold_core.native.goal.plan.contains_id, theorems := [`Writfold.Core.Conform.goal_plan_contains_id_spec], total := some `Writfold.Core.Conform.goal_plan_contains_id_spec },
+  { fn := `writfold_core.native.goal.plan.has_step_id, theorems := [`Writfold.Core.Conform.goal_plan_has_step_id_spec], total := some `Writfold.Core.Conform.goal_plan_has_step_id_spec },
+  { fn := `writfold_core.native.goal.plan.kept, theorems := [`Writfold.Core.Conform.goal_plan_kept_spec], total := some `Writfold.Core.Conform.goal_plan_kept_spec },
+  { fn := `writfold_core.native.goal.plan.all_covered, theorems := [`Writfold.Core.Conform.goal_plan_all_covered_spec], total := some `Writfold.Core.Conform.goal_plan_all_covered_spec },
+  { fn := `writfold_core.native.goal.plan.first_open_id, theorems := [`Writfold.Core.Conform.goal_plan_first_open_id_spec], total := some `Writfold.Core.Conform.goal_plan_first_open_id_spec },
+  { fn := `writfold_core.native.goal.plan.any_open_gated, theorems := [`Writfold.Core.Conform.goal_plan_any_open_gated_spec], total := some `Writfold.Core.Conform.goal_plan_any_open_gated_spec },
+  { fn := `writfold_core.native.goal.plan.all_open_or_passed, theorems := [`Writfold.Core.Conform.goal_plan_all_open_or_passed_spec], total := some `Writfold.Core.Conform.goal_plan_all_open_or_passed_spec },
+  { fn := `writfold_core.native.goal.plan.closes_of, theorems := [`Writfold.Core.Conform.goal_plan_closes_of_spec], total := some `Writfold.Core.Conform.goal_plan_closes_of_spec },
+  { fn := `writfold_core.native.goal.plan.named, theorems := [`Writfold.Core.Conform.goal_plan_named_implements], total := some `Writfold.Core.Conform.goal_plan_named_implements },
+  { fn := `writfold_core.native.goal.plan.snap, theorems := [`Writfold.Core.Conform.goal_plan_snap_implements], total := some `Writfold.Core.Conform.goal_plan_snap_implements },
+  { fn := `writfold_core.native.goal.plan.offer, theorems := [`Writfold.Core.Conform.goal_plan_offer_implements, `Writfold.Core.Conform.goalPlanOfferOf_onto], total := some `Writfold.Core.Conform.goal_plan_offer_implements },
+  { fn := `writfold_core.native.goal.plan.approve, theorems := [`Writfold.Core.Conform.goal_plan_approve_implements], total := some `Writfold.Core.Conform.goal_plan_approve_implements },
+  { fn := `writfold_core.native.goal.plan.verdict, theorems := [`Writfold.Core.Conform.goal_plan_verdict_implements], total := some `Writfold.Core.Conform.goal_plan_verdict_implements },
+  { fn := `writfold_core.native.goal.plan.fact, theorems := [`Writfold.Core.Conform.goal_plan_fact_implements], total := some `Writfold.Core.Conform.goal_plan_fact_implements },
+  { fn := `writfold_core.native.goal.plan.reached, theorems := [`Writfold.Core.Conform.goal_plan_reached_implements], total := some `Writfold.Core.Conform.goal_plan_reached_implements },
+  { fn := `writfold_core.native.goal.plan.may_claim, theorems := [`Writfold.Core.Conform.goal_plan_may_claim_implements], total := some `Writfold.Core.Conform.goal_plan_may_claim_implements },
+  { fn := `writfold_core.native.goal.plan.claims, theorems := [`Writfold.Core.Conform.goal_plan_claims_implements], total := some `Writfold.Core.Conform.goal_plan_claims_implements },
+  { fn := `writfold_core.native.goal.plan.told, theorems := [`Writfold.Core.Conform.goal_plan_told_implements], total := some `Writfold.Core.Conform.goal_plan_told_implements },
+  { fn := `writfold_core.native.goal.plan.passes, theorems := [`Writfold.Core.Conform.goal_plan_passes_implements], total := some `Writfold.Core.Conform.goal_plan_passes_implements },
+  { fn := `writfold_core.native.goal.plan.unsure, theorems := [`Writfold.Core.Conform.goal_plan_unsure_implements], total := some `Writfold.Core.Conform.goal_plan_unsure_implements },
+  { fn := `writfold_core.native.goal.plan.gates_fact, theorems := [`Writfold.Core.Conform.goal_plan_gates_fact_implements], total := some `Writfold.Core.Conform.goal_plan_gates_fact_implements },
+]
+
 /-- Pure math / stdlib / constructor-disjointness companion lemmas audited by
 `Audit.lean` that have no extracted-code dependency and cannot be falsified
 by replacing a single project function with a constant. -/
@@ -797,7 +823,7 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Each.range_enumerates,
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16]
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

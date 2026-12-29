@@ -110,6 +110,8 @@ public import Extracted.WritfoldCore.Native.Compact.Types
 public import Extracted.WritfoldCore.Native.Fleet
 public import Extracted.WritfoldCore.Native.Fleet.Types
 public import Extracted.WritfoldCore.Native.Goal
+public import Extracted.WritfoldCore.Native.Goal.Plan
+public import Extracted.WritfoldCore.Native.Goal.Plan.Types
 public import Extracted.WritfoldCore.Native.Goal.Types
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types

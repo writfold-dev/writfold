@@ -51,7 +51,6 @@ planned = [
     "ExchangeWindow.tla",
     "HarnessChange.tla",
     "HarnessCutInTurn.tla",
-    "HarnessGoalPlan.tla",
     "HarnessInbox.tla",
     "HarnessList.tla",
     "HarnessPicture.tla",
@@ -164,7 +163,9 @@ pass = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 [model.violates]
 "HarnessAsk.mutant-AnswerByPlace.cfg" = "AnswerIsNamed"
+"HarnessAsk.mutant-AnswerWithoutKey.cfg" = "OperatorNeedsAnswer"
 "HarnessAsk.mutant-AskOnDeny.cfg" = "DenyStays"
+"HarnessAsk.mutant-AuthorWithoutAnswer.cfg" = "OperatorNeedsAnswer"
 "HarnessAsk.mutant-KeepOnResume.cfg" = "ResumeHoldsNothing"
 "HarnessAsk.mutant-KeepOnStop.cfg" = "NoOrphanBox"
 "HarnessAsk.mutant-Preempt.cfg" = "FrontStable"
@@ -172,6 +173,7 @@ slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 "HarnessAsk.mutant-ReuseApproval.cfg" = "ApprovalOnce"
 "HarnessAsk.mutant-SwitchAnswers.cfg" = "SwitchAnswersNothing"
 "HarnessAsk.mutant-TakeAhead.cfg" = "OnlyNamedLeaves"
+"HarnessAsk.mutant-TypedFromText.cfg" = "TypedIsSent"
 "HarnessAsk.probe-ClosedByResume.cfg" = "NoClosedByResume"
 "HarnessAsk.probe-LateAnswer.cfg" = "NoLateAnswer"
 "HarnessAsk.probe-OutOfOrder.cfg" = "NoOutOfOrder"
@@ -361,6 +363,31 @@ tests = [
   "Resume: tf' = left",
   "Resume: turn' = \"model\"",
 ]
+
+[[model]]
+# A goal over the run's plan (#1651, RFC docs/rfcs/2026-12-26-a-goal-holds-the-session.md,
+# amendment "a goal over the run's plan"). Called by nothing yet; wired in P2 (#1652).
+name = "HarnessGoalPlan"
+pass = ["HarnessGoalPlan.cfg"]
+[model.violates]
+"HarnessGoalPlan.mutant-ClaimAnytime.cfg" = "ClaimNeedsClosed"
+"HarnessGoalPlan.mutant-ClosedIsEnough.cfg" = "ReachedAllPassed"
+"HarnessGoalPlan.mutant-CurrentRun.cfg" = "ReachedOwnRun"
+"HarnessGoalPlan.mutant-EmptyOffered.cfg" = "OpenHadCheck"
+"HarnessGoalPlan.mutant-LaterWordCounts.cfg" = "ReachedCovered"
+"HarnessGoalPlan.mutant-Smaller.cfg" = "ReachedKeptApproved"
+"HarnessGoalPlan.mutant-SnapshotOnly.cfg" = "ReachedAllPassed"
+"HarnessGoalPlan.mutant-StaleBox.cfg" = "OpenHadCheck"
+"HarnessGoalPlan.mutant-StaleCounts.cfg" = "ReachedHolds"
+"HarnessGoalPlan.mutant-StatementCounts.cfg" = "ReachedAllPassed"
+"HarnessGoalPlan.probe-Claimed.cfg" = "NeverClaimed"
+"HarnessGoalPlan.probe-Grew.cfg" = "NeverGrew"
+"HarnessGoalPlan.probe-Lost.cfg" = "NeverLost"
+"HarnessGoalPlan.probe-MovedUnderBox.cfg" = "NeverMovedUnderBox"
+"HarnessGoalPlan.probe-Reached.cfg" = "NeverReached"
+"HarnessGoalPlan.probe-ReachedGrown.cfg" = "NeverReachedGrown"
+"HarnessGoalPlan.probe-ReachedOnAWord.cfg" = "NeverReachedOnAWord"
+"HarnessGoalPlan.probe-SaidWithException.cfg" = "NeverSaidWithException"
 
 [[model]]
 name = "HarnessJournal"

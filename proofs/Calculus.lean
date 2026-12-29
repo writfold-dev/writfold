@@ -89,6 +89,7 @@ import Calculus.Union
 import Calculus.PlanPart
 import Calculus.Author
 import Calculus.Goal
+import Calculus.GoalPlan
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)
