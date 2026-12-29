@@ -1,0 +1,13 @@
+# Separate Lean 4 proof project for `crates/writfold-harness-view/src/owner`
+# (#1795, RFC 2026-12-27-one-owner-of-the-screen). Core Lean 4 only — fast
+# standalone build beside `proofs/cells/` so Core's `proofs/` is untouched.
+name = "writfold-owner-proofs"
+defaultTargets = ["Owner", "Audit"]
+
+[[lean_lib]]
+name = "Owner"
+roots = ["Owner"]
+
+[[lean_lib]]
+name = "Audit"
+roots = ["Audit"]

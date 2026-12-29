@@ -10,6 +10,7 @@
 | `gate-receipt` | `crates/writfold-kb/src/gate/receipt.rs` | 1 | 0 |
 | `child-process` | `crates/writfold-runtime/src/process` | 0 | 0 |
 | `words-that-act` | `crates/writfold-harness-view/src/words` | 0 | 0 |
+| `screen-owner` | `crates/writfold-harness-view/src/owner` | 2 | 0 |
 
 ## `read-a-file`
 
@@ -56,3 +57,15 @@
 - **What:** tokenize, rank, focus, and decide acting words (`/` skills and `@` files) under the prompt
 - **Owner:** `crates/writfold-harness-view/src/words`
 - **Evidence:** `apps/writfold-agent/src/edge/words/tests.rs`
+
+## `screen-owner`
+
+- **What:** decide who gets a key, when a box holds the keyboard, and when the next screen deadline is due
+- **Owner:** `crates/writfold-harness-view/src/owner`
+- **Evidence:** `crates/writfold-harness-view/src/owner/laws_tests.rs`
+- **Second implementations:**
+  - `crates/writfold-harness-view/src/keyboard.rs` — held by `crates/writfold-harness-view/src/owner/wiring_tests.rs` (step-0 prompt/box state kept intact beside the pure step until #1796 wires the one-owner loop)
+  - `proofs/owner/Owner.lean` — held by `crates/writfold-harness-view/src/owner/laws_tests.rs` (standalone Lean 4 formalization of Calculus.Screen (59 theorems, 34 mutants) mirrored by the Rust step)
+- **Callers:**
+  - `reader` — own: none (reads and stamps terminal events only; owns no screen state)
+  - `loop` — own: none (drives the queue and hands frames to the writer; owns no key-routing state)

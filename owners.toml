@@ -63,3 +63,25 @@ name = "words-that-act"
 what = "tokenize, rank, focus, and decide acting words (`/` skills and `@` files) under the prompt"
 owner = "crates/writfold-harness-view/src/words"
 evidence = "apps/writfold-agent/src/edge/words/tests.rs"
+
+[[concept]]
+name = "screen-owner"
+what = "decide who gets a key, when a box holds the keyboard, and when the next screen deadline is due"
+owner = "crates/writfold-harness-view/src/owner"
+evidence = "crates/writfold-harness-view/src/owner/laws_tests.rs"
+parts = [
+  "the draft",
+  "whether a list is open",
+  "each list's focus",
+  "the picker",
+  "the box in front",
+  "who gets a key",
+]
+callers = [
+  { module = "reader", own = [], why = "reads and stamps terminal events only; owns no screen state" },
+  { module = "loop", own = [], why = "drives the queue and hands frames to the writer; owns no key-routing state" },
+]
+second = [
+  { module = "crates/writfold-harness-view/src/keyboard.rs", held_by = "crates/writfold-harness-view/src/owner/wiring_tests.rs", why = "step-0 prompt/box state kept intact beside the pure step until #1796 wires the one-owner loop" },
+  { module = "proofs/owner/Owner.lean", held_by = "crates/writfold-harness-view/src/owner/laws_tests.rs", why = "standalone Lean 4 formalization of Calculus.Screen (59 theorems, 34 mutants) mirrored by the Rust step" },
+]

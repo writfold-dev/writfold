@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "image": "ghcr.io/tauten-dev/tauten-lean:v2.0.3",
+  "inputs_sha256": "925431f7d3aa863300ebf59dd4ec9658f8d23e253bb6e07d51e7af7dfe48d539",
+  "input_files": 12,
+  "theorems": 152,
+  "required_claims": 59,
+  "mutants": 34,
+  "elapsed_seconds": 110.22,
+  "recorded_at": "2026-12-29T14:54:19Z"
+}
