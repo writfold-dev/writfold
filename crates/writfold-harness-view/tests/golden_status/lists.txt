@@ -6,6 +6,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaa
  |  /status     sign-in, model, run, policy and what is allowed
  :aaaaaaaaa
+ |  /tools      what each tool may do, printed from the definitions table
+ :aaaaaaaa
  |  /usage      what the session used, on a screen of its own
  :aaaaaaaa
  |  /diff       the work tree against HEAD
@@ -16,9 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /mode       how much you are asked: confirm, auto, flow, open
- :aaaaaaa
- |  … 17 more · type to filter
+ |  … 18 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -128,6 +128,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaa
  |  /status     sign-in, model, run, policy and what is allow…
  :aaaaaaaaa                                                  f
+ |  /tools      what each tool may do, printed from the defin…
+ :aaaaaaaa                                                   f
  |  /usage      what the session used, on a screen of its own
  :aaaaaaaa
  |  /diff       the work tree against HEAD
@@ -138,9 +140,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /mode       how much you are asked: confirm, auto, flow, …
- :aaaaaaa                                                    f
- |  … 17 more · type to filter
+ |  … 18 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -250,6 +250,8 @@ F|> /help       the commands and the keys
  :aaaaaaa
  |  /status     sign-in, model, run, policy and what is allowed
  :aaaaaaaaa
+ |  /tools      what each tool may do, printed from the definitions table
+ :aaaaaaaa
  |  /usage      what the session used, on a screen of its own
  :aaaaaaaa
  |  /diff       the work tree against HEAD
@@ -260,9 +262,7 @@ F|> /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /mode       how much you are asked: confirm, auto, flow, open
- :aaaaaaa
- |  ~ 17 more - type to filter
+ |  ~ 18 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
