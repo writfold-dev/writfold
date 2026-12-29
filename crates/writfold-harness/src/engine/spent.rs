@@ -17,11 +17,15 @@ impl Engine {
         if self.reads_first(agent, &mut released, out) {
             return;
         }
+        if self.maybe_cut_before(agent, &mut released, out) {
+            return;
+        }
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);
         }
         // Before the count, so this request is counted on the model it names.
         if agent == AgentId::MAIN {
+            self.note_main_request_sent();
             self.say_model(out);
         }
         self.show_spent(agent, out);

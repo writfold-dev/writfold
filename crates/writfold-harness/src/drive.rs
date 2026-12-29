@@ -83,7 +83,7 @@ pub struct Driver {
     unjournaled: Vec<crate::engine::report::Release>,
     /// A summary to ask the model for once the queue is empty, so the
     /// screen says so first.
-    digest: Option<(crate::id::AgentId, usize, String)>,
+    digest: Option<(crate::id::AgentId, crate::id::CutId, usize, String)>,
     /// Calls the engine let go that have not run yet. A call runs in the
     /// next step, so what the screen is told of its start is out first
     /// (#871).
@@ -290,17 +290,7 @@ impl Driver {
         shown: &mut Vec<View>,
     ) {
         match command {
-            Command::Show(view) => {
-                if let View::AgentAdded { agent, name, .. } = &view {
-                    ports.policy.started(*agent, name);
-                }
-                if let View::Mode(mode) = &view {
-                    ports.policy.mode(mode);
-                }
-                hosted(&view, ports.tools);
-                journal_end(&view, ports);
-                shown.push(view);
-            }
+            Command::Show(view) => show_view(view, ports, shown),
             Command::Release(release) => self.released(release, ports, shown),
             // The releases of the step were carried out first, so the
             // journal holds every one of them now.
@@ -325,16 +315,21 @@ impl Driver {
                 keep,
                 owed,
                 summary,
+                inside,
             } => {
-                let cut = ports.model.cut(agent, keep, owed, summary.as_deref());
+                let cut = ports
+                    .model
+                    .cut(agent, keep, owed, summary.as_deref(), inside);
                 ports.tools.forgot();
                 self.push(Event::Cut { agent, cut });
             }
-            Command::Weigh { agent } => {
-                let weight = ports.model.weigh(agent);
-                self.push(Event::Weighed { agent, weight });
-            }
-            Command::Digest { agent, keep, words } => self.digest = Some((agent, keep, words)),
+            Command::Weigh { agent, released } => self.weigh(agent, released, ports, shown),
+            Command::Digest {
+                agent,
+                cut,
+                keep,
+                words,
+            } => self.digest = Some((agent, cut, keep, words)),
             Command::Rewind {
                 agent,
                 keep,
@@ -425,6 +420,18 @@ impl Driver {
             outcome,
         });
     }
+}
+
+fn show_view(view: View, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+    if let View::AgentAdded { agent, name, .. } = &view {
+        ports.policy.started(*agent, name);
+    }
+    if let View::Mode(mode) = &view {
+        ports.policy.mode(mode);
+    }
+    hosted(&view, ports.tools);
+    journal_end(&view, ports);
+    shown.push(view);
 }
 
 #[cfg(test)]

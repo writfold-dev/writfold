@@ -82,6 +82,9 @@ impl Driver {
         for command in engine.step(event) {
             self.carry_out(command, engine, ports, shown);
         }
+        if !engine.compacting() {
+            self.digest = None;
+        }
         self.flights.withdraw(engine, ports.model);
     }
 

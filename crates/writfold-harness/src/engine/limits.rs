@@ -13,6 +13,10 @@ pub(crate) struct Limits {
     pub given_fuel: u64,
     pub child_fuel: u64,
     pub live: u8,
+    /// First and second context-cut marks in tokens (#1588); `(0, 0)` turns
+    /// automatic mid-turn cuts off.
+    pub compact: (u64, u64),
+    pub given_compact: (u64, u64),
 }
 
 impl Default for Limits {
@@ -22,6 +26,8 @@ impl Default for Limits {
             given_fuel: ROOT_FUEL,
             child_fuel: budget::DEFAULT_FUEL,
             live: budget::DEFAULT_LIVE,
+            compact: (0, 0),
+            given_compact: (0, 0),
         }
     }
 }
@@ -41,6 +47,8 @@ impl Engine {
                 given_fuel: root_fuel,
                 child_fuel,
                 live,
+                compact: (0, 0),
+                given_compact: (0, 0),
             },
             ..Engine::default()
         };
@@ -48,5 +56,12 @@ impl Engine {
         let (main, commands) = engine.add_agent("main", None, root, all_acts());
         engine.writer = Some(main);
         (engine, commands)
+    }
+
+    /// Set the first and second context-cut marks in tokens (#1588).
+    pub fn with_compact(mut self, limit: u64, hard: u64) -> Self {
+        self.limits.compact = (limit, hard);
+        self.limits.given_compact = (limit, hard);
+        self
     }
 }

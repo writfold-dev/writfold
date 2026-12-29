@@ -13,6 +13,18 @@ fn plural(count: usize, what: &str) -> String {
     format!("{count} {what}{s}")
 }
 
+fn commas(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (at, ch) in digits.chars().rev().enumerate() {
+        if at > 0 && at % 3 == 0 {
+            out.push(',');
+        }
+        out.push(ch);
+    }
+    out.chars().rev().collect()
+}
+
 impl Scene {
     /// What a response counted, and the limits it stated.
     pub(super) fn responded(&mut self, view: &View) {
@@ -53,13 +65,24 @@ impl Scene {
         };
         let why = if cut.asked {
             "asked by you"
+        } else if cut.inside {
+            "inside a turn"
         } else {
             "the context had reached its limit"
         };
-        let was = cut
-            .was
-            .map(|held| format!("; the context held {}", tokens(held)))
-            .unwrap_or_default();
+        let was = if cut.estimated > 0 {
+            let reported = cut.was.unwrap_or(0);
+            let total = reported.saturating_add(cut.estimated);
+            format!(
+                "; the context held about {} tokens: {} reported, the rest estimated",
+                commas(total),
+                commas(reported)
+            )
+        } else {
+            cut.was
+                .map(|held| format!("; the context held {}", tokens(held)))
+                .unwrap_or_default()
+        };
         let items = plural(cut.dropped, "item");
         let prompts = plural(cut.prompts, "earlier prompt");
         let mut facts = vec![

@@ -105,6 +105,7 @@ fn configured() -> Event {
         former_addresses: false,
         no_operator: true,
         requests: Some(300),
+        compact: Some((250_000, 272_000)),
     }))
 }
 

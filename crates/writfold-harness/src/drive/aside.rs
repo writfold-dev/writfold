@@ -287,6 +287,9 @@ impl Driver {
         for command in engine.step(event) {
             self.carry_beside(command, engine, ports, &mut shown);
         }
+        if !engine.compacting() {
+            self.digest = None;
+        }
         self.flights.withdraw(engine, ports.model);
         match aside {
             Some(aside) => (aside.show)(shown),

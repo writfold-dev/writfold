@@ -61,6 +61,7 @@ mod slots;
 pub mod spawn_args;
 mod spent;
 pub use agents::Permit;
+pub use compact::COMPACT_GAP;
 pub use resumed::RESUMED_SOURCE;
 pub use session::reason as ended_word;
 mod turns;
@@ -162,6 +163,8 @@ pub(crate) struct Agent {
     pub reading: Option<String>,
     /// The request waiting behind those calls was spent already.
     pub paid: bool,
+    /// A mid-turn cut was already tried for the request waiting to leave (#1588).
+    pub cut_tried: bool,
     /// The bytes its prompt's files may still bring (#1048).
     pub left: usize,
     /// What the prompt at `prompt-submit` brings.
@@ -278,6 +281,8 @@ pub struct Engine {
     pub(crate) sessions: BTreeMap<Consult, (Site, u64)>,
     /// A compaction in progress (#457).
     pub(crate) compacting: Option<compact::Compacting>,
+    /// Session-scoped compaction spacing, cut IDs and no-room tracking (#1588).
+    pub(crate) compact: compact::State,
     /// The operator's mail awaiting its `mail-send` verdict: the child,
     /// the text and the deadline.
     pub(crate) sends: BTreeMap<Consult, (AgentId, String, u64)>,
@@ -408,6 +413,7 @@ impl Engine {
             Event::ModelDone { agent } => self.done(agent, &mut out),
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
             Event::Interrupt { agent } => {
+                self.abort_mid_turn_cut(agent);
                 self.drop_hold(agent, &mut out);
                 self.interrupt(agent, &mut out);
             }

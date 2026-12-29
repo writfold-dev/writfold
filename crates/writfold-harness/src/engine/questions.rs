@@ -179,6 +179,7 @@ impl Engine {
         self.own_trees = setup.own_trees;
         self.former_addresses = setup.former_addresses;
         self.limits.root_fuel = setup.requests.unwrap_or(self.limits.given_fuel);
+        self.limits.compact = setup.compact.unwrap_or(self.limits.given_compact);
         self.no_operator = setup.no_operator;
     }
 

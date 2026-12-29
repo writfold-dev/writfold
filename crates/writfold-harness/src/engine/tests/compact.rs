@@ -4,7 +4,7 @@
 use crate::{
     engine::Engine,
     event::{Command, Cut, Digest, Event, Released, Used, View, Weight},
-    id::{AgentId, Consult},
+    id::{AgentId, Consult, CutId},
     site::{Injection, Site, Verdict},
 };
 
@@ -39,14 +39,25 @@ fn weighed(engine: &mut Engine, asked: Option<&str>, dropped: usize) -> Vec<Comm
         asked: asked.map(str::to_owned),
     });
     let agent = AgentId::MAIN;
-    assert_eq!(out, [Command::Weigh { agent }]);
-    let weight = Some(Weight { dropped, keep: 8 });
+    assert_eq!(
+        out,
+        [Command::Weigh {
+            agent,
+            released: Vec::new()
+        }]
+    );
+    let weight = Some(Weight {
+        dropped,
+        keep: 8,
+        ..Weight::default()
+    });
     engine.step(Event::Weighed { agent, weight })
 }
 
-fn digested(text: Result<&str, &str>) -> Event {
+fn digested(cut: CutId, text: Result<&str, &str>) -> Event {
     Event::Digested {
         agent: AgentId::MAIN,
+        cut,
         digest: Digest {
             text: text.map(str::to_owned).map_err(str::to_owned),
             used: Some(Used::of(50)),
@@ -72,11 +83,15 @@ fn cutting(rows: &[&str]) -> (Engine, Vec<Command>) {
         Site::PreCompact,
         Verdict::pass(),
     ));
-    assert!(matches!(
-        digest.last(),
-        Some(Command::Digest { keep: 8, .. })
-    ));
-    let post = engine.step(digested(Ok("what was done")));
+    let cut_id = digest
+        .iter()
+        .find_map(|c| match c {
+            Command::Digest { cut, keep: 8, .. } => Some(*cut),
+            _ => None,
+        })
+        .unwrap_or(CutId(0));
+    assert_ne!(cut_id, CutId(0));
+    let post = engine.step(digested(cut_id, Ok("what was done")));
     let after = consult_of(&post, Site::PostCompact);
     assert!(after.is_some(), "post-compact was not asked");
     let mut verdict = Verdict::pass();
@@ -298,11 +313,15 @@ fn a_cut_is_made_without_its_summary() {
     let asked = weighed(&mut engine, Some("keep the why"), 5);
     let pre = consult_of(&asked, Site::PreCompact).unwrap_or(Consult(0));
     let digest = engine.step(answer(pre, Site::PreCompact, Verdict::pass()));
-    assert!(matches!(
-        digest.last(),
-        Some(Command::Digest { words, .. }) if words == "keep the why"
-    ));
-    let post = engine.step(digested(Err("interrupted")));
+    let cut_id = digest
+        .iter()
+        .find_map(|c| match c {
+            Command::Digest { cut, words, .. } if words == "keep the why" => Some(*cut),
+            _ => None,
+        })
+        .unwrap_or(CutId(0));
+    assert_ne!(cut_id, CutId(0));
+    let post = engine.step(digested(cut_id, Err("interrupted")));
     assert_eq!(engine.context(AgentId::MAIN), 900);
     let after = consult_of(&post, Site::PostCompact).unwrap_or(Consult(0));
     let cut = engine.step(answer(after, Site::PostCompact, Verdict::pass()));

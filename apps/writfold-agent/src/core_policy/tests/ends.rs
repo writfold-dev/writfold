@@ -42,6 +42,7 @@ fn run(policy: &mut CorePolicy, driver: &mut Driver, engine: &mut Engine) -> Vec
     model.weight = Some(writfold_harness::event::Weight {
         dropped: 1,
         keep: 1,
+        ..Default::default()
     });
     let tools = MockTools { tools: vec![] };
     let mut ports = Ports {

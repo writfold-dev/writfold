@@ -56,7 +56,7 @@ impl Driver {
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
     ) -> bool {
-        let Some((agent, keep, words)) = self.digest.take() else {
+        let Some((agent, cut, keep, words)) = self.digest.take() else {
             return false;
         };
         let without = |why: String| crate::event::Digest {
@@ -75,7 +75,7 @@ impl Driver {
                 }
             },
         };
-        self.push(Event::Digested { agent, digest });
+        self.push(Event::Digested { agent, cut, digest });
         true
     }
 

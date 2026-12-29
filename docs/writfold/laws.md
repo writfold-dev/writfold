@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=26 laws_only_of_them=60`
+`NOT_RUN kernels=25 laws_only_of_them=50`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -2495,7 +2495,7 @@ A cut is tried only at or over one of the two marks.
 cut_needs_due (reported added limit hard since gap left : Nat) (s : Bool) (h : before reported added limit hard since gap left = .cut s) : due (reported + added) limit = true ∨ over (reported + added) hard = true
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-before-no-gap`, `compact-law-before-no-due`, `compact-law-before-reported-only`, `compact-law-hard-reported-only`, `compact-law-before-no-hard`
 
 ### `Calculus.Compact.appended_counts`
@@ -2506,7 +2506,7 @@ What was appended since the provider's last report counts: a context that the re
 appended_counts (reported added limit hard since gap left : Nat) (hd : due (reported + added) limit = true) (hg : gap ≤ since) (hl : left ≠ 0) : ∃ s, before reported added limit hard since gap left = .cut s
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-before-gap-late`, `compact-law-before-reported-only`
 
 ### `Calculus.Compact.cut_spaced`
@@ -2517,7 +2517,7 @@ Under the second mark two tries are at least `gap` requests apart: a turn of lar
 cut_spaced (reported added limit hard since gap left : Nat) (h : since < gap) (ho : over (reported + added) hard = false) : before reported added limit hard since gap left = .go
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-hard-reported-only`
 
 ### `Calculus.Compact.hard_always_tries`
@@ -2528,7 +2528,7 @@ At or over the second mark no request leaves untried while the turn has one left
 hard_always_tries (reported added limit hard since gap left : Nat) (ho : over (reported + added) hard = true) (hl : left ≠ 0) : ∃ s, before reported added limit hard since gap left = .cut s
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-hard-reported-only`, `compact-law-before-no-hard`
 
 ### `Calculus.Compact.summaries_spaced`
@@ -2539,7 +2539,7 @@ Two summaries are at least `gap` requests apart, at either mark.
 summaries_spaced (reported added limit hard since gap left : Nat) (h : before reported added limit hard since gap left = .cut true) : gap ≤ since
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-before-no-due`, `compact-law-hard-summary-unspaced`
 
 ### `Calculus.Compact.over_limit_only_spaced`
@@ -2550,7 +2550,7 @@ A context at the first mark goes uncut only for one of two reasons: a cut was tr
 over_limit_only_spaced (reported added limit hard since gap left : Nat) (hd : due (reported + added) limit = true) (h : before reported added limit hard since gap left = .go) : (since < gap ∧ over (reported + added) hard = false) ∨ left = 0
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-before-no-gap`, `compact-law-before-gap-late`, `compact-law-before-reported-only`, `compact-law-hard-reported-only`, `compact-law-before-no-hard`, `compact-law-before-spent-cuts`
 
 ### `Calculus.Compact.spent_never_cuts`
@@ -2561,7 +2561,7 @@ A turn with no request left is not cut: nothing would follow the cut.
 spent_never_cuts (reported added limit hard since gap : Nat) : before reported added limit hard since gap 0 = .go
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-before-spent-cuts`
 
 ### `Calculus.Compact.summary_leaves_one`
@@ -2572,7 +2572,7 @@ The summary never takes the turn's last request: after it, the request that the 
 summary_leaves_one (reported added limit hard since gap left : Nat) (h : before reported added limit hard since gap left = .cut true) : 2 ≤ left
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-hard-summary-unspaced`, `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
 
 ### `Calculus.Compact.last_request_cuts_bare`
@@ -2583,7 +2583,7 @@ With one request left a cut that is tried is made without a summary.
 last_request_cuts_bare (reported added limit hard since gap : Nat) (s : Bool) (h : before reported added limit hard since gap 1 = .cut s) : s = false
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
 
 ### `Calculus.Compact.never_cut_unlimited`
@@ -2594,7 +2594,7 @@ With neither mark set nothing is ever cut.
 never_cut_unlimited (reported added since gap left : Nat) : before reported added 0 0 since gap left = .go
 ```
 
-- Proved, not yet run (#1588): `native.compact.before`
+- Implemented by: `native.compact.before`
 - Caught by: `compact-law-due-unlimited`, `compact-law-before-no-due`, `compact-law-hard-zero-is-a-mark`
 
 ## Whether a session opens from its journal: never one another process holds or a damaged one, and a cut last line is said
@@ -14160,7 +14160,6 @@ kernel that runs, or it goes.
 |---|---|---|---|
 | `gate.state` | #1901 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes`, `Calculus.deciding_none_iff` |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
-| `native.compact.before` | #1588 | `Calculus.Compact.cut_needs_due`, `Calculus.Compact.appended_counts`, `Calculus.Compact.cut_spaced`, `Calculus.Compact.hard_always_tries`, `Calculus.Compact.summaries_spaced`, `Calculus.Compact.over_limit_only_spaced`, `Calculus.Compact.spent_never_cuts`, `Calculus.Compact.summary_leaves_one`, `Calculus.Compact.last_request_cuts_bare`, `Calculus.Compact.never_cut_unlimited` | — |
 | `native.goal.may_start` | #1604 | — | `Calculus.Goal.prompt_clears_the_end` |
 | `native.goal.reason` | #1604 | `Calculus.Goal.stopped_says_why` | — |
 | `native.goal.said` | #1604 | `Calculus.Goal.open_never_idle`, `Calculus.Goal.stopped_says_why`, `Calculus.Goal.claim_says_asking`, `Calculus.Goal.spent_says_allowance`, `Calculus.Goal.waiting_can_start` | — |

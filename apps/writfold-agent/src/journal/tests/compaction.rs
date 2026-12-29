@@ -14,6 +14,8 @@ fn every_step_of_a_cut_is_read_back_as_it_was() -> Result<(), String> {
             weight: Some(writfold_harness::event::Weight {
                 dropped: 7,
                 keep: 3,
+                dropped_chars: 12_000,
+                room_left: Some(300_000),
             }),
         },
         Event::Weighed {
@@ -22,6 +24,7 @@ fn every_step_of_a_cut_is_read_back_as_it_was() -> Result<(), String> {
         },
         Event::Digested {
             agent: AgentId(0),
+            cut: writfold_harness::id::CutId(2),
             digest: writfold_harness::event::Digest {
                 text: Ok("read a\nthen b".into()),
                 used: Some(Used::of(9)),
@@ -29,6 +32,7 @@ fn every_step_of_a_cut_is_read_back_as_it_was() -> Result<(), String> {
         },
         Event::Digested {
             agent: AgentId(0),
+            cut: writfold_harness::id::CutId(3),
             digest: writfold_harness::event::Digest {
                 text: Err("interrupted".into()),
                 used: None,

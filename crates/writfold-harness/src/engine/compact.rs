@@ -1,39 +1,51 @@
-//! Compaction (#457): the main agent's context is cut only between turns.
-//! The adapter first counts what a cut would drop, so a cut of nothing
-//! touches nothing. Then `pre-compact` may refuse (it writes the checkpoint
-//! draft and cuts the ledger); then the model is asked for a summary of the
-//! part that goes, and a summary that cannot be had stops nothing (#854);
-//! then `post-compact` names the rows that must be put back; then the
-//! adapter cuts its conversation
-//! with the proved `native::compact::plan`, which refuses while a call is
-//! open and when the rows owed do not fit. Only a cut that was made
-//! releases the rows with the next request, so a refused cut leaves the
-//! conversation and the model's context as they were.
+//! Compaction (#457, #1588): between turns (on request or at turn end) and
+//! inside a turn before a request leaves when the proved
+//! `native::compact::before` says to try. The adapter first counts what a
+//! cut would drop (after releasing unsent rows into the conversation inside
+//! a turn, keeping at least those unsent rows); a forced try at the second
+//! mark asks `pre-compact` only when the weighing says the cut makes room
+//! (`CreditSpared`). Each summary carries its cut's [`CutId`] so a late
+//! answer after an interrupt changes neither the next cut nor a charge
+//! (`SummaryIsOwn`). Only a cut that was made releases the rows with the
+//! next request.
+mod mid;
+pub use mid::COMPACT_GAP;
+pub(crate) use mid::State;
+
 use super::Engine;
 use crate::{
     event::{Command, Compacted, Cut, Digest, Event, Released, View, Weight},
-    id::{AgentId, Consult},
+    id::{AgentId, Consult, CutId},
     site::{Injection, Site, Verdict},
 };
+use mid::{MidTurn, makes_room};
 use writfold_core::{guard::Decision, native::turn::Phase};
 
 /// A compaction in progress.
 #[derive(Debug)]
 pub(crate) struct Compacting {
+    /// Identity of this cut attempt, echoed on its summary request/reply.
+    pub id: CutId,
     /// The site being waited on, its consult and its deadline; none once
     /// the cut was asked of the model.
     pub asked: Option<(Site, Consult, u64)>,
+    /// True while waiting for `Event::Digested` matching `id`.
+    pub awaiting_digest: bool,
     /// The rows `post-compact` named, released only after the cut.
     pub rows: Vec<Injection>,
+    /// Total byte length of `rows` passed to `Command::Cut`.
+    pub owed: usize,
     /// The operator's words for the summary, when they asked for the cut.
     pub words: Option<String>,
     /// How many of the newest items the adapter keeps.
     pub keep: usize,
     /// The summary, or why there is none.
     pub summary: Result<String, String>,
+    /// Set when this cut was started inside a turn before a waiting request.
+    pub inside: Option<MidTurn>,
 }
 
-fn notice(text: &str) -> Command {
+pub(super) fn notice(text: &str) -> Command {
     Command::Show(View::Notice {
         agent: AgentId::MAIN,
         text: text.to_owned(),
@@ -41,18 +53,23 @@ fn notice(text: &str) -> Command {
 }
 
 impl Engine {
+    /// Whether a compaction is in progress.
+    pub fn compacting(&self) -> bool {
+        self.compacting.is_some()
+    }
+
     /// The steps of a compaction that no site answers.
     pub(crate) fn compaction(&mut self, step: Event, out: &mut Vec<Command>) {
         if let Event::Compact { asked } = step {
             self.compact(asked, out);
         } else if let Event::Weighed { agent, weight } = step {
             self.weighed(agent, weight, out);
-        } else if let Event::Digested { agent, digest } = step {
-            self.digested(agent, digest, out);
+        } else if let Event::Digested { agent, cut, digest } = step {
+            self.digested(agent, cut, digest, out);
         }
     }
 
-    /// The edge asks for a compaction.
+    /// The edge asks for a compaction between turns.
     fn compact(&mut self, words: Option<String>, out: &mut Vec<Command>) {
         let agent = AgentId::MAIN;
         if self.compacting.is_some() {
@@ -65,51 +82,87 @@ impl Engine {
             ));
             return;
         }
+        self.compact.since = 0;
+        let id = self.compact.fresh_cut();
         self.compacting = Some(Compacting {
+            id,
             asked: None,
+            awaiting_digest: false,
             rows: Vec::new(),
+            owed: 0,
             words,
             keep: 0,
             summary: Err("it was not asked for".to_owned()),
+            inside: None,
         });
-        out.push(Command::Weigh { agent });
+        out.push(Command::Weigh {
+            agent,
+            released: Vec::new(),
+        });
     }
 
-    /// The adapter said what a cut would drop. A cut nobody asked for that
-    /// would drop nothing is not worth a line after every turn.
+    /// The adapter said what a cut would drop. Inside a turn, a forced try
+    /// at the second mark asks `pre-compact` only when the cut would make
+    /// room (`CreditSpared`).
     fn weighed(&mut self, agent: AgentId, weight: Option<Weight>, out: &mut Vec<Command>) {
         let Some(active) = self.compacting.as_mut() else {
             return;
         };
+        let inside = active.inside;
         let why = match weight {
             Some(weight) if weight.dropped > 0 => {
+                let hard = self.limits.compact.1;
+                if let Some(mid) = inside
+                    && mid.forced
+                    && !makes_room(weight, mid, hard, self.compact.no_room_owed)
+                {
+                    self.compacting = None;
+                    self.note_mid_skip(
+                        "a cut would not take the context under the second mark",
+                        mid,
+                        out,
+                    );
+                    self.resume_held_request(out);
+                    return;
+                }
                 active.keep = weight.keep;
                 self.compact_site(Site::PreCompact, out);
                 return;
             }
-            Some(_) => "there is nothing to drop yet: nothing was cut",
-            None => "this model keeps no conversation to cut: nothing was cut",
+            Some(_) => "there is nothing to drop yet",
+            None => "this model keeps no conversation to cut",
         };
-        if self.compacting.take().is_some_and(|c| c.words.is_some()) {
+        let Some(active) = self.compacting.take() else {
+            return;
+        };
+        if let Some(mid) = active.inside {
+            self.note_mid_skip(why, mid, out);
+            self.resume_held_request(out);
+        } else if active.words.is_some() {
             out.push(Command::Show(View::Notice {
                 agent,
-                text: why.to_owned(),
+                text: format!("{why}: nothing was cut"),
             }));
         }
     }
 
-    /// The summary came, or did not. A request that was sent is counted, and
-    /// says nothing of what the context holds.
-    fn digested(&mut self, agent: AgentId, digest: Digest, out: &mut Vec<Command>) {
+    /// The summary came, or did not. Ignored unless it names the cut waiting
+    /// on it (`SummaryIsOwn`).
+    fn digested(&mut self, agent: AgentId, cut: CutId, digest: Digest, out: &mut Vec<Command>) {
         let Some(active) = self.compacting.as_mut() else {
             return;
         };
+        let legacy = self.replaying && cut == CutId(0);
+        if !active.awaiting_digest || (!legacy && active.id != cut) {
+            return;
+        }
+        active.awaiting_digest = false;
         active.summary.clone_from(&digest.text);
         self.asked_aside(agent, &digest, out);
         self.compact_site(Site::PostCompact, out);
     }
 
-    fn compact_site(&mut self, site: Site, out: &mut Vec<Command>) {
+    pub(super) fn compact_site(&mut self, site: Site, out: &mut Vec<Command>) {
         let consult = self.fresh();
         let deadline_ms = self.now_ms().saturating_add(site.deadline_ms());
         if let Some(active) = self.compacting.as_mut() {
@@ -140,10 +193,15 @@ impl Engine {
         }
         if site == Site::PreCompact {
             if verdict.decision == Decision::Pass {
-                self.ask_summary(out);
+                self.after_pre_compact(out);
             } else {
-                self.compacting = None;
-                self.compact_refused(site, verdict, out);
+                let inside = self.compacting.take().and_then(|c| c.inside);
+                if let Some(mid) = inside {
+                    self.note_mid_skip(&verdict.reason, mid, out);
+                    self.resume_held_request(out);
+                } else {
+                    self.compact_refused(site, verdict, out);
+                }
             }
             return true;
         }
@@ -152,26 +210,30 @@ impl Engine {
             return true;
         };
         active.asked = None;
+        active.owed = owed;
         active.rows = verdict.injected.clone();
         out.push(Command::Cut {
             agent: AgentId::MAIN,
             keep: active.keep,
             owed,
             summary: active.summary.as_ref().ok().cloned(),
+            inside: active.inside.is_some(),
         });
         true
     }
 
-    fn ask_summary(&mut self, out: &mut Vec<Command>) {
+    pub(super) fn ask_summary(&mut self, out: &mut Vec<Command>) {
         let Some(active) = self.compacting.as_mut() else {
             return;
         };
         active.asked = None;
+        active.awaiting_digest = true;
         out.push(notice(
             "cutting the context: the model is writing a summary of what is dropped; esc cuts without one",
         ));
         out.push(Command::Digest {
             agent: AgentId::MAIN,
+            cut: active.id,
             keep: active.keep,
             words: active.words.clone().unwrap_or_default(),
         });
@@ -200,24 +262,32 @@ impl Engine {
                 kept,
                 prompts,
             } => {
+                self.compact.no_room_owed = None;
+                self.compact.last_skip = None;
                 let was = (self.agents.get_mut(&agent)).and_then(|state| state.context.take());
                 let cut = Compacted {
                     asked: active.words.is_some(),
+                    inside: active.inside.is_some(),
                     dropped,
                     kept,
                     prompts,
                     rows: active.rows.iter().map(|row| row.source.clone()).collect(),
                     summary: active.summary.map(|text| text.chars().count()),
                     was,
+                    estimated: active.inside.map_or(0, |mid| mid.added),
                 };
                 self.put_back(agent, &active.rows, out);
                 out.push(Command::Show(View::Compacted { agent, cut }));
+                if active.inside.is_some() {
+                    self.resume_held_request(out);
+                }
                 return;
             }
             Cut::Open => {
                 "a call is open: nothing was cut; your next message closes it, then /compact"
             }
             Cut::Tiny => {
+                self.compact.no_room_owed = Some(active.owed);
                 "the rows that must be put back do not fit the room left: nothing was cut and nothing was dropped"
             }
             Cut::Parted => {
@@ -225,10 +295,15 @@ impl Engine {
             }
             Cut::Unsupported => "this model keeps no conversation to cut: nothing was cut",
         };
-        out.push(Command::Show(View::Notice {
-            agent,
-            text: format!("compaction stopped: {words}"),
-        }));
+        if let Some(mid) = active.inside {
+            self.note_mid_skip(words, mid, out);
+            self.resume_held_request(out);
+        } else {
+            out.push(Command::Show(View::Notice {
+                agent,
+                text: format!("compaction stopped: {words}"),
+            }));
+        }
     }
 
     /// The cut was made: every required row goes out with the next request.
@@ -258,8 +333,14 @@ impl Engine {
             .and_then(|c| c.asked)
             .filter(|(_, _, at)| *at <= self.now_ms());
         if let Some((site, _, _)) = late {
-            self.compacting = None;
-            self.compact_refused(site, &Verdict::expired(site), out);
+            let verdict = Verdict::expired(site);
+            let inside = self.compacting.take().and_then(|c| c.inside);
+            if let Some(mid) = inside {
+                self.note_mid_skip(&verdict.reason, mid, out);
+                self.resume_held_request(out);
+            } else {
+                self.compact_refused(site, &verdict, out);
+            }
         }
     }
 }

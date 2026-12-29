@@ -44,7 +44,7 @@ mod transport;
 #[cfg(test)]
 mod tests;
 
-pub use digest::due_at;
+pub use digest::{due_at, hard_at};
 pub use limits::key_page;
 pub use live::Sink;
 #[cfg(test)]
@@ -316,24 +316,29 @@ pub fn offered(source: &crate::auth::Source, own: &Reported) -> Result<Vec<Strin
 const CONTEXT_CHARS: usize = 400_000;
 
 impl Model for OpenAi {
+    fn stage(&mut self, agent: AgentId, released: &[Released]) {
+        self.history.release(agent, released);
+    }
+
     fn cut(
         &mut self,
         agent: AgentId,
         keep: usize,
         owed: usize,
         summary: Option<&str>,
+        inside: bool,
     ) -> writfold_harness::event::Cut {
         let room = CONTEXT_CHARS.saturating_sub(self.brief.as_ref().map_or(0, String::len));
-        self.history.cut(agent, keep, (owed, room), summary)
+        self.history.cut(agent, keep, (owed, room), summary, inside)
     }
 
     fn weigh(&mut self, agent: AgentId) -> Option<writfold_harness::event::Weight> {
-        let weight = self.history.weigh(agent, digest::room(self.named(agent).0));
+        let context_room = CONTEXT_CHARS.saturating_sub(self.brief.as_ref().map_or(0, String::len));
+        let weight =
+            self.history
+                .weigh_in(agent, digest::room(self.named(agent).0), Some(context_room));
         // Nothing was said yet, so there is nothing to drop.
-        Some(weight.unwrap_or(writfold_harness::event::Weight {
-            dropped: 0,
-            keep: 0,
-        }))
+        Some(weight.unwrap_or_default())
     }
 
     fn digest_request(&mut self, agent: AgentId, keep: usize, words: &str) -> Option<String> {

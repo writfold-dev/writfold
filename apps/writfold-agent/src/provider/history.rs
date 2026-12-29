@@ -2,11 +2,13 @@
 //! over only what is new since the last request; the conversation is the
 //! adapter's, rebuilt only from those releases and the model's own replies,
 //! so the same events always make the same request.
+mod cut;
+
 use super::replayed::{self, Kept};
 use super::tools::again;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use writfold_core::{native::compact, packet};
+use writfold_core::native::compact;
 use writfold_harness::{
     bus::Sender,
     event::{Cut, Released, Weight},
@@ -113,6 +115,9 @@ struct One {
     /// Those `close` answered in our words whose rows may still come: a cut
     /// closes before the engine's rows leave with the next request.
     closed: std::collections::VecDeque<String>,
+    /// Items appended since the last completed response that no request has
+    /// carried yet: a cut keeps at least these (`cut_keeps_unsent`, #1588).
+    unsent: usize,
 }
 
 /// Every agent's conversation.
@@ -127,6 +132,7 @@ impl History {
     /// Take what the engine released for the next request.
     pub fn release(&mut self, agent: AgentId, released: &[Released]) {
         let one = self.agents.entry(agent).or_default();
+        let before = one.items.len();
         for row in released {
             match row {
                 Released::Prompt { text } => {
@@ -185,6 +191,9 @@ impl History {
                 }
             }
         }
+        one.unsent = one
+            .unsent
+            .saturating_add(one.items.len().saturating_sub(before));
     }
 
     /// Go back to before the operator's `passed`-th prompt (from 0): it
@@ -204,6 +213,7 @@ impl History {
         one.items.truncate(at);
         one.awaiting.clear();
         one.closed.clear();
+        one.unsent = 0;
         let len = one.items.len();
         one.kept.retain(|kept| kept.at + kept.covers <= len);
         true
@@ -217,6 +227,7 @@ impl History {
         }
         // Every row of the step before has left by now.
         one.closed.clear();
+        one.unsent = 0;
         for (id, name, arguments) in calls {
             one.awaiting.push_back(id.clone());
             one.items.push(Item::Call {
@@ -325,16 +336,27 @@ impl History {
     }
 
     /// What a cut would do now: the newest whole items that fit `room`
-    /// characters are kept, by the proved `packet::cut` over the sizes with
+    /// characters (and never fewer than the unsent tail since the last
+    /// response) are kept, by the proved `packet::cut` over the sizes with
     /// the newest first. Open calls are not closed here: an interrupt closes
     /// its turn's calls when it ends the turn, so `plan` is shown the items
-    /// as they are (#1597).
+    /// as they are (#1597, #1588).
+    #[cfg(test)]
     pub fn weigh(&mut self, agent: AgentId, room: usize) -> Option<Weight> {
+        self.weigh_in(agent, room, None)
+    }
+
+    /// Same as [`Self::weigh`], also computing how many characters of
+    /// `context_room` remain after the kept items so a forced cut at the
+    /// second mark knows whether previously owed rows fit (#1588).
+    pub fn weigh_in(
+        &mut self,
+        agent: AgentId,
+        room: usize,
+        context_room: Option<usize>,
+    ) -> Option<Weight> {
         let one = self.agents.get(&agent)?;
-        let sizes: Vec<usize> = one.items.iter().rev().map(Item::size).collect();
-        let keep = packet::cut(&sizes, room).max(1);
-        let dropped = one.dropped(keep).iter().filter(|item| item.goes()).count();
-        Some(Weight { dropped, keep })
+        Some(one.weigh(room, context_room))
     }
 
     /// The items a cut keeping `keep` drops.
@@ -344,49 +366,19 @@ impl History {
 
     /// Cut `agent`'s conversation to its newest `keep` items, when the
     /// `owed` characters of rows to put back afterwards fit the room that
-    /// is left (`room` less what stays). The plan is the proved
-    /// `native::compact::plan`; the operator's prompts of the dropped part
-    /// stay, verbatim, after a marker saying what was cut, so no
-    /// constraint is lost to a summary. The summary follows the marker, and
-    /// takes the place of an earlier one; with none, an earlier one stays.
-    /// Nothing changes unless it is planned.
+    /// is left (`room` less what stays).
     pub fn cut(
         &mut self,
         agent: AgentId,
         keep: usize,
-        (owed, room): (usize, usize),
+        room: (usize, usize),
         summary: Option<&str>,
+        inside: bool,
     ) -> Cut {
         let Some(one) = self.agents.get_mut(&agent) else {
             return Cut::Unsupported;
         };
-        let kinds = one.kinds();
-        // The cut is planned with the room left after the kept part.
-        let at = compact::cut_at(&kinds, keep);
-        let (dropped, kept) = one.items.split_at(at);
-        let mut left = left_by(dropped, summary);
-        let prompts = (left.iter())
-            .filter(|item| matches!(item, Item::Prompt(_)))
-            .count();
-        let stay: usize = kept.iter().chain(left.iter()).map(Item::size).sum();
-        match compact::plan(&kinds, keep, owed, room.saturating_sub(stay)) {
-            compact::Plan::Open => Cut::Open,
-            compact::Plan::Tiny => Cut::Tiny,
-            compact::Plan::Parted => Cut::Parted,
-            compact::Plan::Cut(n) => {
-                left.extend(one.items.split_off(n));
-                let kept = left.len();
-                one.items = left;
-                // The start of the next request is new whatever is sent,
-                // and a response split by the cut cannot be sent whole.
-                one.kept.clear();
-                Cut::Done {
-                    dropped: n.saturating_sub(prompts),
-                    kept,
-                    prompts,
-                }
-            }
-        }
+        one.cut(keep, room, summary, inside)
     }
 
     #[cfg(test)]
@@ -395,37 +387,7 @@ impl History {
     }
 }
 
-/// What stands in place of `dropped`: the marker, the summary (this one,
-/// else an earlier one) and the operator's prompts, unchanged.
-fn left_by(dropped: &[Item], summary: Option<&str>) -> Vec<Item> {
-    let gone = dropped.iter().filter(|item| item.goes()).count();
-    let mut left = vec![Item::Left(format!(
-        "[context cut] {gone} earlier items were dropped. The operator's earlier prompts follow unchanged; anything else you need from before the cut, read again."
-    ))];
-    match summary {
-        Some(text) => left.push(Item::Left(format!("{SUMMARY}\n{text}"))),
-        None => left.extend(
-            (dropped.iter())
-                .filter(|item| matches!(item, Item::Left(text) if text.starts_with(SUMMARY)))
-                .cloned(),
-        ),
-    }
-    let prompts = dropped.iter().filter(|i| matches!(i, Item::Prompt(_)));
-    left.extend(prompts.cloned());
-    left
-}
-
 impl One {
-    fn kinds(&self) -> Vec<compact::Item> {
-        self.items.iter().map(Item::kind).collect()
-    }
-
-    fn dropped(&self, keep: usize) -> &[Item] {
-        let kinds = self.kinds();
-        let at = compact::cut_at(&kinds, keep);
-        self.items.get(..at).unwrap_or_default()
-    }
-
     /// The answer to the call being awaited. One `close` answered already
     /// takes it in place of our words: a call has one output. With neither
     /// (a late result after an interrupt) it is only context.

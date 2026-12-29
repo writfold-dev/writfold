@@ -45,10 +45,11 @@ impl Model for Cuttable {
         Some(Weight {
             dropped: 1,
             keep: 8,
+            ..Weight::default()
         })
     }
 
-    fn cut(&mut self, _: AgentId, keep: usize, _: usize, _: Option<&str>) -> Cut {
+    fn cut(&mut self, _: AgentId, keep: usize, _: usize, _: Option<&str>, _: bool) -> Cut {
         Cut::Done {
             dropped: 1,
             kept: keep,

@@ -29,11 +29,15 @@ type StartedSession = (Box<dyn Model>, Arc<Cancels>, OpenedSession);
 pub(super) fn start(
     at: &Where,
     make: Make,
+    limit: u64,
     seen: &Post<Vec<View>>,
 ) -> Result<StartedSession, String> {
     let (mut model, cancel) =
         make(sink(seen)).map_err(|why| format!("cannot start the model: {why}"))?;
-    let opened = super::open(at, &mut *model).map_err(|why| why.to_string())?;
+    let hard = model
+        .choice()
+        .map_or(0, |choice| crate::provider::hard_at(limit, &choice.id));
+    let opened = super::open(at, &mut *model, (limit, hard)).map_err(|why| why.to_string())?;
     Ok((model, cancel, opened))
 }
 

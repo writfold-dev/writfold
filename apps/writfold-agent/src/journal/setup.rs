@@ -33,6 +33,9 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
     if let Some(requests) = setup.requests {
         line["requests"] = Value::from(requests);
     }
+    if let Some((limit, hard)) = setup.compact {
+        line["compact"] = json!([limit, hard]);
+    }
     line
 }
 
@@ -159,6 +162,10 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
         },
         // A journal that names no number is from when it was 100 (#1581).
         requests: v["requests"].as_u64().or(Some(100)),
+        compact: v["compact"]
+            .as_array()
+            .filter(|pair| pair.len() == 2)
+            .and_then(|pair| Some((pair[0].as_u64()?, pair[1].as_u64()?))),
         own_trees: v["own_trees"].as_bool().ok_or("configure: no own_trees")?,
         former_addresses: match v.get("plain_addresses") {
             None => true,

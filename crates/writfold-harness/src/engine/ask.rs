@@ -241,6 +241,7 @@ impl Engine {
             }));
         }
         self.forget_on_resume(out);
+        self.compact_resumed();
     }
 
     /// Requests whose wait has passed their deadline are refused.

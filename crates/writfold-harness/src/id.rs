@@ -17,3 +17,8 @@ impl AgentId {
 /// session (`one_answer`, #546).
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct RequestId(pub u64);
+
+/// One context cut attempt, assigned by the engine so a summary answer
+/// belongs only to its own cut (#1588, `SummaryIsOwn`).
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct CutId(pub u64);

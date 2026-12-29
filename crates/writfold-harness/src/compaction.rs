@@ -2,13 +2,20 @@
 use crate::event::Used;
 
 /// What a cut would do now, as the model's adapter counted it.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Weight {
     /// The items a cut would drop. The operator's prompts and what an
     /// earlier cut left stay, and are not counted.
     pub dropped: usize,
     /// How many of the newest items it would keep.
     pub keep: usize,
+    /// Total characters of the items that would be dropped, for checking
+    /// whether a forced cut at the second mark takes the stated size under
+    /// that mark (#1588).
+    pub dropped_chars: usize,
+    /// Remaining characters of context room after the kept items, when the
+    /// adapter knows its room, so a forced cut knows if owed rows fit (#1588).
+    pub room_left: Option<usize>,
 }
 
 /// The summary the model wrote of the part a cut drops, or why there is
@@ -46,6 +53,8 @@ pub enum Cut {
 pub struct Compacted {
     /// The operator asked for it; else the context had grown to its limit.
     pub asked: bool,
+    /// The cut happened inside a turn before its next request (#1588).
+    pub inside: bool,
     pub dropped: usize,
     pub kept: usize,
     pub prompts: usize,
@@ -55,4 +64,6 @@ pub struct Compacted {
     pub summary: Result<usize, String>,
     /// The tokens the context held before, as last reported.
     pub was: Option<u64>,
+    /// Estimated tokens appended since `was` when judged inside a turn (#1588).
+    pub estimated: u64,
 }

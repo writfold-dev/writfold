@@ -182,7 +182,7 @@ fn work(
     (from, seen, wake): (Receiver<Msg>, Post<Vec<View>>, Wake),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
-    let (mut model, cancel, opened) = match made::start(&at, make, &seen) {
+    let (mut model, cancel, opened) = match made::start(&at, make, limit, &seen) {
         Ok(made) => made,
         Err(why) => {
             let _ = ready.send(Err(why));
@@ -321,7 +321,7 @@ type OpenedSession = (
 /// What a session owns: its policy and tools, and its engine resumed from
 /// its journal, the model's conversation with it. What the resume found is
 /// said after the transcript.
-fn open(at: &Where, model: &mut dyn Model) -> io::Result<OpenedSession> {
+fn open(at: &Where, model: &mut dyn Model, compact: (u64, u64)) -> io::Result<OpenedSession> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
@@ -347,7 +347,8 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<OpenedSession> {
         })
     }));
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
-    session::configure(&mut driver, at, &set, (false, engine.applied() > 0))?;
+    let marks = (compact.0 > 0 || compact.1 > 0).then_some(compact);
+    session::configure(&mut driver, at, &set, (false, engine.applied() > 0), marks)?;
     session::resume_work(&engine, &mut driver, &set, at);
     Ok((policy, set, driver, engine, file, first))
 }

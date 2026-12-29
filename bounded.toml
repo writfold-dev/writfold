@@ -50,7 +50,6 @@ planned = [
     "ChangeCrash.tla",
     "ExchangeWindow.tla",
     "HarnessChange.tla",
-    "HarnessCutInTurn.tla",
     "HarnessInbox.tla",
     "HarnessList.tla",
     "HarnessPicture.tla",
@@ -282,6 +281,41 @@ pass = ["HarnessBatch.cfg", "HarnessBatch.live.cfg"]
 "HarnessBatch.mutant-ReleaseAsFinished.cfg" = "ReleaseInOrder"
 
 [[model]]
+name = "HarnessCutInTurn"
+pass = ["HarnessCutInTurn.cfg", "HarnessCutInTurn.live.cfg"]
+[model.violates]
+"HarnessCutInTurn.mutant-ConvFirst.cfg" = "CreditInContext"
+"HarnessCutInTurn.mutant-CutWhileOpen.cfg" = "NeverCutOpen"
+"HarnessCutInTurn.mutant-DropTyped.cfg" = "TypedKept"
+"HarnessCutInTurn.mutant-DropUnsent.cfg" = "UnsentKept"
+"HarnessCutInTurn.mutant-HardBlind.cfg" = "CreditSpared"
+"HarnessCutInTurn.mutant-HardSummary.cfg" = "SummariesSpaced"
+"HarnessCutInTurn.mutant-KeepCredit.cfg" = "CreditInContext"
+"HarnessCutInTurn.mutant-NoGap.cfg" = "Spaced"
+"HarnessCutInTurn.mutant-NoHard.cfg" = "HardTried"
+"HarnessCutInTurn.mutant-NoIdentity.cfg" = "SummaryIsOwn"
+"HarnessCutInTurn.mutant-ReportedOnly.cfg" = "TriedWhenDue"
+"HarnessCutInTurn.mutant-SendDuringCut.cfg" = "RequestWaits"
+"HarnessCutInTurn.mutant-SkipCut.cfg" = "TriedWhenDue"
+"HarnessCutInTurn.mutant-SummaryLast.cfg" = "CutIsFollowed"
+"HarnessCutInTurn.probe-GivenUp.cfg" = "NeverGivenUp"
+"HarnessCutInTurn.probe-MidTurnCut.cfg" = "NoMidCut"
+"HarnessCutInTurn.probe-OverAfterTry.cfg" = "NeverOverAfterTry"
+"HarnessCutInTurn.probe-TriedAtEnd.cfg" = "NeverTriedAtEnd"
+[model.idle]
+"HarnessCutInTurn.cfg" = { actions = ["LateLedger"], because = "ConvFirst is FALSE: only that mutant cuts the conversation before the ledger, which HarnessCutInTurn.mutant-ConvFirst.cfg has" }
+"HarnessCutInTurn.live.cfg" = { actions = ["Crash", "LateLedger", "Resume"], because = "MaxCrashes = 0 in the liveness configuration (HarnessCutInTurn.cfg takes Crash and Resume); ConvFirst is FALSE, as in HarnessCutInTurn.cfg" }
+[model.unreached]
+"only the mutant ConvFirst leaves the ledger's cut for a later step; ConvFirst is FALSE in both passing configurations" = [
+  "PrePass: UNCHANGED credit",
+  "PrePass: lateLedger' = TRUE",
+]
+"only the mutant NoIdentity takes a given-up cut's late summary for the cut in progress; NoIdentity is FALSE in both passing configurations" = [
+  "LateSummary: stage' = \"post\"",
+  "LateSummary: wrongSum' = TRUE",
+]
+
+[[model]]
 name = "HarnessEdit"
 pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
 [model.violates]
@@ -368,7 +402,7 @@ code = [
   "apps/writfold-agent/src/goal.rs::Shared::applied",
   "apps/writfold-agent/src/goal.rs::Shared::prompted",
   "apps/writfold-agent/src/goal.rs::Shared::returned",
-  "apps/writfold-agent/src/goal.rs::Shared::at_stop",
+  "apps/writfold-agent/src/goal/stop.rs::Shared::evaluate_stop",
   "apps/writfold-agent/src/goal.rs::Witness::came",
   "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::claim_refused",
   "apps/writfold-agent/src/core_policy/goal_site.rs::CorePolicy::goal_owed",

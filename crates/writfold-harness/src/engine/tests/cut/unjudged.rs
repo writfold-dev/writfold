@@ -15,6 +15,7 @@ fn a_stop_keeps_unjudged_words_beside_a_siblings_command_on_replay_too() {
         former_addresses: false,
         no_operator: false,
         requests: None,
+        compact: None,
     });
     let (main, slow, quick) = (AgentId::MAIN, AgentId(1), AgentId(2));
     let prompt = |text: &str| Event::Prompt {

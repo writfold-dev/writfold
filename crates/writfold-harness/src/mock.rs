@@ -43,6 +43,12 @@ impl ScriptedModel {
 }
 
 impl Model for ScriptedModel {
+    fn stage(&mut self, agent: AgentId, released: &[Released]) {
+        for row in released {
+            self.seen.push((agent, row.clone()));
+        }
+    }
+
     fn weigh(&mut self, _agent: AgentId) -> Option<crate::event::Weight> {
         self.weight
     }

@@ -253,11 +253,14 @@ impl CorePolicy {
                 self.seen.recorded(call.id);
                 self.shell_written(agent, call, outcome);
                 let record = u64::try_from(self.recorded).unwrap_or(u64::MAX);
-                if agent == 0 {
-                    let home = self.cwd_of(agent) == self.cwd;
-                    self.goal.returned(record, call, outcome, home);
-                } else {
-                    self.goal.child_returned(record);
+                // Host skill reloads (`post-compact`) are not model calls (#1588).
+                if call.id != writfold_harness::id::CallId(u64::MAX) {
+                    match agent {
+                        0 => self
+                            .goal
+                            .returned(record, call, outcome, self.cwd_of(0) == self.cwd),
+                        _ => self.goal.child_returned(record),
+                    }
                 }
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
@@ -452,10 +455,7 @@ impl Policy for CorePolicy {
                 (Site::PreCompact, _) => self.pre_compact(),
                 (Site::SessionStart, _) => self.start(),
                 (Site::SessionEnd, _) => self.end_as(asked.said.unwrap_or("other")),
-                (Site::PromptSubmit, _) => {
-                    let verdict = self.prompt_site(asked.said);
-                    self.goal_noted(asked.agent.0, verdict)
-                }
+                (Site::PromptSubmit, _) => self.prompt_noted(asked.agent.0, asked.said),
                 (Site::ModelRequest, _) => self.model_request(asked.said),
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),

@@ -655,3 +655,33 @@ package = "writfold-kb"
 target = "lib"
 test = "plan::goal_check::tests::folded_plan_wires_all_plan_kernels"
 why = "dropping gp::told omits the owed step position from verdict sentences"
+
+# --- Compaction boundary (#1588) ---
+
+[[site]]
+id = "compact-before-mid-turn"
+kernel = "writfold_core.native.compact.before"
+boundary = "compact"
+file = "crates/writfold-harness/src/engine/compact/mid.rs"
+find = """        let Before::Cut { summary } = before(
+            reported,
+            added,
+            limit,
+            hard,
+            self.compact.since,
+            COMPACT_GAP,
+            left,
+        ) else {"""
+replace = """        let Before::Cut { summary } = before(
+            reported,
+            0,
+            limit,
+            hard,
+            self.compact.since,
+            COMPACT_GAP,
+            left,
+        ) else {"""
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::cut_in_turn::unsent_results_pushing_over_hard_trigger_cut_unlike_reported_only"
+why = "passing 0 instead of unsent added tokens misses a hard-limit mid-turn cut"

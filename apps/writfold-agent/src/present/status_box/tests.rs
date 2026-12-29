@@ -44,12 +44,14 @@ fn the_line_follows_the_branch_and_the_context() {
         agent,
         cut: Compacted {
             asked: false,
+            inside: false,
             dropped: 1,
             kept: 8,
             prompts: 0,
             rows: Vec::new(),
             summary: Err("none".into()),
             was: None,
+            estimated: 0,
         },
     };
     let views = [

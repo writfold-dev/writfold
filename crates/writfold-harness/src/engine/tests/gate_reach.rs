@@ -23,6 +23,7 @@ fn asking_network() -> Setup {
         former_addresses: false,
         no_operator: false,
         requests: None,
+        compact: None,
     }
 }
 

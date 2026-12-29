@@ -22,33 +22,17 @@ pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
 pub use used::{Reply, Spent, Used};
 pub use wanted::{Named, Recorded, Said, Wanted};
-pub use work::{WorkAsk, WorkBy, WorkPlace};
+pub use work::{Shown, WorkAsk, WorkBy, WorkPlace};
 pub use writfold_core::native::authority::By;
 
 use crate::{
     bus::Sender,
     engine::Permit,
-    id::{AgentId, CallId, Consult, RequestId},
+    id::{AgentId, CallId, Consult, CutId, RequestId},
     site::{Parts, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
 };
-
-/// One folder a call asks to have shown.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Shown {
-    pub path: String,
-    pub write: bool,
-    /// The host takes it to hold a sign-in: never granted for a session.
-    pub signin: bool,
-    /// What the host found about it as a work folder (#1293).
-    pub place: WorkPlace,
-    /// The repositories inside a folder to write, whose Git state stays
-    /// read-only in a work folder.
-    pub repos: u32,
-    /// A folder to write that holds Writfold's own, which is shown empty.
-    pub own: bool,
-}
 
 /// The host's configuration of a session (see [`Event::Configure`]).
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -61,6 +45,8 @@ pub struct Setup {
     /// No operator is at the terminal: a call that would ask is refused.
     pub no_operator: bool,
     pub requests: Option<u64>, // a turn's model requests (#1581)
+    /// First and second context-cut marks in tokens, when set (#1588).
+    pub compact: Option<(u64, u64)>,
 }
 
 /// One state change. The edge builds these; the engine never does IO.
@@ -159,21 +145,20 @@ pub enum Event {
     /// between turns, after `pre-compact` passes. With the operator's words
     /// for the summary when they asked (`/compact`), else none.
     Compact { asked: Option<String> },
-    /// What a [`Command::Weigh`] found; none from a model that keeps no
-    /// conversation.
+    /// What a [`Command::Weigh`] found; none when no conversation is kept.
     Weighed {
         agent: AgentId,
         weight: Option<Weight>,
     },
-    /// What a [`Command::Digest`] came to.
-    Digested { agent: AgentId, digest: Digest },
-    /// The operator rewinds an agent to before its prompt number `keep`
-    /// (counted from 0 over every prompt submitted): that prompt and all
-    /// after it leave the conversation, and the prompt can be edited and
-    /// sent again. Only between turns. Answered by [`Event::Rewound`].
+    /// What a [`Command::Digest`] came to (`cut` names the cut, #1588).
+    Digested {
+        agent: AgentId,
+        cut: CutId,
+        digest: Digest,
+    },
+    /// The operator rewinds an agent to before prompt `keep` (#454).
     Rewind { agent: AgentId, keep: usize },
-    /// What the model's adapter did with a [`Command::Rewind`]: `done` when
-    /// its conversation was cut back, else nothing changed.
+    /// What the adapter did with a [`Command::Rewind`].
     Rewound {
         agent: AgentId,
         keep: usize,
@@ -315,15 +300,18 @@ pub enum Command {
         owed: usize,
         /// Placed after the cut's marker, as the model's words.
         summary: Option<String>,
+        /// True when cut inside a turn before its next request (#1588).
+        inside: bool,
     },
-    /// Count what a cut of the agent's conversation would drop. Answered by
-    /// [`Event::Weighed`].
-    Weigh { agent: AgentId },
-    /// Ask the model, with no tools, for a summary of what a cut keeping
-    /// `keep` items drops. Answered by [`Event::Digested`]; a summary that
-    /// cannot be had does not stop the cut.
+    /// Count what a cut would drop; inside a turn `released` enters first (#1588).
+    Weigh {
+        agent: AgentId,
+        released: Vec<Released>,
+    },
+    /// Ask for a summary of what keeping `keep` drops; answered naming `cut`.
     Digest {
         agent: AgentId,
+        cut: CutId,
         keep: usize,
         words: String,
     },

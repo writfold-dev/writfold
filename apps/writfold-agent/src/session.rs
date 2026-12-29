@@ -205,18 +205,37 @@ pub(crate) fn configure(
     at: &Where,
     set: &tools::CoreTools,
     (no_operator, resumed): (bool, bool),
+    compact: Option<(u64, u64)>,
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
     let standings = moded::standings(at, !no_operator, resumed)?;
     tooling::flagged(driver, at, set)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
         requests: Some(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL)),
+        compact,
         standings,
         own_trees: set.trees.can(),
         former_addresses: false,
         no_operator,
     })));
     Ok(())
+}
+
+fn compact_marks(model: &dyn Model) -> Option<(u64, u64)> {
+    let env = std::env::var("WRITFOLD_COMPACT_AT")
+        .ok()
+        .and_then(|text| text.trim().parse().ok());
+    let id = model.choice().map(|choice| choice.id);
+    if env.is_none() && id.is_none() {
+        return None;
+    }
+    let name = id.as_deref().unwrap_or("");
+    let limit = crate::provider::due_at(
+        env,
+        crate::standings::compact_at(std::env::home_dir().as_deref()),
+        name,
+    );
+    Some((limit, crate::provider::hard_at(limit, name)))
 }
 
 /// Give the session its instruction files (#846): the row to the model, the
@@ -313,7 +332,8 @@ fn one_prompt(
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
-    configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
+    let marks = compact_marks(&*model);
+    configure(&mut driver, at, &set, (true, engine.applied() > 0), marks)?; // a script has none to ask (#546)
     resume_work(&engine, &mut driver, &set, at);
     for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
         crate::theme::write_line(out, &Theme::detect(), &line)?;

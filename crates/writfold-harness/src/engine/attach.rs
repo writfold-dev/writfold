@@ -86,8 +86,10 @@ impl Engine {
             state.reads.clear();
             state.reading = None;
             state.paid = false;
+            state.cut_tried = false;
             state.prompt_brings = None;
         }
+        self.compact_turn_ended(agent);
     }
 
     /// Before a request leaves, the next picked path is read. True when one

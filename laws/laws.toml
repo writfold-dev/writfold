@@ -629,8 +629,6 @@ function = "native.compact.before"
 implements = "Calculus.Compact.before"
 theorem = "Writfold.Core.Conform.compact_before_spec"
 laws = ["Calculus.Compact.cut_needs_due", "Calculus.Compact.appended_counts", "Calculus.Compact.cut_spaced", "Calculus.Compact.hard_always_tries", "Calculus.Compact.summaries_spaced", "Calculus.Compact.over_limit_only_spaced", "Calculus.Compact.spent_never_cuts", "Calculus.Compact.summary_leaves_one", "Calculus.Compact.last_request_cuts_bare", "Calculus.Compact.never_cut_unlimited"]
-runs = false
-issue = 1588
 
 [[local]]
 type = "native.compact.Item"

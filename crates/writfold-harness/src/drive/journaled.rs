@@ -58,6 +58,28 @@ impl Driver {
         }
     }
 
+    /// Stage unsent rows before a mid-turn cut, weigh the conversation, and
+    /// feed the result back as [`Event::Weighed`] (#1588).
+    pub(super) fn weigh(
+        &mut self,
+        agent: crate::id::AgentId,
+        released: Vec<crate::event::Released>,
+        ports: &mut Ports<'_>,
+        shown: &mut Vec<View>,
+    ) {
+        if !released.is_empty() {
+            if let Some(journal) = ports.journal.as_deref_mut()
+                && let Err(why) = journal.given(agent, &released)
+            {
+                let text = format!("the session journal is incomplete: {why}");
+                shown.push(View::Notice { agent, text });
+            }
+            ports.model.stage(agent, &released);
+        }
+        let weight = ports.model.weigh(agent);
+        self.push(Event::Weighed { agent, weight });
+    }
+
     /// A child ended: what the released lines say of it goes back as an event.
     pub(super) fn count(&mut self, agent: crate::id::AgentId, ports: &Ports<'_>) {
         let tally = match ports.journal.as_deref() {

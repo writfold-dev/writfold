@@ -140,3 +140,24 @@ pub fn due_at(env: Option<u64>, set: Option<crate::roots::At>, model: &str) -> u
     env.or(set)
         .unwrap_or_else(|| share(70).map_or(UNKNOWN, |at| at.min(BELOW)))
 }
+
+/// The second mark for a cut inside a turn (#1588): the lowest of the
+/// long-context price line (272,000 tokens) and nine tenths of the model's
+/// window that lies above `limit`; `limit` itself when neither does; and
+/// zero (no second mark) when `limit` is zero or the model's window is not
+/// known.
+pub fn hard_at(limit: u64, model: &str) -> u64 {
+    const LONG_CONTEXT: u64 = 272_000;
+    if limit == 0 {
+        return 0;
+    }
+    let Some(window) = models::window(model) else {
+        return 0;
+    };
+    let nine_tenths = window.saturating_mul(9).div_euclid(10);
+    [LONG_CONTEXT, nine_tenths]
+        .into_iter()
+        .filter(|&mark| mark > limit)
+        .min()
+        .unwrap_or(limit)
+}

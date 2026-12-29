@@ -158,6 +158,7 @@ fn sitting(operator: bool) -> Event {
         former_addresses: false,
         no_operator: !operator,
         requests: None,
+        compact: None,
     }))
 }
 

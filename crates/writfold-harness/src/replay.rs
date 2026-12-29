@@ -172,11 +172,14 @@ impl Memory {
                 keep,
                 owed,
                 summary,
+                inside,
             } => {
-                model.cut(*agent, *keep, *owed, summary.as_deref());
+                model.cut(*agent, *keep, *owed, summary.as_deref(), *inside);
             }
-            // It closes an interrupted call, as it did live.
-            Command::Weigh { agent } => {
+            Command::Weigh { agent, released } => {
+                if !released.is_empty() {
+                    model.recall(*agent, Past::Released(released));
+                }
                 model.weigh(*agent);
             }
             Command::Use { agent, choice } => model.choose(*agent, choice),

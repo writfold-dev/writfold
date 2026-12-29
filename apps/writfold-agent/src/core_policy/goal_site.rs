@@ -81,6 +81,12 @@ impl CorePolicy {
     }
 
     /// The main agent's prompt while a goal is open carries its note.
+    pub(super) fn prompt_noted(&mut self, agent: u32, said: Option<&str>) -> Verdict {
+        let verdict = self.prompt_site(said);
+        self.goal_noted(agent, verdict)
+    }
+
+    /// The main agent's prompt while a goal is open carries its note.
     pub(super) fn goal_noted(&mut self, agent: u32, mut verdict: Verdict) -> Verdict {
         if agent == 0
             && let Some(row) = self.goal_row()

@@ -87,6 +87,7 @@ fn turn(requests: Option<u64>, mut model: Caller) -> (Vec<View>, Caller, Engine)
         former_addresses: false,
         no_operator: false,
         requests,
+        compact: None,
     })));
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,

@@ -174,6 +174,10 @@ pub trait Model: Send {
         false
     }
 
+    /// Put `released` into `agent`'s conversation ahead of a mid-turn weigh
+    /// and cut without sending a request yet (#1588).
+    fn stage(&mut self, _agent: AgentId, _released: &[Released]) {}
+
     /// Cut the agent's conversation to its newest `keep` items when the
     /// `owed` rows to put back afterwards fit (#457). A model that keeps
     /// no conversation of its own cannot be cut.
@@ -183,6 +187,7 @@ pub trait Model: Send {
         _keep: usize,
         _owed: usize,
         _summary: Option<&str>,
+        _inside: bool,
     ) -> crate::event::Cut {
         crate::event::Cut::Unsupported
     }

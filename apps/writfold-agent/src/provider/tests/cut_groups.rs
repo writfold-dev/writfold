@@ -122,7 +122,7 @@ fn a_cut_at_every_position_parts_no_result_from_its_call() {
         for keep in 0..=len + 1 {
             let mut history = talk(n);
             let summed = unpaired(&item_rows(history.dropped(agent, keep)));
-            let cut = history.cut(agent, keep, (0, 1_000_000), None);
+            let cut = history.cut(agent, keep, (0, 1_000_000), None, false);
             assert!(matches!(cut, Cut::Done { .. }), "{cut:?}");
             let sent = unpaired(&wire_rows(&history.wire(agent)));
             if !summed.is_empty() || !sent.is_empty() {
@@ -153,7 +153,7 @@ fn the_cut_the_room_asks_for_parts_no_result_from_its_call() {
                 .unwrap_or_else(|| std::process::abort());
             let summed = item_rows(history.dropped(agent, weight.keep));
             assert_eq!(unpaired(&summed), Vec::<String>::new(), "{n} {room}");
-            history.cut(agent, weight.keep, (0, 1_000_000), None);
+            history.cut(agent, weight.keep, (0, 1_000_000), None, false);
             let sent = unpaired(&wire_rows(&history.wire(agent)));
             assert_eq!(sent, Vec::<String>::new(), "{n} {room}");
         }
@@ -186,7 +186,7 @@ fn a_rewind_over_a_cut_group_leaves_every_call_with_its_result() {
         for keep in 0..=len {
             for passed in [0, 1] {
                 let mut history = talk(n);
-                history.cut(agent, keep, (0, 1_000_000), None);
+                history.cut(agent, keep, (0, 1_000_000), None, false);
                 history.rewind(agent, passed);
                 let sent = unpaired(&wire_rows(&history.wire(agent)));
                 assert_eq!(sent, Vec::<String>::new(), "{n} {keep} {passed}");

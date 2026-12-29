@@ -266,6 +266,7 @@ fn what_a_stopped_child_had_written_in_its_own_tree_is_adopted() -> TestResult {
         former_addresses: false,
         no_operator: false,
         requests: None,
+        compact: None,
     })));
     session.driver.push(prompt("look at both"));
     session.run(&mut journal, true);

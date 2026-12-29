@@ -120,6 +120,7 @@ fn an_old_and_a_new_sitting_can_use_the_same_spelling_for_different_children() {
         own_trees: false,
         former_addresses: true,
         requests: None,
+        compact: None,
         no_operator: false,
     };
     engine.step(Event::Configure(Box::new(setup.clone())));

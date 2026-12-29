@@ -529,7 +529,7 @@ the second; no second mark; a zero taken for a mark; a summary at the
 second mark every time; a summary that takes the last request, at either
 mark; a cut for a turn with no request left.
 
-**Model** (planned), `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a
+**Model**, `spec/HarnessCutInTurn.tla`: a turn of requests and calls, a
 stop that is refused, a size of which the provider reported only a part,
 a cut tried inside the turn and at its end, its four steps, a refusal at
 each, typed messages, an interrupt at any step with a summary that

@@ -69,12 +69,12 @@ impl Engine {
         };
         let address = self.address_for(above, &called);
         let former = self.former_address(above, name);
-        let lacks = lacks_from(&held);
         self.agents.insert(
             agent,
             Agent {
                 address,
                 former,
+                lacks: lacks_from(&held),
                 askable: held,
                 finished: false,
                 sealing: None,
@@ -87,7 +87,6 @@ impl Engine {
                 calls: Vec::new(),
                 budget,
                 sharing: (0, 0),
-                lacks,
                 lent_plan: false,
                 tree: Tree::Shared,
                 spent: false,
@@ -99,6 +98,7 @@ impl Engine {
                 reads: Default::default(),
                 reading: None,
                 paid: false,
+                cut_tried: false,
                 left: 0,
                 prompt_brings: None,
                 deadline: None,

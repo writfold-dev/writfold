@@ -369,3 +369,29 @@ fn a_refused_request_says_once_that_a_rewind_takes_it_back() {
         assert_eq!(rows(&[failed(AgentId::MAIN, why)]), 0, "{why}");
     }
 }
+
+#[test]
+fn mid_turn_compacted_report_says_inside_a_turn_and_stated_size() {
+    let mut scene = Scene::default();
+    scene.apply(&View::Compacted {
+        agent: AgentId::MAIN,
+        cut: writfold_harness::event::Compacted {
+            asked: false,
+            inside: true,
+            dropped: 212,
+            kept: 8,
+            prompts: 3,
+            rows: vec!["session-start".into(), "goal".into()],
+            summary: Ok(1_500),
+            was: Some(212_400),
+            estimated: 38_600,
+        },
+    });
+    assert!(scene.blocks.last().is_some_and(|block| {
+        block.head == "context cut · inside a turn"
+            && block.facts.first().is_some_and(|fact| {
+                fact.text
+                    .contains("about 251,000 tokens: 212,400 reported, the rest estimated")
+            })
+    }));
+}

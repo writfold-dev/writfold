@@ -43,7 +43,10 @@ fn every_agent_starts_with_the_row_and_a_cut_keeps_it() -> TestResult {
         let sent = input(&model, agent)?;
         assert_eq!(sent.first(), Some(&row));
         assert_eq!(sent.iter().filter(|item| **item == row).count(), 1);
-        assert!(matches!(model.cut(agent, 2, 0, None), Cut::Done { .. }));
+        assert!(matches!(
+            model.cut(agent, 2, 0, None, false),
+            Cut::Done { .. }
+        ));
         assert_eq!(input(&model, agent)?.first(), Some(&row));
         assert!(model.rewind(agent, 0));
         assert_eq!(input(&model, agent)?.first(), Some(&row));
@@ -60,10 +63,10 @@ fn the_rows_size_counts_against_the_room() -> TestResult {
     model.assemble(AgentId::MAIN, &[prompt("one".into()), prompt("two".into())]);
     let owed = 390_000;
     model.brief(&"x".repeat(20_000));
-    assert_eq!(model.cut(AgentId::MAIN, 1, owed, None), Cut::Tiny);
+    assert_eq!(model.cut(AgentId::MAIN, 1, owed, None, false), Cut::Tiny);
     model.brief("short");
     assert!(matches!(
-        model.cut(AgentId::MAIN, 1, owed, None),
+        model.cut(AgentId::MAIN, 1, owed, None, false),
         Cut::Done { .. }
     ));
     Ok(())

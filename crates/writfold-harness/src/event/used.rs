@@ -57,7 +57,7 @@ impl Reply {
             ))
         } else if let Event::ModelFailed { agent, .. } = event {
             Some((*agent, Reply::Failed))
-        } else if let Event::Digested { agent, digest } = event {
+        } else if let Event::Digested { agent, digest, .. } = event {
             Some((*agent, Reply::of_summary(digest)?))
         } else {
             None

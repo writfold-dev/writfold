@@ -3,7 +3,7 @@
 //! that is refused changes nothing.
 use crate::provider::history::{History, Item, SUMMARY};
 use writfold_harness::{
-    event::{Cut, Released, Weight},
+    event::{Cut, Released},
     id::{AgentId, CallId},
     tool::{Coverage, Outcome, Receipt, Status},
 };
@@ -59,7 +59,7 @@ fn a_cut_keeps_the_newest_and_every_operator_prompt_and_pairs_results_with_calls
     );
     talked_more(&mut history, agent);
     let before = history.items(agent).len();
-    let cut = history.cut(agent, 3, (10, 1_000_000), None);
+    let cut = history.cut(agent, 3, (10, 1_000_000), None, false);
     assert!(matches!(cut, Cut::Done { .. }), "{cut:?}");
     let (dropped, kept) = match cut {
         Cut::Done { dropped, kept, .. } => (dropped, kept),
@@ -111,7 +111,7 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
     talked(&mut history, agent, 4);
     let before = history.items(agent).to_vec();
     // The rows owed exceed the room: stop, never drop an obligation.
-    assert_eq!(history.cut(agent, 2, (500, 100), None), Cut::Tiny);
+    assert_eq!(history.cut(agent, 2, (500, 100), None, false), Cut::Tiny);
     assert_eq!(history.items(agent), before);
     // A call still waiting for its result: not between turns.
     history.said(
@@ -120,10 +120,16 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
         vec![("call_x".into(), "read".into(), "{}".into())],
     );
     let open = history.items(agent).to_vec();
-    assert_eq!(history.cut(agent, 2, (0, 1_000_000), None), Cut::Open);
+    assert_eq!(
+        history.cut(agent, 2, (0, 1_000_000), None, false),
+        Cut::Open
+    );
     assert_eq!(history.items(agent), open);
     // An agent nobody has talked to cannot be cut.
-    assert_eq!(history.cut(AgentId(9), 2, (0, 1), None), Cut::Unsupported);
+    assert_eq!(
+        history.cut(AgentId(9), 2, (0, 1), None, false),
+        Cut::Unsupported
+    );
 }
 
 #[test]
@@ -179,13 +185,10 @@ fn a_cut_keeps_by_size_and_a_second_one_finds_nothing_to_drop() {
     let agent = AgentId::MAIN;
     let mut history = History::default();
     long_talk(&mut history, 6);
-    let weight = history.weigh(agent, 2_500).unwrap_or(Weight {
-        dropped: 0,
-        keep: 0,
-    });
+    let weight = history.weigh(agent, 2_500).unwrap_or_default();
     // Two replies and their prompts fit 2,500 characters, a third does not.
     assert_eq!((weight.keep, weight.dropped), (4, 4));
-    let cut = history.cut(agent, weight.keep, (0, 400_000), Some("did things"));
+    let cut = history.cut(agent, weight.keep, (0, 400_000), Some("did things"), false);
     assert_eq!(
         cut,
         Cut::Done {
@@ -204,7 +207,7 @@ fn a_cut_keeps_by_size_and_a_second_one_finds_nothing_to_drop() {
     // A later cut with no summary of its own keeps the earlier one.
     long_talk(&mut history, 4);
     let keep = history.weigh(agent, 1_500).map_or(0, |weight| weight.keep);
-    history.cut(agent, keep, (0, 400_000), None);
+    history.cut(agent, keep, (0, 400_000), None, false);
     let later = texts(&history);
     assert_eq!(later.iter().filter(|t| t.contains("did things")).count(), 1);
     // One with a summary replaces it: the earlier one was in its record.
@@ -214,7 +217,7 @@ fn a_cut_keeps_by_size_and_a_second_one_finds_nothing_to_drop() {
         .map(|item| item.wire().to_string())
         .collect();
     assert!(gone.iter().any(|text| text.contains("did things")));
-    history.cut(agent, keep, (0, 400_000), Some("second"));
+    history.cut(agent, keep, (0, 400_000), Some("second"), false);
     let last = texts(&history);
     assert!(!last.iter().any(|text| text.contains("did things")));
     assert_eq!(last.iter().filter(|text| text.contains(SUMMARY)).count(), 1);
@@ -233,12 +236,15 @@ fn weigh_closes_no_open_call_and_interrupted_closes_it_before_a_cut() {
     // `weigh` does not close an open call (#1597): a planted close in
     // `weigh` would let `cut` succeed instead of refusing with `Cut::Open`.
     let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
-    assert_eq!(history.cut(agent, keep, (0, 1_000_000), None), Cut::Open);
+    assert_eq!(
+        history.cut(agent, keep, (0, 1_000_000), None, false),
+        Cut::Open
+    );
     // An interrupt closes the turn's open call when the turn ends.
     history.release(agent, &[Released::Interrupted { call: CallId(99) }]);
     let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
     assert!(matches!(
-        history.cut(agent, keep, (0, 1_000_000), None),
+        history.cut(agent, keep, (0, 1_000_000), None, false),
         Cut::Done { .. }
     ));
     assert!(matches!(
