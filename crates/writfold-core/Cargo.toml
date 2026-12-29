@@ -432,7 +432,7 @@ start_from = [
     "writfold_core::native::model::sent",
     "writfold_core::native::model::refused",
     "writfold_core::native::model::choose",
-    # The crawler's decisions (#408)
+    # The crawler's decisions (#408, #1619)
     "writfold_core::crawl::unexpired",
     "writfold_core::crawl::action",
     "writfold_core::crawl::publish",
@@ -443,6 +443,34 @@ start_from = [
     "writfold_core::crawl::robots",
     "writfold_core::crawl::follow",
     "writfold_core::crawl::within",
+    "writfold_core::crawl::examined",
+    "writfold_core::crawl::copies",
+    "writfold_core::crawl::sound",
+    "writfold_core::crawl::counts",
+    "writfold_core::crawl::has_key_from",
+    "writfold_core::crawl::has_dup_key",
+    "writfold_core::crawl::has_key",
+    "writfold_core::crawl::broken",
+    "writfold_core::crawl::any_gone",
+    "writfold_core::crawl::all_owed_present",
+    "writfold_core::crawl::all_count",
+    "writfold_core::crawl::complete",
+    "writfold_core::crawl::derive",
+    "writfold_core::crawl::gate",
+    "writfold_core::crawl::confirms",
+    "writfold_core::crawl::after",
+    "writfold_core::crawl::seen_after",
+    "writfold_core::crawl::row_seen",
+    # Which KB (#1694)
+    "writfold_core::which::choose",
+    # What a gate run is about (#1214)
+    "writfold_core::gate::run_about::same",
+    "writfold_core::gate::run_about::bound",
+    "writfold_core::gate::run_about::has_file",
+    "writfold_core::gate::run_about::fresh",
+    "writfold_core::gate::run_about::has_digest",
+    "writfold_core::gate::run_about::withdrawn",
+    "writfold_core::gate::run_about::answer",
 ]
 
 

@@ -193,3 +193,6 @@ import Writfold.Conform.Receipt
 import Writfold.Conform.Web
 import Writfold.Conform.Commit
 import Writfold.Conform.Report
+import Writfold.Conform.PlanSet
+import Writfold.Conform.Which
+import Writfold.Conform.GateAbout

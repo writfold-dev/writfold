@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::crawl::Robots]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 135:0-140:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 137:0-142:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Robots where
@@ -29,5 +29,23 @@ inductive crawl.Robots where
 | Forbids : crawl.Robots
 | Missing : crawl.Robots
 | Failed : crawl.Robots
+
+/-- [writfold_core::crawl::Gate]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 392:0-396:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Gate where
+| Pass : crawl.Gate
+| Unknown : crawl.Gate
+| Fail : crawl.Gate
+
+/-- [writfold_core::crawl::Contact]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 416:0-423:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Contact where
+| None : crawl.Contact
+| NotModified : Bool → crawl.Contact
+| Body : Bool → crawl.Contact
 
 end writfold_core

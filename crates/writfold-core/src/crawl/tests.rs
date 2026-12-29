@@ -94,3 +94,98 @@ fn a_body_is_within_the_cap_up_to_and_including_it() {
     assert!(within(10, 10));
     assert!(!within(11, 10));
 }
+
+fn ok_item(key: u64, outcome: Outcome) -> Item {
+    Item {
+        key,
+        outcome,
+        named: true,
+        bytes: true,
+        dated: true,
+        fresh: true,
+        bare: true,
+    }
+}
+
+fn whole_facts() -> ReportFacts {
+    ReportFacts {
+        may: false,
+        left: 0,
+        stop: Stop::Done,
+        blocking: 0,
+        claimed: Verdict::Whole,
+        titled: true,
+    }
+}
+
+#[test]
+fn border_gate_and_confirmations_match_ground_cases() {
+    use Outcome::*;
+    assert_eq!(exit(&[Kept, Reused, Confirmed]), Exit::Whole);
+    assert_eq!(exit(&[Kept, Withheld]), Exit::Incomplete);
+
+    let f = whole_facts();
+    assert_eq!(
+        gate(
+            &[1, 2, 3],
+            &[ok_item(1, Kept), ok_item(2, Reused), ok_item(3, Confirmed)],
+            &f
+        ),
+        Gate::Pass
+    );
+    assert_eq!(gate(&[], &[ok_item(1, Kept)], &f), Gate::Unknown);
+    assert_eq!(
+        gate(&[1, 2], &[ok_item(1, Kept), ok_item(2, Gone)], &f),
+        Gate::Fail
+    );
+    assert_eq!(
+        gate(
+            &[1],
+            &[ok_item(1, Kept)],
+            &ReportFacts {
+                claimed: Verdict::Incomplete,
+                ..f
+            }
+        ),
+        Gate::Unknown
+    );
+    assert_eq!(
+        gate(
+            &[1],
+            &[ok_item(1, Kept)],
+            &ReportFacts { titled: false, ..f }
+        ),
+        Gate::Fail
+    );
+    let withheld = Item {
+        key: 1,
+        outcome: Withheld,
+        named: false,
+        bytes: false,
+        dated: false,
+        fresh: false,
+        bare: true,
+    };
+    assert_eq!(gate(&[1], &[withheld], &f), Gate::Unknown);
+    assert_eq!(
+        gate(&[1], &[withheld], &ReportFacts { may: true, ..f }),
+        Gate::Pass
+    );
+    assert_eq!(
+        gate(&[1], &[ok_item(1, Kept), ok_item(1, Kept)], &f),
+        Gate::Fail
+    );
+
+    assert_eq!(after(Contact::NotModified(true)), Confirmed);
+    assert_eq!(seen_after(9, Contact::NotModified(true), 16), 16);
+    assert_eq!(row_seen(9, Contact::NotModified(true), 16), Some(16));
+    assert_eq!(after(Contact::NotModified(false)), Error);
+    assert_eq!(seen_after(9, Contact::NotModified(false), 16), 9);
+    assert_eq!(row_seen(9, Contact::NotModified(false), 16), None);
+    assert_eq!(after(Contact::Body(false)), Kept);
+    assert_eq!(seen_after(9, Contact::Body(false), 15), 9);
+    assert_eq!(row_seen(9, Contact::Body(false), 15), Some(15));
+    assert_eq!(after(Contact::None), Reused);
+    assert_eq!(seen_after(9, Contact::None, 16), 9);
+    assert_eq!(row_seen(9, Contact::None, 16), Some(9));
+}

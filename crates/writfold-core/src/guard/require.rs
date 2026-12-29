@@ -229,6 +229,89 @@ pub fn published_fact(upstream: Upstream, ahead: u64, unpublished_files: u64) ->
     }
 }
 
+/// Where a plan template's bytes came from (#1722,
+/// `docs/rfcs/2026-12-26-a-run-without-a-plan.md`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Origin {
+    /// A template of a plan folder of the project.
+    Project,
+    /// Anything else: bytes handed to the verb (`--from`), or a skill's own
+    /// plan spliced when the skill loads.
+    Given,
+}
+
+/// One splice of the run, as it was read: at the root or under a step (#1722).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Spliced {
+    /// The template's name, numbered one number per name by the caller.
+    pub template: u32,
+    pub origin: Origin,
+    /// Whether the run recorded the template as a required one when it was
+    /// spliced.
+    pub required: bool,
+    /// The record read, and the digest it ends with holds.
+    pub reads: bool,
+    /// The snapshot the record names was read and hashes to the digest the
+    /// record names.
+    pub snapshot: bool,
+}
+
+/// Whether `template` is one of the template numbers `want` names (#1722).
+pub fn want_has(want: &[u32], template: u32) -> bool {
+    let mut i = 0;
+    while i < want.len() {
+        if want[i] == template {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether the splice is of a wanted project template that does not come
+/// with every plan (#1722).
+pub fn names_wanted(want: &[u32], s: &Spliced) -> bool {
+    matches!(s.origin, Origin::Project) && !s.required && want_has(want, s.template)
+}
+
+/// What one splice says about the templates asked for (#1722).
+pub fn holds(want: &[u32], s: &Spliced) -> Fact {
+    if !s.reads {
+        Fact::Unknown
+    } else if names_wanted(want, s) {
+        if s.snapshot { Fact::Met } else { Fact::Unknown }
+    } else {
+        Fact::Unmet
+    }
+}
+
+/// `plan.set:<template>[,<template>…]` (#1722): unmet with no current run,
+/// unknown when the plan folder could not be listed, otherwise met when some
+/// splice is a witness, else unknown when some splice is a doubt, else unmet.
+pub fn plan_set(read: Looked, want: &[u32], splices: &[Spliced]) -> Fact {
+    match read {
+        Looked::No => Fact::Unmet,
+        Looked::Failed => Fact::Unknown,
+        Looked::Read => {
+            let mut saw_unknown = false;
+            let mut i = 0;
+            while i < splices.len() {
+                match holds(want, &splices[i]) {
+                    Fact::Met => return Fact::Met,
+                    Fact::Unknown => saw_unknown = true,
+                    Fact::Unmet => {}
+                }
+                i += 1;
+            }
+            if saw_unknown {
+                Fact::Unknown
+            } else {
+                Fact::Unmet
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -366,5 +449,51 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn plan_set_needs_a_witness_and_keeps_doubt_when_none() {
+        use super::{Origin, Spliced, holds, plan_set};
+        let witness = Spliced {
+            template: 7,
+            origin: Origin::Project,
+            required: false,
+            reads: true,
+            snapshot: true,
+        };
+        let given = Spliced {
+            origin: Origin::Given,
+            ..witness
+        };
+        let required = Spliced {
+            required: true,
+            ..witness
+        };
+        let bad_snap = Spliced {
+            snapshot: false,
+            ..witness
+        };
+        let unread = Spliced {
+            reads: false,
+            ..witness
+        };
+        assert_eq!(holds(&[7], &witness), Fact::Met);
+        assert_eq!(holds(&[7], &given), Fact::Unmet);
+        assert_eq!(holds(&[7], &required), Fact::Unmet);
+        assert_eq!(holds(&[7], &bad_snap), Fact::Unknown);
+        assert_eq!(holds(&[7], &unread), Fact::Unknown);
+        assert_eq!(plan_set(Looked::No, &[7], &[witness]), Fact::Unmet);
+        assert_eq!(plan_set(Looked::Failed, &[7], &[witness]), Fact::Unknown);
+        assert_eq!(plan_set(Looked::Read, &[7], &[]), Fact::Unmet);
+        assert_eq!(plan_set(Looked::Read, &[], &[witness]), Fact::Unmet);
+        assert_eq!(plan_set(Looked::Read, &[7], &[unread, witness]), Fact::Met);
+        assert_eq!(
+            plan_set(Looked::Read, &[7], &[given, required, bad_snap]),
+            Fact::Unknown
+        );
+        assert_eq!(
+            plan_set(Looked::Read, &[7], &[given, required]),
+            Fact::Unmet
+        );
     }
 }

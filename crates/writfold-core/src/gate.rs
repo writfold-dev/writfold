@@ -20,6 +20,7 @@ use alloc::vec::Vec;
 pub mod base;
 pub mod heads;
 pub mod premise;
+pub mod run_about;
 pub use heads::{outcome_rank, state_heads};
 
 /// How one evaluation ended.

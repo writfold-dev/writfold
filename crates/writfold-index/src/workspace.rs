@@ -1,7 +1,10 @@
 //! Finding the KB root, its repository, and the Git executable.
 pub mod look;
 mod which;
-pub use which::{Asked, Asker, SCHEMA as SETTING_SCHEMA, SETTING, Via, fallback, which};
+pub use which::{
+    Asked, Asker, Decision, SCHEMA as SETTING_SCHEMA, SETTING, Via, fallback, which,
+    which_or_create,
+};
 pub mod seat;
 pub use seat::HostWitness;
 pub mod sync_config;

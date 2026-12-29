@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=453 declared_out=335 remainder=0 of 788`
+`LAW_COVERAGE judged=474 declared_out=344 remainder=0 of 818`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=3 laws_only_of_them=4`
+`NOT_RUN kernels=23 laws_only_of_them=72`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -4339,10 +4339,10 @@ cite_resolves_to_fetched (recordSame : Bool) (held : Held) (anchored atCited : B
 
 ### `Calculus.Crawl.worse_whole`
 
-Folding one outcome stays whole only from whole, on a kept or reused one.
+Folding one outcome stays whole only from whole, on a kept, reused or confirmed one.
 
 ```lean
-worse_whole (acc : Exit) (o : Outcome) : worse acc o = .whole ↔ acc = .whole ∧ (o = .kept ∨ o = .reused)
+worse_whole (acc : Exit) (o : Outcome) : worse acc o = .whole ↔ acc = .whole ∧ (o = .kept ∨ o = .reused ∨ o = .confirmed)
 ```
 
 - Implemented by: `crawl.worse`
@@ -4361,10 +4361,10 @@ worse_error (acc : Exit) (o : Outcome) : worse acc o = .error ↔ acc = .error �
 
 ### `Calculus.Crawl.fold_whole`
 
-Folding a list from any start is whole exactly when the start is and every seed is kept or reused.
+Folding a list from any start is whole exactly when the start is and every seed is kept, reused or confirmed.
 
 ```lean
-fold_whole (l : List Outcome) (acc : Exit) : l.foldl worse acc = .whole ↔ acc = .whole ∧ ∀ o ∈ l, o = .kept ∨ o = .reused
+fold_whole (l : List Outcome) (acc : Exit) : l.foldl worse acc = .whole ↔ acc = .whole ∧ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed
 ```
 
 
@@ -4379,10 +4379,10 @@ fold_error (l : List Outcome) (acc : Exit) : l.foldl worse acc = .error ↔ acc 
 
 ### `Calculus.Crawl.exit_zero_iff_whole`
 
-A run ends whole exactly when every seed was kept or reused.
+A run ends whole exactly when every seed was kept, reused or confirmed.
 
 ```lean
-exit_zero_iff_whole (l : List Outcome) : exit l = .whole ↔ ∀ o ∈ l, o = .kept ∨ o = .reused
+exit_zero_iff_whole (l : List Outcome) : exit l = .whole ↔ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed
 ```
 
 - Implemented by: `crawl.exit`
@@ -4464,6 +4464,390 @@ within_iff (len cap : Nat) : within len cap = true ↔ len ≤ cap
 
 - Implemented by: `crawl.within`
 - Caught by: `crawl-law-within-strict`
+
+### `Calculus.Crawl.examined_iff`
+
+Exactly four outcomes count as examined.
+
+```lean
+examined_iff (o : Outcome) : examined o = true ↔ o = .kept ∨ o = .reused ∨ o = .confirmed ∨ o = .withheld
+```
+
+- Proved, not yet run (#1620): `crawl.examined`
+- Caught by: `crawl-border-unexamined-counts`
+
+### `Calculus.Crawl.copies_iff`
+
+Exactly three outcomes say a copy is stored.
+
+```lean
+copies_iff (o : Outcome) : copies o = true ↔ o = .kept ∨ o = .reused ∨ o = .confirmed
+```
+
+- Proved, not yet run (#1620): `crawl.copies`
+- Caught by: `crawl-border-withheld-copies`
+
+### `Calculus.Crawl.counts_iff`
+
+A row counts exactly when it was examined, its copy if it says one is fresh, and a withheld body is allowed.
+
+```lean
+counts_iff (may : Bool) (i : Item) : counts may i = true ↔ examined i.outcome = true ∧ (copies i.outcome = true → i.fresh = true) ∧ (i.outcome = .withheld → may = true)
+```
+
+- Proved, not yet run (#1620): `crawl.counts`
+- Caught by: `crawl-border-stale-counts`, `crawl-border-withheld-free`
+
+### `Calculus.Crawl.counts_not_error_gone`
+
+A counting row is neither in error nor gone.
+
+```lean
+counts_not_error_gone (may : Bool) (i : Item) (h : counts may i = true) : i.outcome ≠ .error ∧ i.outcome ≠ .gone
+```
+
+- Proved, not yet run (#1620): `crawl.counts`
+- Derived: corollary of counts_iff and examined_iff
+
+### `Calculus.Crawl.not_broken_iff`
+
+A report is unbroken exactly when no key repeats and every row is sound and not in error.
+
+```lean
+not_broken_iff (r : Report) : broken r = false ↔ dups (r.items.map (·.key)) = false ∧ ∀ i ∈ r.items, sound i = true ∧ i.outcome ≠ .error
+```
+
+- Proved, not yet run (#1620): `crawl.broken`
+- Caught by: `crawl-border-dups-pass`
+
+### `Calculus.Crawl.complete_iff`
+
+A report is complete exactly when it stopped cleanly, left nothing, owes at least one key, answers every owed key, and every row counts.
+
+```lean
+complete_iff (r : Report) : complete r = true ↔ r.stop = .done ∧ r.left = 0 ∧ r.owed ≠ [] ∧ (∀ k ∈ r.owed, ∃ i ∈ r.items, i.key = k) ∧ ∀ i ∈ r.items, counts r.may i = true
+```
+
+- Proved, not yet run (#1620): `crawl.complete`
+- Caught by: `crawl-border-stop-ignored`, `crawl-border-left-ignored`, `crawl-border-empty-universe`, `crawl-border-owed-unanswered`
+
+### `Calculus.Crawl.not_gone_of_counts`
+
+When every row counts, no row is gone.
+
+```lean
+not_gone_of_counts (r : Report) (h : ∀ i ∈ r.items, counts r.may i = true) : anyGone r = false
+```
+
+- Proved, not yet run (#1620): `crawl.any_gone`
+- Derived: corollary of counts_not_error_gone
+
+### `Calculus.Crawl.derive_whole_iff`
+
+A report is whole exactly when the run ended by itself and left nothing, nothing must fail, the owed list is not empty and each of its keys has exactly one row, and every row counts and is borne out by the store. Law U: the universe is whole and every member holds.
+
+```lean
+derive_whole_iff (r : Report) : derive r = .whole ↔ r.titled = true ∧ r.stop = .done ∧ r.left = 0 ∧ r.blocking = 0 ∧ r.owed ≠ [] ∧ (∀ k ∈ r.owed, ∃ i ∈ r.items, i.key = k) ∧ dups (r.items.map (·.key)) = false ∧ ∀ i ∈ r.items, counts r.may i = true ∧ sound i = true
+```
+
+- Proved, not yet run (#1620): `crawl.derive`
+- Caught by: `crawl-border-name-unread`, `crawl-border-finding-ignored`, `crawl-border-whole-outranks-finding`
+
+### `Calculus.Crawl.pass_iff`
+
+A gate passes exactly a whole report that says it is whole.
+
+```lean
+pass_iff (r : Report) : gate r = .pass ↔ r.claimed = .whole ∧ derive r = .whole
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Caught by: `crawl-border-claim-raises`, `crawl-border-claim-unread`
+
+### `Calculus.Crawl.stop_never_pass`
+
+A run that stopped on a budget, or was cut, is never a pass.
+
+```lean
+stop_never_pass (r : Report) (h : r.stop ≠ .done) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff
+
+### `Calculus.Crawl.left_never_pass`
+
+A run that left something it knew of is never a pass.
+
+```lean
+left_never_pass (r : Report) (h : r.left ≠ 0) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff
+
+### `Calculus.Crawl.empty_never_pass`
+
+No list, or an empty one, is never a pass.
+
+```lean
+empty_never_pass (r : Report) (h : r.owed = []) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff
+
+### `Calculus.Crawl.owed_unanswered_never_pass`
+
+An owed key the report has no row for is never a pass: a report cannot pass by leaving out what it failed on.
+
+```lean
+owed_unanswered_never_pass (r : Report) (k : Nat) (hk : k ∈ r.owed) (h : ∀ i ∈ r.items, i.key ≠ k) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff
+
+### `Calculus.Crawl.unexamined_never_pass`
+
+Nothing unexamined is reported clean.
+
+```lean
+unexamined_never_pass (r : Report) (i : Item) (hi : i ∈ r.items) (h : examined i.outcome = false) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
+
+### `Calculus.Crawl.stale_never_pass`
+
+Reuse only while fresh: a copy past the KB's lifetime at the check's clock is never a pass, whatever the row calls it.
+
+```lean
+stale_never_pass (r : Report) (i : Item) (hi : i ∈ r.items) (hc : copies i.outcome = true) (h : i.fresh = false) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
+
+### `Calculus.Crawl.withheld_needs_leave`
+
+A withheld body passes only where the gate allows one.
+
+```lean
+withheld_needs_leave (r : Report) (i : Item) (hi : i ∈ r.items) (hw : i.outcome = .withheld) (h : r.may = false) : gate r ≠ .pass
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
+
+### `Calculus.Crawl.fail_iff`
+
+A gate fails exactly when the report is not the one to read, a row is unsound or in error or doubled, a finding must fail, or a source is gone.
+
+```lean
+fail_iff (r : Report) : gate r = .fail ↔ r.titled = false ∨ broken r = true ∨ 0 < r.blocking ∨ anyGone r = true
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Caught by: `crawl-border-gone-is-unknown`, `crawl-border-name-unread`, `crawl-border-finding-ignored`, `crawl-border-whole-outranks-finding`, `crawl-border-finding-is-unknown`, `crawl-border-claim-raises`
+
+### `Calculus.Crawl.mistitled_fails`
+
+A report under another name is never read as the newest: a folder that holds a name of another form, or a report whose `started` is not its name's, fails the gate, whatever the report says.
+
+```lean
+mistitled_fails (r : Report) (h : r.titled = false) : gate r = .fail
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of fail_iff
+
+### `Calculus.Crawl.finding_never_lost`
+
+A finding is never lost: with one that must fail, the gate fails.
+
+```lean
+finding_never_lost (r : Report) (h : 0 < r.blocking) : gate r = .fail
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of fail_iff
+
+### `Calculus.Crawl.gone_fails`
+
+A source that is gone fails the gate.
+
+```lean
+gone_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : i.outcome = .gone) : gate r = .fail
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of fail_iff
+
+### `Calculus.Crawl.unsound_fails`
+
+A copy the store does not bear out fails the gate.
+
+```lean
+unsound_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : sound i = false) : gate r = .fail
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Caught by: `crawl-border-dups-pass`
+
+### `Calculus.Crawl.dup_fails`
+
+Two rows for one key fail the gate.
+
+```lean
+dup_fails (r : Report) (h : dups (r.items.map (·.key)) = true) : gate r = .fail
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Caught by: `crawl-border-dups-pass`
+
+### `Calculus.Crawl.copy_is_its_digest`
+
+A snapshot is what its digest says: a row that says a copy is stored is sound only when a record names its digest, the bytes hash to it, and its time is a record's and not after the clock.
+
+```lean
+copy_is_its_digest (i : Item) (hs : sound i = true) (hc : copies i.outcome = true) : i.named = true ∧ i.bytes = true ∧ i.dated = true
+```
+
+- Proved, not yet run (#1620): `crawl.sound`
+- Caught by: `crawl-border-bytes-unread`, `crawl-border-record-unread`, `crawl-border-time-unread`, `crawl-border-laden-taken`
+
+### `Calculus.Crawl.laden_is_unsound`
+
+A locator or record that holds what it may never hold is unsound.
+
+```lean
+laden_is_unsound (i : Item) (h : i.bare = false) : sound i = false
+```
+
+- Proved, not yet run (#1620): `crawl.sound`
+- Caught by: `crawl-border-laden-taken`
+
+### `Calculus.Crawl.derive_ignores_claim`
+
+The tool's word cannot change the verdict.
+
+```lean
+derive_ignores_claim (r : Report) (c : Verdict) : derive { r with claimed
+```
+
+- Proved, not yet run (#1620): `crawl.derive`
+- Derived: rfl over derive independent of claimed
+
+### `Calculus.Crawl.claim_cannot_raise`
+
+The tool's word cannot raise the gate.
+
+```lean
+claim_cannot_raise (r : Report) (c : Verdict) (h : gate { r with claimed
+```
+
+- Proved, not yet run (#1620): `crawl.gate`
+- Derived: corollary of pass_iff and derive_ignores_claim
+
+### `Calculus.Crawl.confirmed_iff`
+
+A copy is confirmed exactly when the source said the same bytes.
+
+```lean
+confirmed_iff (c : Contact) : after c = .confirmed ↔ confirms c = true
+```
+
+- Proved, not yet run (#1620): `crawl.after`, `crawl.confirms`
+- Caught by: `crawl-border-confirm-mismatch`, `crawl-border-not-modified-is-reuse`
+
+### `Calculus.Crawl.confirmed_seen_is_contact`
+
+A confirmed copy reports the time the source was asked.
+
+```lean
+confirmed_seen_is_contact (stored now : Int) (c : Contact) (h : after c = .confirmed) : seenAfter stored c now = now
+```
+
+- Proved, not yet run (#1620): `crawl.seen_after`
+- Caught by: `crawl-border-confirmed-keeps-old-time`
+
+### `Calculus.Crawl.unasked_keeps_seen`
+
+A copy the source was not asked about keeps the time it was fetched.
+
+```lean
+unasked_keeps_seen (stored now : Int) : seenAfter stored .none now = stored
+```
+
+- Proved, not yet run (#1620): `crawl.seen_after`
+- Caught by: `crawl-border-unasked-at-run-clock`
+
+### `Calculus.Crawl.seen_moves_only_confirmed`
+
+Only a confirmation moves a copy's time: without one it keeps its own.
+
+```lean
+seen_moves_only_confirmed (stored now : Int) (c : Contact) (h : seenAfter stored c now ≠ stored) : after c = .confirmed
+```
+
+- Proved, not yet run (#1620): `crawl.seen_after`
+- Caught by: `crawl-border-unasked-at-run-clock`
+
+### `Calculus.Crawl.mismatch_confirms_nothing`
+
+A 304 for a validator that is not the stored one confirms nothing.
+
+```lean
+mismatch_confirms_nothing (stored now : Int) : after (.notModified false) = .error ∧ seenAfter stored (.notModified false) now = stored
+```
+
+- Proved, not yet run (#1620): `crawl.after`, `crawl.seen_after`
+- Caught by: `crawl-border-confirm-mismatch`, `crawl-border-unasked-at-run-clock`
+
+### `Calculus.Crawl.row_now_iff`
+
+A row reports the run's clock exactly when the source answered with a body or confirmed; `seenAfter` is about the old copy, which a new body leaves at its own time.
+
+```lean
+row_now_iff (stored now : Int) (c : Contact) (h : stored ≠ now) : rowSeen stored c now = some now ↔ after c = .kept ∨ after c = .confirmed
+```
+
+- Proved, not yet run (#1620): `crawl.row_seen`
+- Caught by: `crawl-border-not-modified-is-reuse`, `crawl-border-reused-row-at-run-clock`
+
+### `Calculus.Crawl.confirmed_is_examined`
+
+A confirmed copy is examined, and says a copy is stored.
+
+```lean
+confirmed_is_examined : examined .confirmed = true ∧ copies .confirmed = true
+```
+
+- Proved, not yet run (#1620): `crawl.copies`, `crawl.examined`
+- Derived: corollary of examined_iff and copies_iff
+
+### `Calculus.Crawl.withheld_has_no_copy`
+
+A withheld body is examined and says no copy is stored.
+
+```lean
+withheld_has_no_copy : examined .withheld = true ∧ copies .withheld = false
+```
+
+- Proved, not yet run (#1620): `crawl.copies`, `crawl.examined`
+- Caught by: `crawl-border-withheld-copies`
+
+### `Calculus.Crawl.copy_fresh_iff_unexpired`
+
+A stored copy's freshness flag in `Item` is `unexpired` at the check's clock and the KB's declared lifetime.
+
+```lean
+copy_fresh_iff_unexpired (i : Item) (seen now : Int) (life : Life) (hf : i.fresh = unexpired seen life now) : i.fresh = true ↔ unexpired seen life now = true
+```
+
+- Derived: corollary of counts_iff and reuse_iff_unexpired
 
 ## Load: a skill load counts by the bytes it declares now, by this actor, since the cut, and by nothing else
 
@@ -14149,6 +14533,477 @@ no_gate_never_meets : gatesFact [] ≠ .met
 - Implemented by: `native.goal.plan.gates_fact`
 - Caught by: `goal-plan-law-no-gate-meets`
 
+## Plan set: a run has a plan only by a readable project template splice whose snapshot matches (#1722)
+
+From `proofs/Calculus/PlanSet.lean`.
+
+### `Calculus.PlanSet.holds_met_iff`
+
+One splice holds as met exactly when it is a witness.
+
+```lean
+holds_met_iff (want : List Nat) (s : Splice) : isYes (holds want s) = true ↔ Witness want s
+```
+
+- Proved, not yet run (#1721): `guard.require.holds`
+- Caught by: `plan-set-given-names`, `plan-set-required-names`, `plan-set-any-template-names`, `plan-set-snapshot-unread`, `plan-set-unread-is-witness`
+
+### `Calculus.PlanSet.holds_unknown_iff`
+
+One splice holds as unknown exactly when it is a doubt.
+
+```lean
+holds_unknown_iff (want : List Nat) (s : Splice) : isUnknown (holds want s) = true ↔ Doubt want s
+```
+
+- Proved, not yet run (#1721): `guard.require.holds`
+- Caught by: `plan-set-snapshot-unread`, `plan-set-other-bytes-is-unmet`, `plan-set-unread-is-unmet`, `plan-set-unread-is-witness`
+
+### `Calculus.PlanSet.plan_set_met_iff`
+
+`plan.set` is met exactly when the plan folder was listed and some splice is a witness.
+
+```lean
+plan_set_met_iff (l : Looked) (want : List Nat) (ss : List Splice) : planSet l want ss = .yes ↔ l = .read ∧ ∃ s ∈ ss, Witness want s
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Caught by: `plan-set-doubt-outranks-witness`, `plan-set-doubt-is-unmet`, `plan-set-no-run-is-set`, `plan-set-unlisted-is-set`
+
+### `Calculus.PlanSet.plan_set_unknown_iff`
+
+`plan.set` is unknown exactly when the folder could not be listed, or no splice is a witness and some record is a doubt.
+
+```lean
+plan_set_unknown_iff (l : Looked) (want : List Nat) (ss : List Splice) : planSet l want ss = .unknown ↔ l = .failed ∨ (l = .read ∧ (¬ ∃ s ∈ ss, Witness want s) ∧ ∃ s ∈ ss, Doubt want s)
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Caught by: `plan-set-doubt-outranks-witness`, `plan-set-doubt-is-unmet`, `plan-set-unlisted-is-set`, `plan-set-unlisted-is-unmet`
+
+### `Calculus.PlanSet.unmet_was_read_whole`
+
+An unmet answer was read whole: every record read, and none is a witness.
+
+```lean
+unmet_was_read_whole (want : List Nat) (ss : List Splice) (h : planSet .read want ss = .no) : (∀ s ∈ ss, s.reads = true) ∧ ¬ ∃ s ∈ ss, Witness want s
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff and plan_set_unknown_iff
+
+### `Calculus.PlanSet.no_run_never_set`
+
+No run is never a plan.
+
+```lean
+no_run_never_set (want : List Nat) (ss : List Splice) : planSet .no want ss = .no
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Caught by: `plan-set-no-run-is-set`
+
+### `Calculus.PlanSet.unlisted_is_unknown`
+
+A plan folder that could not be listed is unknown.
+
+```lean
+unlisted_is_unknown (want : List Nat) (ss : List Splice) : planSet .failed want ss = .unknown
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Caught by: `plan-set-unlisted-is-set`, `plan-set-unlisted-is-unmet`
+
+### `Calculus.PlanSet.no_splice_never_set`
+
+A run without a splice is never set.
+
+```lean
+no_splice_never_set (l : Looked) (want : List Nat) : planSet l want [] ≠ .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff on empty splice list
+
+### `Calculus.PlanSet.nothing_asked_never_set`
+
+A rule that names no template is never met.
+
+```lean
+nothing_asked_never_set (l : Looked) (ss : List Splice) : planSet l [] ss ≠ .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff on empty want list
+
+### `Calculus.PlanSet.given_never_names`
+
+Bytes handed to the verb under a wanted name are not the project's plan.
+
+```lean
+given_never_names (l : Looked) (want : List Nat) (ss : List Splice) (h : ∀ s ∈ ss, s.origin = .given) : planSet l want ss ≠ .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of holds_met_iff on given origin
+
+### `Calculus.PlanSet.required_never_names`
+
+A template that comes with every plan names none.
+
+```lean
+required_never_names (l : Looked) (want : List Nat) (ss : List Splice) (h : ∀ s ∈ ss, s.required = true) : planSet l want ss ≠ .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of holds_met_iff on required template
+
+### `Calculus.PlanSet.other_bytes_never_name`
+
+A record whose snapshot is other bytes, or did not read, is no witness.
+
+```lean
+other_bytes_never_name (l : Looked) (want : List Nat) (ss : List Splice) (h : ∀ s ∈ ss, s.snapshot = false) : planSet l want ss ≠ .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of holds_met_iff on mismatched snapshot
+
+### `Calculus.PlanSet.plan_set_any_order`
+
+The order in which two clones' records are read does not matter.
+
+```lean
+plan_set_any_order (l : Looked) (want : List Nat) (a b : List Splice) : planSet l want (a ++ b) = planSet l want (b ++ a)
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff and plan_set_unknown_iff over List.Perm
+
+### `Calculus.PlanSet.met_stays_met`
+
+A run's records only grow, and one witness is enough: what was met stays met.
+
+```lean
+met_stays_met (want : List Nat) (ss more : List Splice) (h : planSet .read want ss = .yes) : planSet .read want (ss ++ more) = .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff under appending splices
+
+### `Calculus.PlanSet.more_asked_keeps_met`
+
+Naming one more template never unsets a plan.
+
+```lean
+more_asked_keeps_met (l : Looked) (want : List Nat) (t : Nat) (ss : List Splice) (h : planSet l want ss = .yes) : planSet l (t :: want) ss = .yes
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff under extending want
+
+### `Calculus.PlanSet.set_is_planned`
+
+Where `plan.set` is met the run has a plan.
+
+```lean
+set_is_planned (l : Looked) (want : List Nat) (ss : List Splice) (h : planSet l want ss = .yes) : planned ss = true
+```
+
+- Proved, not yet run (#1721): `guard.require.plan_set`
+- Derived: corollary of plan_set_met_iff
+
+## Which KB: first KB in order wins, named non-KB or unreadable refuses, only last unnamed absent candidate may be created (#1694)
+
+From `proofs/Calculus/Which.lean`.
+
+### `Calculus.Which.scan_some_iff`
+
+`scan` reaches the end with `none` exactly when no candidate stops the scan.
+
+```lean
+scan_some_iff (i : Nat) (cs : List Candidate) : (∀ k (hk : k < cs.length), stops cs[k] = false) ↔ scan i cs = Option.none
+```
+
+- Caught by: `which-law-named-falls-through`, `which-law-unreadable-falls-through`, `which-law-skips-first-kb`
+
+### `Calculus.Which.scan_use_iff`
+
+`scan` returns `some (.use j)` exactly for the first KB before any stopping candidate.
+
+```lean
+scan_use_iff (base : Nat) (cs : List Candidate) (j : Nat) : scan base cs = some (.use j) ↔ ∃ k, ∃ hk : k < cs.length, j = base + k ∧ cs[k].state = .kb ∧ ∀ m (hm : m < k), stops cs[m] = false
+```
+
+- Caught by: `which-law-named-falls-through`, `which-law-unreadable-falls-through`, `which-law-skips-first-kb`
+
+### `Calculus.Which.scan_refuse_iff`
+
+`scan` returns `some (.refuse j)` exactly for the first refusing candidate before any stopping candidate.
+
+```lean
+scan_refuse_iff (base : Nat) (cs : List Candidate) (j : Nat) : scan base cs = some (.refuse j) ↔ ∃ k, ∃ hk : k < cs.length, j = base + k ∧ stopsRefuse cs[k] = true ∧ ∀ m (hm : m < k), stops cs[m] = false
+```
+
+- Caught by: `which-law-named-falls-through`, `which-law-unreadable-falls-through`, `which-law-skips-first-kb`
+
+### `Calculus.Which.first_kb_chosen`
+
+Law 1: the first candidate in the order that is a KB (before any refusal) is chosen, and the answer says its index.
+
+```lean
+first_kb_chosen (cs : List Candidate) (mayCreate : Bool) (i : Nat) : choose cs mayCreate = .use i ↔ ∃ hi : i < cs.length, cs[i].state = .kb ∧ ∀ m (hm : m < i), stops cs[m] = false
+```
+
+- Implemented by: `which.choose`
+- Caught by: `which-law-creates-named`
+
+### `Calculus.Which.named_non_kb_refuses`
+
+Law 2: a named candidate that is not a KB refuses at its index (when no earlier candidate stopped the scan) and never falls through to a later candidate.
+
+```lean
+named_non_kb_refuses (cs : List Candidate) (mayCreate : Bool) (i : Nat) (hi : i < cs.length) (hnamed : cs[i].named = true) (hnot : cs[i].state = .notKb) (hprev : ∀ m (hm : m < i), stops cs[m] = false) : choose cs mayCreate = .refuse i
+```
+
+- Implemented by: `which.choose`
+- Derived: corollary of scan_refuse_iff; which-law-named-falls-through breaks scan_refuse_iff
+
+### `Calculus.Which.only_last_created`
+
+Law 3: only the last candidate may be created, and only when `mayCreate` is true, no earlier candidate was a KB or refused, and the last candidate is unnamed and absent.
+
+```lean
+only_last_created (cs : List Candidate) (mayCreate : Bool) (i : Nat) : choose cs mayCreate = .create i ↔ mayCreate = true ∧ ∃ hne : cs ≠ [], i = cs.length - 1 ∧ (∀ k (hk : k < cs.length), stops cs[k] = false) ∧ (cs.getLast hne).named = false ∧ (cs.getLast hne).state = .absent
+```
+
+- Implemented by: `which.choose`
+- Caught by: `which-law-creates-named`
+
+### `Calculus.Which.unreadable_refuses`
+
+Law 4: an unreadable candidate refuses at its index (when no earlier candidate stopped the scan) and never falls through.
+
+```lean
+unreadable_refuses (cs : List Candidate) (mayCreate : Bool) (i : Nat) (hi : i < cs.length) (hunr : cs[i].state = .unreadable) (hprev : ∀ m (hm : m < i), stops cs[m] = false) : choose cs mayCreate = .refuse i
+```
+
+- Implemented by: `which.choose`
+- Derived: corollary of scan_refuse_iff; which-law-unreadable-falls-through breaks scan_refuse_iff
+
+### `Calculus.Which.named_never_created`
+
+A named candidate is never created.
+
+```lean
+named_never_created (cs : List Candidate) (mayCreate : Bool) (i : Nat) (h : choose cs mayCreate = .create i) : ∃ hi : i < cs.length, cs[i].named = false
+```
+
+- Implemented by: `which.choose`
+- Derived: corollary of only_last_created; which-law-creates-named breaks only_last_created
+
+## Gate about: a receipt counts only for its subject, files are state, and an unnamed reader needs every non-withdrawn subject met (#1214)
+
+From `proofs/Calculus/GateAbout.lean`.
+
+### `Calculus.GateAbout.about_bound_iff`
+
+The definition of `aboutBound`, both ways.
+
+```lean
+about_bound_iff [DecidableEq α] (sameRun sameSubject declared : Bool) (recorded wanted : List α) (intact : Bool) : aboutBound sameRun sameSubject declared recorded wanted intact = true ↔ sameRun = true ∧ sameSubject = true ∧ intact = true ∧ (if declared = true then recorded ≠ [] ∧ wanted ≠ [] ∧ recorded = wanted else recorded = [])
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`, `gate.run_about.same`
+- Caught by: `gate-about-ignores-subject`, `gate-about-allows-empty-when-declared`, `gate-about-allows-record-when-undeclared`
+
+### `Calculus.GateAbout.other_subject_never_bound`
+
+A receipt about another subject is never bound.
+
+```lean
+other_subject_never_bound [DecidableEq α] (sameRun sameSubject : Bool) (recorded wanted : List α) (intact : Bool) (h : recorded ≠ wanted) : aboutBound sameRun sameSubject true recorded wanted intact = false
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Caught by: `gate-about-ignores-subject`
+
+### `Calculus.GateAbout.two_subjects_never_share`
+
+For one wanted subject, two receipts about different subjects are never both bound.
+
+```lean
+two_subjects_never_share [DecidableEq α] (sameRun sameSubject : Bool) (r1 r2 wanted : List α) (intact : Bool) (hne : r1 ≠ r2) : !(aboutBound sameRun sameSubject true r1 wanted intact && aboutBound sameRun sameSubject true r2 wanted intact) = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Derived: corollary of about_bound_iff
+
+### `Calculus.GateAbout.declared_about_requires_record`
+
+Under a definition that declares `about`, a receipt that recorded none is not bound.
+
+```lean
+declared_about_requires_record [DecidableEq α] (sameRun sameSubject : Bool) (wanted : List α) (intact : Bool) : aboutBound sameRun sameSubject true ([] : List α) wanted intact = false
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Caught by: `gate-about-allows-empty-when-declared`
+
+### `Calculus.GateAbout.undeclared_about_refuses_record`
+
+Under a definition that declares no `about`, a receipt that recorded one is not bound.
+
+```lean
+undeclared_about_refuses_record [DecidableEq α] (sameRun sameSubject : Bool) (recorded wanted : List α) (intact : Bool) (h : recorded ≠ []) : aboutBound sameRun sameSubject false recorded wanted intact = false
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Caught by: `gate-about-allows-record-when-undeclared`
+
+### `Calculus.GateAbout.about_only_withholds`
+
+`aboutBound` only withholds: it implies `gate::bound` with the same facts.
+
+```lean
+about_only_withholds [DecidableEq α] (sameRun sameSubject declared : Bool) (recorded wanted : List α) (intact : Bool) (h : aboutBound sameRun sameSubject declared recorded wanted intact = true) : sameRun = true ∧ sameSubject = true ∧ intact = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Derived: corollary of about_bound_iff
+
+### `Calculus.GateAbout.no_about_unchanged`
+
+With none declared and none recorded, `aboutBound` is `gate::bound`, and `answer` over one non-withdrawn subject is its standing.
+
+```lean
+no_about_unchanged [DecidableEq α] (sameRun sameSubject : Bool) (wanted : List α) (intact : Bool) (m : Bool) : aboutBound sameRun sameSubject false ([] : List α) wanted intact = (sameRun && sameSubject && intact) ∧ (answer none [⟨m, false⟩] = .met ↔ m = true)
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Caught by: `gate-about-unnamed-ignores-unmet`
+
+### `Calculus.GateAbout.record_and_about`
+
+For a record subject, bound needs both `recordBound` and the `about` subject.
+
+```lean
+record_and_about [DecidableEq α] (sameRun : Bool) (recId recDigest id digest recorded wanted : List α) (intact : Bool) : aboutBound sameRun (Calculus.sameRecord recId recDigest id digest) true recorded wanted intact = true ↔ Calculus.recordBound sameRun recId recDigest id digest intact = true ∧ recorded ≠ [] ∧ wanted ≠ [] ∧ recorded = wanted
+```
+
+- Proved, not yet run (#1215): `gate.run_about.bound`
+- Derived: corollary of about_bound_iff
+
+### `Calculus.GateAbout.file_is_state`
+
+A reader that gives no file takes any recorded state.
+
+```lean
+file_is_state [DecidableEq α] (recorded : List (FileDigest α)) : fresh recorded ([] : List (FileDigest α)) = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.fresh`
+- Caught by: `gate-about-fresh-empty-false`
+
+### `Calculus.GateAbout.other_file_never_fresh`
+
+A reader that gives a file whose digest differs from every recorded entry for that name never reads the receipt as fresh.
+
+```lean
+other_file_never_fresh [DecidableEq α] (recorded asked : List (FileDigest α)) (g : FileDigest α) (hg : g ∈ asked) (hdiff : ∀ r ∈ recorded, r.name = g.name → r.digest ≠ g.digest) : fresh recorded asked = false
+```
+
+- Proved, not yet run (#1215): `gate.run_about.fresh`
+- Caught by: `gate-about-empty-file-digest-fresh`, `gate-about-fresh-empty-false`, `gate-about-file-name-only`
+
+### `Calculus.GateAbout.unseen_receipt_spends_withdrawal`
+
+A valid receipt whose digest `seen` does not name spends the withdrawal.
+
+```lean
+unseen_receipt_spends_withdrawal [DecidableEq α] (sameRun sameSubject : Bool) (recorded wanted : List α) (intact : Bool) (seen receipts : List (List α)) (r : List α) (hr : r ∈ receipts) (hn : r ∉ seen) : withdrawn sameRun sameSubject recorded wanted intact seen receipts = false
+```
+
+- Proved, not yet run (#1215): `gate.run_about.withdrawn`
+- Caught by: `gate-about-withdrawn-ignores-receipts`
+
+### `Calculus.GateAbout.unbound_withdrawal_covers_nothing`
+
+A statement that is not intact, or of another run or subject, covers nothing.
+
+```lean
+unbound_withdrawal_covers_nothing [DecidableEq α] (sameRun sameSubject : Bool) (recorded wanted : List α) (intact : Bool) (seen receipts : List (List α)) (h : aboutBound sameRun sameSubject true recorded wanted intact = false) : withdrawn sameRun sameSubject recorded wanted intact seen receipts = false
+```
+
+- Proved, not yet run (#1215): `gate.run_about.withdrawn`
+- Caught by: `gate-about-withdrawn-ignores-bound`
+
+### `Calculus.GateAbout.unnamed_met_needs_every_subject`
+
+Unnamed `Met` needs every non-withdrawn subject met, and at least one exists.
+
+```lean
+unnamed_met_needs_every_subject (subjects : List Subject) : answer none subjects = .met ↔ (∃ s ∈ subjects, s.withdrawn = false) ∧ ∀ s ∈ subjects, s.withdrawn = false → s.met = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.answer`
+- Caught by: `gate-about-all-withdrawn-passes`, `gate-about-unnamed-ignores-unmet`
+
+### `Calculus.GateAbout.unmet_is_named`
+
+Unnamed `Unmet(i)` names the newest non-withdrawn unmet subject.
+
+```lean
+unmet_is_named (subjects : List Subject) (i : Nat) : answer none subjects = .unmet i ↔ ∃ hi : i < subjects.length, subjects[i].withdrawn = false ∧ subjects[i].met = false ∧ ∀ j (hj1 : i < j) (hj2 : j < subjects.length), subjects[j].withdrawn = true ∨ subjects[j].met = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.answer`
+- Caught by: `gate-about-unnamed-ignores-unmet`
+
+### `Calculus.GateAbout.named_judges_one`
+
+A named reader judges that subject alone.
+
+```lean
+named_judges_one (subjects : List Subject) (i : Nat) : answer (some i) subjects = .met ↔ ∃ hi : i < subjects.length, subjects[i].met = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.answer`
+- Caught by: `gate-about-named-always-met`
+
+### `Calculus.GateAbout.withdrawal_never_meets`
+
+When every subject is withdrawn, the unnamed answer is never `Met`.
+
+```lean
+withdrawal_never_meets (subjects : List Subject) (h : ∀ s ∈ subjects, s.withdrawn = true) : answer none subjects ≠ .met
+```
+
+- Proved, not yet run (#1215): `gate.run_about.answer`
+- Derived: corollary of unnamed_met_needs_every_subject
+
+### `Calculus.GateAbout.withdrawal_needs_another_met`
+
+If the unnamed answer is `Met` while subject `i` is withdrawn, some other subject is not withdrawn and is met on its own.
+
+```lean
+withdrawal_needs_another_met (subjects : List Subject) (i : Nat) (hi : i < subjects.length) (hw : subjects[i].withdrawn = true) (hmet : answer none subjects = .met) : ∃ j, ∃ hj : j < subjects.length, j ≠ i ∧ subjects[j].withdrawn = false ∧ subjects[j].met = true
+```
+
+- Proved, not yet run (#1215): `gate.run_about.answer`
+- Derived: corollary of unnamed_met_needs_every_subject
+
+### `Calculus.GateAbout.nothing_asked_says_why`
+
+With every subject withdrawn, the answer is `NoneYet` when empty and `AllWithdrawn` when non-empty.
+
+```lean
+nothing_asked_says_why (subjects : List Subject) (h : ∀ s ∈ subjects, s.withdrawn = true) : (subjects = [] → answer none subjects = .noneYet) ∧ (subjects ≠ [] → answer none subjects = .allWithdrawn)
+```
+
+- Proved, not yet run (#1215): `gate.run_about.answer`
+- Caught by: `gate-about-all-withdrawn-passes`, `gate-about-unnamed-ignores-unmet`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -14157,7 +15012,27 @@ kernel that runs, or it goes.
 
 | Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |
 |---|---|---|---|
+| `crawl.after` | #1620 | `Calculus.Crawl.confirmed_iff`, `Calculus.Crawl.mismatch_confirms_nothing` | — |
+| `crawl.any_gone` | #1620 | `Calculus.Crawl.not_gone_of_counts` | — |
+| `crawl.broken` | #1620 | `Calculus.Crawl.not_broken_iff` | — |
+| `crawl.complete` | #1620 | `Calculus.Crawl.complete_iff` | — |
+| `crawl.confirms` | #1620 | `Calculus.Crawl.confirmed_iff` | — |
+| `crawl.copies` | #1620 | `Calculus.Crawl.copies_iff`, `Calculus.Crawl.confirmed_is_examined`, `Calculus.Crawl.withheld_has_no_copy` | — |
+| `crawl.counts` | #1620 | `Calculus.Crawl.counts_iff`, `Calculus.Crawl.counts_not_error_gone` | — |
+| `crawl.derive` | #1620 | `Calculus.Crawl.derive_whole_iff`, `Calculus.Crawl.derive_ignores_claim` | — |
+| `crawl.examined` | #1620 | `Calculus.Crawl.examined_iff`, `Calculus.Crawl.confirmed_is_examined`, `Calculus.Crawl.withheld_has_no_copy` | — |
+| `crawl.gate` | #1620 | `Calculus.Crawl.pass_iff`, `Calculus.Crawl.fail_iff`, `Calculus.Crawl.stop_never_pass`, `Calculus.Crawl.left_never_pass`, `Calculus.Crawl.empty_never_pass`, `Calculus.Crawl.owed_unanswered_never_pass`, `Calculus.Crawl.unexamined_never_pass`, `Calculus.Crawl.stale_never_pass`, `Calculus.Crawl.withheld_needs_leave`, `Calculus.Crawl.mistitled_fails`, `Calculus.Crawl.finding_never_lost`, `Calculus.Crawl.gone_fails`, `Calculus.Crawl.unsound_fails`, `Calculus.Crawl.dup_fails`, `Calculus.Crawl.claim_cannot_raise` | — |
+| `crawl.row_seen` | #1620 | `Calculus.Crawl.row_now_iff` | — |
+| `crawl.seen_after` | #1620 | `Calculus.Crawl.confirmed_seen_is_contact`, `Calculus.Crawl.unasked_keeps_seen`, `Calculus.Crawl.seen_moves_only_confirmed`, `Calculus.Crawl.mismatch_confirms_nothing` | — |
+| `crawl.sound` | #1620 | `Calculus.Crawl.copy_is_its_digest`, `Calculus.Crawl.laden_is_unsound` | — |
+| `gate.run_about.answer` | #1215 | `Calculus.GateAbout.unnamed_met_needs_every_subject`, `Calculus.GateAbout.unmet_is_named`, `Calculus.GateAbout.named_judges_one`, `Calculus.GateAbout.withdrawal_never_meets`, `Calculus.GateAbout.withdrawal_needs_another_met`, `Calculus.GateAbout.nothing_asked_says_why` | — |
+| `gate.run_about.bound` | #1215 | `Calculus.GateAbout.about_bound_iff`, `Calculus.GateAbout.other_subject_never_bound`, `Calculus.GateAbout.two_subjects_never_share`, `Calculus.GateAbout.declared_about_requires_record`, `Calculus.GateAbout.undeclared_about_refuses_record`, `Calculus.GateAbout.about_only_withholds`, `Calculus.GateAbout.no_about_unchanged`, `Calculus.GateAbout.record_and_about` | — |
+| `gate.run_about.fresh` | #1215 | `Calculus.GateAbout.file_is_state`, `Calculus.GateAbout.other_file_never_fresh` | — |
+| `gate.run_about.same` | #1215 | `Calculus.GateAbout.about_bound_iff` | — |
+| `gate.run_about.withdrawn` | #1215 | `Calculus.GateAbout.unseen_receipt_spends_withdrawal`, `Calculus.GateAbout.unbound_withdrawal_covers_nothing` | — |
 | `gate.state` | #1901 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes`, `Calculus.deciding_none_iff` |
+| `guard.require.holds` | #1721 | `Calculus.PlanSet.holds_met_iff`, `Calculus.PlanSet.holds_unknown_iff` | — |
+| `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 
@@ -14202,11 +15077,24 @@ kernel that runs, or it goes.
 | `conflict.resolve` | `Calculus.dispute` | `Writfold.Core.Conform.conflict_resolve_implements` |
 | `conflict.scope` | `Calculus.disputeScope` | `Writfold.Core.Conform.conflict_scope_implements` |
 | `crawl.action` | `Calculus.Crawl.action` | `Writfold.Core.Conform.crawl_action_implements` |
+| `crawl.after` | `Calculus.Crawl.after` | `Writfold.Core.Conform.crawl_after_implements` |
+| `crawl.any_gone` | `Calculus.Crawl.anyGone` | `Writfold.Core.Conform.crawl_any_gone_implements` |
+| `crawl.broken` | `Calculus.Crawl.broken` | `Writfold.Core.Conform.crawl_broken_implements` |
+| `crawl.complete` | `Calculus.Crawl.complete` | `Writfold.Core.Conform.crawl_complete_implements` |
+| `crawl.confirms` | `Calculus.Crawl.confirms` | `Writfold.Core.Conform.crawl_confirms_implements` |
+| `crawl.copies` | `Calculus.Crawl.copies` | `Writfold.Core.Conform.crawl_copies_implements` |
+| `crawl.counts` | `Calculus.Crawl.counts` | `Writfold.Core.Conform.crawl_counts_implements` |
+| `crawl.derive` | `Calculus.Crawl.derive` | `Writfold.Core.Conform.crawl_derive_implements` |
+| `crawl.examined` | `Calculus.Crawl.examined` | `Writfold.Core.Conform.crawl_examined_implements` |
 | `crawl.exit` | `Calculus.Crawl.exit` | `Writfold.Core.Conform.crawl_exit_implements` |
 | `crawl.follow` | `Calculus.Crawl.follow` | `Writfold.Core.Conform.crawl_follow_implements` |
+| `crawl.gate` | `Calculus.Crawl.gate` | `Writfold.Core.Conform.crawl_gate_implements` |
 | `crawl.publish` | `Calculus.Crawl.publish` | `Writfold.Core.Conform.crawl_publish_implements` |
 | `crawl.robots` | `Calculus.Crawl.robots` | `Writfold.Core.Conform.crawl_robots_implements` |
+| `crawl.row_seen` | `Calculus.Crawl.rowSeen` | `Writfold.Core.Conform.crawl_row_seen_implements` |
 | `crawl.seen` | `Calculus.Crawl.seen` | `Writfold.Core.Conform.crawl_seen_implements` |
+| `crawl.seen_after` | `Calculus.Crawl.seenAfter` | `Writfold.Core.Conform.crawl_seen_after_implements` |
+| `crawl.sound` | `Calculus.Crawl.sound` | `Writfold.Core.Conform.crawl_sound_implements` |
 | `crawl.stored` | `Calculus.Crawl.stored` | `Writfold.Core.Conform.crawl_stored_implements` |
 | `crawl.unexpired` | `Calculus.Crawl.unexpired` | `Writfold.Core.Conform.crawl_unexpired_implements` |
 | `crawl.within` | `Calculus.Crawl.within` | `Writfold.Core.Conform.crawl_within_implements` |
@@ -14257,6 +15145,11 @@ kernel that runs, or it goes.
 | `gate.outcome_kept` | `Calculus.Tri.and` | `Writfold.Core.Conform.gate_outcome_kept_implements` |
 | `gate.premise.evidence` | `Calculus.premised` | `Writfold.Core.Conform.gate_premise_evidence_implements` |
 | `gate.premise.pin` | `Calculus.settle` | `Writfold.Core.Conform.gate_premise_pin_implements` |
+| `gate.run_about.answer` | `Calculus.GateAbout.answer` | `Writfold.Core.Conform.gate_about_answer_implements` |
+| `gate.run_about.bound` | `Calculus.GateAbout.aboutBound` | `Writfold.Core.Conform.gate_about_bound_implements` |
+| `gate.run_about.fresh` | `Calculus.GateAbout.fresh` | `Writfold.Core.Conform.gate_about_fresh_implements` |
+| `gate.run_about.same` | `Calculus.GateAbout.same` | `Writfold.Core.Conform.gate_about_same_implements` |
+| `gate.run_about.withdrawn` | `Calculus.GateAbout.withdrawn` | `Writfold.Core.Conform.gate_about_withdrawn_implements` |
 | `gate.standing` | `Calculus.stand` | `Writfold.Core.Conform.gate_standing_implements` |
 | `gate.state` | `Calculus.deciding` | `Writfold.Core.Conform.gate_state_implements` |
 | `graph.plan` | `Calculus.search` | `Writfold.Core.Conform.graph_plan_implements` |
@@ -14288,8 +15181,10 @@ kernel that runs, or it goes.
 | `guard.require.closed_when_done` | `Calculus.ClosedDone.closedWhenDone` | `Writfold.Core.Conform.closed_when_done_implements` |
 | `guard.require.gate_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.gate_fact_implements` |
 | `guard.require.gates_read` | `Calculus.Tri.all` | `Writfold.Core.Conform.gates_read_implements` |
+| `guard.require.holds` | `Calculus.PlanSet.holds` | `Writfold.Core.Conform.plan_set_holds_implements` |
 | `guard.require.load_counts` | `Calculus.Load.counts` | `Writfold.Core.Conform.load_counts_implements` |
 | `guard.require.load_fact` | `Calculus.Load.fact` | `Writfold.Core.Conform.load_fact_implements` |
+| `guard.require.plan_set` | `Calculus.PlanSet.planSet` | `Writfold.Core.Conform.plan_set_implements` |
 | `guard.require.published_fact` | `Calculus.universal` | `Writfold.Core.Conform.published_implements` |
 | `guard.require.run_current` | `Calculus.Tri.all` | `Writfold.Core.Conform.run_current_implements` |
 | `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
@@ -14619,6 +15514,7 @@ kernel that runs, or it goes.
 | `walk.chain` | `Calculus.chain` | `Writfold.Core.Conform.chain_implements` |
 | `walk.complete` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_implements` |
 | `walk.complete_within` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_within_implements` |
+| `which.choose` | `Calculus.Which.choose` | `Writfold.Core.Conform.which_choose_implements` |
 
 ## Words
 
@@ -14681,7 +15577,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=38 remainder=0 of 42`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=39 remainder=0 of 43`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -14729,6 +15625,11 @@ and the theorem that says what the absent key does.
 | `command.direct.operator` | whether a word is && or ||; a word test, no law above it (operator_spec) |
 | `command.is_help` | reads one command word; a parser, not a judgment (is_help_spec) |
 | `command.named` | matches a command name against a prefix; a parser, not a judgment (named_spec) |
+| `crawl.all_count` | loop helper checking every row counts inside complete; crawl_all_count_spec proves it |
+| `crawl.all_owed_present` | loop helper checking every owed key has a row inside complete; crawl_all_owed_present_spec proves it |
+| `crawl.has_dup_key` | duplicate key scan inside broken; crawl_has_dup_key_spec proves it matches Calculus.Crawl.dups |
+| `crawl.has_key` | membership check for owed keys inside all_owed_present; crawl_has_key_spec proves it |
+| `crawl.has_key_from` | linear scan helper for has_key and has_dup_key; crawl_has_key_from_spec proves it |
 | `decision.facts` | collects the facts a decision write is checked on; the decision-state table (#213) |
 | `decision.flags` | names the first missing fact of a decision write; the decision-state table (flags_none_iff) |
 | `decision.given_flags` | collects the flags given to a decision write; the decision-state table |
@@ -14769,6 +15670,8 @@ and the theorem that says what the absent key does.
 | `gate.heads.aged_head` | finds a head on the present bytes that is no longer current (aged_head_spec); helper inside gate.heads.state_heads (#1818) |
 | `gate.input.every` | whether every flag of a list holds (every_spec); the flags of inputsRead, linked through gate.input.whole |
 | `gate.premise.same_set` | byte equality of the receipt's recorded premise IDs with the declared ones, in order (same_set_spec); the sameSet input of premised, linked through gate.premise.evidence |
+| `gate.run_about.has_digest` | membership check for a receipt digest in a withdrawal's seen list, used inside withdrawn; gate_about_has_digest_implements proves it |
+| `gate.run_about.has_file` | checks one named file digest in a receipt, used inside fresh; gate_about_has_file_implements proves it |
 | `gate.same_record` | byte equality of a receipt's recorded id and digest with the present ones, and a present record that was read (same_record_spec); an input of bound_record, linked as Calculus.sameRecord |
 | `gate.stands` | whether one statement is about the present (stands_spec); inside gate.statements, whose flags gate.standing reads |
 | `gate.statements` | folds statements into three flags (statements_spec); the flags are gate.standing's inputs, linked there |
@@ -14776,6 +15679,8 @@ and the theorem that says what the absent key does.
 | `graph.any` | the fold inside graph::plan, linked through it (any_spec) |
 | `ground.moved` | the comparison inside ground.cited, linked through it (moved_iff) |
 | `guard.call.logged` | whether a decision is written to the guard log; a record of the decision, not a decision (logged_iff) |
+| `guard.require.names_wanted` | checks whether a splice names a wanted project template, used inside holds; names_wanted_implements proves it |
+| `guard.require.want_has` | membership check for a template id in want, used inside names_wanted; want_has_spec proves it |
 | `guard.stop_join` | how a stop site joins its rules' judgements, audit ones adding nothing: a schedule over the stop's own decision, proved directly (stop_audit_never_blocks, stop_audit_changes_no_other_rule), not a judgment of a call |
 | `guard.stop_spend` | what a stop rule spends of the turn's blocks; an audit rule spends none (stop_audit_spends_nothing) |
 | `guard.stopscope.is_doubt` | whether one ledger line leaves the answer open, used inside stop_scope; is_doubt_spec proves it is Calculus.StopScope.isDoubt |

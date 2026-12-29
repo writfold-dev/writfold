@@ -81,7 +81,7 @@ def crawl.seen
   | crawl.Action.Miss => ok none
 
 /-- [writfold_core::crawl::stored]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 118:0-127:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 120:0-129:1
     Visibility: public -/
 def crawl.stored
   (record_same : Bool) (held : crawl.Held) : Result crawl.Outcome := do
@@ -95,7 +95,7 @@ def crawl.stored
   else ok crawl.Outcome.Error
 
 /-- [writfold_core::crawl::robots]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 145:0-152:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 147:0-154:1
     Visibility: public -/
 def crawl.robots (r : crawl.Robots) : Result (Option crawl.Outcome) := do
   match r with
@@ -105,7 +105,7 @@ def crawl.robots (r : crawl.Robots) : Result (Option crawl.Outcome) := do
   | crawl.Robots.Failed => ok (some crawl.Outcome.Unavailable)
 
 /-- [writfold_core::crawl::follow]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 156:0-158:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 158:0-160:1
     Visibility: public -/
 def crawl.follow
   (listed : Bool) (hops : Std.U32) (max : Std.U32) : Result Bool := do
@@ -114,13 +114,13 @@ def crawl.follow
   else ok false
 
 /-- [writfold_core::crawl::within]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 161:0-163:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 163:0-165:1
     Visibility: public -/
 def crawl.within (len : Std.U64) (cap : Std.U64) : Result Bool := do
   ok (len <= cap)
 
 /-- [writfold_core::crawl::worse]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 175:0-186:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 177:0-190:1
     Visibility: public -/
 def crawl.worse
   (acc : crawl.Exit) (outcome : crawl.Outcome) : Result crawl.Exit := do
@@ -129,6 +129,8 @@ def crawl.worse
     match outcome with
     | crawl.Outcome.Kept => ok crawl.Exit.Whole
     | crawl.Outcome.Reused => ok crawl.Exit.Whole
+    | crawl.Outcome.Confirmed => ok crawl.Exit.Whole
+    | crawl.Outcome.Withheld => ok crawl.Exit.Incomplete
     | crawl.Outcome.Unavailable => ok crawl.Exit.Incomplete
     | crawl.Outcome.Denied => ok crawl.Exit.Incomplete
     | crawl.Outcome.Gone => ok crawl.Exit.Incomplete
@@ -138,6 +140,8 @@ def crawl.worse
     match outcome with
     | crawl.Outcome.Kept => ok crawl.Exit.Incomplete
     | crawl.Outcome.Reused => ok crawl.Exit.Incomplete
+    | crawl.Outcome.Confirmed => ok crawl.Exit.Incomplete
+    | crawl.Outcome.Withheld => ok crawl.Exit.Incomplete
     | crawl.Outcome.Unavailable => ok crawl.Exit.Incomplete
     | crawl.Outcome.Denied => ok crawl.Exit.Incomplete
     | crawl.Outcome.Gone => ok crawl.Exit.Incomplete
@@ -146,7 +150,7 @@ def crawl.worse
   | crawl.Exit.Error => ok crawl.Exit.Error
 
 /-- [writfold_core::crawl::exit]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 192:4-195:5
+    Source: 'crates/writfold-core/src/crawl.rs', lines 196:4-199:5
     Visibility: public -/
 @[rust_loop_body]
 def crawl.exit_loop.body
@@ -163,7 +167,7 @@ def crawl.exit_loop.body
   else ok (done acc)
 
 /-- [writfold_core::crawl::exit]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 192:4-195:5
+    Source: 'crates/writfold-core/src/crawl.rs', lines 196:4-199:5
     Visibility: public -/
 @[rust_loop]
 def crawl.exit_loop
@@ -175,10 +179,511 @@ def crawl.exit_loop
     (acc, i)
 
 /-- [writfold_core::crawl::exit]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 189:0-197:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 193:0-201:1
     Visibility: public -/
 @[reducible]
 def crawl.exit (outcomes : Slice crawl.Outcome) : Result crawl.Exit := do
   crawl.exit_loop outcomes crawl.Exit.Whole 0#usize
+
+/-- [writfold_core::crawl::examined]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 204:0-209:1
+    Visibility: public -/
+def crawl.examined (outcome : crawl.Outcome) : Result Bool := do
+  match outcome with
+  | crawl.Outcome.Kept => ok true
+  | crawl.Outcome.Reused => ok true
+  | crawl.Outcome.Confirmed => ok true
+  | crawl.Outcome.Withheld => ok true
+  | crawl.Outcome.Unavailable => ok false
+  | crawl.Outcome.Denied => ok false
+  | crawl.Outcome.Gone => ok false
+  | crawl.Outcome.NotExamined => ok false
+  | crawl.Outcome.Error => ok false
+
+/-- [writfold_core::crawl::copies]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 212:0-217:1
+    Visibility: public -/
+def crawl.copies (outcome : crawl.Outcome) : Result Bool := do
+  match outcome with
+  | crawl.Outcome.Kept => ok true
+  | crawl.Outcome.Reused => ok true
+  | crawl.Outcome.Confirmed => ok true
+  | crawl.Outcome.Withheld => ok false
+  | crawl.Outcome.Unavailable => ok false
+  | crawl.Outcome.Denied => ok false
+  | crawl.Outcome.Gone => ok false
+  | crawl.Outcome.NotExamined => ok false
+  | crawl.Outcome.Error => ok false
+
+/-- [writfold_core::crawl::Item]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 221:0-236:1
+    Visibility: public -/
+structure crawl.Item where
+  key : Std.U64
+  outcome : crawl.Outcome
+  named : Bool
+  bytes : Bool
+  dated : Bool
+  fresh : Bool
+  bare : Bool
+
+/-- [writfold_core::crawl::sound]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 239:0-241:1
+    Visibility: public -/
+def crawl.sound (item : crawl.Item) : Result Bool := do
+  if item.bare
+  then
+    let b ← crawl.copies item.outcome
+    if b
+    then
+      if item.named
+      then if item.bytes
+           then ok item.dated
+           else ok false
+      else ok false
+    else ok true
+  else ok false
+
+/-- [writfold_core::crawl::counts]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 245:0-249:1
+    Visibility: public -/
+def crawl.counts (may : Bool) (item : crawl.Item) : Result Bool := do
+  let b ← crawl.examined item.outcome
+  if b
+  then
+    let b1 ← crawl.copies item.outcome
+    if b1
+    then
+      if item.fresh
+      then
+        let b2 ←
+          match item.outcome with
+          | crawl.Outcome.Kept => ok false
+          | crawl.Outcome.Reused => ok false
+          | crawl.Outcome.Confirmed => ok false
+          | crawl.Outcome.Withheld => ok true
+          | crawl.Outcome.Unavailable => ok false
+          | crawl.Outcome.Denied => ok false
+          | crawl.Outcome.Gone => ok false
+          | crawl.Outcome.NotExamined => ok false
+          | crawl.Outcome.Error => ok false
+        if b2
+        then ok may
+        else ok true
+      else ok false
+    else
+      let b2 ←
+        match item.outcome with
+        | crawl.Outcome.Kept => ok false
+        | crawl.Outcome.Reused => ok false
+        | crawl.Outcome.Confirmed => ok false
+        | crawl.Outcome.Withheld => ok true
+        | crawl.Outcome.Unavailable => ok false
+        | crawl.Outcome.Denied => ok false
+        | crawl.Outcome.Gone => ok false
+        | crawl.Outcome.NotExamined => ok false
+        | crawl.Outcome.Error => ok false
+      if b2
+      then ok may
+      else ok true
+  else ok false
+
+/-- [writfold_core::crawl::has_key_from]: loop body 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 254:4-261:1
+    Visibility: public -/
+@[rust_loop_body]
+def crawl.has_key_from_loop.body
+  (items : Slice crawl.Item) (key : Std.U64) (j : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len items
+  if j < i
+  then
+    let i1 ← Slice.index_usize items j
+    if i1.key = key
+    then ok (done true)
+    else let j1 ← j + 1#usize
+         ok (cont j1)
+  else ok (done false)
+
+/-- [writfold_core::crawl::has_key_from]: loop 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 254:4-261:1
+    Visibility: public -/
+@[rust_loop]
+def crawl.has_key_from_loop
+  (items : Slice crawl.Item) (key : Std.U64) (j : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun j1 => crawl.has_key_from_loop.body items key j1)
+    j
+
+/-- [writfold_core::crawl::has_key_from]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 252:0-261:1
+    Visibility: public -/
+@[reducible]
+def crawl.has_key_from
+  (items : Slice crawl.Item) (start : Std.Usize) (key : Std.U64) :
+  Result Bool
+  := do
+  crawl.has_key_from_loop items key start
+
+/-- [writfold_core::crawl::has_dup_key]: loop body 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 266:4-273:1
+    Visibility: public -/
+@[rust_loop_body]
+def crawl.has_dup_key_loop.body
+  (items : Slice crawl.Item) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len items
+  if i < i1
+  then
+    let i2 ← i + 1#usize
+    let i3 ← Slice.index_usize items i
+    let b ← crawl.has_key_from items i2 i3.key
+    if b
+    then ok (done true)
+    else ok (cont i2)
+  else ok (done false)
+
+/-- [writfold_core::crawl::has_dup_key]: loop 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 266:4-273:1
+    Visibility: public -/
+@[rust_loop]
+def crawl.has_dup_key_loop
+  (items : Slice crawl.Item) (i : Std.Usize) : Result Bool := do
+  loop
+    (fun i1 => crawl.has_dup_key_loop.body items i1)
+    i
+
+/-- [writfold_core::crawl::has_dup_key]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 264:0-273:1
+    Visibility: public -/
+@[reducible]
+def crawl.has_dup_key (items : Slice crawl.Item) : Result Bool := do
+  crawl.has_dup_key_loop items 0#usize
+
+/-- [writfold_core::crawl::has_key]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 276:0-278:1
+    Visibility: public -/
+def crawl.has_key
+  (items : Slice crawl.Item) (key : Std.U64) : Result Bool := do
+  crawl.has_key_from items 0#usize key
+
+/-- [writfold_core::crawl::broken]: loop body 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 304:4-311:1
+    Visibility: public -/
+@[rust_loop_body]
+def crawl.broken_loop.body
+  (items : Slice crawl.Item) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len items
+  if i < i1
+  then
+    let i2 ← Slice.index_usize items i
+    let b ← crawl.sound i2
+    if b
+    then
+      let b1 ←
+        match i2.outcome with
+        | crawl.Outcome.Kept => ok false
+        | crawl.Outcome.Reused => ok false
+        | crawl.Outcome.Confirmed => ok false
+        | crawl.Outcome.Withheld => ok false
+        | crawl.Outcome.Unavailable => ok false
+        | crawl.Outcome.Denied => ok false
+        | crawl.Outcome.Gone => ok false
+        | crawl.Outcome.NotExamined => ok false
+        | crawl.Outcome.Error => ok true
+      if b1
+      then ok (done true)
+      else let i3 ← i + 1#usize
+           ok (cont i3)
+    else ok (done true)
+  else ok (done false)
+
+/-- [writfold_core::crawl::broken]: loop 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 304:4-311:1
+    Visibility: public -/
+@[rust_loop]
+def crawl.broken_loop
+  (items : Slice crawl.Item) (i : Std.Usize) : Result Bool := do
+  loop
+    (fun i1 => crawl.broken_loop.body items i1)
+    i
+
+/-- [writfold_core::crawl::broken]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 299:0-311:1
+    Visibility: public -/
+def crawl.broken (items : Slice crawl.Item) : Result Bool := do
+  let b ← crawl.has_dup_key items
+  if b
+  then ok true
+  else crawl.broken_loop items 0#usize
+
+/-- [writfold_core::crawl::any_gone]: loop body 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 316:4-323:1
+    Visibility: public -/
+@[rust_loop_body]
+def crawl.any_gone_loop.body
+  (items : Slice crawl.Item) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len items
+  if i < i1
+  then
+    let i2 ← Slice.index_usize items i
+    let b ←
+      match i2.outcome with
+      | crawl.Outcome.Kept => ok false
+      | crawl.Outcome.Reused => ok false
+      | crawl.Outcome.Confirmed => ok false
+      | crawl.Outcome.Withheld => ok false
+      | crawl.Outcome.Unavailable => ok false
+      | crawl.Outcome.Denied => ok false
+      | crawl.Outcome.Gone => ok true
+      | crawl.Outcome.NotExamined => ok false
+      | crawl.Outcome.Error => ok false
+    if b
+    then ok (done true)
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done false)
+
+/-- [writfold_core::crawl::any_gone]: loop 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 316:4-323:1
+    Visibility: public -/
+@[rust_loop]
+def crawl.any_gone_loop
+  (items : Slice crawl.Item) (i : Std.Usize) : Result Bool := do
+  loop
+    (fun i1 => crawl.any_gone_loop.body items i1)
+    i
+
+/-- [writfold_core::crawl::any_gone]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 314:0-323:1
+    Visibility: public -/
+@[reducible]
+def crawl.any_gone (items : Slice crawl.Item) : Result Bool := do
+  crawl.any_gone_loop items 0#usize
+
+/-- [writfold_core::crawl::ReportFacts]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 327:0-340:1
+    Visibility: public -/
+structure crawl.ReportFacts where
+  may : Bool
+  left : Std.U64
+  stop : crawl.Stop
+  blocking : Std.U64
+  claimed : crawl.Verdict
+  titled : Bool
+
+/-- [writfold_core::crawl::all_owed_present]: loop body 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 345:4-352:1
+    Visibility: public -/
+@[rust_loop_body]
+def crawl.all_owed_present_loop.body
+  (owed : Slice Std.U64) (items : Slice crawl.Item) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len owed
+  if i < i1
+  then
+    let i2 ← Slice.index_usize owed i
+    let b ← crawl.has_key items i2
+    if b
+    then let i3 ← i + 1#usize
+         ok (cont i3)
+    else ok (done false)
+  else ok (done true)
+
+/-- [writfold_core::crawl::all_owed_present]: loop 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 345:4-352:1
+    Visibility: public -/
+@[rust_loop]
+def crawl.all_owed_present_loop
+  (owed : Slice Std.U64) (items : Slice crawl.Item) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => crawl.all_owed_present_loop.body owed items i1)
+    i
+
+/-- [writfold_core::crawl::all_owed_present]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 343:0-352:1
+    Visibility: public -/
+@[reducible]
+def crawl.all_owed_present
+  (owed : Slice Std.U64) (items : Slice crawl.Item) : Result Bool := do
+  crawl.all_owed_present_loop owed items 0#usize
+
+/-- [writfold_core::crawl::all_count]: loop body 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 357:4-364:1
+    Visibility: public -/
+@[rust_loop_body]
+def crawl.all_count_loop.body
+  (may : Bool) (items : Slice crawl.Item) (j : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len items
+  if j < i
+  then
+    let i1 ← Slice.index_usize items j
+    let b ← crawl.counts may i1
+    if b
+    then let j1 ← j + 1#usize
+         ok (cont j1)
+    else ok (done false)
+  else ok (done true)
+
+/-- [writfold_core::crawl::all_count]: loop 0:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 357:4-364:1
+    Visibility: public -/
+@[rust_loop]
+def crawl.all_count_loop
+  (may : Bool) (items : Slice crawl.Item) (j : Std.Usize) : Result Bool := do
+  loop
+    (fun j1 => crawl.all_count_loop.body may items j1)
+    j
+
+/-- [writfold_core::crawl::all_count]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 355:0-364:1
+    Visibility: public -/
+@[reducible]
+def crawl.all_count (may : Bool) (items : Slice crawl.Item) : Result Bool := do
+  crawl.all_count_loop may items 0#usize
+
+/-- [writfold_core::crawl::complete]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 368:0-373:1
+    Visibility: public -/
+def crawl.complete
+  (owed : Slice Std.U64) (items : Slice crawl.Item) (facts : crawl.ReportFacts)
+  :
+  Result Bool
+  := do
+  let b ←
+    match facts.stop with
+    | crawl.Stop.Done => ok true
+    | crawl.Stop.Budget => ok false
+    | crawl.Stop.Cut => ok false
+  if b
+  then
+    if facts.left != 0#u64
+    then ok false
+    else
+      let b1 ← core.slice.Slice.is_empty owed
+      if b1
+      then ok false
+      else
+        let b2 ← crawl.all_owed_present owed items
+        if b2
+        then crawl.all_count facts.may items
+        else ok false
+  else ok false
+
+/-- [writfold_core::crawl::derive]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 376:0-388:1
+    Visibility: public -/
+def crawl.derive
+  (owed : Slice Std.U64) (items : Slice crawl.Item) (facts : crawl.ReportFacts)
+  :
+  Result crawl.Verdict
+  := do
+  if facts.titled
+  then
+    let b ← crawl.broken items
+    if b
+    then ok crawl.Verdict.Error
+    else
+      if facts.blocking > 0#u64
+      then ok crawl.Verdict.Violated
+      else
+        let b1 ← crawl.any_gone items
+        if b1
+        then ok crawl.Verdict.Gone
+        else
+          let b2 ← crawl.complete owed items facts
+          if b2
+          then ok crawl.Verdict.Whole
+          else ok crawl.Verdict.Incomplete
+  else ok crawl.Verdict.Error
+
+/-- [writfold_core::crawl::gate]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 400:0-412:1
+    Visibility: public -/
+def crawl.gate
+  (owed : Slice Std.U64) (items : Slice crawl.Item) (facts : crawl.ReportFacts)
+  :
+  Result crawl.Gate
+  := do
+  let v ← crawl.derive owed items facts
+  match v with
+  | crawl.Verdict.Whole =>
+    let b ←
+      match facts.claimed with
+      | crawl.Verdict.Whole => ok true
+      | crawl.Verdict.Incomplete => ok false
+      | crawl.Verdict.Gone => ok false
+      | crawl.Verdict.Violated => ok false
+      | crawl.Verdict.Error => ok false
+    if b
+    then ok crawl.Gate.Pass
+    else ok crawl.Gate.Unknown
+  | crawl.Verdict.Incomplete => ok crawl.Gate.Unknown
+  | crawl.Verdict.Gone => ok crawl.Gate.Fail
+  | crawl.Verdict.Violated => ok crawl.Gate.Fail
+  | crawl.Verdict.Error => ok crawl.Gate.Fail
+
+/-- [writfold_core::crawl::confirms]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 426:0-432:1
+    Visibility: public -/
+def crawl.confirms (contact : crawl.Contact) : Result Bool := do
+  match contact with
+  | crawl.Contact.None => ok false
+  | crawl.Contact.NotModified same => ok same
+  | crawl.Contact.Body same => ok same
+
+/-- [writfold_core::crawl::after]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 435:0-443:1
+    Visibility: public -/
+def crawl.after (contact : crawl.Contact) : Result crawl.Outcome := do
+  match contact with
+  | crawl.Contact.None => ok crawl.Outcome.Reused
+  | crawl.Contact.NotModified b =>
+    if b
+    then ok crawl.Outcome.Confirmed
+    else ok crawl.Outcome.Error
+  | crawl.Contact.Body b =>
+    if b
+    then ok crawl.Outcome.Confirmed
+    else ok crawl.Outcome.Kept
+
+/-- [writfold_core::crawl::seen_after]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 446:0-448:1
+    Visibility: public -/
+def crawl.seen_after
+  (stored : Std.I64) (contact : crawl.Contact) (now : Std.I64) :
+  Result Std.I64
+  := do
+  let b ← crawl.confirms contact
+  if b
+  then ok now
+  else ok stored
+
+/-- [writfold_core::crawl::row_seen]:
+    Source: 'crates/writfold-core/src/crawl.rs', lines 451:0-458:1
+    Visibility: public -/
+def crawl.row_seen
+  (stored : Std.I64) (contact : crawl.Contact) (now : Std.I64) :
+  Result (Option Std.I64)
+  := do
+  match contact with
+  | crawl.Contact.None => ok (some stored)
+  | crawl.Contact.NotModified b => if b
+                                   then ok (some now)
+                                   else ok none
+  | crawl.Contact.Body _ => ok (some now)
 
 end writfold_core

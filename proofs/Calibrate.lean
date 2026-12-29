@@ -42,7 +42,7 @@ private def calSpecs_0 : List ClaimSpec := [
   { fn := `writfold_core.native.fleet.adopt, theorems := [`Writfold.Core.Conform.fleet_adopt_implements], total := some `Writfold.Core.Conform.fleet_adopt_implements },
   { fn := `writfold_core.native.fleet.taking, theorems := [`Writfold.Core.Conform.fleet_taking_implements, `Writfold.Core.Conform.fleet_taking_total], total := some `Writfold.Core.Conform.fleet_taking_total },
   { fn := `writfold_core.native.fleet.writes, theorems := [`Writfold.Core.Conform.fleet_writes_implements], total := some `Writfold.Core.Conform.fleet_writes_implements },
-  { fn := `writfold_core.crawl.unexpired, theorems := [`Writfold.Core.Conform.crawl_unexpired_implements, `Writfold.Core.Conform.crawl_unexpired_total], total := some `Writfold.Core.Conform.crawl_unexpired_total },
+  { fn := `writfold_core.crawl.unexpired, theorems := [`Writfold.Core.Conform.crawl_unexpired_implements, `Writfold.Core.Conform.crawl_unexpired_total, `Writfold.Core.Conform.crawl_copy_fresh_iff_unexpired], total := some `Writfold.Core.Conform.crawl_unexpired_total },
   { fn := `writfold_core.crawl.action, theorems := [`Writfold.Core.Conform.crawl_action_implements], total := some `Writfold.Core.Conform.crawl_action_implements },
   { fn := `writfold_core.crawl.seen, theorems := [`Writfold.Core.Conform.crawl_seen_implements], total := some `Writfold.Core.Conform.crawl_seen_implements },
   { fn := `writfold_core.crawl.publish, theorems := [`Writfold.Core.Conform.crawl_publish_implements], total := some `Writfold.Core.Conform.crawl_publish_implements },
@@ -274,7 +274,7 @@ private def calSpecs_6 : List ClaimSpec := [
   { fn := `writfold_core.guard.require.gate_fact, theorems := [`Writfold.Core.Guard.gate_fact_met_iff, `Writfold.Core.Guard.gate_fact_unknown_iff, `Writfold.Core.Conform.gate_fact_implements], total := some `Writfold.Core.Guard.gate_fact_met_iff },
   { fn := `writfold_core.guard.require.gates_read, theorems := [`Writfold.Core.Guard.gates_read_met_iff, `Writfold.Core.Conform.gates_read_implements, `Writfold.Core.Conform.gates_read_unread, `Writfold.Core.Conform.gates_read_read], total := some `Writfold.Core.Guard.gates_read_met_iff },
   { fn := `writfold_core.guard.require.run_current, theorems := [`Writfold.Core.Guard.run_current_met_iff, `Writfold.Core.Conform.run_current_implements, `Writfold.Core.Conform.run_current_never_unknown], total := some `Writfold.Core.Guard.run_current_met_iff },
-  { fn := `writfold_core.guard.require.step_fact, theorems := [`Writfold.Core.Guard.step_fact_met_iff, `Writfold.Core.Guard.step_fact_unknown_iff, `Writfold.Core.Conform.step_fact_implements], total := some `Writfold.Core.Guard.step_fact_met_iff },
+  { fn := `writfold_core.guard.require.step_fact, theorems := [`Writfold.Core.Guard.step_fact_met_iff, `Writfold.Core.Guard.step_fact_unknown_iff, `Writfold.Core.Conform.step_fact_implements, `Writfold.Core.Conform.step_met_without_plan], total := some `Writfold.Core.Guard.step_fact_met_iff },
   { fn := `writfold_core.idle.idle, theorems := [`Writfold.Core.Idle.idle_spec], total := some `Writfold.Core.Idle.idle_spec },
   { fn := `writfold_core.idle.newer, theorems := [`Writfold.Core.Idle.newer_past_end, `Writfold.Core.Idle.newer_spec, `Writfold.Core.Idle.newer_total], total := some `Writfold.Core.Idle.newer_total },
   { fn := `writfold_core.idle.newest, theorems := [`Writfold.Core.Idle.newest_loop_spec, `Writfold.Core.Idle.newest_spec], total := some `Writfold.Core.Idle.newest_spec },
@@ -815,7 +815,44 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Author.unsupported_cover_always_counts,
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18]
+def calSpecs_19 : List ClaimSpec := [
+  -- #1619 crawl border
+  { fn := `writfold_core.crawl.examined, theorems := [`Writfold.Core.Conform.crawl_examined_implements], total := some `Writfold.Core.Conform.crawl_examined_implements },
+  { fn := `writfold_core.crawl.copies, theorems := [`Writfold.Core.Conform.crawl_copies_implements], total := some `Writfold.Core.Conform.crawl_copies_implements },
+  { fn := `writfold_core.crawl.sound, theorems := [`Writfold.Core.Conform.crawl_sound_implements], total := some `Writfold.Core.Conform.crawl_sound_implements },
+  { fn := `writfold_core.crawl.counts, theorems := [`Writfold.Core.Conform.crawl_counts_implements], total := some `Writfold.Core.Conform.crawl_counts_implements },
+  { fn := `writfold_core.crawl.has_key_from, theorems := [`Writfold.Core.Conform.crawl_has_key_from_loop_spec, `Writfold.Core.Conform.crawl_has_key_from_spec], total := some `Writfold.Core.Conform.crawl_has_key_from_spec },
+  { fn := `writfold_core.crawl.has_key, theorems := [`Writfold.Core.Conform.crawl_has_key_spec], total := some `Writfold.Core.Conform.crawl_has_key_spec },
+  { fn := `writfold_core.crawl.has_dup_key, theorems := [`Writfold.Core.Conform.crawl_has_dup_key_loop_spec, `Writfold.Core.Conform.crawl_has_dup_key_spec], total := some `Writfold.Core.Conform.crawl_has_dup_key_spec },
+  { fn := `writfold_core.crawl.broken, theorems := [`Writfold.Core.Conform.crawl_broken_loop_spec, `Writfold.Core.Conform.crawl_broken_implements], total := some `Writfold.Core.Conform.crawl_broken_implements },
+  { fn := `writfold_core.crawl.any_gone, theorems := [`Writfold.Core.Conform.crawl_any_gone_loop_spec, `Writfold.Core.Conform.crawl_any_gone_implements], total := some `Writfold.Core.Conform.crawl_any_gone_implements },
+  { fn := `writfold_core.crawl.all_owed_present, theorems := [`Writfold.Core.Conform.crawl_all_owed_present_loop_spec, `Writfold.Core.Conform.crawl_all_owed_present_spec], total := some `Writfold.Core.Conform.crawl_all_owed_present_spec },
+  { fn := `writfold_core.crawl.all_count, theorems := [`Writfold.Core.Conform.crawl_all_count_loop_spec, `Writfold.Core.Conform.crawl_all_count_spec], total := some `Writfold.Core.Conform.crawl_all_count_spec },
+  { fn := `writfold_core.crawl.complete, theorems := [`Writfold.Core.Conform.crawl_complete_implements], total := some `Writfold.Core.Conform.crawl_complete_implements },
+  { fn := `writfold_core.crawl.derive, theorems := [`Writfold.Core.Conform.crawl_derive_implements], total := some `Writfold.Core.Conform.crawl_derive_implements },
+  { fn := `writfold_core.crawl.gate, theorems := [`Writfold.Core.Conform.crawl_gate_implements], total := some `Writfold.Core.Conform.crawl_gate_implements },
+  { fn := `writfold_core.crawl.confirms, theorems := [`Writfold.Core.Conform.crawl_confirms_implements], total := some `Writfold.Core.Conform.crawl_confirms_implements },
+  { fn := `writfold_core.crawl.after, theorems := [`Writfold.Core.Conform.crawl_after_implements], total := some `Writfold.Core.Conform.crawl_after_implements },
+  { fn := `writfold_core.crawl.seen_after, theorems := [`Writfold.Core.Conform.crawl_seen_after_implements], total := some `Writfold.Core.Conform.crawl_seen_after_implements },
+  { fn := `writfold_core.crawl.row_seen, theorems := [`Writfold.Core.Conform.crawl_row_seen_implements], total := some `Writfold.Core.Conform.crawl_row_seen_implements },
+  -- #1722 plan.set
+  { fn := `writfold_core.guard.require.want_has, theorems := [`Writfold.Core.Conform.want_has_loop_spec, `Writfold.Core.Conform.want_has_spec], total := some `Writfold.Core.Conform.want_has_spec },
+  { fn := `writfold_core.guard.require.names_wanted, theorems := [`Writfold.Core.Conform.names_wanted_implements], total := some `Writfold.Core.Conform.names_wanted_implements },
+  { fn := `writfold_core.guard.require.holds, theorems := [`Writfold.Core.Conform.plan_set_holds_implements], total := some `Writfold.Core.Conform.plan_set_holds_implements },
+  { fn := `writfold_core.guard.require.plan_set, theorems := [`Writfold.Core.Conform.plan_set_loop_spec, `Writfold.Core.Conform.plan_set_implements, `Writfold.Core.Conform.planned_step_met], total := some `Writfold.Core.Conform.plan_set_implements },
+  -- #1694 which
+  { fn := `writfold_core.which.choose, theorems := [`Writfold.Core.Conform.which_choose_loop_spec, `Writfold.Core.Conform.which_choose_implements], total := some `Writfold.Core.Conform.which_choose_implements },
+  -- #1214 gate about
+  { fn := `writfold_core.gate.run_about.same, theorems := [`Writfold.Core.Conform.gate_about_same_implements], total := some `Writfold.Core.Conform.gate_about_same_implements },
+  { fn := `writfold_core.gate.run_about.bound, theorems := [`Writfold.Core.Conform.gate_about_bound_implements], total := some `Writfold.Core.Conform.gate_about_bound_implements },
+  { fn := `writfold_core.gate.run_about.has_file, theorems := [`Writfold.Core.Conform.gate_about_has_file_loop_spec, `Writfold.Core.Conform.gate_about_has_file_implements], total := some `Writfold.Core.Conform.gate_about_has_file_implements },
+  { fn := `writfold_core.gate.run_about.fresh, theorems := [`Writfold.Core.Conform.gate_about_fresh_loop_spec, `Writfold.Core.Conform.gate_about_fresh_implements], total := some `Writfold.Core.Conform.gate_about_fresh_implements },
+  { fn := `writfold_core.gate.run_about.has_digest, theorems := [`Writfold.Core.Conform.gate_about_has_digest_loop_spec, `Writfold.Core.Conform.gate_about_has_digest_implements], total := some `Writfold.Core.Conform.gate_about_has_digest_implements },
+  { fn := `writfold_core.gate.run_about.withdrawn, theorems := [`Writfold.Core.Conform.gate_about_withdrawn_loop_spec, `Writfold.Core.Conform.gate_about_withdrawn_implements], total := some `Writfold.Core.Conform.gate_about_withdrawn_implements },
+  { fn := `writfold_core.gate.run_about.answer, theorems := [`Writfold.Core.Conform.gate_about_answer_loop_spec, `Writfold.Core.Conform.gate_about_answer_implements], total := some `Writfold.Core.Conform.gate_about_answer_implements },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

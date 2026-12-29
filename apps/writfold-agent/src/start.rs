@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use writfold_kb::declared::applies;
-use writfold_kb::workspace::{Asked, Asker, which};
+use writfold_kb::workspace::{Asked, Asker, Decision, which_or_create};
 use writfold_runtime::git::start::{self, Does, Programs};
 
 pub use writfold_kb::workspace::{SETTING, Via};
@@ -161,23 +161,22 @@ fn chosen(
         home: Some(home),
         asker: Asker::Person,
     };
-    let made = false;
-    if let Some((root, via)) = which(asked).map_err(|why| why.to_string())? {
-        return Ok(Kb { root, via, made });
+    match which_or_create(asked, true).map_err(|why| why.to_string())? {
+        Decision::Use(root, via) => Ok(Kb {
+            root,
+            via,
+            made: false,
+        }),
+        Decision::Create(root) => {
+            create(&root)?;
+            Ok(Kb {
+                root,
+                via: Via::Home,
+                made: true,
+            })
+        }
+        Decision::None => Err("no knowledge base found".to_owned()),
     }
-    let root = home.join("kb");
-    if root.exists() {
-        return Err(format!(
-            "{} exists but is not a Writfold KB; run `writfold kb init` there, or pass --kb DIR",
-            root.display()
-        ));
-    }
-    create(&root)?;
-    Ok(Kb {
-        root,
-        via: Via::Home,
-        made: true,
-    })
 }
 
 /// One open run, as `writfold kb runs --open --json` says it.

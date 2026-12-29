@@ -51,6 +51,7 @@ public import Extracted.WritfoldCore.Gate.Base
 public import Extracted.WritfoldCore.Gate.Heads
 public import Extracted.WritfoldCore.Gate.Input
 public import Extracted.WritfoldCore.Gate.Premise
+public import Extracted.WritfoldCore.Gate.RunAbout
 public import Extracted.WritfoldCore.Gate.Types
 public import Extracted.WritfoldCore.Graph
 public import Extracted.WritfoldCore.Ground
@@ -130,7 +131,6 @@ public import Extracted.WritfoldCore.Native.Policy.Types
 public import Extracted.WritfoldCore.Native.Provider
 public import Extracted.WritfoldCore.Native.Provider.Types
 public import Extracted.WritfoldCore.Native.Read
-public import Extracted.WritfoldCore.Native.Read.Types
 public import Extracted.WritfoldCore.Native.Receipt
 public import Extracted.WritfoldCore.Native.Receipt.Types
 public import Extracted.WritfoldCore.Native.Report
@@ -189,7 +189,6 @@ public import Extracted.WritfoldCore.Readings
 public import Extracted.WritfoldCore.Readings.Types
 public import Extracted.WritfoldCore.Receipt
 public import Extracted.WritfoldCore.Receiver
-public import Extracted.WritfoldCore.Receiver.Types
 public import Extracted.WritfoldCore.Referent
 public import Extracted.WritfoldCore.Referent.Types
 public import Extracted.WritfoldCore.Reroute
@@ -223,3 +222,4 @@ public import Extracted.WritfoldCore.Vocab
 public import Extracted.WritfoldCore.Vocab.Types
 public import Extracted.WritfoldCore.Vocab.Value
 public import Extracted.WritfoldCore.Walk
+public import Extracted.WritfoldCore.Which

@@ -26,6 +26,8 @@ fn word(o: Outcome) -> &'static str {
     match o {
         Outcome::Kept => "kept",
         Outcome::Reused => "reused",
+        Outcome::Confirmed => "confirmed",
+        Outcome::Withheld => "withheld",
         Outcome::Unavailable => "unavailable",
         Outcome::Denied => "denied",
         Outcome::Gone => "gone",

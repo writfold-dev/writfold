@@ -1,5 +1,5 @@
 import Extracted.WritfoldCore.Receiver
-import Extracted.WritfoldCore.Receiver.Types
+import Extracted.WritfoldCore.Types
 
 /-!
 # Law P at the receiver: the origins of a verdict's inputs (#376)

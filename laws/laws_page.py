@@ -122,6 +122,9 @@ SECTIONS = {
     "Route.lean": "Plan revision: a permutation within root instances, with fixed history",
     "Goal.lean": "A goal holds the session: one allowance, counted claims, fresh receipt to reach, never idle while open",
     "GoalPlan.lean": "A goal over the run's plan: offer, verdict via policy::summary, bare-step approval, claims, told place, and gate checks (#1651)",
+    "PlanSet.lean": "Plan set: a run has a plan only by a readable project template splice whose snapshot matches (#1722)",
+    "Which.lean": "Which KB: first KB in order wins, named non-KB or unreadable refuses, only last unnamed absent candidate may be created (#1694)",
+    "GateAbout.lean": "Gate about: a receipt counts only for its subject, files are state, and an unnamed reader needs every non-withdrawn subject met (#1214)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

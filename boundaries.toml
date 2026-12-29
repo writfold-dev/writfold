@@ -111,7 +111,7 @@ order = [
   "bind", "claims", "exit_capture", "exits", "exit_binding", "exit_history", "ground",
   "handoff", "invoke", "policy", "inventory", "plan", "compose", "delivery", "prose", "receipt",
   "referent", "reroute", "revision", "readings", "store", "units", "listing", "vale", "vocab",
-  "instance", "ontology", "query", "native", "walk", "crate",
+  "instance", "ontology", "query", "native", "walk", "which", "crate",
 ]
 against = [
   { from = "account", to = "guard", sites = 1 },

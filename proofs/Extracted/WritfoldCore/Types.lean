@@ -173,13 +173,33 @@ inductive crawl.Publish where
 | Conflict : crawl.Publish
 
 /-- [writfold_core::crawl::Exit]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 167:0-171:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 169:0-173:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Exit where
 | Whole : crawl.Exit
 | Incomplete : crawl.Exit
 | Error : crawl.Exit
+
+/-- [writfold_core::crawl::Stop]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 282:0-286:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Stop where
+| Done : crawl.Stop
+| Budget : crawl.Stop
+| Cut : crawl.Stop
+
+/-- [writfold_core::crawl::Verdict]
+    Source: 'crates/writfold-core/src/crawl.rs', lines 290:0-296:1
+    Visibility: public -/
+@[discriminant isize]
+inductive crawl.Verdict where
+| Whole : crawl.Verdict
+| Incomplete : crawl.Verdict
+| Gone : crawl.Verdict
+| Violated : crawl.Verdict
+| Error : crawl.Verdict
 
 /-- [writfold_core::delivery::Place]
     Source: 'crates/writfold-core/src/delivery.rs', lines 30:0-37:1
@@ -219,7 +239,7 @@ inductive flow.Act where
 | Block : flow.Act
 
 /-- [writfold_core::gate::Outcome]
-    Source: 'crates/writfold-core/src/gate.rs', lines 40:0-45:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 41:0-46:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Outcome where
@@ -228,12 +248,14 @@ inductive gate.Outcome where
 | Unknown : gate.Outcome
 
 /-- [writfold_core::crawl::Outcome]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 105:0-113:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 105:0-115:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Outcome where
 | Kept : crawl.Outcome
 | Reused : crawl.Outcome
+| Confirmed : crawl.Outcome
+| Withheld : crawl.Outcome
 | Unavailable : crawl.Outcome
 | Denied : crawl.Outcome
 | Gone : crawl.Outcome
@@ -241,7 +263,7 @@ inductive crawl.Outcome where
 | Error : crawl.Outcome
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 103:0-111:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 104:0-112:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -250,7 +272,7 @@ inductive gate.Kept where
 | Missing : gate.Kept
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 130:0-142:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 131:0-143:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -278,7 +300,7 @@ inductive decision.State where
 | Other : decision.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 290:0-296:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 291:0-297:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where
@@ -294,6 +316,16 @@ inductive claims.Standing where
 | Fresh : claims.Standing
 | Stale : claims.Standing
 | Unverifiable : claims.Standing
+
+/-- [writfold_core::gate::run_about::Answer]
+    Source: 'crates/writfold-core/src/gate/run_about.rs', lines 30:0-35:1
+    Visibility: public -/
+@[discriminant isize]
+inductive gate.run_about.Answer where
+| Met : gate.run_about.Answer
+| Unmet : Std.Usize → gate.run_about.Answer
+| NoneYet : gate.run_about.Answer
+| AllWithdrawn : gate.run_about.Answer
 
 /-- [writfold_core::graph::Plan]
     Source: 'crates/writfold-core/src/graph.rs', lines 16:0-21:1
@@ -318,6 +350,14 @@ inductive guard.Action where
 inductive guard.Mode where
 | Enforce : guard.Mode
 | Audit : guard.Mode
+
+/-- [writfold_core::guard::require::Origin]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 235:0-241:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.require.Origin where
+| Project : guard.require.Origin
+| Given : guard.require.Origin
 
 /-- [writfold_core::handoff::Verdict]
     Source: 'crates/writfold-core/src/handoff.rs', lines 50:0-55:1
@@ -384,6 +424,15 @@ inductive native.approval.Standing where
 | Held : native.approval.Standing
 | Ask : native.approval.Standing
 | Off : native.approval.Standing
+
+/-- [writfold_core::native::approval::Answer]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 74:0-81:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.approval.Answer where
+| Once : native.approval.Answer
+| Session : native.approval.Answer
+| Refuse : native.approval.Answer
 
 /-- [writfold_core::native::authority::Act]
     Source: 'crates/writfold-core/src/native/authority.rs', lines 68:0-90:1
@@ -530,6 +579,15 @@ inductive native.policy.Refusal where
 inductive native.policy.Need where
 | DeclaredSkill : native.policy.Need
 | Other : native.policy.Need
+
+/-- [writfold_core::native::read::Stop]
+    Source: 'crates/writfold-core/src/native/read.rs', lines 39:0-43:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.read.Stop where
+| Eof : native.read.Stop
+| Lines : native.read.Stop
+| Bytes : native.read.Stop
 
 /-- [writfold_core::native::receipt::Found]
     Source: 'crates/writfold-core/src/native/receipt.rs', lines 73:0-76:1
@@ -810,6 +868,16 @@ inductive publish.Publish where
 | Keep : publish.Publish
 | Retry : publish.Publish
 
+/-- [writfold_core::receiver::Origin]
+    Source: 'crates/writfold-core/src/receiver.rs', lines 21:0-30:1
+    Visibility: public -/
+@[discriminant isize]
+inductive receiver.Origin where
+| Approved : receiver.Origin
+| Own : receiver.Origin
+| Candidate : receiver.Origin
+| Given : receiver.Origin
+
 /-- [writfold_core::rulescope::kind::Kind]
     Source: 'crates/writfold-core/src/rulescope/kind.rs', lines 10:0-17:1
     Visibility: public -/
@@ -880,6 +948,16 @@ inductive target.Why where
 | Disagree : target.Why
 | NoDefaultBranch : target.Why
 | PinMissing : target.Why
+
+/-- [writfold_core::target::Choice]
+    Source: 'crates/writfold-core/src/target.rs', lines 72:0-80:1
+    Visibility: public -/
+@[discriminant isize]
+inductive target.Choice where
+| Pinned : target.Choice
+| Remote : Std.Usize → target.Choice
+| Head : target.Choice
+| Ambiguous : target.Why → target.Choice
 
 /-- [writfold_core::units::Moved]
     Source: 'crates/writfold-core/src/units.rs', lines 135:0-140:1
@@ -982,5 +1060,25 @@ inductive vocab.Held where
 | Bool : vocab.Held
 | List : Bool → vocab.Held
 | Object : vocab.Held
+
+/-- [writfold_core::which::State]
+    Source: 'crates/writfold-core/src/which.rs', lines 18:0-27:1
+    Visibility: public -/
+@[discriminant isize]
+inductive which.State where
+| Absent : which.State
+| Kb : which.State
+| NotKb : which.State
+| Unreadable : which.State
+
+/-- [writfold_core::which::Choice]
+    Source: 'crates/writfold-core/src/which.rs', lines 40:0-50:1
+    Visibility: public -/
+@[discriminant isize]
+inductive which.Choice where
+| Use : Std.Usize → which.Choice
+| Refuse : Std.Usize → which.Choice
+| Create : Std.Usize → which.Choice
+| None : which.Choice
 
 end writfold_core

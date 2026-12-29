@@ -6,6 +6,7 @@ public import Extracted.WritfoldCore.Account
 public import Extracted.WritfoldCore.Guard
 public import Extracted.WritfoldCore.Guard.Require.Types
 public import Extracted.WritfoldCore.Guard.Types
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -463,5 +464,317 @@ def guard.require.published_fact
       else ok guard.Fact.Met
     | guard.require.Upstream.Absent => ok guard.Fact.Unmet
     | guard.require.Upstream.Unreadable => ok guard.Fact.Unknown
+
+/-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Origin}::clone]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:9-234:14
+    Visibility: public -/
+def guard.require.Origin.Insts.CoreCloneClone.clone
+  (self : guard.require.Origin) : Result guard.require.Origin := do
+  ok self
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Origin}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:9-234:14 -/
+@[reducible]
+def guard.require.Origin.Insts.CoreCloneClone : core.clone.Clone
+  guard.require.Origin := {
+  clone := guard.require.Origin.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Origin}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:16-234:20 -/
+@[reducible]
+def guard.require.Origin.Insts.CoreMarkerCopy : core.marker.Copy
+  guard.require.Origin := {
+  cloneInst := guard.require.Origin.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Origin}::fmt]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:22-234:27
+    Visibility: public -/
+def guard.require.Origin.Insts.CoreFmtDebug.fmt
+  (self : guard.require.Origin) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | guard.require.Origin.Project =>
+    core.fmt.Formatter.write_str f (toStr "Project")
+  | guard.require.Origin.Given =>
+    core.fmt.Formatter.write_str f (toStr "Given")
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Origin}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:22-234:27 -/
+@[reducible]
+def guard.require.Origin.Insts.CoreFmtDebug : core.fmt.Debug
+  guard.require.Origin := {
+  fmt := guard.require.Origin.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Origin> for writfold_core::guard::require::Origin}::eq]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:33-234:42
+    Visibility: public -/
+def guard.require.Origin.Insts.CoreCmpPartialEqOrigin.eq
+  (self : guard.require.Origin) (other : guard.require.Origin) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Origin> for writfold_core::guard::require::Origin}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:33-234:42 -/
+@[reducible]
+def guard.require.Origin.Insts.CoreCmpPartialEqOrigin : core.cmp.PartialEq
+  guard.require.Origin guard.require.Origin := {
+  eq := guard.require.Origin.Insts.CoreCmpPartialEqOrigin.eq
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Origin}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:29-234:31 -/
+@[reducible]
+impl_def guard.require.Origin.Insts.CoreCmpEq : core.cmp.Eq
+  guard.require.Origin := {
+  partialEqInst := guard.require.Origin.Insts.CoreCmpPartialEqOrigin
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    guard.require.Origin.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::marker::StructuralPartialEq for writfold_core::guard::require::Origin}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 234:33-234:42 -/
+@[reducible]
+def guard.require.Origin.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq guard.require.Origin := {
+}
+
+/-- [writfold_core::guard::require::Spliced]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 245:0-257:1
+    Visibility: public -/
+structure guard.require.Spliced where
+  template : Std.U32
+  origin : guard.require.Origin
+  required : Bool
+  reads : Bool
+  snapshot : Bool
+
+/-- [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Spliced}::clone]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:9-244:14
+    Visibility: public -/
+def guard.require.Spliced.Insts.CoreCloneClone.clone
+  (self : guard.require.Spliced) : Result guard.require.Spliced := do
+  ok self
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::clone::Clone for writfold_core::guard::require::Spliced}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:9-244:14 -/
+@[reducible]
+def guard.require.Spliced.Insts.CoreCloneClone : core.clone.Clone
+  guard.require.Spliced := {
+  clone := guard.require.Spliced.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::marker::Copy for writfold_core::guard::require::Spliced}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:16-244:20 -/
+@[reducible]
+def guard.require.Spliced.Insts.CoreMarkerCopy : core.marker.Copy
+  guard.require.Spliced := {
+  cloneInst := guard.require.Spliced.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Spliced}::fmt]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:22-244:27
+    Visibility: public -/
+def guard.require.Spliced.Insts.CoreFmtDebug.fmt
+  (self : guard.require.Spliced) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugU32 self.template
+  let dyn1 := Dyn.mk _ guard.require.Origin.Insts.CoreFmtDebug self.origin
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.required
+  let dyn3 := Dyn.mk _ core.fmt.DebugBool self.reads
+  let dyn4 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.snapshot
+  core.fmt.Formatter.debug_struct_field5_finish f (toStr "Spliced") (toStr
+    "template") dyn (toStr "origin") dyn1 (toStr "required") dyn2 (toStr
+    "reads") dyn3 (toStr "snapshot") dyn4
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::fmt::Debug for writfold_core::guard::require::Spliced}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:22-244:27 -/
+@[reducible]
+def guard.require.Spliced.Insts.CoreFmtDebug : core.fmt.Debug
+  guard.require.Spliced := {
+  fmt := guard.require.Spliced.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Spliced> for writfold_core::guard::require::Spliced}::eq]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:33-244:42
+    Visibility: public -/
+def guard.require.Spliced.Insts.CoreCmpPartialEqSpliced.eq
+  (self : guard.require.Spliced) (other : guard.require.Spliced) :
+  Result Bool
+  := do
+  if self.template = other.template
+  then
+    if self.required = other.required
+    then
+      if self.reads = other.reads
+      then
+        if self.snapshot = other.snapshot
+        then
+          guard.require.Origin.Insts.CoreCmpPartialEqOrigin.eq self.origin
+            other.origin
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::PartialEq<writfold_core::guard::require::Spliced> for writfold_core::guard::require::Spliced}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:33-244:42 -/
+@[reducible]
+def guard.require.Spliced.Insts.CoreCmpPartialEqSpliced : core.cmp.PartialEq
+  guard.require.Spliced guard.require.Spliced := {
+  eq := guard.require.Spliced.Insts.CoreCmpPartialEqSpliced.eq
+}
+
+/-- [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Spliced}::assert_fields_are_eq]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:29-244:31
+    Visibility: public -/
+def guard.require.Spliced.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : guard.require.Spliced) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::cmp::Eq for writfold_core::guard::require::Spliced}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:29-244:31 -/
+@[reducible]
+def guard.require.Spliced.Insts.CoreCmpEq : core.cmp.Eq guard.require.Spliced
+  := {
+  partialEqInst := guard.require.Spliced.Insts.CoreCmpPartialEqSpliced
+  assert_fields_are_eq :=
+    guard.require.Spliced.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- Trait implementation: [writfold_core::guard::require::{impl core::marker::StructuralPartialEq for writfold_core::guard::require::Spliced}]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 244:33-244:42 -/
+@[reducible]
+def guard.require.Spliced.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq guard.require.Spliced := {
+}
+
+/-- [writfold_core::guard::require::want_has]: loop body 0:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 262:4-269:1
+    Visibility: public -/
+@[rust_loop_body]
+def guard.require.want_has_loop.body
+  (want : Slice Std.U32) (template : Std.U32) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len want
+  if i < i1
+  then
+    let i2 ← Slice.index_usize want i
+    if i2 = template
+    then ok (done true)
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done false)
+
+/-- [writfold_core::guard::require::want_has]: loop 0:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 262:4-269:1
+    Visibility: public -/
+@[rust_loop]
+def guard.require.want_has_loop
+  (want : Slice Std.U32) (template : Std.U32) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => guard.require.want_has_loop.body want template i1)
+    i
+
+/-- [writfold_core::guard::require::want_has]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 260:0-269:1
+    Visibility: public -/
+@[reducible]
+def guard.require.want_has
+  (want : Slice Std.U32) (template : Std.U32) : Result Bool := do
+  guard.require.want_has_loop want template 0#usize
+
+/-- [writfold_core::guard::require::names_wanted]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 273:0-275:1
+    Visibility: public -/
+def guard.require.names_wanted
+  (want : Slice Std.U32) (s : guard.require.Spliced) : Result Bool := do
+  let b ←
+    match s.origin with
+    | guard.require.Origin.Project => ok true
+    | guard.require.Origin.Given => ok false
+  if b
+  then if s.required
+       then ok false
+       else guard.require.want_has want s.template
+  else ok false
+
+/-- [writfold_core::guard::require::holds]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 278:0-286:1
+    Visibility: public -/
+def guard.require.holds
+  (want : Slice Std.U32) (s : guard.require.Spliced) : Result guard.Fact := do
+  if s.reads
+  then
+    let b ← guard.require.names_wanted want s
+    if b
+    then if s.snapshot
+         then ok guard.Fact.Met
+         else ok guard.Fact.Unknown
+    else ok guard.Fact.Unmet
+  else ok guard.Fact.Unknown
+
+/-- [writfold_core::guard::require::plan_set]: loop body 0:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 298:12-313:1
+    Visibility: public -/
+@[rust_loop_body]
+def guard.require.plan_set_loop.body
+  (want : Slice Std.U32) (splices : Slice guard.require.Spliced)
+  (saw_unknown : Bool) (i : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) guard.Fact)
+  := do
+  let i1 := Slice.len splices
+  if i < i1
+  then
+    let s ← Slice.index_usize splices i
+    let f ← guard.require.holds want s
+    match f with
+    | guard.Fact.Met => ok (done guard.Fact.Met)
+    | guard.Fact.Unmet => let i2 ← i + 1#usize
+                          ok (cont (saw_unknown, i2))
+    | guard.Fact.Unknown => let i2 ← i + 1#usize
+                            ok (cont (true, i2))
+  else
+    if saw_unknown
+    then ok (done guard.Fact.Unknown)
+    else ok (done guard.Fact.Unmet)
+
+/-- [writfold_core::guard::require::plan_set]: loop 0:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 298:12-313:1
+    Visibility: public -/
+@[rust_loop]
+def guard.require.plan_set_loop
+  (want : Slice Std.U32) (splices : Slice guard.require.Spliced)
+  (saw_unknown : Bool) (i : Std.Usize) :
+  Result guard.Fact
+  := do
+  loop
+    (fun (saw_unknown1, i1) => guard.require.plan_set_loop.body want splices
+      saw_unknown1 i1)
+    (saw_unknown, i)
+
+/-- [writfold_core::guard::require::plan_set]:
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 291:0-313:1
+    Visibility: public -/
+def guard.require.plan_set
+  (read : guard.require.Looked) (want : Slice Std.U32)
+  (splices : Slice guard.require.Spliced) :
+  Result guard.Fact
+  := do
+  match read with
+  | guard.require.Looked.No => ok guard.Fact.Unmet
+  | guard.require.Looked.Failed => ok guard.Fact.Unknown
+  | guard.require.Looked.Read =>
+    guard.require.plan_set_loop want splices false 0#usize
 
 end writfold_core
