@@ -136,7 +136,7 @@ fn accept_replays_record_and_drop_removes() -> TestResult {
     };
     let accepted = proposal::load(&queue(&w), &first)?.ok_or("first")?;
     let (text, exit) =
-        w.run(&w.request(Verb::Proposal(ProposalVerb::Accept { id: first.clone() })))?;
+        w.run(&w.operator_request(Verb::Proposal(ProposalVerb::Accept { id: first.clone() })))?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.contains(&format!("# note: proposal {first} accepted and removed")));
     let ticket_id = accepted
@@ -154,7 +154,7 @@ fn accept_replays_record_and_drop_removes() -> TestResult {
         .err()
         .ok_or("proposing an existing ticket is refused")?;
     let (text, exit) =
-        w.run(&w.request(Verb::Proposal(ProposalVerb::Drop { id: second.clone() })))?;
+        w.run(&w.operator_request(Verb::Proposal(ProposalVerb::Drop { id: second.clone() })))?;
     assert_eq!(exit, 0);
     assert!(text.contains("dropped; nothing was written"));
     assert!(ids(&w).is_empty());
@@ -192,7 +192,7 @@ fn accept_refuses_a_stale_citation_and_keeps_the_proposal() -> TestResult {
     w.run(&w.request(propose(decision(EXPIRED), None, None)))?;
     let id = ids(&w).first().cloned().ok_or("a proposal")?;
     let accept = Verb::Proposal(ProposalVerb::Accept { id: id.clone() });
-    let error = writfold_kb::run(&w.request(accept.clone()))
+    let error = writfold_kb::run(&w.operator_request(accept.clone()))
         .err()
         .ok_or("a stale citation is refused")?;
     assert_eq!(error.exit_code(), 3);
@@ -210,7 +210,8 @@ fn accept_refuses_a_stale_citation_and_keeps_the_proposal() -> TestResult {
         .into_iter()
         .find(|i| i != &accept_id(&accept))
         .ok_or("fresh")?;
-    let (text, exit) = w.run(&w.request(Verb::Proposal(ProposalVerb::Accept { id: fresh })))?;
+    let (text, exit) =
+        w.run(&w.operator_request(Verb::Proposal(ProposalVerb::Accept { id: fresh })))?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.starts_with("decision "), "{text}");
     Ok(())

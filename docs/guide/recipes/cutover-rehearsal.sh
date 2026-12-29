@@ -55,7 +55,8 @@ writfold kb propose decision --project service --target-source service \
   --title "Report status in app.txt" --context "status is unreported" \
   --change "write a status line" --why "the receiver checks it" --session author
 ID=$(writfold kb proposals --json | sed -n 's/.*"id":"\([^"]*\)".*/\1/p' | head -1)
-show writfold kb proposals accept "$ID"
+printf '{"session_id":"curator","cwd":"%s"}\n' "$DIR/author/kb" | writfold kb hook session-start >/dev/null
+show env WRITFOLD_SESSION=curator writfold kb proposals accept "$ID"
 DECISION=$(writfold kb find "Report status" --json | sed -n 's/.*"id":"\(proposal\/decision[^"]*\)".*/\1/p' | head -1)
 FILE=$(ls proposals/decision/*/proposal.md)
 awk '{ print }

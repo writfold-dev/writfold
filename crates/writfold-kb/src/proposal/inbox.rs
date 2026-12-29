@@ -1,7 +1,7 @@
-//! How pending proposals are shown: rows for `proposals list`, `resume`
-//! and `check`, and the session-start inbox lines. Both stores are read
-//! as one queue ([`super::Stores::pending`]).
-use super::{Pending, Store, Stores, codec};
+//! How pending (and settled) proposals are shown: rows for `proposals list`,
+//! `proposals show`, `resume` and `check`, and the session-start inbox lines.
+//! Both stores are read as one queue ([`super::Stores::pending`]).
+use super::{Pending, Settled, Store, Stores, codec};
 use crate::emit::{More, Row};
 use crate::session::Session;
 
@@ -15,6 +15,9 @@ pub fn row(pending: &Pending) -> Row {
     let mut origin = vec![format!("created={}", p.created)];
     origin.extend(p.session.iter().map(|s| format!("session={s}")));
     origin.extend(p.run.iter().map(|r| format!("run={r}")));
+    if pending.acts.len() > 1 {
+        origin.push(format!("acts={}", pending.acts.len()));
+    }
     Row {
         kind: "proposal",
         id: p.id.clone(),
@@ -38,6 +41,39 @@ pub fn row(pending: &Pending) -> Row {
     }
 }
 
+/// Row for `proposals show <id>` when a tracked proposal has been settled (#1780).
+pub fn settled_row(settled: &Settled) -> Row {
+    let p = &settled.proposal;
+    let s = &settled.settlement;
+    let mut more = vec![More {
+        label: "settled_by",
+        text: format!("{} at {}", s.author.format_line(), s.created),
+        ..More::default()
+    }];
+    if let Some(path) = &s.record_path {
+        more.push(More {
+            label: "record",
+            text: path.clone(),
+            ..More::default()
+        });
+    }
+    more.push(More {
+        label: "call",
+        text: codec::command(&p.kind, &p.args),
+        ..More::default()
+    });
+    Row {
+        kind: "proposal",
+        id: p.id.clone(),
+        status: Some(s.outcome.clone()),
+        text: codec::summary(&p.kind, &p.args),
+        path: Some(settled.file.display().to_string()),
+        flags: vec!["proposal".into(), "settled".into()],
+        more,
+        ..Row::default()
+    }
+}
+
 /// The pending proposals of `run`, or of no run (what `resume` shows).
 pub fn rows(session: &Session<'_>, run: &str) -> Vec<Row> {
     let Some(stores) = Stores::of(session.ws) else {
@@ -46,7 +82,7 @@ pub fn rows(session: &Session<'_>, run: &str) -> Vec<Row> {
     stores
         .pending()
         .iter()
-        .filter(|p| p.proposal.run.as_deref().is_none_or(|r| r == run))
+        .filter(|p| p.of_run(run) || p.proposal.run.is_none())
         .map(row)
         .collect()
 }

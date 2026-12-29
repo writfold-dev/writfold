@@ -14,6 +14,36 @@ use serde_json::{Map, Value};
 /// The kinds a proposal may hold.
 pub const KINDS: [&str; 4] = ["ticket", "decision", "link", "investigation"];
 
+/// Allowed argument keys for each tracked proposal kind.
+pub fn allowed_keys(kind: &str) -> Option<&'static [&'static str]> {
+    match kind {
+        "ticket" => Some(&["id", "title", "assets", "status", "summary", "prs"]),
+        "decision" => Some(&[
+            "title",
+            "target-source",
+            "project",
+            "references",
+            "context",
+            "evidence",
+            "change",
+            "why",
+            "origin",
+        ]),
+        "link" => Some(&["type", "from", "to", "status", "evidence", "applicability"]),
+        "investigation" => Some(&[
+            "title",
+            "trigger",
+            "tickets",
+            "assets",
+            "alerts",
+            "signatures",
+            "summary",
+            "question",
+        ]),
+        _ => None,
+    }
+}
+
 struct Args(Map<String, Value>);
 
 impl Args {

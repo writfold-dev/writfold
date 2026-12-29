@@ -56,7 +56,12 @@ fn find_ids(w: &World, text: &str) -> TestResult<Vec<String>> {
 }
 
 fn accept(w: &World, id: &str) -> TestResult<(Value, u8)> {
-    json(w, Verb::Proposal(ProposalVerb::Accept { id: id.into() }))
+    let mut request = w.operator_request(Verb::Proposal(ProposalVerb::Accept { id: id.into() }));
+    request.json = true;
+    match writfold_kb::run(&request) {
+        Ok(output) => Ok((serde_json::from_str(&output.text)?, output.exit)),
+        Err(error) => Ok((Value::Null, error.exit_code())),
+    }
 }
 
 fn more(row: &Value, label: &str) -> String {

@@ -4724,9 +4724,9 @@ note = "rebuilt from the records: the index's extractor version, a store snapsho
 
 [[sort]]
 sort = "Calculus.Thing.scratch"
-schema = ["writfold-proposal/1", "writfold-draft/1", "writfold-kb-mark/1"]
+schema = ["writfold-proposal/1", "writfold-proposal-act/1", "writfold-proposal-settled/1", "writfold-draft/1", "writfold-kb-mark/1"]
 prov = "none: work in hand, never a fact"
-note = "a queued record call is deleted when taken or dropped; drafts and marks are local"
+note = "a queued record call, its proposing act and its settlement record live in the proposal queue; drafts and marks are local"
 
 [[sort]]
 out = ["writfold-check-receipt/2", "writfold-gate/2", "writfold-store/2"]

@@ -314,8 +314,7 @@ pub fn execute(
         .sort_by_key(|s| order.iter().position(|o| *o == s.file));
     report.sort();
     if !records && paths.is_empty() {
-        report.extend(looks::check(kb));
-        report.extend(covers::check(kb));
+        extend_kb_checks(kb, &mut report);
     }
     let label = if records { "record" } else { "definition" };
     Ok(out::output(
@@ -369,6 +368,12 @@ fn wanted(
         }
     }
     Ok(out)
+}
+
+fn extend_kb_checks(kb: &Path, report: &mut Report) {
+    report.extend(looks::check(kb));
+    report.extend(covers::check(kb));
+    report.extend(crate::proposal::lint::check(kb));
 }
 
 /// Report any run whose policy pins name missing splice files (`plan-part`, #1812).

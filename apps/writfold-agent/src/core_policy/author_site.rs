@@ -25,6 +25,7 @@ use writfold_kb::deliver::DeliverVerb;
 use writfold_kb::gate::statement::Kind as StmtKind;
 use writfold_kb::gate::{GateVerb, Say};
 use writfold_kb::plan::PlanVerb;
+use writfold_kb::proposal::ProposalVerb;
 use writfold_kb::write::Write;
 use writfold_kb::{Verb, gate};
 
@@ -48,7 +49,25 @@ impl CorePolicy {
             return None;
         };
         let (act, policy, summary, becomes) = classify(&self.ws.root, &cwd, &req.verb)?;
-        if counts(&policy, act, Witness::Harness) {
+        let own_drop = matches!(&req.verb, Verb::Proposal(ProposalVerb::Drop { id }) if {
+            writfold_kb::proposal::Stores::of(&self.ws)
+                .and_then(|s| s.find(id).ok().flatten())
+                .is_some_and(|p| {
+                    writfold_kb::proposal::records::is_own_claim(
+                        &p.act_records(),
+                        Some(&self.session),
+                    )
+                })
+        });
+        if own_drop {
+            return None;
+        }
+        let self_accept = matches!(&req.verb, Verb::Proposal(ProposalVerb::Accept { id }) if {
+            writfold_kb::proposal::Stores::of(&self.ws)
+                .and_then(|s| s.find(id).ok().flatten())
+                .is_some_and(|p| p.of_session(Some(&self.session)))
+        });
+        if !self_accept && counts(&policy, act, Witness::Harness) {
             return None;
         }
         let reason = format!("{summary}\nthis becomes your {becomes}");
@@ -179,6 +198,18 @@ fn classify(kb: &Path, cwd: &Path, verb: &Verb) -> Option<(Act, Policy, String, 
             kb_policy(kb),
             format!("status {} --set accepted", s.target),
             "acceptance",
+        )),
+        Verb::Proposal(ProposalVerb::Accept { id }) => Some((
+            Act::Settle,
+            kb_policy(kb),
+            format!("proposals accept {id}"),
+            "settlement",
+        )),
+        Verb::Proposal(ProposalVerb::Drop { id }) => Some((
+            Act::Settle,
+            kb_policy(kb),
+            format!("proposals drop {id}"),
+            "settlement",
         )),
         _ => None,
     }

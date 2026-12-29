@@ -230,11 +230,15 @@ fn read(
 fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static str, Vec<String>)> {
     Ok(match &request.verb {
         Verb::Brief { project, all } => brief_answer(session, request, project.as_deref(), *all)?,
-        Verb::Context { target, depth } => (
-            verbs::context::context(session, target, (*depth, &[]))?,
-            "context",
-            vec![target.clone(), format!("depth={depth}")],
-        ),
+        Verb::Context { target, depth } => {
+            let mut found = verbs::context::context(session, target, (*depth, &[]))?;
+            proposal::search::append_context(session, target, &mut found);
+            (
+                found,
+                "context",
+                vec![target.clone(), format!("depth={depth}")],
+            )
+        }
         Verb::Narrowed { rels, verb } => views::narrowed::answer(session, rels, verb)?,
         Verb::Path {
             from,
@@ -369,11 +373,9 @@ fn graph(session: &Session<'_>, verb: &Verb) -> Result<(Answer, &'static str, Ve
             signatures,
         } => {
             let args = verbs::find::args(text, filter, *signatures);
-            (
-                verbs::find::find(session, text, filter, *signatures)?,
-                "find",
-                args,
-            )
+            let mut found = verbs::find::find(session, text, filter, *signatures)?;
+            proposal::search::append_find(session, text, &mut found);
+            (found, "find", args)
         }
         Verb::Status { target } => (
             verbs::status::status(session, target)?,

@@ -1,5 +1,8 @@
 //! `propose ticket|decision|link …` and `proposals list|show|accept|drop`.
-use super::{CAP, Pending, Proposal, Saved, Store, Stores, codec, inbox};
+use super::records::{ActRecord, Settlement, check_accept, check_drop};
+use super::{CAP, Pending, Proposal, ProposalVerb, Propose, Saved, Store, Stores, codec, inbox};
+use crate::author::Stamp;
+use crate::author::policy::kb_policy;
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, More, Output};
 use crate::error::{KbError, Result};
@@ -8,37 +11,7 @@ use crate::place::Place;
 use crate::session::Session;
 use crate::stale::{self, Cite, Verdict};
 use crate::workspace::{GitTool, Workspace};
-use crate::write::{self, Write};
-
-/// `propose`: a `record` call to queue.
-#[derive(Clone, Debug)]
-pub struct Propose {
-    pub write: Write,
-    /// `--session`, else `$WRITFOLD_SESSION` (read by the CLI).
-    pub session: Option<String>,
-    /// `--run`, else the current-run pointer.
-    pub run: Option<String>,
-    /// `--tracked` or `--local`; `None`: tracked when the marker
-    /// `.writfold/proposals/.tracked` exists, else local.
-    pub store: Option<Store>,
-}
-
-#[derive(Clone, Debug)]
-pub enum ProposalVerb {
-    Propose(Box<Propose>),
-    /// `propose alias TARGET --phrase P` (#22).
-    Alias(Box<super::ProposeAlias>),
-    List,
-    Show {
-        id: String,
-    },
-    Accept {
-        id: String,
-    },
-    Drop {
-        id: String,
-    },
-}
+use crate::write::{self, Op, Write};
 
 /// Answer one proposal verb.
 pub fn execute(
@@ -78,34 +51,80 @@ pub fn execute(
             ("proposals-list", Vec::new())
         }
         ProposalVerb::Show { id } => {
-            let found = existing(&stores, id)?;
-            if found.proposal.kind == super::alias::KIND {
-                answer.rows.push(super::alias::row(&found));
-            } else {
-                let mut row = inbox::row(&found);
-                row.more.push(More {
-                    label: "call",
-                    text: codec::command(&found.proposal.kind, &found.proposal.args),
-                    ..More::default()
-                });
-                answer.rows.push(row);
-            }
+            answer = show(&stores, id)?;
             ("proposals-show", vec![id.clone()])
         }
         ProposalVerb::Drop { id } => {
-            let found = existing(&stores, id)?;
-            answer.rows.push(inbox::row(&found));
-            stores.remove(&found)?;
-            answer.notes.push(format!(
-                "proposal {id} dropped; nothing was written to the KB ({} removed)",
-                copies(&found)
-            ));
+            answer = drop_one(&session, &stores, id, probe, now)?;
             ("proposals-drop", vec![id.clone()])
         }
         ProposalVerb::Accept { .. } => return Err(KbError::Usage("unreachable".into())),
     };
     let frame = frame(request, name, args);
     session.emit(&answer, &frame)
+}
+
+fn show(stores: &Stores, id: &str) -> Result<Answer> {
+    let mut answer = Answer::default();
+    if let Some(found) = stores.find(id)? {
+        if found.proposal.kind == super::alias::KIND {
+            answer.rows.push(super::alias::row(&found));
+        } else {
+            let mut row = inbox::row(&found);
+            row.more.push(More {
+                label: "call",
+                text: codec::command(&found.proposal.kind, &found.proposal.args),
+                ..More::default()
+            });
+            answer.rows.push(row);
+        }
+        return Ok(answer);
+    }
+    if let Some(settled) = stores.find_settled(id)? {
+        answer.rows.push(inbox::settled_row(&settled));
+        return Ok(answer);
+    }
+    Err(KbError::Refused(format!(
+        "no pending proposal {id} (see `writfold kb proposals list`)"
+    )))
+}
+
+fn drop_one(
+    session: &Session<'_>,
+    stores: &Stores,
+    id: &str,
+    probe: write::Probe,
+    now: i64,
+) -> Result<Answer> {
+    let found = existing(stores, id)?;
+    let stamp = Stamp::for_workspace(session.ws);
+    let policy = kb_policy(&session.ws.root);
+    let acts = found.act_records();
+    check_drop(&policy, &acts, &stamp, session.ws.seat.session.as_deref())?;
+    let settlement = Settlement {
+        id: id.to_owned(),
+        outcome: "dropped".into(),
+        record_path: None,
+        author: stamp,
+        session: session.ws.seat.session.clone(),
+        created: crate::time::stamp(now),
+    };
+    let settled_rel = stores.settle(&found, &settlement, probe)?;
+    commit_rel(session.ws, "proposals-drop", settled_rel.as_slice())?;
+    let mut answer = Answer::default();
+    answer.rows.push(inbox::row(&found));
+    let note = if let Some(rel) = settled_rel {
+        format!(
+            "proposal {id} dropped; nothing was written to the KB (settled in {rel}; nothing removed)"
+        )
+    } else {
+        format!(
+            "proposal {id} dropped; nothing was written to the KB ({} removed)",
+            copies(&found)
+        )
+    };
+    answer.notes.push(note);
+    Ok(answer)
 }
 
 fn frame(request: &Place, verb: &str, args: Vec<String>) -> Frame {
@@ -134,9 +153,58 @@ fn existing(stores: &Stores, id: &str) -> Result<Pending> {
     })
 }
 
-/// Validate the call as `record` would (planning only: nothing is
-/// written), then queue it unless the chosen store already holds the same
-/// call, or the session is at [`CAP`] (counted over both stores).
+fn commit_rel(ws: &Workspace, verb: &str, rels: &[String]) -> Result<()> {
+    if rels.is_empty() {
+        return Ok(());
+    }
+    let mut ops = Vec::new();
+    for rel in rels {
+        let bytes = crate::files::bytes(ws.root.join(rel))?;
+        ops.push(Op::Create {
+            path: rel.clone(),
+            bytes,
+        });
+    }
+    crate::write::commit::made(ws, verb, &ops)
+}
+
+fn write_queued(
+    session: &Session<'_>,
+    stores: &Stores,
+    store: Store,
+    proposal: &Proposal,
+    stamp: Stamp,
+    probe: write::Probe,
+) -> Result<(Saved, std::path::PathBuf)> {
+    match store {
+        Store::Local => {
+            let (saved, file) = stores.save(Store::Local, proposal, probe)?;
+            if matches!(saved, Saved::New) {
+                session.ws.trace().written.push(file.display().to_string());
+            }
+            Ok((saved, file))
+        }
+        Store::Tracked => {
+            let act = ActRecord {
+                id: proposal.id.clone(),
+                author: stamp,
+                session: proposal.session.clone(),
+                run: proposal.run.clone(),
+                created: proposal.created.clone(),
+            };
+            let res = stores.save_tracked(proposal, &act, probe)?;
+            commit_rel(session.ws, "propose", &res.created_rel)?;
+            for rel in &res.created_rel {
+                session.ws.trace().written.push(rel.clone());
+            }
+            Ok((res.saved, res.call_file))
+        }
+    }
+}
+
+/// Validate the call as `record` would (planning only: nothing is written),
+/// then queue it unless the chosen store already holds the same act, or the
+/// session is at [`CAP`] (counted over both stores).
 fn propose(
     session: &Session<'_>,
     stores: &Stores,
@@ -145,49 +213,38 @@ fn propose(
     now: i64,
 ) -> Result<Answer> {
     let (kind, args) = codec::encode(&p.write)?;
-    match &p.write {
-        Write::Ticket(t) => write::record::ticket(session, t).map(drop)?,
-        Write::Decision(d) => write::record::decision(session, d).map(drop)?,
-        Write::Link(l) => write::record::link(session, l).map(drop)?,
-        Write::Investigation(i) => write::investigation::plan(session, i).map(drop)?,
-        _ => {
-            return Err(KbError::Usage(
-                "propose takes ticket, decision, link or investigation".into(),
-            ));
-        }
-    }
+    validate_write(session, &p.write)?;
     if let Some(id) = &p.session
         && !crate::draft::valid_session(id)
     {
         return Err(KbError::Usage(format!("{id:?} is not a session ID")));
     }
-    let run = match &p.run {
-        Some(named) => Some(write::run::target(session, Some(named))?.id),
-        None => crate::workspace::seat::current(session.ws, &session.ws.seat)
-            .map(|(found, _)| found)
-            .filter(|found| {
-                crate::index::query::record(&session.conn, &found.id).is_ok_and(|r| r.is_some())
-            })
-            .map(|found| {
-                session.ws.trace().chose = Some((found.id.clone(), found.level));
-                found.id
-            }),
-    };
+    let run = resolve_run(session, p.run.as_deref())?;
+    let act_session = p
+        .session
+        .clone()
+        .or_else(|| session.ws.seat.session.clone());
+    let created = crate::time::stamp(now);
     let proposal = Proposal {
         id: super::digest(kind, &args),
         kind: kind.to_owned(),
         args,
-        session: p.session.clone(),
-        run,
-        created: crate::time::stamp(now),
+        session: act_session.clone(),
+        run: run.clone(),
+        created: created.clone(),
     };
     let store = p.store.unwrap_or(if stores.tracked_by_default() {
         Store::Tracked
     } else {
         Store::Local
     });
+    let stamp = Stamp::for_workspace(session.ws);
+    let already = match store {
+        Store::Local => stores.holds(Store::Local, &proposal.id),
+        Store::Tracked => stores.holds_tracked_act(&proposal.id, act_session.as_deref(), &stamp),
+    };
     let mut answer = Answer::default();
-    if stores.holds(store, &proposal.id) {
+    if already {
         if let Some(found) = stores.find(&proposal.id)? {
             answer.rows.push(inbox::row(&found));
         }
@@ -196,17 +253,14 @@ fn propose(
             .push("the same call is already proposed; nothing was written".into());
         return Ok(answer);
     }
-    let held = super::of_session(stores, p.session.as_deref());
-    if held >= CAP {
-        let who = p.session.as_deref().unwrap_or("(no session)");
+    let held = super::of_session(stores, act_session.as_deref());
+    if held >= CAP && !stores.holds(store, &proposal.id) {
+        let who = act_session.as_deref().unwrap_or("(no session)");
         return Err(KbError::Refused(format!(
             "session {who} already holds {held} pending proposals, the cap is {CAP}: accept or drop one first (`writfold kb proposals list`)"
         )));
     }
-    let (saved, file) = stores.save(store, &proposal, probe)?;
-    if matches!(saved, Saved::New) {
-        session.ws.trace().written.push(file.display().to_string());
-    }
+    let (saved, shown_file) = write_queued(session, stores, store, &proposal, stamp, probe)?;
     if let Some(found) = stores.find(&proposal.id)? {
         answer.rows.push(inbox::row(&found));
     }
@@ -218,10 +272,39 @@ fn propose(
         ),
         (Saved::New, Store::Tracked) => format!(
             "queued in the work tree at {} (tracked: commit it with the KB; it is not a record). Accept with `writfold kb proposals accept {id}` when the user asks",
-            file.display()
+            shown_file.display()
         ),
     });
     Ok(answer)
+}
+
+fn validate_write(session: &Session<'_>, write: &Write) -> Result<()> {
+    match write {
+        Write::Ticket(t) => write::record::ticket(session, t).map(drop),
+        Write::Decision(d) => write::record::decision(session, d).map(drop),
+        Write::Link(l) => write::record::link(session, l).map(drop),
+        Write::Investigation(i) => write::investigation::plan(session, i).map(drop),
+        _ => Err(KbError::Usage(
+            "propose takes ticket, decision, link or investigation".into(),
+        )),
+    }
+}
+
+fn resolve_run(session: &Session<'_>, run: Option<&str>) -> Result<Option<String>> {
+    match run {
+        Some(named) => Ok(Some(write::run::target(session, Some(named))?.id)),
+        None => Ok(
+            crate::workspace::seat::current(session.ws, &session.ws.seat)
+                .map(|(found, _)| found)
+                .filter(|found| {
+                    crate::index::query::record(&session.conn, &found.id).is_ok_and(|r| r.is_some())
+                })
+                .map(|found| {
+                    session.ws.trace().chose = Some((found.id.clone(), found.level));
+                    found.id
+                }),
+        ),
+    }
 }
 
 /// Every citation token and evidence locator in the arguments that is not
@@ -257,10 +340,9 @@ fn not_fresh(session: &Session<'_>, proposal: &Proposal) -> Result<Vec<String>> 
         .collect())
 }
 
-/// Replay a proposal through the ordinary write path. A stale citation or
-/// any refusal of the write keeps the proposal; every copy (local and
-/// tracked) is removed only after the record is published. A removed
-/// tracked copy is left for the user to commit, like the record.
+/// Replay a proposal through the ordinary write path. Enforces Law W
+/// (`Act::Settle`) and same-session refusal before writing. For tracked
+/// proposals, writes `.settled-<8hex>.json` and removes nothing.
 fn accept(
     ws: &Workspace,
     tool: &GitTool,
@@ -271,6 +353,14 @@ fn accept(
     now: i64,
 ) -> Result<Output> {
     let found = existing(stores, id)?;
+    let stamp = Stamp::for_workspace(ws);
+    let policy = kb_policy(&ws.root);
+    check_accept(
+        &policy,
+        &found.act_records(),
+        &stamp,
+        ws.seat.session.as_deref(),
+    )?;
     if found.proposal.kind == super::alias::KIND {
         return super::alias_accept::accept(ws, tool, request, probe, stores, &found, now);
     }
@@ -287,12 +377,29 @@ fn accept(
         )));
     }
     let mut output = write::execute_kb(ws, request, probe, &write, now)?;
-    stores.remove(&found)?;
+    let record_path = ws.trace().written.last().cloned();
+    let settlement = Settlement {
+        id: id.to_owned(),
+        outcome: "accepted".into(),
+        record_path,
+        author: stamp.clone(),
+        session: ws.seat.session.clone(),
+        created: crate::time::stamp(now),
+    };
+    let settled_rel = stores.settle(&found, &settlement, probe)?;
+    commit_rel(ws, "proposals-accept", settled_rel.as_slice())?;
     if !request.json {
-        let note = format!(
-            "# note: proposal {id} accepted and removed from the queue ({})\n",
-            copies(&found)
-        );
+        let note = if let Some(rel) = settled_rel {
+            format!(
+                "# note: proposal {id} accepted by {} (settled in {rel}; nothing removed)\n",
+                stamp.format_line()
+            )
+        } else {
+            format!(
+                "# note: proposal {id} accepted and removed from the queue ({})\n",
+                copies(&found)
+            )
+        };
         let at = output
             .text
             .trim_end_matches('\n')

@@ -23,7 +23,11 @@ pub mod alias;
 mod alias_accept;
 pub mod codec;
 mod inbox;
+pub mod lint;
+pub mod records;
+pub mod search;
 mod store;
+mod types;
 mod verb;
 
 use crate::error::{KbError, Result};
@@ -36,8 +40,10 @@ use std::path::{Path, PathBuf};
 
 pub use alias::ProposeAlias;
 pub use inbox::{inbox, rows};
-pub use store::{Copy, MARKER, Pending, Store, Stores, TRACKED_DIR};
-pub use verb::{ProposalVerb, Propose, execute};
+pub use records::{ACT_SCHEMA, ActRecord, SETTLED_SCHEMA, Settlement};
+pub use store::{MARKER, Stores, TRACKED_DIR};
+pub use types::{ActFile, Copy, Pending, ProposalVerb, Propose, SavedTracked, Settled, Store};
+pub use verb::execute;
 
 pub const SCHEMA: &str = "writfold-proposal/1";
 /// The most pending proposals one session may hold.
@@ -63,6 +69,13 @@ impl Proposal {
     fn to_json(&self) -> Value {
         json!({"schema": SCHEMA, "id": self.id, "kind": self.kind, "args": self.args,
                "session": self.session, "run": self.run, "created": self.created})
+    }
+
+    /// Call-only JSON written to `.writfold/proposals/<id>.json` (#1780):
+    /// holds only schema, id, kind, and normalized args so two clones proposing
+    /// the same call produce identical bytes.
+    pub fn to_call_json(&self) -> Value {
+        json!({"schema": SCHEMA, "id": self.id, "kind": self.kind, "args": self.args})
     }
 
     fn from_json(value: &Value) -> Option<Self> {
@@ -171,12 +184,23 @@ pub fn save(state: &Path, proposal: &Proposal, probe: Probe) -> Result<Saved> {
 
 /// [`save`] into `file` in directory `dir`.
 fn save_at(dir: &Path, file: &Path, proposal: &Proposal, probe: Probe) -> Result<Saved> {
+    save_json_at(dir, file, &proposal.id, &proposal.to_json(), probe)
+}
+
+/// Write `value` as pretty JSON into `file` (create-new via temp + hard link).
+pub(super) fn save_json_at(
+    dir: &Path,
+    file: &Path,
+    stem: &str,
+    value: &Value,
+    probe: Probe,
+) -> Result<Saved> {
     std::fs::create_dir_all(dir)?;
     if file.exists() {
         return Ok(Saved::Existing);
     }
-    let temporary = dir.join(format!(".{}-{}.tmp", proposal.id, std::process::id()));
-    let text = serde_json::to_string_pretty(&proposal.to_json())
+    let temporary = dir.join(format!(".{stem}-{}.tmp", std::process::id()));
+    let text = serde_json::to_string_pretty(value)
         .map_err(|e| KbError::Usage(format!("proposal: {e}")))?;
     let mut handle = std::fs::File::create(&temporary)?;
     handle.write_all(format!("{text}\n").as_bytes())?;
@@ -215,15 +239,7 @@ pub fn state_of(ws: &Workspace) -> Option<PathBuf> {
 /// check can see) or dropped.
 pub fn for_run(ws: &Workspace, run: &str) -> usize {
     Stores::of(ws).map_or(0, |stores| {
-        stores
-            .pending()
-            .iter()
-            .filter(|p| {
-                p.copies
-                    .iter()
-                    .any(|c| c.proposal.run.as_deref() == Some(run))
-            })
-            .count()
+        stores.pending().iter().filter(|p| p.of_run(run)).count()
     })
 }
 

@@ -38,6 +38,16 @@ fn propose() -> Verb {
 }
 
 fn request(kb: &Path, verb: Verb) -> Request {
+    let mut contain = writfold_kb::gate::contain::Contain::default();
+    if matches!(verb, Verb::Proposal(ProposalVerb::Accept { .. })) {
+        contain.door = writfold_kb::gate::contain::Door::Agent;
+        contain.witness = Some(writfold_kb::workspace::HostWitness {
+            witness: writfold_core::author::Witness::Typed,
+            session: None,
+            agent: None,
+            model: None,
+        });
+    }
     Request {
         verb,
         kb: Some(kb.to_path_buf()),
@@ -47,7 +57,7 @@ fn request(kb: &Path, verb: Verb) -> Request {
         json: false,
         now: Some(NOW),
         probe: writfold_kb::write::no_probe,
-        contain: Default::default(),
+        contain,
     }
 }
 

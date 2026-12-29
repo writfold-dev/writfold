@@ -20,7 +20,8 @@ pub fn answer(
                 format!("depth={depth}"),
                 format!("rel={}", rels.join(",")),
             ];
-            let found = context::context(session, target, (*depth, rels))?;
+            let mut found = context::context(session, target, (*depth, rels))?;
+            crate::proposal::search::append_context(session, target, &mut found);
             Ok((found, "context", args))
         }
         Verb::Impact {

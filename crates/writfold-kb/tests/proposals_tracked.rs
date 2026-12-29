@@ -1,6 +1,7 @@
-//! Tracked proposals: `propose --tracked` writes the queue's JSON to
-//! `.writfold/proposals/` in the KB work tree, where a commit carries it
-//! to a fresh clone; readers see both stores as one queue.
+//! Tracked proposals (#1780): `propose --tracked` (or `proposals = "tracked"`
+//! in `.writfold/kb.toml`) writes `<id>.json` (call only) and `<id>.by-<8hex>.json`
+//! to `.writfold/proposals/`. Settling writes `<id>.settled-<8hex>.json` and
+//! removes nothing from `.writfold/proposals/`; readers see both stores as one queue.
 mod support;
 
 use std::path::{Path, PathBuf};
@@ -35,8 +36,20 @@ fn at(w: &World, kb: &Path, verb: Verb) -> Request {
     }
 }
 
+fn op_at(w: &World, kb: &Path, verb: Verb) -> Request {
+    Request {
+        kb: Some(kb.to_path_buf()),
+        ..w.operator_request(verb)
+    }
+}
+
 fn run(w: &World, kb: &Path, verb: Verb) -> TestResult<(String, u8)> {
     let output = writfold_kb::run(&at(w, kb, verb))?;
+    Ok((output.text, output.exit))
+}
+
+fn run_op(w: &World, kb: &Path, verb: Verb) -> TestResult<(String, u8)> {
+    let output = writfold_kb::run(&op_at(w, kb, verb))?;
     Ok((output.text, output.exit))
 }
 
@@ -89,15 +102,24 @@ fn a_tracked_proposal_survives_a_fresh_clone() -> TestResult {
     assert!(text.contains("queued in the work tree"), "{text}");
     assert!(text.contains("!proposal !tracked"), "{text}");
     let id = only_id(&list(&w, &w.kb)?)?;
-    assert_eq!(files(&tracked(&w.kb)), [format!("{id}-session-.json")]);
+    let tracked_files = files(&tracked(&w.kb));
+    assert_eq!(tracked_files.len(), 2, "{tracked_files:?}");
+    assert!(tracked_files.contains(&format!("{id}.json")));
+    assert!(
+        tracked_files
+            .iter()
+            .any(|f| f.starts_with(&format!("{id}.by-")) && f.ends_with(".json"))
+    );
     assert!(local(&w.kb).is_empty());
     let json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(
-        tracked(&w.kb).join(format!("{id}-session-.json")),
+        tracked(&w.kb).join(format!("{id}.json")),
     )?)?;
     assert_eq!(json["schema"], proposal::SCHEMA);
+    // Call-only file carries no session, run, author, or created timestamp.
+    assert!(json.get("session").is_none());
+    assert!(json.get("run").is_none());
+    assert!(json.get("created").is_none());
     // Left dirty to commit; never a record: the index still verifies.
-    let status = support::git(&w.kb, &["status", "--porcelain", "-uall"])?;
-    assert_eq!(status, format!("?? .writfold/proposals/{id}-session-.json"));
     assert_eq!(run(&w, &w.kb, Verb::IndexVerify)?.1, 0);
     support::git(&w.kb, &["add", "-A"])?;
     support::git(&w.kb, &["commit", "-q", "-m", "a tracked proposal"])?;
@@ -110,27 +132,31 @@ fn a_tracked_proposal_survives_a_fresh_clone() -> TestResult {
     assert_eq!(only_id(&listed)?, id);
     assert!(listed.contains("!tracked"), "{listed}");
     let accept = Verb::Proposal(ProposalVerb::Accept { id: id.clone() });
-    let (text, exit) = run(&w, &clone, accept)?;
+    let (text, exit) = run_op(&w, &clone, accept)?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.starts_with("ticket HBR-130 [todo]"), "{text}");
-    assert!(files(&tracked(&clone)).is_empty());
-    let status = support::git(&clone, &["status", "--porcelain", "-uall"])?;
+    // Tracked files are NOT removed: a .settled-<8hex>.json record is added.
+    let after = files(&tracked(&clone));
+    assert_eq!(after.len(), 3, "{after:?}");
     assert!(
-        status.contains(&format!(" D .writfold/proposals/{id}-session-.json")),
-        "{status}"
+        after
+            .iter()
+            .any(|f| f.starts_with(&format!("{id}.settled-")) && f.ends_with(".json"))
     );
+    assert!(list(&w, &clone)?.contains("no pending proposals"));
+    let status = support::git(&clone, &["status", "--porcelain", "-uall"])?;
+    assert!(!status.contains(" D "), "nothing removed: {status}");
     assert!(status.contains("?? ktlo/"), "{status}");
     Ok(())
 }
 
-/// Removing the deduplication by ID lists the call twice (or three
-/// times); removing every copy on accept leaves one behind.
+/// Two sessions proposing the same call list once with two acts; accepting
+/// writes a settlement record (keeping tracked files) and clears local copies.
 #[test]
-fn copies_from_two_sessions_list_once_and_accept_removes_all() -> TestResult {
+fn copies_from_two_sessions_list_once_and_accept_settles_all() -> TestResult {
     let w = world(&[])?;
     run(&w, &w.kb, propose("HBR-130", "s1", Some(Store::Local)))?;
     run(&w, &w.kb, propose("HBR-130", "s1", Some(Store::Tracked)))?;
-    // A second clone's session queues the same call; a merge brings it here.
     let clone = w.base.join("clone");
     support::git(
         &w.base,
@@ -141,31 +167,36 @@ fn copies_from_two_sessions_list_once_and_accept_removes_all() -> TestResult {
         std::fs::copy(tracked(&clone).join(&name), tracked(&w.kb).join(&name))?;
     }
     assert_eq!(local(&w.kb).len(), 1);
-    assert_eq!(files(&tracked(&w.kb)).len(), 2);
+    // 1 call file (<id>.json) + 2 act files (<id>.by-*.json)
+    assert_eq!(files(&tracked(&w.kb)).len(), 3);
     let listed = list(&w, &w.kb)?;
     let id = only_id(&listed)?;
     assert!(listed.contains("!proposal !tracked"), "{listed}");
+    assert!(listed.contains("acts=3"), "{listed}");
     assert!(
         listed.contains("# coverage") && listed.contains(" proposals=1 "),
         "{listed}"
     );
-    let (text, exit) = run(&w, &w.kb, Verb::Proposal(ProposalVerb::Accept { id }))?;
+    let (text, exit) = run_op(&w, &w.kb, Verb::Proposal(ProposalVerb::Accept { id }))?;
     assert_eq!(exit, 0, "{text}");
-    assert!(text.contains("(all 3 copies)"), "{text}");
-    assert!(local(&w.kb).is_empty() && files(&tracked(&w.kb)).is_empty());
+    assert!(text.contains("nothing removed"), "{text}");
+    assert!(local(&w.kb).is_empty());
+    assert_eq!(files(&tracked(&w.kb)).len(), 4);
+    assert!(list(&w, &w.kb)?.contains("no pending proposals"));
     Ok(())
 }
 
 #[test]
-fn drop_removes_every_copy() -> TestResult {
+fn drop_settles_tracked_and_removes_local() -> TestResult {
     let w = world(&[])?;
     run(&w, &w.kb, propose("HBR-130", "s1", Some(Store::Local)))?;
     run(&w, &w.kb, propose("HBR-130", "s1", Some(Store::Tracked)))?;
     let id = only_id(&list(&w, &w.kb)?)?;
-    let (text, exit) = run(&w, &w.kb, Verb::Proposal(ProposalVerb::Drop { id }))?;
+    let (text, exit) = run_op(&w, &w.kb, Verb::Proposal(ProposalVerb::Drop { id }))?;
     assert_eq!(exit, 0, "{text}");
-    assert!(text.contains("all 2 copies removed"), "{text}");
-    assert!(local(&w.kb).is_empty() && files(&tracked(&w.kb)).is_empty());
+    assert!(text.contains("nothing removed"), "{text}");
+    assert!(local(&w.kb).is_empty());
+    assert_eq!(files(&tracked(&w.kb)).len(), 3);
     assert!(list(&w, &w.kb)?.contains("no pending proposals"));
     Ok(())
 }
@@ -180,11 +211,11 @@ fn the_marker_makes_tracked_the_default_and_local_overrides_it() -> TestResult {
     std::fs::create_dir_all(tracked(&w.kb))?;
     std::fs::write(tracked(&w.kb).join(proposal::MARKER), "")?;
     run(&w, &w.kb, propose("HBR-131", "s1", None))?;
-    assert_eq!(files(&tracked(&w.kb)).len(), 1);
+    // 1 call file + 1 act file
+    assert_eq!(files(&tracked(&w.kb)).len(), 2);
     run(&w, &w.kb, propose("HBR-132", "s1", Some(Store::Local)))?;
     assert_eq!(local(&w.kb).len(), 2);
-    assert_eq!(files(&tracked(&w.kb)).len(), 1);
-    // The marker alone is no proposal.
+    assert_eq!(files(&tracked(&w.kb)).len(), 2);
     let listed = list(&w, &w.kb)?;
     assert_eq!(
         listed
