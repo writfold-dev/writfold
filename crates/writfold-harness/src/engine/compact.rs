@@ -218,6 +218,9 @@ impl Engine {
             Cut::Tiny => {
                 "the rows that must be put back do not fit the room left: nothing was cut and nothing was dropped"
             }
+            Cut::Parted => {
+                "the conversation has a result without its call: nothing was cut and nothing was dropped"
+            }
             Cut::Unsupported => "this model keeps no conversation to cut: nothing was cut",
         };
         out.push(Command::Show(View::Notice {

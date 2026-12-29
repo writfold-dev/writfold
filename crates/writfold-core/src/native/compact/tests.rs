@@ -1,16 +1,15 @@
-//! Every small conversation checked against the laws in the module
-//! documentation. The theorems in `proofs/Calculus/Compact.lean` hold for
-//! every conversation; these keep the Rust tests honest on their own.
+//! Exhaustive small-conversation checks against the laws of
+//! `proofs/Calculus/Compact.lean` (#457, #1597).
 use super::*;
 use alloc::{vec, vec::Vec};
 
 const ALL: [Item; 4] = [Item::Prompt, Item::Said, Item::Call, Item::Output];
 
-/// Every conversation of up to five items.
+/// Every conversation of up to six items.
 fn conversations() -> Vec<Vec<Item>> {
     let mut all = vec![Vec::new()];
     let mut layer = vec![Vec::new()];
-    for _ in 0..5 {
+    for _ in 0..6 {
         let mut next = Vec::new();
         for base in &layer {
             for item in ALL {
@@ -25,53 +24,125 @@ fn conversations() -> Vec<Vec<Item>> {
     all
 }
 
-/// Every result directly follows a call, and none comes first.
-fn paired(items: &[Item]) -> bool {
-    items
-        .iter()
-        .enumerate()
-        .all(|(at, item)| *item != Item::Output || (at > 0 && items[at - 1] == Item::Call))
+fn depth(items: &[Item]) -> usize {
+    let mut d = 0usize;
+    for item in items {
+        match item {
+            Item::Call => d += 1,
+            Item::Output => d = d.saturating_sub(1),
+            Item::Prompt | Item::Said => {}
+        }
+    }
+    d
+}
+
+fn grouped(items: &[Item]) -> bool {
+    let mut d = 0usize;
+    for item in items {
+        match item {
+            Item::Call => d += 1,
+            Item::Output => {
+                if d == 0 {
+                    return false;
+                }
+                d -= 1;
+            }
+            Item::Prompt | Item::Said => {}
+        }
+    }
+    true
 }
 
 #[test]
-fn the_cut_is_within_the_conversation_and_keeps_the_newest() {
+fn cut_is_bounded_keeps_newest_and_lands_at_latest_whole_place() {
     for items in conversations() {
-        for keep in 0..7 {
+        for keep in 0..8 {
             let cut = cut_at(&items, keep);
+            let want = items.len().saturating_sub(keep);
             assert!(cut <= items.len());
             assert!(
                 items.len() - cut >= keep.min(items.len()),
                 "{items:?} {keep}"
             );
+            assert_eq!(depth(&items[..cut]), 0, "not whole: {items:?} {keep}");
+            for n in (cut + 1)..=want {
+                assert_ne!(depth(&items[..n]), 0, "not latest: {items:?} {keep} {n}");
+            }
+            if grouped(&items) {
+                assert!(grouped(&items[cut..]), "parted: {items:?} {keep}");
+                assert!(items.get(cut) != Some(&Item::Output), "{items:?} {keep}");
+            }
         }
     }
 }
 
 #[test]
-fn a_kept_part_never_starts_with_a_result() {
-    for items in conversations().into_iter().filter(|c| paired(c)) {
-        for keep in 0..7 {
-            let cut = cut_at(&items, keep);
-            assert!(items.get(cut) != Some(&Item::Output), "{items:?} {keep}");
-        }
-    }
+fn plan_refuses_parted_open_and_tiny_and_cuts_grouped_whole() {
+    let three = [
+        Item::Prompt,
+        Item::Said,
+        Item::Call,
+        Item::Call,
+        Item::Call,
+        Item::Output,
+        Item::Output,
+        Item::Output,
+        Item::Said,
+    ];
+    // Wanted between two outputs: cut moves back before all three calls.
+    assert_eq!(cut_at(&three, 3), 2);
+    assert_eq!(plan(&three, 3, 0, 0), Plan::Cut(2));
+    assert_eq!(plan(&three, 3, 5, 4), Plan::Tiny);
+    assert_eq!(plan(&[Item::Prompt, Item::Call], 1, 0, 0), Plan::Open);
+    assert_eq!(
+        plan(
+            &[Item::Prompt, Item::Call, Item::Call, Item::Output],
+            1,
+            0,
+            0
+        ),
+        Plan::Open
+    );
+    assert_eq!(
+        plan(&[Item::Prompt, Item::Output, Item::Said], 1, 0, 0),
+        Plan::Parted
+    );
+    assert_eq!(
+        plan(&[Item::Call, Item::Output, Item::Output], 1, 0, 0),
+        Plan::Parted
+    );
 }
 
 #[test]
-fn an_open_call_or_a_tiny_budget_is_never_cut_for() {
-    let items = [Item::Prompt, Item::Call, Item::Output, Item::Said];
-    assert_eq!(plan(&items, 2, 0, 9, true), Plan::Open);
-    assert_eq!(plan(&items, 2, 10, 9, false), Plan::Tiny);
-    assert_eq!(plan(&items, 2, 9, 9, false), Plan::Cut(1));
-    assert_eq!(plan(&items, 1, 0, 0, false), Plan::Cut(3));
-}
-
-#[test]
-fn a_compaction_is_due_at_the_limit_and_never_with_none() {
+fn due_and_before_obey_limits_gaps_and_last_request() {
     for limit in [0u64, 1, 5, u64::MAX] {
         for context in [0u64, 1, 4, 5, 6, u64::MAX] {
             assert_eq!(due(context, limit), limit > 0 && context >= limit);
         }
     }
     assert!(!due(u64::MAX, 0));
+    assert_eq!(
+        before(250, 0, 250, 270, 8, 8, 20),
+        Before::Cut { summary: true }
+    );
+    assert_eq!(before(249, 0, 250, 270, 8, 8, 20), Before::Go);
+    assert_eq!(
+        before(240, 12, 250, 270, 8, 8, 20),
+        Before::Cut { summary: true }
+    );
+    assert_eq!(before(300, 0, 250, 400, 7, 8, 20), Before::Go);
+    assert_eq!(
+        before(260, 0, 250, 270, 8, 8, 1),
+        Before::Cut { summary: false }
+    );
+    assert_eq!(before(260, 0, 250, 270, 8, 8, 0), Before::Go);
+    assert_eq!(before(300, 0, 0, 0, 8, 8, 20), Before::Go);
+    assert_eq!(
+        before(270, 0, 250, 270, 0, 8, 20),
+        Before::Cut { summary: false }
+    );
+    assert_eq!(
+        before(u64::MAX, 10, 250, 270, 8, 8, 2),
+        Before::Cut { summary: true }
+    );
 }

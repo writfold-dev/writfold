@@ -221,7 +221,7 @@ fn a_cut_keeps_by_size_and_a_second_one_finds_nothing_to_drop() {
 }
 
 #[test]
-fn a_call_an_interrupted_turn_left_open_is_closed_before_a_cut() {
+fn weigh_closes_no_open_call_and_interrupted_closes_it_before_a_cut() {
     let agent = AgentId::MAIN;
     let mut history = History::default();
     talked(&mut history, agent, 4);
@@ -230,6 +230,12 @@ fn a_call_an_interrupted_turn_left_open_is_closed_before_a_cut() {
         "",
         vec![("call_x".into(), "read".into(), "{}".into())],
     );
+    // `weigh` does not close an open call (#1597): a planted close in
+    // `weigh` would let `cut` succeed instead of refusing with `Cut::Open`.
+    let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
+    assert_eq!(history.cut(agent, keep, (0, 1_000_000), None), Cut::Open);
+    // An interrupt closes the turn's open call when the turn ends.
+    history.release(agent, &[Released::Interrupted { call: CallId(99) }]);
     let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
     assert!(matches!(
         history.cut(agent, keep, (0, 1_000_000), None),
@@ -239,6 +245,15 @@ fn a_call_an_interrupted_turn_left_open_is_closed_before_a_cut() {
         history.items(agent).last(),
         Some(Item::Output { id, .. }) if id == "call_x"
     ));
+}
+
+#[test]
+fn ungrouped_items_are_refused_as_parted_not_cut() {
+    use writfold_core::native::compact::{Item as Kind, Plan, plan};
+    let parted = [Kind::Prompt, Kind::Output, Kind::Said];
+    assert_eq!(plan(&parted, 1, 0, 1_000), Plan::Parted);
+    let extra_output = [Kind::Call, Kind::Output, Kind::Output];
+    assert_eq!(plan(&extra_output, 1, 0, 1_000), Plan::Parted);
 }
 
 #[test]

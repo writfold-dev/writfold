@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=444 declared_out=318 remainder=0 of 762`
+`LAW_COVERAGE judged=445 declared_out=317 remainder=0 of 762`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=34 laws_only_of_them=79`
+`NOT_RUN kernels=35 laws_only_of_them=89`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -1374,7 +1374,7 @@ unclassed_iff (a : Act) : classOf a = none ↔ a = .coverUnsupported ∨ a = .re
 ```
 
 - Proved, not yet run (#1846): `author.class`
-- Caught by: `author-secret-shape-unclassed`, `author-settle-unclassed`, `author-close-sets-aside`
+- Caught by: `author-secret-shape-unclassed`, `author-settle-unclassed`, `author-close-sets-aside`, `author-void-unclassed`
 
 ### `Calculus.Author.reopens_iff`
 
@@ -1418,7 +1418,7 @@ default_only_operator_decides (a : Author) : takes a (defaultTakes .decides) = t
 ```
 
 - Proved, not yet run (#1846): `author.default_takes`
-- Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`
+- Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-takes-ignores-policy`
 
 ### `Calculus.Author.default_takes_the_operator`
 
@@ -1440,7 +1440,7 @@ default_unwitnessed_as_model (c : Class) (h : c ≠ .settles) : takes .unwitness
 ```
 
 - Proved, not yet run (#1846): `author.default_takes`
-- Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-meets-refuses-model`
+- Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-meets-refuses-model`, `author-takes-ignores-policy`
 
 ### `Calculus.Author.default_settles_not_unwitnessed`
 
@@ -1495,6 +1495,7 @@ keyless_needs_operator (pol : Class → Takes) (act : Act) (w : Witness) (hk : h
 ```
 
 - Proved, not yet run (#1846): `author.counts`
+- Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`, `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-refuses-operator`, `author-takes-ignores-policy`, `author-author-unread`
 
 ### `Calculus.Author.no_policy_opens_push_consent`
 
@@ -1505,7 +1506,7 @@ no_policy_opens_push_consent (pol : Class → Takes) (w : Witness) : counts pol 
 ```
 
 - Proved, not yet run (#1846): `author.counts`
-- Caught by: `author-push-consent-has-a-key`
+- Caught by: `author-push-consent-meets`, `author-push-consent-has-a-key`
 
 ### `Calculus.Author.no_policy_opens_publish`
 
@@ -1527,6 +1528,7 @@ no_policy_opens_secret_shape (pol : Class → Takes) (w : Witness) : counts pol 
 ```
 
 - Proved, not yet run (#1846): `author.counts`
+- Caught by: `author-secret-shape-unclassed`
 
 ### `Calculus.Author.no_session_settles_nothing`
 
@@ -1537,7 +1539,7 @@ no_session_settles_nothing (pol : Class → Takes) : counts pol .settle .none = 
 ```
 
 - Proved, not yet run (#1846): `author.counts`
-- Caught by: `author-unwitnessed-settles`
+- Caught by: `author-none-is-operator`, `author-settle-unclassed`, `author-unwitnessed-settles`, `author-author-unread`
 
 ### `Calculus.Author.witnessed_settlement_follows_key`
 
@@ -1548,7 +1550,7 @@ witnessed_settlement_follows_key (pol : Class → Takes) (w : Witness) (h : w �
 ```
 
 - Proved, not yet run (#1846): `author.counts`
-- Caught by: `author-settle-has-no-key`
+- Caught by: `author-marker-is-unwitnessed`, `author-settle-unclassed`, `author-settle-has-no-key`, `author-author-unread`
 
 ### `Calculus.Author.lowering_always_counts`
 
@@ -1570,7 +1572,7 @@ default_sets_aside_needs_operator (act : Act) (w : Witness) (h : classOf act = s
 ```
 
 - Proved, not yet run (#1846): `author.counts`
-- Caught by: `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-refuses-operator`, `author-author-unread`
+- Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-refuses-operator`, `author-takes-ignores-policy`, `author-author-unread`
 
 ### `Calculus.Author.default_decides_needs_operator`
 
@@ -1581,7 +1583,7 @@ default_decides_needs_operator (act : Act) (w : Witness) (h : classOf act = some
 ```
 
 - Proved, not yet run (#1846): `author.counts`
-- Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`
+- Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`, `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-takes-ignores-policy`, `author-author-unread`
 
 ### `Calculus.Author.default_acceptance_needs_operator`
 
@@ -1614,6 +1616,7 @@ default_settles_needs_a_witness (w : Witness) : counts defaultTakes .settle w = 
 ```
 
 - Proved, not yet run (#1846): `author.counts`
+- Caught by: `author-none-is-operator`, `author-marker-is-unwitnessed`, `author-settle-unclassed`, `author-author-unread`
 
 ### `Calculus.Author.untaken_changes_nothing`
 
@@ -1633,6 +1636,7 @@ When every record counts the fold is given what it is given today.
 all_taken_is_today {α : Type} (keep : α → Bool) (l : List α) (h : ∀ x ∈ l, keep x = true) : kept keep l = l
 ```
 
+- Derived: List.filter_eq_self over kept
 
 ### `Calculus.Author.none_taken_is_empty`
 
@@ -1662,7 +1666,7 @@ An attested statement follows the `meets` policy.
 countsStmt_attested (pol : Class → Takes) (w : Witness) : countsStmt pol true w = takes (author w) (pol .meets)
 ```
 
-- Caught by: `author-attestation-unfiltered`
+- Caught by: `author-author-unread`, `author-attestation-unfiltered`
 
 ### `Calculus.Author.countsStmt_waived`
 
@@ -1713,6 +1717,7 @@ later_keeping_adds_nothing {α : Type} [BEq α] (pol : Class → Takes) (k : Kep
 ```
 
 - Proved, not yet run (#1846): `author.accepts`
+- Derived: keptOf over held_stays; author-later-keeping-adds breaks held_stays
 
 ### `Calculus.Author.changed_falls_out`
 
@@ -1745,6 +1750,7 @@ empty_keeping_keeps_none {α : Type} [BEq α] (d : Decision α) : isKept (keptOf
 ```
 
 - Proved, not yet run (#1846): `author.is_kept`
+- Derived: isKept on empty keptOf
 
 ### `Calculus.Author.unkept_unwitnessed_accepts_nothing`
 
@@ -1766,6 +1772,7 @@ accepts_only_accepted {α : Type} [BEq α] (pol : Class → Takes) (k : Kept α)
 ```
 
 - Proved, not yet run (#1846): `author.accepts`
+- Caught by: `author-unkept-accepts`
 
 ## Receipt validity: the clock of the individual filing
 
@@ -2365,71 +2372,197 @@ stop_bounded {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reac
 
 From `proofs/Calculus/Compact.lean`.
 
+### `Calculus.Compact.latest_le`
+
+The latest whole place at or before `n` is at most `n`.
+
+```lean
+latest_le (l : List Item) (n : Nat) : latest l n ≤ n
+```
+
+- Derived: induction on latest; compact-law-latest-any-place and compact-law-latest-gives-up cover latest
+
+### `Calculus.Compact.latest_whole`
+
+`latest l n` is always a whole place.
+
+```lean
+latest_whole (l : List Item) (n : Nat) : Whole l (latest l n)
+```
+
+- Caught by: `compact-law-latest-any-place`
+
+### `Calculus.Compact.latest_max`
+
+`latest l n` is at least every whole place at or before `n`.
+
+```lean
+latest_max (l : List Item) (n m : Nat) (h : Whole l m) (hm : m ≤ n) : m ≤ latest l n
+```
+
+- Caught by: `compact-law-latest-gives-up`
+
+### `Calculus.Compact.want_keeps`
+
+`want l keep` lies within `l` and leaves at least `min keep l.length` items.
+
+```lean
+want_keeps (l : List Item) (keep : Nat) : want l keep ≤ l.length ∧ min keep l.length ≤ l.length - want l keep
+```
+
+- Caught by: `compact-law-want-keeps-fewer`
+
 ### `Calculus.Compact.cut_bounded`
 
-A cut point never lies past the end of the history.
+A cut point never lies past the end of the conversation.
 
 ```lean
 cut_bounded (l : List Item) (keep : Nat) : cutAt l keep ≤ l.length
 ```
 
 - Implemented by: `native.compact.cut_at`
-- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`, `compact-law-keeps-too-few`
+- Caught by: `compact-law-cut-as-it-was`
 
 ### `Calculus.Compact.cut_keeps`
 
-A cut keeps at least the newest `keep` items (or all of them, when there are fewer).
+A cut keeps at least the newest `keep` items (or all, when there are fewer).
 
 ```lean
 cut_keeps (l : List Item) (keep : Nat) : min keep l.length ≤ l.length - cutAt l keep
 ```
 
 - Implemented by: `native.compact.cut_at`
-- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`, `compact-law-keeps-too-few`
+- Caught by: `compact-law-cut-as-it-was`
 
-### `Calculus.Compact.cut_pairs`
+### `Calculus.Compact.cut_keeps_unsent`
 
-A cut never parts a result from its call: the first kept item is never a result.
+Nothing that was not yet sent is dropped: when the host asks to keep at least the items appended since the last request left (`unsent` of them), the cut is before all of them.
 
 ```lean
-cut_pairs (l : List Item) (keep : Nat) (h : Paired l) : l[cutAt l keep]? ≠ some .output
+cut_keeps_unsent (l : List Item) (keep unsent : Nat) (h : unsent ≤ keep) (hl : unsent ≤ l.length) : cutAt l keep + unsent ≤ l.length
 ```
 
 - Implemented by: `native.compact.cut_at`
-- Caught by: `compact-law-splits-pair`, `compact-law-cuts-past-end`
+- Caught by: `compact-law-cut-as-it-was`
+
+### `Calculus.Compact.cut_whole`
+
+The cut is at a whole place: no call before it lacks its result.
+
+```lean
+cut_whole (l : List Item) (keep : Nat) : Whole l (cutAt l keep)
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-cut-as-it-was`
+
+### `Calculus.Compact.cut_latest`
+
+And it is the latest such place that still keeps the newest `keep`.
+
+```lean
+cut_latest (l : List Item) (keep n : Nat) (h : Whole l n) (hn : n ≤ want l keep) : n ≤ cutAt l keep
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-cut-as-it-was`
+
+### `Calculus.Compact.grouped_append`
+
+`grouped` distributes over list append, advancing the open-call depth.
+
+```lean
+grouped_append (a b : List Item) (d : Nat) : grouped d (a ++ b) = (grouped d a && grouped (depth d a) b)
+```
+
+- Caught by: `compact-law-depth-forgets-results`
+
+### `Calculus.Compact.whole_parts_none`
+
+A cut at a whole place parts no result from its call: what is kept is a conversation of its own, in which no result comes without its call.
+
+```lean
+whole_parts_none (l : List Item) (n : Nat) (h : Grouped l) (hw : Whole l n) : Grouped (l.drop n)
+```
+
+- Derived: grouped_append at whole; compact-law-depth-forgets-results breaks grouped_append
+
+### `Calculus.Compact.cut_parts_none`
+
+So the cut parts none.
+
+```lean
+cut_parts_none (l : List Item) (keep : Nat) (h : Grouped l) : Grouped (l.drop (cutAt l keep))
+```
+
+- Implemented by: `native.compact.cut_at`
+- Derived: whole_parts_none at cut_whole; compact-law-cut-as-it-was breaks cut_whole
+
+### `Calculus.Compact.cut_pairs`
+
+The statement as it stood, under the weaker premise: the first kept item is never a result.
+
+```lean
+cut_pairs (l : List Item) (keep : Nat) (h : Grouped l) : l[cutAt l keep]? ≠ some .output
+```
+
+- Implemented by: `native.compact.cut_at`
+- Caught by: `compact-law-grouped-takes-orphans`
+
+### `Calculus.Compact.plan_parted`
+
+Items that are not grouped are refused, whatever else holds.
+
+```lean
+plan_parted (l : List Item) (keep owed budget : Nat) (h : grouped 0 l = false) : plan l keep owed budget = .parted
+```
+
+- Implemented by: `native.compact.plan`
+- Caught by: `compact-law-plan-takes-parted`
 
 ### `Calculus.Compact.plan_open`
 
-A cut is refused while a call is open.
+A cut is refused while a call is open, and the items say that it is.
 
 ```lean
-plan_open (l : List Item) (keep owed budget : Nat) : plan l keep owed budget true = .open_
+plan_open (l : List Item) (keep owed budget : Nat) (hg : Grouped l) (h : depth 0 l ≠ 0) : plan l keep owed budget = .open_
 ```
 
 - Implemented by: `native.compact.plan`
-- Caught by: `compact-law-cuts-mid-turn`
+- Caught by: `compact-law-plan-cuts-open`
 
 ### `Calculus.Compact.plan_tiny`
 
-A cut is refused when the rows owed exceed the room left, so no obligation is dropped for room.
+A cut is refused when the rows owed exceed the room left.
 
 ```lean
-plan_tiny (l : List Item) (keep owed budget : Nat) (h : budget < owed) : plan l keep owed budget false = .tiny
+plan_tiny (l : List Item) (keep owed budget : Nat) (hg : Grouped l) (ho : depth 0 l = 0) (h : budget < owed) : plan l keep owed budget = .tiny
 ```
 
 - Implemented by: `native.compact.plan`
-- Caught by: `compact-law-cuts-when-tiny`
+- Caught by: `compact-law-plan-ignores-owed`, `compact-law-plan-owed-late`
 
 ### `Calculus.Compact.plan_cut_fits`
 
-A cut is planned only between calls, only when what is owed fits, and only at `cutAt`.
+A cut is planned only for grouped items, only with no call open, only when what is owed fits, and only at `cutAt`.
 
 ```lean
-plan_cut_fits (l : List Item) (keep owed budget n : Nat) (open_ : Bool) (h : plan l keep owed budget open_ = .cut n) : open_ = false ∧ owed ≤ budget ∧ n = cutAt l keep
+plan_cut_fits (l : List Item) (keep owed budget n : Nat) (h : plan l keep owed budget = .cut n) : Grouped l ∧ depth 0 l = 0 ∧ owed ≤ budget ∧ n = cutAt l keep
 ```
 
 - Implemented by: `native.compact.plan`
-- Caught by: `compact-law-cuts-mid-turn`, `compact-law-cuts-when-tiny`
+- Caught by: `compact-law-plan-takes-parted`, `compact-law-plan-cuts-open`, `compact-law-plan-ignores-owed`, `compact-law-plan-owed-late`
+
+### `Calculus.Compact.plan_parts_none`
+
+With no premise: whatever the host hands over, a planned cut parts no result from its call. What is kept is a conversation of its own.
+
+```lean
+plan_parts_none (l : List Item) (keep owed budget n : Nat) (h : plan l keep owed budget = .cut n) : Grouped (l.drop n)
+```
+
+- Implemented by: `native.compact.plan`
+- Derived: cut_parts_none from plan_cut_fits; compact-law-plan-takes-parted breaks plan_cut_fits
 
 ### `Calculus.Compact.due_iff`
 
@@ -2452,6 +2585,116 @@ never_due_unlimited (context : Nat) : due context 0 = false
 
 - Implemented by: `native.compact.due`
 - Caught by: `compact-law-due-unlimited`
+
+### `Calculus.Compact.cut_needs_due`
+
+A cut is tried only at or over one of the two marks.
+
+```lean
+cut_needs_due (reported added limit hard since gap left : Nat) (s : Bool) (h : before reported added limit hard since gap left = .cut s) : due (reported + added) limit = true ∨ over (reported + added) hard = true
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-before-no-due`
+
+### `Calculus.Compact.appended_counts`
+
+What was appended since the provider's last report counts: a context that the report alone puts under the first mark is cut when the results since take it there.
+
+```lean
+appended_counts (reported added limit hard since gap left : Nat) (hd : due (reported + added) limit = true) (hg : gap ≤ since) (hl : left ≠ 0) : ∃ s, before reported added limit hard since gap left = .cut s
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-before-gap-late`, `compact-law-before-reported-only`
+
+### `Calculus.Compact.cut_spaced`
+
+Under the second mark two tries are at least `gap` requests apart: a turn of large results is not cut before every request.
+
+```lean
+cut_spaced (reported added limit hard since gap left : Nat) (h : since < gap) (ho : over (reported + added) hard = false) : before reported added limit hard since gap left = .go
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-before-no-gap`
+
+### `Calculus.Compact.hard_always_tries`
+
+At or over the second mark no request leaves untried while the turn has one left: the gap does not hold a try back there.
+
+```lean
+hard_always_tries (reported added limit hard since gap left : Nat) (ho : over (reported + added) hard = true) (hl : left ≠ 0) : ∃ s, before reported added limit hard since gap left = .cut s
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-hard-reported-only`, `compact-law-before-no-hard`
+
+### `Calculus.Compact.summaries_spaced`
+
+Two summaries are at least `gap` requests apart, at either mark.
+
+```lean
+summaries_spaced (reported added limit hard since gap left : Nat) (h : before reported added limit hard since gap left = .cut true) : gap ≤ since
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-before-no-gap`, `compact-law-hard-summary-unspaced`
+
+### `Calculus.Compact.over_limit_only_spaced`
+
+A context at the first mark goes uncut only for one of two reasons: a cut was tried fewer than `gap` requests ago, or the turn has no request left. And then it is under the second mark.
+
+```lean
+over_limit_only_spaced (reported added limit hard since gap left : Nat) (hd : due (reported + added) limit = true) (h : before reported added limit hard since gap left = .go) : (since < gap ∧ over (reported + added) hard = false) ∨ left = 0
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-before-gap-late`, `compact-law-before-reported-only`
+
+### `Calculus.Compact.spent_never_cuts`
+
+A turn with no request left is not cut: nothing would follow the cut.
+
+```lean
+spent_never_cuts (reported added limit hard since gap : Nat) : before reported added limit hard since gap 0 = .go
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-before-spent-cuts`
+
+### `Calculus.Compact.summary_leaves_one`
+
+The summary never takes the turn's last request: after it, the request that the cut was made for can still be sent.
+
+```lean
+summary_leaves_one (reported added limit hard since gap left : Nat) (h : before reported added limit hard since gap left = .cut true) : 2 ≤ left
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
+
+### `Calculus.Compact.last_request_cuts_bare`
+
+With one request left a cut that is tried is made without a summary.
+
+```lean
+last_request_cuts_bare (reported added limit hard since gap : Nat) (s : Bool) (h : before reported added limit hard since gap 1 = .cut s) : s = false
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-summary-takes-last`, `compact-law-hard-summary-takes-last`
+
+### `Calculus.Compact.never_cut_unlimited`
+
+With neither mark set nothing is ever cut.
+
+```lean
+never_cut_unlimited (reported added since gap left : Nat) : before reported added 0 0 since gap left = .go
+```
+
+- Proved, not yet run (#1588): `native.compact.before`
+- Caught by: `compact-law-due-unlimited`, `compact-law-before-no-due`, `compact-law-hard-zero-is-a-mark`
 
 ## Whether a session opens from its journal: never one another process holds or a damaged one, and a cut last line is said
 
@@ -13034,6 +13277,7 @@ kernel that runs, or it goes.
 | `native.authority.act_of` | #1692 | `Calculus.Authority.attenuate_is_within` | — |
 | `native.called` | #1692 | `Calculus.Native.called_iff`, `Calculus.Native.absent_needs_closed`, `Calculus.Native.unresolved_unknown` | — |
 | `native.commit.governing` | #1692 | `Calculus.Commit.commit_governs_commit` | `Calculus.Commit.commit_never_publishes` |
+| `native.compact.before` | #1588 | `Calculus.Compact.cut_needs_due`, `Calculus.Compact.appended_counts`, `Calculus.Compact.cut_spaced`, `Calculus.Compact.hard_always_tries`, `Calculus.Compact.summaries_spaced`, `Calculus.Compact.over_limit_only_spaced`, `Calculus.Compact.spent_never_cuts`, `Calculus.Compact.summary_leaves_one`, `Calculus.Compact.last_request_cuts_bare`, `Calculus.Compact.never_cut_unlimited` | — |
 | `native.grants.child` | #1692 | `Calculus.Grants.grants_narrow`, `Calculus.Grants.never_more_than_asked`, `Calculus.Grants.spawn_needs_spawn`, `Calculus.Grants.profile_only_asks` | — |
 | `native.mode.child_mode` | #1692 | `Calculus.Mode.child_mode_at_most_parent` | — |
 | `native.mode.keeps` | #1692 | `Calculus.Mode.only_keep_writes` | — |
@@ -13274,6 +13518,7 @@ kernel that runs, or it goes.
 | `native.commit.covers` | `Calculus.Commit.covers` | `Writfold.Core.Conform.commit_covers_implements` |
 | `native.commit.governing` | `Calculus.Commit.governing` | `Writfold.Core.Conform.commit_governing_implements` |
 | `native.commit.paths_flaw` | `Calculus.Commit.pathsFlaw` | `Writfold.Core.Conform.commit_paths_implements` |
+| `native.compact.before` | `Calculus.Compact.before` | `Writfold.Core.Conform.compact_before_spec` |
 | `native.compact.cut_at` | `Calculus.Compact.cutAt` | `Writfold.Core.Conform.compact_cut_at_spec` |
 | `native.compact.due` | `Calculus.Compact.due` | `Writfold.Core.Conform.compact_due_spec` |
 | `native.compact.plan` | `Calculus.Compact.plan` | `Writfold.Core.Conform.compact_plan_spec` |
@@ -13711,7 +13956,6 @@ and the theorem that says what the absent key does.
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
 | `native.commit.answered` | whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements |
 | `native.commit.judged` | what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements |
-| `native.compact.is_output` | whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.instructions.fits` | what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan |
 | `native.instructions.has` | whether a file was already taken, a search; proved by instructions_has_spec and used inside plan |

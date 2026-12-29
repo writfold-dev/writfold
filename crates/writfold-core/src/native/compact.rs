@@ -1,20 +1,12 @@
-//! Where a conversation may be cut (#457, `proofs/Calculus/Compact.lean`).
-//! The context is cut only between turns, with the newest `keep` items
-//! kept and no result separated from its call; and a cut is refused when
-//! the rows the harness must put back after it would not fit the budget,
-//! so no obligation is silently dropped for room.
+//! Where a conversation may be cut (#457, #1597, `proofs/Calculus/Compact.lean`).
+//! The context is cut only at a whole place (every call before it has its
+//! result before it), keeping the newest `keep` items and parting no result
+//! from its call even when one response makes several calls; a cut is
+//! refused when the items are not grouped, when a call is open, or when the
+//! rows owed after the cut do not fit the budget.
 //!
-//! Laws (each a theorem in `Calculus.Compact`, linked by `*_implements`):
-//! - `cut_bounded`, `cut_keeps`: the cut lies within the conversation and
-//!   keeps at least the newest `keep` items.
-//! - `cut_pairs`: in a conversation where every result directly follows
-//!   its call, the first kept item is never a result.
-//! - `plan_open`: with a call still open the plan is never a cut.
-//! - `plan_tiny`: rows owed that exceed the budget are never cut for.
-//! - `plan_cut_fits`: a cut is planned only when no call is open and what
-//!   is owed fits.
-//! - `due_iff`, `never_due_unlimited`: a compaction is due exactly when the
-//!   context has reached a non-zero limit; a zero limit is never due.
+//! `before` decides whether a cut is tried before a turn's next request,
+//! and whether a summary is asked for (#1588).
 
 /// One item of a conversation, by what it is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -25,7 +17,7 @@ pub enum Item {
     Said,
     /// A call the model made.
     Call,
-    /// The result or refusal of a call, directly after it.
+    /// The result or refusal of a call.
     Output,
 }
 
@@ -38,34 +30,74 @@ pub enum Plan {
     Open,
     /// What must be put back does not fit the budget: stop.
     Tiny,
+    /// The items are not grouped: some result has no call before it.
+    Parted,
 }
 
-/// Whether an item is a result.
-pub fn is_output(item: &Item) -> bool {
-    matches!(item, Item::Output)
+/// What comes before a turn's next request (#1588).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Before {
+    /// Send the request without cutting.
+    Go,
+    /// Cut first; `summary` says whether the model is asked for a summary.
+    Cut { summary: bool },
 }
 
-/// The index of the first kept item: the newest `keep` items are kept, and
-/// a result that would start the kept part brings its call with it.
+/// The index of the first kept item: the latest whole place at or before
+/// the wanted index where every call before it has its result before it.
 #[expect(
     clippy::implicit_saturating_sub,
-    reason = "the extraction proves this subtraction guarded by the comparison"
+    reason = "the extraction proves these subtractions guarded by the comparisons"
 )]
 pub fn cut_at(items: &[Item], keep: usize) -> usize {
     let len = items.len();
     let want = if keep < len { len - keep } else { 0 };
-    if want > 0 && want < len && is_output(&items[want]) {
-        want - 1
-    } else {
-        want
+    let mut i: usize = 0;
+    let mut open: usize = 0;
+    let mut last: usize = 0;
+    while i < want {
+        match items[i] {
+            Item::Call => {
+                open += 1;
+            }
+            Item::Output => {
+                if open > 0 {
+                    open -= 1;
+                }
+            }
+            Item::Prompt | Item::Said => {}
+        }
+        i += 1;
+        if open == 0 {
+            last = i;
+        }
     }
+    last
 }
 
-/// The plan for cutting: refused while a call is open, refused when the
-/// rows owed after the cut (`owed`, in the host's unit) exceed the
-/// budget, else the cut.
-pub fn plan(items: &[Item], keep: usize, owed: usize, budget: usize, open: bool) -> Plan {
-    if open {
+/// The plan for cutting: refused when the items are not grouped, refused
+/// while a call is open, refused when the rows owed after the cut exceed
+/// the budget, else the cut at `cut_at`.
+pub fn plan(items: &[Item], keep: usize, owed: usize, budget: usize) -> Plan {
+    let len = items.len();
+    let mut i: usize = 0;
+    let mut open: usize = 0;
+    while i < len {
+        match items[i] {
+            Item::Call => {
+                open += 1;
+            }
+            Item::Output => {
+                if open == 0 {
+                    return Plan::Parted;
+                }
+                open -= 1;
+            }
+            Item::Prompt | Item::Said => {}
+        }
+        i += 1;
+    }
+    if open != 0 {
         return Plan::Open;
     }
     if owed > budget {
@@ -78,6 +110,36 @@ pub fn plan(items: &[Item], keep: usize, owed: usize, budget: usize, open: bool)
 /// has reached `limit`. A zero limit never is, so zero turns it off.
 pub fn due(context: u64, limit: u64) -> bool {
     limit > 0 && context >= limit
+}
+
+/// Whether a cut is tried before a turn's next request, and whether its
+/// summary is asked for (#1588).
+pub fn before(
+    reported: u64,
+    added: u64,
+    limit: u64,
+    hard: u64,
+    since: u64,
+    gap: u64,
+    left: u64,
+) -> Before {
+    if left == 0 {
+        return Before::Go;
+    }
+    let total = if added > u64::MAX - reported {
+        u64::MAX
+    } else {
+        reported + added
+    };
+    if due(total, hard) {
+        return Before::Cut {
+            summary: since >= gap && left >= 2,
+        };
+    }
+    if due(total, limit) && since >= gap {
+        return Before::Cut { summary: left >= 2 };
+    }
+    Before::Go
 }
 
 #[cfg(test)]

@@ -742,13 +742,13 @@ why = "turn::step while the operator is asked about a call; proved inside step_i
 function = "native.compact.cut_at"
 implements = "Calculus.Compact.cutAt"
 theorem = "Writfold.Core.Conform.compact_cut_at_spec"
-laws = ["Calculus.Compact.cut_bounded", "Calculus.Compact.cut_keeps", "Calculus.Compact.cut_pairs"]
+laws = ["Calculus.Compact.cut_bounded", "Calculus.Compact.cut_keeps", "Calculus.Compact.cut_keeps_unsent", "Calculus.Compact.cut_whole", "Calculus.Compact.cut_latest", "Calculus.Compact.cut_parts_none", "Calculus.Compact.cut_pairs"]
 
 [[link]]
 function = "native.compact.plan"
 implements = "Calculus.Compact.plan"
 theorem = "Writfold.Core.Conform.compact_plan_spec"
-laws = ["Calculus.Compact.plan_open", "Calculus.Compact.plan_tiny", "Calculus.Compact.plan_cut_fits"]
+laws = ["Calculus.Compact.plan_parted", "Calculus.Compact.plan_open", "Calculus.Compact.plan_tiny", "Calculus.Compact.plan_cut_fits", "Calculus.Compact.plan_parts_none"]
 
 [[link]]
 function = "native.compact.due"
@@ -756,9 +756,13 @@ implements = "Calculus.Compact.due"
 theorem = "Writfold.Core.Conform.compact_due_spec"
 laws = ["Calculus.Compact.due_iff", "Calculus.Compact.never_due_unlimited"]
 
-[[out]]
-function = "native.compact.is_output"
-why = "whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at"
+[[link]]
+function = "native.compact.before"
+implements = "Calculus.Compact.before"
+theorem = "Writfold.Core.Conform.compact_before_spec"
+laws = ["Calculus.Compact.cut_needs_due", "Calculus.Compact.appended_counts", "Calculus.Compact.cut_spaced", "Calculus.Compact.hard_always_tries", "Calculus.Compact.summaries_spaced", "Calculus.Compact.over_limit_only_spaced", "Calculus.Compact.spent_never_cuts", "Calculus.Compact.summary_leaves_one", "Calculus.Compact.last_request_cuts_bare", "Calculus.Compact.never_cut_unlimited"]
+runs = false
+issue = 1588
 
 [[local]]
 type = "native.compact.Item"
@@ -767,6 +771,10 @@ why = "what a conversation item is, not a KB sort; compactItemOf keeps all four"
 [[local]]
 type = "native.compact.Plan"
 why = "what may be done to a conversation, shown and never stored; compactPlanOf keeps every variant"
+
+[[local]]
+type = "native.compact.Before"
+why = "whether to cut before a turn's next request, not a KB sort; compactBeforeOf keeps both variants (#1597)"
 
 [[link]]
 function = "native.session.opening"

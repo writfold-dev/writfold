@@ -35,6 +35,8 @@ pub enum Cut {
     Open,
     /// The rows that must be put back do not fit; nothing was cut.
     Tiny,
+    /// Some result has no call before it (not grouped); nothing was cut.
+    Parted,
     /// The model cannot be cut; nothing was.
     Unsupported,
 }

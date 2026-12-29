@@ -204,7 +204,7 @@ fn a_context_is_not_cut_in_the_middle_of_a_turn() {
 
 #[test]
 fn a_cut_that_does_not_fit_or_is_unsupported_puts_nothing_back() {
-    for cut in [Cut::Tiny, Cut::Open, Cut::Unsupported] {
+    for cut in [Cut::Tiny, Cut::Open, Cut::Parted, Cut::Unsupported] {
         let (mut engine, _) = cutting(&["the packet"]);
         let out = engine.step(Event::Cut {
             agent: AgentId::MAIN,
