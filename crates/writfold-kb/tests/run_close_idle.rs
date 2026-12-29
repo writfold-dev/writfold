@@ -58,14 +58,15 @@ fn start(w: &World, task: &str) -> TestResult<String> {
 }
 
 fn runs(w: &World) -> TestResult<Vec<String>> {
-    Ok(std::fs::read_dir(w.kb.join("runs"))?
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+    Ok(writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
         .collect())
 }
 
 fn state(w: &World, run: &str) -> TestResult<String> {
-    let text = std::fs::read_to_string(w.kb.join("runs").join(run).join("writfold-run.json"))?;
+    let dir = writfold_kb::runs::dir_of(&w.kb, run);
+    let text = std::fs::read_to_string(w.kb.join(dir).join("writfold-run.json"))?;
     let value: serde_json::Value = serde_json::from_str(&text)?;
     Ok(value["state"].as_str().unwrap_or_default().to_owned())
 }

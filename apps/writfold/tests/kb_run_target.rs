@@ -64,8 +64,11 @@ impl Fixture {
         )?;
         let id = text.split_whitespace().nth(1).ok_or("no run")?;
         // Distinct activity times, even when all three writes share a second.
+        let month = format!("{}-{}", &id[4..8], &id[8..10]);
+        let run_dir = self.0.join(format!("first/runs/{month}/{id}"));
+        let _ = std::fs::remove_dir_all(run_dir.join("checkpoints"));
         std::fs::write(
-            self.0.join(format!("first/runs/{id}/checkpoint.md")),
+            run_dir.join("checkpoint.md"),
             format!("## 2026-12-0{day}T12:00:00Z\n\nstarted\n"),
         )?;
         Ok(id.into())
@@ -73,7 +76,14 @@ impl Fixture {
 
     fn history(&self, id: &str) -> Result<String> {
         // Compare paths and contents, including new untracked receipts.
-        let dir = self.0.join("second/runs").join(id);
+        let flat = self.0.join("second/runs").join(id);
+        let dir = match (id.get(4..8), id.get(8..10)) {
+            (Some(y), Some(m)) if id.starts_with("run-") => {
+                let month = self.0.join("second/runs").join(format!("{y}-{m}")).join(id);
+                if month.exists() { month } else { flat }
+            }
+            _ => flat,
+        };
         let mut rows = Vec::new();
         files(&dir, &mut rows)?;
         rows.sort();

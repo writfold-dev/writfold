@@ -70,10 +70,12 @@ pub fn document(path: &str, raw: &str) -> Result<Facts, String> {
 /// `writfold-artifacts/1`): its `tokens` are citations like any other
 /// (#328), so `stale` judges them and the read verbs show their verdicts.
 fn is_artifacts(path: &str, map: &Map<String, Value>) -> bool {
-    matches!(
-        path.split('/').collect::<Vec<_>>().as_slice(),
-        ["runs", _, "artifacts", _]
-    ) && text(map, "schema").as_deref() == Some("writfold-artifacts/1")
+    let under_artifacts = crate::layout::split_run_path(path).is_some_and(|rp| {
+        rp.rest
+            .strip_prefix("artifacts/")
+            .is_some_and(|name| !name.is_empty() && !name.contains('/'))
+    });
+    under_artifacts && text(map, "schema").as_deref() == Some("writfold-artifacts/1")
 }
 
 /// Each token of `tokens`, at the line of its list item (the writer puts
@@ -168,7 +170,7 @@ fn relationship(path: &str, raw: &str, map: Map<String, Value>) -> Result<Facts,
 }
 
 fn run(path: &str, raw: &str, map: Map<String, Value>) -> Result<Facts, String> {
-    let directory = path.split('/').nth(1).unwrap_or_default();
+    let directory = crate::layout::split_run_path(path).map_or("", |rp| rp.id);
     let id = text(&map, "run_id").unwrap_or_else(|| directory.to_owned());
     let mut facts = Facts::default();
     let project = text(&map, "project");

@@ -41,16 +41,15 @@ fn open_and_no_receipt(at: &Path) -> TestResult {
     let open: Vec<&str> = (ledger.lines())
         .filter(|l| !l.contains("\"closed\""))
         .collect();
-    for receipt in std::fs::read_dir(at.ancestors().nth(4).ok_or("no kb")?.join("runs"))?
-        .flatten()
-        .flat_map(|run| {
-            std::fs::read_dir(run.path().join("gates"))
-                .into_iter()
-                .flatten()
-        })
-        .flatten()
-    {
-        std::fs::remove_file(receipt.path())?;
+    let kb = at.ancestors().nth(4).ok_or("no kb")?;
+    for (_, rel) in writfold_kb::runs::list_dirs(kb)? {
+        for receipt in std::fs::read_dir(kb.join(rel).join("gates"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            std::fs::remove_file(receipt.path())?;
+        }
     }
     Ok(std::fs::write(at, open.join("\n") + "\n")?)
 }

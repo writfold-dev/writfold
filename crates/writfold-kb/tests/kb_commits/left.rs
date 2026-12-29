@@ -3,27 +3,23 @@ use super::{commits, committing, dirty, made, new_run, ticket};
 use crate::support::{TestResult, git};
 use writfold_kb::Verb;
 use writfold_kb::write::Write;
-use writfold_kb::write::run::Checkpoint;
+use writfold_kb::write::status::SetStatus;
 
 #[test]
 fn what_the_person_staged_is_left_to_them() -> TestResult {
     let w = committing()?;
-    made(&w, new_run("Mine", "First."))?;
-    let file = git(&w.kb, &["ls-files", "runs/*/checkpoint.md"])?;
-    let file = file.lines().last().ok_or("no checkpoint")?.to_owned();
-    let run = file.split('/').nth(1).ok_or("no run")?.to_owned();
-    let path = w.kb.join(&file);
+    let file = "ktlo/2026/hbr-101-slow-ledger-flush.md";
+    let path = w.kb.join(file);
     std::fs::write(&path, std::fs::read_to_string(&path)? + "\nMy own line.\n")?;
-    git(&w.kb, &["add", &file])?;
+    git(&w.kb, &["add", file])?;
     let staged = git(&w.kb, &["diff", "--cached"])?;
     let before = commits(&w.kb)?;
     let said = made(
         &w,
-        Write::Checkpoint(Checkpoint {
-            artifacts: Vec::new(),
-            run: Some(run),
-            new_run: None,
-            note: "Second.".into(),
+        Write::SetStatus(SetStatus {
+            target: "HBR-101".into(),
+            state: "blocked".into(),
+            ..SetStatus::default()
         }),
     )?;
     assert!(said.contains("written, not committed:"), "{said}");

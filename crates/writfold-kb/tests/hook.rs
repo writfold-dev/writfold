@@ -166,10 +166,12 @@ fn confirm(w: &World) -> TestResult {
     let (text, exit) = w.run(&w.request(from("s-1")))?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.contains("draft s-1 confirmed and removed"), "{text}");
-    let file = std::fs::read_to_string(w.kb.join(format!("runs/{RUN}/checkpoint.md")))?;
-    let entry = "\n## 2026-11-11T00:00:00Z\n\nSummary: replay is 41 s.\n\n\
+    let files = writfold_kb::runs::checkpoint_files(&w.kb, &format!("runs/{RUN}"));
+    let last = files.last().ok_or("no checkpoint entry file")?;
+    let file = std::fs::read_to_string(w.kb.join(last))?;
+    let entry = "## 2026-11-11T00:00:00Z\n\nSummary: replay is 41 s.\n\n\
                  (draft from session s-1 repo=kb branch=main head=";
-    assert!(file.contains(entry) && file.ends_with(")\n"), "{file}");
+    assert!(file.starts_with(entry) && file.ends_with(")\n"), "{file}");
     assert!(!state(w).join("drafts/s-1.json").exists());
     let again = writfold_kb::run(&w.request(from("s-1")));
     assert!(matches!(again, Err(e) if e.exit_code() == 3));

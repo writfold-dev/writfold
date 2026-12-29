@@ -56,7 +56,8 @@ class Run:
         self.pair = pair
         self.store = pair / "kb"
         self.run = run
-        self.plan_dir = self.store / "runs" / run / "plan"
+        month = f"{run[4:8]}-{run[8:10]}"
+        self.plan_dir = self.store / "runs" / month / run / "plan"
 
     def kb(self, *args, exit=0, text=False):
         output = call(self.pair / "service", BINARY, "kb", *args, *([] if text else ["--json"]),

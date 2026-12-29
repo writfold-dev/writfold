@@ -66,10 +66,10 @@ fn sources(session: &Session<'_>, q: &Query, omitted: &[String]) -> Result<[Boun
             ..Boundary::default()
         })
     };
-    let dir = format!("runs/{}/", q.run);
     let Some(rec) = query::record(&session.conn, &q.run)? else {
         return Ok(unavailable("run-missing"));
     };
+    let dir = format!("{}/", crate::runs::dir(&rec));
     let manifest = decision_source::read(session, &rec).ok().filter(|raw| {
         rec.kind == "run"
             && rec.path == format!("{dir}manifest.json")

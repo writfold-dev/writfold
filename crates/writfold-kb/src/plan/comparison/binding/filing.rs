@@ -11,11 +11,11 @@ use writfold_domain::GitObjectId;
 
 /// Compare the raw spelling before any Path operation can normalize it.
 fn filename<'a>(q: &Query, path: &'a str) -> Option<&'a str> {
-    let (run, rest) = path.strip_prefix("runs/")?.split_once('/')?;
-    if run != q.run || matches!(run, "" | "." | "..") || !super::relative(path) {
+    let rp = crate::layout::split_run_path(path)?;
+    if rp.id != q.run || matches!(rp.id, "" | "." | "..") || !super::relative(path) {
         return None;
     }
-    let name = rest.strip_prefix(receipt::DIR)?.strip_prefix('/')?;
+    let name = rp.rest.strip_prefix(receipt::DIR)?.strip_prefix('/')?;
     let stem = name.strip_suffix(".json")?;
     let suffix = stem.strip_prefix(&q.gate)?.strip_prefix('-')?;
     (!suffix.is_empty()
@@ -31,12 +31,22 @@ fn directory(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
 
+fn run_path(root: &Path, id: &str) -> std::path::PathBuf {
+    root.join(crate::runs::dir_of(root, id))
+}
+
 fn text(root: &Path, q: &Query, name: &str) -> Read<String> {
     let runs = root.join("runs");
-    let run = runs.join(&q.run);
+    let run = run_path(root, &q.run);
     let gates = run.join(receipt::DIR);
     let path = gates.join(name);
     if !directory(&runs) || !directory(&run) || !directory(&gates) {
+        return Err("receipt-missing");
+    }
+    if let Some(parent) = run.parent()
+        && parent != runs
+        && !directory(parent)
+    {
         return Err("receipt-missing");
     }
     let metadata = fs::symlink_metadata(&path).map_err(|e| match e.kind() {
@@ -97,7 +107,7 @@ pub(super) fn read(
     if !digest(&r.scope) || !digest(&r.definition) || r.commit.parse::<GitObjectId>().is_err() {
         return Err("receipt-invalid");
     }
-    let run = root.join("runs").join(&q.run);
+    let run = run_path(root, &q.run);
     let stem = name.strip_suffix(".json").ok_or("reference-invalid")?;
     Ok(ExitReceipt {
         candidate_count: 1,

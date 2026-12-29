@@ -51,27 +51,28 @@ fn indexed(conn: &Connection, path: &str) -> Option<(String, String)> {
 
 /// Classify one KB-relative path.
 pub fn classify(conn: &Connection, path: &str) -> Class {
-    let parts: Vec<&str> = path.split('/').collect();
-    match parts.as_slice() {
-        ["runs", _, "checkpoint.md"] => return class("checkpoint", path, "run"),
-        ["runs", run, "manifest.json" | "writfold-run.json"] => {
-            let id = indexed(conn, path).map_or_else(|| (*run).to_owned(), |(id, _)| id);
+    if let Some(rp) = crate::layout::split_run_path(path) {
+        if crate::layout::is_checkpoint_rest(rp.rest) {
+            return class("checkpoint", path, "run");
+        }
+        if matches!(rp.rest, "manifest.json" | "writfold-run.json") {
+            let id = indexed(conn, path).map_or_else(|| rp.id.to_owned(), |(id, _)| id);
             return class("run", &id, "run");
         }
-        ["runs", _, dir, ..] => {
-            if let Some((_, kind)) = RUN.iter().find(|(d, _)| d == dir) {
-                return class(kind, path, "run");
-            }
-            return class("run-file", path, "run");
+        if let Some(dir) = rp.rest.split('/').next()
+            && let Some((_, kind)) = RUN.iter().find(|(d, _)| *d == dir)
+        {
+            return class(kind, path, "run");
         }
-        [".writfold", dir, ..] => {
-            let kind = CONFIG
-                .iter()
-                .find(|(d, _)| d == dir)
-                .map_or("config", |(_, k)| k);
-            return class(kind, path, "config");
-        }
-        _ => {}
+        return class("run-file", path, "run");
+    }
+    let parts: Vec<&str> = path.split('/').collect();
+    if let [".writfold", dir, ..] = parts.as_slice() {
+        let kind = CONFIG
+            .iter()
+            .find(|(d, _)| d == dir)
+            .map_or("config", |(_, k)| k);
+        return class(kind, path, "config");
     }
     if let Some((id, kind)) = indexed(conn, path) {
         return class(&kind, &id, "records");

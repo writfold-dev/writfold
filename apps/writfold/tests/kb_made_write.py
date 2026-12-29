@@ -95,10 +95,13 @@ for args in (('checkpoint', '--note', 'held'),
 new = made(0, 'checkpoint', '--new-run', '--project', 'demo', '--task', 'unseen', '--note', 'a',
            session='unseen')
 unseen = re.search(r'run-\d{8}T\d{6}Z-[0-9a-f]+', new).group(0)
+month = f'{unseen[4:8]}-{unseen[8:10]}'
 for args in (('checkpoint', '--note', 'b'), ('gate', 'run', 'passes'), ('plan', 'set', 'work'),
              ('plan', 'advance')):
     made(0, *args, session='unseen')
-if 'b' not in open(f'{KB}/runs/{unseen}/checkpoint.md').read().split():
+cp_dir = f'{KB}/runs/{month}/{unseen}/checkpoints'
+entries_text = ' '.join(open(f'{cp_dir}/{f}').read() for f in sorted(os.listdir(cp_dir)))
+if 'b' not in entries_text.split():
     fail('the entry is not in the run')
 if 'no run run-none in the KB' not in made(3, 'checkpoint', '--run', 'run-none', '--note', 'c'):
     fail('a run that is not there is not refused as before')

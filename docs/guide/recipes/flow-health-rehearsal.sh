@@ -36,7 +36,8 @@ require = ["gate:flow-health"]
 say = "A push is held until the flow's health gate is met."
 TOML
 writfold kb checkpoint --new-run --project demo --task "Flow health" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "a flow, its health gate and the plugin's registrations"
 gate() { show writfold kb gate run flow-health --run "$RUN" --repo "$DIR/kb"; }
 

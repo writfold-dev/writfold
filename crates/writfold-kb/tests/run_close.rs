@@ -33,9 +33,9 @@ fn outcome(w: &World, verb: Verb) -> TestResult<(String, u8)> {
 }
 
 fn start(w: &World) -> TestResult<String> {
-    let before: Vec<String> = std::fs::read_dir(w.kb.join("runs"))?
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+    let before: Vec<String> = writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
         .collect();
     let (text, exit) = outcome(
         w,
@@ -52,9 +52,9 @@ fn start(w: &World) -> TestResult<String> {
         })),
     )?;
     assert_eq!(exit, 0, "{text}");
-    std::fs::read_dir(w.kb.join("runs"))?
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+    writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
         .find(|id| !before.contains(id))
         .ok_or_else(|| "no new run".into())
 }
@@ -78,7 +78,8 @@ fn close(w: &World, run: &str, note: Option<&str>, incomplete: bool) -> TestResu
 }
 
 fn sidecar(w: &World, run: &str) -> TestResult<serde_json::Value> {
-    let text = std::fs::read_to_string(w.kb.join("runs").join(run).join("writfold-run.json"))?;
+    let dir = writfold_kb::runs::dir_of(&w.kb, run);
+    let text = std::fs::read_to_string(w.kb.join(dir).join("writfold-run.json"))?;
     Ok(serde_json::from_str(&text)?)
 }
 

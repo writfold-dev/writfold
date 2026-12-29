@@ -67,9 +67,9 @@ pub fn from_draft(session: &Session<'_>, state: &Path, request: &FromDraft) -> R
     })
 }
 
-/// The bytes of one entry.
-pub fn entry(stamp: &str, note: &str) -> String {
-    format!("\n## {stamp}\n\n{}\n", note.trim())
+/// The bytes of one standalone checkpoint entry file (#1774).
+pub fn entry_file(stamp: &str, note: &str) -> String {
+    format!("## {stamp}\n\n{}\n", note.trim())
 }
 
 /// The run named, else the current-run pointer.
@@ -106,18 +106,15 @@ fn on_disk(session: &Session<'_>, id: &str) -> Result<Rec> {
             "cannot tell whether run {id} can be written to: {why}; next: try again, or writfold kb lint --records"
         ))
     };
-    let dir = session.ws.root.join("runs").join(id);
-    match std::fs::symlink_metadata(&dir) {
-        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Err(no_run()),
-        Err(why) => return Err(cannot(why.to_string())),
-        Ok(_) => {}
-    }
+    let Some(rel_dir) = crate::workspace::seat::find_run_dir(&session.ws.root, id) else {
+        return Err(no_run());
+    };
     if !matches!(session.index, IndexState::Behind(_)) {
         return Err(cannot(
             "the index does not take its folder for a run".into(),
         ));
     }
-    let path = format!("runs/{id}/manifest.json");
+    let path = format!("{rel_dir}/manifest.json");
     let bytes =
         crate::files::bytes(session.ws.root.join(&path)).map_err(|why| cannot(why.to_string()))?;
     let facts = crate::parse::parse(&path, Kind::Run, &bytes).map_err(&cannot)?;

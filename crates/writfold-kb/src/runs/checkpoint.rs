@@ -6,10 +6,40 @@ use crate::runs::{self, SIDECAR};
 use crate::session::Session;
 use crate::time;
 use crate::write::json::{Json, object};
-use crate::write::run::{Checkpoint, MODES, NewRun, entry, observe_place, target};
-use crate::write::{Op, Plan, artifact, atomic::digest, one_line};
+use crate::write::run::{Checkpoint, MODES, NewRun, entry_file, observe_place, target};
+use crate::write::{Op, Plan, artifact, one_line};
 use sha2::{Digest, Sha256};
 use std::path::Path;
+
+/// The relative filename (`checkpoints/<UTC>-<6 hex>.md`, or
+/// `checkpoints/<UTC>.<NNNN>-<6 hex>.md` when another entry at the same
+/// second already exists so same-second writes stay strictly ordered) and
+/// bytes of one create-only checkpoint entry (#1774).
+fn checkpoint_entry_file(
+    root: &Path,
+    run_dir: Option<&str>,
+    stamp: &str,
+    note: &str,
+) -> (String, Vec<u8>) {
+    let bytes = entry_file(stamp, note).into_bytes();
+    let compact: String = stamp.chars().filter(|c| *c != '-' && *c != ':').collect();
+    let hex = &crate::hex::hex(&Sha256::digest(&bytes))[..6];
+    let existing = run_dir.map_or(0, |dir| {
+        runs::checkpoint_files(root, dir)
+            .into_iter()
+            .filter_map(|p| p.rsplit('/').next().map(str::to_owned))
+            .filter(|name| {
+                name.starts_with(&format!("{compact}-")) || name.starts_with(&format!("{compact}."))
+            })
+            .count()
+    });
+    let name = if existing == 0 {
+        format!("checkpoints/{compact}-{hex}.md")
+    } else {
+        format!("checkpoints/{compact}.{existing:04}-{hex}.md")
+    };
+    (name, bytes)
+}
 
 pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<Plan> {
     let note = request.note.trim();
@@ -37,33 +67,29 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
     // A checkpoint makes this run current. Check the local encoding before
     // publishing the tracked entry or its artifacts.
     crate::workspace::seat::pointer_line(&rec.id)?;
-    let (path, entries) = runs::entries(session, &rec);
-    let old = session.to_add_to(&path)?;
+    let entries = runs::entries(session, &rec);
     if let Some(last) = entries.last() {
-        let body = session.lines(&path, last.first + 1, last.last).join("\n");
+        let body = session
+            .lines(&last.path, last.section.first + 1, last.section.last)
+            .join("\n");
         if body.trim() == note {
             return Err(KbError::Refused(format!(
-                "the last entry of {path} ({}) already holds this note",
-                last.name
+                "the last entry of {} ({}) already holds this note",
+                last.path, last.section.name
             )));
         }
     }
-    let addition = entry(&stamp, note);
-    let op = match old {
-        None => Op::Create {
-            path: path.clone(),
-            bytes: addition.into_bytes(),
-        },
-        Some(text) => Op::Replace {
-            path: path.clone(),
-            expected: digest(text.as_bytes()),
-            bytes: format!("{text}{addition}").into_bytes(),
-        },
+    let run_dir = runs::dir(&rec);
+    let (entry_rel, entry_bytes) =
+        checkpoint_entry_file(&session.ws.root, Some(&run_dir), &stamp, note);
+    let op = Op::Create {
+        path: format!("{run_dir}/{entry_rel}"),
+        bytes: entry_bytes,
     };
     let mut ops = Vec::new();
     let mut notes = Vec::new();
     if let Some((name, bytes)) = artifact::file(session, &rec.id, &stamp, &request.artifacts)? {
-        let path = format!("{}/{name}", runs::dir(&rec));
+        let path = format!("{run_dir}/{name}");
         notes.push(format!(
             "{} artifact(s) recorded in {path}",
             request.artifacts.len()
@@ -219,16 +245,19 @@ fn new_run(
     if query::record(&session.conn, &format!("project:{project}"))?.is_none() {
         notes.push(format!("no project {project} in the KB yet"));
     }
+    let run_dir = crate::layout::new_run_dir(&id)
+        .ok_or_else(|| KbError::Refused(format!("run ID {id} has no readable date")))?;
+    let (first_name, first_bytes) = checkpoint_entry_file(&session.ws.root, None, stamp, note);
     let mut files = vec![
         ("manifest.json".to_owned(), manifest.into_bytes()),
-        ("checkpoint.md".to_owned(), entry(stamp, note).into_bytes()),
+        (first_name, first_bytes),
         (SIDECAR.to_owned(), object(&extra).into_bytes()),
         ("observations/".to_owned(), Vec::new()),
         ("receipts/".to_owned(), Vec::new()),
     ];
     if let Some(file) = artifact::file(session, &id, stamp, artifacts)? {
         notes.push(format!(
-            "{} artifact(s) recorded in runs/{id}/{}",
+            "{} artifact(s) recorded in {run_dir}/{}",
             artifacts.len(),
             file.0
         ));
@@ -236,7 +265,7 @@ fn new_run(
     }
     Ok(Plan {
         ops: vec![Op::CreateDir {
-            path: format!("runs/{id}"),
+            path: run_dir,
             files,
         }],
         show: Some(id.clone()),

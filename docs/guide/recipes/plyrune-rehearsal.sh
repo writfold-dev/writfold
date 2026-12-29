@@ -49,7 +49,8 @@ git add -A && git commit -qm "service with its requirement and Plyrune gate"
 git init -q -b main "$DIR/kb"
 cd "$DIR/kb" && writfold kb init >/dev/null
 writfold kb checkpoint --new-run --project service --task "Plyrune rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 # Writfold commits its own writes in a KB made in a new repository; this takes whatever else there is.
 git add -A && git commit --allow-empty -qm "KB with a run"
 
@@ -73,7 +74,7 @@ PLYRUNE_STANDIN_MODE=crash run
 say "checker satisfied"
 PLYRUNE_STANDIN_MODE=pass run
 status
-show ls runs/"$RUN"/evidence
+show ls "$RUN_DIR"/evidence
 
 say "requirement edited"
 cd "$DIR/service" && echo "The service starts quickly." > requirements/r1.md && cd "$DIR/kb"
@@ -92,5 +93,5 @@ cd "$DIR/clone"
 status
 
 say "fresh clone without the evidence"
-rm -r runs/*/evidence
+rm -r "$RUN_DIR"/evidence
 status

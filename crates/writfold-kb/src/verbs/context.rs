@@ -273,10 +273,10 @@ fn runs(
     let paths = paths::mentioning(&session.conn, &phrase)?;
     let mut seen = BTreeSet::new();
     for path in paths {
-        let Some(directory) = path.split('/').nth(1) else {
+        let Some(rp) = crate::layout::split_run_path(&path) else {
             continue;
         };
-        let manifest = format!("runs/{directory}/manifest.json");
+        let manifest = format!("{}/manifest.json", rp.dir);
         let found = query::records(&session.conn, "path = ?1", &[&manifest])?;
         for run in found {
             if !shown.contains(&run.id) && seen.insert(run.id.clone()) {

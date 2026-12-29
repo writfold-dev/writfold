@@ -38,6 +38,7 @@ pub fn class(path: &str) -> Member {
     }
     match parts.as_slice() {
         ["manifest.json" | "writfold-run.json" | "checkpoint.md"] => Member::Judged,
+        ["checkpoints", file] if file.ends_with(".md") => Member::Judged,
         [dir, file] if JSON_DIRS.contains(dir) && file.ends_with(".json") => Member::Judged,
         // A retained file of a gate's evidence: any name, bound by its receipt.
         ["evidence", _, _] => Member::Judged,

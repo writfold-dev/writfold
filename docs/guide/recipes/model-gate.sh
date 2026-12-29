@@ -49,7 +49,8 @@ git add -A && git commit -qm "release note, evidence, rubric and gate"
 git init -q -b main "$DIR/kb"
 cd "$DIR/kb" && writfold kb init >/dev/null
 writfold kb checkpoint --new-run --project service --task "Model gate rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 # Writfold commits its own writes in a KB made in a new repository; this takes whatever else there is.
 git add -A && git commit --allow-empty -qm "KB with a run"
 
@@ -77,5 +78,5 @@ say "fresh clone without the evidence"
 git add -A && git commit --allow-empty -qm "run with its receipt"
 git clone -q "$DIR/kb" "$DIR/clone"
 cd "$DIR/clone"
-rm -rf runs/*/evidence
+rm -rf "$RUN_DIR"/evidence
 status

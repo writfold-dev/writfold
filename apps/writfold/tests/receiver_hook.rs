@@ -33,7 +33,18 @@ fn invalid_updates(dir: &Path) -> Result {
     };
     let old = pin(main)?;
     let new = pin("refs/heads/wip")?;
-    let runs = || std::fs::read_dir(kb.join("runs")).map(Iterator::count);
+    let runs = || -> std::io::Result<usize> {
+        let mut count = 0;
+        for entry in std::fs::read_dir(kb.join("runs"))? {
+            let path = entry?.path();
+            if path.join("manifest.json").is_file() {
+                count += 1;
+            } else if path.is_dir() {
+                count += std::fs::read_dir(path)?.count();
+            }
+        }
+        Ok(count)
+    };
     let before = runs()?;
     assert_eq!(before, 5, "one run per judged update");
     for (protected, was, candidate) in [

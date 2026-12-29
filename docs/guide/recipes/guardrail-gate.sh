@@ -55,7 +55,8 @@ writfold kb record link hosts harbor-cluster harbor-api >/dev/null
 writfold kb record link hosts harbor-cluster harbor-worker >/dev/null
 writfold kb record link depends-on harbor-api harbor-db >/dev/null
 writfold kb checkpoint --new-run --project harbor --task "Guardrail rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "KB with a vocabulary, its assets and a run"
 
 say "a guardrail that holds: every service is hosted"

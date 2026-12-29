@@ -220,7 +220,12 @@ fn it_is_followed_where_the_run_is_about_the_place_or_none_is_named() -> Result 
         assert!(!brief.contains("was not taken"), "{place}: {brief}");
     }
     // A run that names no project is taken as before.
-    let manifest = w.kb.join("runs").join(&w.run).join("manifest.json");
+    let month = format!("{}-{}", &w.run[4..8], &w.run[8..10]);
+    let manifest =
+        w.kb.join("runs")
+            .join(&month)
+            .join(&w.run)
+            .join("manifest.json");
     let text = fs::read_to_string(&manifest)?;
     let mut value: serde_json::Value = serde_json::from_str(&text)?;
     value.as_object_mut().ok_or("manifest")?.remove("project");
@@ -257,20 +262,34 @@ fn a_run_taken_on_purpose_is_the_current_run_there() -> Result {
 #[test]
 fn a_checkpoint_naming_no_run_does_not_write_into_another_projects() -> Result {
     let w = World::new("write")?;
-    let entries = w.kb.join("runs").join(&w.run).join("checkpoint.md");
-    let before = fs::read_to_string(&entries)?;
+    let month = format!("{}-{}", &w.run[4..8], &w.run[8..10]);
+    let cp_dir =
+        w.kb.join("runs")
+            .join(&month)
+            .join(&w.run)
+            .join("checkpoints");
+    let read_all = || -> Result<String> {
+        let mut names: Vec<_> = fs::read_dir(&cp_dir)?.flatten().map(|e| e.path()).collect();
+        names.sort();
+        let mut all = String::new();
+        for p in names {
+            all.push_str(&fs::read_to_string(p)?);
+        }
+        Ok(all)
+    };
+    let before = read_all()?;
     // `b` is known to be beta's: refused, nothing written, both ways named.
     let out = w.output("b", &["checkpoint", "--note", "from-beta"], &[], "")?;
     let said = String::from_utf8(out.stderr)?;
     assert_eq!(out.status.code(), Some(3), "{said}");
     assert!(said.contains("--new-run --project beta"), "{said}");
     assert!(said.contains(&format!("--run {}", w.run)), "{said}");
-    assert_eq!(fs::read_to_string(&entries)?, before);
+    assert_eq!(read_all()?, before);
     // A repository no asset names is nobody's: as before.
     for place in ["c", "bare-of-remote", "a", "plain"] {
         let note = format!("from-{place}");
         w.ok(place, &["checkpoint", "--note", &note], &[])?;
-        assert!(fs::read_to_string(&entries)?.contains(&note), "{place}");
+        assert!(read_all()?.contains(&note), "{place}");
     }
     // Named, the run is written from there.
     w.ok(
@@ -278,6 +297,6 @@ fn a_checkpoint_naming_no_run_does_not_write_into_another_projects() -> Result {
         &["checkpoint", "--note", "on-purpose", "--run", &w.run],
         &[],
     )?;
-    assert!(fs::read_to_string(&entries)?.contains("on-purpose"));
+    assert!(read_all()?.contains("on-purpose"));
     Ok(())
 }

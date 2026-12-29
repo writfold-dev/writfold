@@ -118,7 +118,7 @@ fn source_directory_prefix_is_literal_and_bounded() -> TestResult {
         conn.execute("INSERT INTO edges VALUES (?1, ?2)", (src, dst))?;
     }
     assert_eq!(
-        writfold_kb::index::query::run_destinations(&conn, "run_%")?,
+        writfold_kb::index::query::run_destinations(&conn, "runs/run_%")?,
         vec!["notes", "own"]
     );
     Ok(())

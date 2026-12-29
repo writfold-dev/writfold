@@ -264,11 +264,12 @@ pub fn edge_count(conn: &Connection, id: &str) -> Result<usize> {
     Ok(usize::try_from(n).unwrap_or(0))
 }
 
-/// Destinations mentioned by files inside one run's directory.
-pub fn run_destinations(conn: &Connection, id: &str) -> Result<Vec<String>> {
-    let prefix = format!("doc:runs/{id}/");
+/// Destinations mentioned by files inside one run's directory (`runs/<id>` or
+/// `runs/<YYYY-MM>/<id>`).
+pub fn run_destinations(conn: &Connection, run_dir: &str) -> Result<Vec<String>> {
+    let prefix = format!("doc:{run_dir}/");
     // '/' and '0' are adjacent in the source key's binary ordering.
-    let end = format!("doc:runs/{id}0");
+    let end = format!("doc:{run_dir}0");
     let mut statement = conn.prepare_cached(
         "SELECT DISTINCT dst FROM edges WHERE src >= ?1 AND src < ?2 ORDER BY dst",
     )?;
@@ -290,27 +291,41 @@ pub fn scope(conn: &Connection) -> Result<(usize, usize, usize)> {
     )?)
 }
 
-/// Run directories (`runs/<id>/`, with the slash) holding an indexed file
-/// but no `manifest.json` (#98): runs the list cannot show.
+/// Run directories (`runs/<id>/` or `runs/<YYYY-MM>/<id>/`, with the slash)
+/// holding an indexed file but no `manifest.json` (#98, #1825): runs the list
+/// cannot show.
 pub fn runs_without_manifest(conn: &Connection) -> Result<Vec<String>> {
     let mut statement = conn.prepare_cached(
-        "WITH d AS (SELECT DISTINCT substr(path, 1, 5 + instr(substr(path, 6), '/')) AS dir \
-         FROM files WHERE path >= 'runs/' AND path < 'runs0' AND instr(substr(path, 6), '/') > 1) \
-         SELECT dir FROM d WHERE NOT EXISTS (SELECT 1 FROM files f WHERE f.path = d.dir || 'manifest.json') \
-         ORDER BY dir",
+        "SELECT path FROM files WHERE path >= 'runs/' AND path < 'runs0' ORDER BY path",
     )?;
-    let found = statement
-        .query_map([], |r| r.get(0))?
+    let paths = statement
+        .query_map([], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(found)
+    let mut dirs = std::collections::BTreeSet::new();
+    let mut has_manifest = std::collections::BTreeSet::new();
+    for path in paths {
+        if let Some(rp) = crate::layout::split_run_path(&path) {
+            dirs.insert(rp.dir.to_owned());
+            if rp.rest == "manifest.json" {
+                has_manifest.insert(rp.dir.to_owned());
+            }
+        }
+    }
+    Ok(dirs
+        .into_iter()
+        .filter(|dir| !has_manifest.contains(dir))
+        .map(|dir| format!("{dir}/"))
+        .collect())
 }
 
 /// A `manifest.json` in a directory under some `runs/` that is not
-/// `runs/<id>/` at the KB root (#98): it is not a run.
+/// `runs/<id>/` or `runs/<YYYY-MM>/<id>/` at the KB root (#98, #1825).
 pub fn stray_manifests(conn: &Connection) -> Result<Vec<String>> {
     let mut statement = conn.prepare_cached(
         "SELECT path FROM files WHERE kind <> 'run' \
-         AND (path GLOB 'runs/*/manifest.json' OR path GLOB '*/runs/*/manifest.json') ORDER BY path",
+         AND (path GLOB 'runs/*/manifest.json' OR path GLOB 'runs/*/*/manifest.json' \
+              OR path GLOB '*/runs/*/manifest.json' OR path GLOB '*/runs/*/*/manifest.json') \
+         ORDER BY path",
     )?;
     let found = statement
         .query_map([], |r| r.get(0))?

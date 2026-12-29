@@ -123,14 +123,15 @@ fn a_rule_on_the_command_asks_for_the_tool_s_call() -> TestResult {
 fn a_run_s_records_are_not_rewritten_by_run_or_edit() -> TestResult {
     let (_dir, kb, run) = world("kb-evidence")?;
     std::fs::remove_dir_all(kb.join(".writfold/guards"))?;
-    let record = format!("runs/{run}/manifest.json");
+    let run_dir = writfold_kb::runs::dir_of(&kb, &run);
+    let record = format!("{run_dir}/manifest.json");
     let before = std::fs::read_to_string(kb.join(&record))?;
     let call = |tool: &str, kind: &str, subject: &str, args: serde_json::Value| {
         serde_json::json!([{"call": {
             "tool": tool, "kind": kind, "subject": subject, "args": args.to_string(),
         }}])
     };
-    let new = format!("runs/{run}/forged.json");
+    let new = format!("{run_dir}/forged.json");
     let turns = [
         call(
             "edit",
@@ -167,7 +168,8 @@ fn a_run_s_records_are_not_rewritten_by_run_or_edit() -> TestResult {
 fn a_child_in_its_own_tree_writes_no_record() -> TestResult {
     let (_dir, kb, run) = world("kb-child")?;
     std::fs::remove_dir_all(kb.join(".writfold/guards"))?;
-    let record = kb.join(format!("runs/{run}/manifest.json"));
+    let run_dir = writfold_kb::runs::dir_of(&kb, &run);
+    let record = kb.join(format!("{run_dir}/manifest.json"));
     let before = std::fs::read_to_string(&record)?;
     let line = format!(
         "echo x >> {}; mkdir -p runs; echo x > runs/forged.json; echo ran",

@@ -34,8 +34,11 @@ subprocess.run(['git', 'init', '-q', '-b', 'main'], cwd=KB, env=ENV, check=True)
 kb(0, 'init')
 write(f'{KB}/projects/demo/README.md', '# demo\n')
 kb(0, 'checkpoint', '--new-run', '--project', 'demo', '--task', 'merge', '--note', 'first entry')
-run = next(iter(os.listdir(f'{KB}/runs')))
-path = f'{KB}/runs/{run}/checkpoint.md'
+month = next(iter(os.listdir(f'{KB}/runs')))
+run = next(iter(os.listdir(f'{KB}/runs/{month}')))
+cp_dir = f'{KB}/runs/{month}/{run}/checkpoints'
+cp_file = next(iter(sorted(os.listdir(cp_dir))))
+path = f'{cp_dir}/{cp_file}'
 clean = open(path).read()
 body = '<<<<<<< HEAD\nours-text\n=======\ntheirs-text\n>>>>>>> origin/main\n'
 write(path, clean + '\n## 2030-01-01T00:00:00Z\n\n' + body)
@@ -52,7 +55,7 @@ for args in (('resume', run), ('runs',), ('timeline', run), ('brief',)):
 
 said = kb(2, 'lint', '--records')
 line = (clean + '\n## x\n\n').count('\n') + 1
-if f'conflict markers at line {line}' not in said or f'checkpoint.md:{line}' not in said:
+if f'conflict markers at line {line}' not in said or f'{cp_file}:{line}' not in said:
     fail(f'lint does not report the line {line}:\n{said}')
 
 # A record body with all three markers; an underline alone is a heading.

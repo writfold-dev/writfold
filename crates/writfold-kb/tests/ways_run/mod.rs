@@ -55,12 +55,18 @@ pub fn pattern(record: &str) -> TestResult<regex::Regex> {
     while let Some(c) = chars.next() {
         match c {
             '<' => {
+                let mut name = String::new();
                 for d in chars.by_ref() {
                     if d == '>' {
                         break;
                     }
+                    name.push(d);
                 }
-                out.push_str("[^/]+");
+                if name == "run" {
+                    out.push_str("(?:[0-9]{4}-[0-9]{2}/)?[^/]+");
+                } else {
+                    out.push_str("[^/]+");
+                }
             }
             '*' => out.push_str("[^/]*"),
             c => out.push_str(&regex::escape(&c.to_string())),

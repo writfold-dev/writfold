@@ -44,12 +44,11 @@ fn checkpoint(run: Option<&str>, note: &str) -> Write {
     })
 }
 
-/// The only run directory created by a write (not the fixture's).
-fn new_run_id(w: &World) -> TestResult<String> {
-    for entry in std::fs::read_dir(w.kb.join("runs"))? {
-        let name = entry?.file_name().to_string_lossy().into_owned();
-        if name != "run-20261101T090000Z-a1b2c3" {
-            return Ok(name);
+/// The only run directory created by a write (not the fixture's): `(id, rel_dir)`.
+fn new_run_id(w: &World) -> TestResult<(String, String)> {
+    for (id, rel) in writfold_kb::runs::list_dirs(&w.kb)? {
+        if id != "run-20261101T090000Z-a1b2c3" {
+            return Ok((id, rel));
         }
     }
     Err("no new run".into())
@@ -63,10 +62,13 @@ fn checkpoints_and_runs() -> TestResult {
     let (text, exit) = write(&w, checkpoint(Some(fixture), "Measured the replay: 41 s."))?;
     assert_eq!(exit, 0, "{text}");
     assert!(text.contains("note: Measured the replay: 41 s."), "{text}");
-    let file = read(&w, &format!("runs/{fixture}/checkpoint.md"))?;
-    assert!(file.ends_with(
-        "then HBR-101 can close.\n\n## 2026-11-11T00:00:00Z\n\nMeasured the replay: 41 s.\n"
-    ));
+    let files = writfold_kb::runs::checkpoint_files(&w.kb, &format!("runs/{fixture}"));
+    assert_eq!(files.len(), 2, "{files:?}");
+    let added = read(&w, &files[1])?;
+    assert_eq!(
+        added,
+        "## 2026-11-11T00:00:00Z\n\nMeasured the replay: 41 s.\n"
+    );
     // The same note again is a conflict, never a duplicate entry.
     assert!(refused(&w, checkpoint(None, "Measured the replay: 41 s."))?.contains("already holds"));
     verified(&w)
@@ -90,23 +92,27 @@ fn new_runs_and_their_lifecycle() -> TestResult {
     started.cwd = w.code.join("src");
     let (text, exit) = w.run(&started)?;
     assert_eq!(exit, 0, "{text}");
-    let id = new_run_id(&w)?;
+    let (id, run_dir) = new_run_id(&w)?;
     assert!(
         id.starts_with("run-20261111T000000Z-") && id.len() == 27,
         "{id}"
     );
-    let manifest = read(&w, &format!("runs/{id}/manifest.json"))?;
+    assert_eq!(run_dir, format!("runs/2026-11/{id}"));
+    let manifest = read(&w, &format!("{run_dir}/manifest.json"))?;
     assert_eq!(
         manifest,
         format!(
             "{{\n  \"schema_version\": 1,\n  \"run_id\": \"{id}\",\n  \"task\": \"Close HBR-101\",\n  \"project\": \"harbor\",\n  \"mode\": \"authoring\",\n  \"created\": \"2026-11-11T00:00:00Z\",\n  \"state\": \"open\"\n}}\n"
         )
     );
+    assert!(!w.kb.join(format!("{run_dir}/checkpoint.md")).exists());
+    let first_files = writfold_kb::runs::checkpoint_files(&w.kb, &run_dir);
+    assert_eq!(first_files.len(), 1, "{first_files:?}");
     assert_eq!(
-        read(&w, &format!("runs/{id}/checkpoint.md"))?,
-        "\n## 2026-11-11T00:00:00Z\n\nStart: confirm the replay numbers.\n"
+        read(&w, &first_files[0])?,
+        "## 2026-11-11T00:00:00Z\n\nStart: confirm the replay numbers.\n"
     );
-    let sidecar = read(&w, &format!("runs/{id}/writfold-run.json"))?;
+    let sidecar = read(&w, &format!("{run_dir}/writfold-run.json"))?;
     for field in [
         "\"state\": \"open\"",
         "\"repo\": \"demo-service\"",
@@ -116,10 +122,15 @@ fn new_runs_and_their_lifecycle() -> TestResult {
     ] {
         assert!(sidecar.contains(field), "{sidecar}");
     }
-    assert!(w.kb.join(format!("runs/{id}/observations")).is_dir());
+    assert!(w.kb.join(format!("{run_dir}/observations")).is_dir());
     // The new run is current: a checkpoint without --run goes to it.
     write(&w, checkpoint(None, "Second entry."))?;
-    assert!(read(&w, &format!("runs/{id}/checkpoint.md"))?.ends_with("\n\nSecond entry.\n"));
+    let all_files = writfold_kb::runs::checkpoint_files(&w.kb, &run_dir);
+    assert_eq!(all_files.len(), 2, "{all_files:?}");
+    assert_eq!(
+        read(&w, &all_files[1])?,
+        "## 2026-11-11T00:00:00Z\n\nSecond entry.\n"
+    );
     let (text, _) = w.run(&w.request(Verb::Resume { run: None }))?;
     assert!(
         text.starts_with(&format!("run {id} [open] Close HBR-101")),
@@ -129,7 +140,7 @@ fn new_runs_and_their_lifecycle() -> TestResult {
         text.contains("!current") && text.contains("note: Second entry."),
         "{text}"
     );
-    close_and_reopen(&w, &id, &manifest)
+    close_and_reopen(&w, &id, &run_dir, &manifest)
 }
 
 #[test]
@@ -311,7 +322,7 @@ fn status_changes_rechecked_in_place() -> TestResult {
 
 /// Close a run: the sidecar changes, the manifest stays the prototype's;
 /// a closed run takes no checkpoint and `runs --open` leaves it out.
-fn close_and_reopen(w: &World, id: &str, manifest: &str) -> TestResult {
+fn close_and_reopen(w: &World, id: &str, run_dir: &str, manifest: &str) -> TestResult {
     let fixture = "run-20261101T090000Z-a1b2c3";
     let id = id.to_owned();
     let close = |state: &str| {
@@ -322,7 +333,7 @@ fn close_and_reopen(w: &World, id: &str, manifest: &str) -> TestResult {
         })
     };
     write(w, close("closed"))?;
-    assert_eq!(read(w, &format!("runs/{id}/manifest.json"))?, manifest);
+    assert_eq!(read(w, &format!("{run_dir}/manifest.json"))?, manifest);
     assert!(refused(w, checkpoint(None, "late"))?.contains("is closed"));
     let open = w.request(Verb::Runs {
         open: true,

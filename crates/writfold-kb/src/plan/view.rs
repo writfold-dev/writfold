@@ -66,7 +66,8 @@ fn unread(from: &From<'_>, ws: &Workspace, index: Index) -> PlanView {
     let shape = match run.is_empty() {
         true => Shape::NoRun,
         false => {
-            let graph = fold::read(&ws.root, &format!("runs/{run}"), &run);
+            let run_dir = crate::runs::dir_of(&ws.root, &run);
+            let graph = fold::read(&ws.root, &run_dir, &run);
             match unplanned(&graph, ws, None) {
                 Some(shape) => shape,
                 None => Shape::Plan(Box::new(folded(&graph))),

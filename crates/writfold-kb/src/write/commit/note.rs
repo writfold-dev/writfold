@@ -130,11 +130,7 @@ fn files(root: &Path, op: &Op) -> Vec<Noted> {
 
 /// The run of `path`, and what a commit calls it.
 fn named(path: &str) -> (Option<String>, String) {
-    let mut parts = path.split('/');
-    let run = match (parts.next(), parts.next()) {
-        (Some("runs"), Some(id)) => Some(id.to_owned()),
-        _ => None,
-    };
+    let run = crate::layout::split_run_path(path).map(|rp| rp.id.to_owned());
     let subject = run.clone().unwrap_or_else(|| {
         let file = path.rsplit('/').next().unwrap_or(path);
         file.rsplit_once('.')

@@ -137,12 +137,63 @@ pub fn pointer_line(id: &str) -> Result<String> {
     Ok(line)
 }
 
+/// Find the KB-relative directory of run `id` on disk (#1825): checks
+/// `runs/<YYYY-MM>/<id>` first (when `id` carries a readable date), then
+/// legacy `runs/<id>`.
+pub fn find_run_dir(root: &Path, id: &str) -> Option<String> {
+    if id.contains(['/', '\\']) || matches!(id, "" | "." | "..") {
+        return None;
+    }
+    if let Some(month_dir) = crate::layout::new_run_dir(id)
+        && root.join(&month_dir).symlink_metadata().is_ok()
+    {
+        return Some(month_dir);
+    }
+    let flat = format!("runs/{id}");
+    root.join(&flat).symlink_metadata().is_ok().then_some(flat)
+}
+
+/// The KB-relative directory of run `id`: its found location on disk, or
+/// `runs/<id>` when absent.
+pub fn run_dir(root: &Path, id: &str) -> String {
+    find_run_dir(root, id).unwrap_or_else(|| format!("runs/{id}"))
+}
+
+/// Every run directory under `root/runs/`: `(run_id, kb_relative_dir)`, sorted
+/// by directory, covering both `runs/<YYYY-MM>/<id>` (#1825) and legacy
+/// `runs/<id>`.
+pub fn list_run_dirs(root: &Path) -> std::io::Result<Vec<(String, String)>> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(root.join("runs"))? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') || !entry.path().is_dir() {
+            continue;
+        }
+        if crate::layout::is_month(&name) && !entry.path().join("manifest.json").is_file() {
+            for child in std::fs::read_dir(entry.path())? {
+                let child = child?;
+                let id = child.file_name().to_string_lossy().into_owned();
+                if !id.starts_with('.') && child.path().is_dir() {
+                    out.push((id.clone(), format!("runs/{name}/{id}")));
+                }
+            }
+        } else {
+            out.push((name.clone(), format!("runs/{name}")));
+        }
+    }
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    Ok(out)
+}
+
 /// How the run `id` reads from the KB's files: gone without a manifest,
 /// closed when the sidecar (else the manifest) says so, else open.
 fn standing(root: &Path, id: &str) -> Pointer {
-    let dir = root.join("runs").join(id);
-    if id.contains(['/', '\\']) || matches!(id, "." | "..") || !dir.join("manifest.json").is_file()
-    {
+    let Some(rel) = find_run_dir(root, id) else {
+        return Pointer::Gone;
+    };
+    let dir = root.join(rel);
+    if !dir.join("manifest.json").is_file() {
         return Pointer::Gone;
     }
     let state = |file: &str| {

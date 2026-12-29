@@ -62,36 +62,47 @@ fn with_a_run(name: &str) -> Result<(Scratch, PathBuf, String)> {
     ];
     let made = kb(&root, &args)?;
     assert!(made.status.success(), "{made:?}");
-    let run = fs::read_dir(root.join("runs"))?
-        .next()
-        .ok_or("no run")??
-        .file_name()
-        .to_string_lossy()
-        .into_owned();
-    Ok((scratch, root, run))
+    let mut run_dir = None;
+    for entry in fs::read_dir(root.join("runs"))? {
+        let path = entry?.path();
+        if path.join("manifest.json").is_file() {
+            run_dir = Some(path.strip_prefix(&root)?.to_string_lossy().into_owned());
+            break;
+        }
+        if path.is_dir() {
+            for child in fs::read_dir(&path)? {
+                let cpath = child?.path();
+                if cpath.join("manifest.json").is_file() {
+                    run_dir = Some(cpath.strip_prefix(&root)?.to_string_lossy().into_owned());
+                    break;
+                }
+            }
+        }
+    }
+    let run_dir = run_dir.ok_or("no run")?;
+    Ok((scratch, root, run_dir))
 }
 
 #[test]
 fn a_checkpoint_file_too_large_to_read_is_said_to_be() -> Result {
-    let (_scratch, root, run) = with_a_run("plain-large")?;
-    let entries = root.join("runs").join(&run).join("checkpoint.md");
+    let (_scratch, root, run_dir) = with_a_run("plain-large")?;
+    let cp_dir = root.join(&run_dir).join("checkpoints");
+    let entries = fs::read_dir(&cp_dir)?.next().ok_or("no entry")??.path();
     fs::File::options()
         .write(true)
         .open(&entries)?
         .set_len((16 << 20) + 1)?;
-    let out = kb(&root, &["checkpoint", "--note", "second"])?;
-    let said = String::from_utf8_lossy(&out.stderr);
-    assert_eq!(out.status.code(), Some(3), "{said}");
+    let out = kb(&root, &["resume"])?;
+    let said = String::from_utf8_lossy(&out.stdout);
     assert!(said.contains("larger than 16 MiB"), "{said}");
-    assert!(!said.contains("already exists"), "{said}");
     assert_eq!(fs::metadata(&entries)?.len(), (16 << 20) + 1);
     Ok(())
 }
 
 #[test]
 fn a_pipe_where_a_file_is_read_holds_nothing_up() -> Result {
-    let (_scratch, root, run) = with_a_run("plain-pipe")?;
-    let entries = format!("runs/{run}/checkpoint.md");
+    let (_scratch, root, run_dir) = with_a_run("plain-pipe")?;
+    let entries = format!("{run_dir}/checkpoint.md");
     let places = [
         ".git/writfold/current-run",
         &entries,

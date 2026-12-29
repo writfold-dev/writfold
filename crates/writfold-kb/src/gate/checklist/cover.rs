@@ -176,13 +176,14 @@ fn evidence(value: &Value) -> Result<Vec<Cited>, String> {
 }
 
 /// Whether a cited reference is an observation file
-/// (`runs/<run>/observed/<file>`).
+/// (`runs/<run>/observed/<file>` or `runs/<YYYY-MM>/<run>/observed/<file>`).
 fn observation(c: &Cited) -> bool {
     c.path.as_deref().is_some_and(|p| {
-        matches!(
-            p.split('/').collect::<Vec<_>>().as_slice(),
-            ["runs", _, "observed", _]
-        )
+        crate::layout::split_run_path(p).is_some_and(|rp| {
+            rp.rest
+                .strip_prefix("observed/")
+                .is_some_and(|name| !name.is_empty() && !name.contains('/'))
+        })
     })
 }
 

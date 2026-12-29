@@ -52,7 +52,8 @@ for x in a b c d e; do
 done
 cp -R "$ROOT/fixtures/kb/kb-consistency/.writfold" .
 writfold kb checkpoint --new-run --project kb --task "consistency review" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "KB, definitions and a run"
 writfold kb plan set kb-consistency $(at) >/dev/null
 
@@ -66,7 +67,7 @@ show writfold kb agent prepare consistency-reviewer --input "$DIR/input-x" --out
 
 say "enumerate"
 show writfold kb gate run related-scope $(at)
-KEPT=$(ls -td runs/"$RUN"/evidence/related-scope-* | head -1)/manifest.json
+KEPT=$(ls -td "$RUN_DIR"/evidence/related-scope-* | head -1)/manifest.json
 IDS=$(sed -n 's/^ *"id": "\(.*\)",*$/\1/p' "$KEPT" | sort)
 UNITS=$(for a in $IDS; do for b in $IDS; do if [ "$a" \< "$b" ]; then echo "$a~$b"; fi; done; done)
 printf 'units=%s\n' "$(echo "$UNITS" | wc -l | tr -d ' ')"

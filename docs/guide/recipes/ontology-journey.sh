@@ -294,7 +294,8 @@ writfold kb status harbor-api --set active >/dev/null
 git add -A && git commit -qm "harbor-api is active"
 show writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version
 show writfold kb checkpoint --new-run --project harbor --task "Retire the harbor estate" --note "started"
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 show writfold kb plan set retire --run "$RUN" --repo "$DIR/kb"
 show writfold kb plan status --gates --run "$RUN" --repo "$DIR/kb"
 show writfold kb vocab next harbor-ledger --run "$RUN" --repo "$DIR/kb"
@@ -358,12 +359,12 @@ show writfold kb gate status --run "$RUN" --repo "$DIR/kb"
 
 say "step 2 done: its premise is pinned now, at completion, not when the plan was read"
 show writfold kb plan advance --run "$RUN" --repo "$DIR/kb"
-sed -n '/"premises"/,/]/p' runs/"$RUN"/plan/done-retire.1~retire.json
+sed -n '/"premises"/,/]/p' "$RUN_DIR"/plan/done-retire.1~retire.json
 printf 'pinned blob is the ticket file now: %s\n' \
-  "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" runs/"$RUN"/plan/done-retire.1~retire.json && echo yes || echo no)"
+  "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" "$RUN_DIR"/plan/done-retire.1~retire.json && echo yes || echo no)"
 
 say "reflection: what the run learned is written down and cites the constraint it concerns"
-OLD=$(ls runs/"$RUN"/gates/vocabulary-*.json | head -1)
+OLD=$(ls "$RUN_DIR"/gates/vocabulary-*.json | head -1)
 OLDSUM=$(sha256sum "$OLD" | cut -d' ' -f1)
 PIN=$(writfold kb cite make --kind vocab id=kind:postgres-database#field:pg_version | sed -n 's/^cite [^ ]* \(⟦.*⟧\)$/\1/p')
 show writfold kb checkpoint --run "$RUN" --note "reflection: retiring went by the gates, and harbor-reports still ran Postgres 14, which no longer gets fixes. The constraint to review is $PIN"
@@ -439,9 +440,10 @@ premises = ["HBR-7"]
 description = "the retirement ticket still names the ledger, and the spare is inventoried"
 TOML
 writfold kb checkpoint --new-run --project harbor --task "Check the ticket" --note "started" >/dev/null
-RUN2=$(ls runs | grep -v "^$RUN\$" | head -1)
+RUN2_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | grep -v "^$RUN_DIR\$" | sort | head -1)
+RUN2=$(basename "$RUN2_DIR")
 show writfold kb gate run ticketed --run "$RUN2" --repo "$DIR/kb"
-TICKETED=$(ls runs/"$RUN2"/gates/ticketed-*.json)
+TICKETED=$(ls "$RUN2_DIR"/gates/ticketed-*.json)
 sed -n '/"premises"/,/]/p' "$TICKETED"
 printf 'pinned blob is the ticket file now: %s\n' \
   "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" "$TICKETED" && echo yes || echo no)"
@@ -486,7 +488,7 @@ steps = ["check: ticketed premise=HBR-7", "close:"]
 TOML
 show writfold kb plan set ticket --run "$RUN2" --repo "$DIR/kb"
 show writfold kb plan advance --run "$RUN2" --repo "$DIR/kb"
-DONE2=runs/"$RUN2"/plan/done-ticket.1~check.json
+DONE2="$RUN2_DIR"/plan/done-ticket.1~check.json
 DSUM=$(sha256sum "$DONE2" | cut -d' ' -f1)
 RECORDED=$(git hash-object ktlo/*/hbr-7-*.md)
 git add -A && git commit -qm "a step that relies on the ticket and owes its gate"
@@ -500,7 +502,7 @@ sed -i 's/^summary: .*/summary: retire harbor-ledger only; harbor-reports stays 
 NOW=$(git hash-object ktlo/*/hbr-7-*.md | cut -c1-8)
 show writfold kb plan status --run "$RUN2" --repo "$DIR/kb"
 writfold kb plan status --run "$RUN2" --repo "$DIR/kb" >/dev/null 2>&1 || true
-printf 'adoption files after two status reads: %s\n' "$(ls runs/"$RUN2"/plan/adoptions 2>/dev/null | wc -l)"
+printf 'adoption files after two status reads: %s\n' "$(ls "$RUN2_DIR"/plan/adoptions 2>/dev/null | wc -l)"
 
 say "stage 5, adoption refused: another revision, a step not done, a premise not recorded, no revision named"
 show writfold kb plan repin --step ticket#1/check --premise HBR-7 --revision "$(echo "$RECORDED" | cut -c1-8)" --reason "reviewed" --by owner
@@ -508,12 +510,12 @@ show writfold kb plan repin --step ticket#1/close --premise HBR-7 --revision "$N
 show writfold kb plan repin --step ticket#1/check --premise HBR-8 --revision "$NOW" --reason "reviewed" --by owner
 show writfold kb plan repin --step ticket#1/nope --premise HBR-7 --revision "$NOW" --reason "reviewed" --by owner
 show writfold kb plan repin --step ticket#1/check --premise HBR-7 --reason "reviewed" --by owner
-printf 'adoption files after the refusals: %s\n' "$(ls runs/"$RUN2"/plan/adoptions 2>/dev/null | wc -l)"
+printf 'adoption files after the refusals: %s\n' "$(ls "$RUN2_DIR"/plan/adoptions 2>/dev/null | wc -l)"
 
 say "stage 5, the adoption: a statement beside the done event; the gate stays stale"
 show writfold kb plan repin --step ticket#1/check --premise HBR-7 --revision "$NOW" \
   --reason "the edit narrows the ticket to the ledger; the step's work still stands" --by owner
-ADOPTION=$(ls runs/"$RUN2"/plan/adoptions/*.json)
+ADOPTION=$(ls "$RUN2_DIR"/plan/adoptions/*.json)
 printf '%s\n' "$ADOPTION"
 sed -n -e '/"schema"/p' -e '/"from"/p' -e '/"blob"/p' -e '/"by"/p' "$ADOPTION"
 printf 'from is the revision the done event recorded: %s\n' "$(grep -q "\"from\": \"$RECORDED\"" "$ADOPTION" && echo yes || echo no)"
@@ -540,7 +542,7 @@ description = "a validator that is not installed here"
 TOML
 show writfold kb gate run external --run "$RUN" --repo "$DIR/kb"
 rm .writfold/gates/external.toml
-rm runs/"$RUN"/gates/external-*.json
+rm "$RUN_DIR"/gates/external-*.json
 
 say "replay: the same judgments from a rebuilt index, a fresh clone and an earlier commit"
 judged_now() { # judgments, pins and their witnesses (paths, revisions), both runs; each

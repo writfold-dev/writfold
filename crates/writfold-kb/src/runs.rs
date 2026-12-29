@@ -22,8 +22,43 @@ use std::path::Path;
 use writfold_core::runs::{Sidecar, State, state as core_state};
 
 pub use crate::layout::SIDECAR;
+pub use crate::workspace::seat::{
+    find_run_dir as find_dir, list_run_dirs as list_dirs, run_dir as dir_of,
+};
 /// Sidecar fields shown with a run, in order.
 pub const PLACE: [&str; 5] = ["key", "repo", "branch", "worktree", "base"];
+
+/// One checkpoint entry and the KB-relative file it lives in (#1774).
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub path: String,
+    pub section: crate::model::Section,
+}
+
+/// Checkpoint files of a run directory in reading order (#1774): legacy
+/// `checkpoint.md` first (when present), then `checkpoints/*.md` in name order.
+pub fn checkpoint_files(root: &Path, run_dir: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let legacy = format!("{run_dir}/checkpoint.md");
+    if root.join(&legacy).symlink_metadata().is_ok() {
+        out.push(legacy);
+    }
+    let dir = root.join(run_dir).join("checkpoints");
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let mut names: Vec<String> = entries
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                (!name.starts_with('.') && name.ends_with(".md")).then_some(name)
+            })
+            .collect();
+        names.sort();
+        for name in names {
+            out.push(format!("{run_dir}/checkpoints/{name}"));
+        }
+    }
+    out
+}
 
 /// The run's directory, root-relative.
 pub fn dir(rec: &Rec) -> String {
@@ -83,12 +118,21 @@ pub fn state(session: &Session<'_>, rec: &Rec) -> String {
     }
 }
 
-/// The checkpoint file's path and its entries (`## <time>` sections).
-pub fn entries(session: &Session<'_>, rec: &Rec) -> (String, Vec<crate::model::Section>) {
-    let path = format!("{}/checkpoint.md", dir(rec));
-    let text = session.text(&path).unwrap_or_default();
-    let found = crate::parse::sections(&text);
-    (path, found)
+/// Every checkpoint entry of `rec` in order: legacy `checkpoint.md` first,
+/// then create-only `checkpoints/*.md` files in name order (#1774).
+pub fn entries(session: &Session<'_>, rec: &Rec) -> Vec<Entry> {
+    let run_dir = dir(rec);
+    let mut out = Vec::new();
+    for path in checkpoint_files(&session.ws.root, &run_dir) {
+        let text = session.text(&path).unwrap_or_default();
+        for section in crate::parse::sections(&text) {
+            out.push(Entry {
+                path: path.clone(),
+                section,
+            });
+        }
+    }
+    out
 }
 
 /// The current run of the workspace's seat ([`seat`]): its
@@ -176,34 +220,48 @@ fn unread(rec: &Rec, path: String, why: String) -> Row {
     }
 }
 
-/// [`unread`] for a run whose `checkpoint.md` is unmerged: the views that
+/// [`unread`] for a run whose checkpoint file is unmerged: the views that
 /// show entries name the file where they would have shown none.
 pub fn unmerged_row(session: &Session<'_>, rec: &Rec) -> Option<Row> {
-    let path = format!("{}/checkpoint.md", dir(rec));
-    let text = crate::files::text(session.ws.root.join(&path)).ok()?;
-    let line = crate::parse::unmerged(&text)?;
-    Some(unread(rec, path, crate::parse::unmerged_reason(line)))
+    let run_dir = dir(rec);
+    for path in checkpoint_files(&session.ws.root, &run_dir) {
+        if let Ok(text) = crate::files::text(session.ws.root.join(&path))
+            && let Some(line) = crate::parse::unmerged(&text)
+        {
+            return Some(unread(rec, path, crate::parse::unmerged_reason(line)));
+        }
+    }
+    None
 }
 
 /// Parse and gather from the same bytes. The packet cut and the ordinary
-/// pager both need the cost of the *whole* newest entry (#418).
+/// pager both need the cost of the *whole* newest entry (#418, #1774).
 fn checkpoint(session: &Session<'_>, rec: &Rec) -> Option<Row> {
-    let path = format!("{}/checkpoint.md", dir(rec));
-    let file = session.ws.root.join(&path);
-    let text = match writfold_runtime::fs::read_file_to_string(&file) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !file.is_symlink() => return None,
-        Err(e) => return Some(unread(rec, path, format!("cannot read checkpoint ({e})"))),
-    };
-    if let Some(line) = crate::parse::unmerged(&text) {
-        return Some(unread(rec, path, crate::parse::unmerged_reason(line)));
+    let run_dir = dir(rec);
+    let files = checkpoint_files(&session.ws.root, &run_dir);
+    let mut total = 0usize;
+    let mut last: Option<(String, String, crate::model::Section)> = None;
+    for path in files {
+        let file = session.ws.root.join(&path);
+        let text = match writfold_runtime::fs::read_file_to_string(&file) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !file.is_symlink() => continue,
+            Err(e) => return Some(unread(rec, path, format!("cannot read checkpoint ({e})"))),
+        };
+        if let Some(line) = crate::parse::unmerged(&text) {
+            return Some(unread(rec, path, crate::parse::unmerged_reason(line)));
+        }
+        let found = crate::parse::sections(&text);
+        total += found.len();
+        if let Some(entry) = found.into_iter().last() {
+            last = Some((path, text, entry));
+        }
     }
-    let found = crate::parse::sections(&text);
-    let entry = found.last()?;
+    let (path, text, entry) = last?;
     let mut row = Row {
         kind: "checkpoint",
         id: entry.name.clone(),
-        text: format!("entry {} of {}", found.len(), found.len()),
+        text: format!("entry {total} of {total}"),
         path: Some(path.clone()),
         line: Some(entry.first),
         ..Row::default()
@@ -245,20 +303,25 @@ pub fn all(session: &Session<'_>) -> Result<Vec<(Rec, String)>> {
     let mut last_section = std::collections::HashMap::<String, String>::new();
     let mut stmt = session.conn.prepare_cached(
         "SELECT path, name FROM sections \
-         WHERE path >= 'runs/' AND path < 'runs0' AND path GLOB 'runs/*/checkpoint.md' \
+         WHERE path >= 'runs/' AND path < 'runs0' \
+         AND (path GLOB 'runs/*/checkpoint.md' \
+              OR path GLOB 'runs/*/*/checkpoint.md' \
+              OR path GLOB 'runs/*/checkpoints/*.md' \
+              OR path GLOB 'runs/*/*/checkpoints/*.md') \
          ORDER BY path, ord",
     )?;
     let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     for row in rows {
         let (path, name) = row?;
-        last_section.insert(path, name);
+        if let Some(rp) = crate::layout::split_run_path(&path) {
+            last_section.insert(rp.dir.to_owned(), name);
+        }
     }
     let mut out: Vec<(Rec, String)> = found
         .into_iter()
         .map(|rec| {
-            let cp = format!("{}/checkpoint.md", dir(&rec));
             let at = last_section
-                .get(&cp)
+                .get(&dir(&rec))
                 .cloned()
                 .or_else(|| rec.created.clone())
                 .unwrap_or_default();

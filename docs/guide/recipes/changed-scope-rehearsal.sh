@@ -47,7 +47,8 @@ accept = ["satisfied"]
 EOF
 review ""
 writfold kb checkpoint --new-run --project kb --task "units rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "three files, the scope gate and the review checklist"
 git checkout -q -b change
 
@@ -68,7 +69,7 @@ say "a deleted file is a member"
 rm src/new.rs
 git rm -q -f src/b.rs
 run
-kept=$(ls -td runs/"$RUN"/evidence/changed-* | head -1)/manifest.json
+kept=$(ls -td "$RUN_DIR"/evidence/changed-* | head -1)/manifest.json
 grep -o '"id": "src/b.rs", "path": "src/b.rs", "digest": "[a-z]*"' "$kept"
 status
 
@@ -85,6 +86,6 @@ status
 say "a base that does not resolve"
 sed -i 's/"--base", "main"/"--base", "no-such-base"/' .writfold/gates/changed.toml
 run
-kept=$(ls -td runs/"$RUN"/evidence/changed-* | head -1)/manifest.json
+kept=$(ls -td "$RUN_DIR"/evidence/changed-* | head -1)/manifest.json
 grep -o '"coverage": "[a-z]*"' "$kept"
 status

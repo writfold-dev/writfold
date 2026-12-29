@@ -77,7 +77,8 @@ instructions = "Check the fallback in the supplied file."
     task.write_text(QUESTION)
     admission = kb('agent', 'prepare', 'reviewer', '--input', task, '--out', pkg, *scope)
     inv = admission['invocation']
-    recorded = root / 'runs' / run_id / 'invocations' / (inv + '.json')
+    month = f'{run_id[4:8]}-{run_id[8:10]}'
+    recorded = root / 'runs' / month / run_id / 'invocations' / (inv + '.json')
     require(recorded.read_bytes() == (pkg / 'invocation.json').read_bytes(), 'record substitution')
     record = strict(recorded.read_bytes())
     require((record['run'], record['step'], record['agent'], record['id']) ==

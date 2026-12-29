@@ -269,7 +269,18 @@ fn subdirs(out: &mut Records, dir: &Path) -> Vec<std::path::PathBuf> {
 }
 
 fn runs(out: &mut Records, dir: &Path) {
-    for run in subdirs(out, dir) {
+    let mut run_dirs = Vec::new();
+    for entry in subdirs(out, dir) {
+        let name = entry
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        if crate::layout::is_month(&name) && !entry.join("manifest.json").is_file() {
+            run_dirs.extend(subdirs(out, &entry));
+        } else {
+            run_dirs.push(entry);
+        }
+    }
+    for run in run_dirs {
         let id = run
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());

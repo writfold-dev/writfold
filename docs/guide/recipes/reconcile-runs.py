@@ -57,17 +57,30 @@ def writfold_runs() -> tuple[dict[str, tuple[str, str]], dict, int]:
             return runs, trailer, pages
 
 
+def _is_month(seg: str) -> bool:
+    return len(seg) == 7 and seg[:4].isdigit() and seg[4] == "-" and seg[5:].isdigit() and 1 <= int(seg[5:]) <= 12
+
+
+def _run_dir(path: str) -> str | None:
+    parts = path.split("/")
+    if len(parts) < 3 or parts[0] != "runs":
+        return None
+    if _is_month(parts[1]) and len(parts) >= 4:
+        return f"{parts[1]}/{parts[2]}"
+    return parts[1]
+
+
 def git_runs(commit: str) -> tuple[set[str], dict[str, str], list[str]]:
-    """Directories under runs/, manifests at runs/<id>/ (path to text), and
-    manifests anywhere else in the tree."""
+    """Directories under runs/, manifests at runs/<id>/ or runs/<YYYY-MM>/<id>/,
+    and manifests anywhere else in the tree."""
     files = sh("git", "ls-tree", "-r", "--name-only", commit).splitlines()
-    dirs = {f.split("/")[1] for f in files if f.startswith("runs/") and f.count("/") >= 2}
+    dirs = {d for f in files if (d := _run_dir(f)) is not None}
     at_root, elsewhere = {}, []
     for f in files:
         if not f.endswith("/manifest.json") and f != "manifest.json":
             continue
         parts = f.split("/")
-        if len(parts) == 3 and parts[0] == "runs":
+        if parts[0] == "runs" and (len(parts) == 3 or (len(parts) == 4 and _is_month(parts[1]))):
             at_root[f] = sh("git", "show", f"{commit}:{f}")
         else:
             elsewhere.append(f)
@@ -109,7 +122,7 @@ def main() -> int:
           f"no_manifest={trailer.get('counts', {}).get('no_manifest', 0)} omitted={trailer['omitted']}")
     if not trailer["kb"].startswith(head[:12]) or "+dirty" in trailer["kb"]:
         print(f"  note: writfold read {trailer['kb']}, not {head}: compare at the same commit, clean")
-    with_manifest = {m.split("/")[1] for m in manifests}
+    with_manifest = {m.removeprefix("runs/").rsplit("/", 1)[0] for m in manifests}
     report("directories without manifest.json", sorted(dirs - with_manifest),
            "not a run: `kb runs` counts it (no_manifest=N, coverage=partial) and names it in a note")
     report("manifest.json outside runs/<id>/", elsewhere,

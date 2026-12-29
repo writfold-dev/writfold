@@ -32,7 +32,8 @@ class History:
     def __init__(self, seed):
         self.run = record(seed)
         self.store = seed / "kb"
-        self.plan = f"runs/{self.run}/plan"
+        month = f"{self.run[4:8]}-{self.run[8:10]}"
+        self.plan = f"runs/{month}/{self.run}/plan"
         self.events = {n: read(self.store / self.splice(n)) for n in range(2, LAST + 1)}
         self.receipts = {item["evidence"]: read(self.store / item["evidence"])
                          for event in self.events.values() for item in event["until"]}

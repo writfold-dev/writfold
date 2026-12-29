@@ -37,12 +37,13 @@ writfold kb record decision --title "Flush within 5 ms" --target-source src/a.rs
 writfold kb record decision --title "Flush within 50 ms" --target-source src/b.rs --references SEED-1 >/dev/null
 cp -R "$ROOT/fixtures/kb/kb-consistency/.writfold" .
 writfold kb checkpoint --new-run --project kb --task "adapter rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "KB, definitions and a run"
 writfold kb plan set kb-consistency $(at) >/dev/null
 writfold kb gate run related-scope $(at) >/dev/null
 writfold kb plan advance $(at) >/dev/null
-KEPT=$(ls -td runs/"$RUN"/evidence/related-scope-* | head -1)/manifest.json
+KEPT=$(ls -td "$RUN_DIR"/evidence/related-scope-* | head -1)/manifest.json
 IDS=$(sed -n 's/^ *"id": "\(.*\)",*$/\1/p' "$KEPT" | sort)
 UNIT=$(echo $IDS | tr ' ' '~')
 PATHS=$(sed -n 's/^ *"path": "\(.*\)",*$/\1/p' "$KEPT")
@@ -65,7 +66,7 @@ cat "$DIR/report.md"
 
 say "deliver"
 $ADAPTER deliver "$DIR/pkg" --mode pair-report --report "$DIR/report.md" --run "$RUN" 2>&1
-CAND=$(ls -t runs/"$RUN"/deliveries | head -1)
+CAND=$(ls -t "$RUN_DIR"/deliveries | head -1)
 
 say "cover"
 show writfold kb gate cover pair-review "$UNIT" supported "delivery:$CAND" --by adapter $(at)

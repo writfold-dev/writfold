@@ -16,9 +16,9 @@ use writfold_kb::write::{Step, Write};
 const KEY: &str = "proposal/2026-11-28-ledger-retry";
 
 fn runs(w: &World) -> TestResult<Vec<String>> {
-    let mut found: Vec<String> = std::fs::read_dir(w.kb.join("runs"))?
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+    let mut found: Vec<String> = writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
         .collect();
     found.sort();
     Ok(found)
@@ -80,7 +80,8 @@ fn listed(w: &World) -> TestResult<String> {
 }
 
 fn key_of(w: &World, run: &str) -> TestResult<Option<String>> {
-    let text = std::fs::read_to_string(w.kb.join("runs").join(run).join("writfold-run.json"))?;
+    let dir = writfold_kb::runs::dir_of(&w.kb, run);
+    let text = std::fs::read_to_string(w.kb.join(dir).join("writfold-run.json"))?;
     let value: serde_json::Value = serde_json::from_str(&text)?;
     Ok(value["key"].as_str().map(str::to_owned))
 }
@@ -109,8 +110,12 @@ fn the_same_call_twice_gives_one_run() -> TestResult {
 
     let (more, exit) = keyed(&w, "second entry")?;
     assert_eq!(exit, 0, "{more}");
-    let text = std::fs::read_to_string(w.kb.join("runs").join(&run).join("checkpoint.md"))?;
-    assert!(text.contains("second entry"));
+    let run_dir = writfold_kb::runs::dir_of(&w.kb, &run);
+    let all_entries: String = writfold_kb::runs::checkpoint_files(&w.kb, &run_dir)
+        .into_iter()
+        .filter_map(|p| std::fs::read_to_string(w.kb.join(p)).ok())
+        .collect();
+    assert!(all_entries.contains("second entry"), "{all_entries}");
 
     // Closing and reopening keep the key.
     assert_eq!(set(&w, &run, "closed")?.1, 0);
@@ -138,8 +143,8 @@ fn two_open_runs_with_one_key_are_never_chosen_between() -> TestResult {
         .cloned()
         .ok_or("keyed run")?;
     let copy = format!("{one}-x");
-    let src = w.kb.join("runs").join(&one);
-    let dst = w.kb.join("runs").join(&copy);
+    let src = w.kb.join(writfold_kb::runs::dir_of(&w.kb, &one));
+    let dst = src.with_file_name(&copy);
     std::fs::create_dir_all(&dst)?;
     for entry in std::fs::read_dir(&src)? {
         let entry = entry?;
@@ -219,7 +224,10 @@ fn arrive(step: Step) {
 /// another writer publishes it between the plan and the lock: the refusal.
 fn arriving(w: &World, run: &str, verb: Write) -> TestResult<String> {
     let _serial = SERIAL.lock().map_err(|e| e.to_string())?;
-    let (at, away) = (w.kb.join("runs").join(run), w.kb.join("../away"));
+    let (at, away) = (
+        w.kb.join(writfold_kb::runs::dir_of(&w.kb, run)),
+        w.kb.join("../away"),
+    );
     std::fs::rename(&at, &away)?;
     *ARRIVES.lock().map_err(|e| e.to_string())? = Some((away, at));
     let mut request = w.request(Verb::Write(verb));
@@ -267,7 +275,9 @@ fn a_reopen_is_refused_when_a_run_with_the_key_arrives_before_the_lock() -> Test
         .ok_or("second run")?;
     let why = arriving(&w, &second, setting(&first, "open"))?;
     assert!(why.contains("is already open for key"), "{why}");
-    let sidecar = w.kb.join("runs").join(&first).join("writfold-run.json");
+    let sidecar =
+        w.kb.join(writfold_kb::runs::dir_of(&w.kb, &first))
+            .join("writfold-run.json");
     let after = std::fs::read_to_string(sidecar)?;
     let state: Vec<&str> = after.lines().filter(|l| l.contains("\"state\"")).collect();
     assert!(state.iter().any(|l| l.contains("closed")), "{after}");

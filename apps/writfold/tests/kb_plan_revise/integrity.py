@@ -142,7 +142,7 @@ class Integrity:
 
     def test_a_shortened_checkpoint_cannot_publish_a_backwards_boundary(self):
         h, _, _ = self.revised("shortened")
-        checkpoint = h.plan_dir.parent / "checkpoint.md"
+        checkpoint = sorted((h.plan_dir.parent / "checkpoints").glob("*.md"))[-1]
         data = checkpoint.read_bytes()
         checkpoint.write_bytes(b"")
         before = files(h.pair)

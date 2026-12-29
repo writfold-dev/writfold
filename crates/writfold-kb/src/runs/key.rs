@@ -42,14 +42,13 @@ pub fn free(key: &str) -> Op {
 
 /// The runs whose sidecar carries `key`: `(id, state)`, sorted by id.
 pub fn carrying(root: &Path, key: &str) -> Vec<(String, String)> {
-    let Ok(entries) = std::fs::read_dir(root.join("runs")) else {
+    let Ok(dirs) = super::list_dirs(root) else {
         return Vec::new();
     };
-    let mut found: Vec<(String, String)> = entries
-        .filter_map(|e| e.ok())
-        .filter_map(|e| {
-            let id = e.file_name().to_string_lossy().into_owned();
-            let text = crate::files::text(e.path().join(SIDECAR)).ok()?;
+    let mut found: Vec<(String, String)> = dirs
+        .into_iter()
+        .filter_map(|(id, rel)| {
+            let text = crate::files::text(root.join(rel).join(SIDECAR)).ok()?;
             let value: serde_json::Value = serde_json::from_str(&text).ok()?;
             (value.get("key")?.as_str()? == key).then(|| {
                 let state = value

@@ -129,18 +129,18 @@ pub(crate) fn run_row(
     }
     let planned = view.position.is_some();
     row.more.extend(view.position);
-    let (path, entries) = runs::entries(session, rec);
+    let entries = runs::entries(session, rec);
     if let Some(entry) = entries.last() {
         let first = session
-            .lines(&path, entry.first + 1, entry.last)
+            .lines(&entry.path, entry.section.first + 1, entry.section.last)
             .into_iter()
             .find(|l| !l.trim().is_empty())
             .unwrap_or_default();
         row.more.push(More {
             label: "checkpoint",
             text: format!("{at} {}", first.trim()),
-            path: Some(path),
-            line: Some(entry.first),
+            path: Some(entry.path.clone()),
+            line: Some(entry.section.first),
             ..More::default()
         });
     }

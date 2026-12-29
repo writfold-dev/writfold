@@ -41,7 +41,8 @@ writfold kb record asset harbor-db --kind database --name "Harbor ledger databas
   --owner team-harbor >/dev/null
 writfold kb record link hosts harbor-cluster harbor-api >/dev/null
 writfold kb checkpoint --new-run --project harbor --task "Vocabulary gate rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "KB with a vocabulary, its assets and a run"
 
 say "a conforming KB"

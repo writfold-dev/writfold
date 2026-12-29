@@ -200,17 +200,19 @@ pub fn read_agent(root: &Path, path: &str) -> Option<String> {
 }
 
 fn read_at(root: &Path, path: &str) -> Option<Record> {
-    let mut parts = path.strip_prefix("runs/")?.split('/');
-    let run_dir = parts.next()?;
-    let id = parts.nth(1)?.strip_suffix(".json")?;
+    let rp = crate::layout::split_run_path(path)?;
+    let id = rp
+        .rest
+        .strip_prefix(&format!("{DIR}/"))?
+        .strip_suffix(".json")?;
     let text = crate::files::text(root.join(path)).ok()?;
-    let run = run_of(root, run_dir)?;
+    let run = run_of(root, rp.dir)?;
     parse(&text, &run, id).ok()
 }
 
 /// The run id a run directory holds (its manifest's `run_id`).
 fn run_of(root: &Path, run_dir: &str) -> Option<String> {
-    let text = crate::files::text(root.join("runs").join(run_dir).join("manifest.json")).ok()?;
+    let text = crate::files::text(root.join(run_dir).join("manifest.json")).ok()?;
     let v: Value = serde_json::from_str(&text).ok()?;
     v.get("run_id").and_then(Value::as_str).map(str::to_owned)
 }

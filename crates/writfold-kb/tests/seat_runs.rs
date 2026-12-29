@@ -43,11 +43,10 @@ fn other_repo(w: &World) -> TestResult<PathBuf> {
 }
 
 fn runs(w: &World) -> TestResult<Vec<String>> {
-    let mut found = Vec::new();
-    for entry in std::fs::read_dir(w.kb.join("runs"))? {
-        found.push(entry?.file_name().to_string_lossy().into_owned());
-    }
-    Ok(found)
+    Ok(writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect())
 }
 
 /// Start a run from `cwd`; its ID.

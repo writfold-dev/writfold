@@ -20,7 +20,7 @@ show() { printf '$ %s\n' "$*"; "$@" || true; }
 run() { show writfold kb gate run "${1:-related-scope}" --run "$RUN" --repo "$DIR/kb"; }
 status() { show writfold kb gate status --run "$RUN" --repo "$DIR/kb"; }
 members() {
-    kept=$(ls -td runs/"$RUN"/evidence/related-scope-* | head -1)/manifest.json
+    kept=$(ls -td "$RUN_DIR"/evidence/related-scope-* | head -1)/manifest.json
     printf 'members=%s %s\n' "$(grep -c '"path"' "$kept")" "$(grep '"coverage"' "$kept" | tr -d ' ,')"
 }
 
@@ -35,7 +35,8 @@ done
 mkdir -p .writfold/gates
 cp "$HERE/research-scope.toml" .writfold/gates/related-scope.toml
 writfold kb checkpoint --new-run --project kb --task "scope rehearsal" --note "started" >/dev/null
-RUN=$(ls runs | head -1)
+RUN_DIR=$(find runs -mindepth 2 -maxdepth 3 -name manifest.json | sed 's|/manifest.json$||' | sort | head -1)
+RUN=$(basename "$RUN_DIR")
 git add -A && git commit -qm "KB with a seed, five decisions and the scope gate"
 
 say "scope read in full"
@@ -57,7 +58,7 @@ say "scope read in full again"
 run
 
 say "what the manifest holds"
-kept=$(ls -td runs/"$RUN"/evidence/related-scope-* | head -1)/manifest.json
+kept=$(ls -td "$RUN_DIR"/evidence/related-scope-* | head -1)/manifest.json
 ids=$(sed -n 's/^ *"id": "\(.*\)",*$/\1/p' "$kept")
 if [ "$ids" = "$(printf '%s\n' "$ids" | LC_ALL=C sort)" ]; then echo "sorted=yes"; else echo "sorted=no"; fi
 path=$(sed -n 's/^ *"path": "\(.*\)",*$/\1/p' "$kept" | head -n 1)
@@ -65,7 +66,7 @@ digest=$(sed -n 's/^ *"digest": "sha256:\(.*\)",*$/\1/p' "$kept" | head -n 1)
 if [ "$digest" = "$(sha256sum "$path" | cut -c1-64)" ]; then echo "digest=matches"; else echo "digest=differs"; fi
 grep -o '"others": [0-9]*' "$kept"
 grep -o '"seed_path": "[^"]*"' "$kept"
-printf 'coverage words:'; for f in runs/"$RUN"/evidence/related-scope-*/manifest.json; do grep -o '"coverage": "[a-z]*"' "$f" | cut -d'"' -f4; done | sort -u | tr '\n' ' '; echo
+printf 'coverage words:'; for f in "$RUN_DIR"/evidence/related-scope-*/manifest.json; do grep -o '"coverage": "[a-z]*"' "$f" | cut -d'"' -f4; done | sort -u | tr '\n' ' '; echo
 
 say "a record added that references the seed"
 writfold kb record decision --title "Decision f" --target-source src/f.rs --references SEED-1 >/dev/null
@@ -81,7 +82,7 @@ cd "$DIR/clone"
 show writfold kb gate status --run "$RUN" --repo "$DIR/clone"
 
 say "fresh clone without the evidence"
-rm -r runs/*/evidence
+rm -r "$RUN_DIR"/evidence
 show writfold kb gate status --run "$RUN" --repo "$DIR/clone"
 
 say "a seed nothing references"

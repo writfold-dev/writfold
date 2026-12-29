@@ -34,7 +34,7 @@ fn matching(text: &str, gate: &str) -> Option<Vec<Value>> {
 }
 
 pub(super) fn read(root: &Path, q: &Query) -> Log {
-    let run_dir = format!("runs/{}", q.run);
+    let run_dir = crate::runs::dir_of(root, &q.run);
     let mut log = Log::default();
     let mut invalid = Vec::new();
     (log.graph, log.snapshots) = fold::recorded(

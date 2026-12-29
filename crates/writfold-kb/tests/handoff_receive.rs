@@ -61,14 +61,11 @@ fn request(w: &World, r: &Receive) -> Request {
 }
 
 fn runs(kb: &Path) -> TestResult<Vec<PathBuf>> {
-    let mut dirs = Vec::new();
-    for entry in fs::read_dir(kb.join("runs"))? {
-        let entry = entry?;
-        if entry.file_name() != RUN {
-            dirs.push(entry.path());
-        }
-    }
-    Ok(dirs)
+    Ok(writfold_kb::runs::list_dirs(kb)?
+        .into_iter()
+        .filter(|(id, _)| id != RUN)
+        .map(|(_, rel)| kb.join(rel))
+        .collect())
 }
 
 fn refused(w: &World, r: &Receive) -> TestResult<String> {

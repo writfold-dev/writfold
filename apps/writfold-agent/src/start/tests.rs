@@ -369,7 +369,8 @@ fn a_gate_of_that_session_files_in_its_own_run() -> TestResult {
     let gate = writfold_app::kb::main(&args, project.clone());
     assert_eq!(gate.code, 0, "{}{}", gate.stdout, gate.stderr);
     let receipts = |id: &str| {
-        std::fs::read_dir(root.join("runs").join(id).join("gates")).map_or(0, |all| all.count())
+        let dir = writfold_kb::runs::dir_of(&root, id);
+        std::fs::read_dir(root.join(dir).join("gates")).map_or(0, |all| all.count())
     };
     assert!(receipts(&chosen.id) > 0, "{}", gate.stdout);
     assert_eq!(receipts(&other), 0);

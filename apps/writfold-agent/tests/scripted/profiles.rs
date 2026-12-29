@@ -84,7 +84,9 @@ fn a_prepared_profile_starts_a_child_and_records_its_invocation() -> TestResult 
     );
     assert!(!text.contains("refused"), "{text}");
     // `agent prepare` ran in process, once, for the declared profile only.
-    let invocations = kb.join("runs").join(&run).join("invocations");
+    let invocations = kb
+        .join(writfold_kb::runs::dir_of(&kb, &run))
+        .join("invocations");
     assert_eq!(std::fs::read_dir(invocations)?.count(), 1);
     Ok(())
 }
@@ -106,20 +108,25 @@ fn a_report_is_bound_to_its_invocation_where_a_mode_asks_for_it() -> TestResult 
     assert_eq!(code, 0, "{text}");
     assert!(!text.contains("could not be bound"), "{text}");
     // One candidate, of the mode, naming the one invocation prepared.
-    let candidates = kb.join("runs").join(&run).join("deliveries");
+    let candidates = kb
+        .join(writfold_kb::runs::dir_of(&kb, &run))
+        .join("deliveries");
     let found: Vec<_> = std::fs::read_dir(&candidates)?.flatten().collect();
     assert_eq!(found.len(), 1, "{found:?}");
-    let invocation = std::fs::read_dir(kb.join("runs").join(&run).join("invocations"))?
-        .flatten()
-        .next()
-        .map(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .trim_end_matches(".json")
-                .to_owned()
-        })
-        .ok_or("no invocation")?;
+    let invocation = std::fs::read_dir(
+        kb.join(writfold_kb::runs::dir_of(&kb, &run))
+            .join("invocations"),
+    )?
+    .flatten()
+    .next()
+    .map(|entry| {
+        entry
+            .file_name()
+            .to_string_lossy()
+            .trim_end_matches(".json")
+            .to_owned()
+    })
+    .ok_or("no invocation")?;
     let manifest = std::fs::read_to_string(found[0].path().join("delivery.json"))?;
     assert!(manifest.contains(&invocation), "{manifest}");
     assert!(manifest.contains("pr-comment"), "{manifest}");
@@ -138,7 +145,11 @@ fn no_mode_for_the_profile_requires_and_records_nothing() -> TestResult {
     let (_dir, kb, run) = profiled("unbound", "fuel = 4\n")?;
     let (text, code) = agent(&kb, &run, "s-unbound")?;
     assert_eq!(code, 0, "{text}");
-    assert!(!kb.join("runs").join(&run).join("deliveries").exists());
+    assert!(
+        !kb.join(writfold_kb::runs::dir_of(&kb, &run))
+            .join("deliveries")
+            .exists()
+    );
     Ok(())
 }
 
@@ -158,7 +169,11 @@ fn two_modes_for_one_profile_refuse_the_return_naming_both() -> TestResult {
         flat.contains("pr-comment, second all list invocation.bound"),
         "{text}"
     );
-    assert!(!kb.join("runs").join(&run).join("deliveries").exists());
+    assert!(
+        !kb.join(writfold_kb::runs::dir_of(&kb, &run))
+            .join("deliveries")
+            .exists()
+    );
     Ok(())
 }
 
@@ -272,7 +287,9 @@ fn a_repositorys_profile_is_spawned_and_an_undeclared_one_starts_nothing() -> Te
         journal.contains("verify-claims"),
         "the profile's rows: {journal}"
     );
-    let invocations = kb.join("runs").join(&run).join("invocations");
+    let invocations = kb
+        .join(writfold_kb::runs::dir_of(&kb, &run))
+        .join("invocations");
     assert_eq!(std::fs::read_dir(invocations)?.count(), 1);
     Ok(())
 }

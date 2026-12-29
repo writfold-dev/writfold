@@ -17,7 +17,7 @@ investigations/<year>/<date>-<slug>/  an investigation: README.md, evidence/
 signatures/<id>.md                    a known failure pattern
 corrections/<date>-<slug>.md          a correction record (not a project)
 runbooks/<group>/<name>.md            a runbook
-runs/<run-id>/                        one run (below)
+runs/<YYYY-MM>/<run-id>/              one run (below; older runs stay at runs/<run-id>/)
 <project>/                            any other top-level directory: README.md,
                                       STATUS.md, log/, evidence/
 .writfold/                            gates, delivery rules and your vocabulary (below)
@@ -109,10 +109,11 @@ A decision is `proposal.md` with front matter (`id`, `kind`, `title`, `status`, 
 ## A run
 
 ```text
-runs/run-20261112T211025Z-7fe148/
+runs/2026-11/run-20261112T211025Z-7fe148/
   manifest.json        task, project, mode, created
   writfold-run.json    the run's state (open or closed); key (#244); repo, branch, worktree, base commit; closed* and reopened* keys
-  checkpoint.md        one "## <UTC time>" entry per checkpoint
+  checkpoints/         one create-only "<UTC>-<6 hex>.md" file per checkpoint entry (#1774)
+  checkpoint.md        legacy single-file entries from runs created before v0.6.0-dev.91.8.1 (read first when present)
   gates/               one receipt per gate run
   statements/          gate attestations and waivers
   covers/              one row per checklist item judgement (gate cover; v0.5.0-dev.1)
@@ -353,7 +354,7 @@ When one of these files is wrong, `writfold kb lint` reports every fault with it
 Writfold reads a KB it did not write, as long as it is Git text in this layout. What that means in practice:
 
 - An accepted decision without `accepted_revision` from an earlier workflow (`workflow_version` absent or 2) still answers `[accepted]`. With no pin to compare, [acceptance](validation.md#reading-an-accepted-decision) is `unavailable` (`legacy`), not `unchanged`. Do not backfill it from today's file. This is the one reading kept for a KB another tool wrote ([#496](https://github.com/writfold-dev/writfold/issues/496), owner decision of 19 December 2026): it is the layout the acceptance test reads, not a shape an earlier Writfold release wrote, and the kernel (`readings::binding`, `Workflow::Earlier`) keeps it on purpose: such a decision is not a partial read.
-- Any directory under `runs/` holding a `manifest.json` is a run. The directory name is not parsed; the run's ID is the manifest's `run_id`, else the directory name. Runs Writfold creates are named `run-<YYYYMMDDTHHMMSSZ>-<6 hex>`.
+- Any directory under `runs/` (or under a month folder `runs/<YYYY-MM>/`, from v0.6.0-dev.91.8.1, #1825) holding a `manifest.json` is a run. The directory name is not parsed; the run's ID is the manifest's `run_id`, else the directory name. Runs Writfold creates are placed at `runs/<YYYY-MM>/run-<YYYYMMDDTHHMMSSZ>-<6 hex>/`; runs that already exist at `runs/<run-id>/` stay where they are and keep reading. An older binary that does not know month folders reads `runs/<YYYY-MM>/` as a run directory without a manifest (flagged as not a run); run one version across machines sharing a KB.
 - `runs/*/observations/` and `runs/*/receipts/` are skipped.
 - Unknown fields, citation kinds and `status` or `state` values are kept and shown as they are, never rejected or rewritten. A file that matches none of the shapes above is still indexed as a document and scanned for citations.
 - Records and citations come only from `.md` and `.json` files that Git lists (tracked, or untracked and not ignored); a path with any part starting with `.` is never a record. Writfold reads no database that comes with a KB: its only database is its own index, built from that text, so whatever lives only in another store is not seen.

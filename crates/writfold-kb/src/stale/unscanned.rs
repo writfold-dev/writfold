@@ -20,12 +20,18 @@ const MAX_BYTES: u64 = 4 << 20;
 /// A path out of the index's universe by a declared layout rule.
 fn declared_out(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
-    parts.iter().any(|p| p.starts_with('.'))
-        || matches!(
-            parts.as_slice(),
-            ["runs", _, "observations" | "receipts" | "evidence", ..]
-                | ["inventory", "cursors", ..]
+    if parts.iter().any(|p| p.starts_with('.')) {
+        return true;
+    }
+    if let Some(rp) = crate::layout::split_run_path(path)
+        && matches!(
+            rp.rest.split('/').next(),
+            Some("observations" | "receipts" | "evidence")
         )
+    {
+        return true;
+    }
+    matches!(parts.as_slice(), ["inventory", "cursors", ..])
 }
 
 /// Whether the file at `path` holds a citation token, or cannot be told

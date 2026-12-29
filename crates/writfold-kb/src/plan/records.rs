@@ -65,14 +65,13 @@ fn sha(bytes: &[u8]) -> String {
 
 /// Read the run's records: its checkpoint entries, the KB digest (files outside `runs/`, from the index) and proposals.
 pub fn observe(session: &Session<'_>, rec: &Rec) -> Result<Records> {
-    let (path, sections) = crate::runs::entries(session, rec);
-    let entries = sections
+    let entries = crate::runs::entries(session, rec)
         .iter()
         // Trimmed: appending an entry moves the blank line that ends the
         // one before it, which must not change that entry.
-        .map(|s| {
+        .map(|entry| {
             session
-                .lines(&path, s.first + 1, s.last)
+                .lines(&entry.path, entry.section.first + 1, entry.section.last)
                 .join("\n")
                 .trim()
                 .to_owned()

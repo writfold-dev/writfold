@@ -56,7 +56,11 @@ fn regular_definition(d: &Definition) -> bool {
 /// pins and definition all come from the reads that made this judgment.
 fn regular_sources(root: &Path, j: &Judged<'_>) -> Option<()> {
     let (file, r) = j.receipt?;
-    let dir = format!("runs/{}", r.run);
+    let rp = crate::layout::split_run_path(&file.path)?;
+    if rp.id != r.run {
+        return None;
+    }
+    let dir = rp.dir;
     let stem = file.name.strip_suffix(".json")?;
     if file.path != format!("{dir}/{}/{}", receipt::DIR, file.name)
         || !regular(&root.join(&file.path))
@@ -65,7 +69,7 @@ fn regular_sources(root: &Path, j: &Judged<'_>) -> Option<()> {
         return None;
     }
     for retained in &r.retained {
-        regular(&root.join(retain::path(&dir, stem, &retained.name))).then_some(())?;
+        regular(&root.join(retain::path(dir, stem, &retained.name))).then_some(())?;
     }
     for premise in &j.premises.judged {
         if let crate::plan::premise::Now::At { path, .. } = &premise.now {

@@ -200,7 +200,7 @@ fn unread_evidence_in_the_new_run_keeps_the_strict_refusal() -> TestResult {
     // Test-only injection: a trusted fixture can reach the KB, unlike code
     // that a receiver must isolate in a real deployment.
     let script = format!(
-        "cd {} && run=$(cat .git/writfold/current-run) && mkdir -p runs/$run/gates && echo broken > runs/$run/gates/extra.json",
+        "cd {} && run=$(cat .git/writfold/current-run) && dir=$(find runs -maxdepth 2 -type d -name $run | head -n 1) && mkdir -p $dir/gates && echo broken > $dir/gates/extra.json",
         w.kb.display()
     );
     put(

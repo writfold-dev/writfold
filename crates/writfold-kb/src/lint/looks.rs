@@ -17,17 +17,11 @@ pub fn check(kb: &Path) -> Report {
     let mut by_kind: BTreeMap<String, (usize, String)> = BTreeMap::new();
     // An absent runs/ has no looks; one that cannot be listed is named by
     // `lint_covers` (`file.unlisted`), never read as empty (#239).
-    let Ok(runs) = std::fs::read_dir(kb.join("runs")) else {
+    let Ok(dirs) = crate::runs::list_dirs(kb) else {
         return Report::default();
     };
-    let mut dirs: Vec<String> = runs
-        .flatten()
-        .filter(|e| e.path().is_dir())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .collect();
-    dirs.sort();
-    for run in dirs {
-        for f in crate::observe::filed(kb, &format!("runs/{run}")) {
+    for (_, run_dir) in dirs {
+        for f in crate::observe::filed(kb, &run_dir) {
             let Ok(o) = &f.parsed else { continue };
             let negative = matches!(o.status, Status::NoData | Status::NotFound);
             let declared = kb

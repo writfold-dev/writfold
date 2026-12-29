@@ -76,7 +76,8 @@ fn a_gate_call_is_counted_by_core_and_a_kill_after_the_receipt_reconciles_on_res
     );
     let after = std::fs::read_to_string(&at)?;
     assert!(after.contains("\"reconciled\""), "{after}");
-    let gates: Vec<_> = std::fs::read_dir(kb.join(format!("runs/{run}/gates")))
+    let run_dir = writfold_kb::runs::dir_of(&kb, &run);
+    let gates: Vec<_> = std::fs::read_dir(kb.join(format!("{run_dir}/gates")))
         .map(|d| d.flatten().collect())
         .unwrap_or_default();
     assert_eq!(gates.len(), 1, "the gate ran again: {gates:?}");

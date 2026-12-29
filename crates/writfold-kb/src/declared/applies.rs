@@ -89,10 +89,8 @@ fn json(file: &Path) -> Option<Value> {
 
 /// The project the run's manifest names.
 fn project(ws: &Workspace, id: &str) -> Option<String> {
-    if id.contains(['/', '\\']) || matches!(id, "." | "..") {
-        return None;
-    }
-    let manifest = json(&ws.root.join("runs").join(id).join("manifest.json"))?;
+    let run_dir = crate::workspace::seat::find_run_dir(&ws.root, id)?;
+    let manifest = json(&ws.root.join(run_dir).join("manifest.json"))?;
     let project = manifest.get("project")?.as_str()?;
     (!project.is_empty()).then(|| project.to_owned())
 }

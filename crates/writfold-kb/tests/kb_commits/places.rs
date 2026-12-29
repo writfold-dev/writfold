@@ -3,7 +3,7 @@ use super::{SETTING, child_at, commits, committing, dirty, made, new_run, notes,
 use crate::support;
 use crate::support::{TestResult, git, world};
 use std::path::Path;
-use writfold_kb::write::run::Checkpoint;
+use writfold_kb::write::status::SetStatus;
 use writfold_kb::write::{Step, Write};
 use writfold_kb::{Request, Verb};
 
@@ -117,19 +117,15 @@ fn line_ends_and_filters_are_stored_as_git_add_stores_them() -> TestResult {
 #[test]
 fn a_skip_worktree_entry_is_not_committed() -> TestResult {
     let w = committing()?;
-    made(&w, new_run("Skip", "First."))?;
-    let file = git(&w.kb, &["ls-files", "runs/*/checkpoint.md"])?;
-    let file = file.lines().last().ok_or("no checkpoint")?.to_owned();
-    let run = file.split('/').nth(1).ok_or("no run")?.to_owned();
-    git(&w.kb, &["update-index", "--skip-worktree", &file])?;
+    let file = "ktlo/2026/hbr-101-slow-ledger-flush.md";
+    git(&w.kb, &["update-index", "--skip-worktree", file])?;
     let before = commits(&w.kb)?;
     let said = made(
         &w,
-        Write::Checkpoint(Checkpoint {
-            artifacts: Vec::new(),
-            run: Some(run),
-            new_run: None,
-            note: "Second.".into(),
+        Write::SetStatus(SetStatus {
+            target: "HBR-101".into(),
+            state: "blocked".into(),
+            ..SetStatus::default()
         }),
     )?;
     assert!(said.contains("written, not committed:"), "{said}");

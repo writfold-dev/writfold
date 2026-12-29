@@ -71,9 +71,9 @@ pub fn of_status(status: &KbStatus, prefix: &str) -> Publication {
         .dirty
         .iter()
         .filter_map(|d| {
-            let rest = d.path.strip_prefix(prefix)?.strip_prefix("runs/")?;
-            let (id, file) = rest.split_once('/')?;
-            (file == "manifest.json").then(|| id.to_owned())
+            let rel = d.path.strip_prefix(prefix)?;
+            let rp = crate::layout::split_run_path(rel)?;
+            (rp.rest == "manifest.json").then(|| rp.id.to_owned())
         })
         .collect();
     runs.sort();

@@ -82,11 +82,11 @@ fn open_row(session: &Session<'_>, rec: &Rec, part_notes: &mut Vec<String>) -> R
     let mut row = record_row(session, rec);
     row.kind = "run";
     row.status = Some("open".into());
-    let (path, entries) = runs::entries(session, rec);
+    let entries = runs::entries(session, rec);
     if let Some(entry) = entries.last() {
-        row.text = format!("{} (checkpoint {})", rec.label(), entry.name);
-        row.path = Some(path);
-        row.line = Some(entry.first);
+        row.text = format!("{} (checkpoint {})", rec.label(), entry.section.name);
+        row.path = Some(entry.path.clone());
+        row.line = Some(entry.section.first);
     }
     if let Some(unread) = runs::unmerged_row(session, rec) {
         row.text = format!("{} ({})", rec.label(), unread.text);
@@ -112,27 +112,27 @@ fn checkpoint(
     let Some(run) = runs.into_iter().next() else {
         return Ok((Vec::new(), None, None));
     };
-    let (path, entries) = runs::entries(session, &run);
+    let entries = runs::entries(session, &run);
     let mut row = record_row(session, &run);
     let mut since = run.created.clone();
     if let Some(entry) = entries.last() {
-        row.text = format!("{} (checkpoint {})", run.label(), entry.name);
-        row.path = Some(path.clone());
-        row.line = Some(entry.first);
-        since = Some(entry.name.clone());
+        row.text = format!("{} (checkpoint {})", run.label(), entry.section.name);
+        row.path = Some(entry.path.clone());
+        row.line = Some(entry.section.first);
+        since = Some(entry.section.name.clone());
         for (offset, line) in session
-            .lines(&path, entry.first + 1, entry.last)
+            .lines(&entry.path, entry.section.first + 1, entry.section.last)
             .iter()
             .enumerate()
         {
             if !line.trim().is_empty() && row.more.len() < 12 {
-                let at = entry.first + 1 + u32::try_from(offset).unwrap_or(0);
+                let at = entry.section.first + 1 + u32::try_from(offset).unwrap_or(0);
                 row.more.push(More {
                     extra: Vec::new(),
                     status: None,
                     label: "note",
                     text: line.trim().to_owned(),
-                    path: Some(path.clone()),
+                    path: Some(entry.path.clone()),
                     line: Some(at),
                     flags: Vec::new(),
                 });

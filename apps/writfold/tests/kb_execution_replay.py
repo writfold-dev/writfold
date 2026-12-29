@@ -94,7 +94,8 @@ def killed(pair, run):
     lines = [line for line in ledger.read_text().splitlines() if line]
     attempts = [json.loads(line) for line in lines]
     mine = [a for a in attempts if a.get("gate") == "unit"]
-    assert len(mine) == 1 and mine[0]["receipt"].startswith(f"runs/{run}/gates/unit-")
+    month = f"{run[4:8]}-{run[8:10]}"
+    assert len(mine) == 1 and mine[0]["receipt"].startswith(f"runs/{month}/{run}/gates/unit-")
     assert (pair / "kb" / mine[0]["receipt"]).is_file(), "the receipt was filed"
     kept = [line for line in lines if json.loads(line).get("closed") != mine[0]["attempt"]]
     assert len(kept) == len(lines) - 1, "one closing was dropped"
@@ -103,7 +104,8 @@ def killed(pair, run):
 
 def recorded(pair, run):
     store = pair / "kb"
-    folder = store / "runs" / run
+    month = f"{run[4:8]}-{run[8:10]}"
+    folder = store / "runs" / month / run
     splice = folder / "plan/splice-change.1.json"
     template = json.loads(splice.read_text())["template"]
     digest = hashlib.sha256(PLAN.encode()).hexdigest()
@@ -304,7 +306,8 @@ with TemporaryDirectory(prefix="wf-replay-") as directory:
     history = recorded(seed, run)
     original = files(seed)
     assert (root / "calls").read_text() == "design\nunit\n"
-    receipt, = (seed / "kb/runs" / run / "gates").glob("unit-*.json")
+    month = f"{run[4:8]}-{run[8:10]}"
+    receipt, = (seed / "kb/runs" / month / run / "gates").glob("unit-*.json")
     assert json.loads(receipt.read_text())["result"]["outcome"] == "fail"
     readings = {}
     for case, (standing, unit, stale) in EXPECT.items():

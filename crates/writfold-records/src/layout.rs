@@ -186,6 +186,89 @@ pub fn project_name(top: &str) -> Option<&str> {
     (!top.starts_with('.') && !RESERVED.contains(&top) && top != "corrections").then_some(top)
 }
 
+/// Whether `seg` is a month directory name `YYYY-MM` (#1825).
+pub fn is_month(seg: &str) -> bool {
+    let b = seg.as_bytes();
+    b.len() == 7
+        && b[0..4].iter().all(u8::is_ascii_digit)
+        && b[4] == b'-'
+        && ((b[5] == b'0' && (b'1'..=b'9').contains(&b[6]))
+            || (b[5] == b'1' && (b'0'..=b'2').contains(&b[6])))
+}
+
+/// The `YYYY-MM` month folder for a run ID `run-YYYYMMDD...` (#1825).
+pub fn run_month(id: &str) -> Option<String> {
+    let rest = id.strip_prefix("run-")?;
+    let b = rest.as_bytes();
+    if b.len() < 8 || !b[0..8].iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    let month = format!("{}-{}", &rest[0..4], &rest[4..6]);
+    let day_ok = matches!(
+        (b[6], b[7]),
+        (b'0', b'1'..=b'9') | (b'1'..=b'2', b'0'..=b'9') | (b'3', b'0'..=b'1')
+    );
+    (is_month(&month) && day_ok).then_some(month)
+}
+
+/// The KB-relative directory for a newly created run `id` (#1825):
+/// `runs/<YYYY-MM>/<id>`. `None` when `id` carries no readable date.
+pub fn new_run_dir(id: &str) -> Option<String> {
+    run_month(id).map(|month| format!("runs/{month}/{id}"))
+}
+
+/// One KB-relative path under `runs/` split into its run directory, its run
+/// directory name, and the path inside that run (#1825).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RunPath<'a> {
+    /// `runs/<YYYY-MM>/<id>` or `runs/<id>`.
+    pub dir: &'a str,
+    /// `<id>`.
+    pub id: &'a str,
+    /// Everything after `<dir>/`.
+    pub rest: &'a str,
+}
+
+/// Split a KB-relative path under `runs/` into `(dir, id, rest)`, accepting
+/// both `runs/<YYYY-MM>/<id>/<rest>` (#1825) and legacy `runs/<id>/<rest>`.
+pub fn split_run_path(path: &str) -> Option<RunPath<'_>> {
+    let tail = path.strip_prefix("runs/")?;
+    let (first, after_first) = tail.split_once('/')?;
+    if first.is_empty() || after_first.is_empty() {
+        return None;
+    }
+    if is_month(first)
+        && let Some((id, rest)) = after_first.split_once('/')
+        && !id.is_empty()
+        && !rest.is_empty()
+    {
+        let dir_len = 5 + first.len() + 1 + id.len();
+        return Some(RunPath {
+            dir: &path[..dir_len],
+            id,
+            rest,
+        });
+    }
+    let dir_len = 5 + first.len();
+    Some(RunPath {
+        dir: &path[..dir_len],
+        id: first,
+        rest: after_first,
+    })
+}
+
+/// Whether `rest` (the path inside a run directory) is a checkpoint file:
+/// legacy `checkpoint.md` or a create-only entry `checkpoints/<name>.md` (#1774).
+pub fn is_checkpoint_rest(rest: &str) -> bool {
+    rest == "checkpoint.md"
+        || rest.strip_prefix("checkpoints/").is_some_and(|name| {
+            !name.is_empty()
+                && !name.contains('/')
+                && !name.starts_with('.')
+                && name.ends_with(".md")
+        })
+}
+
 /// The kind of a root-relative `/`-separated path, or `None` when the path
 /// is not an input (another extension, a dot name, or an ignored area).
 pub fn classify(path: &str) -> Option<Kind> {
@@ -197,6 +280,20 @@ pub fn classify(path: &str) -> Option<Kind> {
     let markdown = name.ends_with(".md");
     if !markdown && !name.ends_with(".json") {
         return None;
+    }
+    if let Some(rp) = split_run_path(path) {
+        return match rp.rest {
+            "manifest.json" => Some(Kind::Run),
+            rest if is_checkpoint_rest(rest) => Some(Kind::Checkpoint),
+            rest if matches!(
+                rest.split('/').next(),
+                Some("observations" | "receipts" | "evidence")
+            ) =>
+            {
+                None
+            }
+            _ => Some(Kind::Doc),
+        };
     }
     match parts.as_slice() {
         ["inventory", "assets", _] => (!markdown).then_some(Kind::Asset),
@@ -213,9 +310,6 @@ pub fn classify(path: &str) -> Option<Kind> {
         ["investigations", _, _, "README.md"] => Some(Kind::Investigation),
         ["signatures", _] if markdown => Some(Kind::Signature),
         ["runbooks", _, _] if markdown => Some(Kind::Runbook),
-        ["runs", _, "manifest.json"] => Some(Kind::Run),
-        ["runs", _, "checkpoint.md"] => Some(Kind::Checkpoint),
-        ["runs", _, "observations" | "receipts" | "evidence", ..] => None,
         ["corrections", _] if markdown => Some(Kind::Correction),
         [top, "STATUS.md"] if project_name(top).is_some() => Some(Kind::Project),
         [top, "log", _] if markdown && project_name(top).is_some() => Some(Kind::ProjectLog),
@@ -239,200 +333,4 @@ pub fn stem(path: &str) -> &str {
 pub const SIDECAR: &str = "writfold-run.json";
 
 #[cfg(test)]
-mod tests {
-    use super::{Kind, classify};
-
-    #[test]
-    fn classification() {
-        let cases = [
-            ("inventory/assets/ledger-api.json", Some(Kind::Asset)),
-            ("inventory/assets/notes.md", None),
-            (
-                "inventory/relationships/a__b__c.json",
-                Some(Kind::Relationship),
-            ),
-            ("inventory/dossiers/ledger-api.md", Some(Kind::Dossier)),
-            ("inventory/cursors/x.json", None),
-            (
-                "proposals/decision/2026-01-02-x/proposal.md",
-                Some(Kind::Proposal),
-            ),
-            ("proposals/decision/2026-01-02-x.md", Some(Kind::Proposal)),
-            (
-                "proposals/decision/2026-01-02-x/research/a.md",
-                Some(Kind::Doc),
-            ),
-            ("ktlo/2026/abc-12-x.md", Some(Kind::Ticket)),
-            (
-                "investigations/2026/2026-01-02-x/README.md",
-                Some(Kind::Investigation),
-            ),
-            (
-                "investigations/2026/2026-01-02-x/evidence/e.md",
-                Some(Kind::Doc),
-            ),
-            ("signatures/slow-fsync.md", Some(Kind::Signature)),
-            ("runbooks/ops/restart.md", Some(Kind::Runbook)),
-            ("runs/run-x/manifest.json", Some(Kind::Run)),
-            ("runs/run-x/checkpoint.md", Some(Kind::Checkpoint)),
-            ("runs/run-x/receipts/1.json", None),
-            ("ledger/STATUS.md", Some(Kind::Project)),
-            ("ledger/log/2026-01-02.md", Some(Kind::ProjectLog)),
-            ("ledger/evidence/fsync.md", Some(Kind::Evidence)),
-            ("ledger/README.md", Some(Kind::Doc)),
-            ("tools/STATUS.md", Some(Kind::Doc)),
-            ("ledger/.draft.md", None),
-            ("ledger/diagram.png", None),
-        ];
-        for (path, kind) in cases {
-            assert_eq!(classify(path), kind, "{path}");
-        }
-    }
-
-    /// A run directory not named `run-<stamp>-<hex>` is still a run: the
-    /// name is not parsed, and the ID is the manifest's `run_id`, else the
-    /// directory name. Unknown states and fields are kept.
-    #[test]
-    fn run_directories_of_any_name() -> Result<(), String> {
-        let dir = "runs/2026-03-flush-replay";
-        let manifest = format!("{dir}/manifest.json");
-        assert_eq!(classify(&manifest), Some(Kind::Run));
-        assert_eq!(
-            classify(&format!("{dir}/checkpoint.md")),
-            Some(Kind::Checkpoint)
-        );
-        assert_eq!(classify(&format!("{dir}/observations/o1.json")), None);
-        assert_eq!(classify(&format!("{dir}/receipts/r1.json")), None);
-        let text = br#"{"task": "Replay", "state": "parked", "owner_team": "quay"}"#;
-        let facts = crate::parse::parse(&manifest, Kind::Run, text)?;
-        let record = facts.record.ok_or("no record")?;
-        assert_eq!(record.id, "2026-03-flush-replay");
-        assert_eq!(record.status.as_deref(), Some("parked"));
-        assert!(
-            record.extra.contains("\"owner_team\":\"quay\""),
-            "{}",
-            record.extra
-        );
-        let named = br#"{"run_id": "replay-7", "state": "open"}"#;
-        let facts = crate::parse::parse(&manifest, Kind::Run, named)?;
-        assert_eq!(facts.record.ok_or("no record")?.id, "replay-7");
-        Ok(())
-    }
-
-    const CLAIM_SAMPLES: [(Kind, &str, &str); 15] = [
-        (
-            Kind::Asset,
-            "inventory/assets/a.json",
-            r#"{"id":"svc-a","aliases":["alpha"]}"#,
-        ),
-        (
-            Kind::Relationship,
-            "inventory/relationships/r.json",
-            r#"{"type":"depends-on","from":"a","to":"b","aliases":["ignored"]}"#,
-        ),
-        (
-            Kind::Dossier,
-            "inventory/dossiers/svc-a.md",
-            "---\naliases: [alpha]\n---\n# D\n",
-        ),
-        (
-            Kind::Proposal,
-            "proposals/decision/2026-01-02-x/proposal.md",
-            "---\nid: p1\naliases: [alpha]\n---\n# P\n",
-        ),
-        (
-            Kind::Ticket,
-            "ktlo/2026/abc-1-x.md",
-            "---\nticket: ABC-1\naliases: [alpha]\n---\n# T\n",
-        ),
-        (
-            Kind::Investigation,
-            "investigations/2026/2026-01-02-x/README.md",
-            "---\nid: i1\naliases: [alpha]\n---\n# I\n",
-        ),
-        (
-            Kind::Signature,
-            "signatures/slow.md",
-            "---\naliases: [alpha]\n---\n# S\n",
-        ),
-        (
-            Kind::Runbook,
-            "runbooks/ops/restart.md",
-            "---\naliases: [alpha]\n---\n# R\n",
-        ),
-        (
-            Kind::Run,
-            "runs/run-1/manifest.json",
-            r#"{"run_id":"run-1","state":"open","aliases":["ignored"]}"#,
-        ),
-        (Kind::Checkpoint, "runs/run-1/checkpoint.md", "# C\n"),
-        (
-            Kind::Correction,
-            "corrections/c1.md",
-            "---\naliases: [alpha]\n---\n# C\n",
-        ),
-        (
-            Kind::Project,
-            "ledger/STATUS.md",
-            "---\nphase: active\naliases: [alpha]\n---\n# L\n",
-        ),
-        (Kind::ProjectLog, "ledger/log/2026-01-02.md", "# Log\n"),
-        (
-            Kind::Evidence,
-            "ledger/evidence/e1.md",
-            "---\naliases: [alpha]\n---\n# E\n",
-        ),
-        (Kind::Doc, "ledger/README.md", "# Doc\n"),
-    ];
-
-    #[test]
-    fn closed_claims_table_matches_parser() -> Result<(), String> {
-        for (kind, path, body) in CLAIM_SAMPLES {
-            assert_eq!(classify(path), Some(kind), "{path}");
-            let facts = crate::parse::parse(path, kind, body.as_bytes())?;
-            let claims = kind.claims();
-            match &facts.record {
-                None => assert_eq!(claims.id, super::IdClaim::None, "{kind:?}"),
-                Some(rec) => {
-                    assert!(kind.may_claim_id(path, &rec.id), "{kind:?} {}", rec.id);
-                    if claims.id == super::IdClaim::Path {
-                        assert_eq!(kind.path_id(path).as_deref(), Some(rec.id.as_str()));
-                    }
-                }
-            }
-            if !claims.alias {
-                assert!(facts.aliases.is_empty(), "{kind:?} emitted aliases");
-            }
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn id_owner_and_claims_before_cover_two_and_three_claimants() {
-        let p = [
-            "inventory/assets/a.json",
-            "inventory/assets/b.json",
-            "inventory/assets/c.json",
-        ];
-        for (i, j) in [(0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1)] {
-            let (full, partial) = (super::id_owner([p[i], p[j]]), super::id_owner([p[j]]));
-            assert_eq!(super::claims_before(p[i], partial), full != partial);
-        }
-        let perms = [
-            [0, 1, 2],
-            [0, 2, 1],
-            [1, 0, 2],
-            [1, 2, 0],
-            [2, 0, 1],
-            [2, 1, 0],
-        ];
-        for [u, r1, r2] in perms {
-            let (full, partial) = (
-                super::id_owner([p[u], p[r1], p[r2]]),
-                super::id_owner([p[r1], p[r2]]),
-            );
-            assert_eq!(super::claims_before(p[u], partial), full != partial);
-        }
-        assert!(super::claims_before(p[0], None));
-    }
-}
+mod tests;

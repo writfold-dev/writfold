@@ -58,12 +58,28 @@ pub fn check(kb: &Path) -> Report {
             return report;
         }
     };
-    for run in dirs {
-        let covers = runs.join(&run).join("covers");
+    let mut run_dirs = Vec::new();
+    for entry in dirs {
+        let dir = runs.join(&entry);
+        if crate::layout::is_month(&entry) && !dir.join("manifest.json").is_file() {
+            match names(&dir) {
+                Ok(children) => {
+                    for child in children {
+                        run_dirs.push(format!("runs/{entry}/{child}"));
+                    }
+                }
+                Err(why) => unlisted(&mut report, &format!("runs/{entry}"), &why),
+            }
+        } else {
+            run_dirs.push(format!("runs/{entry}"));
+        }
+    }
+    for run_dir in run_dirs {
+        let covers = kb.join(&run_dir).join("covers");
         if !covers.is_dir() {
             continue;
         }
-        let shown_dir = format!("runs/{run}/covers");
+        let shown_dir = format!("{run_dir}/covers");
         let files = match names(&covers) {
             Ok(files) => files,
             Err(why) => {

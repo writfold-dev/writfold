@@ -374,18 +374,18 @@ fn wanted(
 /// Report any run whose policy pins name missing splice files (`plan-part`, #1812).
 fn check_plan_parts(kb: &Path, all: &mut [File]) {
     for file in all.iter_mut() {
-        let Some(run_dir) = file.shown.strip_suffix("/manifest.json") else {
+        let Some(rp) = crate::layout::split_run_path(&file.shown) else {
             continue;
         };
-        let Some(run) = run_dir.strip_prefix("runs/") else {
+        if rp.rest != "manifest.json" {
             continue;
-        };
-        let (pins, _) = crate::plan::pin::read(kb, run_dir, run);
-        let part = crate::plan::pin::part(kb, run_dir, &pins);
+        }
+        let (pins, _) = crate::plan::pin::read(kb, rp.dir, rp.id);
+        let part = crate::plan::pin::part(kb, rp.dir, &pins);
         if part.is_part() {
             let mut sink = crate::defs::Sink::new(&file.shown, &file.text);
-            sink.error("plan.part", None, part.refusal(run))
-                .help(part.next_command(run));
+            sink.error("plan.part", None, part.refusal(rp.id))
+                .help(part.next_command(rp.id));
             file.report.extend(sink.report());
         }
     }

@@ -124,7 +124,7 @@ fn owes_reflection(root: &Path, run: &str, ended: &str) -> Option<String> {
     if !draft::valid_session(run) {
         return None;
     }
-    let dir = format!("runs/{run}");
+    let dir = crate::runs::dir_of(root, run);
     let read = |name: &str| -> Option<Map<String, Value>> {
         let text = crate::files::text(root.join(&dir).join(name)).ok()?;
         match serde_json::from_str(&text) {
@@ -141,12 +141,12 @@ fn owes_reflection(root: &Path, run: &str, ended: &str) -> Option<String> {
         return None;
     }
     let end = time::parse(ended)?;
-    let file = root.join(&dir).join("checkpoint.md");
-    let checkpoints = writfold_runtime::fs::read_file_to_string(&file);
-    let last = checkpoints
-        .ok()
-        .and_then(|t| crate::parse::sections(&t).last().map(|s| s.name.clone()))
-        .and_then(|name| time::parse(&name));
+    let last = crate::runs::checkpoint_files(root, &dir)
+        .into_iter()
+        .filter_map(|rel| writfold_runtime::fs::read_file_to_string(&root.join(rel)).ok())
+        .filter_map(|t| crate::parse::sections(&t).last().map(|s| s.name.clone()))
+        .filter_map(|name| time::parse(&name))
+        .max();
     if last.is_some_and(|at| at >= end) {
         return None;
     }

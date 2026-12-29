@@ -1,13 +1,9 @@
-//! Phase A extraction of `runs/<id>/writfold-run.json` into `run_sidecars` (#1781).
+//! Phase A extraction of `runs/<id>/writfold-run.json` and
+//! `runs/<YYYY-MM>/<id>/writfold-run.json` into `run_sidecars` (#1781, #1825).
 
-/// Whether `path` is `runs/<id>/writfold-run.json`.
+/// Whether `path` is a run's `writfold-run.json` sidecar.
 pub(super) fn is_run_sidecar(path: &str) -> bool {
-    let mut parts = path.split('/');
-    matches!(
-        (parts.next(), parts.next(), parts.next(), parts.next()),
-        (Some("runs"), Some(run), Some(file), None)
-            if !run.is_empty() && file == crate::layout::SIDECAR
-    )
+    crate::layout::split_run_path(path).is_some_and(|rp| rp.rest == crate::layout::SIDECAR)
 }
 
 /// Extract the sidecar's `state` word and readability for `run_sidecars` (#1781).

@@ -147,7 +147,19 @@ pub fn two_clones(base: &Base, kb: &str, run_gate: bool) -> Result<(PathBuf, Pat
     assert_eq!(code, 0, "{text}");
     let run = std::fs::read_dir(akb.join("runs"))?
         .flatten()
-        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .flat_map(|e| {
+            let p = e.path();
+            if p.join("manifest.json").is_file() {
+                vec![e.file_name().to_string_lossy().into_owned()]
+            } else {
+                std::fs::read_dir(&p)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|c| c.file_name().to_string_lossy().into_owned())
+                    .collect()
+            }
+        })
         .next()
         .ok_or("no run")?;
     let (text, code) = base.kb(&akb, &["plan", "set", "change", "--run", &run])?;

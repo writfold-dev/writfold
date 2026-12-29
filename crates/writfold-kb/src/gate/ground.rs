@@ -105,11 +105,13 @@ pub fn resolve(cx: &Context<'_, '_>, reference: &str) -> Result<Resolved> {
         return Ok(super::ground_delivery::resolve(cx, reference, id.trim()));
     }
     if let Some(path) = file(cx, r) {
-        let parts: Vec<&str> = path.split('/').collect();
-        return match parts.as_slice() {
-            ["runs", _, "gates", _] => Ok(receipt(cx, reference, &path)),
-            ["runs", _, "statements", _] => Ok(statement(cx, reference, &path)),
-            ["runs", _, "observed", _] => observed(cx, reference, &path),
+        let rest: Vec<&str> = crate::layout::split_run_path(&path)
+            .map(|rp| rp.rest.split('/').collect())
+            .unwrap_or_default();
+        return match rest.as_slice() {
+            ["gates", _] => Ok(receipt(cx, reference, &path)),
+            ["statements", _] => Ok(statement(cx, reference, &path)),
+            ["observed", _] => observed(cx, reference, &path),
             _ => Ok(ungrounded(reference, "unresolved", Some(&path))),
         };
     }

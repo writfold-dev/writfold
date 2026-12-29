@@ -46,7 +46,7 @@ for code in 1 2 3 0; do
     CRAWL_STANDIN_EXIT=$code show writfold kb gate run sources-crawled
 done
 say 'reports kept with the receipts'
-cat runs/*/evidence/sources-crawled-*/report.json
+cat runs/*/evidence/sources-crawled-*/report.json runs/*/*/evidence/sources-crawled-*/report.json 2>/dev/null || true
 say 'only the config changed'
 printf '# revised config\n' >> .writfold/gates/crawl.conf
 show writfold kb gate status

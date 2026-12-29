@@ -48,16 +48,19 @@ fn dated(session: &Session<'_>, rec: &Rec) -> Vec<Event> {
 
 /// Checkpoint entries whose text mentions `id`: the entry heading is its
 /// timestamp.
-fn checkpoints(session: &Session<'_>, id: &str, own_path: Option<&str>) -> Result<Vec<Event>> {
+fn checkpoints(session: &Session<'_>, id: &str, own_dir: Option<&str>) -> Result<Vec<Event>> {
     let mut out = Vec::new();
     for edge in query::edges(&session.conn, id, false)? {
         let Some(path) = edge.src.strip_prefix("doc:") else {
             continue;
         };
-        if !(path.starts_with("runs/") && path.ends_with("/checkpoint.md")) {
+        let Some(rp) = crate::layout::split_run_path(path) else {
+            continue;
+        };
+        if !crate::layout::is_checkpoint_rest(rp.rest) {
             continue;
         }
-        if own_path == Some(path) {
+        if own_dir == Some(rp.dir) {
             continue;
         }
         let entry: Option<String> = rusqlite::OptionalExtension::optional(session.conn.query_row(
@@ -66,7 +69,7 @@ fn checkpoints(session: &Session<'_>, id: &str, own_path: Option<&str>) -> Resul
             |r| r.get(0),
         ))?;
         let Some(stamp) = entry else { continue };
-        let run = path.split('/').nth(1).unwrap_or_default().to_owned();
+        let run = rp.id.to_owned();
         let text = session
             .lines(path, edge.line, edge.line)
             .first()
@@ -87,13 +90,13 @@ fn checkpoints(session: &Session<'_>, id: &str, own_path: Option<&str>) -> Resul
 
 /// Every own entry is an event, even when it mentions no other record.
 fn own_checkpoints(session: &Session<'_>, rec: &Rec) -> (String, Vec<Event>) {
-    let (path, entries) = runs::entries(session, rec);
+    let entries = runs::entries(session, rec);
     let total = entries.len();
     let events = entries
         .into_iter()
         .enumerate()
         .map(|(index, entry)| {
-            let lines = session.lines(&path, entry.first + 1, entry.last);
+            let lines = session.lines(&entry.path, entry.section.first + 1, entry.section.last);
             let preview: String = lines
                 .iter()
                 .map(|line| line.trim())
@@ -104,16 +107,16 @@ fn own_checkpoints(session: &Session<'_>, rec: &Rec) -> (String, Vec<Event>) {
                 .collect();
             let row = Row {
                 kind: "checkpoint",
-                id: entry.name.clone(),
+                id: entry.section.name.clone(),
                 text: format!("entry {} of {total}: {preview}", index + 1),
-                path: Some(path.clone()),
-                line: Some(entry.first),
+                path: Some(entry.path),
+                line: Some(entry.section.first),
                 ..Row::default()
             };
-            (entry.name.clone(), entry.name, row)
+            (entry.section.name.clone(), entry.section.name, row)
         })
         .collect();
-    (path, events)
+    (runs::dir(rec), events)
 }
 
 pub fn timeline(session: &Session<'_>, target: &str) -> Result<Answer> {
@@ -130,7 +133,7 @@ pub fn timeline(session: &Session<'_>, target: &str) -> Result<Answer> {
         related.insert(edge.dst);
     }
     if rec.kind == "run" {
-        related.extend(query::run_destinations(&session.conn, &rec.id)?);
+        related.extend(query::run_destinations(&session.conn, &runs::dir(&rec))?);
     }
     related.remove(&rec.id);
     let mut events = dated(session, &rec);
@@ -154,9 +157,10 @@ pub fn timeline(session: &Session<'_>, target: &str) -> Result<Answer> {
         own.as_ref().map(|(path, _)| path.as_str()),
     )?);
     let mut answer = Answer::default();
-    if let Some((path, entries)) = own {
+    if let Some((_, entries)) = own {
         if let Some(unread) = runs::unmerged_row(session, &rec) {
-            answer.notes.push(format!("{path}: {}", unread.text));
+            let where_at = unread.path.as_deref().unwrap_or("checkpoint.md");
+            answer.notes.push(format!("{where_at}: {}", unread.text));
         }
         events.extend(entries);
         let graph = crate::plan::fold::read(&session.ws.root, &runs::dir(&rec), &rec.id);

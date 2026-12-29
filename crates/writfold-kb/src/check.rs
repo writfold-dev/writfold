@@ -258,11 +258,8 @@ pub fn census(ws: &Workspace, now: i64) -> Vec<Part> {
 /// disorder ([`crate::plan::disorder`]); `None` otherwise.
 pub fn plan(ws: &Workspace, request: &Request) -> Option<Part> {
     let run = runs::current_in(ws)?;
-    let events = ws
-        .root
-        .join("runs")
-        .join(&run)
-        .join(crate::plan::event::DIR);
+    let run_dir = runs::dir_of(&ws.root, &run);
+    let events = ws.root.join(&run_dir).join(crate::plan::event::DIR);
     if events
         .symlink_metadata()
         .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
@@ -280,7 +277,7 @@ pub fn plan(ws: &Workspace, request: &Request) -> Option<Part> {
         format!("writfold kb plan status --run {run}"),
         verb,
     );
-    let graph = crate::plan::fold::read(&ws.root, &format!("runs/{run}"), &run);
+    let graph = crate::plan::fold::read(&ws.root, &run_dir, &run);
     if let Err(error) = graph.resolved() {
         part.outcome = Some((error.to_string(), error.exit_code()));
         return Some(part);

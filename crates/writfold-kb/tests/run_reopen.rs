@@ -35,7 +35,8 @@ fn set(
 }
 
 fn path(w: &World, run: &str) -> std::path::PathBuf {
-    w.kb.join("runs").join(run).join("writfold-run.json")
+    w.kb.join(writfold_kb::runs::dir_of(&w.kb, run))
+        .join("writfold-run.json")
 }
 
 fn side(w: &World, run: &str) -> TestResult<serde_json::Value> {
@@ -61,9 +62,9 @@ fn runs(w: &World, json: bool) -> TestResult<String> {
 }
 
 fn keyed(w: &World) -> TestResult<String> {
-    let before: Vec<_> = std::fs::read_dir(w.kb.join("runs"))?
-        .flatten()
-        .map(|e| e.file_name())
+    let before: Vec<_> = writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
         .collect();
     let verb = Verb::Write(Write::Checkpoint(Checkpoint {
         artifacts: Vec::new(),
@@ -77,12 +78,12 @@ fn keyed(w: &World) -> TestResult<String> {
         note: "start".into(),
     }));
     writfold_kb::run(&w.request(verb))?;
-    let made = std::fs::read_dir(w.kb.join("runs"))?
-        .flatten()
-        .map(|e| e.file_name())
+    let made = writfold_kb::runs::list_dirs(&w.kb)?
+        .into_iter()
+        .map(|(id, _)| id)
         .find(|n| !before.contains(n))
         .ok_or("no run")?;
-    Ok(made.to_string_lossy().into_owned())
+    Ok(made)
 }
 
 #[test]

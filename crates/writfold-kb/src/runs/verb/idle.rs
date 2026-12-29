@@ -17,7 +17,8 @@ use std::path::Path;
 
 /// The run directories whose file names carry a write's UTC stamp, and
 /// what each file is.
-const DIRS: [(&str, &str); 6] = [
+const DIRS: [(&str, &str); 7] = [
+    ("checkpoints", "checkpoint"),
     ("gates", "gate receipt"),
     ("statements", "statement"),
     ("covers", "cover"),
