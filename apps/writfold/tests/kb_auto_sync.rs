@@ -1,8 +1,10 @@
 //! End-to-end detached child auto-sync tests using the real `writfold` CLI (#1779):
 //! one write pushes after the quiet window with no other command, a burst of
 //! writes coalesces into one push, and child start counts are verified.
+mod own_home;
+
+use own_home::command;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_writfold");
@@ -30,7 +32,7 @@ impl Drop for TempDir {
 }
 
 fn git(cwd: &Path, args: &[&str]) -> TestResult<String> {
-    let out = Command::new("git")
+    let out = command("git")
         .current_dir(cwd)
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -46,7 +48,7 @@ fn git(cwd: &Path, args: &[&str]) -> TestResult<String> {
 }
 
 fn kb_cmd(cwd: &Path, xdg: &Path, log: &Path, args: &[&str]) -> TestResult<(i32, String, String)> {
-    let out = Command::new(BIN)
+    let out = command(BIN)
         .current_dir(cwd)
         .args(args)
         .env("XDG_CONFIG_HOME", xdg)

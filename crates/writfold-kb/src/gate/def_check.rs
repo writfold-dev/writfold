@@ -236,14 +236,14 @@ fn author_fields(c: &mut Check<'_>) -> AuthorFields {
 }
 
 struct Header {
-    class: String,
-    id: String,
-    version: i64,
-    description: Option<String>,
-    instructions: Option<Instructions>,
+    class: Option<String>,
+    id: Option<String>,
+    version: Option<i64>,
+    description: Option<Option<String>>,
+    instructions: Option<Option<Instructions>>,
 }
 
-fn check_header(c: &mut Check<'_>, stem: &str, dir: &Path) -> Option<Header> {
+fn check_header(c: &mut Check<'_>, stem: &str, dir: &Path) -> Header {
     let written = match c.doc.get("class").map(|e| &e.value) {
         Some(Slot::Value(v)) => match &v.value {
             Value::Str(t) => Some(t.text.clone()),
@@ -255,18 +255,20 @@ fn check_header(c: &mut Check<'_>, stem: &str, dir: &Path) -> Option<Header> {
     let class = class(c);
     schema(c, SCHEMA);
     crate::defs::called_by::check(c);
-    let id = c.need_text("id", &format!("id = \"{stem}\""));
-    let id = id.filter(|id| c.named("id", id, stem));
-    let version = c.need_int("version", (1, i64::from(u32::MAX)), 1, "version = 1");
-    let description = description(c);
-    let instructions = instructions(c, dir);
-    Some(Header {
-        class: class?,
-        id: id?.value.text,
-        version: version?.value,
-        description: description?,
-        instructions: instructions?,
-    })
+    let id = c
+        .need_text("id", &format!("id = \"{stem}\""))
+        .filter(|id| c.named("id", id, stem))
+        .map(|id| id.value.text);
+    let version = c
+        .need_int("version", (1, i64::from(u32::MAX)), 1, "version = 1")
+        .map(|v| v.value);
+    Header {
+        class,
+        id,
+        version,
+        description: description(c),
+        instructions: instructions(c, dir),
+    }
 }
 
 /// Parse and check one definition; every fault is in the report.
@@ -278,14 +280,8 @@ pub fn check(
     file: &str,
 ) -> Result<Definition, Report> {
     let mut c = Check::read(file, text, "a gate definition");
-    let Some(Header {
-        class,
-        id,
-        version,
-        description,
-        instructions,
-    }) = check_header(&mut c, stem, dir)
-    else {
+    let header = check_header(&mut c, stem, dir);
+    let Some(class) = header.class else {
         return c.finish(None);
     };
     let require = def_class::require(&mut c, &class);
@@ -310,6 +306,10 @@ pub fn check(
         .as_ref()
         .and_then(|(argv, ..)| def_class::files(&mut c, argv, dir));
     let built = (|| {
+        let id = header.id?;
+        let version = header.version?;
+        let description = header.description?;
+        let instructions = header.instructions?;
         let (argv, workdir, timeout_seconds) = command?;
         alone?;
         let premise_order = premises?;

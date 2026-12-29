@@ -189,7 +189,7 @@ fn propose_and_accept_write_the_bytes_record_writes() -> TestResult {
             && text.contains("--title 'Flush stalls on replicas'"),
         "{text}"
     );
-    let (text, exit) = w.run(&w.request(Verb::Proposal(ProposalVerb::Accept { id })))?;
+    let (text, exit) = w.run(&w.operator_request(Verb::Proposal(ProposalVerb::Accept { id })))?;
     assert_eq!(exit, 0, "{text}");
     assert_eq!(readme(&w)?, readme(&direct)?);
     Ok(())
