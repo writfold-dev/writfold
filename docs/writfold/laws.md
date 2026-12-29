@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=53 laws_only_of_them=173`
+`NOT_RUN kernels=47 laws_only_of_them=143`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -1256,7 +1256,7 @@ Law W: no witness is never the operator. Only the operator's own answer or own l
 no_witness_never_operator (w : Witness) : author w = .operator ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.author`
+- Implemented by: `author.author`
 - Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`
 
 ### `Calculus.Author.marker_is_a_model`
@@ -1267,7 +1267,7 @@ A session's marker, and a harness's own call, are a model's.
 marker_is_a_model (w : Witness) : author w = .model ↔ (w = .marker ∨ w = .harness)
 ```
 
-- Proved, not yet run (#1846): `author.author`
+- Implemented by: `author.author`
 - Caught by: `author-harness-is-operator`, `author-marker-is-unwitnessed`, `author-typed-is-model`
 
 ### `Calculus.Author.none_is_unwitnessed`
@@ -1278,7 +1278,7 @@ With nobody vouching the record is unwitnessed: not the operator's and not a mod
 none_is_unwitnessed (w : Witness) : author w = .unwitnessed ↔ w = .none
 ```
 
-- Proved, not yet run (#1846): `author.author`
+- Implemented by: `author.author`
 - Caught by: `author-none-is-operator`, `author-marker-is-unwitnessed`
 
 ### `Calculus.Author.sets_aside_iff`
@@ -1289,7 +1289,7 @@ The acts that set something aside, all of them.
 sets_aside_iff (a : Act) : classOf a = some .setsAside ↔ a = .waive ∨ a = .coverNotApplicable ∨ a = .skip ∨ a = .setAside ∨ a = .repin ∨ a = .adopt ∨ a = .withdraw ∨ a = .void ∨ a = .allowSecretShape ∨ a = .publish
 ```
 
-- Proved, not yet run (#1846): `author.class`
+- Implemented by: `author.class`
 - Caught by: `author-not-applicable-meets`, `author-secret-shape-unclassed`, `author-close-sets-aside`, `author-void-unclassed`, `author-reopen-sets-aside`
 
 ### `Calculus.Author.meets_iff`
@@ -1300,7 +1300,7 @@ The acts that meet something, all of them.
 meets_iff (a : Act) : classOf a = some .meets ↔ a = .attest ∨ a = .coverSupported ∨ a = .coverNoneFound ∨ a = .posted ∨ a = .prepared
 ```
 
-- Proved, not yet run (#1846): `author.class`
+- Implemented by: `author.class`
 - Caught by: `author-not-applicable-meets`, `author-accept-meets`, `author-push-consent-meets`
 
 ### `Calculus.Author.decides_iff`
@@ -1311,7 +1311,7 @@ The acts that decide: a decision's acceptance, and the consent to push.
 decides_iff (a : Act) : classOf a = some .decides ↔ a = .accept ∨ a = .allowPush
 ```
 
-- Proved, not yet run (#1846): `author.class`
+- Implemented by: `author.class`
 - Caught by: `author-accept-meets`, `author-push-consent-meets`
 
 ### `Calculus.Author.settles_iff`
@@ -1322,7 +1322,7 @@ The one act that settles: another session's claim, accepted or dropped.
 settles_iff (a : Act) : classOf a = some .settles ↔ a = .settle
 ```
 
-- Proved, not yet run (#1846): `author.class`
+- Implemented by: `author.class`
 - Caught by: `author-settle-unclassed`
 
 ### `Calculus.Author.unclassed_iff`
@@ -1333,7 +1333,7 @@ The acts with no class, all of them: they lower or decide nothing.
 unclassed_iff (a : Act) : classOf a = none ↔ a = .coverUnsupported ∨ a = .revise ∨ a = .report ∨ a = .lifecycleOn ∨ a = .decideOther ∨ a = .propose ∨ a = .dropOwn ∨ a = .close
 ```
 
-- Proved, not yet run (#1846): `author.class`
+- Implemented by: `author.class`
 - Caught by: `author-secret-shape-unclassed`, `author-settle-unclassed`, `author-close-sets-aside`, `author-void-unclassed`
 
 ### `Calculus.Author.reopens_iff`
@@ -1344,7 +1344,7 @@ The acts that take back a close, all of them.
 reopens_iff (a : Act) : classOf a = some .reopens ↔ a = .reopen ∨ a = .lifecycleBack
 ```
 
-- Proved, not yet run (#1846): `author.class`
+- Implemented by: `author.class`
 - Caught by: `author-reopen-sets-aside`
 
 ### `Calculus.Author.takes_reads_policy`
@@ -1355,7 +1355,7 @@ reopens_iff (a : Act) : classOf a = some .reopens ↔ a = .reopen ∨ a = .lifec
 takes_reads_policy (t : Takes) : takes .model t = t.model ∧ takes .operator t = t.operator ∧ takes .unwitnessed t = t.unwitnessed
 ```
 
-- Proved, not yet run (#1846): `author.takes`
+- Implemented by: `author.takes`
 - Caught by: `author-takes-ignores-policy`
 
 ### `Calculus.Author.default_only_operator_sets_aside`
@@ -1366,7 +1366,7 @@ By default only the operator sets anything aside.
 default_only_operator_sets_aside (a : Author) : takes a (defaultTakes .setsAside) = true ↔ a = .operator
 ```
 
-- Proved, not yet run (#1846): `author.default_takes`
+- Implemented by: `author.default_takes`
 - Caught by: `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-refuses-operator`, `author-takes-ignores-policy`
 
 ### `Calculus.Author.default_only_operator_decides`
@@ -1377,7 +1377,7 @@ By default only the operator accepts a decision.
 default_only_operator_decides (a : Author) : takes a (defaultTakes .decides) = true ↔ a = .operator
 ```
 
-- Proved, not yet run (#1846): `author.default_takes`
+- Implemented by: `author.default_takes`
 - Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-takes-ignores-policy`
 
 ### `Calculus.Author.default_takes_the_operator`
@@ -1388,7 +1388,7 @@ By default the operator's word counts for every class.
 default_takes_the_operator (c : Class) : takes .operator (defaultTakes c) = true
 ```
 
-- Proved, not yet run (#1846): `author.default_takes`
+- Implemented by: `author.default_takes`
 - Caught by: `author-default-refuses-operator`
 
 ### `Calculus.Author.default_unwitnessed_as_model`
@@ -1399,7 +1399,7 @@ By default an unwitnessed word counts exactly where a model's does, except for s
 default_unwitnessed_as_model (c : Class) (h : c ≠ .settles) : takes .unwitnessed (defaultTakes c) = takes .model (defaultTakes c)
 ```
 
-- Proved, not yet run (#1846): `author.default_takes`
+- Implemented by: `author.default_takes`
 - Caught by: `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-meets-refuses-model`, `author-takes-ignores-policy`
 
 ### `Calculus.Author.default_settles_not_unwitnessed`
@@ -1410,7 +1410,7 @@ By default nobody's unwitnessed word settles a claim.
 default_settles_not_unwitnessed : takes .unwitnessed (defaultTakes .settles) = false
 ```
 
-- Proved, not yet run (#1846): `author.default_takes`
+- Implemented by: `author.default_takes`
 - Caught by: `author-default-settles-unwitnessed`
 
 ### `Calculus.Author.default_model_statement_counts`
@@ -1421,7 +1421,7 @@ By default a model's statement on an attested gate counts.
 default_model_statement_counts : takes .model (defaultTakes .meets) = true
 ```
 
-- Proved, not yet run (#1846): `author.default_takes`
+- Implemented by: `author.default_takes`
 - Caught by: `author-default-meets-refuses-model`
 
 ### `Calculus.Author.keyed_iff`
@@ -1432,7 +1432,7 @@ The acts with a key, all of them.
 keyed_iff (a : Act) : hasKey a = true ↔ a = .attest ∨ a = .coverSupported ∨ a = .coverNoneFound ∨ a = .waive ∨ a = .coverNotApplicable ∨ a = .skip ∨ a = .reopen ∨ a = .lifecycleBack ∨ a = .accept ∨ a = .settle
 ```
 
-- Proved, not yet run (#1846): `author.has_key`
+- Implemented by: `author.has_key`
 - Caught by: `author-push-consent-has-a-key`, `author-publish-has-a-key`, `author-settle-has-no-key`
 
 ### `Calculus.Author.no_key_no_policy`
@@ -1443,7 +1443,7 @@ An act without a key is opened by no policy: it counts as under the defaults wha
 no_key_no_policy (pol : Class → Takes) (act : Act) (w : Witness) (h : hasKey act = false) : counts pol act w = counts defaultTakes act w
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-key-ignored`
 
 ### `Calculus.Author.keyless_needs_operator`
@@ -1454,7 +1454,7 @@ An act without a key that sets aside or decides is the operator's alone under ev
 keyless_needs_operator (pol : Class → Takes) (act : Act) (w : Witness) (hk : hasKey act = false) (hc : classOf act = some .setsAside ∨ classOf act = some .decides) : counts pol act w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`, `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-refuses-operator`, `author-takes-ignores-policy`, `author-author-unread`
 
 ### `Calculus.Author.no_policy_opens_push_consent`
@@ -1465,7 +1465,7 @@ The consent to push, by name, under every policy.
 no_policy_opens_push_consent (pol : Class → Takes) (w : Witness) : counts pol .allowPush w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-push-consent-meets`, `author-push-consent-has-a-key`
 
 ### `Calculus.Author.no_policy_opens_publish`
@@ -1476,7 +1476,7 @@ Publishing a held commit, by name, under every policy.
 no_policy_opens_publish (pol : Class → Takes) (w : Witness) : counts pol .publish w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-publish-has-a-key`
 
 ### `Calculus.Author.no_policy_opens_secret_shape`
@@ -1487,7 +1487,7 @@ Letting a write past the secret finder, by name, under every policy.
 no_policy_opens_secret_shape (pol : Class → Takes) (w : Witness) : counts pol .allowSecretShape w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-secret-shape-unclassed`
 
 ### `Calculus.Author.no_session_settles_nothing`
@@ -1498,7 +1498,7 @@ A settlement with no session settles nothing, under every policy.
 no_session_settles_nothing (pol : Class → Takes) : counts pol .settle .none = false
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-none-is-operator`, `author-settle-unclassed`, `author-unwitnessed-settles`, `author-author-unread`
 
 ### `Calculus.Author.witnessed_settlement_follows_key`
@@ -1509,7 +1509,7 @@ With a session, a settlement follows the project's key.
 witnessed_settlement_follows_key (pol : Class → Takes) (w : Witness) (h : w ≠ .none) : counts pol .settle w = takes (author w) (pol .settles)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-marker-is-unwitnessed`, `author-settle-unclassed`, `author-settle-has-no-key`, `author-author-unread`
 
 ### `Calculus.Author.lowering_always_counts`
@@ -1520,7 +1520,7 @@ A word that can only lower counts whoever filed it.
 lowering_always_counts (pol : Class → Takes) (w : Witness) : counts pol .coverUnsupported w = true
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-lowering-filtered`
 
 ### `Calculus.Author.default_sets_aside_needs_operator`
@@ -1531,7 +1531,7 @@ Under the defaults no act that sets aside counts from anyone but the operator.
 default_sets_aside_needs_operator (act : Act) (w : Witness) (h : classOf act = some .setsAside) : counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`, `author-default-takes-a-model`, `author-default-takes-unwitnessed`, `author-default-refuses-operator`, `author-takes-ignores-policy`, `author-author-unread`
 
 ### `Calculus.Author.default_decides_needs_operator`
@@ -1542,7 +1542,7 @@ Under the defaults a word that decides counts from the operator alone.
 default_decides_needs_operator (act : Act) (w : Witness) (h : classOf act = some .decides) : counts defaultTakes act w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-none-is-operator`, `author-harness-is-operator`, `author-typed-is-model`, `author-default-takes-a-model-acceptance`, `author-default-takes-an-unwitnessed-acceptance`, `author-takes-ignores-policy`, `author-author-unread`
 
 ### `Calculus.Author.default_acceptance_needs_operator`
@@ -1553,7 +1553,7 @@ An acceptance, by name: by default the operator's alone.
 default_acceptance_needs_operator (w : Witness) : counts defaultTakes .accept w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-accept-meets`
 
 ### `Calculus.Author.default_push_consent_needs_operator`
@@ -1564,7 +1564,7 @@ The consent to push, by name: by default the operator's alone.
 default_push_consent_needs_operator (w : Witness) : counts defaultTakes .allowPush w = true ↔ (w = .answer ∨ w = .typed)
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-push-consent-meets`
 
 ### `Calculus.Author.default_settles_needs_a_witness`
@@ -1575,7 +1575,7 @@ By default another session's claim is settled by a model or by the operator.
 default_settles_needs_a_witness (w : Witness) : counts defaultTakes .settle w = true ↔ w ≠ .none
 ```
 
-- Proved, not yet run (#1846): `author.counts`
+- Implemented by: `author.counts`
 - Caught by: `author-none-is-operator`, `author-marker-is-unwitnessed`, `author-settle-unclassed`, `author-author-unread`
 
 ### `Calculus.Author.untaken_changes_nothing`
@@ -1676,7 +1676,7 @@ The keeping adds none later: a second keeping, or any number of them, changes no
 later_keeping_adds_nothing {α : Type} [BEq α] (pol : Class → Takes) (k : Kept α) (later : List (Kept α)) (d : Decision α) : accepts pol (keptOf (k :: later)) d = accepts pol (keptOf [k]) d
 ```
 
-- Proved, not yet run (#1846): `author.accepts`
+- Proved, not yet run (#1847): `author.accepts`
 - Derived: keptOf over held_stays; author-later-keeping-adds breaks held_stays
 
 ### `Calculus.Author.changed_falls_out`
@@ -1687,7 +1687,7 @@ A changed record falls out: a decision kept with one digest is not kept with ano
 changed_falls_out {α : Type} [BEq α] [LawfulBEq α] (k : Kept α) (d d' : Decision α) (h : isKept k d = true) (hid : d'.id = d.id) (hd : d'.digest ≠ d.digest) : isKept k d' = false
 ```
 
-- Proved, not yet run (#1846): `author.is_kept`
+- Proved, not yet run (#1847): `author.is_kept`
 - Caught by: `author-kept-by-id-alone`
 
 ### `Calculus.Author.keeping_keeps_what_stood`
@@ -1698,7 +1698,7 @@ The keeping keeps what stood and nothing else.
 keeping_keeps_what_stood {α : Type} [BEq α] [LawfulBEq α] (ds : List (Decision α)) (d : Decision α) (h : isKept (keep ds) d = true) : ∃ e ∈ ds, e.accepted = true ∧ e.id = d.id ∧ e.digest = d.digest
 ```
 
-- Proved, not yet run (#1846): `author.is_kept`
+- Proved, not yet run (#1847): `author.is_kept`
 - Caught by: `author-kept-by-id-alone`, `author-keep-everything`
 
 ### `Calculus.Author.empty_keeping_keeps_none`
@@ -1709,7 +1709,7 @@ A KB that kept nothing keeps nothing: the strict start.
 empty_keeping_keeps_none {α : Type} [BEq α] (d : Decision α) : isKept (keptOf ([] : List (Kept α))) d = false
 ```
 
-- Proved, not yet run (#1846): `author.is_kept`
+- Proved, not yet run (#1847): `author.is_kept`
 - Derived: isKept on empty keptOf
 
 ### `Calculus.Author.unkept_unwitnessed_accepts_nothing`
@@ -1720,7 +1720,7 @@ Under the defaults, a decision that is not kept is accepted only by the operator
 unkept_unwitnessed_accepts_nothing {α : Type} [BEq α] (k : Kept α) (d : Decision α) (hk : isKept k d = false) (h : accepts defaultTakes k d = true) : d.witness = .answer ∨ d.witness = .typed
 ```
 
-- Proved, not yet run (#1846): `author.accepts`
+- Proved, not yet run (#1847): `author.accepts`
 - Caught by: `author-unkept-accepts`
 
 ### `Calculus.Author.accepts_only_accepted`
@@ -1731,7 +1731,7 @@ Nothing that reads otherwise is accepted by a keeping or by an author.
 accepts_only_accepted {α : Type} [BEq α] (pol : Class → Takes) (k : Kept α) (d : Decision α) (h : accepts pol k d = true) : d.accepted = true
 ```
 
-- Proved, not yet run (#1846): `author.accepts`
+- Proved, not yet run (#1847): `author.accepts`
 - Caught by: `author-unkept-accepts`
 
 ## Receipt validity: the clock of the individual filing
@@ -14157,14 +14157,8 @@ kernel that runs, or it goes.
 
 | Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |
 |---|---|---|---|
-| `author.accepts` | #1846 | `Calculus.Author.later_keeping_adds_nothing`, `Calculus.Author.unkept_unwitnessed_accepts_nothing`, `Calculus.Author.accepts_only_accepted` | — |
-| `author.author` | #1846 | `Calculus.Author.no_witness_never_operator`, `Calculus.Author.marker_is_a_model`, `Calculus.Author.none_is_unwitnessed` | — |
-| `author.class` | #1846 | `Calculus.Author.sets_aside_iff`, `Calculus.Author.meets_iff`, `Calculus.Author.decides_iff`, `Calculus.Author.settles_iff`, `Calculus.Author.unclassed_iff`, `Calculus.Author.reopens_iff` | — |
-| `author.counts` | #1846 | `Calculus.Author.no_key_no_policy`, `Calculus.Author.keyless_needs_operator`, `Calculus.Author.no_policy_opens_push_consent`, `Calculus.Author.no_policy_opens_publish`, `Calculus.Author.no_policy_opens_secret_shape`, `Calculus.Author.no_session_settles_nothing`, `Calculus.Author.witnessed_settlement_follows_key`, `Calculus.Author.lowering_always_counts`, `Calculus.Author.default_sets_aside_needs_operator`, `Calculus.Author.default_decides_needs_operator`, `Calculus.Author.default_acceptance_needs_operator`, `Calculus.Author.default_push_consent_needs_operator`, `Calculus.Author.default_settles_needs_a_witness` | — |
-| `author.default_takes` | #1846 | `Calculus.Author.default_only_operator_sets_aside`, `Calculus.Author.default_only_operator_decides`, `Calculus.Author.default_takes_the_operator`, `Calculus.Author.default_unwitnessed_as_model`, `Calculus.Author.default_settles_not_unwitnessed`, `Calculus.Author.default_model_statement_counts` | — |
-| `author.has_key` | #1846 | `Calculus.Author.keyed_iff` | — |
-| `author.is_kept` | #1846 | `Calculus.Author.changed_falls_out`, `Calculus.Author.keeping_keeps_what_stood`, `Calculus.Author.empty_keeping_keeps_none` | — |
-| `author.takes` | #1846 | `Calculus.Author.takes_reads_policy` | — |
+| `author.accepts` | #1847 | `Calculus.Author.later_keeping_adds_nothing`, `Calculus.Author.unkept_unwitnessed_accepts_nothing`, `Calculus.Author.accepts_only_accepted` | — |
+| `author.is_kept` | #1847 | `Calculus.Author.changed_falls_out`, `Calculus.Author.keeping_keeps_what_stood`, `Calculus.Author.empty_keeping_keeps_none` | — |
 | `gate.state` | #1901 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes`, `Calculus.deciding_none_iff` |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.compact.before` | #1588 | `Calculus.Compact.cut_needs_due`, `Calculus.Compact.appended_counts`, `Calculus.Compact.cut_spaced`, `Calculus.Compact.hard_always_tries`, `Calculus.Compact.summaries_spaced`, `Calculus.Compact.over_limit_only_spaced`, `Calculus.Compact.spent_never_cuts`, `Calculus.Compact.summary_leaves_one`, `Calculus.Compact.last_request_cuts_bare`, `Calculus.Compact.never_cut_unlimited` | — |
