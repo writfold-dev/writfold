@@ -22,7 +22,7 @@ impl Present {
     /// The box, taken away: it was answered.
     pub fn close_review(&mut self) -> Option<Review> {
         self.no_box();
-        self.shared.set_editable(false);
+        self.reader_wake.set_editable(false);
         self.review.take()
     }
 
@@ -38,7 +38,7 @@ impl Present {
         screen: &mut Inline<W>,
         work: impl FnOnce() -> T,
     ) -> io::Result<T> {
-        if !self.shared.take_terminal() {
+        if !self.reader_wake.take_terminal() {
             return Err(io::Error::other("the terminal's input did not stop"));
         }
         let full = screen.full.is_some();
@@ -61,7 +61,7 @@ impl Present {
         if kitty {
             screen.raw(crate::terminal::KITTY_ON)?;
         }
-        self.shared.return_terminal();
+        self.reader_wake.return_terminal();
         screen.resized()?;
         // The program that had the terminal may have titled it.
         self.presence.retitle();
@@ -87,8 +87,8 @@ impl Present {
     ) -> Option<Vec<Line>> {
         let review = self.review.as_mut()?;
         let painted = review.paint(room, size.height, holds);
-        self.shared.set_long(review.long());
-        self.shared.set_editable(true);
+        self.local.long = review.long();
+        self.reader_wake.set_editable(true);
         Some(painted.lines)
     }
 

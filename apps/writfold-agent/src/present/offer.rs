@@ -28,7 +28,7 @@ impl Present {
     /// The box, taken away: it was answered.
     pub fn close_offer(&mut self) {
         self.no_box();
-        self.shared.set_editable(false);
+        self.reader_wake.set_editable(false);
         self.offer = None;
     }
 
@@ -50,8 +50,8 @@ impl Present {
     ) -> Option<Vec<Line>> {
         let offer = self.offer.as_mut()?;
         let painted = offer.paint(room, size.height, holds);
-        self.shared.set_long(offer.long());
-        self.shared.set_editable(true);
+        self.local.long = offer.long();
+        self.reader_wake.set_editable(true);
         Some(painted.lines)
     }
 }

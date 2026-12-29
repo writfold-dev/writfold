@@ -123,7 +123,7 @@ impl Present {
     fn fill(&mut self, text: String, entered: bool) {
         self.surface.load(&text);
         self.filled = entered.then(|| text.clone());
-        self.shared.load(text);
+        self.load_prompt(text);
         self.menu.typed();
     }
 
@@ -305,7 +305,7 @@ impl Present {
         pager.moved(Page::Top, total, size.height.saturating_sub(1).max(1));
         self.showing = Showing::Help;
         self.pager = Some(pager);
-        self.shared.paged();
+        self.reader.open_pager();
         screen.overlay(true)?;
         Ok(Step::Continue)
     }

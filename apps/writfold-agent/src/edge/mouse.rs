@@ -1,6 +1,5 @@
-//! The mouse on the input thread, and the keys that scroll as the wheel does
-//! (#873).
-use super::{Input, Page, Reader};
+//! The mouse handler and keys that scroll as the wheel does (#873, #1796).
+use super::{Input, Page, Reader, owner::ScreenOwner, pick::Local};
 use crate::full::{Move, WHEEL};
 use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
@@ -20,8 +19,7 @@ pub(super) fn scrolls(key: &KeyEvent) -> Option<Move> {
 }
 
 impl Reader {
-    /// Esc while a selection is dragged drops it, and does nothing else: it
-    /// does not stop the turn.
+    /// Esc while a selection is dragged drops it, and does nothing else.
     pub(super) fn drops(&mut self, event: &Event) -> bool {
         let esc = matches!(event, Event::Key(key)
             if key.code == KeyCode::Esc && key.kind != KeyEventKind::Release);
@@ -31,18 +29,24 @@ impl Reader {
     }
 
     /// The wheel, a drag and its end. The pager scrolls with the wheel too.
-    pub(super) fn mouse(&mut self, mouse: MouseEvent) -> Vec<Input> {
+    pub(super) fn mouse(
+        &mut self,
+        mouse: MouseEvent,
+        local: &Local,
+        owner: &ScreenOwner,
+    ) -> Vec<Input> {
         let (up, paging) = (
             mouse.kind == MouseEventKind::ScrollUp,
             self.paging || self.pick.mode == Mode::Open,
         );
+        let long_front = owner.holder().filter(|_| local.long);
         match mouse.kind {
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
-                if !paging && self.shared.long().is_some() =>
+                if !paging && long_front.is_some() =>
             {
                 let wheel = writfold_harness_view::decide::Key::Wheel(!up);
-                let front = self.shared.long().into_iter();
-                front
+                long_front
+                    .into_iter()
                     .map(|front| Input::Box(front, wheel.clone()))
                     .collect()
             }

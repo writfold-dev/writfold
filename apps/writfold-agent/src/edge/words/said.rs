@@ -1,30 +1,37 @@
-//! Shared types and thread-boundary channels for words under the prompt
-//! (`/` skills and `@` files, #1686).
+//! Message types for words under the prompt (`/` skills and `@` files,
+//! #1686, #1796). Everything flows through the single queue with zero shared
+//! mutexes.
 use crate::edge::{Input, Keys};
 use crate::queue::Queue;
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex, PoisonError};
-use writfold_harness_view::declared::Declared;
+use std::collections::BTreeSet;
+use std::sync::Arc;
 use writfold_harness_view::inert::Unseen;
 use writfold_harness_view::list;
-use writfold_harness_view::paths::{self, Found, Word};
-use writfold_harness_view::words::{self, Known};
+use writfold_harness_view::paths::{Found, Word};
+use writfold_harness_view::words;
 
-/// What goes from the input thread to the loop for `/` and `@` words and
-/// prompt paste/draft diagnostics.
+/// What flows for `/` and `@` words, names-thread results, and prompt
+/// paste/draft diagnostics.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Said {
     /// The `@` word the list is for, each time it changes.
     Word(Option<Word>),
     /// A key that moves the focus of the `@` list.
     Move(list::Key),
-    /// Enter or Tab on the `@` list: the loop answers with the row under the
-    /// pick's number.
+    /// Enter or Tab on the `@` list: the owner resolves it synchronously when
+    /// rows are ready, or holds arriving keys up to 200 ms while walking.
     Take(Word, u64),
     /// A typed name the walk has not reached.
     LookUp(String),
-    /// Rows for the `@` list, from the names thread.
+    /// Rows for the `@` list, from the names thread through the single queue.
     Rows(Found),
+    /// Complete walked file set from the names thread through the single queue.
+    Walked {
+        files: Arc<BTreeSet<String>>,
+        complete: bool,
+    },
+    /// Point lookup answer from the names thread through the single queue.
+    Looked { name: String, files: Vec<String> },
     /// What the prompt sent next brings with it.
     Brought {
         paths: Vec<String>,
@@ -65,7 +72,7 @@ pub enum Said {
     Skills(Option<words::Listing>),
 }
 
-/// The loop's answer to a file pick.
+/// The owner's answer to a file pick.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Answer {
     /// The path of the row in focus.
@@ -78,73 +85,8 @@ pub enum Answer {
     Listing,
 }
 
-#[derive(Debug, Default)]
-struct Told {
-    files: Arc<BTreeSet<String>>,
-    complete: bool,
-    looked: BTreeMap<String, Vec<String>>,
-    answer: Option<(u64, Answer)>,
-}
-
-/// What the names thread and the loop tell the input thread for `@`.
-#[derive(Debug, Default)]
-pub struct AtHeld(Mutex<Told>);
-
-impl AtHeld {
-    fn told<T>(&self, then: impl FnOnce(&mut Told) -> T) -> T {
-        then(&mut self.0.lock().unwrap_or_else(PoisonError::into_inner))
-    }
-
-    pub fn walked(&self, files: Arc<BTreeSet<String>>, complete: bool) {
-        self.told(|told| {
-            told.files = files;
-            told.complete = complete;
-        });
-    }
-
-    pub fn looked(&self, name: String, files: Vec<String>) {
-        self.told(|told| told.looked.insert(name, files));
-    }
-
-    /// The loop's answer to pick `asked`.
-    pub fn answer(&self, asked: u64, answer: Answer) {
-        self.told(|told| told.answer = Some((asked, answer)));
-    }
-
-    /// The answer to pick `asked`. One for an earlier pick is dropped.
-    pub fn take_answer(&self, asked: u64) -> Option<Answer> {
-        let held = self.told(|told| told.answer.take());
-        held.filter(|(of, _)| *of == asked)
-            .map(|(_, answer)| answer)
-    }
-
-    /// The files `letters` name, and whether nothing more can be found.
-    pub(super) fn named(&self, letters: &str) -> (Vec<String>, bool) {
-        let (files, complete) = self.told(|told| (told.files.clone(), told.complete));
-        (paths::named(&files, letters), complete)
-    }
-
-    pub(super) fn found(&self, letters: &str) -> Option<Vec<String>> {
-        self.told(|told| told.looked.get(letters).cloned())
-    }
-}
-
-/// The skills of the session, as the loop told the input thread.
-#[derive(Debug, Default)]
-pub struct SkillsHeld(Mutex<Arc<Known>>);
-
-impl SkillsHeld {
-    pub fn tell(&self, declared: Declared) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(Known::of(declared));
-    }
-
-    pub fn known(&self) -> Arc<Known> {
-        Arc::clone(&self.0.lock().unwrap_or_else(PoisonError::into_inner))
-    }
-}
-
 impl Keys {
-    /// A way for another thread to put an input before the loop.
+    /// A way for another thread to put an input before the owner.
     pub fn sender(&self) -> Queue<Input> {
         self.0.clone()
     }

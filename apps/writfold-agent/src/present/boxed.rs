@@ -1,8 +1,8 @@
-//! The decision box in the live session (#551, #966): when it has the
-//! keys and what it paints.
+//! The decision box in the live session (#551, #966, #1796): driven by the
+//! Lean-proved screen owner (`owner::step` / `owner::due`).
 use super::{Present, Size, Step};
 use crate::inline::Inline;
-use std::{io::Write, time::Instant};
+use std::io::Write;
 use writfold_harness_view::cells::Room;
 use writfold_harness_view::{
     clock::Cause,
@@ -16,26 +16,17 @@ use writfold_harness_view::{
 /// What the live session knows of the boxes that stand in the prompt's place.
 #[derive(Default)]
 pub(super) struct Asking {
-    /// The box of the requests that wait.
     pub boxed: Option<decide::Box>,
-    /// Which box that is, and which the operator asked for.
     nth: u64,
     pub goal: Opened,
     pub open: Opened,
     pub offer: Opened,
     pub review: Opened,
-    /// The boxes there have been.
     boxes: u64,
-    /// How many keys there were at the operator's last command.
     commanded: u64,
-    /// The box of the last frame, when the operator asked for it.
     drawn: Option<(Front, Option<u64>)>,
-    /// Where a press names a row: (line of the box, row of its tab).
     pub hits: Vec<(usize, usize)>,
-    /// The live region's row where the box begins.
     pub top: usize,
-    /// When the box of the last frame takes the keyboard, or keys that
-    /// answer.
     pub ripe: Option<u64>,
 }
 
@@ -62,7 +53,6 @@ impl Asking {
         self.boxes
     }
 
-    /// The box the operator's last command asked for.
     pub fn opened(&mut self) -> Opened {
         Opened {
             nth: self.next(),
@@ -70,7 +60,6 @@ impl Asking {
         }
     }
 
-    /// A box that came by itself.
     pub fn came(&mut self) -> Opened {
         Opened {
             nth: self.next(),
@@ -78,14 +67,11 @@ impl Asking {
         }
     }
 
-    /// The box of the last frame.
     #[cfg(test)]
     pub fn drawn_front(&self) -> Option<Front> {
         self.drawn.map(|drawn| drawn.0)
     }
 
-    /// The operator gave a command: the box it opens is asked for as long as
-    /// no key follows it.
     pub fn commanded(&mut self, keys: u64) {
         self.commanded = keys;
     }
@@ -95,27 +81,20 @@ impl Asking {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Place {
     pub room: Room,
-    /// The screen without the agent rows.
     pub size: Size,
-    /// The rows the status box and the goal's take under it.
     pub under: usize,
-    /// The rows of the prompt and its list, under a box that waits.
     pub band: usize,
 }
 
 impl Place {
-    /// The rows under the box as it is drawn.
     pub fn beneath(self, waits: bool) -> usize {
         self.under.saturating_add(self.taken(!waits))
     }
 
-    /// The rows of the screen a box cannot have, besides the status box's:
-    /// the prompt's while it waits.
     fn taken(self, holds: bool) -> usize {
         if holds { 0 } else { self.band }
     }
 
-    /// The most rows of a box that waits.
     fn most(self) -> usize {
         let taken = self.under.saturating_add(self.band);
         self.size.height.saturating_sub(taken)
@@ -123,8 +102,6 @@ impl Place {
 }
 
 impl Present {
-    /// The one box in front, and when the operator asked for it. None when
-    /// there is none, or its question was answered.
     fn front(&self, scene: &Scene) -> Option<(Front, Option<u64>)> {
         let asked = |opened: Opened| Some((opened.front(), opened.asked));
         if scene.front().is_some() {
@@ -150,36 +127,64 @@ impl Present {
         None
     }
 
+    /// Ensure `ask.boxed` exists when a request is in front so `front(scene)`
+    /// is known before `Event::Made`.
+    fn ensure_request_box(&mut self, scene: &Scene) {
+        if scene.front().is_some() {
+            if self.ask.boxed.is_none() {
+                self.ask.nth = self.ask.next();
+                let held = !self.surface.draft_empty();
+                self.ask.boxed = Some(decide::Box::new(&scene.asks, held));
+            }
+            if let Some(boxed) = self.ask.boxed.as_mut() {
+                boxed.sync(&scene.asks);
+            }
+        } else {
+            self.ask.boxed = None;
+        }
+    }
+
+    /// Sync the proved screen owner and step `Event::Made` before painting.
+    pub(super) fn begin_frame(&mut self, now_ms: u64, scene: &Scene) -> u64 {
+        self.ensure_request_box(scene);
+        let front = self.front(scene);
+        self.owner
+            .sync_prompt(self.reader.draft_non_empty(), self.lists(), None);
+        self.owner.sync_front(front, now_ms);
+        self.owner.made(now_ms, false)
+    }
+
     /// A box was answered or taken away: the prompt is back.
     pub(super) fn no_box(&mut self) {
         self.surface.set_box(None, false);
-        self.shared.stands(None, None);
+        let now = self.owner.now();
+        self.owner.sync_front(None, now);
+        self.reader_wake.sync_box(false, self.owner.due());
     }
 
-    /// Whether the box in front has the keyboard.
+    /// Whether the box in front is drawn as having the keyboard on this frame.
     pub(super) fn holds(&self, scene: &Scene) -> bool {
         let front = self.front(scene).map(|(front, _)| front);
-        front.is_some() && self.shared.holder() == front
+        front.is_some() && self.owner.draws_holding()
     }
 
     /// The agent list, an opened agent or the prompts to rewind to are open.
-    fn lists(&self) -> bool {
+    pub(super) fn lists(&self) -> bool {
         self.picker.mode != Mode::Off || self.rewind.is_some()
     }
 
-    /// The keyboard hears from here, and only from here, what the loop has
-    /// open.
-    pub(super) fn tell_lists(&self) {
-        self.shared.lists(self.lists());
+    /// Sync open-list state into the proved screen owner.
+    pub(super) fn tell_lists(&mut self) {
+        self.owner
+            .sync_prompt(self.reader.draft_non_empty(), self.lists(), None);
     }
 
     /// Whether what is open has the keys, and not the box by `ctrl+g`.
     fn listed(&self) -> bool {
-        self.lists() && (self.picker.mode == Mode::Open || !self.shared.given())
+        self.lists() && (self.picker.mode == Mode::Open || !self.owner.given())
     }
 
-    /// A key for `to`, the box that had the keyboard when it was pressed. It
-    /// answers no other: the queue may have moved since.
+    /// A key for `to`, the box that had the keyboard when it was pressed.
     pub(super) fn box_key(&mut self, (to, key): (Front, decide::Key), scene: &Scene) -> Step {
         let still = |present: &Self| present.front(scene).is_some_and(|(front, _)| front == to);
         if !still(self) || self.listed() {
@@ -196,10 +201,9 @@ impl Present {
         } else {
             self.decide_key(key, scene)
         };
-        // Answered, or the next question opened: that one is not on the
-        // screen yet, and begins anew when it is.
         if step != Step::Continue || !still(self) {
-            self.shared.stands(None, None);
+            let now = self.owner.now();
+            self.owner.sync_front(None, now);
         }
         step
     }
@@ -210,9 +214,9 @@ impl Present {
             return Step::Continue;
         };
         boxed.arm(true);
-        boxed.tick(self.shared.now(), false);
+        boxed.tick(self.owner.now(), false);
         let replies = boxed.key(key, &scene.asks);
-        self.shared.set_typing(boxed.typing(&scene.asks));
+        self.local.typing = boxed.typing(&scene.asks);
         if replies.is_empty() {
             Step::Continue
         } else {
@@ -221,7 +225,7 @@ impl Present {
     }
 
     /// Follow the boxes: which is in front, whether it has the keyboard, and
-    /// its rows. The rows it takes in the live region, none without one.
+    /// its rows.
     pub(super) fn decide<W: Write>(
         &mut self,
         scene: &Scene,
@@ -234,13 +238,12 @@ impl Present {
         }
         self.ask.boxed = None;
         let holds = self.holds(scene);
-        self.shared.set_typing(false);
+        self.local.typing = false;
         let (room, size) = (place.room, place.size);
         let size = Size {
             height: size.height.saturating_sub(place.taken(holds)),
             ..size
         };
-        // A goal's box, the box of open, the first start's, a report's.
         let painted = (self.paint_goal_box(room, holds))
             .or_else(|| self.paint_open_box(room, holds))
             .or_else(|| self.paint_offer((room, size), holds))
@@ -255,8 +258,6 @@ impl Present {
         }
     }
 
-    /// Put these rows on the screen as the box in front: whole in the
-    /// prompt's place, or over the prompt, as many as fit.
     fn put_box(
         &mut self,
         mut lines: Vec<Line>,
@@ -264,9 +265,6 @@ impl Present {
         holds: bool,
     ) -> usize {
         self.ask.drawn = self.front(scene);
-        if holds && !self.surface.boxed() {
-            self.shared.gives();
-        }
         if !holds {
             lines = keyboard::cut(lines, place.most());
         }
@@ -290,77 +288,63 @@ impl Present {
         boxed.sync(&scene.asks);
         self.ask.boxed = Some(boxed.clone());
         let holds = self.holds(scene);
-        // Between an answer and the engine's word on it nothing changes.
         let whole = holds || boxed.answered();
         if !holds {
             boxed.held = held;
         }
         boxed.arm(whole);
-        boxed.tick(self.shared.now(), false);
+        boxed.tick(self.owner.now(), false);
         let taken = place.taken(whole);
         boxed.height = Some(place.size.height.saturating_sub(taken));
         boxed.goal = scene.goal().map(|goal| goal.shown().to_owned());
         boxed.bare = screen.theme().colourless();
         let unread = boxed.clone();
         boxed.laid(&scene.asks, place.room);
-        self.shared.set_typing(boxed.typing(&scene.asks));
-        self.shared.set_long(boxed.long());
+        self.local.typing = boxed.typing(&scene.asks);
+        self.local.long = boxed.long();
         let name = |agent| scene.name(agent);
         let painted = boxed.paint(&scene.asks, &name, place.room);
-        // Rows that were cut to make room for the prompt were not read.
         let cut = !whole && painted.lines.len() > place.most();
         self.ask.boxed = Some(if cut { unread } else { boxed });
         self.ask.hits = painted.hits;
         self.put_box(painted.lines, (scene, place), whole)
     }
 
-    /// The frame is on the screen: the box in it stands from now on. One
-    /// that takes the keyboard, or keys that answer, a while after its frame
-    /// is drawn again then: with no turn running nothing else asks for a
-    /// frame (#956).
-    pub(super) fn drawn(&mut self, scene: &Scene) {
+    /// Frame `frame_n` is on the terminal: step `Event::Wrote` in the proved
+    /// screen owner and compute the next ripe deadline.
+    pub(super) fn drawn(&mut self, frame_n: u64, now_ms: u64, scene: &Scene) {
         self.files.list.drawn();
-        let (front, asked) = self.ask.drawn.unzip();
-        self.shared.stands(front, asked.flatten());
-        // What was typed for a screen that gave way has ended (#1120).
-        if scene.front().is_none() || self.shared.quiet() {
-            self.shared.unhush();
+        self.owner.wrote(frame_n, now_ms, &self.reader_wake);
+        if scene.front().is_none() || self.owner.quiet(now_ms) {
+            self.owner.unhush();
         }
-        let now = self.shared.now();
-        let mut ripe = None;
+        let mut ripe = self.owner.due();
         if let Some(boxed) = self.ask.boxed.as_mut() {
-            boxed.tick(now, true);
-            ripe = boxed.live_at().filter(|_| !boxed.answered());
-        }
-        if self.shared.soon() || self.shared.hush_stage() == 1 {
-            let gives = self.shared.gives_at();
-            ripe = ripe.into_iter().chain(gives).min();
+            boxed.tick(now_ms, true);
+            let live = boxed.live_at().filter(|_| !boxed.answered());
+            ripe = ripe.into_iter().chain(live).min();
         }
         self.ask.ripe = ripe;
-        // A screen that covered the box is gone, or the second ended while the
-        // frame was painted: the rows say who has the keyboard.
-        let stale = self.front(scene).is_some() && self.holds(scene) == self.surface.waits();
-        if stale || ripe.is_some_and(|at| at <= now) {
+        let stale =
+            self.front(scene).is_some() && self.owner.draws_holding() == self.surface.waits();
+        if stale || ripe.is_some_and(|at| at <= now_ms) {
             self.clock.mark(Cause::Stream);
         }
     }
 
-    /// Whether the box is due to be drawn again. Not while the reader has
-    /// yet to look since the box had the keyboard: then a little later.
+    /// Whether the box is due to be drawn again.
     pub(super) fn ripened(&mut self, now_ms: u64) -> bool {
         if self.ask.ripe.is_none_or(|at| at > now_ms) {
             return false;
         }
-        self.ask.ripe = self.shared.gives_at().filter(|at| *at > now_ms);
+        self.ask.ripe = self.owner.due().filter(|at| *at > now_ms);
         self.ask.ripe.is_none()
     }
 
-    /// A press on one of the box's rows, made no earlier than `at`: it focuses, and a
-    /// second press confirms. None when the press is not on one. A box that
-    /// waits takes none.
+    /// A press on one of the box's rows, made no earlier than `came_ms`.
     pub(super) fn click_choice<W: Write>(
         &mut self,
-        (row, at): (u16, Instant),
+        (row, came_ms): (u16, u64),
         screen: &Inline<W>,
         scene: &Scene,
     ) -> Option<Step> {
@@ -369,7 +353,7 @@ impl Present {
             .checked_sub(self.ask.top)?;
         let hit = self.ask.hits.iter().find(|hit| hit.0 == line);
         let choice = hit.map(|hit| hit.1).filter(|_| self.pager.is_none())?;
-        let Some(front) = self.shared.holder_at(at) else {
+        let Some(front) = self.owner.holder_at(came_ms) else {
             return Some(Step::Continue);
         };
         Some(self.box_key((front, decide::Key::Click(choice)), scene))

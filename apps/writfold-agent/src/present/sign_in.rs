@@ -103,10 +103,9 @@ impl Present {
         self.note = Some(text);
     }
 
-    fn sync_login(&self) {
+    fn sync_login(&mut self) {
         let open = self.login.as_ref().filter(|open| !open.closed);
-        self.shared
-            .set_login(open.map_or(0, |open| open.dialog.stage()));
+        self.local.login = open.map_or(0, |open| open.dialog.stage());
     }
 
     fn moved(&mut self, moved: Move) -> Step {
@@ -130,8 +129,7 @@ impl Present {
             Move::Do(Task::Models) => {
                 self.close_login();
                 let line = "/model ".to_owned();
-                self.surface.load(&line);
-                self.shared.load(line);
+                self.load_prompt(line);
                 self.ask_left();
                 Step::Continue
             }
@@ -153,7 +151,7 @@ impl Present {
     /// The screen gives way to a box. What is typed for it from here on
     /// reaches neither the box nor the prompt, until the box takes keys.
     fn give_way(&mut self) {
-        self.shared.hush();
+        self.owner.hush();
         self.close_login();
     }
 

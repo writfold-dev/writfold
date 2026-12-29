@@ -1,8 +1,10 @@
-//! A folded paste through the reader and the loop together (#1464).
+//! A folded paste through the single owner (#1464, #1796).
 use super::*;
-use crate::{edge::Reader, theme::cells};
+use crate::{
+    edge::{Input, look::RawEvent},
+    theme::cells,
+};
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-use std::sync::Arc;
 use writfold_harness_view::clock::Cause;
 
 const SIZE: Size = Size {
@@ -11,7 +13,6 @@ const SIZE: Size = Size {
 };
 
 struct Table {
-    reader: Reader,
     present: Present,
     screen: Inline<Vec<u8>>,
     scene: Scene,
@@ -20,7 +21,6 @@ struct Table {
 
 fn table() -> Table {
     Table {
-        reader: Reader::new(Arc::default()),
         present: Present::new(Fields::default(), cells),
         screen: Inline::new(Vec::new()),
         scene: Scene::default(),
@@ -29,29 +29,27 @@ fn table() -> Table {
 }
 
 impl Table {
-    /// The reader's inputs for one event, one at a time through the loop,
-    /// each followed by a frame; the steps the loop asks for.
-    fn event(&mut self, event: Event) -> io::Result<Vec<Step>> {
-        let mut steps = Vec::new();
-        for input in self.reader.read(event) {
-            steps.push(
-                self.present
-                    .input(input, &mut self.screen, &self.scene, SIZE)?,
-            );
-            self.now = self.now.saturating_add(1_000);
-            self.present.clock.mark(Cause::Input);
-            self.present
-                .paint(self.now, &mut self.screen, &self.scene, SIZE)?;
-        }
-        Ok(steps)
+    fn event(&mut self, event: Event) -> io::Result<Step> {
+        let raw = RawEvent::Event {
+            event,
+            came_ms: self.now,
+            read_ms: self.now,
+        };
+        let step = self
+            .present
+            .input(Input::Terminal(raw), &mut self.screen, &self.scene, SIZE)?;
+        self.now = self.now.saturating_add(1_000);
+        self.present.clock.mark(Cause::Input);
+        self.present
+            .paint(self.now, &mut self.screen, &self.scene, SIZE)?;
+        Ok(step)
     }
 
-    fn key(&mut self, code: KeyCode) -> io::Result<Vec<Step>> {
+    fn key(&mut self, code: KeyCode) -> io::Result<Step> {
         self.event(Event::Key(KeyEvent::new(code, KeyModifiers::NONE)))
     }
 }
 
-/// A command word, and lines enough to fold under it.
 fn pasted(first: &str) -> String {
     format!("{first}{}", "\nPASTELINE".repeat(8))
 }
@@ -74,11 +72,12 @@ fn a_prompt_that_begins_with_a_paste_is_a_prompt() -> io::Result<()> {
                 table.key(KeyCode::Char(letter))?;
             }
             table.event(Event::Paste(pasted(first)))?;
-            let steps = table.key(KeyCode::Enter)?;
-            let sent = steps
-                .iter()
-                .any(|step| *step == Step::Submit(pasted(first)));
-            assert!(sent, "{first:?} after {typed:?}: {steps:?}");
+            let step = table.key(KeyCode::Enter)?;
+            assert_eq!(
+                step,
+                Step::Submit(pasted(first)),
+                "{first:?} after {typed:?}"
+            );
         }
     }
     Ok(())

@@ -136,7 +136,7 @@ def paste(text):
     tmux('paste-buffer', '-p')
 
 
-HOST = ('38;2;169;180;244', '\x1b[94m')
+HOST = ('38;2;126;158;240', '\x1b[94m')
 
 
 def toned(word):
@@ -177,7 +177,7 @@ def start(*how, env=''):
          f'{env} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
          f'"{AGENT}" --kb "{KB}" --run {RUN} {" ".join(how)} --model openai; '
          'echo "exit=$?"; sleep 120')
-    wait('the session is up', lambda rows: any('esc esc rewind' in r for r in rows))
+    wait('the session is up', lambda rows: any('ESC×2 rewind' in r for r in rows))
 
 
 def told(body):
@@ -213,9 +213,9 @@ wait('the list is open', shows('files · enter picks'))
 tmux('send-keys', 'Escape')
 wait('Esc closed it', lambda rows: not any('files · enter picks' in row for row in rows))
 keys(' ok')
-request = sent('a closed list is sent as text')
-if attached(request, 'README.md') != 1:
-    fail('a list closed with Esc attached its word')
+request = sent('a closed list still sends its prompt')
+if attached(request, 'README.md') != 2:
+    fail('Esc closed the list, which must not change what acts (#1686)')
 
 keys('open @key')
 wait('the list shows the denied file', shows('❯ secret/key.txt'))

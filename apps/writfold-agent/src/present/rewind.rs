@@ -22,7 +22,7 @@ impl Present {
             }
             Rewind::Open => {
                 self.rewind = Some(List::on((count - 1).to_string()));
-                self.shared.set_rewinding(true);
+                self.local.rewinding = true;
                 Step::Continue
             }
             Rewind::Key(key) => {
@@ -37,8 +37,7 @@ impl Present {
                 let Some((keep, text)) = chosen else {
                     return Step::Continue;
                 };
-                self.surface.load(&text);
-                self.shared.load(text);
+                self.load_prompt(text);
                 Step::Rewind(keep)
             }
             Rewind::Close => {
@@ -48,9 +47,9 @@ impl Present {
         }
     }
 
-    fn close_rewind(&mut self) {
+    pub(super) fn close_rewind(&mut self) {
         self.rewind = None;
-        self.shared.set_rewinding(false);
+        self.local.rewinding = false;
     }
 
     /// The list's rows, the newest prompt last.
@@ -106,7 +105,7 @@ mod tests {
     fn the_list_opens_on_the_newest_prompt_moves_and_enter_rewinds_to_the_chosen_one() {
         let (mut present, scene) = (present(), scene(&["one", "two\nlines", "three"]));
         assert_eq!(present.rewind_key(Rewind::Open, &scene), Step::Continue);
-        assert!(present.shared.rewinding());
+        assert!(present.local.rewinding);
         let rows: Vec<String> = present
             .rewind_rows(&scene, room())
             .iter()
@@ -127,23 +126,23 @@ mod tests {
             present.rewind_key(Rewind::Key(Key::Enter), &scene),
             Step::Rewind(1)
         );
-        assert!(!present.shared.rewinding());
+        assert!(!present.local.rewinding);
         assert_eq!(
             present.surface.typed(),
             "two\nlines",
             "the prompt is back to be edited"
         );
-        assert_eq!(present.shared.take_loaded().as_deref(), Some("two\nlines"));
+        assert!(present.reader.draft_non_empty());
     }
 
     #[test]
     fn with_no_prompt_there_is_nothing_to_rewind_and_esc_closes_the_list() {
         let (mut present, empty) = (present(), scene(&[]));
         present.rewind_key(Rewind::Open, &empty);
-        assert!(!present.shared.rewinding() && present.note.is_some());
+        assert!(!present.local.rewinding && present.note.is_some());
         let some = scene(&["one"]);
         present.rewind_key(Rewind::Open, &some);
         present.rewind_key(Rewind::Close, &some);
-        assert!(present.rewind.is_none() && !present.shared.rewinding());
+        assert!(present.rewind.is_none() && !present.local.rewinding);
     }
 }

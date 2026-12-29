@@ -91,7 +91,7 @@ def binary(position):
     return os.path.abspath(sys.argv[position])
 
 
-KEYS_ROW = re.compile(r'^  (esc |\[esc|alt\+enter |ctrl\+[oc] |Stop )')
+KEYS_ROW = re.compile(r'^  (ESC×2 |ESC |esc |\[esc|alt\+enter |shift\+enter |ctrl\+[oc] |\^O |Stop )')
 
 
 def keys_row(rows):
@@ -113,7 +113,7 @@ def idle(text):
     """No turn runs: the status line offers the rewind and no working line
     stands over the prompt. A turn that was never seen to run leaves no
     closing line in the transcript, so none is waited for."""
-    return 'esc esc rewind' in status_line(text) and '… (' not in text
+    return 'ESC×2 rewind' in status_line(text) and '… (' not in text
 
 
 def kill_server(sock):

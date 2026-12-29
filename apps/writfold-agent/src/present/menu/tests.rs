@@ -57,7 +57,7 @@ fn help_opens_the_pager_at_its_top_and_a_path_is_a_prompt() -> io::Result<()> {
         present.input(help, &mut screen, &scene, size)?,
         Step::Continue
     );
-    assert!(present.paging() && present.shared.take_paged());
+    assert!(present.paging());
     present.paint(0, &mut screen, &scene, size)?;
     present.input(Input::Page(Page::Close), &mut screen, &scene, size)?;
     assert!(!present.paging());

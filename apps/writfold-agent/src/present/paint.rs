@@ -15,10 +15,9 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Option<usize>> {
-        let unseen = self.shared.clock(now_ms);
-        // The program stood still: this frame is owed to that.
-        self.slow &= !unseen;
-        if self.ripened(now_ms) || unseen {
+        self.owner.tick_now(now_ms);
+        self.expire_pick(now_ms, screen, scene, size)?;
+        if self.ripened(now_ms) {
             self.clock.mark(Cause::Stream);
         }
         self.follow_size(screen, size);
@@ -29,7 +28,7 @@ impl Present {
             return Ok(None);
         }
         if let Some(bytes) = self.paint_screens(screen, scene, size)? {
-            self.shared.hide_box();
+            self.owner.hide_box(now_ms, &self.reader_wake);
             self.clock.painted(now_ms);
             return Ok(Some(bytes));
         }
@@ -43,7 +42,7 @@ impl Present {
         let rows = self.menu_rows(scene, room, (size.height, taken));
         let listed = rows.len();
         self.surface.set_menu(rows);
-        self.shared.set_rows(!roster.is_empty());
+        self.local.rows = !roster.is_empty();
         self.settle_lists(&roster, screen)?;
         if self.pager.is_some() {
             return self.paint_pager(now_ms, screen, scene, size);
@@ -53,12 +52,10 @@ impl Present {
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
         let fleet = agents.len().saturating_add(usize::from(!agents.is_empty()));
-        // The agent rows (and their divider) stand under the box: it has that much less.
         let over = Size {
             height: size.height.saturating_sub(fleet),
             ..size
         };
-        // The status line has one row where the terminal is short.
         let under = status::rows(size.height);
         let missing = 3_usize.saturating_sub(under);
         let goal = self.goal_rows(scene, room, size.height);
@@ -70,12 +67,12 @@ impl Present {
             under: under.saturating_add(goal),
             band: self.surface.band(room, to),
         };
+        let frame_n = self.begin_frame(now_ms, scene);
         let boxed = self.decide(scene, place, screen);
         let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
             boxed.saturating_add(place.beneath(self.surface.waits()))
         } else {
-            // A tall list, like the slider, takes the transcript's rows.
             (PROMPT_ROWS.saturating_add(CHROME_ROWS))
                 .saturating_sub(missing)
                 .max(listed.saturating_add(3).saturating_add(under))
@@ -94,7 +91,7 @@ impl Present {
             to,
         )?;
         self.clock.painted(now_ms);
-        self.drawn(scene);
+        self.drawn(frame_n, now_ms, scene);
         Ok(Some(screen.last_bytes))
     }
 
@@ -135,8 +132,6 @@ impl Present {
         height: usize,
     ) -> (Vec<Line>, Vec<Option<Item>>) {
         let (agents, hits) = agent_rows::rows_with(scene, room, focus, height);
-        // A box taller than the screen loses its top, and rows nobody saw
-        // would count as read (#1309): on a short screen it stands alone.
         match scene.front().is_some() && height < agents.len().saturating_add(BOX_ROWS) {
             true => (Vec::new(), Vec::new()),
             false => (agents, hits),
@@ -150,15 +145,15 @@ impl Present {
     }
 
     /// The picker on the items there are now: a list it closes gives the
-    /// prompt back.
-    fn settle_lists<W: Write>(
+    /// prompt back synchronously on the owner thread.
+    pub(super) fn settle_lists<W: Write>(
         &mut self,
         roster: &[Item],
         screen: &mut Inline<W>,
     ) -> io::Result<()> {
         let was = self.picker.mode;
         if self.picker.settle(roster) {
-            self.shared.close();
+            self.reader.close_picker();
             self.surface.take_mail();
             self.crossed(was, screen)?;
         }

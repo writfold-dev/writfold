@@ -1,7 +1,7 @@
-//! The names of the work tree's files for the `@` list (#1043), on a thread
-//! of their own: a letter is answered from the names held, the walk runs
-//! beside it, and neither the input thread nor the loop reads a folder.
-use crate::edge::{Input, pick::Shared, words::Said};
+//! The names of the work tree's files for the `@` list (#1043, #1796), on a
+//! thread of their own: every result (`Rows`, `Walked`, `Looked`) flows back
+//! to the owner through the single queue, with zero shared mutexes.
+use crate::edge::{Input, words::Said};
 use crate::queue::Queue;
 use crate::tools::search::walk::{self, Bounds};
 use std::collections::BTreeSet;
@@ -29,12 +29,11 @@ enum Ask {
     Walked(walk::Walked),
 }
 
-/// The loop's end of the names thread.
+/// The owner's end of the names thread.
 pub struct Names(mpsc::Sender<Ask>);
 
 impl Names {
     pub fn rows(&self, letters: String, opened: bool) {
-        // A thread that ended answers no list; nothing else waits on it.
         drop(self.0.send(Ask::Rows { letters, opened }));
     }
 
@@ -50,11 +49,9 @@ impl Names {
 struct Held {
     tree: PathBuf,
     to: Queue<Input>,
-    shared: Arc<Shared>,
     back: mpsc::Sender<Ask>,
     files: Arc<BTreeSet<String>>,
     walking: bool,
-    /// When the last walk ended, unless a call was released since.
     fresh: Option<Instant>,
     letters: String,
 }
@@ -74,8 +71,6 @@ impl Held {
     }
 
     fn answer(&self) {
-        // Inside a folder, what it holds; when nothing there matches, the
-        // letters are looked for in the whole tree.
         let inside = (self.letters.rsplit_once('/'))
             .filter(|(folder, _)| paths::inside(folder))
             .and_then(|(folder, rest)| {
@@ -93,7 +88,6 @@ impl Held {
             all,
             listing: self.walking && (self.files.is_empty() || all == 0),
         };
-        // A closed queue: the loop has gone.
         drop(
             self.to
                 .send(Class::Lossless, Input::File(Said::Rows(found))),
@@ -107,12 +101,14 @@ impl Held {
                 if opened && self.fresh.is_none_or(|at| at.elapsed() > OLD) {
                     self.walk();
                 }
-                // Before the first walk ends there is nothing to say yet.
                 self.answer();
             }
             Ask::LookUp(name) => {
-                let found = folder::named(&self.tree, &name);
-                self.shared.at.looked(name, found.into_iter().collect());
+                let files: Vec<String> = folder::named(&self.tree, &name).into_iter().collect();
+                drop(
+                    self.to
+                        .send(Class::Lossless, Input::File(Said::Looked { name, files })),
+                );
             }
             Ask::Changed => self.fresh = None,
             Ask::Walked(walked) => {
@@ -120,7 +116,13 @@ impl Held {
                 self.fresh = Some(Instant::now());
                 let complete = walked.cut.is_none();
                 self.files = Arc::new(folder::with_folders(walked.files));
-                self.shared.at.walked(self.files.clone(), complete);
+                drop(self.to.send(
+                    Class::Lossless,
+                    Input::File(Said::Walked {
+                        files: self.files.clone(),
+                        complete,
+                    }),
+                ));
                 self.answer();
             }
         }
@@ -128,12 +130,11 @@ impl Held {
 }
 
 /// Start the thread. Nothing is walked until a list opens.
-pub fn start(tree: PathBuf, to: Queue<Input>, shared: Arc<Shared>) -> Names {
+pub fn start(tree: PathBuf, to: Queue<Input>) -> Names {
     let (ask, asked) = mpsc::channel();
     let mut held = Held {
         tree,
         to,
-        shared,
         back: ask.clone(),
         files: Arc::default(),
         walking: false,
@@ -159,7 +160,6 @@ mod tests {
         let mut held = Held {
             tree: PathBuf::from("/nowhere"),
             to,
-            shared: Arc::default(),
             back,
             files: Arc::default(),
             walking: false,
@@ -180,8 +180,6 @@ mod tests {
         assert!(walked.recv().is_err(), "there was only one");
     }
 
-    /// A letter is answered while the first walk still runs: the thread
-    /// that answers never walks.
     #[test]
     fn a_letter_is_answered_while_the_walk_runs() {
         let to = Queue::new(8);
@@ -190,7 +188,6 @@ mod tests {
         let mut held = Held {
             tree: PathBuf::from("/nowhere"),
             to,
-            shared: Arc::default(),
             back,
             files: Arc::default(),
             walking: true,
@@ -209,8 +206,6 @@ mod tests {
         assert_eq!(rows.recv(), Some(Input::File(Said::Rows(found))));
     }
 
-    /// #1703: the names held have no such file, and the walk that runs may
-    /// find one.
     #[test]
     fn no_row_before_the_walk_ends_is_said_to_be_listing() {
         let to = Queue::new(8);
@@ -219,7 +214,6 @@ mod tests {
         let mut held = Held {
             tree: PathBuf::from("/nowhere"),
             to,
-            shared: Arc::default(),
             back,
             files: Arc::new(["a.rs".to_owned()].into()),
             walking: true,

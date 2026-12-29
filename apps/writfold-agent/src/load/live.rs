@@ -228,8 +228,8 @@ fn drive(
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }
-    let keys = edge::input(present.shared.clone());
-    let started = Instant::now();
+    let keys = edge::input(present.reader_wake.clone());
+    let started = present.reader_wake.origin();
     let (mut applied, mut call) = (0_u64, CallId(0));
     let end = seconds.saturating_mul(1_000);
     present.clock.mark(Cause::Input);

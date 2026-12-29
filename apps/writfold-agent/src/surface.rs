@@ -51,9 +51,8 @@ pub enum Outcome {
     ),
     Screen(crate::edge::ScreenKey),
     Mode,
-    /// A press: its column and row, when the input thread read it, and the
-    /// earliest it can have been made.
-    Click((u16, u16), (Instant, Instant)),
+    /// A press: its column and row, when it was read, and its earliest ms stamp.
+    Click((u16, u16), (Instant, u64)),
     Scroll(crate::full::Move),
     Drag {
         column: u16,
@@ -161,7 +160,7 @@ impl Surface {
             Input::Masked(count) => Outcome::Masked(count),
             Input::Entered(text) => Outcome::Entered(text),
             Input::Box(front, key) => Outcome::Box(front, key),
-            Input::Keyboard | Input::Commanded(_) => Outcome::Repaint,
+            Input::Keyboard | Input::Terminal(_) => Outcome::Repaint,
             Input::Screen(key) => Outcome::Screen(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
@@ -172,8 +171,8 @@ impl Surface {
                 column,
                 row,
                 at,
-                from,
-            } => Outcome::Click((column, row), (at, from)),
+                came_ms,
+            } => Outcome::Click((column, row), (at, came_ms)),
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,
@@ -191,11 +190,6 @@ impl Surface {
     /// Whether the box waits, with the prompt under it.
     pub fn waits(&self) -> bool {
         self.boxed.is_some() && self.waits
-    }
-
-    /// Whether a box has the prompt's place, and the keyboard with it.
-    pub fn boxed(&self) -> bool {
-        self.boxed.is_some() && !self.waits
     }
 
     /// The rows the prompt and its list take under a box that waits.

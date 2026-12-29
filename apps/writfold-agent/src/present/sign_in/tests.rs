@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     auth::Hidden,
     auth::tests::Tmp,
-    edge::{Input, Reader},
+    edge::{Input, look::RawEvent},
     load::agents,
     login::{Key, card},
     theme::cells,
@@ -110,7 +110,7 @@ fn leaving_at_any_stage_asks_the_engine_for_nothing_and_keeps_the_draft() -> io:
     ];
     for walk in walks {
         let mut session = Session::open(home.path())?;
-        assert!(session.present.paging() && session.present.shared.login() != 0);
+        assert!(session.present.paging() && session.present.local.login != 0);
         let before = session.scene.clone();
         for one in walk {
             assert_eq!(session.input(Input::Login(*one))?, Step::Continue);
@@ -121,7 +121,7 @@ fn leaving_at_any_stage_asks_the_engine_for_nothing_and_keeps_the_draft() -> io:
             assert!(!matches!(step, Step::Answer(_)));
             session.paint()?;
         }
-        assert!(!session.open_now() && session.present.shared.login() == 0);
+        assert!(!session.open_now() && session.present.local.login == 0);
         assert_eq!(session.present.surface.typed(), "half a thought");
         assert_eq!(session.scene, before);
     }
@@ -135,8 +135,12 @@ fn leaving_at_any_stage_asks_the_engine_for_nothing_and_keeps_the_draft() -> io:
 fn nothing_typed_for_the_screen_answers_the_box_it_gives_way_to() -> io::Result<()> {
     let home = Tmp::new("screen-1").map_err(io::Error::other)?;
     let mut session = Session::open(home.path())?;
-    let mut reader = Reader::new(session.present.shared.clone());
-    let late = reader.read(key(KeyCode::Enter));
+    let late = session.present.reader.take(
+        key(KeyCode::Enter),
+        (session.now, session.now, std::time::Instant::now()),
+        &mut session.present.local,
+        &mut session.present.owner,
+    );
     session.ask();
     session.paint()?;
     assert!(!session.open_now(), "the list gives way at once");
@@ -149,16 +153,34 @@ fn nothing_typed_for_the_screen_answers_the_box_it_gives_way_to() -> io::Result<
         key(KeyCode::Char('1')),
         Event::Paste("sk-SECRET".into()),
     ] {
-        assert_eq!(reader.read(event.clone()), Vec::new(), "{event:?}");
+        let got = session.present.reader.take(
+            event.clone(),
+            (session.now, session.now, std::time::Instant::now()),
+            &mut session.present.local,
+            &mut session.present.owner,
+        );
+        assert_eq!(got, Vec::new(), "{event:?}");
     }
     // Dropped keys count as typing: the box waits them out.
     session.after(900)?;
-    assert!(!session.present.shared.boxed());
+    assert!(!session.present.owner.boxed());
     session.after(200)?;
-    assert!(session.present.shared.boxed());
+    assert!(session.present.owner.boxed());
     // The end of a paste that began before the box.
-    assert_eq!(reader.read(Event::Paste("RET".into())), Vec::new());
-    assert!(!reader.read(key(KeyCode::Char('y'))).is_empty());
+    let paste = session.present.reader.take(
+        Event::Paste("RET".into()),
+        (session.now, session.now, std::time::Instant::now()),
+        &mut session.present.local,
+        &mut session.present.owner,
+    );
+    assert_eq!(paste, Vec::new());
+    let answer = session.present.reader.take(
+        key(KeyCode::Char('y')),
+        (session.now, session.now, std::time::Instant::now()),
+        &mut session.present.local,
+        &mut session.present.owner,
+    );
+    assert!(!answer.is_empty());
     Ok(())
 }
 
@@ -174,7 +196,7 @@ fn a_key_being_typed_keeps_the_screen_with_a_line_that_says_who_waits() -> io::R
     assert!(session.open_now());
     session.input(Input::Login(Key::Esc))?;
     session.paint()?;
-    assert!(!session.open_now() && !session.present.shared.boxed());
+    assert!(!session.open_now() && !session.present.owner.boxed());
     let written = session.frame()?;
     assert!(
         written.contains("is waiting for your answer"),
@@ -238,7 +260,7 @@ fn a_press_on_a_row_chooses_it() -> io::Result<()> {
         column: 8,
         row: 4,
         at: std::time::Instant::now(),
-        from: std::time::Instant::now(),
+        came_ms: session.now,
     })?;
     session.paint()?;
     assert_eq!(session.input(Input::Login(Key::Esc))?, Step::Continue);
@@ -266,22 +288,29 @@ impl Session {
 fn a_key_typed_one_character_at_a_time_across_the_moment_reaches_nothing() -> io::Result<()> {
     let home = Tmp::new("screen-chars").map_err(io::Error::other)?;
     let mut session = Session::open(home.path())?;
-    let mut reader = Reader::new(session.present.shared.clone());
     session.ask();
     session.after(100)?;
     for letter in "sk-proj-abcdefghijklmnopqrstuvwxyz".chars() {
-        assert_eq!(
-            reader.read(key(KeyCode::Char(letter))),
-            Vec::new(),
-            "{letter}"
+        let got = session.present.reader.take(
+            key(KeyCode::Char(letter)),
+            (session.now, session.now, std::time::Instant::now()),
+            &mut session.present.local,
+            &mut session.present.owner,
         );
+        assert_eq!(got, Vec::new(), "{letter}");
         session.after(100)?;
-        assert!(!session.present.shared.boxed(), "{letter}");
+        assert!(!session.present.owner.boxed(), "{letter}");
     }
-    assert_eq!(reader.read(key(KeyCode::Enter)), Vec::new());
+    let enter = session.present.reader.take(
+        key(KeyCode::Enter),
+        (session.now, session.now, std::time::Instant::now()),
+        &mut session.present.local,
+        &mut session.present.owner,
+    );
+    assert_eq!(enter, Vec::new());
     session.after(2_000)?;
     session.after(100)?;
-    assert!(session.present.shared.boxed());
+    assert!(session.present.owner.boxed());
     Ok(())
 }
 
@@ -289,20 +318,35 @@ fn a_key_typed_one_character_at_a_time_across_the_moment_reaches_nothing() -> io
 fn a_held_key_does_not_lock_the_box_and_esc_and_ctrl_c_always_work() -> io::Result<()> {
     let home = Tmp::new("screen-held").map_err(io::Error::other)?;
     let mut session = Session::open(home.path())?;
-    let mut reader = Reader::new(session.present.shared.clone());
     session.ask();
     session.after(100)?;
-    assert!(!reader.read(key(KeyCode::Esc)).is_empty());
+    let esc = session.present.reader.take(
+        key(KeyCode::Esc),
+        (session.now, session.now, std::time::Instant::now()),
+        &mut session.present.local,
+        &mut session.present.owner,
+    );
+    assert!(!esc.is_empty());
     let stop = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
-    assert!(!reader.read(stop).is_empty());
+    let ctrlc = session.present.reader.take(
+        stop,
+        (session.now, session.now, std::time::Instant::now()),
+        &mut session.present.local,
+        &mut session.present.owner,
+    );
+    assert!(!ctrlc.is_empty());
     let mut frames = 0_u32;
-    while !session.present.shared.boxed() && frames < 40 {
-        reader.read(key(KeyCode::Char('j')));
+    while !session.present.owner.boxed() && frames < 40 {
+        let raw = RawEvent::Event {
+            event: key(KeyCode::Char('j')),
+            came_ms: session.now,
+            read_ms: session.now,
+        };
+        session.input(Input::Terminal(raw))?;
         session.after(500)?;
         frames = frames.saturating_add(1);
     }
-    assert!(session.present.shared.boxed());
-    // Not before the cap: ten frames of half a second.
+    assert!(session.present.owner.boxed());
     assert!(frames >= 10, "{frames}");
     Ok(())
 }

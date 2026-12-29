@@ -1,4 +1,6 @@
-//! What the terminal said, in the loop's terms: the inputs the reader sends.
+//! What arrives on the single screen queue (#1796): raw stamped terminal
+//! events from the reader thread, decoded inputs handled synchronously on the
+//! owner thread, names-thread rows/walks, and worker wakes.
 use super::ScreenKey;
 use crate::editor::Pastes;
 use crate::full::Move;
@@ -31,9 +33,12 @@ pub enum Rewind {
     Close,
 }
 
-/// What the terminal said, in the loop's terms.
+/// What arrives on the queue or is produced by the owner's decoder.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Input {
+    /// A raw, stamped terminal event, standstill, or return from the reader
+    /// thread (#1796). The reader decides nothing.
+    Terminal(super::look::RawEvent),
     /// The prompt as it now stands, and the cursor's byte offset in it.
     Draft {
         text: String,
@@ -77,8 +82,6 @@ pub enum Input {
     ),
     /// `ctrl+g`: the keyboard went to the box, or back to the prompt.
     Keyboard,
-    /// A command follows, read when this many keys had been counted.
-    Commanded(u64),
     /// Shift+Tab: switch between auto and confirm (#550).
     Mode,
     /// A key of the rewind list (#454).
@@ -93,13 +96,12 @@ pub enum Input {
     /// Enter on the hidden key: the text, which prints as nothing.
     Entered(crate::auth::Hidden),
     /// A press of the left mouse button, in the terminal's cells, and when
-    /// it was read: presses in a row are counted by that, not by when the
-    /// presenter gets to them (#1143). It was made no earlier than `from`.
+    /// it was read (#1143). `came_ms` is the earliest it could have been pressed.
     Click {
         column: u16,
         row: u16,
         at: Instant,
-        from: Instant,
+        came_ms: u64,
     },
     /// The full screen's window, moved by a key or the wheel (#873).
     Scroll(Move),

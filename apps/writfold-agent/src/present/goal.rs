@@ -201,13 +201,13 @@ impl Present {
                     return None;
                 }
                 self.no_box();
-                self.shared.set_editable(false);
+                self.reader_wake.set_editable(false);
                 self.goal_box = None;
                 return None;
             }
         }
         self.no_box();
-        self.shared.set_editable(false);
+        self.reader_wake.set_editable(false);
         let mut boxed = self.goal_box.take()?;
         if !approved {
             return None;
@@ -229,7 +229,7 @@ impl Present {
     /// The box's rows. `holds`: it has the keyboard.
     pub(super) fn paint_goal_box(&mut self, room: Room, holds: bool) -> Option<Vec<Line>> {
         let painted = self.goal_box.as_ref()?.paint(room, holds);
-        self.shared.set_editable(true);
+        self.reader_wake.set_editable(true);
         Some(painted.lines)
     }
 }

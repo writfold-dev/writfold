@@ -308,7 +308,8 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }
-    let keys = edge::input(present.shared.clone());
+    present.reader_wake = std::sync::Arc::new(edge::look::ReaderWake::from_origin(pace.started));
+    let keys = edge::input(present.reader_wake.clone());
     let mut done = false;
     present.clock.mark(Cause::Input);
     loop {

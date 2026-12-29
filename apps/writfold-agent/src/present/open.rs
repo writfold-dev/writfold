@@ -14,7 +14,7 @@ impl Present {
 
     pub fn close_open_box(&mut self) {
         self.no_box();
-        self.shared.set_editable(false);
+        self.reader_wake.set_editable(false);
         self.open_box = None;
     }
 
@@ -31,7 +31,7 @@ impl Present {
     /// The box's rows. `holds`: it has the keyboard.
     pub(super) fn paint_open_box(&mut self, room: Room, holds: bool) -> Option<Vec<Line>> {
         let painted = self.open_box.as_ref()?.paint(room, holds);
-        self.shared.set_editable(true);
+        self.reader_wake.set_editable(true);
         Some(painted.lines)
     }
 }

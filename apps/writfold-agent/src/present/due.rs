@@ -78,6 +78,8 @@ impl Present {
             page,
             self.sent.next(),
             self.ask.ripe,
+            self.owner.due(),
+            self.pick_wait_until,
             self.said_for().map(|left| after(now_ms, left)),
             read.map(|left| after(now_ms, left)),
             typing,

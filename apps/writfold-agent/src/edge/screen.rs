@@ -1,6 +1,6 @@
-//! The keys of the `/usage` screen, on the input thread (#961). While it is
-//! open these are the only keys: nothing typed or pasted reaches the prompt.
-use super::{Input, Reader};
+//! The keys of the `/usage`, `/mode`, and `/show-plan` screens (#961, #1796).
+//! While open these are the only keys: nothing typed or pasted reaches the prompt.
+use super::{Input, Reader, owner::ScreenOwner, pick::Local};
 use crate::full::WHEEL;
 use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
@@ -64,10 +64,9 @@ fn wheel(mouse: MouseEvent) -> Vec<Input> {
 }
 
 impl Reader {
-    fn screen_key(&mut self, key: &KeyEvent) -> Vec<Input> {
+    fn screen_key(&mut self, key: &KeyEvent, local: &mut Local) -> Vec<Input> {
         if leaves(key) {
-            // The next key is the prompt's, before the loop has painted.
-            self.shared.set_screen(false);
+            local.screen = false;
             return vec![Input::Screen(ScreenKey::Close)];
         }
         if key.code == KeyCode::Char('r') && key.modifiers.is_empty() {
@@ -84,19 +83,24 @@ impl Reader {
     }
 
     /// One terminal event while the screen is open.
-    pub(super) fn under_screen(&mut self, event: Event, at: Instant) -> Vec<Input> {
+    pub(super) fn under_screen(
+        &mut self,
+        event: Event,
+        (came_ms, at): (u64, Instant),
+        local: &mut Local,
+        owner: &ScreenOwner,
+    ) -> Vec<Input> {
         match event {
-            Event::Key(key) if key.kind != KeyEventKind::Release => self.screen_key(&key),
-            // A press, a drag and its end select, as anywhere.
+            Event::Key(key) if key.kind != KeyEventKind::Release => self.screen_key(&key, local),
             Event::Mouse(mouse) => match mouse.kind {
                 MouseEventKind::Down(MouseButton::Left) => vec![Input::Click {
                     column: mouse.column,
                     row: mouse.row,
                     at,
-                    from: self.looked.from(at),
+                    came_ms,
                 }],
                 MouseEventKind::Drag(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left) => {
-                    self.mouse(mouse)
+                    self.mouse(mouse, local, owner)
                 }
                 _ => wheel(mouse),
             },

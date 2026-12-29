@@ -1,6 +1,6 @@
-//! What the keyboard knows of the lists and the screens (#551): every way
-//! into one and out of it, by a key, by a press and by itself. The events are
-//! placed in order, with no thread and no clock.
+//! What the screen owner knows of lists and screens (#551, #1796): every way
+//! into one and out of it, by a key, by a press, and by itself. All events
+//! run synchronously through the single owner with no clock and no threads.
 use super::{
     load_tests::{SIZE, Table, table},
     *,
@@ -8,7 +8,6 @@ use super::{
 use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
-use std::time::{Duration, Instant};
 use writfold_harness::{
     event::View,
     id::{AgentId, CallId, RequestId},
@@ -18,12 +17,10 @@ use writfold_harness::{
 const MAIN: AgentId = AgentId::MAIN;
 const CHILD: AgentId = AgentId(1);
 
-/// One event of the operator's, or what the loop hears.
 #[derive(Clone, Copy, Debug)]
 enum Do {
     Key(KeyCode),
     Ctrl(char),
-    /// The terminal's last row but this many.
     Press(u16),
     Line(&'static str),
     Hears(fn() -> View),
@@ -31,14 +28,12 @@ enum Do {
 use Do::{Ctrl, Hears, Key, Line, Press};
 
 impl Table {
-    /// Read, then taken, as the loop keeps up.
-    fn event(&mut self, event: Event, at: Instant) -> io::Result<(Vec<Input>, Vec<Step>)> {
-        let inputs = self.reader.read_at(event, at);
-        let steps = self.take(inputs.clone())?;
-        Ok((inputs, steps))
+    fn event_ms(&mut self, event: Event, ms: u64) -> io::Result<Step> {
+        self.raw_event(event, ms)
     }
 
     fn does(&mut self, what: Do) -> io::Result<()> {
+        let now = self.present.owner.now();
         let code = |code| Event::Key(KeyEvent::new(code, KeyModifiers::NONE));
         let events = match what {
             Key(key) => vec![code(key)],
@@ -66,24 +61,26 @@ impl Table {
             }
         };
         for event in events {
-            self.event(event, Instant::now())?;
+            self.event_ms(event, now)?;
         }
         Ok(())
     }
 
-    /// The inputs that `code` gives a moment after the last frame, and the
-    /// steps they lead to.
-    fn soon(&mut self, code: KeyCode) -> io::Result<(Vec<Input>, Vec<Step>)> {
+    fn soon(&mut self, code: KeyCode) -> io::Result<(bool, Step)> {
+        let at = self.present.owner.now().saturating_add(50);
         let event = Event::Key(KeyEvent::new(code, KeyModifiers::NONE));
-        self.event(event, Instant::now() + Duration::from_millis(50))
+        let held_before = self.present.owner.holder_at(at).is_some()
+            && !self.present.paging()
+            && self.present.rewind.is_none();
+        let step = self.event_ms(event, at)?;
+        Ok((held_before, step))
     }
 }
 
-/// A session with one child at work, in the full screen.
 fn session() -> io::Result<Table> {
     let mut table = table("")?;
     table.screen.go_full(SIZE.height)?;
-    table.shared.set_full(true);
+    table.present.local.full = true;
     table.present.how.mouse = true;
     let views = [
         View::AgentAdded {
@@ -138,7 +135,6 @@ const ESC: Do = Key(KeyCode::Esc);
 const DOWN: Do = Key(KeyCode::Down);
 const ENTER: Do = Key(KeyCode::Enter);
 
-/// Every way into a list or a screen the session can stand under.
 const IN: [(&str, &[Do]); 12] = [
     ("the agent list, by down", &[DOWN]),
     ("the agent list, by a press", &[Press(0)]),
@@ -157,7 +153,6 @@ const IN: [(&str, &[Do]); 12] = [
     ("the pager, by /help", &[Line("/help")]),
 ];
 
-/// The keys an operator presses there, and those that answer a box.
 const KEYS: [KeyCode; 8] = [
     KeyCode::Char('j'),
     KeyCode::Char('k'),
@@ -169,15 +164,10 @@ const KEYS: [KeyCode; 8] = [
     KeyCode::Enter,
 ];
 
-fn boxed(inputs: &[Input]) -> bool {
-    inputs.iter().any(|input| matches!(input, Input::Box(..)))
+fn answers(step: &Step) -> bool {
+    matches!(step, Step::Answer(_))
 }
 
-fn answers(steps: &[Step]) -> bool {
-    steps.iter().any(|step| matches!(step, Step::Answer(_)))
-}
-
-/// A box that comes while one is open, and a quiet second later the keys.
 #[test]
 fn a_box_takes_no_key_while_a_list_or_a_screen_is_open() -> io::Result<()> {
     for (name, way) in IN {
@@ -190,42 +180,38 @@ fn a_box_takes_no_key_while_a_list_or_a_screen_is_open() -> io::Result<()> {
             table.does(Hears(asked))?;
             table.paint(300)?;
             table.paint(2_000)?;
-            assert!(!table.shared.boxed(), "{name}: the box waits");
-            let (inputs, steps) = table.soon(code)?;
+            assert!(!table.present.owner.boxed(), "{name}: the box waits");
+            let (held, step) = table.soon(code)?;
             crate::terminal::overlay(false);
-            assert!(!boxed(&inputs), "{name}, {code:?}: {inputs:?}");
-            assert!(!answers(&steps), "{name}, {code:?}: {steps:?}");
+            assert!(!held, "{name}, {code:?}");
+            assert!(!answers(&step), "{name}, {code:?}: {step:?}");
         }
     }
     Ok(())
 }
 
-/// The same with the box there first, before the list is opened.
 #[test]
 fn a_list_opened_over_a_box_keeps_its_keys() -> io::Result<()> {
     for (name, way) in IN {
         let mut table = session()?;
-        // A key just now: the box does not have the keyboard yet.
         table.does(ESC)?;
         table.does(Key(KeyCode::Char('a')))?;
         table.does(Key(KeyCode::Backspace))?;
         table.does(Hears(asked))?;
         table.paint(200)?;
-        // The box stands over the agent rows' screen as before.
         for what in way {
             table.does(*what)?;
         }
         table.paint(300)?;
         table.paint(2_000)?;
-        let (inputs, steps) = table.soon(KeyCode::Char('y'))?;
+        let (held, step) = table.soon(KeyCode::Char('y'))?;
         crate::terminal::overlay(false);
-        assert!(!boxed(&inputs), "{name}: {inputs:?}");
-        assert!(!answers(&steps), "{name}: {steps:?}");
+        assert!(!held, "{name}");
+        assert!(!answers(&step), "{name}: {step:?}");
     }
     Ok(())
 }
 
-/// Every way out: the keys, a press on the root, and the end of the turn.
 #[test]
 fn a_box_has_the_keyboard_a_second_after_the_list_is_gone_and_not_before() -> io::Result<()> {
     let list = [DOWN];
@@ -264,63 +250,14 @@ fn a_box_has_the_keyboard_a_second_after_the_list_is_gone_and_not_before() -> io
             table.does(out)?;
             table.paint(2_010)?;
             table.paint(if late { 3_100 } else { 2_020 })?;
-            let (inputs, _) = table.soon(KeyCode::Char('1'))?;
+            let (held, _) = table.soon(KeyCode::Char('1'))?;
             crate::terminal::overlay(false);
-            assert_eq!(boxed(&inputs), late, "{name}, late {late}: {inputs:?}");
+            assert_eq!(held, late, "{name}, late {late}");
         }
     }
     Ok(())
 }
 
-/// The input thread reads nothing while one of these is with the loop, and
-/// goes on when it is taken: what each opens or closes is known by then.
-#[test]
-fn the_next_key_waits_for_what_opens_or_closes_a_list() -> io::Result<()> {
-    let ways: [(&[Do], Do); 9] = [
-        (&[], DOWN),
-        (&[], Ctrl('t')),
-        (&[DOWN], ENTER),
-        (&[DOWN], ESC),
-        (&[DOWN], Key(KeyCode::Char('m'))),
-        (&[ESC], ESC),
-        (&[ESC, ESC], Key(KeyCode::Up)),
-        (&[ESC, ESC], ENTER),
-        (&[ESC, ESC], ESC),
-    ];
-    for (way, last) in ways {
-        let mut table = session()?;
-        for what in way {
-            table.does(*what)?;
-        }
-        let key = match last {
-            Key(code) => KeyEvent::new(code, KeyModifiers::NONE),
-            Ctrl(letter) => KeyEvent::new(KeyCode::Char(letter), KeyModifiers::CONTROL),
-            Press(_) | Line(_) | Hears(_) => continue,
-        };
-        let inputs = table.reader.read(Event::Key(key));
-        assert!(table.shared.menu_out(), "{way:?} {last:?}: {inputs:?}");
-        table.take(inputs)?;
-        crate::terminal::overlay(false);
-        assert!(!table.shared.menu_out(), "{way:?} {last:?}");
-    }
-    for up in [0, 1, 20] {
-        let mut table = session()?;
-        let press = Event::Mouse(MouseEvent {
-            kind: MouseEventKind::Down(MouseButton::Left),
-            column: 6,
-            row: 29 - up,
-            modifiers: KeyModifiers::NONE,
-        });
-        let inputs = table.reader.read(press);
-        assert!(table.shared.menu_out(), "a press at {up}");
-        table.take(inputs)?;
-        assert!(!table.shared.menu_out(), "a press at {up}");
-    }
-    Ok(())
-}
-
-/// The loop takes a box's key by its own list, too: `ctrl+g` alone gives a
-/// box the keyboard while one is open.
 #[test]
 fn a_box_key_is_taken_over_a_list_only_after_ctrl_g() -> io::Result<()> {
     use writfold_harness_view::decide::Key as Answer;
@@ -344,14 +281,16 @@ fn a_box_key_is_taken_over_a_list_only_after_ctrl_g() -> io::Result<()> {
             let mut steps = table.take(vec![input])?;
             steps.extend(table.take(vec![Input::Box(front, Answer::Enter)])?);
             crate::terminal::overlay(false);
-            assert_eq!(answers(&steps), given, "{way:?}, given {given}: {steps:?}");
+            assert_eq!(
+                steps.iter().any(answers),
+                given,
+                "{way:?}, given {given}: {steps:?}"
+            );
         }
     }
     Ok(())
 }
 
-/// The keyboard hears of a list as soon as the input that opened or closed it
-/// is taken, before the next frame.
 #[test]
 fn the_keyboard_hears_of_a_list_at_the_end_of_the_input() -> io::Result<()> {
     let ways: [(&[Do], Do); 4] = [
@@ -362,29 +301,27 @@ fn the_keyboard_hears_of_a_list_at_the_end_of_the_input() -> io::Result<()> {
     ];
     for (way, out) in ways {
         let mut table = session()?;
-        assert!(!table.shared.opened(), "{way:?}");
+        assert!(!table.present.owner.opened(), "{way:?}");
         for what in way {
             table.does(*what)?;
         }
-        assert!(table.shared.opened(), "{way:?}: open");
+        assert!(table.present.owner.opened(), "{way:?}: open");
         table.does(out)?;
         crate::terminal::overlay(false);
-        assert!(!table.shared.opened(), "{way:?}: closed");
+        assert!(!table.present.owner.opened(), "{way:?}: closed");
     }
     Ok(())
 }
 
-/// The frame that says that the box has the keyboard ends the reader's rest,
-/// once: a key pressed on seeing it is then no older than it.
 #[test]
 fn the_frame_that_gives_the_keyboard_lets_the_reader_look() -> io::Result<()> {
     let mut table = session()?;
     table.does(Hears(asked))?;
     table.paint(300)?;
     let looks = |table: &mut Table, now| -> io::Result<bool> {
-        table.shared.rested();
+        table.present.reader_wake.rested();
         table.paint(now)?;
-        Ok(!table.shared.resting())
+        Ok(!table.present.reader_wake.resting())
     };
     assert!(!looks(&mut table, 900)?, "its second runs");
     assert!(looks(&mut table, 2_000)?, "it has the keyboard now");

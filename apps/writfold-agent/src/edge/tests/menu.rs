@@ -15,7 +15,7 @@ fn menu_keys(inputs: &[Input]) -> Vec<writfold_harness_view::slash::Key> {
 #[test]
 fn a_leading_slash_gives_the_arrows_enter_and_esc_to_the_command_menu() {
     use writfold_harness_view::slash::Key as Slash;
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     // Ordinary text is untouched: Esc interrupts, Enter submits.
     typed(&mut reader, "fix it");
     assert!(menu_keys(&reader.read(key(KeyCode::Down))).is_empty());
@@ -52,9 +52,8 @@ fn a_leading_slash_gives_the_arrows_enter_and_esc_to_the_command_menu() {
 #[test]
 fn the_menu_takes_down_before_the_agent_picker_does() {
     use writfold_harness_view::slash::Key as Slash;
-    let reader = Reader::default();
-    reader.shared.set_rows(true);
-    let mut reader = reader;
+    let mut reader = TestReader::default();
+    reader.local.rows = true;
     typed(&mut reader, "/");
     let moved = reader.read(key(KeyCode::Down));
     assert_eq!(menu_keys(&moved), [Slash::List(list::Key::Down)]);
@@ -66,7 +65,7 @@ fn the_menu_takes_down_before_the_agent_picker_does() {
 
 #[test]
 fn a_slash_inside_a_line_or_a_second_line_is_not_a_command() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "see /usr/bin");
     assert!(menu_keys(&reader.read(key(KeyCode::Down))).is_empty());
     reader.read(ctrl_key('c'));
@@ -79,7 +78,7 @@ fn a_slash_inside_a_line_or_a_second_line_is_not_a_command() {
 /// and Enter sends it as a prompt that Up brings back.
 #[test]
 fn a_path_as_the_first_word_is_a_prompt() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "/home/u/x.rs fails");
     assert!(menu_keys(&reader.read(key(KeyCode::Tab))).is_empty());
     let sent = reader.read(key(KeyCode::Enter));
@@ -92,8 +91,8 @@ fn a_path_as_the_first_word_is_a_prompt() {
 /// The loop opened the pager (`/help`): the next key is the pager's.
 #[test]
 fn a_pager_the_loop_opened_has_the_next_key() {
-    let mut reader = Reader::default();
-    reader.shared.paged();
+    let mut reader = TestReader::default();
+    reader.open_pager();
     assert_eq!(
         reader.read(key(KeyCode::Char('j'))),
         vec![Input::Page(Page::Down)]

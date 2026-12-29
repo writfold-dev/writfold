@@ -1,5 +1,5 @@
 //! Esc twice on an empty prompt opens the rewind list; its keys; a prompt
-//! the loop puts back in the editor (#454).
+//! the owner puts back in the editor (#454, #1796).
 use super::*;
 
 fn rewinds(inputs: &[Input]) -> Vec<Rewind> {
@@ -14,10 +14,9 @@ fn rewinds(inputs: &[Input]) -> Vec<Rewind> {
 
 #[test]
 fn the_second_esc_on_an_empty_prompt_opens_the_list_and_any_key_between_cancels_it() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Interrupt]);
     assert_eq!(rewinds(&reader.read(key(KeyCode::Esc))), [Rewind::Open]);
-    // The next Esc starts over: it interrupts.
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Interrupt]);
     typed(&mut reader, "a");
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Interrupt]);
@@ -33,9 +32,8 @@ fn the_second_esc_on_an_empty_prompt_opens_the_list_and_any_key_between_cancels_
 
 #[test]
 fn while_the_list_is_open_the_arrows_enter_and_esc_are_its_and_text_is_not_typed() {
-    let shared = std::sync::Arc::new(super::pick::Shared::default());
-    let mut reader = Reader::new(shared.clone());
-    shared.set_rewinding(true);
+    let mut reader = TestReader::default();
+    reader.local.rewinding = true;
     assert_eq!(
         rewinds(&reader.read(key(KeyCode::Up))),
         [Rewind::Key(writfold_harness_view::list::Key::Up)]
@@ -50,15 +48,15 @@ fn while_the_list_is_open_the_arrows_enter_and_esc_are_its_and_text_is_not_typed
     );
     assert_eq!(rewinds(&reader.read(key(KeyCode::Esc))), [Rewind::Close]);
     assert!(reader.read(key(KeyCode::Char('z'))).is_empty());
-    shared.set_rewinding(false);
+    reader.local.rewinding = false;
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Interrupt]);
 }
 
 #[test]
 fn a_prompt_the_loop_puts_back_is_in_the_editor_before_the_next_key() {
-    let shared = std::sync::Arc::new(super::pick::Shared::default());
-    let mut reader = Reader::new(shared.clone());
-    shared.load("fix the timeout".into());
+    let mut reader = TestReader::default();
+    let local = &reader.local;
+    reader.reader.put_in("fix the timeout", local);
     let after = reader.read(key(KeyCode::Char('!')));
     assert_eq!(
         after,

@@ -1,4 +1,50 @@
+use super::owner::ScreenOwner;
 use super::*;
+use std::ops::{Deref, DerefMut};
+
+/// Single-owner test harness combining `Reader`, `Local`, and `ScreenOwner` (#1796).
+#[derive(Default)]
+pub(super) struct TestReader {
+    pub reader: Reader,
+    pub local: Local,
+    pub owner: ScreenOwner,
+    pub now: u64,
+}
+
+impl Deref for TestReader {
+    type Target = Reader;
+    fn deref(&self) -> &Self::Target {
+        &self.reader
+    }
+}
+
+impl DerefMut for TestReader {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.reader
+    }
+}
+
+impl TestReader {
+    pub fn read(&mut self, event: Key) -> Vec<Input> {
+        let now = self.now;
+        self.reader.take(
+            event,
+            (now, now, Instant::now()),
+            &mut self.local,
+            &mut self.owner,
+        )
+    }
+
+    pub fn read_at(&mut self, event: Key, came_ms: u64, read_ms: u64) -> Vec<Input> {
+        self.now = self.now.max(read_ms);
+        self.reader.take(
+            event,
+            (came_ms, read_ms, Instant::now()),
+            &mut self.local,
+            &mut self.owner,
+        )
+    }
+}
 
 fn key(code: KeyCode) -> Key {
     Key::Key(KeyEvent::new(code, KeyModifiers::NONE))
@@ -8,7 +54,7 @@ fn ctrl_key(letter: char) -> Key {
     Key::Key(KeyEvent::new(KeyCode::Char(letter), KeyModifiers::CONTROL))
 }
 
-fn typed(reader: &mut Reader, text: &str) {
+fn typed(reader: &mut TestReader, text: &str) {
     for letter in text.chars() {
         reader.read(key(KeyCode::Char(letter)));
     }
@@ -16,10 +62,9 @@ fn typed(reader: &mut Reader, text: &str) {
 
 #[test]
 fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
-    let mut reader = Reader::default();
-    reader.shared.give_box(true);
+    let mut reader = TestReader::default();
+    reader.owner.give_box(true);
     assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Open)]);
-    // The pager has the keys now: a digit is not an answer.
     assert!(reader.read(key(KeyCode::Char('1'))).is_empty());
     assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Close)]);
 }
@@ -27,7 +72,7 @@ fn ctrl_o_in_a_box_opens_the_pager_for_the_request_and_closes_it() {
 #[test]
 fn a_full_queue_waits_and_loses_nothing() {
     let queue = Queue::new(2);
-    let (to, from) = (queue.clone(), Keys(queue, None, Arc::default()));
+    let (to, from) = (queue.clone(), Keys(queue, Arc::default()));
     let writer = std::thread::spawn(move || {
         for n in 0..1_000 {
             let draft = Input::Draft {
@@ -57,13 +102,13 @@ fn a_full_queue_waits_and_loses_nothing() {
 
 #[test]
 fn nothing_due_and_nothing_typed_is_a_quiet_timeout() {
-    let from = Keys(Queue::new(1), None, Arc::default());
+    let from = Keys(Queue::new(1), Arc::default());
     assert_eq!(wait(&from, Some(Duration::from_millis(1))), None);
 }
 
 #[test]
 fn typing_edits_the_draft_and_enter_sends_it_once() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "fix 界 q");
     let sent = reader.read(key(KeyCode::Enter));
     assert_eq!(
@@ -87,7 +132,7 @@ fn typing_edits_the_draft_and_enter_sends_it_once() {
 
 #[test]
 fn a_paste_is_one_edit_and_never_a_submission() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     let got = reader.read(Key::Paste("one\r\ntwo".into()));
     assert_eq!(
         got,
@@ -101,13 +146,11 @@ fn a_paste_is_one_edit_and_never_a_submission() {
 
 #[test]
 fn ctrl_c_clears_a_draft_then_leaves() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "abc");
     assert!(
         matches!(&reader.read(ctrl_key('c'))[..], [Input::Draft { text, .. }] if text.is_empty())
     );
-    // One Ctrl+C on an empty prompt arms; a second leaves; any other key
-    // in between disarms.
     assert_eq!(reader.read(ctrl_key('c')), vec![Input::Arm]);
     assert!(matches!(
         &reader.read(key(KeyCode::Char('a')))[..],
@@ -122,7 +165,7 @@ fn ctrl_c_clears_a_draft_then_leaves() {
 
 #[test]
 fn the_pager_takes_the_keys_until_it_closes() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "draft");
     assert_eq!(reader.read(ctrl_key('o')), vec![Input::Page(Page::Open)]);
     assert_eq!(
@@ -134,7 +177,6 @@ fn the_pager_takes_the_keys_until_it_closes() {
         reader.read(key(KeyCode::Char('q'))),
         vec![Input::Page(Page::Close)]
     );
-    // The draft survived the pager; typing resumes on it.
     assert_eq!(
         reader.read(key(KeyCode::Char('!'))),
         vec![Input::Draft {
@@ -148,15 +190,12 @@ fn the_pager_takes_the_keys_until_it_closes() {
 #[test]
 fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
     use writfold_harness_view::picker::Key as Pick;
-    let shared = std::sync::Arc::new(super::pick::Shared::default());
-    let mut reader = Reader::new(shared.clone());
+    let mut reader = TestReader::default();
     assert!(!matches!(
         reader.read(key(KeyCode::Down))[..],
         [Input::Pick(_)]
     ));
-    shared.set_rows(true);
-    // A draft of two rows: Down moves the cursor to the last row, then
-    // enters the list, and the draft is kept.
+    reader.local.rows = true;
     reader.read(Key::Paste("a\nb".into()));
     reader.read(key(KeyCode::Up));
     assert!(matches!(
@@ -177,7 +216,6 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
         reader.read(key(KeyCode::Down)),
         vec![Input::Pick(Pick::Down)]
     );
-    // In the list, letters are the picker's, never the draft's.
     assert_eq!(
         reader.read(key(KeyCode::Char('j'))),
         vec![Input::Pick(Pick::Down)]
@@ -186,7 +224,6 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
         reader.read(key(KeyCode::Char('x'))),
         vec![Input::Pick(Pick::Stop)]
     );
-    // After `x` the next key answers: `y` stops, any other keeps.
     assert_eq!(
         reader.read(key(KeyCode::Char('z'))),
         vec![Input::Pick(Pick::Other)]
@@ -196,7 +233,6 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
         reader.read(key(KeyCode::Enter)),
         vec![Input::Pick(Pick::Enter)]
     );
-    // Opened: scrolling is the pager's, Esc goes back to the prompt.
     assert_eq!(reader.read(key(KeyCode::Up)), vec![Input::Page(Page::Up)]);
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Pick(Pick::Esc)]);
     assert!(matches!(
@@ -208,28 +244,24 @@ fn down_on_an_empty_prompt_enters_the_picker_only_while_rows_show() {
 #[test]
 fn the_reader_leaves_the_picker_when_the_loop_closes_it() {
     use writfold_harness_view::picker::Key as Pick;
-    let shared = std::sync::Arc::new(super::pick::Shared::default());
-    let mut reader = Reader::new(shared.clone());
-    shared.set_rows(true);
+    let mut reader = TestReader::default();
+    reader.local.rows = true;
     assert_eq!(
         reader.read(key(KeyCode::Down)),
         vec![Input::Pick(Pick::Down)]
     );
-    shared.close();
+    reader.close_picker();
     assert!(matches!(
         &reader.read(key(KeyCode::Char('a')))[..],
         [Input::Draft { .. }]
     ));
 }
 
-/// `m` starts one line of mail: the keys are its editor's until Enter or
-/// Esc; Esc leaves the draft to main as it was.
 #[test]
 fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
     use writfold_harness_view::picker::Key as Pick;
-    let shared = std::sync::Arc::new(super::pick::Shared::default());
-    let mut reader = Reader::new(shared.clone());
-    shared.set_rows(true);
+    let mut reader = TestReader::default();
+    reader.local.rows = true;
     reader.read(Key::Paste("to main".into()));
     assert_eq!(
         reader.read(key(KeyCode::Down)),
@@ -246,7 +278,6 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
             Input::Pick(Pick::Mail)
         ]
     );
-    // Letters that are the picker's elsewhere are text here.
     assert_eq!(
         reader.read(key(KeyCode::Char('x'))),
         vec![Input::MailDraft {
@@ -265,7 +296,6 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
         reader.read(key(KeyCode::Enter)),
         vec![Input::Pick(Pick::Send)]
     );
-    // Back in the list; a second line is dropped with Esc.
     reader.read(key(KeyCode::Char('m')));
     reader.read(key(KeyCode::Char('q')));
     assert_eq!(
@@ -273,29 +303,24 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
         vec![Input::Pick(Pick::Cancel)]
     );
     assert_eq!(reader.read(key(KeyCode::Esc)), vec![Input::Pick(Pick::Esc)]);
-    // The draft to main is as it was.
     assert!(matches!(
         &reader.read(key(KeyCode::Char('!')))[..],
         [Input::Draft { text, .. }] if text == "to main!"
     ));
-    // A blank line is never sent.
     reader.read(key(KeyCode::Down));
     reader.read(key(KeyCode::Char('m')));
     assert!(reader.read(key(KeyCode::Enter)).is_empty());
 }
 
-/// While the box has the keys they are the box's: letters answer or move,
-/// and on the typed row they are text.
 #[test]
 fn the_box_takes_the_keys_while_it_is_armed() {
     use writfold_harness_view::{decide::Key as Box, keyboard::Front};
-    let shared = Arc::new(Shared::default());
-    let mut reader = Reader::new(shared.clone());
+    let mut reader = TestReader::default();
     assert!(matches!(
         &reader.read(key(KeyCode::Char('y')))[..],
         [Input::Draft { .. }]
     ));
-    shared.give_box(true);
+    reader.owner.give_box(true);
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
         vec![Input::Box(Front::default(), Box::Char('y'))]
@@ -312,8 +337,8 @@ fn the_box_takes_the_keys_while_it_is_armed() {
         reader.read(ctrl_key('c')),
         vec![Input::Box(Front::default(), Box::Esc)]
     );
-    shared.give_box(true);
-    shared.set_typing(true);
+    reader.owner.give_box(true);
+    reader.local.typing = true;
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
         vec![Input::Box(Front::default(), Box::Char('y'))]
@@ -322,11 +347,55 @@ fn the_box_takes_the_keys_while_it_is_armed() {
         reader.read(key(KeyCode::Char('3'))),
         vec![Input::Box(Front::default(), Box::Char('3'))]
     );
-    shared.give_box(false);
+    reader.owner.give_box(false);
     assert!(matches!(
         &reader.read(key(KeyCode::Char('y')))[..],
         [Input::Draft { .. }]
     ));
+}
+
+#[test]
+fn an_enter_taken_for_the_box_that_went_is_said_over_a_draft() {
+    for (draft, says) in [("half a", true), ("", false)] {
+        let mut reader = TestReader::default();
+        typed(&mut reader, draft);
+        reader.owner.give_box(true);
+        let first = reader.read(key(KeyCode::Enter));
+        assert!(matches!(first.first(), Some(Input::Box(..))), "{first:?}");
+        reader.owner.give_box(false);
+        let second = reader.read(key(KeyCode::Enter));
+        let said = second.contains(&Input::File(words::Said::Doubled));
+        assert_eq!(said, says, "{second:?}");
+        assert!(!second.iter().any(|one| matches!(one, Input::Submit(_))));
+        assert_eq!(reader.draft.text(), draft);
+    }
+}
+
+/// Architecture invariant (#1796): no `edge/board.rs`, no mirrored atomics or
+/// mutexes in `edge/pick.rs`, `edge/lists.rs`, or `edge/words.rs`, and the
+/// owner calls the proved `writfold_harness_view::owner::{step, due}`.
+#[test]
+fn one_owner_architecture_has_no_board_or_mirrored_locks() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/edge");
+    assert!(!dir.join("board.rs").exists(), "edge/board.rs must be gone");
+    for (file, src) in [
+        ("pick.rs", include_str!("pick.rs")),
+        ("lists.rs", include_str!("lists.rs")),
+        ("words.rs", include_str!("words.rs")),
+    ] {
+        for forbidden in [
+            "AtomicBool",
+            "AtomicU8",
+            "AtomicU64",
+            "Mutex",
+            "thread::sleep",
+        ] {
+            assert!(!src.contains(forbidden), "{file} must not use {forbidden}");
+        }
+    }
+    let owner_src = include_str!("owner.rs");
+    assert!(owner_src.contains("owner::step"));
+    assert!(owner_src.contains("owner::due"));
 }
 
 mod hints;
@@ -336,40 +405,3 @@ mod menu;
 mod recall;
 mod rewind;
 mod stamps;
-
-/// The count of a command is the reader's, as it read it: a key read before
-/// the loop comes to the command is one that followed it.
-#[test]
-fn a_command_carries_the_keys_counted_when_it_was_read() {
-    let mut reader = Reader::default();
-    let key = |code| Key::Key(KeyEvent::new(code, KeyModifiers::NONE));
-    for c in "/goal x".chars() {
-        reader.read(key(KeyCode::Char(c)));
-    }
-    let shared = Arc::clone(&reader.shared);
-    let sent = board::stamped(reader.read(key(KeyCode::Enter)), &shared);
-    let at = shared.counted();
-    assert_eq!(sent.first(), Some(&Input::Commanded(at)), "{sent:?}");
-    let letter = board::stamped(reader.read(key(KeyCode::Char('y'))), &shared);
-    assert!(!letter.iter().any(|one| matches!(one, Input::Commanded(_))));
-    assert_eq!(shared.counted(), at + 1);
-}
-
-/// An Enter pressed twice on a box that is gone: over a draft it is said
-/// where it went; with nothing to send there is nothing to say.
-#[test]
-fn an_enter_taken_for_the_box_that_went_is_said_over_a_draft() {
-    for (draft, says) in [("half a", true), ("", false)] {
-        let mut reader = Reader::default();
-        typed(&mut reader, draft);
-        reader.shared.give_box(true);
-        let first = reader.read(key(KeyCode::Enter));
-        assert!(matches!(first.first(), Some(Input::Box(..))), "{first:?}");
-        reader.shared.give_box(false);
-        let second = reader.read(key(KeyCode::Enter));
-        let said = second.contains(&Input::File(words::Said::Doubled));
-        assert_eq!(said, says, "{second:?}");
-        assert!(!second.iter().any(|one| matches!(one, Input::Submit(_))));
-        assert_eq!(reader.draft.text(), draft);
-    }
-}

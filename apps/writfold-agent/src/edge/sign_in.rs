@@ -1,6 +1,6 @@
-//! The input thread's side of the `/login` screen (#1120), and of what it
-//! drops when the screen gives way to a box.
-use super::{Draft, Input, Reader, ctrl};
+//! The `/login` screen key handler (#1120, #1796) and what it drops when
+//! the screen gives way to a box. Runs synchronously on the owner thread.
+use super::{Draft, Input, Reader, ctrl, owner::ScreenOwner, pick::Local};
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, MouseButton, MouseEventKind};
 
 fn chosen(key: &KeyEvent) -> Option<crate::login::Key> {
@@ -23,8 +23,8 @@ fn chosen(key: &KeyEvent) -> Option<crate::login::Key> {
 impl Reader {
     /// Whether `event` was meant for a screen that has given way, and must
     /// reach neither the box nor the prompt.
-    pub(super) fn hushed(&mut self, event: &Event) -> bool {
-        let stage = self.shared.hush_stage();
+    pub(super) fn hushed(&mut self, event: &Event, read_ms: u64, owner: &mut ScreenOwner) -> bool {
+        let stage = owner.hush_stage();
         // Esc and Ctrl+C answer no box, and always work.
         let stops = matches!(event, Event::Key(key)
             if key.code == KeyCode::Esc || ctrl(key, 'c'));
@@ -38,23 +38,22 @@ impl Reader {
         if stage == 2 {
             // A paste with no key before it began before the box took keys.
             if key || paste {
-                self.shared.end_hush();
+                owner.end_hush();
             }
             return paste;
         }
         let drops = key || paste || press;
         if drops {
             self.secret = Draft::default();
-            self.shared.drop_key();
+            owner.drop_hushed_key(read_ms);
         }
         drops
     }
 
-    /// A key while the screen is open. While a key is typed it goes to a
-    /// draft of its own, and only its length leaves this thread until Enter.
-    pub(super) fn login_key(&mut self, key: &KeyEvent) -> Vec<Input> {
+    /// A key while the `/login` screen is open.
+    pub(super) fn login_key(&mut self, key: &KeyEvent, local: &Local) -> Vec<Input> {
         use crate::login::Key as Screen;
-        let stage = self.shared.login();
+        let stage = local.login;
         if stage != 2 {
             self.secret = Draft::default();
         }

@@ -166,17 +166,18 @@ impl Table<'_> {
         present.asks_codex(at.codex());
         present.signed_in_as(self.source.address());
         present.draw = self.screen.theme().draw(how.markdown);
-        present.shared.set_full(how.full);
+        present.local.full = how.full;
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
-        present.shared.skills.tell(live.facts.declared.clone());
-        let keys = edge::input_with(present.shared.clone(), recall, &self.wake);
+        present.reader.set_recall(recall);
+        present.local.tell_skills(live.facts.declared.clone());
+        let keys = edge::input_with(present.reader_wake.clone(), &self.wake);
         loop {
             present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
             present.cut_at = self.limit;
-            present.shared.skills.tell(live.facts.declared.clone());
+            present.local.tell_skills(live.facts.declared.clone());
             present.knows(&live.facts.declared, &live.facts.kb);
             present.tasks = live.tasks.clone();
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
@@ -269,7 +270,7 @@ impl Table<'_> {
         let mut colours = crate::colours::Colours::new(at.cwd.clone(), &self.wake);
         let (mut scene, mut reports) = self.first_scene(present, (live, at));
         let mut first = FirstStart::look(live, &self.wake);
-        let (started, mut starting) = (Instant::now(), Starting::default());
+        let (started, mut starting) = (present.reader_wake.origin(), Starting::default());
         let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms, mut forgotten) = (false, 0, false);

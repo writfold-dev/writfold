@@ -40,8 +40,10 @@ mod told {
     /// watched. Asked again it changes nothing.
     pub fn watch(told: &OwnedFd, folder: &Path) -> bool {
         let what = WatchFlags::CREATE | WatchFlags::DELETE | WatchFlags::MOVE;
-        let outer = folder.parent();
-        let there = outer.is_some_and(|outer| add_watch(told, outer, what).is_ok());
+        let Some(nearest) = folder.ancestors().skip(1).find(|dir| dir.exists()) else {
+            return false;
+        };
+        let there = add_watch(told, nearest, what).is_ok();
         there && (add_watch(told, folder, what).is_ok() || !folder.exists())
     }
 

@@ -63,7 +63,7 @@ impl Present {
 
     /// Words that were not sent go before whatever is typed now.
     pub fn take_back(&mut self, scene: &mut Scene) {
-        self.shared.set_waiting(!scene.waiting.is_empty());
+        self.local.waiting = !scene.waiting.is_empty();
         let Some(mut text) = scene.given_back.take() else {
             return;
         };
@@ -72,8 +72,7 @@ impl Present {
             text.push_str(self.surface.typed());
         }
         self.refused = (text.len() > crate::editor::MOST).then(|| super::refused::over(text.len()));
-        self.surface.load(&text);
-        self.shared.load(text);
+        self.load_prompt(text);
         self.clock.mark(Cause::Input);
     }
 }

@@ -1,17 +1,68 @@
-//! Which keys the agent picker takes on the input thread (#530).
+//! Single-threaded UI flags and pure key-mapping helpers for the picker,
+//! pager, and decision box (#530, #1796).
 //!
-//! The input thread knows where the next key goes without asking the loop:
-//! it follows the picker's mode with the same transition function the
-//! loop's reducer uses ([`picker::after`]). The loop says two things back,
-//! through [`Shared`]: whether agent rows are shown (so `↓` on an empty
-//! prompt enters the list), and that the picker closed on its own because
-//! nothing is left to show.
+//! Under one owner there are zero atomics and zero locks here: [`Local`] lives
+//! solely on the owner thread alongside [`super::Reader`] and [`crate::present::Present`].
 use super::Page;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
-use writfold_harness_view::decide;
-use writfold_harness_view::picker::Key;
-use writfold_harness_view::picker::Mode;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use writfold_harness_view::{decide, declared::Declared, paths, picker::Key, words::Known};
+
+/// Plain, single-threaded screen flags owned solely by the owner thread.
+/// Zero atomics, zero mutexes (#1796).
+#[derive(Debug, Default)]
+pub struct Local {
+    /// Whether agent/task rows are shown under the prompt.
+    pub rows: bool,
+    /// Whether the box in front is scrollable with the mouse wheel.
+    pub long: bool,
+    /// Whether the box's focus is on its typed row.
+    pub typing: bool,
+    /// Whether the rewind list is open.
+    pub rewinding: bool,
+    /// Login screen stage: 0 closed, 1 choosing, 2 key entry, 3 waiting.
+    pub login: u8,
+    /// Messages wait for the next request: Up takes them back (#872).
+    pub waiting: bool,
+    /// Full-screen mode is active: keys scroll it (#873).
+    pub full: bool,
+    /// Transcript text is selected: Ctrl+C copies it.
+    pub picked: bool,
+    /// An overlay screen (`/usage`, `/mode`, `/show-plan`) has the keys.
+    pub screen: bool,
+    /// Walked files from the names thread (`Said::Walked`).
+    pub at_files: Arc<BTreeSet<String>>,
+    /// Whether the latest file walk finished without hitting its bound.
+    pub at_complete: bool,
+    /// Point lookups answered by the names thread (`Said::Looked`).
+    pub at_looked: BTreeMap<String, Vec<String>>,
+    /// Known skills for `/` words under the prompt.
+    pub skills: Arc<Known>,
+}
+
+impl Local {
+    pub fn tell_skills(&mut self, declared: Declared) {
+        self.skills = Arc::new(Known::of(declared));
+    }
+
+    pub fn walked(&mut self, files: Arc<BTreeSet<String>>, complete: bool) {
+        self.at_files = files;
+        self.at_complete = complete;
+    }
+
+    pub fn looked(&mut self, name: String, files: Vec<String>) {
+        self.at_looked.insert(name, files);
+    }
+
+    pub fn named(&self, letters: &str) -> (Vec<String>, bool) {
+        (paths::named(&self.at_files, letters), self.at_complete)
+    }
+
+    pub fn found(&self, letters: &str) -> Option<Vec<String>> {
+        self.at_looked.get(letters).cloned()
+    }
+}
 
 /// The pager's keys, which an opened agent's screen shares.
 pub(super) fn page(key: &KeyEvent) -> Option<Page> {
@@ -27,263 +78,6 @@ pub(super) fn page(key: &KeyEvent) -> Option<Page> {
         KeyCode::Home | KeyCode::Char('g') => Some(Page::Top),
         KeyCode::End | KeyCode::Char('G') => Some(Page::Bottom),
         _ => None,
-    }
-}
-
-/// What the loop tells the input thread about the picker.
-#[derive(Debug, Default)]
-pub struct Shared {
-    rows: AtomicBool,
-    closed: AtomicBool,
-    /// The mode a click put the picker in, until the reader takes it.
-    moved: AtomicU8,
-    /// The picker refused `m` (the root, or no one): the reader leaves the
-    /// mail line it began.
-    mail_refused: AtomicBool,
-    /// Who has the keyboard: the prompt, or the box in front (#551).
-    pub(super) board: std::sync::Mutex<super::board::Board>,
-    long: AtomicBool,
-    /// The box's focus is on its typed row: letters are text there.
-    typing: AtomicBool,
-    /// The rewind list is open: it has the keys (#454).
-    rewinding: AtomicBool,
-    /// The inputs the reader waits for ([`super::board::waited`]): how many it
-    /// has sent, and how many the loop has done (#1500, #1769).
-    pub(super) asked: AtomicU64,
-    pub(super) done: AtomicU64,
-    pub(super) wakes: super::look::Wakes,
-    /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
-    /// key, 3 waiting for a sign-in (RFC harness-login).
-    login: AtomicU8,
-    /// A screen gave way to a box (#1120): 1 keys, pastes and presses are
-    /// dropped; 2 the box takes keys, and a paste that comes before any key
-    /// is still dropped, for it began before the box; 0 neither.
-    hush: AtomicU8,
-    /// The loop opened the pager (`/help`), until the reader takes it.
-    paged: AtomicBool,
-    /// Messages wait for the next request: Up takes them back (#872).
-    waiting: AtomicBool,
-    /// The session has the full screen: keys scroll it (#873).
-    full: AtomicBool,
-    /// Text of the transcript is selected: Ctrl+C copies it.
-    picked: AtomicBool,
-    /// The `/usage` screen is open: it has the keys (#961).
-    screen: AtomicBool,
-    /// A prompt the loop put in the editor, until the reader takes it.
-    loaded: std::sync::Mutex<Option<String>>,
-    /// What the file list and its names tell the input thread (#1043, #1686).
-    pub at: super::words::AtHeld,
-    /// The skills a prompt can name (#1669, #1686).
-    pub skills: super::words::SkillsHeld,
-    /// A report's box is open: the reader looks in between keys whether the
-    /// terminal is wanted for an editor (#890).
-    editable: AtomicBool,
-    /// The loop wants the terminal, and whether the reader has let go of it.
-    lent: AtomicBool,
-    parked: AtomicBool,
-}
-
-impl Shared {
-    pub fn set_editable(&self, open: bool) {
-        self.editable.store(open, Ordering::SeqCst);
-    }
-
-    /// The reader's turn between two keys: whether nobody asks for the
-    /// terminal (`None`), an editor may (`Some(false)`), or the reader has let
-    /// go of it (`Some(true)`).
-    pub fn waits(&self) -> Option<bool> {
-        let lent = self.lent.load(Ordering::SeqCst);
-        self.parked.store(lent, Ordering::SeqCst);
-        (lent || self.editable.load(Ordering::SeqCst)).then_some(lent)
-    }
-
-    /// Take the terminal from the reader; false when it did not let go.
-    pub fn take_terminal(&self) -> bool {
-        self.lent.store(true, Ordering::SeqCst);
-        // One that sleeps lets go only when it wakes.
-        self.rouse();
-        for _ in 0..100 {
-            if self.parked.load(Ordering::SeqCst) {
-                return true;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        self.return_terminal();
-        false
-    }
-
-    /// Whether an editor has the terminal, or is to have it.
-    pub fn is_lent(&self) -> bool {
-        self.lent.load(Ordering::SeqCst)
-    }
-
-    #[cfg(test)]
-    pub fn lend(&self) {
-        self.lent.store(true, Ordering::SeqCst);
-    }
-
-    pub fn return_terminal(&self) {
-        self.lent.store(false, Ordering::SeqCst);
-    }
-
-    /// The box's command is longer than its window, or not.
-    pub fn set_long(&self, long: bool) {
-        self.long.store(long, Ordering::Relaxed);
-    }
-
-    /// The box whose command the wheel moves.
-    pub fn long(&self) -> Option<writfold_harness_view::keyboard::Front> {
-        (self.holder()).filter(|_| self.long.load(Ordering::Relaxed))
-    }
-
-    /// Whether the box's focus is on its typed row.
-    pub fn set_typing(&self, typing: bool) {
-        self.typing.store(typing, Ordering::Relaxed);
-    }
-
-    /// The `/usage` screen has the keys, or not.
-    pub fn set_screen(&self, open: bool) {
-        self.screen.store(open, Ordering::Relaxed);
-    }
-
-    pub fn screen(&self) -> bool {
-        self.screen.load(Ordering::Relaxed)
-    }
-
-    pub fn set_full(&self, on: bool) {
-        self.full.store(on, Ordering::Relaxed);
-    }
-
-    pub fn full(&self) -> bool {
-        self.full.load(Ordering::Relaxed)
-    }
-
-    pub fn set_picked(&self, some: bool) {
-        self.picked.store(some, Ordering::Relaxed);
-    }
-
-    pub fn picked(&self) -> bool {
-        self.picked.load(Ordering::Relaxed)
-    }
-
-    pub fn set_waiting(&self, some: bool) {
-        self.waiting.store(some, Ordering::Relaxed);
-    }
-
-    pub fn waiting(&self) -> bool {
-        self.waiting.load(Ordering::Relaxed)
-    }
-
-    /// The rewind list has the keys, or not.
-    pub fn set_rewinding(&self, open: bool) {
-        self.rewinding.store(open, Ordering::Relaxed);
-    }
-
-    /// Drop what is typed until the box takes keys.
-    pub fn hush(&self) {
-        self.hush.store(1, Ordering::SeqCst);
-    }
-
-    /// The box takes keys, or there is none.
-    pub fn unhush(&self) {
-        // Only from 1: with no screen given way there is nothing to end.
-        let order = (Ordering::SeqCst, Ordering::SeqCst);
-        if self.hush.compare_exchange(1, 2, order.0, order.1).is_err() {}
-    }
-
-    pub fn hush_stage(&self) -> u8 {
-        self.hush.load(Ordering::SeqCst)
-    }
-
-    pub fn end_hush(&self) {
-        self.hush.store(0, Ordering::SeqCst);
-    }
-
-    /// Which stage the login screen is in, or 0 when it is closed.
-    pub fn set_login(&self, stage: u8) {
-        self.login.store(stage, Ordering::Relaxed);
-    }
-
-    pub fn login(&self) -> u8 {
-        self.login.load(Ordering::Relaxed)
-    }
-
-    pub fn rewinding(&self) -> bool {
-        self.rewinding.load(Ordering::Relaxed)
-    }
-
-    /// The loop opened the pager: the next key is its.
-    pub fn paged(&self) {
-        self.paged.store(true, Ordering::Relaxed);
-    }
-
-    pub fn take_paged(&self) -> bool {
-        self.paged.swap(false, Ordering::Relaxed)
-    }
-
-    /// Put `text` in the editor: the reader takes it before its next key.
-    pub fn load(&self, text: String) {
-        if !text.is_empty() {
-            self.put();
-        }
-        if let Ok(mut slot) = self.loaded.lock() {
-            *slot = Some(text);
-        }
-    }
-
-    pub fn take_loaded(&self) -> Option<String> {
-        self.loaded.lock().ok().and_then(|mut slot| slot.take())
-    }
-
-    pub fn typing(&self) -> bool {
-        self.typing.load(Ordering::Relaxed)
-    }
-
-    /// Whether agent rows are shown now.
-    pub fn set_rows(&self, shown: bool) {
-        self.rows.store(shown, Ordering::Relaxed);
-    }
-
-    pub fn rows(&self) -> bool {
-        self.rows.load(Ordering::Relaxed)
-    }
-
-    /// The picker closed on its own.
-    pub fn close(&self) {
-        self.closed.store(true, Ordering::Relaxed);
-    }
-
-    /// A click moved the picker to `mode`: the reader follows it.
-    pub fn moved(&self, mode: Mode) {
-        let code = match mode {
-            Mode::Off => 1,
-            Mode::List => 2,
-            Mode::Open => 3,
-        };
-        self.moved.store(code, Ordering::Relaxed);
-    }
-
-    /// The mode a click moved the picker to since this was last asked.
-    pub fn take_moved(&self) -> Option<Mode> {
-        match self.moved.swap(0, Ordering::Relaxed) {
-            1 => Some(Mode::Off),
-            2 => Some(Mode::List),
-            3 => Some(Mode::Open),
-            _ => None,
-        }
-    }
-
-    pub fn refuse_mail(&self) {
-        self.mail_refused.store(true, Ordering::Relaxed);
-    }
-
-    pub fn take_mail_refused(&self) -> bool {
-        self.mail_refused.swap(false, Ordering::Relaxed)
-    }
-
-    /// Whether the picker closed on its own since this was last asked.
-    pub fn take_closed(&self) -> bool {
-        self.closed.swap(false, Ordering::Relaxed)
     }
 }
 
@@ -354,8 +148,6 @@ pub fn decide(key: &KeyEvent, typing: bool) -> Option<decide::Key> {
         KeyCode::Tab => Some(Box::Next),
         KeyCode::BackTab => Some(Box::Prev),
         KeyCode::Backspace => Some(Box::Backspace),
-        // What a letter means is the box's to say: it knows whether words
-        // are being typed. `typing` may be a frame behind.
         KeyCode::Char(digit @ '1'..='9') if !typing => digit
             .to_digit(10)
             .and_then(|n| u8::try_from(n).ok())

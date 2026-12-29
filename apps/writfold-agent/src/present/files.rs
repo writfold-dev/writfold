@@ -1,28 +1,32 @@
-//! The file list on the loop's side (#1043): what the input thread and the
-//! names thread say, and what a sent prompt brings with it.
-use super::Present;
+//! The file list on the owner thread (#1043, #1796): receives `Rows`,
+//! `Walked`, and `Looked` from the names thread through the single queue,
+//! resolves `@` picks synchronously when rows are ready, and holds arriving
+//! raw terminal events in arrival order for up to 200 ms while walking.
+use super::{Present, Size, Step};
 use crate::edge::{
     Input,
     words::{Answer, Said},
 };
+use crate::inline::Inline;
 use crate::names::Names;
+use std::io::{self, Write};
 use writfold_harness::event::{Attach, Event, Named};
 use writfold_harness::tool::Kind;
 use writfold_harness_view::paths::{self, Files};
-use writfold_harness_view::status::Size;
+use writfold_harness_view::scene::Scene;
+use writfold_harness_view::status::Size as FoldSize;
 use writfold_harness_view::words::Listing;
 
+/// How long an `@` pick waits for rows while the tree walks (#1687, #1796).
+const PICK_WAIT_MS: u64 = 200;
 /// What a pick says that found no row while the tree is walked.
 const STILL: &str = "the files are still being listed; try again in a moment";
 /// What an Enter says that was pressed for a box that is gone.
 const DOUBLED: &str =
     "that enter was taken for the box that closed; press it again in a moment to send";
-
 /// What a `ctrl+g` says that gave the box nothing.
 const LATE: &str = "the box came as you pressed ctrl+g; press it again to answer";
 
-/// The paths, the names not looked up, the places of what is named, and the
-/// skills.
 type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>, Vec<String>);
 
 /// The list, its names and what the next prompt brings.
@@ -30,32 +34,24 @@ type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>, Vec<String>);
 pub struct Listed {
     pub list: Files,
     pub names: Option<Names>,
-    /// The number of the pick that waits for rows.
     taking: Option<u64>,
     brought: Option<Brought>,
-    /// What the prompt just submitted brings, until it is sent or queued
-    /// with it; the next input drops what nothing took.
     next: Option<Sent>,
-    /// The list of skills (#1669).
     pub skills: Option<Listing>,
 }
 
 /// What goes before a prompt that names files or skills.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Bringing {
-    /// The skills to load, each once.
     pub skills: Vec<String>,
     pub attach: Option<Event>,
 }
 
-/// The same, with the prompt's words, before it is sent.
 struct Sent {
     attach: Attach,
     skills: Vec<String>,
 }
 
-/// The harness's own call for a picked path: `read` for a file, and for a
-/// folder, which `read` refuses, a `search` that lists its names.
 fn call(path: String) -> Named {
     let (tool, subject, args) = match path.strip_suffix('/') {
         Some(folder) => (
@@ -63,7 +59,6 @@ fn call(path: String) -> Named {
             format!("--paths {path}"),
             serde_json::json!({"path": folder}).to_string(),
         ),
-        // `read` takes the lines wanted here: none, so the whole file.
         None => ("read", path, String::new()),
     };
     Named {
@@ -79,6 +74,7 @@ impl Present {
     pub(super) fn files_input(&mut self, input: Input) -> Option<Input> {
         let said = match input {
             Input::File(said) => said,
+            Input::Draft { .. } => return Some(input),
             other => {
                 self.files.next = None;
                 return Some(other);
@@ -104,7 +100,6 @@ impl Present {
                     names.rows(word.letters, false);
                 }
                 self.files.taking = Some(asked);
-                self.answer_pick();
             }
             Said::LookUp(name) => {
                 if let Some(names) = &self.files.names {
@@ -116,8 +111,9 @@ impl Present {
                 if !self.files.list.looking() && self.note.as_deref() == Some(STILL) {
                     self.note = None;
                 }
-                self.answer_pick();
             }
+            Said::Walked { files, complete } => self.local.walked(files, complete),
+            Said::Looked { name, files } => self.local.looked(name, files),
             Said::Brought {
                 paths,
                 unlooked,
@@ -131,7 +127,7 @@ impl Present {
             Said::NotText => self.refused = Some(super::refused::NOT_TEXT.to_owned()),
             Said::Unseen(count) => self.fields.news.unseen = count,
             Said::Folded((lines, characters)) => {
-                self.fields.news.folded = Some(Size { lines, characters });
+                self.fields.news.folded = Some(FoldSize { lines, characters });
             }
             Said::Removed(number) => self.fields.news.removed = Some(number),
             Said::Over(bytes) => self.refused = Some(super::refused::over(bytes)),
@@ -150,14 +146,10 @@ impl Present {
         None
     }
 
-    /// Answer a pick once the rows are those of its word; while the walk may
-    /// still bring the first one, say so and keep the pick.
-    fn answer_pick(&mut self) {
-        // With no names thread there is no row to wait for.
+    /// Inspect whether a pending `@` pick can be answered now.
+    fn pick_answer(&mut self) -> Option<Answer> {
         let ready = self.files.list.ready() || self.files.names.is_none();
-        let Some(asked) = self.files.taking.filter(|_| ready) else {
-            return;
-        };
+        self.files.taking.filter(|_| ready)?;
         let answer = match self.files.list.focused() {
             Some(path) => Answer::Row(path),
             None if self.files.names.is_some() && self.files.list.looking() => Answer::Listing,
@@ -167,11 +159,98 @@ impl Present {
         if answer != Answer::Listing {
             self.files.taking = None;
         }
-        self.shared.at.answer(asked, answer);
+        Some(answer)
     }
 
-    /// The prompt `text` was submitted: what the input thread said it brings
-    /// is bound to this submission, not to its words.
+    /// Resolve a pending `@` pick synchronously if rows are ready, or arm the
+    /// 200 ms kept-keys deadline while walking.
+    pub(super) fn try_resolve_pick<W: Write>(
+        &mut self,
+        read_ms: u64,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        match self.pick_answer() {
+            None | Some(Answer::Listing) => {
+                self.pick_wait_until = Some(read_ms.saturating_add(PICK_WAIT_MS));
+                Ok(Step::Continue)
+            }
+            Some(answer) => self.apply_pick_answer(answer, screen, scene, size),
+        }
+    }
+
+    /// Re-check a waiting `@` pick after `Said::Rows` arrives from the queue.
+    pub(super) fn settle_pick<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        if self.pick_wait_until.is_none() {
+            return Ok(Step::Continue);
+        }
+        let Some(answer) = self.pick_answer().filter(|a| *a != Answer::Listing) else {
+            return Ok(Step::Continue);
+        };
+        self.pick_wait_until = None;
+        let step = self.apply_pick_answer(answer, screen, scene, size)?;
+        let drained = self.drain_kept(screen, scene, size)?;
+        Ok(if step != Step::Continue {
+            step
+        } else {
+            drained
+        })
+    }
+
+    /// Expire a waiting `@` pick once its 200 ms deadline passes, then drain
+    /// any raw terminal events kept in arrival order.
+    pub(super) fn expire_pick<W: Write>(
+        &mut self,
+        now_ms: u64,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<()> {
+        let Some(until) = self.pick_wait_until.filter(|until| now_ms >= *until) else {
+            return Ok(());
+        };
+        let _ = until;
+        self.pick_wait_until = None;
+        self.reader.unanswered();
+        self.files_input(Input::File(Said::Still));
+        self.drain_kept(screen, scene, size)?;
+        Ok(())
+    }
+
+    fn apply_pick_answer<W: Write>(
+        &mut self,
+        answer: Answer,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        let inputs = match answer {
+            Answer::Row(path) => self.reader.answered(Some(path), &self.local),
+            Answer::Nothing => self.reader.answered(None, &self.local),
+            Answer::Lost => {
+                self.reader.unanswered();
+                vec![Input::File(Said::Lost)]
+            }
+            Answer::Listing => return Ok(Step::Continue),
+        };
+        let mut first = Step::Continue;
+        for item in inputs {
+            self.record_command(&item);
+            let step = self.taken(item, screen, scene, size)?;
+            if first == Step::Continue && step != Step::Continue {
+                first = step;
+            }
+        }
+        Ok(first)
+    }
+
+    /// The prompt `text` was submitted: bind what it brings to this submission.
     pub(super) fn brings(&mut self, text: &str) {
         let brought = self.files.brought.take();
         self.files.next = brought.map(|(paths, unlooked, places, skills)| Sent {
@@ -186,13 +265,14 @@ impl Present {
         });
     }
 
-    /// Start the names of the work tree `tree`.
+    /// Start the names of the work tree `tree` feeding the single queue.
     pub fn names_of(&mut self, tree: std::path::PathBuf, keys: &crate::edge::Keys) {
-        self.files.names = Some(crate::names::start(
-            tree,
-            keys.sender(),
-            self.shared.clone(),
-        ));
+        self.files.names = Some(crate::names::start(tree, keys.sender()));
+    }
+
+    /// Drop any unconsumed attachment from an earlier keystroke.
+    pub(super) fn clear_pending_attach(&mut self) {
+        self.files.next = None;
     }
 
     /// What goes before the prompt `text` that was just submitted.

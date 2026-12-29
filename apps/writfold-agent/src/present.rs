@@ -2,10 +2,16 @@
 //! the transcript's live rows, the prompt and footer, the Ctrl+O pager and
 //! when to paint. The demo and the live load test share it, so the load
 //! test measures the same surface the demo shows.
-use crate::edge::{Input, Page, board::waited, pick::Shared};
+use crate::edge::{
+    self, Input, Page,
+    look::{RawEvent, ReaderWake},
+    owner::ScreenOwner,
+    pick::Local,
+};
 use crate::inline::Inline;
 use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::{look::Sheet, pager::Pager};
+use std::collections::VecDeque;
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::event::ModelChoice;
@@ -35,6 +41,7 @@ mod files;
 pub(crate) mod goal;
 #[cfg(test)]
 mod inert_tests;
+mod input;
 mod menu;
 mod modes;
 mod offer;
@@ -106,8 +113,19 @@ pub struct Present {
     open_chrome: usize,
     /// Whether mouse reporting is on: only while agent rows show.
     mouse: bool,
-    /// What the input thread is told about the picker.
-    pub shared: Arc<Shared>,
+    /// Owner-thread input decoder, prompt editor, and recall (#1796).
+    pub(crate) reader: edge::Reader,
+    /// Single-threaded UI flags on the owner thread (zero atomics/locks, #1796).
+    pub(crate) local: Local,
+    /// Lean-proved screen owner driving `owner::{step, due}` (#1795, #1796).
+    pub(crate) owner: ScreenOwner,
+    /// Wake/park handle shared with the reader thread (~55 lines, #1796).
+    pub reader_wake: Arc<ReaderWake>,
+    /// Raw terminal events held in arrival order while an `@` file pick waits
+    /// up to 200 ms for rows from the names thread (#1796).
+    kept_raw: VecDeque<RawEvent>,
+    /// Deadline (ms) for the active `@` pick wait, if any.
+    pick_wait_until: Option<u64>,
     /// The decision box of the request in front (#551).
     ask: boxed::Asking,
     /// The command menu (`/`) and the note a refused command leaves.
@@ -236,7 +254,12 @@ impl Present {
             hits: Vec::new(),
             open_chrome: 0,
             mouse: false,
-            shared: Arc::default(),
+            reader: edge::Reader::default(),
+            local: Local::default(),
+            owner: ScreenOwner::default(),
+            reader_wake: Arc::new(ReaderWake::new()),
+            kept_raw: VecDeque::new(),
+            pick_wait_until: None,
             ask: boxed::Asking::default(),
             menu: slash::Menu::default(),
             rewind: None,
@@ -289,16 +312,18 @@ impl Present {
     }
 
     /// The presenter of the session that follows this one in the same
-    /// terminal: nothing is kept but what the input thread shares.
+    /// terminal: keeps the reader wake, recall history, and screen settings.
     pub fn next<W: Write>(&mut self, fields: Fields, screen: &mut Inline<W>) -> io::Result<Self> {
         self.mouse(false, screen)?;
         if let Some(full) = screen.full.as_mut() {
             full.forget();
         }
-        let shared = self.shared.clone();
-        shared.restart();
-        Ok(Present {
-            shared,
+        let (recall, pending) = self.reader.take_recall();
+        let reader_wake = self.reader_wake.clone();
+        reader_wake.sync_box(false, None);
+        reader_wake.set_editable(false);
+        let mut next = Present {
+            reader_wake,
             how: self.how,
             wake: self.wake.clone(),
             forgotten: self.forgotten,
@@ -307,42 +332,14 @@ impl Present {
             kept: self.kept.clone(),
             reported: self.reported.clone(),
             ..Present::new(fields, self.measure)
-        })
-    }
-
-    /// What every input changes, whatever it is.
-    fn noted(&mut self, input: &Input) {
-        self.page_key = true;
-        self.armed = false;
-        if !matches!(input, Input::Resize) {
-            self.presence.key();
-        }
-    }
-
-    /// Take one input. The reader waits for the answer of some of them, and
-    /// such a one may ask for a box: the keys so far are the command's.
-    pub fn input<W: Write>(
-        &mut self,
-        input: Input,
-        screen: &mut Inline<W>,
-        scene: &Scene,
-        size: Size,
-    ) -> io::Result<Step> {
-        if let Input::Commanded(keys) = input {
-            self.ask.commanded(keys);
-            return Ok(Step::Continue);
-        }
-        let waited = waited(&input);
-        let step = self.taken(input, screen, scene, size);
-        self.tell_lists();
-        if waited {
-            self.shared.menu_done();
-        }
-        step
+        };
+        next.reader.restore_recall(recall, pending);
+        next.local.full = self.local.full;
+        Ok(next)
     }
 
     /// Take one input; edits and the pager are handled here.
-    fn taken<W: Write>(
+    pub(super) fn taken<W: Write>(
         &mut self,
         input: Input,
         screen: &mut Inline<W>,
@@ -351,13 +348,10 @@ impl Present {
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
         self.surface.set_fill(screen.theme().filled());
-        // Rows from the names thread are no key of the operator's.
         let Some(input) = self.files_input(input) else {
             return Ok(Step::Continue);
         };
         self.noted(&input);
-        // The empty draft that follows an Enter whose text was put back is
-        // no change of the text: the list keeps its cursor.
         if let Some(text) = self.filled.take()
             && matches!(&input, Input::Draft { text, .. } if text.is_empty())
         {
@@ -367,6 +361,7 @@ impl Present {
         match &input {
             Input::Draft { text, .. } => self.drafted(text),
             Input::Submit(text) | Input::Prompt(text) => self.brings(text),
+            Input::Keyboard if self.owner.given() => self.close_lists_for_box(screen)?,
             _ => {}
         }
         let outcome = self.surface.take(input);

@@ -51,7 +51,6 @@ planned = [
     "ExchangeWindow.tla",
     "HarnessChange.tla",
     "HarnessInbox.tla",
-    "HarnessList.tla",
     "HarnessPicture.tla",
     "JudgeStamp.tla",
     "KbUnion.tla",
@@ -606,14 +605,56 @@ slow = ["HarnessSite.cfg", "HarnessSite.live.cfg"]
 "QuietAfterCancel: ObeyCancel => (cancelled \\cap running = {})" = "the premise is the constant ObeyCancel alone: TRUE in HarnessSite.cfg, where the consequent is then looked at in every state, and FALSE in HarnessSite.late.cfg, where the property says nothing. TLC prints this implication as one row in both, so the coverage cannot show it; HarnessSite.mutant-NoCancel.cfg, with ObeyCancel TRUE, breaks the consequent"
 
 [[model]]
+name = "HarnessList"
+pass = ["HarnessList.cfg"]
+slow = ["HarnessList.cfg"]
+code = [
+  "crates/writfold-harness-view/src/words/focus.rs::focus",
+  "crates/writfold-harness-view/src/words/focus.rs::enter",
+  "crates/writfold-harness-view/src/owner/step.rs::step",
+  "apps/writfold-agent/src/present/files.rs::Present::try_resolve_pick",
+  "apps/writfold-agent/src/present/files.rs::Present::settle_pick",
+  "apps/writfold-agent/src/edge/words.rs::Reader::files_key",
+]
+tests = [
+  "apps/writfold-agent/src/edge/words/tests.rs",
+  "apps/writfold-agent/src/present/load_tests.rs",
+  "apps/writfold-agent/tests/at_paths.py",
+]
+[model.violates]
+"HarnessList.mutant-FocusByNumber.cfg" = "TakenWasSeen"
+"HarnessList.mutant-FocusFollowsFirst.cfg" = "FocusHeld"
+"HarnessList.mutant-KeysDuringWait.cfg" = "QuietWhileWaiting"
+"HarnessList.mutant-LastFrameNotStamp.cfg" = "TakenWasSeen"
+"HarnessList.mutant-SendsWhileLooking.cfg" = "SentOnlyWhenRight"
+"HarnessList.mutant-StaleRows.cfg" = "TakenMatches"
+"HarnessList.mutant-TakesFirst.cfg" = "TakenWasSeen"
+"HarnessList.probe-AnsweredByItself.cfg" = "NeverAnsweredByItself"
+"HarnessList.probe-AnsweredOverAList.cfg" = "NeverAnsweredOverAList"
+"HarnessList.probe-BoxAnswered.cfg" = "NeverBoxAnswered"
+"HarnessList.probe-LateFirst.cfg" = "NeverLateFirst"
+"HarnessList.probe-OpenedAgain.cfg" = "NeverOpenedAgain"
+"HarnessList.probe-SentNamed.cfg" = "NeverSentNamed"
+"HarnessList.probe-SentNoList.cfg" = "NeverSentNoList"
+"HarnessList.probe-Shut.cfg" = "NeverShut"
+"HarnessList.probe-Took.cfg" = "NeverTook"
+"HarnessList.probe-TookAfterLate.cfg" = "NeverTookAfterLate"
+"HarnessList.probe-TookBesideABox.cfg" = "NeverTookBesideABox"
+"HarnessList.probe-TookWhileIdle.cfg" = "NeverTookWhileIdle"
+"HarnessList.probe-TypedAhead.cfg" = "NeverTypedAhead"
+"HarnessList.probe-Waited.cfg" = "NeverWaited"
+[model.idle]
+"HarnessList.cfg" = { actions = ["Change", "EnterWith"], because = "Change and EnterWith are helper operators called by Type, Back, and Enter, not standalone top-level Next disjuncts" }
+
+[[model]]
 name = "HarnessStamp"
 pass = ["HarnessStamp.cfg"]
 code = [
-  "apps/writfold-agent/src/edge/look.rs::Shared::next_event",
-  "apps/writfold-agent/src/edge/look.rs::Shared::rests",
-  "apps/writfold-agent/src/edge/look.rs::Shared::turn",
-  "apps/writfold-agent/src/edge/board.rs::Looked::nothing",
-  "apps/writfold-agent/src/edge/board.rs::Looked::from",
+  "apps/writfold-agent/src/edge/look.rs::ReaderWake::next_event",
+  "apps/writfold-agent/src/edge/look.rs::ReaderWake::rests",
+  "apps/writfold-agent/src/edge/look.rs::ReaderWake::turn",
+  "apps/writfold-agent/src/edge/look.rs::Looked::nothing",
+  "apps/writfold-agent/src/edge/look.rs::Looked::from",
 ]
 tests = [
   "apps/writfold-agent/src/edge/look.rs",

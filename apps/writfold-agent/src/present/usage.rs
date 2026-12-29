@@ -195,7 +195,7 @@ impl Present {
         }
         self.ask_left();
         self.usage = Some(Open::new(self.record.clone(), &self.wake));
-        self.shared.set_screen(true);
+        self.local.screen = true;
         screen.overlay(true)?;
         Ok(Step::Continue)
     }
@@ -203,7 +203,7 @@ impl Present {
     /// Give the terminal back as it was.
     fn close_usage<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         self.usage = None;
-        self.shared.set_screen(false);
+        self.local.screen = false;
         screen.overlay(false)
     }
 

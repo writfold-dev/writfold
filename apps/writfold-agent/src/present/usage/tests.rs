@@ -53,7 +53,7 @@ fn no_key_on_the_screen_asks_the_engine_for_anything() -> io::Result<()> {
         let mut present = Present::new(Fields::default(), cells);
         let mut screen = Inline::new(Vec::new());
         assert_eq!(submit(&mut present, &mut screen, &scene)?, Step::Continue);
-        assert!(present.paging() && present.shared.screen(), "it is open");
+        assert!(present.paging() && present.local.screen, "it is open");
         present.surface.load("half a thought");
         let before = scene.clone();
         let mut rest = tape;
@@ -69,7 +69,7 @@ fn no_key_on_the_screen_asks_the_engine_for_anything() -> io::Result<()> {
             present.input(close, &mut screen, &scene, SIZE)?,
             Step::Continue
         );
-        assert!(!present.paging() && !present.shared.screen());
+        assert!(!present.paging() && !present.local.screen);
         assert_eq!(present.surface.typed(), "half a thought");
         assert_eq!(scene, before);
     }
@@ -141,7 +141,7 @@ fn a_request_that_waits_for_the_operator_closes_the_screen() -> io::Result<()> {
         .clock
         .mark(writfold_harness_view::clock::Cause::Stream);
     present.paint(1_000, &mut screen, &scene, SIZE)?;
-    assert!(!present.paging() && !present.shared.screen());
+    assert!(!present.paging() && !present.local.screen);
     let out = last_frame(screen)?;
     let after = out.rsplit("\x1b[?1049l").next().unwrap_or_default();
     assert!(after.contains("git push origin main"), "the box is shown");

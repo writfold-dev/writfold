@@ -461,7 +461,7 @@ for width in (60, 80, 120, 160):
     press('a')
     time.sleep(0.4)
     rows = screen().splitlines()
-    check('╰─ ctrl+g to answer · keys go to the prompt' in rows, f'the row at {width}')
+    check('└─ ctrl+g to answer · keys go to the prompt' in rows, f'the row at {width}')
     check(any(row.startswith('❯ a') for row in rows), f'the prompt under the box at {width}')
     over()
 print('ok   the row at 60 to 160 columns')

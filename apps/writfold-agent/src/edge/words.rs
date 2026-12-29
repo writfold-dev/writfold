@@ -1,55 +1,30 @@
 //! The single edge module for words under the prompt (`/` skills and `@`
-//! files, #1686, #1687): one list state, one key handler, and one source of
-//! truth (`words::acts`, `words::listed_word`, `words::enter`).
+//! files, #1686, #1687, #1796): one list state, one key handler, and one
+//! source of truth (`words::acts`, `words::listed_word`, `words::enter`).
 //!
-//! Esc closure is the list's own state (`shut`), never the draft's: Esc
-//! closes the list until the word changes or the cursor leaves it, and
-//! changes nothing that acts.
+//! Runs synchronously on the owner thread with zero cross-thread waits or
+//! mutexes. Esc closure is the list's own state (`shut`), never the draft's.
 mod said;
-pub use said::{Answer, AtHeld, Said, SkillsHeld};
+pub use said::{Answer, Said};
 
-use super::{Input, KEPT, Reader, lists::listed};
+use super::{Input, Reader, lists::listed, pick::Local};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use std::time::{Duration, Instant};
 use writfold_harness_view::list::{self, Pick};
 use writfold_harness_view::paths::{self, Picked, Typed, Word};
 use writfold_harness_view::words::{self, Acts, Enter, Listing, Rows, Trigger, WordKey};
-
-/// How long a pick waits for the first row while the tree is walked.
-const ROWS: Duration = Duration::from_millis(200);
 
 fn emit(said: Said) -> Input {
     Input::File(said)
 }
 
-/// Wait for the loop's answer to a file pick, reading no key meanwhile.
-pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
-    let began = Instant::now();
-    let (mut until, mut listing) = (began + KEPT, false);
-    while Instant::now() < until {
-        match state.shared.at.take_answer(state.words.asked) {
-            Some(Answer::Listing) => (until, listing) = (began + ROWS, true),
-            Some(Answer::Row(path)) => return state.answered(Some(path)),
-            Some(Answer::Nothing) => return state.answered(None),
-            Some(Answer::Lost) => {
-                state.unanswered();
-                return vec![emit(Said::Lost)];
-            }
-            None => std::thread::sleep(Duration::from_millis(1)),
-        }
-    }
-    state.unanswered();
-    listing.then(|| emit(Said::Still)).into_iter().collect()
-}
-
-/// Unified list state on the input thread for both `@` files and `/` skills.
+/// Unified list state on the owner thread for both `@` files and `/` skills.
 #[derive(Debug, Default)]
 pub(super) struct State {
-    /// The `@` word last sent to the loop.
+    /// The `@` word last sent to the file list.
     said: Option<Word>,
     /// The `@` word Esc closed: forgotten once the word changes or cursor leaves.
     shut_at: Option<Word>,
-    /// Where the draft's picked paths stand, as last sent to the loop.
+    /// Where the draft's picked paths stand.
     marked_paths: Vec<(usize, usize)>,
     /// Pending `@` pick `(word, is_enter)`.
     picking: Option<(Word, bool)>,
@@ -59,7 +34,7 @@ pub(super) struct State {
     looking: Vec<Word>,
     /// Active `/` skill list.
     skills: Option<Listing>,
-    /// Where all acting words stand (`words::acts`), as last sent to the loop.
+    /// Where all acting words stand (`words::acts`).
     marked_acts: Vec<(usize, usize)>,
     /// Last draft byte length (skill list opens on typing, not cursor motion).
     bytes: usize,
@@ -67,34 +42,30 @@ pub(super) struct State {
 
 impl Reader {
     /// What the draft does when it is sent (`words::acts` for both triggers).
-    pub(super) fn acts(&self) -> Acts {
+    pub(super) fn acts(&self, local: &Local) -> Acts {
         let folds = self.draft.folds();
         let taken = self.draft.taken();
-        words::acts(
-            self.draft.words(&folds, &taken),
-            &self.shared.skills.known(),
-        )
+        words::acts(self.draft.words(&folds, &taken), &local.skills)
     }
 
     /// Whether what Enter would send is a prompt whatever it begins with.
-    pub(super) fn prompts(&self) -> bool {
-        self.draft.leads_as_prompt() || self.acts().leads
+    pub(super) fn prompts(&self, local: &Local) -> bool {
+        self.draft.leads_as_prompt() || self.acts(local).leads
     }
 
-    /// Whether a file pick waits for the loop: no key is read until it answers.
+    /// Whether a file pick is currently waiting for rows from the names thread.
     pub fn waits_for_pick(&self) -> bool {
         self.words.picking.is_some()
     }
 
     /// The `@` word the file list is currently open for (ignoring a word Esc
     /// closed, and clearing `shut_at` once the word changes or cursor leaves).
-    fn listed_at(&mut self) -> Option<Word> {
+    fn listed_at(&mut self, local: &Local) -> Option<Word> {
         let folds = self.draft.folds();
         let taken = self.draft.taken();
         let draft = self.draft.words(&folds, &taken);
-        let known = self.shared.skills.known();
         let cursor = self.draft.before().len();
-        let (span, _) = words::listed_word(draft, cursor, &known, None)
+        let (span, _) = words::listed_word(draft, cursor, &local.skills, None)
             .filter(|(span, _)| span.trigger == Trigger::At)?;
         let word = Word {
             at: span.at,
@@ -103,15 +74,13 @@ impl Reader {
         if self.words.shut_at.as_ref() == Some(&word) {
             return None;
         }
-        // Word changed or cursor moved onto a new word: forget prior Esc closure.
         self.words.shut_at = None;
         Some(word)
     }
 
-    /// Tell the loop about acting words and open lists (`/` and `@`) whenever
-    /// any of them changed.
-    pub(super) fn say_word(&mut self, out: &mut Vec<Input>) {
-        let acts = self.acts();
+    /// Emit acting-word spans and open lists (`/` and `@`) whenever changed.
+    pub(super) fn say_word(&mut self, local: &Local, out: &mut Vec<Input>) {
+        let acts = self.acts(local);
         let path_places: Vec<(usize, usize)> =
             acts.paths.iter().map(|one| one.span.range()).collect();
         if path_places != self.words.marked_paths {
@@ -123,7 +92,7 @@ impl Reader {
             self.words.marked_acts.clone_from(&act_places);
             out.push(emit(Said::Acts(act_places)));
         }
-        let word = self.listed_at();
+        let word = self.listed_at(local);
         if word.is_none() && self.draft.word().is_none() {
             self.words.shut_at = None;
         }
@@ -131,20 +100,19 @@ impl Reader {
             self.words.said.clone_from(&word);
             out.push(emit(Said::Word(word)));
         }
-        self.say_skills(out);
+        self.say_skills(local, out);
     }
 
-    fn say_skills(&mut self, out: &mut Vec<Input>) {
+    fn say_skills(&mut self, local: &Local, out: &mut Vec<Input>) {
         let bytes = self.draft.text().len();
         let typed = bytes != std::mem::replace(&mut self.words.bytes, bytes);
-        let known = self.shared.skills.known();
         let folds = self.draft.folds();
         let taken = self.draft.taken();
         let was = self.words.skills.clone();
         let draft = self.draft.words(&folds, &taken);
-        let list = words::listed(draft, self.draft.before().len(), &known)
+        let list = words::listed(draft, self.draft.before().len(), &local.skills)
             .filter(|(span, _)| typed || was.as_ref().is_some_and(|was| was.span.at == span.at))
-            .and_then(|at| Listing::open(at, draft.letters(at.0), was.clone(), &known));
+            .and_then(|at| Listing::open(at, draft.letters(at.0), was.clone(), &local.skills));
         if list != was {
             self.show_skills(list, out);
         }
@@ -156,9 +124,8 @@ impl Reader {
     }
 
     /// A key for the active `/` skill list.
-    pub(super) fn skills_key(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+    pub(super) fn skills_key(&mut self, key: &KeyEvent, local: &Local) -> Option<Vec<Input>> {
         let mut list = self.words.skills.clone()?;
-        let known = self.shared.skills.known();
         let mut out = Vec::new();
         if key.code == KeyCode::Esc {
             self.show_skills(None, &mut out);
@@ -166,7 +133,7 @@ impl Reader {
         }
         match key.code {
             KeyCode::Tab | KeyCode::Enter if key.modifiers == KeyModifiers::NONE => {
-                let id = match list.pick(&known)? {
+                let id = match list.pick(&local.skills)? {
                     Pick::Row(id) => id,
                     Pick::Off(why) => return Some(vec![emit(Said::Off(why))]),
                 };
@@ -175,7 +142,7 @@ impl Reader {
                     letters: &list.letters,
                     rev: 0,
                 };
-                let acts = self.acts().names(list.span);
+                let acts = self.acts(local).names(list.span);
                 let named = acts.then_some(list.letters.as_str());
                 let ids = [id.as_str()];
                 let rows = Rows {
@@ -189,12 +156,12 @@ impl Reader {
                     return None;
                 }
                 self.draft.take_skill(list.span, &id);
-                out.push(self.draft());
+                out.push(self.draft(local));
             }
             _ => match listed(key)? {
                 list::Key::Enter => return None,
-                moved if list.lists(&known.declared) => {
-                    list.key(moved, &known);
+                moved if list.lists(&local.skills.declared) => {
+                    list.key(moved, &local.skills);
                     self.show_skills(Some(list), &mut out);
                 }
                 _ => return None,
@@ -205,17 +172,17 @@ impl Reader {
 
     /// A key for the active `@` file list. A space ends a typed `@` word even
     /// if Esc closed its list, so Esc changes nothing that acts (#1686).
-    pub(super) fn files_key(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
-        self.settle();
+    pub(super) fn files_key(&mut self, key: &KeyEvent, local: &Local) -> Option<Vec<Input>> {
+        self.settle(local);
         if key.code == KeyCode::Char(' ')
             && let Some(word) = self.draft.word()
         {
-            return self.end_word(&word).map(|name| {
+            return self.end_word(&word, local).map(|name| {
                 self.draft.key(*key);
-                vec![emit(Said::LookUp(name)), self.draft()]
+                vec![emit(Said::LookUp(name)), self.draft(local)]
             });
         }
-        let word = self.listed_at()?;
+        let word = self.listed_at(local)?;
         match key.code {
             KeyCode::Esc => {
                 self.words.shut_at = Some(word);
@@ -237,8 +204,8 @@ impl Reader {
         }
     }
 
-    /// The loop's answer to a file pick.
-    pub fn answered(&mut self, path: Option<String>) -> Vec<Input> {
+    /// Apply the owner's answer to a pending `@` file pick.
+    pub fn answered(&mut self, path: Option<String>, local: &Local) -> Vec<Input> {
         let Some((word, enter)) = self.words.picking.take() else {
             return Vec::new();
         };
@@ -247,39 +214,39 @@ impl Reader {
                 if enter && words::sends(&word.letters, &path, self.draft.by_keys(&word)) =>
             {
                 self.draft.typed(&word, Picked::taken(&path));
-                self.send()
+                self.send(local)
             }
             Some(path) if self.draft.stands(&word) => {
                 match !enter && path.ends_with('/') {
                     true => self.draft.go_into(&word, &path),
                     false => self.draft.take(&word, Picked::taken(&path)),
                 }
-                vec![self.draft()]
+                vec![self.draft(local)]
             }
             Some(_) => Vec::new(),
-            None if enter => self.send(),
+            None if enter => self.send(local),
             None => Vec::new(),
         };
-        self.say_word(&mut out);
+        self.say_word(local, &mut out);
         out
     }
 
-    /// Give up on a pick the loop did not answer.
+    /// Give up on a pick that timed out or whose row vanished.
     pub fn unanswered(&mut self) {
         self.words.picking = None;
     }
 
     /// The prompt goes, after what it brings.
-    pub(super) fn submit(&mut self) -> Vec<Input> {
+    pub(super) fn submit(&mut self, local: &Local) -> Vec<Input> {
         if self.draft.text().trim().is_empty() {
             return Vec::new();
         }
         if let Some(bytes) = self.draft.over() {
             return vec![emit(Said::Over(bytes))];
         }
-        let prompt = self.prompts();
+        let prompt = self.prompts(local);
         let text = self.draft.sent().0.to_owned();
-        let brought = self.brought();
+        let brought = self.brought(local);
         if prompt {
             self.recall.note_prompt(&text);
         }
@@ -294,9 +261,9 @@ impl Reader {
     }
 
     /// Enter: what is sent, then the draft as it is left.
-    pub(super) fn send(&mut self) -> Vec<Input> {
-        let sent = self.submit();
-        let draft = self.draft();
+    pub(super) fn send(&mut self, local: &Local) -> Vec<Input> {
+        let sent = self.submit(local);
+        let draft = self.draft(local);
         match self.draft.over() {
             Some(_) => std::iter::once(draft).chain(sent).collect(),
             None => sent.into_iter().chain([draft]).collect(),
@@ -304,9 +271,8 @@ impl Reader {
     }
 
     /// A typed `@` word ends: becomes a path when it names one file.
-    fn end_word(&mut self, word: &Word) -> Option<String> {
-        let (names, complete) = self.shared.at.named(&word.letters);
-        // Esc changes nothing that acts (#1686).
+    fn end_word(&mut self, word: &Word, local: &Local) -> Option<String> {
+        let (names, complete) = local.named(&word.letters);
         let facts = Typed {
             by_keys: self.draft.by_keys(word),
             open: true,
@@ -325,10 +291,10 @@ impl Reader {
     }
 
     /// Lookups that answered become paths, where the word still stands.
-    fn settle(&mut self) {
+    fn settle(&mut self, local: &Local) {
         let waiting = std::mem::take(&mut self.words.looking);
         for word in waiting {
-            let Some(names) = self.shared.at.found(&word.letters) else {
+            let Some(names) = local.found(&word.letters) else {
                 self.words.looking.push(word);
                 continue;
             };
@@ -346,10 +312,10 @@ impl Reader {
 
     /// What the prompt being sent brings with it, computed from `words::acts`
     /// for both `/` skills and `@` paths (#1686).
-    pub(super) fn brought(&mut self) -> Option<Input> {
-        self.settle();
+    pub(super) fn brought(&mut self, local: &Local) -> Option<Input> {
+        self.settle(local);
         if let Some(word) = self.draft.word() {
-            self.end_word(&word);
+            self.end_word(&word, local);
         }
         let looking = std::mem::take(&mut self.words.looking);
         let unlooked: Vec<String> = (looking.into_iter())
@@ -357,7 +323,7 @@ impl Reader {
             .map(|word| word.letters)
             .collect();
         let cut = self.draft.sent().1;
-        let acts = self.acts();
+        let acts = self.acts(local);
         let paths = acts.file_paths();
         let skills = acts.ids();
         let places = (acts.places().into_iter())

@@ -142,7 +142,7 @@ impl Present {
     /// and inline once what was written fills the screen.
     pub(super) fn click<W: Write>(
         &mut self,
-        ((column, row), (read, from)): ((u16, u16), (Instant, Instant)),
+        ((column, row), (read, came_ms)): ((u16, u16), (Instant, u64)),
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
@@ -176,7 +176,7 @@ impl Present {
         if self.usage.is_some() || self.modes.is_some() {
             return Ok(Step::Continue);
         }
-        if let Some(step) = self.click_choice((row, from), screen, scene) {
+        if let Some(step) = self.click_choice((row, came_ms), screen, scene) {
             return Ok(step);
         }
         let hit = if self.pager.is_some() {
@@ -200,7 +200,11 @@ impl Present {
         let was = self.picker.mode;
         self.picker.key(PickKey::Click(agent), &Self::roster(scene));
         self.crossed(was, screen)?;
-        self.shared.moved(self.picker.mode);
+        self.reader.move_picker(self.picker.mode);
+        self.owner.press(
+            came_ms,
+            self.picker.mode != writfold_harness_view::picker::Mode::Off,
+        );
         Ok(Step::Continue)
     }
 
@@ -265,7 +269,7 @@ impl Present {
                 _ => {}
             }
         }
-        self.shared.set_picked(read_picked(full).is_some());
+        self.local.picked = read_picked(full).is_some();
         if let Some(text) = take {
             self.copy(text);
         }
@@ -294,7 +298,7 @@ impl Present {
         }
         if let Some(full) = screen.full.as_mut() {
             full.unpick();
-            self.shared.set_picked(false);
+            self.local.picked = false;
         }
     }
 

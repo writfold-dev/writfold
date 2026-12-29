@@ -47,24 +47,22 @@ fn pressed(what: Pressed) -> Key {
 }
 
 /// A reader put in the state `held` describes.
-fn held(held: Held) -> Reader {
-    let shared = Arc::new(Shared::default());
-    shared.set_rows(true);
-    let mut reader = Reader::new(shared);
+fn held(held: Held) -> TestReader {
+    let mut reader = TestReader::default();
+    reader.local.rows = true;
     if matches!(held, Held::List | Held::Open | Held::Confirm | Held::Mail) {
         reader.read(key(KeyCode::Down));
     }
     match held {
-        Held::Decide(_) => reader.shared.give_box(true),
-        Held::Rewind => reader.shared.set_rewinding(true),
-        Held::Pager => reader.shared.paged(),
-        Held::Usage => reader.shared.set_screen(true),
+        Held::Decide(_) => reader.owner.give_box(true),
+        Held::Rewind => reader.local.rewinding = true,
+        Held::Pager => reader.open_pager(),
+        Held::Usage => reader.local.screen = true,
         Held::Menu => typed(&mut reader, "/"),
         Held::Slider { .. } => typed(&mut reader, "/effort "),
         Held::Models { .. } => typed(&mut reader, "/model "),
         Held::Editing => reader.recall.remember("sent before"),
         Held::Files { .. } => typed(&mut reader, "@"),
-        // Pasted, and the cursor put on it; `open` unfolds it first.
         Held::Paste { open } => {
             reader.read(Key::Paste("line\n".repeat(9)));
             reader.read(key(KeyCode::Left));
@@ -82,7 +80,6 @@ fn held(held: Held) -> Reader {
     }
     if held == Held::Mail {
         reader.read(key(KeyCode::Char('m')));
-        // A line is under way: Enter sends only a line that has words.
         reader.read(key(KeyCode::Char('h')));
     }
     reader

@@ -14,9 +14,9 @@ fn no_key_of_the_table_is_one_of_the_prompts_others() {
     const NONE: KeyModifiers = KeyModifiers::NONE;
     const CTRL: KeyModifiers = KeyModifiers::CONTROL;
     const ALT: KeyModifiers = KeyModifiers::ALT;
-    let mut reader = Reader::default();
-    reader.shared.set_rows(true);
-    reader.shared.set_full(true);
+    let mut reader = TestReader::default();
+    reader.local.rows = true;
+    reader.local.full = true;
     typed(&mut reader, "one two");
     let table = [
         (Char('a'), CTRL),
@@ -66,7 +66,7 @@ fn no_key_of_the_table_is_one_of_the_prompts_others() {
 
 #[test]
 fn a_backslash_and_enter_is_a_new_line_and_enter_alone_sends() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "one\\");
     assert_eq!(
         reader.read(key(KeyCode::Enter)),
@@ -86,7 +86,7 @@ fn a_backslash_and_enter_is_a_new_line_and_enter_alone_sends() {
 
 #[test]
 fn ctrl_d_deletes_and_on_an_empty_prompt_leaves() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "ab");
     reader.read(ctrl_key('a'));
     assert_eq!(
@@ -103,13 +103,11 @@ fn ctrl_d_deletes_and_on_an_empty_prompt_leaves() {
 
 #[test]
 fn a_line_of_mail_and_a_hidden_key_stay_one_line() {
-    let mut reader = Reader {
-        mailing: true,
-        ..Reader::default()
-    };
+    let mut reader = TestReader::default();
     let new_line = KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL);
+    reader.mailing = true;
     assert!(reader.mail_key(&new_line).is_empty());
-    reader.shared.set_login(2);
+    reader.local.login = 2;
     reader.read(key(KeyCode::Char('k')));
     assert_eq!(reader.read(ctrl_key('j')), [Input::Masked(1)]);
 }
@@ -119,12 +117,12 @@ fn a_line_of_mail_and_a_hidden_key_stay_one_line() {
 #[test]
 fn a_secret_deleted_in_its_field_cannot_be_put_back() {
     for leave in [key(KeyCode::Esc), ctrl_key('c'), key(KeyCode::Enter)] {
-        let mut reader = Reader::default();
-        reader.shared.set_login(2);
+        let mut reader = TestReader::default();
+        reader.local.login = 2;
         typed(&mut reader, "sk-test-not-a-key");
         assert_eq!(reader.read(ctrl_key('u')), [Input::Masked(0)]);
         reader.read(leave);
-        reader.shared.set_login(0);
+        reader.local.login = 0;
         assert_eq!(
             reader.read(ctrl_key('y')),
             [Input::Draft {
@@ -133,7 +131,7 @@ fn a_secret_deleted_in_its_field_cannot_be_put_back() {
                 pastes: Default::default(),
             }]
         );
-        reader.shared.set_login(2);
+        reader.local.login = 2;
         assert_eq!(reader.read(ctrl_key('y')), [Input::Masked(0)]);
     }
 }
@@ -141,7 +139,7 @@ fn a_secret_deleted_in_its_field_cannot_be_put_back() {
 /// `#1803`: `shift+enter` inserts a newline without sending; plain `Enter` sends.
 #[test]
 fn shift_enter_adds_newline_and_plain_enter_sends() {
-    let mut reader = Reader::default();
+    let mut reader = TestReader::default();
     typed(&mut reader, "first");
     let shift_enter = Key::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
     assert_eq!(

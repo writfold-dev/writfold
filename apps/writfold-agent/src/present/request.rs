@@ -94,7 +94,7 @@ impl Present {
         let total = self.pager_rows(scene, self.room(size), None).len();
         pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         self.pager = Some(pager);
-        self.shared.paged();
+        self.reader.open_pager();
     }
 
     /// The request's command counts as read in the box as far as the pager

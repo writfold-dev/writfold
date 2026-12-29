@@ -151,14 +151,14 @@ impl Present {
         watch.source.opened();
         watch.touch();
         self.plan = Some(Open::default());
-        self.shared.set_screen(true);
+        self.local.screen = true;
         self.clock.mark(Cause::Input);
         screen.overlay(true)
     }
 
     fn close_plan<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
         self.plan = None;
-        self.shared.set_screen(false);
+        self.local.screen = false;
         screen.overlay(false)
     }
 
@@ -169,7 +169,7 @@ impl Present {
             return screen.overlay(false);
         };
         open.resized();
-        self.shared.set_screen(true);
+        self.local.screen = true;
         self.clock.mark(Cause::Input);
         Ok(())
     }
@@ -211,7 +211,7 @@ impl Present {
             }
         };
         if let Some(shown) = shown {
-            self.shared.set_screen(false);
+            self.local.screen = false;
             self.page_on(shown, scene, size);
         }
         Ok(Step::Continue)

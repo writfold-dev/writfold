@@ -39,7 +39,7 @@ impl Present {
             return Ok(None);
         };
         // The pager hides the box: no key may answer what is not seen.
-        self.shared.hide_box();
+        self.owner.hide_box(now_ms, &self.reader_wake);
         self.surface.set_box(None, false);
         self.ask.hits.clear();
         let recent = (self.paged_at).is_some_and(|at| now_ms.saturating_sub(at) < PAGER_MS);
