@@ -459,8 +459,8 @@ def climbM (ks : List ontology.Kind) (a : Usize) : Nat → Usize → Bool → Bo
     | .Parent p => climbM ks a n p (found || cur == a)
 
 theorem climb_loop_spec (ks : alloc.vec.Vec ontology.Kind) (rs : alloc.vec.Vec ontology.Relation)
-    (ls : alloc.vec.Vec ontology.Lifecycle) (w : Bool) (a cur fuel : Usize) (found : Bool) :
-    ontology.search.climb_loop ks rs ls w a cur fuel found ⦃ r =>
+    (ls : alloc.vec.Vec ontology.Lifecycle) (wk wr wl : Bool) (a cur fuel : Usize) (found : Bool) :
+    ontology.search.climb_loop ks rs ls wk wr wl a cur fuel found ⦃ r =>
       r = climbM ks.val a fuel.val cur found ⦄ := by
   unfold ontology.search.climb_loop
   apply loop.spec_decr_nat (fun x : Usize × Usize × Bool => x.2.1.val)
@@ -470,7 +470,9 @@ theorem climb_loop_spec (ks : alloc.vec.Vec ontology.Kind) (rs : alloc.vec.Vec o
     dsimp only at hinv ⊢
     rw [← hinv]
     unfold ontology.search.climb_loop.body
-    have hup := up_spec { kinds := ks, relations := rs, lifecycles := ls, whole := w } c1
+    have hup := up_spec
+      { kinds := ks, relations := rs, lifecycles := ls,
+        kinds_whole := wk, relations_whole := wr, lifecycles_whole := wl } c1
     split
     · rename_i hat
       subst hat
@@ -509,7 +511,8 @@ theorem climb_loop_spec (ks : alloc.vec.Vec ontology.Kind) (rs : alloc.vec.Vec o
 theorem climb_spec (v : ontology.Vocabulary) (k a : Usize) :
     ontology.search.climb v k a ⦃ r => r = climbM v.kinds.val a v.kinds.val.length k false ⦄ := by
   unfold ontology.search.climb
-  apply WP.spec_mono (climb_loop_spec v.kinds v.relations v.lifecycles v.whole a k
+  apply WP.spec_mono (climb_loop_spec v.kinds v.relations v.lifecycles
+    v.kinds_whole v.relations_whole v.lifecycles_whole a k
     (alloc.vec.Vec.len v.kinds) false)
   intro r hr
   simpa using hr
@@ -1038,14 +1041,19 @@ def badM (v : ontology.Vocabulary) (f : ontology.Fault) : Bool :=
   | .RelationTwice n => decide (1 < v.relations.val.countP (·.name == n))
   | .LifecycleTwice n => decide (1 < v.lifecycles.val.countP (·.name == n))
   | .ParentUndeclared _ p =>
-    v.kinds.val.any (kindHit v · f) && decide (v.kinds.val.countP (·.name == p) = 0)
+    v.kinds_whole && v.kinds.val.any (kindHit v · f) &&
+      decide (v.kinds.val.countP (·.name == p) = 0)
+  | .ChainBroken _ => v.kinds_whole && v.kinds.val.any (kindHit v · f)
   | .KindLifeUndeclared _ l =>
-    v.kinds.val.any (kindHit v · f) && decide (v.lifecycles.val.countP (·.name == l) = 0)
+    v.lifecycles_whole && v.kinds.val.any (kindHit v · f) &&
+      decide (v.lifecycles.val.countP (·.name == l) = 0)
   | .RelationLifeUndeclared _ l =>
-    v.relations.val.any (relationHit · f) && decide (v.lifecycles.val.countP (·.name == l) = 0)
+    v.lifecycles_whole && v.relations.val.any (relationHit · f) &&
+      decide (v.lifecycles.val.countP (·.name == l) = 0)
   | .EndUndeclared _ n =>
-    v.relations.val.any (relationHit · f) && decide (v.kinds.val.countP (·.name == n) = 0)
-  | .ChainBroken _ | .KeyTwice _ _ | .BoundsInverted _ _ | .EnumEmpty _ _ | .EnumTwice _ _ _
+    v.kinds_whole && v.relations.val.any (relationHit · f) &&
+      decide (v.kinds.val.countP (·.name == n) = 0)
+  | .KeyTwice _ _ | .BoundsInverted _ _ | .EnumEmpty _ _ | .EnumTwice _ _ _
   | .LifeConflict _ _ => v.kinds.val.any (kindHit v · f)
   | .EndEmpty _ | .EndTwice _ _ => v.relations.val.any (relationHit · f)
   | _ => v.lifecycles.val.any (lifeHit · f)
@@ -1067,46 +1075,60 @@ theorem bad_spec (v : ontology.Vocabulary) (f : ontology.Fault) :
     simp only [badM, ← hi, decide_eq_decide]
     scalar_tac
   case ParentUndeclared k p =>
-    step with kinds_any_spec as ⟨b, hb⟩
-    split
-    · rename_i h
-      step with count_kinds_spec as ⟨i, hi⟩
-      simp only [badM, ← hb, h, ← hi, Bool.true_and, decide_eq_decide]
-      scalar_tac
-    · rename_i h
-      simp [badM, ← hb, h]
+    cases hw : v.kinds_whole
+    · simp [badM, hw]
+    · simp only [hw, ite_true, badM, Bool.true_and]
+      step with kinds_any_spec as ⟨b, hb⟩
+      split
+      · rename_i h
+        step with count_kinds_spec as ⟨i, hi⟩
+        simp only [← hb, h, ← hi, Bool.true_and, decide_eq_decide]
+        scalar_tac
+      · rename_i h
+        simp [← hb, h]
   case KindLifeUndeclared k l =>
-    step with kinds_any_spec as ⟨b, hb⟩
-    split
-    · rename_i h
-      step with count_lifes_spec as ⟨i, hi⟩
-      simp only [badM, ← hb, h, ← hi, Bool.true_and, decide_eq_decide]
-      scalar_tac
-    · rename_i h
-      simp [badM, ← hb, h]
+    cases hw : v.lifecycles_whole
+    · simp [badM, hw]
+    · simp only [hw, ite_true, badM, Bool.true_and]
+      step with kinds_any_spec as ⟨b, hb⟩
+      split
+      · rename_i h
+        step with count_lifes_spec as ⟨i, hi⟩
+        simp only [← hb, h, ← hi, Bool.true_and, decide_eq_decide]
+        scalar_tac
+      · rename_i h
+        simp [← hb, h]
   case RelationLifeUndeclared r l =>
-    step with relations_any_spec as ⟨b, hb⟩
-    split
-    · rename_i h
-      step with count_lifes_spec as ⟨i, hi⟩
-      simp only [badM, ← hb, h, ← hi, Bool.true_and, decide_eq_decide]
-      scalar_tac
-    · rename_i h
-      simp [badM, ← hb, h]
+    cases hw : v.lifecycles_whole
+    · simp [badM, hw]
+    · simp only [hw, ite_true, badM, Bool.true_and]
+      step with relations_any_spec as ⟨b, hb⟩
+      split
+      · rename_i h
+        step with count_lifes_spec as ⟨i, hi⟩
+        simp only [← hb, h, ← hi, Bool.true_and, decide_eq_decide]
+        scalar_tac
+      · rename_i h
+        simp [← hb, h]
   case EndUndeclared r n =>
-    step with relations_any_spec as ⟨b, hb⟩
-    split
-    · rename_i h
-      step with count_kinds_spec as ⟨i, hi⟩
-      simp only [badM, ← hb, h, ← hi, Bool.true_and, decide_eq_decide]
-      scalar_tac
-    · rename_i h
-      simp [badM, ← hb, h]
+    cases hw : v.kinds_whole
+    · simp [badM, hw]
+    · simp only [hw, ite_true, badM, Bool.true_and]
+      step with relations_any_spec as ⟨b, hb⟩
+      split
+      · rename_i h
+        step with count_kinds_spec as ⟨i, hi⟩
+        simp only [← hb, h, ← hi, Bool.true_and, decide_eq_decide]
+        scalar_tac
+      · rename_i h
+        simp [← hb, h]
   case ChainBroken =>
-    apply WP.spec_mono (kinds_any_spec v _)
-    intro b hb
-    simp only [badM]
-    exact hb
+    cases hw : v.kinds_whole
+    · simp [badM, hw]
+    · simp only [hw, ite_true, badM, Bool.true_and]
+      apply WP.spec_mono (kinds_any_spec v _)
+      intro b hb
+      exact hb
   case KeyTwice =>
     apply WP.spec_mono (kinds_any_spec v _)
     intro b hb

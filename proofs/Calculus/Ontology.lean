@@ -64,15 +64,21 @@ structure LifeDecl where
   needs : List ((String × String) × List String) := []
   deriving DecidableEq, Repr
 
-/-- Every declaration that read. `whole`: the three directories were
-listed and every file in them read, so a name with no declaration is
-absent and not merely unread. -/
+/-- Every declaration that read. Each directory has its own `whole` flag:
+listed and every file in it read, so a name with no declaration there is
+absent and not merely unread (#1660). -/
 structure Vocabulary where
   kinds : List KindDecl
   relations : List RelationDecl
   lifecycles : List LifeDecl
-  whole : Bool := true
+  kindsWhole : Bool := true
+  relationsWhole : Bool := true
+  lifecyclesWhole : Bool := true
   deriving DecidableEq, Repr
+
+/-- Whether all three directories were read whole. -/
+def Vocabulary.whole (v : Vocabulary) : Bool :=
+  v.kindsWhole && v.relationsWhole && v.lifecyclesWhole
 
 /-- The kind names of a vocabulary. -/
 def Vocabulary.kindNames (v : Vocabulary) : List Name := v.kinds.map (·.name)
@@ -195,16 +201,19 @@ def Fault.bad (v : Vocabulary) : Fault → Bool
   | .relationTwice n => decide (1 < (v.relations.map (·.name)).count n)
   | .lifecycleTwice n => decide (1 < (v.lifecycles.map (·.name)).count n)
   | .parentUndeclared k p =>
-    v.kinds.any (fun d => d.name = k ∧ d.parent = some p) && decide (p ∉ v.kindNames)
+    v.kindsWhole && v.kinds.any (fun d => d.name = k ∧ d.parent = some p) &&
+      decide (p ∉ v.kindNames)
   | .chainBroken k =>
-    v.kinds.any (fun d => d.name = k ∧ (climb v.up v.kinds.length k).2 = false)
+    v.kindsWhole && v.kinds.any (fun d => d.name = k ∧ (climb v.up v.kinds.length k).2 = false)
   | .kindLifeUndeclared k l =>
-    v.kinds.any (fun d => d.name = k ∧ d.lifecycle = some l) && decide (l ∉ v.lifeNames)
+    v.lifecyclesWhole && v.kinds.any (fun d => d.name = k ∧ d.lifecycle = some l) &&
+      decide (l ∉ v.lifeNames)
   | .relationLifeUndeclared r l =>
-    v.relations.any (fun d => d.name = r ∧ d.lifecycle = some l) && decide (l ∉ v.lifeNames)
+    v.lifecyclesWhole && v.relations.any (fun d => d.name = r ∧ d.lifecycle = some l) &&
+      decide (l ∉ v.lifeNames)
   | .endEmpty r => v.relations.any (fun d => d.name = r ∧ (d.src = some [] ∨ d.dst = some []))
   | .endUndeclared r n =>
-    v.relations.any (fun d => d.name = r ∧ (n ∈ d.src.getD [] ∨ n ∈ d.dst.getD [])) &&
+    v.kindsWhole && v.relations.any (fun d => d.name = r ∧ (n ∈ d.src.getD [] ∨ n ∈ d.dst.getD [])) &&
       decide (n ∉ v.kindNames)
   | .endTwice r n =>
     v.relations.any (fun d => d.name = r ∧
@@ -305,21 +314,21 @@ theorem check_complete (v : Vocabulary) (h : WF v) : check v = [] := by
     · have := List.nodup_iff_count.mp hr ‹_›; simp at hb; omega
     · have := List.nodup_iff_count.mp hl ‹_›; simp at hb; omega
     all_goals simp [List.any_eq_true] at hb
-    · obtain ⟨⟨d, hd, _, hdp⟩, hnp⟩ := hb
+    · obtain ⟨⟨_, d, hd, _, hdp⟩, hnp⟩ := hb
       exact hnp (hp d hd _ hdp)
-    · obtain ⟨d, hd, hdn, hcl⟩ := hb
+    · obtain ⟨_, d, hd, hdn, hcl⟩ := hb
       have := hc d hd
       rw [hdn] at this
       simp [this] at hcl
-    · obtain ⟨⟨d, hd, _, hd2⟩, hn⟩ := hb
+    · obtain ⟨⟨_, d, hd, _, hd2⟩, hn⟩ := hb
       exact hn (hlk d hd _ hd2)
-    · obtain ⟨⟨d, hd, _, hd2⟩, hn⟩ := hb
+    · obtain ⟨⟨_, d, hd, _, hd2⟩, hn⟩ := hb
       exact hn (hlr d hd _ hd2)
     · obtain ⟨d, hd, _, h2⟩ := hb
       rcases h2 with h2 | h2
       · exact (he d hd [] (Or.inl h2)).1 rfl
       · exact (he d hd [] (Or.inr h2)).1 rfl
-    · obtain ⟨⟨d, hd, _, h2⟩, hn⟩ := hb
+    · obtain ⟨⟨_, d, hd, _, h2⟩, hn⟩ := hb
       rcases h2 with h2 | h2
       · obtain ⟨e, he1, hm⟩ := getD_mem _ _ h2
         exact hn ((he d hd e (Or.inl he1)).2.2 _ hm)
@@ -398,8 +407,12 @@ theorem check_complete (v : Vocabulary) (h : WF v) : check v = [] := by
   intro f _
   simp [bad_false f]
 
-/-- A vocabulary with nothing to report is well formed. -/
-theorem check_sound (v : Vocabulary) (h : check v = []) : WF v := by
+/-- A vocabulary read whole with nothing to report is well formed. -/
+theorem check_sound (v : Vocabulary) (hv : v.whole = true) (h : check v = []) : WF v := by
+  have hwk : v.kindsWhole = true := by
+    simp only [Vocabulary.whole, Bool.and_eq_true] at hv; exact hv.1.1
+  have hwl : v.lifecyclesWhole = true := by
+    simp only [Vocabulary.whole, Bool.and_eq_true] at hv; exact hv.2
   have cand_kind : ∀ (d : KindDecl) (f : Fault), d ∈ v.kinds → f ∈ kindCandidates v d →
       f ∈ candidates v := by
     intro d f hd hf
@@ -448,19 +461,19 @@ theorem check_sound (v : Vocabulary) (h : check v = []) : WF v := by
     omega
   · intro k hk p hpar
     have := hno (.parentUndeclared k.name p) (cand_kind _ _ hk (by simp [kindCandidates, hpar]))
-    simp [Fault.bad, List.any_eq_true] at this
+    simp [Fault.bad, hwk, List.any_eq_true] at this
     exact this k hk rfl hpar
   · intro k hk
     have := hno (.chainBroken k.name) (cand_kind _ _ hk (by simp [kindCandidates]))
-    simp [Fault.bad, List.any_eq_true] at this
+    simp [Fault.bad, hwk, List.any_eq_true] at this
     exact this k hk rfl
   · intro k hk l hl
     have := hno (.kindLifeUndeclared k.name l) (cand_kind _ _ hk (by simp [kindCandidates, hl]))
-    simp [Fault.bad, List.any_eq_true] at this
+    simp [Fault.bad, hwl, List.any_eq_true] at this
     exact this k hk rfl hl
   · intro r hr l hl
     have := hno (.relationLifeUndeclared r.name l) (cand_relation _ _ hr (by simp [relationCandidates, hl]))
-    simp [Fault.bad, List.any_eq_true] at this
+    simp [Fault.bad, hwl, List.any_eq_true] at this
     exact this r hr rfl hl
   · intro r hr ends hends
     refine ⟨?_, ?_, ?_⟩
@@ -488,7 +501,7 @@ theorem check_sound (v : Vocabulary) (h : check v = []) : WF v := by
       have hin : n ∈ r.src.getD [] ++ r.dst.getD [] := by
         rcases hends with h | h <;> simp [h, hn]
       have := hno (.endUndeclared r.name n) (cand_relation _ _ hr (by simp [relationCandidates]; simpa using hin))
-      simp [Fault.bad, List.any_eq_true] at this
+      simp [Fault.bad, hwk, List.any_eq_true] at this
       have hd2 : n ∈ r.src.getD [] ∨ n ∈ r.dst.getD [] := by
         rcases hends with h | h <;> simp [h, hn]
       exact hnk (this r hr rfl hd2)

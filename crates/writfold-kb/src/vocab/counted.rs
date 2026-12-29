@@ -23,7 +23,7 @@ use crate::emit::Row;
 use crate::index::query::Rec;
 use crate::session::Session;
 use writfold_core::guard::Fact;
-use writfold_core::vocab::{Ask, counted};
+use writfold_core::vocab::{Ask, count_fit, counted};
 
 /// Whether any relation of the vocabulary asks for a count, or may: one
 /// whose file did not read is not known to ask nothing.
@@ -131,7 +131,7 @@ pub fn places(v: &Vocabulary, rec: &Rec, snap: &Snapshot) -> Vec<Place> {
             out.push(Place {
                 name: "counted",
                 word: ty.clone(),
-                fit: writfold_core::vocab::Fit::Untyped,
+                fit: count_fit(takes, Fact::Unknown),
                 why: format!(
                     "whether {ty} counts {} cannot be told: a kind did not read",
                     rec.id
@@ -144,18 +144,24 @@ pub fn places(v: &Vocabulary, rec: &Rec, snap: &Snapshot) -> Vec<Place> {
         }
         let facts = snap.facts(&rec.id, &ty, Some(ask_of(each.value)), &closes(here));
         let seen: Vec<&str> = facts.ends.iter().map(|(to, _)| to.as_str()).collect();
-        let takes = format!("{ty} takes {} per {per}; {}", phrase(each.value), rec.id);
-        let why = match (facts.count, seen.len()) {
+        let count_fact = match facts.count {
+            writfold_core::vocab::Fit::Fits => Fact::Met,
+            writfold_core::vocab::Fit::Misfit => Fact::Unmet,
+            writfold_core::vocab::Fit::Untyped | writfold_core::vocab::Fit::Free => Fact::Unknown,
+        };
+        let fit = count_fit(takes, count_fact);
+        let label = format!("{ty} takes {} per {per}; {}", phrase(each.value), rec.id);
+        let why = match (fit, seen.len()) {
             (writfold_core::vocab::Fit::Untyped, _) => format!(
-                "{takes} cannot be told: a record file did not read or an end does not resolve"
+                "{label} cannot be told: a record file did not read or an end does not resolve"
             ),
-            (_, 0) => format!("{takes} has none"),
-            (_, n) => format!("{takes} has {n}: {}", seen.join(", ")),
+            (_, 0) => format!("{label} has none"),
+            (_, n) => format!("{label} has {n}: {}", seen.join(", ")),
         };
         out.push(Place {
             name: "counted",
             word: ty,
-            fit: facts.count,
+            fit,
             why,
             at: Decl {
                 path: rel.at.path.clone(),

@@ -62,13 +62,16 @@ pub struct Lifecycle {
     pub needs: alloc::vec::Vec<(usize, usize)>,
 }
 
-/// Every declaration that read. `whole`: the three directories were
-/// listed and every file in them read.
+/// Every declaration that read. Each directory has its own `whole` flag:
+/// listed and every file in it read, so an absence there is a missing
+/// declaration and not an unread file (#1660).
 pub struct Vocabulary {
     pub kinds: alloc::vec::Vec<Kind>,
     pub relations: alloc::vec::Vec<Relation>,
     pub lifecycles: alloc::vec::Vec<Lifecycle>,
-    pub whole: bool,
+    pub kinds_whole: bool,
+    pub relations_whole: bool,
+    pub lifecycles_whole: bool,
 }
 
 /// One mistake, naming what it is about: `Calculus.Ontology.Fault`, one
@@ -318,12 +321,18 @@ pub fn bad(v: &Vocabulary, f: Fault) -> bool {
         Fault::KindTwice(n) => 1 < count_kinds(v, n),
         Fault::RelationTwice(n) => 1 < count_relations(v, n),
         Fault::LifecycleTwice(n) => 1 < count_lifes(v, n),
-        Fault::ParentUndeclared(_, p) => kinds_any(v, f) && count_kinds(v, p) == 0,
-        Fault::KindLifeUndeclared(_, l) => kinds_any(v, f) && count_lifes(v, l) == 0,
-        Fault::RelationLifeUndeclared(_, l) => relations_any(v, f) && count_lifes(v, l) == 0,
-        Fault::EndUndeclared(_, n) => relations_any(v, f) && count_kinds(v, n) == 0,
-        Fault::ChainBroken(_)
-        | Fault::KeyTwice(..)
+        Fault::ParentUndeclared(_, p) => v.kinds_whole && kinds_any(v, f) && count_kinds(v, p) == 0,
+        Fault::ChainBroken(_) => v.kinds_whole && kinds_any(v, f),
+        Fault::KindLifeUndeclared(_, l) => {
+            v.lifecycles_whole && kinds_any(v, f) && count_lifes(v, l) == 0
+        }
+        Fault::RelationLifeUndeclared(_, l) => {
+            v.lifecycles_whole && relations_any(v, f) && count_lifes(v, l) == 0
+        }
+        Fault::EndUndeclared(_, n) => {
+            v.kinds_whole && relations_any(v, f) && count_kinds(v, n) == 0
+        }
+        Fault::KeyTwice(..)
         | Fault::BoundsInverted(..)
         | Fault::EnumEmpty(..)
         | Fault::EnumTwice(..)

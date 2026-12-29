@@ -293,36 +293,47 @@ def typedOf (v : Vocabulary) (a : Asset) : List String :=
   | none => []
   | some w => v.typedKeys w
 
+/-- Whether the record's kind chain read whole: `true` for an asset with no
+kind, the chain's whole flag for a declared kind, and `v.kindsWhole` for a
+kind that did not read (#1660). -/
+def chainWholeOf (v : Vocabulary) (a : Asset) : Bool :=
+  match a.kind with
+  | none => true
+  | some w => match v.kindDecl w with
+    | some _ => (climb v.up v.kinds.length w).2
+    | none => v.kindsWhole
+
 /-- `has:K`: whether the record holds a value for the key, read as a
-`required` place reads it; unknown when the raw JSON did not parse. -/
+`required` place reads it; unknown when the raw JSON did not parse or when
+an untyped boolean may be typed by an unread kind (#1660). -/
 def hasAtom (v : Vocabulary) (a : Asset) (key : String) : Tri :=
   match a.values with
   | none => .unknown
-  | some _ => search true (a.present (typedOf v a) key)
+  | some _ => a.presence (typedOf v a) (chainWholeOf v a) key
 
 /-- `has:K` holds exactly when a `required` `K` is present: the place
 `ancestor_speaks` finds for it fits. -/
 theorem has_iff_present (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w)
-    (key : String) :
-    hasAtom v a key = .yes ↔ placed .yes (search true (a.present (v.typedKeys w) key)) = .fits := by
-  unfold hasAtom typedOf
-  rw [hw]
+    (d : KindDecl) (hd : v.kindDecl w = some d) (key : String) :
+    hasAtom v a key = .yes ↔
+      placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) = .fits := by
+  simp only [hasAtom, typedOf, chainWholeOf, hw, hd]
   cases hv : a.values with
   | none =>
-    simp only [Asset.present, Asset.held, Asset.reading, hv]
-    simp [Held.present, placed, search]
+    simp only [Asset.presence, Asset.held, Asset.reading, hv]
+    simp [Held.presence, Held.present, placed, search]
   | some _ =>
-    cases a.present (v.typedKeys w) key <;> simp [placed, search]
+    cases a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key <;> simp [placed]
 
 /-- With the raw JSON read, `!has:K` holds exactly when a `required` `K`
 is a misfit. -/
 theorem has_no_iff_required_misfit (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w)
-    (vs : List Reading) (hv : a.values = some vs) (key : String) :
+    (d : KindDecl) (hd : v.kindDecl w = some d) (vs : List Reading) (hv : a.values = some vs)
+    (key : String) :
     (hasAtom v a key).not = .yes ↔
-      placed .yes (search true (a.present (v.typedKeys w) key)) = .misfit := by
-  unfold hasAtom typedOf
-  rw [hw, hv]
-  cases a.present (v.typedKeys w) key <;> simp [placed, search, Tri.not]
+      placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) = .misfit := by
+  simp only [hasAtom, typedOf, chainWholeOf, hw, hd, hv]
+  cases a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key <;> simp [placed, Tri.not]
 
 /-! ## `fit:` -/
 

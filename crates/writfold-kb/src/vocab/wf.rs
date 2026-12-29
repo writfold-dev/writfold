@@ -35,12 +35,14 @@ pub struct Normal {
 }
 
 impl Normal {
-    fn new(whole: bool) -> Self {
+    fn new((kinds_whole, relations_whole, lifecycles_whole): (bool, bool, bool)) -> Self {
         let vocab = ontology::Vocabulary {
             kinds: Vec::new(),
             relations: Vec::new(),
             lifecycles: Vec::new(),
-            whole,
+            kinds_whole,
+            relations_whole,
+            lifecycles_whole,
         };
         Normal {
             vocab,
@@ -143,8 +145,8 @@ fn field(n: &mut Normal, f: &FieldDecl) -> ontology::Field {
     }
 }
 
-/// The interned vocabulary of `input`; `whole` as the caller read it.
-pub fn normal(input: &Input<'_>, whole: bool) -> Normal {
+/// The interned vocabulary of `input`; `(kinds, relations, lifecycles)` whole flags (#1660).
+pub fn normal(input: &Input<'_>, whole: (bool, bool, bool)) -> Normal {
     let mut n = Normal::new(whole);
     let kinds = (
         &input.names.kinds[..],

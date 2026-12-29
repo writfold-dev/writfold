@@ -150,7 +150,11 @@ fn relation(s: &mut Sink<'_>, e: &Ent<'_, Relation>) {
 /// [`super::wf`]) and said by [`super::wf_render`], then the warnings
 /// and the checks `WF` does not state, pass by pass.
 pub fn check(input: &Input<'_>) -> Report {
-    let normal = super::wf::normal(input, true);
+    check_with(input, (true, true, true))
+}
+
+fn check_with(input: &Input<'_>, whole: (bool, bool, bool)) -> Report {
+    let normal = super::wf::normal(input, whole);
     let faults = super::wf::faults(&normal);
     let cx = super::wf_render::Cx {
         n: &normal,
@@ -219,7 +223,7 @@ fn input_of(v: &super::Vocabulary) -> Input<'_> {
 /// Every fault among the declarations of a loaded vocabulary (`kb vocab
 /// check`); the faults of files that did not parse are the readers'.
 pub fn of_vocabulary(v: &super::Vocabulary) -> Report {
-    let mut report = check(&input_of(v));
+    let mut report = check_with(&input_of(v), whole_dirs(v));
     // While a directory cannot be listed, a name it may declare is not
     // known to be undefined (#1659).
     let unlisted = [
@@ -236,11 +240,16 @@ pub fn of_vocabulary(v: &super::Vocabulary) -> Report {
 /// What the proved checker (`writfold_core::ontology::check`) finds in
 /// the declarations of a loaded vocabulary that parsed, each fault once.
 pub fn faults(v: &super::Vocabulary) -> Vec<writfold_core::ontology::Fault> {
-    super::wf::faults(&super::wf::normal(&input_of(v), whole(v)))
+    super::wf::faults(&super::wf::normal(&input_of(v), whole_dirs(v)))
+}
+
+fn whole_dirs(v: &super::Vocabulary) -> (bool, bool, bool) {
+    (v.kinds.whole(), v.relations.whole(), v.lifecycles.whole())
 }
 
 fn whole(v: &super::Vocabulary) -> bool {
-    v.kinds.whole() && v.relations.whole() && v.lifecycles.whole()
+    let (k, r, l) = whole_dirs(v);
+    k && r && l
 }
 
 /// The proved verdict on a loaded vocabulary

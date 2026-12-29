@@ -61,6 +61,45 @@ theorem present_never_empty (typed : Bool) :
 /-- A boolean is present exactly when a field declares its key. -/
 theorem present_bool_iff_typed (typed : Bool) : Held.present .bool typed = typed := rfl
 
+/-- Presence of a value when the kind chain may not have read whole (#1660):
+while it did not, an untyped boolean may be typed by an unread ancestor and
+is unknown instead of no. -/
+def Held.presence (h : Held) (typed whole : Bool) : Tri :=
+  let read := h.present typed
+  if typed || whole || read = h.present true then search true read else .unknown
+
+/-- With a whole kind chain, `Held.presence` agrees with `Held.present`. -/
+theorem presence_whole (h : Held) (typed : Bool) :
+    h.presence typed true = search true (h.present typed) := by
+  simp [Held.presence]
+
+/-- An untyped boolean with an incomplete kind chain is unknown. -/
+theorem presence_untyped_bool_cut : Held.presence .bool false false = .unknown := rfl
+
+/-- The counted place of one relation on an asset (#1660): when `takes` is yes,
+`placed .yes count`; when `takes` is unknown, `.untyped`; when no, `.free`. -/
+def countFit (takes count : Tri) : Fit :=
+  match takes with
+  | .yes => placed .yes count
+  | .unknown => .untyped
+  | .no => .free
+
+/-- Unknown `takes` always gives an untyped counted place (#1660). -/
+theorem countFit_unknown_is_untyped (c : Tri) : countFit .unknown c = .untyped := rfl
+
+/-- `takes = .no` always gives a free counted place (#1660). -/
+theorem countFit_no_is_free (c : Tri) : countFit .no c = .free := rfl
+
+/-- `countFit` is monotone under hiding (#1660): equal or untyped. -/
+theorem countFit_hiding {t'' t' c'' c' : Tri}
+    (ht : t'' = t' ∨ t'' = .unknown) (hc : c'' = c' ∨ c'' = .unknown) :
+    countFit t'' c'' = countFit t' c' ∨ countFit t'' c'' = .untyped := by
+  rcases ht with rfl | rfl <;> rcases hc with rfl | rfl
+  · exact Or.inl rfl
+  · cases t'' <;> simp [countFit, placed]
+  · exact Or.inr rfl
+  · exact Or.inr rfl
+
 /-- A value as read from the record's raw JSON: its key, the shape it has,
 how it is held, and its text when it is text. -/
 structure Reading where
@@ -379,17 +418,23 @@ chain declares the key. -/
 def Asset.present (a : Asset) (typedKeys : List String) (key : String) : Bool :=
   (a.held key).present (decide (key ∈ typedKeys))
 
+/-- Whether a key is there when the kind chain may not have read whole (#1660). -/
+def Asset.presence (a : Asset) (typedKeys : List String) (whole : Bool) (key : String) : Tri :=
+  (a.held key).presence (decide (key ∈ typedKeys)) whole
+
 /-- The kind place: is the kind declared. -/
 def kindPlace (v : Vocabulary) (a : Asset) : Fit :=
-  placed (search v.whole (!v.kinds.isEmpty))
+  placed (search v.kindsWhole (!v.kinds.isEmpty))
     (match a.kind with
      | none => .unknown
-     | some w => search v.whole (decide (w ∈ v.kindNames)))
+     | some w => search v.kindsWhole (decide (w ∈ v.kindNames)))
 
 /-- A place for each key a kind in the chain requires. -/
-def requiredPlaces (v : Vocabulary) (a : Asset) (ds : List KindDecl) : List Fit :=
+def requiredPlaces (v : Vocabulary) (a : Asset) (w : Name) (ds : List KindDecl) : List Fit :=
+  let whole := (climb v.up v.kinds.length w).2
+  let typed := ds.flatMap (fun e => e.fields.map (·.key))
   ds.flatMap (fun d => d.required.map (fun key =>
-    placed .yes (search true (a.present (ds.flatMap (fun e => e.fields.map (·.key))) key))))
+    placed .yes (a.presence typed whole key)))
 
 /-- What a declared field says of the value the record has: nothing when
 there is none; unread when the raw JSON did not parse. -/
@@ -415,24 +460,36 @@ def kindPlaces (v : Vocabulary) (a : Asset) (w : Name) : List Fit :=
   | none => []
   | some _ =>
     let ds := v.chainDecls w
-    requiredPlaces v a ds ++ fieldPlaces a ds ++ chainPlace v w
+    requiredPlaces v a w ds ++ fieldPlaces a ds ++ chainPlace v w
 
 /-- The lifecycle an asset takes: the nearest kind in its chain that names
-one. -/
+one; when none does and the chain did not read to a root, `.unread` (#1660). -/
 def assetTable (v : Vocabulary) (a : Asset) : Table :=
   match a.kind with
   | none => .builtin
   | some w => match v.kindDecl w with
-    | some _ => Table.of v ((v.chainDecls w).findSome? (·.lifecycle))
-    | none => if v.whole then .builtin else .unread
+    | some _ =>
+      match (v.chainDecls w).findSome? (·.lifecycle) with
+      | some l => Table.of v (some l)
+      | none => if (climb v.up v.kinds.length w).2 then .builtin else .unread
+    | none => if v.kindsWhole then .builtin else .unread
 
-/-- Whether a relation's `from` takes an asset of this kind: no `from`
-takes any, a listed kind takes it and its subkinds. -/
-def _root_.Calculus.Ontology.Vocabulary.takes (v : Vocabulary) (r : RelationDecl) (kind : Option Name) : Bool :=
+/-- Whether an end's kind, or a kind above it, is one the relation lists:
+a search up the chain. A kind nothing declares lists by its own name, and
+"no" then needs every kind file read (law U, #384): a file that did not
+read may declare it below a listed kind. -/
+def listedEnd (v : Vocabulary) (ws : List Name) (k : Name) : Tri :=
+  if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k
+  else search v.kindsWhole (decide (k ∈ ws))
+
+/-- Whether a relation's `from` takes an asset of this kind (#1660): no `from`
+takes any, a listed kind takes it and its subkinds via `listedEnd`. -/
+def _root_.Calculus.Ontology.Vocabulary.takes (v : Vocabulary) (r : RelationDecl)
+    (kind : Option Name) : Tri :=
   match r.src, kind with
-  | none, _ => true
-  | some ws, some k => decide (isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k = .yes)
-  | some _, none => false
+  | none, _ => .yes
+  | some ws, some k => listedEnd v ws k
+  | some _, none => .no
 
 /-- The final states of a link's lifecycle, and whether they could be
 told: a lifecycle named and not read is not. -/
@@ -486,14 +543,18 @@ theorem ends_ambiguous_not_whole (v : Vocabulary) (kb : KB) (a : Asset) (r : Rel
   rw [hm]
   simp
 
-/-- A place for each counted relation whose `from` takes the asset. -/
+/-- A place for each counted relation whose `from` takes or may take the
+asset, plus one unknown place while the relations directory did not read whole
+(#1660). -/
 def countPlaces (v : Vocabulary) (kb : KB) (a : Asset) : List Fit :=
+  (if v.relationsWhole then [] else [placed .yes .unknown]) ++
   v.relations.filterMap (fun r => match r.each with
     | none => none
     | some ask =>
-      if v.takes r a.kind then
-        some (placed .yes (counted ask (endsOf v kb a r).2 (endsOf v kb a r).1))
-      else none)
+      match v.takes r a.kind with
+      | .yes => some (countFit .yes (counted ask (endsOf v kb a r).2 (endsOf v kb a r).1))
+      | .unknown => some (countFit .unknown .unknown)
+      | .no => none)
 
 /-- Every place of an asset. -/
 def assetPlaces (v : Vocabulary) (kb : KB) (a : Asset) : List Fit :=
@@ -507,21 +568,13 @@ def fit (v : Vocabulary) (kb : KB) (a : Asset) : Fit := Fit.all (assetPlaces v k
 
 /-- The type place: a built-in type is always listed. -/
 def typePlace (v : Vocabulary) (kb : KB) (l : Link) : Fit :=
-  placed (search v.whole (!v.relations.isEmpty))
-    (if l.rel ∈ kb.builtin then .yes else search v.whole (decide (l.rel ∈ v.relationNames)))
-
-/-- Whether an end's kind, or a kind above it, is one the relation lists:
-a search up the chain. A kind nothing declares lists by its own name, and
-"no" then needs every kind file read (law U, #384): a file that did not
-read may declare it below a listed kind. -/
-def listedEnd (v : Vocabulary) (ws : List Name) (k : Name) : Tri :=
-  if k ∈ v.kindNames then isA v.up v.kinds.length (fun x => decide (x ∈ ws)) k
-  else search v.whole (decide (k ∈ ws))
+  placed (search v.relationsWhole (!v.relations.isEmpty))
+    (if l.rel ∈ kb.builtin then .yes else search v.relationsWhole (decide (l.rel ∈ v.relationNames)))
 
 /-- A kind no file declares is refused by an end's list only when the
-vocabulary read whole (law U, #384). -/
+kinds directory read whole (law U, #384, #1660). -/
 theorem listed_end_no_needs_whole (v : Vocabulary) (ws : List Name) (k : Name)
-    (hk : k ∉ v.kindNames) (h : listedEnd v ws k = .no) : v.whole = true := by
+    (hk : k ∉ v.kindNames) (h : listedEnd v ws k = .no) : v.kindsWhole = true := by
   unfold listedEnd at h
   rw [if_neg hk] at h
   exact absence_needs_whole _ _ h
@@ -533,7 +586,7 @@ def endPlace (v : Vocabulary) (kb : KB) (rel : Option RelationDecl)
   placed
     (match rel with
      | some r => search true (words r).isSome
-     | none => search v.whole false)
+     | none => search v.relationsWhole false)
     (match kb.endKindOf id, rel.bind words with
      | some k, some ws => listedEnd v ws k
      | _, _ => .unknown)
@@ -542,7 +595,7 @@ def endPlace (v : Vocabulary) (kb : KB) (rel : Option RelationDecl)
 def linkTable (v : Vocabulary) (rel : Option RelationDecl) : Table :=
   match rel with
   | some r => Table.of v r.lifecycle
-  | none => if v.whole then .builtin else .unread
+  | none => if v.relationsWhole then .builtin else .unread
 
 /-- Every place of a relationship: its type, both ends and its state. -/
 def linkPlaces (v : Vocabulary) (kb : KB) (l : Link) : List Fit :=
@@ -579,6 +632,10 @@ untyped today, whatever the vocabulary says. -/
 theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true) :
     (∀ a, a.Closed kb → fit v kb a ≠ .untyped) ∧
       (∀ l, l.Closed kb → linkFit v kb l ≠ .untyped) := by
+  have hwk : v.kindsWhole = true := by
+    simp only [Vocabulary.whole, Bool.and_eq_true] at hv; exact hv.1.1
+  have hwr : v.relationsWhole = true := by
+    simp only [Vocabulary.whole, Bool.and_eq_true] at hv; exact hv.1.2
   have all_untyped : ∀ ps : List Fit, Fit.all ps = .untyped → Fit.untyped ∈ ps := by
     intro ps h
     refine Classical.byContradiction fun hu => ?_
@@ -670,6 +727,10 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
       rcases hp with (hp | hp) | hp
       · obtain ⟨e, _, hp⟩ := List.mem_flatMap.mp hp
         obtain ⟨key, _, rfl⟩ := List.mem_map.mp hp
+        obtain ⟨hdm, hdn⟩ := kindDecl_some hk
+        have hcw := hwf.chains_whole d hdm
+        rw [hdn] at hcw
+        simp only [Asset.presence, hcw, presence_whole]
         exact placed_search _
       · obtain ⟨e, _, hp⟩ := List.mem_flatMap.mp hp
         obtain ⟨f, _, hf⟩ := List.mem_filterMap.mp hp
@@ -689,16 +750,39 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
         have := hwf.chains_whole d hdm
         rw [hdn] at this
         simp [chainPlace, this] at hp
+  have listedEnd_ne : ∀ (ws : List Name) (k : Name), listedEnd v ws k ≠ .unknown := by
+    intro ws k
+    unfold listedEnd
+    by_cases hk : k ∈ v.kindNames
+    · rw [if_pos hk]
+      obtain ⟨d, hd, hn⟩ := List.mem_map.mp hk
+      have := hwf.chains_whole d hd
+      rw [hn] at this
+      unfold isA
+      rw [this]
+      exact search_known _
+    · rw [if_neg hk, hwk]
+      exact search_known _
   have countPlaces_ne : ∀ (a : Asset), a.Closed kb → ∀ p ∈ countPlaces v kb a, p ≠ .untyped := by
     intro a hc p hp
+    unfold countPlaces at hp
+    rw [hwr] at hp
+    simp only [if_true, List.nil_append] at hp
     obtain ⟨r, hr, hp⟩ := List.mem_filterMap.mp hp
     cases hE : r.each with
     | none => rw [hE] at hp; simp at hp
     | some ask =>
       rw [hE] at hp
       dsimp only at hp
-      by_cases ht : v.takes r a.kind = true
-      · rw [if_pos ht] at hp
+      cases ht : v.takes r a.kind with
+      | no => rw [ht] at hp; simp at hp
+      | unknown =>
+        exfalso
+        unfold Vocabulary.takes at ht
+        cases hs : r.src <;> cases ha : a.kind <;> simp [hs, ha] at ht
+        exact listedEnd_ne _ _ ht
+      | yes =>
+        rw [ht] at hp
         simp only [Option.some.injEq] at hp
         rw [← hp]
         have hu : Table.of v r.lifecycle ≠ .unread :=
@@ -722,10 +806,10 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
           · rintro l ⟨hl, hs, _⟩
             exact absurd hs (hc.decided l hl)
         rw [hw]
+        unfold countFit
         apply placed_ne _ _ (by simp)
         intro _
         exact counted_known _ _
-      · rw [if_neg ht] at hp; simp at hp
   have assetTable_ne : ∀ a : Asset, assetTable v a ≠ .unread := by
     intro a
     unfold assetTable
@@ -734,37 +818,32 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
     | some w =>
       dsimp only
       cases hk : v.kindDecl w with
-      | none => simp [hv]
+      | none => simp [hwk]
       | some d =>
         dsimp only
-        apply table_not_unread
-        intro l hl
-        obtain ⟨x, hx, hxl⟩ := findSome_mem _ _ hl
-        exact hwf.lives_declared.1 x (chain_decl hx) l hxl
+        cases hfs : (v.chainDecls w).findSome? (·.lifecycle) with
+        | some l =>
+          apply table_not_unread
+          intro l' hl'
+          cases hl'
+          obtain ⟨x, hx, hxl⟩ := findSome_mem _ _ hfs
+          exact hwf.lives_declared.1 x (chain_decl hx) l hxl
+        | none =>
+          obtain ⟨hdm, hdn⟩ := kindDecl_some hk
+          have hcw := hwf.chains_whole d hdm
+          rw [hdn] at hcw
+          simp [hcw]
   have kindPlace_ne : ∀ (a : Asset) (w : Name), a.kind = some w → kindPlace v a ≠ .untyped := by
     intro a w hw
     unfold kindPlace
-    rw [hv, hw]
+    rw [hwk, hw]
     exact placed_ne _ _ (search_known _) (fun _ => search_known _)
-  have listedEnd_ne : ∀ (ws : List Name) (k : Name), listedEnd v ws k ≠ .unknown := by
-    intro ws k
-    unfold listedEnd
-    by_cases hk : k ∈ v.kindNames
-    · rw [if_pos hk]
-      obtain ⟨d, hd, hn⟩ := List.mem_map.mp hk
-      have := hwf.chains_whole d hd
-      rw [hn] at this
-      unfold isA
-      rw [this]
-      exact search_known _
-    · rw [if_neg hk, hv]
-      exact search_known _
   have endPlace_ne : ∀ (rel : Option RelationDecl) (words : RelationDecl → Option (List Name))
       (id : String), kb.endKindOf id ≠ none → endPlace v kb rel words id ≠ .untyped := by
     intro rel words id hk
     unfold endPlace
     cases rel with
-    | none => rw [hv]; exact placed_ne _ _ (search_known _) (fun h => absurd h (by simp [search]))
+    | none => rw [hwr]; exact placed_ne _ _ (search_known _) (fun h => absurd h (by simp [search]))
     | some r =>
       refine placed_ne _ _ (search_known _) ?_
       intro hy
@@ -781,7 +860,7 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
     intro rel hr
     unfold linkTable
     cases rel with
-    | none => simp [hv]
+    | none => simp [hwr]
     | some r =>
       dsimp only
       exact table_not_unread (fun l hl => hwf.lives_declared.2 r (hr r rfl) l hl)
@@ -806,7 +885,7 @@ theorem wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true)
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with ((hu | hu | hu) | hu)
     · unfold typePlace at hu
-      rw [hv] at hu
+      rw [hwr] at hu
       exact placed_ne _ _ (search_known _) (fun _ => by
         split <;> simp [search_known]) hu.symm
     · exact endPlace_ne _ _ _ hc.src hu.symm
@@ -833,13 +912,16 @@ theorem subkind_accepted (v : Vocabulary) (hwf : WF v) (k : KindDecl) (hk : k �
 
 /-- A key an ancestor of the record's kind requires is among the record's
 places, so by `Fit.misfit_is_witness` a child cannot drop it: with the key
-absent the record is a misfit. -/
+not present (and whole chain, or non-boolean) the record is a misfit. -/
 theorem ancestor_speaks (v : Vocabulary) (kb : KB) (a : Asset) (w : Name) (hw : a.kind = some w)
     (d : KindDecl) (hd : v.kindDecl w = some d) (anc : KindDecl) (hanc : anc ∈ v.chainDecls w)
     (key : String) (hkey : key ∈ anc.required) :
-    placed .yes (search true (a.present (v.typedKeys w) key)) ∈ assetPlaces v kb a ∧
-      (a.present (v.typedKeys w) key = false → fit v kb a = .misfit) := by
-  have hmem : placed .yes (search true (a.present (v.typedKeys w) key)) ∈ assetPlaces v kb a := by
+    placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) ∈
+        assetPlaces v kb a ∧
+      (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key = .no →
+        fit v kb a = .misfit) := by
+  have hmem : placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) ∈
+      assetPlaces v kb a := by
     unfold assetPlaces
     simp only [List.mem_append, hw]
     refine Or.inl (Or.inl (Or.inr ?_))
@@ -852,8 +934,8 @@ theorem ancestor_speaks (v : Vocabulary) (kb : KB) (a : Asset) (w : Name) (hw : 
     rfl
   refine ⟨hmem, fun habs => ?_⟩
   apply Fit.misfit_is_witness
-  have : placed .yes (search true (a.present (v.typedKeys w) key)) = .misfit := by
-    rw [habs]; simp [placed, search]
+  have : placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) = .misfit := by
+    rw [habs]; simp [placed]
   rw [← this]
   exact hmem
 

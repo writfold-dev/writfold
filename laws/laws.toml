@@ -4073,7 +4073,19 @@ laws = ["Calculus.Instance.live_closed_never_counts", "Calculus.Instance.live_un
 function = "vocab.present"
 implements = "Calculus.Instance.Held.present"
 theorem = "Writfold.Core.Conform.present_implements"
-laws = ["Calculus.Instance.present_never_empty", "Calculus.Instance.present_bool_iff_typed", "Calculus.Instance.has_iff_present", "Calculus.Instance.has_no_iff_required_misfit"]
+laws = ["Calculus.Instance.present_never_empty", "Calculus.Instance.present_bool_iff_typed"]
+
+[[link]]
+function = "vocab.presence"
+implements = "Calculus.Instance.Held.presence"
+theorem = "Writfold.Core.Conform.presence_implements"
+laws = ["Calculus.Instance.presence_whole", "Calculus.Instance.presence_untyped_bool_cut", "Calculus.Instance.presence_hiding", "Calculus.Instance.has_iff_present", "Calculus.Instance.has_no_iff_required_misfit"]
+
+[[link]]
+function = "vocab.count_fit"
+implements = "Calculus.Instance.countFit"
+theorem = "Writfold.Core.Conform.count_fit_implements"
+laws = ["Calculus.Instance.countFit_unknown_is_untyped", "Calculus.Instance.countFit_no_is_free", "Calculus.Instance.countFit_hiding"]
 
 [[local]]
 type = "vocab.End"

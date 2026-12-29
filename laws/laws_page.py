@@ -97,6 +97,7 @@ SECTIONS = {
     "Ontology.lean": "A whole vocabulary: when it is well formed, and a checker",
     "Instance.lean": "A record against a vocabulary: places, fit and what WF buys",
     "Where.lean": "What a `--where` atom reads of a record: the readers agree",
+    "Hiding.lean": "Hiding declarations never flips a judgment: faults, fits and query atoms under partial reads",
     "History.lean": "Links from history (law U): a derived edge is beside the records; \"none\" needs the whole walk",
     "Inputs.lean": "A gate's declared inputs (law I over law U): membership and bytes are what the definition means",
     "Call.lean": "A refusal accounts for its call (law S at a call, with law U): the member that decided it, the members refused with it, the members nobody judged",

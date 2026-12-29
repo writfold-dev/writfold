@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::ontology::Fault]
-    Source: 'crates/writfold-core/src/ontology.rs', lines 77:0-107:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 80:0-110:1
     Visibility: public -/
 @[discriminant isize]
 inductive ontology.Fault where

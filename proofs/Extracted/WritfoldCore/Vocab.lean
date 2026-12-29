@@ -852,8 +852,35 @@ def vocab.present (held : vocab.Held) (typed : Bool) : Result Bool := do
   | vocab.Held.List text => ok text
   | vocab.Held.Object => ok false
 
+/-- [writfold_core::vocab::presence]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 370:0-378:1
+    Visibility: public -/
+def vocab.presence
+  (held : vocab.Held) (typed : Bool) (whole : Bool) : Result guard.Fact := do
+  let read ← vocab.present held typed
+  let if_typed ← vocab.present held true
+  if typed
+  then account.search true read
+  else
+    if whole
+    then account.search true read
+    else
+      if read = if_typed
+      then account.search true read
+      else ok guard.Fact.Unknown
+
+/-- [writfold_core::vocab::count_fit]:
+    Source: 'crates/writfold-core/src/vocab.rs', lines 384:0-390:1
+    Visibility: public -/
+def vocab.count_fit
+  (takes : guard.Fact) (count : guard.Fact) : Result vocab.Fit := do
+  match takes with
+  | guard.Fact.Met => vocab.placed guard.Fact.Met count
+  | guard.Fact.Unmet => ok vocab.Fit.Free
+  | guard.Fact.Unknown => ok vocab.Fit.Untyped
+
 /-- [writfold_core::vocab::fit_is]:
-    Source: 'crates/writfold-core/src/vocab.rs', lines 367:0-375:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 394:0-402:1
     Visibility: public -/
 def vocab.fit_is (fit : vocab.Fit) (word : vocab.Fit) : Result guard.Fact := do
   let i ← vocab.rank fit

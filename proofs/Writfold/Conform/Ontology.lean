@@ -68,7 +68,9 @@ def absVocab (v : ontology.Vocabulary) : Calculus.Ontology.Vocabulary where
   kinds := v.kinds.val.map (absKind σ)
   relations := v.relations.val.map (absRelation σ)
   lifecycles := v.lifecycles.val.map (absLife σ)
-  whole := v.whole
+  kindsWhole := v.kinds_whole
+  relationsWhole := v.relations_whole
+  lifecyclesWhole := v.lifecycles_whole
 
 /-- A fault, read through the interning. -/
 def absFault : ontology.Fault → Calculus.Ontology.Fault
@@ -368,13 +370,14 @@ theorem wf_check_implements (v : ontology.Vocabulary) :
   intro res hres
   rw [hres, run_eq _ _ [] (by simp), check_abs hσ, List.nil_append, List.map_take]
 
-/-- An empty list of faults is a well-formed vocabulary. -/
-theorem wf_check_sound (v : ontology.Vocabulary) :
+/-- An empty list of faults on a vocabulary read whole is well formed. -/
+theorem wf_check_sound (v : ontology.Vocabulary)
+    (hv : (v.kinds_whole && v.relations_whole && v.lifecycles_whole) = true) :
     ontology.candidates.check v ⦃ res =>
       res.val = [] → Calculus.Ontology.WF (absVocab σ v) ⦄ := by
   apply WP.spec_mono (wf_check_implements hσ v)
   intro res hres hnil
-  apply Calculus.Ontology.check_sound
+  apply Calculus.Ontology.check_sound _ (by simpa [absVocab, Calculus.Ontology.Vocabulary.whole] using hv)
   rw [hnil, List.map_nil] at hres
   have := List.take_eq_nil_iff.mp hres.symm
   rcases this with h | h
@@ -403,9 +406,10 @@ theorem wf_fault_witness (v : ontology.Vocabulary) :
   rw [hres] at this
   exact List.mem_of_mem_take this
 
-/-- `WF` of the vocabulary, as the pure models decide it, for any interning
-that keeps names apart. -/
-theorem wf_iff (v : ontology.Vocabulary) :
+/-- `WF` of a vocabulary read whole, as the pure models decide it, for any
+interning that keeps names apart. -/
+theorem wf_iff (v : ontology.Vocabulary)
+    (hv : (v.kinds_whole && v.relations_whole && v.lifecycles_whole) = true) :
     Calculus.Ontology.WF (absVocab σ v) ↔ (candM v).filter (badM v) = [] := by
   constructor
   · intro h
@@ -413,18 +417,18 @@ theorem wf_iff (v : ontology.Vocabulary) :
     rw [check_abs hσ] at this
     exact List.map_eq_nil_iff.mp this
   · intro h
-    apply Calculus.Ontology.check_sound
+    apply Calculus.Ontology.check_sound _ (by simpa [absVocab, Calculus.Ontology.Vocabulary.whole] using hv)
     rw [check_abs hσ, h, List.map_nil]
 
 end
 
-/-- Whether a vocabulary is well formed does not depend on how its names
-were interned: two internings that each keep names apart agree. Renaming
-every name by an injective `ρ` is the interning `ρ ∘ σ`. -/
+/-- Whether a vocabulary read whole is well formed does not depend on how its
+names were interned: two internings that each keep names apart agree. -/
 theorem wf_alpha_invariant {σ τ : Nat → String} (hσ : Function.Injective σ)
-    (hτ : Function.Injective τ) (v : ontology.Vocabulary) :
+    (hτ : Function.Injective τ) (v : ontology.Vocabulary)
+    (hv : (v.kinds_whole && v.relations_whole && v.lifecycles_whole) = true) :
     Calculus.Ontology.WF (absVocab σ v) ↔ Calculus.Ontology.WF (absVocab τ v) := by
-  rw [wf_iff hσ, wf_iff hτ]
+  rw [wf_iff hσ v hv, wf_iff hτ v hv]
 
 /-- The verdict word is `Tri.not` of `search`: no fault and read whole is
 yes, a fault is no, otherwise unknown. -/
@@ -440,15 +444,18 @@ theorem well_formed_implements (whole faulty : Bool) :
 theorem wf_verdict_yes_iff {σ : Nat → String} (hσ : Function.Injective σ)
     (v : ontology.Vocabulary) :
     ontology.candidates.check v ⦃ res =>
-      (wellFormedOf v.whole (!res.val.isEmpty) = .Met ↔
-        v.whole = true ∧ Calculus.Ontology.WF (absVocab σ v)) ⦄ := by
+      (wellFormedOf (v.kinds_whole && v.relations_whole && v.lifecycles_whole) (!res.val.isEmpty) = .Met ↔
+        (v.kinds_whole && v.relations_whole && v.lifecycles_whole) = true ∧
+          Calculus.Ontology.WF (absVocab σ v)) ⦄ := by
   apply WP.spec_mono (check_spec v)
   intro res hres
-  have hiff : res.val = [] ↔ Calculus.Ontology.WF (absVocab σ v) := by
-    have hpos : Usize.max ≠ 0 := by scalar_tac
-    rw [wf_iff hσ, hres, run_eq _ _ [] (by simp), List.nil_append, List.take_eq_nil_iff]
-    simp [hpos]
-  rw [← hiff]
-  cases hw : v.whole <;> cases hr : res.val <;> simp [wellFormedOf]
+  cases hw : (v.kinds_whole && v.relations_whole && v.lifecycles_whole)
+  · cases hr : res.val <;> simp [wellFormedOf]
+  · have hiff : res.val = [] ↔ Calculus.Ontology.WF (absVocab σ v) := by
+      have hpos : Usize.max ≠ 0 := by scalar_tac
+      rw [wf_iff hσ v hw, hres, run_eq _ _ [] (by simp), List.nil_append, List.take_eq_nil_iff]
+      simp [hpos]
+    rw [← hiff]
+    cases hr : res.val <;> simp [wellFormedOf]
 
 end Writfold.Core.Conform

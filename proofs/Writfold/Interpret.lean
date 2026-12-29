@@ -268,10 +268,12 @@ theorem interpret_order_free (v : Vocabulary) (kb kb' : KB) (h : Reordered kb kb
   · unfold fit assetPlaces countPlaces
     congr 2
     congr 1
+    congr 1
     funext x
     split
     · rfl
     · rename_i ask _
+      cases v.takes x a.kind <;> try rfl
       rw [(hends x).2, counted_order_free ask _ (hends x).1]
   · have hk : kb.endKindOf = kb'.endKindOf := by
       funext t

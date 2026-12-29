@@ -52,7 +52,9 @@ fn harbor() -> Vocabulary {
             finals: vec![6],
             needs: vec![],
         }],
-        whole: true,
+        kinds_whole: true,
+        relations_whole: true,
+        lifecycles_whole: true,
     }
 }
 
@@ -60,10 +62,27 @@ fn harbor() -> Vocabulary {
 fn the_harbor_is_well_formed() {
     let v = harbor();
     assert_eq!(check(&v), Vec::<Fault>::new());
-    assert_eq!(well_formed(v.whole, false), Fact::Met);
+    let all = v.kinds_whole && v.relations_whole && v.lifecycles_whole;
+    assert_eq!(well_formed(all, false), Fact::Met);
     assert_eq!(well_formed(false, false), Fact::Unknown);
     assert_eq!(well_formed(false, true), Fact::Unmet);
     assert_eq!(well_formed(true, true), Fact::Unmet);
+}
+
+#[test]
+fn hiding_a_directory_adds_no_fault() {
+    let mut v = harbor();
+    v.kinds[1].parent = Some(42);
+    v.kinds_whole = false;
+    assert_eq!(check(&v), Vec::<Fault>::new());
+    let mut v = harbor();
+    v.kinds[1].lifecycle = Some(40);
+    v.lifecycles_whole = false;
+    assert_eq!(check(&v), Vec::<Fault>::new());
+    let mut v = harbor();
+    v.relations[0].dst = Some(vec![99]);
+    v.kinds_whole = false;
+    assert_eq!(check(&v), Vec::<Fault>::new());
 }
 
 #[test]

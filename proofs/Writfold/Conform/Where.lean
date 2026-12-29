@@ -58,6 +58,29 @@ theorem present_implements (h : vocab.Held) (t : Bool) :
   intro r hr; subst hr
   cases h <;> rfl
 
+theorem presence_implements (h : vocab.Held) (t w : Bool) :
+    vocab.presence h t w ⦃ r => factTri r = Calculus.Instance.Held.presence (heldOf h) t w ⦄ := by
+  apply WP.spec_mono (Core.Vocab.presence_spec h t w)
+  intro r hr; subst hr
+  cases h with
+  | List b =>
+    cases b <;> cases t <;> cases w <;>
+      simp [Core.Vocab.presenceOf, Core.Vocab.presentOf, heldOf, Calculus.Instance.Held.presence,
+        Calculus.Instance.Held.present, Calculus.search, factTri]
+  | _ =>
+    cases t <;> cases w <;>
+      simp [Core.Vocab.presenceOf, Core.Vocab.presentOf, heldOf, Calculus.Instance.Held.presence,
+        Calculus.Instance.Held.present, Calculus.search, factTri]
+
+theorem count_fit_implements (takes count : guard.Fact) :
+    vocab.count_fit takes count ⦃ r =>
+      fitOf r = Calculus.Instance.countFit (factTri takes) (factTri count) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.count_fit_spec takes count)
+  intro r hr; subst hr
+  cases takes <;> cases count <;>
+    simp [Core.Vocab.countFitOf, Core.Vocab.placedOf, fitOf, factTri,
+      Calculus.Instance.countFit, Calculus.placed]
+
 /-- `link_end` is `Calculus.Instance.KB.endOf` once the caller has said
 whether an asset has the text as its ID (`id`) and counted the distinct
 assets it is another name of (`named`: none, one, or more), so the count

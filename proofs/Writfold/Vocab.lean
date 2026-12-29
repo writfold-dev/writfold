@@ -629,6 +629,35 @@ theorem paired_loop_spec (ps : Slice (guard.Fact × guard.Fact)) («open» : Boo
       split <;> rename_i h <;> simp [pairedOf, hm, h]
   · exact ⟨hi, hmet, ho⟩
 
+/-- The table of `presence` (#1660). -/
+def presenceOf (h : vocab.Held) (typed whole : Bool) : guard.Fact :=
+  let read := presentOf h typed
+  if typed || whole || read == presentOf h true then
+    if read then .Met else .Unmet
+  else .Unknown
+
+theorem presence_spec (h : vocab.Held) (typed whole : Bool) :
+    vocab.presence h typed whole ⦃ r => r = presenceOf h typed whole ⦄ := by
+  cases h with
+  | List b =>
+    cases b <;> cases typed <;> cases whole <;>
+      simp [vocab.presence, vocab.present, account.search, presenceOf, presentOf, WP.spec_ok]
+  | _ =>
+    cases typed <;> cases whole <;>
+      simp [vocab.presence, vocab.present, account.search, presenceOf, presentOf, WP.spec_ok]
+
+/-- The table of `count_fit` (#1660). -/
+def countFitOf (takes count : guard.Fact) : vocab.Fit :=
+  match takes with
+  | .Met => placedOf .Met count
+  | .Unknown => .Untyped
+  | .Unmet => .Free
+
+theorem count_fit_spec (takes count : guard.Fact) :
+    vocab.count_fit takes count ⦃ r => r = countFitOf takes count ⦄ := by
+  cases takes <;> cases count <;>
+    simp [vocab.count_fit, vocab.placed, countFitOf, placedOf, WP.spec_ok]
+
 theorem paired_spec (ps : Slice (guard.Fact × guard.Fact)) :
     vocab.value.paired ps ⦃ r => r = pairedOf ps.val ⦄ := by
   unfold vocab.value.paired

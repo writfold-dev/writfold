@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=424 declared_out=313 remainder=0 of 737`
+`LAW_COVERAGE judged=426 declared_out=313 remainder=0 of 739`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -10017,14 +10017,14 @@ check_complete (v : Vocabulary) (h : WF v) : check v = []
 ```
 
 - Implemented by: `ontology.candidates.check`
-- Caught by: `extra-fault`, `check-reports-all`
+- Caught by: `extra-fault`, `check-reports-all`, `hiding-check-parent-ignores-whole`
 
 ### `Calculus.Ontology.check_sound`
 
-A vocabulary with nothing to report is well formed.
+A vocabulary read whole with nothing to report is well formed.
 
 ```lean
-check_sound (v : Vocabulary) (h : check v = []) : WF v
+check_sound (v : Vocabulary) (hv : v.whole = true) (h : check v = []) : WF v
 ```
 
 - Implemented by: `ontology.candidates.check`
@@ -10065,6 +10065,61 @@ present_bool_iff_typed (typed : Bool) : Held.present .bool typed = typed
 
 - Implemented by: `vocab.present`
 - Caught by: `present-bool-always`
+
+### `Calculus.Instance.presence_whole`
+
+With a whole kind chain, `Held.presence` agrees with `Held.present`.
+
+```lean
+presence_whole (h : Held) (typed : Bool) : h.presence typed true = search true (h.present typed)
+```
+
+- Implemented by: `vocab.presence`
+- Caught by: `hiding-presence-whole-unknown`
+
+### `Calculus.Instance.presence_untyped_bool_cut`
+
+An untyped boolean with an incomplete kind chain is unknown.
+
+```lean
+presence_untyped_bool_cut : Held.presence .bool false false = .unknown
+```
+
+- Implemented by: `vocab.presence`
+- Caught by: `hiding-presence-bool-no-when-cut`
+
+### `Calculus.Instance.countFit_unknown_is_untyped`
+
+Unknown `takes` always gives an untyped counted place (#1660).
+
+```lean
+countFit_unknown_is_untyped (c : Tri) : countFit .unknown c = .untyped
+```
+
+- Implemented by: `vocab.count_fit`
+- Caught by: `hiding-count-unknown-takes-free`
+
+### `Calculus.Instance.countFit_no_is_free`
+
+`takes = .no` always gives a free counted place (#1660).
+
+```lean
+countFit_no_is_free (c : Tri) : countFit .no c = .free
+```
+
+- Implemented by: `vocab.count_fit`
+- Caught by: `hiding-count-no-is-untyped`
+
+### `Calculus.Instance.countFit_hiding`
+
+`countFit` is monotone under hiding (#1660): equal or untyped.
+
+```lean
+countFit_hiding {t'' t' c'' c' : Tri} (ht : t'' = t' ∨ t'' = .unknown) (hc : c'' = c' ∨ c'' = .unknown) : countFit t'' c'' = countFit t' c' ∨ countFit t'' c'' = .untyped
+```
+
+- Implemented by: `vocab.count_fit`
+- Caught by: `hiding-count-unknown-takes-free`
 
 ### `Calculus.Instance.resolve_agree`
 
@@ -10228,10 +10283,10 @@ ends_ambiguous_not_whole (v : Vocabulary) (kb : KB) (a : Asset) (r : RelationDec
 
 ### `Calculus.Instance.listed_end_no_needs_whole`
 
-A kind no file declares is refused by an end's list only when the vocabulary read whole (law U, #384).
+A kind no file declares is refused by an end's list only when the kinds directory read whole (law U, #384, #1660).
 
 ```lean
-listed_end_no_needs_whole (v : Vocabulary) (ws : List Name) (k : Name) (hk : k ∉ v.kindNames) (h : listedEnd v ws k = .no) : v.whole = true
+listed_end_no_needs_whole (v : Vocabulary) (ws : List Name) (k : Name) (hk : k ∉ v.kindNames) (h : listedEnd v ws k = .no) : v.kindsWhole = true
 ```
 
 - Caught by: `listed-end-ignores-whole`
@@ -10244,7 +10299,7 @@ Under a well-formed vocabulary read whole, a closed record is decided: no place 
 wf_decides (v : Vocabulary) (kb : KB) (hwf : WF v) (hv : v.whole = true) : (∀ a, a.Closed kb → fit v kb a ≠ .untyped) ∧ (∀ l, l.Closed kb → linkFit v kb l ≠ .untyped)
 ```
 
-- Caught by: `count-never-whole`, `end-fuel-zero`, `count-raw-from`, `listed-end-ignores-whole`, `count-ambiguous-ignored`
+- Caught by: `count-never-whole`, `end-fuel-zero`, `count-raw-from`, `listed-end-ignores-whole`, `hiding-count-ignores-relations-whole`, `count-ambiguous-ignored`
 
 ### `Calculus.Instance.subkind_accepted`
 
@@ -10258,10 +10313,10 @@ subkind_accepted (v : Vocabulary) (hwf : WF v) (k : KindDecl) (hk : k ∈ v.kind
 
 ### `Calculus.Instance.ancestor_speaks`
 
-A key an ancestor of the record's kind requires is among the record's places, so by `Fit.misfit_is_witness` a child cannot drop it: with the key absent the record is a misfit.
+A key an ancestor of the record's kind requires is among the record's places, so by `Fit.misfit_is_witness` a child cannot drop it: with the key not present (and whole chain, or non-boolean) the record is a misfit.
 
 ```lean
-ancestor_speaks (v : Vocabulary) (kb : KB) (a : Asset) (w : Name) (hw : a.kind = some w) (d : KindDecl) (hd : v.kindDecl w = some d) (anc : KindDecl) (hanc : anc ∈ v.chainDecls w) (key : String) (hkey : key ∈ anc.required) : placed .yes (search true (a.present (v.typedKeys w) key)) ∈ assetPlaces v kb a ∧ (a.present (v.typedKeys w) key = false → fit v kb a = .misfit)
+ancestor_speaks (v : Vocabulary) (kb : KB) (a : Asset) (w : Name) (hw : a.kind = some w) (d : KindDecl) (hd : v.kindDecl w = some d) (anc : KindDecl) (hanc : anc ∈ v.chainDecls w) (key : String) (hkey : key ∈ anc.required) : placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) ∈ assetPlaces v kb a ∧ (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key = .no → fit v kb a = .misfit)
 ```
 
 - Caught by: `own-kind-only`
@@ -10461,10 +10516,10 @@ count_ambiguous_never_missing (v : Vocabulary) (kb : KB) (a : Asset) (r : Relati
 `has:K` holds exactly when a `required` `K` is present: the place `ancestor_speaks` finds for it fits.
 
 ```lean
-has_iff_present (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (key : String) : hasAtom v a key = .yes ↔ placed .yes (search true (a.present (v.typedKeys w) key)) = .fits
+has_iff_present (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (d : KindDecl) (hd : v.kindDecl w = some d) (key : String) : hasAtom v a key = .yes ↔ placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) = .fits
 ```
 
-- Implemented by: `vocab.present`
+- Implemented by: `vocab.presence`
 - Caught by: `has-any-value`
 
 ### `Calculus.Instance.has_no_iff_required_misfit`
@@ -10472,10 +10527,10 @@ has_iff_present (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (
 With the raw JSON read, `!has:K` holds exactly when a `required` `K` is a misfit.
 
 ```lean
-has_no_iff_required_misfit (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (vs : List Reading) (hv : a.values = some vs) (key : String) : (hasAtom v a key).not = .yes ↔ placed .yes (search true (a.present (v.typedKeys w) key)) = .misfit
+has_no_iff_required_misfit (v : Vocabulary) (a : Asset) (w : Name) (hw : a.kind = some w) (d : KindDecl) (hd : v.kindDecl w = some d) (vs : List Reading) (hv : a.values = some vs) (key : String) : (hasAtom v a key).not = .yes ↔ placed .yes (a.presence (v.typedKeys w) (climb v.up v.kinds.length w).2 key) = .misfit
 ```
 
-- Implemented by: `vocab.present`
+- Implemented by: `vocab.presence`
 - Caught by: `has-any-value`
 
 ### `Calculus.Instance.fit_atom_eq_fit`
@@ -10509,6 +10564,231 @@ count_misfit_matches (v : Vocabulary) (kb : KB) (a : Asset) (h : fit v kb a = .m
 ```
 
 - Derived: fit_atom_eq_fit at a misfit, and the definition of fitIs at equal words
+
+## Hiding declarations never flips a judgment: faults, fits and query atoms under partial reads
+
+From `proofs/Calculus/Hiding.lean`.
+
+### `Calculus.Instance.check_hiding`
+
+**Hiding declarations adds no fault**: every fault reported by `Ontology.check` on `v''` is already reported on `v'` (#1660).
+
+```lean
+check_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (f : Fault) (hf : f ∈ Ontology.check v'') : f ∈ Ontology.check v'
+```
+
+- Derived: sublist monotonicity of candidates and per-directory whole flags on Fault.bad
+
+### `Calculus.Instance.table_hiding`
+
+A named lifecycle's table stays equal or becomes unread under hiding (#1660).
+
+```lean
+table_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (n : Option Name) : Table.of v'' n = Table.of v' n ∨ Table.of v'' n = .unread
+```
+
+- Caught by: `hiding-table-missing-builtin`
+
+### `Calculus.Instance.assetTable_hiding`
+
+An asset's lifecycle table stays equal or becomes unread under hiding (#1660).
+
+```lean
+assetTable_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (a : Asset) : assetTable v'' a = assetTable v' a ∨ assetTable v'' a = .unread
+```
+
+- Caught by: `hiding-asset-table-cut-builtin`
+
+### `Calculus.Instance.linkTable_hiding`
+
+A link's lifecycle table stays equal or becomes unread under hiding (#1660).
+
+```lean
+linkTable_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (rel : Name) : linkTable v'' (v''.relationDecl rel) = linkTable v' (v'.relationDecl rel) ∨ linkTable v'' (v''.relationDecl rel) = .unread
+```
+
+- Caught by: `hiding-link-table-unread-builtin`
+
+### `Calculus.Instance.listedEnd_hiding`
+
+Whether an end's kind is listed never flips under hiding (#1660).
+
+```lean
+listedEnd_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (ws : List Name) (k : Name) : listedEnd v'' ws k = listedEnd v' ws k ∨ listedEnd v'' ws k = .unknown
+```
+
+- Derived: chain_prefix, climb_whole_eq and search_hiding on listedEnd
+
+### `Calculus.Instance.takes_hiding`
+
+Whether a relation's `from` takes an asset never flips under hiding (#1660).
+
+```lean
+takes_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (r : RelationDecl) (kind : Option Name) : v''.takes r kind = v'.takes r kind ∨ v''.takes r kind = .unknown
+```
+
+- Derived: listedEnd_hiding over r.src and a.kind
+
+### `Calculus.Instance.presence_hiding`
+
+Key presence never flips when ancestor fields are hidden (#1660).
+
+```lean
+presence_hiding (a : Asset) {ts'' ts' : List String} {w'' w' : Bool} (hsub : ∀ k ∈ ts'', k ∈ ts') (hw : w'' = true → w' = true ∧ ts'' = ts') (key : String) : a.presence ts'' w'' key = a.presence ts' w' key ∨ a.presence ts'' w'' key = .unknown
+```
+
+- Implemented by: `vocab.presence`
+- Derived: case split on Held with typedKeys inclusion and chain whole equality
+
+### `Calculus.Instance.kindPlace_hiding`
+
+An asset's kind place never flips when kind files are hidden (#1660).
+
+```lean
+kindPlace_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (a : Asset) : kindPlace v'' a = kindPlace v' a ∨ kindPlace v'' a = .untyped
+```
+
+- Caught by: `hiding-kind-place-ignores-whole`
+
+### `Calculus.Instance.assetPlaces_no_new_misfit`
+
+Per-place hiding for asset places: no new misfit is introduced (#1660).
+
+```lean
+assetPlaces_no_new_misfit {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (hm : .misfit ∈ assetPlaces v'' kb a) : .misfit ∈ assetPlaces v' kb a
+```
+
+- Derived: kindPlace_hiding, presence_hiding, assetTable_hiding, takes_hiding and endsOf_table_hiding
+
+### `Calculus.Instance.assetPlaces_misfit_leaves_unknown`
+
+Per-place hiding for asset places: a misfit of `v'` stays a misfit or leaves an untyped place in `v''` (#1660).
+
+```lean
+assetPlaces_misfit_leaves_unknown {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (hm : .misfit ∈ assetPlaces v' kb a) : .misfit ∈ assetPlaces v'' kb a ∨ .untyped ∈ assetPlaces v'' kb a
+```
+
+- Caught by: `hiding-kind-place-ignores-whole`
+
+### `Calculus.Instance.assetPlaces_fits_iff`
+
+Asset places: if `v''` has no untyped place, every `.fits` of `v''` is `.fits` of `v'` and vice versa (#1660).
+
+```lean
+assetPlaces_fits_iff {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (hnu : .untyped ∉ assetPlaces v'' kb a) : .fits ∈ assetPlaces v'' kb a ↔ .fits ∈ assetPlaces v' kb a
+```
+
+- Caught by: `hiding-kind-place-ignores-whole`
+
+### `Calculus.Instance.assetPlaces_no_new_fits_or_free`
+
+Per-place hiding for asset places: if `fit v''` is `fits` or `free`, it equals `fit v'` (#1660).
+
+```lean
+assetPlaces_no_new_fits_or_free {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (h : fit v'' kb a = .fits ∨ fit v'' kb a = .free) : fit v'' kb a = fit v' kb a
+```
+
+- Caught by: `hiding-kind-place-ignores-whole`
+
+### `Calculus.Instance.fit_hiding`
+
+**An asset's fit never flips when declarations are hidden** (#1660).
+
+```lean
+fit_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) : fit v'' kb a = fit v' kb a ∨ fit v'' kb a = .untyped
+```
+
+- Derived: assetPlaces_no_new_misfit and assetPlaces_no_new_fits_or_free over Fit.all
+
+### `Calculus.Instance.typePlace_hiding`
+
+A link's type place never flips when relation files are hidden (#1660).
+
+```lean
+typePlace_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (l : Link) : typePlace v'' kb l = typePlace v' kb l ∨ typePlace v'' kb l = .untyped
+```
+
+- Caught by: `hiding-type-place-ignores-whole`
+
+### `Calculus.Instance.linkPlaces_no_new_misfit`
+
+Per-place hiding for relationship places: no new misfit (#1660).
+
+```lean
+linkPlaces_no_new_misfit {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (l : Link) (hm : .misfit ∈ linkPlaces v'' kb l) : .misfit ∈ linkPlaces v' kb l
+```
+
+- Derived: typePlace_hiding, endPlace_hiding and linkTable_hiding
+
+### `Calculus.Instance.linkPlaces_misfit_leaves_unknown`
+
+Per-place hiding for relationship places: a misfit of `v'` stays or leaves an untyped place (#1660).
+
+```lean
+linkPlaces_misfit_leaves_unknown {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (l : Link) (hm : .misfit ∈ linkPlaces v' kb l) : .misfit ∈ linkPlaces v'' kb l ∨ .untyped ∈ linkPlaces v'' kb l
+```
+
+- Derived: typePlace_hiding, endPlace_hiding and linkTable_hiding
+
+### `Calculus.Instance.linkPlaces_no_new_fits_or_free`
+
+Per-place hiding for relationship places: if `linkFit v''` is `fits` or `free`, it equals `linkFit v'` (#1660).
+
+```lean
+linkPlaces_no_new_fits_or_free {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (l : Link) (h : linkFit v'' kb l = .fits ∨ linkFit v'' kb l = .free) : linkFit v'' kb l = linkFit v' kb l
+```
+
+- Derived: typePlace_hiding, endPlace_hiding and linkTable_hiding
+
+### `Calculus.Instance.linkFit_hiding`
+
+**A relationship's fit never flips when declarations are hidden** (#1660).
+
+```lean
+linkFit_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (l : Link) : linkFit v'' kb l = linkFit v' kb l ∨ linkFit v'' kb l = .untyped
+```
+
+- Derived: linkPlaces_no_new_misfit and linkPlaces_no_new_fits_or_free over Fit.all
+
+### `Calculus.Instance.hasAtom_hiding`
+
+**`has:K` never flips when declarations are hidden** (#1660).
+
+```lean
+hasAtom_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (a : Asset) (key : String) : hasAtom v'' a key = hasAtom v' a key ∨ hasAtom v'' a key = .unknown
+```
+
+- Derived: presence_hiding with chainDecls_prefix and climb_whole_eq
+
+### `Calculus.Instance.outAtom_hiding`
+
+**`out:R` never flips when declarations are hidden** (#1660).
+
+```lean
+outAtom_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (rel : Name) (to : Option String) : outAtom v'' kb a rel to = outAtom v' kb a rel to ∨ outAtom v'' kb a rel to = .unknown
+```
+
+- Derived: linkTable_hiding and closed-word preservation of Link.live
+
+### `Calculus.Instance.inAtom_hiding`
+
+**`in:R` never flips when declarations are hidden** (#1660).
+
+```lean
+inAtom_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (rel : Name) (src : Option String) : inAtom v'' kb a rel src = inAtom v' kb a rel src ∨ inAtom v'' kb a rel src = .unknown
+```
+
+- Derived: linkTable_hiding and closed-word preservation of Link.live
+
+### `Calculus.Instance.fitAtom_hiding`
+
+**`fit:W` (for `W ≠ untyped`) never flips when declarations are hidden** (#1660).
+
+```lean
+fitAtom_hiding {v'' v' : Vocabulary} (hh : Hides v'' v') (kb : KB) (a : Asset) (w : Fit) (hw : w ≠ .untyped) : fitAtom v'' kb a w = fitAtom v' kb a w ∨ fitAtom v'' kb a w = .unknown
+```
+
+- Derived: fit_hiding composed with fitIs for w != untyped
 
 ## Links from history (law U): a derived edge is beside the records; "none" needs the whole walk
 
@@ -12330,12 +12610,14 @@ kernel that runs, or it goes.
 | `vocab.admits` | `Calculus.Fit.admits` | `Writfold.Core.Conform.fit_admits_implements` |
 | `vocab.all` | `Calculus.Fit.all` | `Writfold.Core.Conform.fit_all_implements` |
 | `vocab.conforms` | `Calculus.conforms` | `Writfold.Core.Conform.conforms_implements` |
+| `vocab.count_fit` | `Calculus.Instance.countFit` | `Writfold.Core.Conform.count_fit_implements` |
 | `vocab.counted` | `Calculus.counted` | `Writfold.Core.Conform.counted_implements` |
 | `vocab.fit_is` | `Calculus.Instance.fitIs` | `Writfold.Core.Conform.fit_is_implements` |
 | `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
 | `vocab.link_end` | `Calculus.Instance.KB.endOf` | `Writfold.Core.Conform.link_end_implements` |
 | `vocab.live` | `Calculus.Instance.live` | `Writfold.Core.Conform.live_implements` |
 | `vocab.placed` | `Calculus.placed` | `Writfold.Core.Conform.placed_implements` |
+| `vocab.presence` | `Calculus.Instance.Held.presence` | `Writfold.Core.Conform.presence_implements` |
 | `vocab.present` | `Calculus.Instance.Held.present` | `Writfold.Core.Conform.present_implements` |
 | `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
 | `vocab.typed` | `Calculus.typed` | `Writfold.Core.Conform.typed_implements` |

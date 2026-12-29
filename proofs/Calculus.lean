@@ -19,6 +19,7 @@ import Calculus.Query
 import Calculus.Ontology
 import Calculus.Instance
 import Calculus.Where
+import Calculus.Hiding
 import Calculus.History
 import Calculus.Native
 import Calculus.Read

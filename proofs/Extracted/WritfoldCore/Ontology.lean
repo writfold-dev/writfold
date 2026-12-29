@@ -62,16 +62,18 @@ structure ontology.Lifecycle where
   needs : alloc.vec.Vec (Std.Usize × Std.Usize)
 
 /-- [writfold_core::ontology::Vocabulary]
-    Source: 'crates/writfold-core/src/ontology.rs', lines 67:0-72:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 68:0-75:1
     Visibility: public -/
 structure ontology.Vocabulary where
   kinds : alloc.vec.Vec ontology.Kind
   relations : alloc.vec.Vec ontology.Relation
   lifecycles : alloc.vec.Vec ontology.Lifecycle
-  whole : Bool
+  kinds_whole : Bool
+  relations_whole : Bool
+  lifecycles_whole : Bool
 
 /-- [writfold_core::ontology::inverted]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 110:0-121:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 113:0-124:1
     Visibility: public -/
 def ontology.inverted (shape : vocab.Shape) : Result Bool := do
   match shape with
@@ -87,7 +89,7 @@ def ontology.inverted (shape : vocab.Shape) : Result Bool := do
   | vocab.Shape.OneOf => ok false
 
 /-- [writfold_core::ontology::differ]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 125:0-133:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 128:0-136:1
     Visibility: public -/
 def ontology.differ
   (a : Option Std.Usize) (b : Option Std.Usize) : Result Bool := do
@@ -98,7 +100,7 @@ def ontology.differ
               | some y => ok (x != y)
 
 /-- [writfold_core::ontology::end_empty]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 221:0-226:1 -/
+    Source: 'crates/writfold-core/src/ontology.rs', lines 224:0-229:1 -/
 def ontology.end_empty
   («end» : Option (alloc.vec.Vec Std.Usize)) : Result Bool := do
   match «end» with
@@ -106,7 +108,7 @@ def ontology.end_empty
   | some ends => alloc.vec.Vec.is_empty ends
 
 /-- [writfold_core::ontology::well_formed]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 347:0-353:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 356:0-362:1
     Visibility: public -/
 def ontology.well_formed
   (whole : Bool) (faulty : Bool) : Result guard.Fact := do
@@ -156,7 +158,7 @@ def ontology.search.count_id
   ontology.search.count_id_loop xs x 0#usize 0#usize
 
 /-- [writfold_core::ontology::field_hit]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 179:0-210:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 182:0-213:1
     Visibility: public -/
 def ontology.field_hit
   (g : ontology.Field) (f : ontology.Fault) : Result Bool := do
@@ -217,7 +219,7 @@ def ontology.field_hit
   | ontology.Fault.NeedsNotEdge _ _ _ => ok false
 
 /-- [writfold_core::ontology::end_count]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 213:0-218:1 -/
+    Source: 'crates/writfold-core/src/ontology.rs', lines 216:0-221:1 -/
 def ontology.end_count
   («end» : Option (alloc.vec.Vec Std.Usize)) (n : Std.Usize) :
   Result Std.Usize
@@ -228,7 +230,7 @@ def ontology.end_count
                  ontology.search.count_id s n
 
 /-- [writfold_core::ontology::relation_hit]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 229:0-266:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 232:0-269:1
     Visibility: public -/
 def ontology.relation_hit
   (d : ontology.Relation) (f : ontology.Fault) : Result Bool := do
@@ -332,7 +334,7 @@ def ontology.search.count_pair
   ontology.search.count_pair_loop xs a b 0#usize 0#usize
 
 /-- [writfold_core::ontology::listed]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 269:0-271:1 -/
+    Source: 'crates/writfold-core/src/ontology.rs', lines 272:0-274:1 -/
 def ontology.listed
   (d : ontology.Lifecycle) (a : Std.Usize) (b : Std.Usize) : Result Bool := do
   let s := alloc.vec.Vec.deref d.edges
@@ -345,7 +347,7 @@ def ontology.listed
     ok (0#usize < i1)
 
 /-- [writfold_core::ontology::life_hit]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 274:0-313:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 277:0-316:1
     Visibility: public -/
 def ontology.life_hit
   (d : ontology.Lifecycle) (f : ontology.Fault) : Result Bool := do
@@ -790,8 +792,8 @@ def ontology.search.up
 @[rust_loop_body]
 def ontology.search.climb_loop.body
   (v : alloc.vec.Vec ontology.Kind) (v1 : alloc.vec.Vec ontology.Relation)
-  (v2 : alloc.vec.Vec ontology.Lifecycle) (b : Bool) (a : Std.Usize)
-  («at» : Std.Usize) (fuel : Std.Usize) (found : Bool) :
+  (v2 : alloc.vec.Vec ontology.Lifecycle) (b : Bool) (b1 : Bool) (b2 : Bool)
+  (a : Std.Usize) («at» : Std.Usize) (fuel : Std.Usize) (found : Bool) :
   Result (ControlFlow (Std.Usize × Std.Usize × Bool) (Bool × Bool))
   := do
   if «at» = a
@@ -801,7 +803,14 @@ def ontology.search.climb_loop.body
     else
       let step ←
         ontology.search.up
-          { kinds := v, relations := v1, lifecycles := v2, whole := b } «at»
+          {
+            kinds := v,
+            relations := v1,
+            lifecycles := v2,
+            kinds_whole := b,
+            relations_whole := b1,
+            lifecycles_whole := b2
+          } «at»
       match step with
       | vocab.Up.Root => ok (done (true, true))
       | vocab.Up.Parent parent =>
@@ -814,7 +823,14 @@ def ontology.search.climb_loop.body
     else
       let step ←
         ontology.search.up
-          { kinds := v, relations := v1, lifecycles := v2, whole := b } «at»
+          {
+            kinds := v,
+            relations := v1,
+            lifecycles := v2,
+            kinds_whole := b,
+            relations_whole := b1,
+            lifecycles_whole := b2
+          } «at»
       match step with
       | vocab.Up.Root => ok (done (found, true))
       | vocab.Up.Parent parent =>
@@ -828,13 +844,13 @@ def ontology.search.climb_loop.body
 @[rust_loop]
 def ontology.search.climb_loop
   (v : alloc.vec.Vec ontology.Kind) (v1 : alloc.vec.Vec ontology.Relation)
-  (v2 : alloc.vec.Vec ontology.Lifecycle) (b : Bool) (a : Std.Usize)
-  («at» : Std.Usize) (fuel : Std.Usize) (found : Bool) :
+  (v2 : alloc.vec.Vec ontology.Lifecycle) (b : Bool) (b1 : Bool) (b2 : Bool)
+  (a : Std.Usize) («at» : Std.Usize) (fuel : Std.Usize) (found : Bool) :
   Result (Bool × Bool)
   := do
   loop
-    (fun (at1, fuel1, found1) => ontology.search.climb_loop.body v v1 v2 b a
-      at1 fuel1 found1)
+    (fun (at1, fuel1, found1) => ontology.search.climb_loop.body v v1 v2 b b1
+      b2 a at1 fuel1 found1)
     («at», fuel, found)
 
 /-- [writfold_core::ontology::search::climb]:
@@ -845,8 +861,8 @@ def ontology.search.climb
   Result (Bool × Bool)
   := do
   let fuel := alloc.vec.Vec.len v.kinds
-  ontology.search.climb_loop v.kinds v.relations v.lifecycles v.whole a k fuel
-    false
+  ontology.search.climb_loop v.kinds v.relations v.lifecycles v.kinds_whole
+    v.relations_whole v.lifecycles_whole a k fuel false
 
 /-- [writfold_core::ontology::search::conflict_any]: loop body 0:
     Source: 'crates/writfold-core/src/ontology/search.rs', lines 136:4-144:1
@@ -904,7 +920,7 @@ def ontology.search.conflict_any
   ontology.search.conflict_any_loop v life k a 0#usize
 
 /-- [writfold_core::ontology::kind_hit]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 137:0-176:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 140:0-179:1
     Visibility: public -/
 def ontology.kind_hit
   (v : ontology.Vocabulary) (d : ontology.Kind) (f : ontology.Fault) :
@@ -1013,7 +1029,7 @@ def ontology.search.kinds_any
   ontology.search.kinds_any_loop v f 0#usize
 
 /-- [writfold_core::ontology::bad]:
-    Source: 'crates/writfold-core/src/ontology.rs', lines 316:0-342:1
+    Source: 'crates/writfold-core/src/ontology.rs', lines 319:0-351:1
     Visibility: public -/
 def ontology.bad
   (v : ontology.Vocabulary) (f : ontology.Fault) : Result Bool := do
@@ -1028,30 +1044,45 @@ def ontology.bad
     let i ← ontology.search.count_lifes v n
     ok (1#usize < i)
   | ontology.Fault.ParentUndeclared _ p =>
-    let b ← ontology.search.kinds_any v f
-    if b
-    then let i ← ontology.search.count_kinds v p
-         ok (i = 0#usize)
+    if v.kinds_whole
+    then
+      let b ← ontology.search.kinds_any v f
+      if b
+      then let i ← ontology.search.count_kinds v p
+           ok (i = 0#usize)
+      else ok false
     else ok false
-  | ontology.Fault.ChainBroken _ => ontology.search.kinds_any v f
+  | ontology.Fault.ChainBroken _ =>
+    if v.kinds_whole
+    then ontology.search.kinds_any v f
+    else ok false
   | ontology.Fault.KindLifeUndeclared _ l =>
-    let b ← ontology.search.kinds_any v f
-    if b
-    then let i ← ontology.search.count_lifes v l
-         ok (i = 0#usize)
+    if v.lifecycles_whole
+    then
+      let b ← ontology.search.kinds_any v f
+      if b
+      then let i ← ontology.search.count_lifes v l
+           ok (i = 0#usize)
+      else ok false
     else ok false
   | ontology.Fault.RelationLifeUndeclared _ l =>
-    let b ← ontology.search.relations_any v f
-    if b
-    then let i ← ontology.search.count_lifes v l
-         ok (i = 0#usize)
+    if v.lifecycles_whole
+    then
+      let b ← ontology.search.relations_any v f
+      if b
+      then let i ← ontology.search.count_lifes v l
+           ok (i = 0#usize)
+      else ok false
     else ok false
   | ontology.Fault.EndEmpty _ => ontology.search.relations_any v f
   | ontology.Fault.EndUndeclared _ n =>
-    let b ← ontology.search.relations_any v f
-    if b
-    then let i ← ontology.search.count_kinds v n
-         ok (i = 0#usize)
+    if v.kinds_whole
+    then
+      let b ← ontology.search.relations_any v f
+      if b
+      then let i ← ontology.search.count_kinds v n
+           ok (i = 0#usize)
+      else ok false
     else ok false
   | ontology.Fault.EndTwice _ _ => ontology.search.relations_any v f
   | ontology.Fault.KeyTwice _ _ => ontology.search.kinds_any v f

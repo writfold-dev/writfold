@@ -88,7 +88,8 @@ fn a_vocabulary_that_did_not_read_is_never_well_formed() -> Result {
         assert_eq!(word, "unknown", "{name}: nothing found, and not read whole");
         assert_eq!(exit, 3, "{name}: a declaration that does not read refuses");
     }
-    // A declaration that names the unread file is not well formed either.
+    // A declaration that names the unread file is never well formed either,
+    // and hiding that file never flips well_formed to "no" (#1660).
     let k = kb(
         "named",
         &[
@@ -97,7 +98,7 @@ fn a_vocabulary_that_did_not_read_is_never_well_formed() -> Result {
         ],
     )?;
     let (exit, word) = check(&k.0)?;
-    assert_eq!((exit, word.as_str()), (3, "no"));
+    assert_eq!((exit, word.as_str()), (3, "unknown"));
     Ok(())
 }
 
