@@ -90,7 +90,11 @@ pub fn run(mut args: impl Iterator<Item = String>) -> Result<bool, String> {
 pub fn check(root: &Path) -> Result<Verdict, String> {
     let links = links::load(&root.join(LAWS))?;
     let all: BTreeSet<String> = links.iter().map(|l| l.function.clone()).collect();
-    let scratch = root.join("target/xtask-kernels");
+    let base = std::env::var_os("CARGO_TARGET_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("target"));
+    let scratch = base.join("xtask-kernels");
     let work = scratch.join("work");
     let target_dir = scratch.join("target");
     sync_workspace(root, &work)?;
