@@ -225,6 +225,7 @@ pub fn screen(
     let asks = reading.tab() == Tab::Overview && about.codex.is_some();
     out.push(key_line(reading.tab(), (scrolled, asks), copying, room));
     out.truncate(height);
+    crate::cells::assert_frame(&out, room, &crate::cells::Declared::default());
     out
 }
 

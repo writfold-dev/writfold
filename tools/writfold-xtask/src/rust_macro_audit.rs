@@ -30,6 +30,9 @@ const BUILTIN: &[&str] = &[
     "assert",
     "assert_eq",
     "assert_ne",
+    "debug_assert",
+    "debug_assert_eq",
+    "debug_assert_ne",
 ];
 impl Audit<'_> {
     pub fn inspect_rust_macro(&mut self, node: &syn::Macro) {

@@ -96,6 +96,8 @@ impl Composer {
         } else {
             frame.live = live;
         }
+        crate::cells::assert_frame(&frame.commit, room, &crate::cells::Declared::default());
+        crate::cells::assert_frame(&frame.live, room, &crate::cells::Declared::default());
         frame
     }
 }

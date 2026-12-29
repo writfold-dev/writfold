@@ -95,7 +95,8 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
             "running \u{b7} {}",
             lasted(block.ran_s.saturating_mul(1_000))
         );
-        out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]));
+        let row = Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]);
+        out.push(crate::cells::fit_line(row, room));
     }
     result::closing(block, room, trailer, out);
 }

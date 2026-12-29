@@ -219,7 +219,9 @@ impl Box {
     /// The box's rows. `name` gives an agent's address.
     pub fn paint(&self, asks: &[AskRow], name: &dyn Fn(AgentId) -> String, room: Room) -> Painted {
         let most = self.height.map(|height| height.saturating_sub(BELOW));
-        self.body(asks, name, room).finish(most)
+        let painted = self.body(asks, name, room).finish(most);
+        crate::cells::assert_frame(&painted.lines, room, &crate::cells::Declared::default());
+        painted
     }
 
     fn body(&self, asks: &[AskRow], name: &dyn Fn(AgentId) -> String, room: Room) -> Page {

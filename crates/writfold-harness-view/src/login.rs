@@ -136,6 +136,7 @@ pub fn screen(page: &Page, focus: usize, room: Room, height: usize) -> Laid {
     laid.rows = (laid.rows.into_iter())
         .map(|line| fit_line(line, room))
         .collect();
+    crate::cells::assert_frame(&laid.rows, room, &crate::cells::Declared::default());
     laid
 }
 

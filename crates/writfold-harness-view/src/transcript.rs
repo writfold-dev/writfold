@@ -46,5 +46,6 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
         }));
         block.colour.apply(out.get_mut(start..).unwrap_or_default());
     }
+    crate::cells::assert_frame(&out, room, &crate::cells::Declared::default());
     out
 }

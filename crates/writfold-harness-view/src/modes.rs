@@ -267,6 +267,7 @@ pub fn screen(
     let leave = [Pressed::Page];
     out.push(status::screen_row((&keys, &leave), &place, copying, room));
     out.truncate(height);
+    crate::cells::assert_frame(&out, room, &crate::cells::Declared::default());
     Screen {
         rows: out,
         body,

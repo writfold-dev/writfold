@@ -232,7 +232,9 @@ pub fn lines(
     if let Some(row) = goal::row(fields, columns, room, height) {
         rows.insert(0, row);
     }
-    rows.into_iter().map(|row| row.done(inside)).collect()
+    let out: Vec<Line> = rows.into_iter().map(|row| row.done(inside)).collect();
+    crate::cells::assert_frame(&out, room, &crate::cells::Declared::default());
+    out
 }
 
 /// The rows the line has in a terminal `height` rows tall.

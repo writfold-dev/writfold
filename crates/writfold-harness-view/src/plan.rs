@@ -133,8 +133,10 @@ pub fn screen(
     lines.push(head::rule(room));
     lines.push(keys(view, about, folded, room));
     lines.truncate(height);
+    let fitted: Vec<Line> = lines.into_iter().map(|l| fit_line(l, room)).collect();
+    crate::cells::assert_frame(&fitted, room, &crate::cells::Declared::default());
     Frame {
-        lines: lines.into_iter().map(|l| fit_line(l, room)).collect(),
+        lines: fitted,
         items,
         cursor,
     }

@@ -1,6 +1,8 @@
 //! What every screen is laid out with: the width of a text in cells, the
 //! cut, the wrap and the pad. It names nothing above [`crate::line`].
+pub mod check;
 use crate::line::{Fill, Join, Line, Tone};
+pub use check::{Declared, Finding, Table, assert_frame, check, uncovered};
 
 /// The display width of one character, supplied by the edge (the terminal
 /// decides it, not this crate).
@@ -206,7 +208,8 @@ impl<'a> Look<'a> {
 
 /// `text` wrapped under a gutter, a row of `out` each.
 pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) {
-    let inner = room.width.saturating_sub(cells(look.first, room.measure));
+    let gutter_w = cells(look.first, room.measure).max(cells(look.rest, room.measure));
+    let inner = room.width.saturating_sub(gutter_w);
     for (index, (joins, row)) in joined(text, inner, room.measure).into_iter().enumerate() {
         let (gutter, tone, chrome) = if index == 0 {
             (look.first, look.gutter, look.chrome)
@@ -214,7 +217,7 @@ pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) 
             (look.rest, Tone::Faint, look.rest.len())
         };
         let line = Line::parts(&[(tone, gutter), (look.tone, &row)]).filled(look.fill);
-        out.push(line.laid(chrome, joins));
+        out.push(fit_line(line.laid(chrome, joins), room));
     }
 }
 

@@ -1,5 +1,7 @@
 //! The pages of the markdown frames (#948): the answer of
 //! `docs/design/commands.md`, as it arrives and at every way a table fits.
+// Shared test helper module imported by both `golden` and `frame_check`.
+#![allow(dead_code)]
 use super::{MAIN, main_agent, prompt, text};
 use writfold_harness_view::cells::{Draw, Measure, Room};
 use writfold_harness_view::tape::{Step, ascii_cells, play, render_lines};
