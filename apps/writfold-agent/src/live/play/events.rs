@@ -36,6 +36,7 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::Login
         | Command::Logout
         | Command::Status
+        | Command::Tools
         | Command::Settle
         | Command::Usage
         | Command::ShowPlan

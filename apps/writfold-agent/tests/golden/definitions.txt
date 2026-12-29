@@ -1,0 +1,27 @@
+Model-visible tool definitions: one line per tool and form of its arguments.
+Operation is the calculus act; bound is required for multi-operation forms.
+Review diffs of this file as changes to the surface a model sees (#1742).
+
+tool       | form                                             | operation      | cells                      | bound
+-----------+--------------------------------------------------+----------------+----------------------------+---------------------
+read       | path in tree or beyond                           | look           | files                      | -
+read       | kept session output (agent:N / output)           | look           | session output             | -
+search     | text or path glob under path                     | look           | files                      | -
+web        | http/https URL                                   | tell           | external origin            | at most 5 redirects to other origins; one GET request per hop
+skill      | declared skill id                                | look           | declared skills            | -
+edit       | replace or create path                           | change         | files                      | -
+commit     | named paths, optional branch                     | look + change  | files, refs                | one commit on named paths; never pushes
+worktree   | create worktree at path                          | change         | refs, tree                 | -
+adopt      | child worktree changes                           | change         | files                      | -
+run        | sandboxed command (optional write/network/folders) | exec           | process, tree              | one supervised process group with timeout; optional write, network, or shown folders
+run        | command with outside=true                        | exec           | process outside sandbox    | one supervised process group without sandbox; requires operator approval
+kb         | read-only KB verb                                | look           | KB records                 | -
+kb         | write/record/checkpoint/plan verb                | change         | KB records                 | -
+kb         | gate run / verify                                | judge + exec   | KB records, gate process   | one declared gate command with timeout and optional network
+kb         | stale / check with external checkers             | look + exec    | KB records, checker processes | read KB plus declared checkers with optional network
+deliver    | check existing delivery candidate                | judge          | KB records, candidate      | -
+publish    | publish verified route                           | emit           | external destination       | -
+report     | draft local bug/friction report                  | change         | local draft record         | -
+spawn      | start child agent (optional worktree)            | spawn + change | worker, optional tree      | one child agent within parent fuel and standing bounds
+mail       | message to child or parent                       | tell           | worker mailbox             | -
+ask        | question for operator                            | ask            | operator                   | -

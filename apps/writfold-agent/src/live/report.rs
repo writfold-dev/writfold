@@ -138,7 +138,7 @@ fn held(at: &Where) -> Vec<String> {
 /// `/status`.
 pub(super) fn status(
     scene: &mut Scene,
-    (present, source): (&Present, &Source),
+    (present, source): (&mut Present, &Source),
     (at, facts): (&Where, &Facts),
 ) {
     let line = source.status();
@@ -177,4 +177,15 @@ pub(super) fn status(
         facts.push(report::fact("screen", late));
     }
     scene.report(title, facts);
+    present
+        .clock
+        .mark(writfold_harness_view::clock::Cause::Input);
+}
+
+/// `/tools`: print each model-visible tool's operations straight from the table (#1742).
+pub(super) fn tools(scene: &mut Scene, present: &mut Present) {
+    scene.report("/tools", crate::definitions::report_facts());
+    present
+        .clock
+        .mark(writfold_harness_view::clock::Cause::Input);
 }

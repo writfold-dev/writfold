@@ -53,6 +53,8 @@ pub use tape::Tape;
 #[cfg(test)]
 pub(crate) use tape::redact;
 #[cfg(test)]
+pub(crate) use tools::definitions as tool_definitions;
+#[cfg(test)]
 pub(crate) use transport::Limits;
 pub use transport::{Endpoint, Secret};
 

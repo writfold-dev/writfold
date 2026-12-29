@@ -23,6 +23,7 @@ mod core_policy;
 mod count;
 mod cursor;
 mod declared;
+mod definitions;
 mod demo;
 mod digest;
 mod edge;

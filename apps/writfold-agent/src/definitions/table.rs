@@ -1,0 +1,250 @@
+//! Canonical table of the 16 model-visible tool definitions (#1742,
+//! RFC `docs/rfcs/2026-12-26-the-surface-a-model-sees.md`).
+//!
+//! Each row names one tool, one form of its arguments, the calculus
+//! operation(s) it asks for, the cells it touches, the bound for any
+//! multi-operation form, the `Act` set its `effects()` may declare, and the
+//! operator-facing summary printed by `/tools`.
+use writfold_harness::wants::Act;
+
+/// One row of the definitions table.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DefinitionRow {
+    pub tool: &'static str,
+    pub form: &'static str,
+    pub operation: &'static str,
+    pub cells: &'static str,
+    /// Required whenever a form asks for more than one operation.
+    pub bound: Option<&'static str>,
+    /// Allowed `Act` values returned by `Tool::effects()`.
+    pub acts: &'static [Act],
+    /// Human-readable summary line printed by `/tools` (from the first row of each tool).
+    pub summary: &'static str,
+}
+
+/// All 16 model-visible tools and their present forms.
+pub const TABLE: &[DefinitionRow] = &[
+    // 1. read
+    DefinitionRow {
+        tool: "read",
+        form: "path in tree or beyond",
+        operation: "look",
+        cells: "files",
+        bound: None,
+        acts: &[Act::Read],
+        summary: "reads files or saved session output; never writes or runs a program",
+    },
+    DefinitionRow {
+        tool: "read",
+        form: "kept session output (agent:N / output)",
+        operation: "look",
+        cells: "session output",
+        bound: None,
+        acts: &[Act::Read],
+        summary: "reads files or saved session output; never writes or runs a program",
+    },
+    // 2. search
+    DefinitionRow {
+        tool: "search",
+        form: "text or path glob under path",
+        operation: "look",
+        cells: "files",
+        bound: None,
+        acts: &[Act::Read],
+        summary: "searches files in the tree or an allowed folder; read-only",
+    },
+    // 3. web
+    DefinitionRow {
+        tool: "web",
+        form: "http/https URL",
+        operation: "tell",
+        cells: "external origin",
+        bound: Some("at most 5 redirects to other origins; one GET request per hop"),
+        acts: &[Act::Fetch],
+        summary: "fetches one web address over the network; read-only",
+    },
+    // 4. skill
+    DefinitionRow {
+        tool: "skill",
+        form: "declared skill id",
+        operation: "look",
+        cells: "declared skills",
+        bound: None,
+        acts: &[Act::Read],
+        summary: "loads one declared skill from the project or operator catalog",
+    },
+    // 5. edit
+    DefinitionRow {
+        tool: "edit",
+        form: "replace or create path",
+        operation: "change",
+        cells: "files",
+        bound: None,
+        acts: &[Act::Write],
+        summary: "changes files it names; never runs a program; never leaves the machine",
+    },
+    // 6. commit
+    DefinitionRow {
+        tool: "commit",
+        form: "named paths, optional branch",
+        operation: "look + change",
+        cells: "files, refs",
+        bound: Some("one commit on named paths; never pushes"),
+        acts: &[Act::Commit],
+        summary: "inspects named paths and creates one local Git commit; never pushes",
+    },
+    // 7. worktree
+    DefinitionRow {
+        tool: "worktree",
+        form: "create worktree at path",
+        operation: "change",
+        cells: "refs, tree",
+        bound: None,
+        acts: &[Act::Write],
+        summary: "creates one local Git worktree on a branch",
+    },
+    // 8. adopt
+    DefinitionRow {
+        tool: "adopt",
+        form: "child worktree changes",
+        operation: "change",
+        cells: "files",
+        bound: None,
+        acts: &[Act::Write],
+        summary: "adopts a finished child agent's changes into the parent work tree",
+    },
+    // 9. run
+    DefinitionRow {
+        tool: "run",
+        form: "sandboxed command (optional write/network/folders)",
+        operation: "exec",
+        cells: "process, tree",
+        bound: Some(
+            "one supervised process group with timeout; optional write, network, or shown folders",
+        ),
+        acts: &[
+            Act::Run,
+            Act::Write,
+            Act::Read,
+            Act::Reach,
+            Act::Commit,
+            Act::Publish,
+            Act::Push,
+        ],
+        summary: "runs one command in the sandbox (or outside when approved); may write or reach network if declared",
+    },
+    DefinitionRow {
+        tool: "run",
+        form: "command with outside=true",
+        operation: "exec",
+        cells: "process outside sandbox",
+        bound: Some("one supervised process group without sandbox; requires operator approval"),
+        acts: &[
+            Act::Run,
+            Act::Write,
+            Act::Read,
+            Act::Reach,
+            Act::Commit,
+            Act::Publish,
+            Act::Push,
+        ],
+        summary: "runs one command in the sandbox (or outside when approved); may write or reach network if declared",
+    },
+    // 10. kb
+    DefinitionRow {
+        tool: "kb",
+        form: "read-only KB verb",
+        operation: "look",
+        cells: "KB records",
+        bound: None,
+        acts: &[Act::Read],
+        summary: "reads or updates KB records and runs declared gates or staleness checks",
+    },
+    DefinitionRow {
+        tool: "kb",
+        form: "write/record/checkpoint/plan verb",
+        operation: "change",
+        cells: "KB records",
+        bound: None,
+        acts: &[Act::Kb],
+        summary: "reads or updates KB records and runs declared gates or staleness checks",
+    },
+    DefinitionRow {
+        tool: "kb",
+        form: "gate run / verify",
+        operation: "judge + exec",
+        cells: "KB records, gate process",
+        bound: Some("one declared gate command with timeout and optional network"),
+        acts: &[Act::Gate, Act::Reach, Act::Run],
+        summary: "reads or updates KB records and runs declared gates or staleness checks",
+    },
+    DefinitionRow {
+        tool: "kb",
+        form: "stale / check with external checkers",
+        operation: "look + exec",
+        cells: "KB records, checker processes",
+        bound: Some("read KB plus declared checkers with optional network"),
+        acts: &[Act::Read, Act::Kb, Act::Run, Act::Reach],
+        summary: "reads or updates KB records and runs declared gates or staleness checks",
+    },
+    // 11. deliver
+    DefinitionRow {
+        tool: "deliver",
+        form: "check existing delivery candidate",
+        operation: "judge",
+        cells: "KB records, candidate",
+        bound: None,
+        acts: &[Act::Deliver],
+        summary: "checks a delivery candidate against its mode and gates; never publishes",
+    },
+    // 12. publish
+    DefinitionRow {
+        tool: "publish",
+        form: "publish verified route",
+        operation: "emit",
+        cells: "external destination",
+        bound: None,
+        acts: &[Act::Publish],
+        summary: "emits a verified delivery to an external route when approved",
+    },
+    // 13. report
+    DefinitionRow {
+        tool: "report",
+        form: "draft local bug/friction report",
+        operation: "change",
+        cells: "local draft record",
+        bound: None,
+        acts: &[Act::Report],
+        summary: "records a local bug or friction draft; never posts without approval",
+    },
+    // 14. spawn
+    DefinitionRow {
+        tool: "spawn",
+        form: "start child agent (optional worktree)",
+        operation: "spawn + change",
+        cells: "worker, optional tree",
+        bound: Some("one child agent within parent fuel and standing bounds"),
+        acts: &[],
+        summary: "starts a bounded child agent (engine-hosted); inherits standing ceiling",
+    },
+    // 15. mail
+    DefinitionRow {
+        tool: "mail",
+        form: "message to child or parent",
+        operation: "tell",
+        cells: "worker mailbox",
+        bound: None,
+        acts: &[],
+        summary: "sends a message to a child or parent agent (engine-hosted)",
+    },
+    // 16. ask
+    DefinitionRow {
+        tool: "ask",
+        form: "question for operator",
+        operation: "ask",
+        cells: "operator",
+        bound: None,
+        acts: &[],
+        summary: "asks the operator a question and waits for their answer (engine-hosted)",
+    },
+];

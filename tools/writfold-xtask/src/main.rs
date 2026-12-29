@@ -16,6 +16,7 @@ mod rust_syntax;
 mod source;
 mod syntax;
 mod tokens;
+mod tool_definitions;
 mod tool_effects;
 
 use serde_json::json;
@@ -57,6 +58,7 @@ fn run() -> Result<bool, Box<dyn std::error::Error>> {
     let report = options.get("--report").ok_or("--report required")?;
     let mut diagnostics = Vec::new();
     graph::check(&metadata, &mut diagnostics)?;
+    tool_definitions::check(&root, &mut diagnostics)?;
     let mut idle = Vec::new();
     claims::check(&root, &mut idle)?;
     // Named on the terminal too: the report is a file of many findings.

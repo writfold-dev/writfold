@@ -81,14 +81,20 @@ pub enum Command {
     Quit,
     /// `/goal`, with what was typed after it (#1600).
     Goal(String),
+    /// `/tools`: print each model-visible tool and its operations (#1742).
+    Tools,
 }
 
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 22] = [
+const COMMANDS: [(&str, &str); 23] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
+    (
+        "/tools",
+        "what each tool may do, printed from the definitions table",
+    ),
     ("/usage", "what the session used, on a screen of its own"),
     ("/diff", "the work tree against HEAD"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
@@ -186,6 +192,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
+        ["/tools"] => Ok(Command::Tools),
         ["/settle"] => Ok(Command::Settle),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/show-plan"] => Ok(Command::ShowPlan),

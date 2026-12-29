@@ -307,8 +307,8 @@ impl Table<'_> {
                 Step::Slash(Command::Logout) => signin.command(present, live),
                 Step::Slash(Command::Status) => {
                     report::status(&mut scene, (present, &self.source), (at, &live.facts));
-                    present.clock.mark(Cause::Input);
                 }
+                Step::Slash(Command::Tools) => report::tools(&mut scene, present),
                 Step::Slash(command @ (Command::New | Command::Resume(_))) => {
                     match open_next(&command, (present, &scene, busy), &earlier.folder) {
                         Ok(next) => return Ok(Next::Open(next)),
