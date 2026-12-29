@@ -40,6 +40,7 @@ class Integrity:
         self.assertEqual(record, {
             "schema": "writfold-plan-revision/1", "run": h.run, "previous": None,
             "parent": parent, "policy": 1, "steps": list(order), "reason": REASON, "by": BY,
+            "author": {"kind": "unwitnessed", "witness": "none"},
         })
         return h, tip, path
 

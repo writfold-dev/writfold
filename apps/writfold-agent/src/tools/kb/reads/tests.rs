@@ -32,6 +32,9 @@ check | check
 export | export
 init | init d
 init --dry-run | init --dry-run
+migrate | migrate
+migrate --dry-run | migrate --dry-run
+sync | sync
 policy | policy
 policy --paths | policy --paths unit
 policy --use | policy --use

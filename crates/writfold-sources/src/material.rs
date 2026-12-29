@@ -88,6 +88,7 @@ fn bookkeeping(key: &str, design: bool) -> bool {
             | "updated"
             | "decided_by"
             | "acceptor"
+            | "accepted_author"
             | "executor"
             | "verifier"
             | "accepted_revision"

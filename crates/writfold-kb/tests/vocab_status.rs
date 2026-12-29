@@ -46,7 +46,7 @@ fn declared() -> TestResult<World> {
     Ok(w)
 }
 
-const CHANGE: &str = "\"writfold_change\": {\n    \"from\": \"active\",\n    \"to\": \"retired\",\n    \"at\": \"2026-11-11T00:00:00Z\",\n    \"note\": \"the vendor shut the API down\",\n    \"by\": \"tarek\"\n  }";
+const CHANGE: &str = "\"writfold_change\": {\n    \"from\": \"active\",\n    \"to\": \"retired\",\n    \"at\": \"2026-11-11T00:00:00Z\",\n    \"note\": \"the vendor shut the API down\",\n    \"by\": \"tarek\",\n    \"author\": \"unwitnessed\"\n  }";
 
 #[test]
 fn a_kind_that_names_no_lifecycle_is_refused_as_before() -> TestResult {

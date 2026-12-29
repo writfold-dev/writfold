@@ -51,7 +51,7 @@ NAME = f"adapter:claude-code@{VERSION}"
 
 # Every key of writfold-invocation/1 this adapter knows what to do with.
 KNOWN = {
-    "agent", "by", "closure", "definitions", "for", "id", "input", "model",
+    "agent", "author", "by", "closure", "definitions", "for", "id", "input", "model",
     "needs", "package", "packet", "recorded", "retry_of", "run", "schema",
     "seq", "step",
 }
