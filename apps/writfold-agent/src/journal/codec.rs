@@ -204,6 +204,7 @@ pub fn applied(event: &Event) -> Value {
         | Event::ListApprovals
         | Event::ShowModes => about_answers(event),
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
+        Event::Goal { who, event } => json!({"goal_step": goal_step(*who, *event)}),
         Event::Resumed => json!({"resumed": super::stamp::mine()}),
         Event::SessionStart => json!({"session_start": super::stamp::mine()}),
         Event::Profiles(_) | Event::Children(_) | Event::Configure(_) => set_up(event),
@@ -333,4 +334,42 @@ fn auth_name(mode: writfold_harness::event::AuthMode) -> &'static str {
         AuthMode::Chatgpt => "chatgpt",
         AuthMode::SignedOut => "none",
     }
+}
+
+fn goal_step(
+    who: writfold_core::native::goal::Who,
+    event: writfold_core::native::goal::Event,
+) -> Value {
+    use writfold_core::guard::Fact;
+    use writfold_core::native::goal::{Event as G, Who};
+    let who = match who {
+        Who::Operator => "operator",
+        Who::Model => "model",
+        Who::Child => "child",
+        Who::Host => "host",
+        Who::File => "file",
+    };
+    let ev = match event {
+        G::Set {
+            check,
+            requests,
+            stops,
+        } => json!({"kind": "set", "check": check, "requests": requests, "stops": stops}),
+        G::More(n) => json!({"kind": "more", "n": n}),
+        G::Finish { reached } => json!({"kind": "finish", "reached": reached}),
+        G::Prompt => json!({"kind": "prompt"}),
+        G::Answer { yes } => json!({"kind": "answer", "yes": yes}),
+        G::Settle(n) => json!({"kind": "settle", "n": n}),
+        G::Witness(e) => {
+            let fact = match e.fact {
+                Fact::Met => "met",
+                Fact::Unmet => "unmet",
+                Fact::Unknown => "unknown",
+            };
+            json!({"kind": "witness", "fact": fact, "fresh": e.fresh})
+        }
+        G::Claim => json!({"kind": "claim"}),
+        G::Resume => json!({"kind": "resume"}),
+    };
+    json!({"who": who, "event": ev})
 }

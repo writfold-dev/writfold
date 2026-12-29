@@ -65,22 +65,6 @@ pub fn zone(at: u64) -> i64 {
         .unwrap_or(0)
 }
 
-/// Format many Unix timestamps in one bounded `date -f -` call (#1678).
-pub fn format_many(seconds: &[i64], format: &str) -> Option<Vec<String>> {
-    let asked: String = seconds.iter().map(|at| format!("@{at}\n")).collect();
-    let mut cmd = Command::new("date");
-    cmd.args(["-f", "-", format]).env("LC_ALL", "C");
-    let limits = TailLimits {
-        tail: 256 * 1024,
-        ..DATE_LIMITS
-    };
-    let ran = process::run_bounded(&mut cmd, asked.as_bytes(), limits, &|| false).ok()?;
-    let text = (ran.end == TailedEnd::Exited(0))
-        .then(|| String::from_utf8(ran.stdout.bytes).ok())
-        .flatten()?;
-    Some(text.lines().map(str::to_owned).collect())
-}
-
 /// `+0530` in seconds.
 fn offset(text: &str) -> Option<i64> {
     let (sign, digits) = text.split_at_checked(1)?;

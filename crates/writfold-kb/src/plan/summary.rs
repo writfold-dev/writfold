@@ -73,6 +73,18 @@ pub fn decide(
     (drift, run_closed): (&Drift, bool),
     present: &[bool],
 ) -> (Ended, Summary, Vec<Close>) {
+    let (e, summary, closes, _) = decide_facts(graph, judged, (drift, run_closed), present);
+    (e, summary, closes)
+}
+
+/// [`decide`], also returning the kernel [`Facts`] passed to `policy::summary`
+/// so [`super::goal_check`] folds the exact same facts (#1652).
+pub fn decide_facts(
+    graph: &Graph,
+    judged: Option<&[Vec<Gate>]>,
+    (drift, run_closed): (&Drift, bool),
+    present: &[bool],
+) -> (Ended, Summary, Vec<Close>, Facts) {
     let mut closes: Vec<Close> = Vec::new();
     let mut e = Ended::default();
     for step in &graph.steps {
@@ -111,7 +123,7 @@ pub fn decide(
     e.word = word(&summary);
     e.steps = graph.steps.len();
     e.unpinned = drift.word == "unpinned";
-    (e, summary, closes)
+    (e, summary, closes, facts)
 }
 
 impl Ended {

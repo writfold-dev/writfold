@@ -9,10 +9,15 @@ const HELD: &str = "Stopped after";
 const OUT: &str = "ended: out of requests";
 pub(crate) const GOAL: &str = "Ended with the goal open";
 
-/// How a main turn that used up its `allowance` closed (#1581), and what
-/// lets it go on.
+/// How a main turn that used up its `allowance` closed (#1581, #1602), and
+/// what lets it go on.
 pub(crate) fn out_of_requests(allowance: u64) -> String {
     format!("{OUT} ({allowance}) · a prompt goes on")
+}
+
+/// How a main turn under an open goal closed at zero requests (#1602).
+pub(crate) fn goal_out_of_requests(granted: u64) -> String {
+    format!("{OUT} ({granted}) · /goal more 100 goes on")
 }
 
 /// The line's first words for a turn that ended `how` after `time`, the

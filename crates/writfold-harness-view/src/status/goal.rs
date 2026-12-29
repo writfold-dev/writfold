@@ -57,6 +57,9 @@ pub(super) fn row(
             line.push(Tone::Dim, " · ");
             line.push(Tone::Plain, &shown(&step.place));
         }
+        if let Some(share) = &fields.goal_share {
+            share.draw(&mut line, columns, room);
+        }
     } else if let Some(step) = &fields.step {
         line.push(Tone::Accent, "PLAN  ");
         let mut said = format!("{}   {}", shown(&step.template), shown(&step.place));

@@ -259,7 +259,7 @@ def find_test_exists(root: Path, package: str, target: str, test_name: str) -> b
         return False
     # Look in tests/<target>.rs, tests/<target>/**/*.rs, or src/ if target == "lib".
     search_files: list[Path] = []
-    if target == "lib":
+    if target == "lib" or target.startswith("bin:"):
         search_files.extend(pkg_dir.joinpath("src").rglob("*.rs"))
     else:
         tf = pkg_dir / "tests" / f"{target}.rs"
@@ -428,13 +428,14 @@ def run_miswires(only_boundary: str | None = None, only_ids: list[str] | None = 
     target_dir.mkdir(parents=True, exist_ok=True)
     # Build a scratch workspace symlinking everything except mutated crates.
     mutated_crates = sorted({Path(s["file"]).parts[1] for s in sites if Path(s["file"]).parts[0] == "crates"})
+    mutated_apps = sorted({Path(s["file"]).parts[1] for s in sites if Path(s["file"]).parts[0] == "apps"})
     ws = target_dir / "ws"
     if ws.exists() or ws.is_symlink():
         shutil.rmtree(ws)
     ws.mkdir(parents=True)
     try:
         for entry in ROOT.iterdir():
-            if entry.name in ("target", ".git", "crates"):
+            if entry.name in ("target", ".git", "crates", "apps"):
                 continue
             os.symlink(entry, ws / entry.name)
         (ws / "crates").mkdir()
@@ -443,6 +444,12 @@ def run_miswires(only_boundary: str | None = None, only_ids: list[str] | None = 
                 shutil.copytree(crate, ws / "crates" / crate.name)
             else:
                 os.symlink(crate, ws / "crates" / crate.name)
+        (ws / "apps").mkdir()
+        for app in (ROOT / "apps").iterdir():
+            if app.name in mutated_apps:
+                shutil.copytree(app, ws / "apps" / app.name)
+            else:
+                os.symlink(app, ws / "apps" / app.name)
 
         env = os.environ.copy()
         env["CARGO_TARGET_DIR"] = str(target_dir)
@@ -457,6 +464,8 @@ def run_miswires(only_boundary: str | None = None, only_ids: list[str] | None = 
             for t in sorted(tgts):
                 if t == "lib":
                     cmd.append("--lib")
+                elif t.startswith("bin:"):
+                    cmd.extend(["--bin", t.removeprefix("bin:")])
                 else:
                     cmd.extend(["--test", t])
             warm = subprocess.run(cmd, cwd=ws, env=env, text=True, capture_output=True)
@@ -480,6 +489,8 @@ def run_miswires(only_boundary: str | None = None, only_ids: list[str] | None = 
                 cmd = ["cargo", "test", "-p", s["package"], "--offline"]
                 if s["target"] == "lib":
                     cmd.append("--lib")
+                elif s["target"].startswith("bin:"):
+                    cmd.extend(["--bin", s["target"].removeprefix("bin:")])
                 else:
                     cmd.extend(["--test", s["target"]])
                 cmd.extend([s["test"], "--", "--exact"])

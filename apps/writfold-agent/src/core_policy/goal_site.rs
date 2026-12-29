@@ -27,17 +27,27 @@ impl CorePolicy {
                 "report to your parent what you found",
             ));
         }
-        self.goal.open().is_none().then(|| {
-            Verdict::deny(
+        if self.goal.open().is_none() {
+            return Some(Verdict::deny(
                 "no goal is open: there is nothing to claim",
                 "end your turn with your answer, or ask without \"goal\"",
-            )
-        })
+            ));
+        }
+        if let Err(why) = self.goal.plan_claim_check(&self.ws, &self.cwd, self.now()) {
+            return Some(Verdict::deny(
+                &why,
+                "finish the open plan steps before claiming the goal",
+            ));
+        }
+        None
     }
 
     /// What Core let through, unless the goal is still open.
     pub(super) fn goal_owed(&mut self, agent: u32, mut verdict: Verdict) -> Verdict {
-        let Some(owed) = (agent == 0).then(|| self.goal.at_stop()).flatten() else {
+        let Some(owed) = (agent == 0)
+            .then(|| self.goal.at_stop_in(&self.ws, &self.cwd, self.now(), false))
+            .flatten()
+        else {
             return verdict;
         };
         verdict.decision = Decision::Deny.into();

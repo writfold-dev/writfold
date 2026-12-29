@@ -62,16 +62,21 @@ pub(crate) fn journaled(
     }
     // Only an attended session is held: a goal is the operator's, who is
     // there to be asked.
-    if operator {
-        policy
-            .goal
-            .restore(read.as_ref().and_then(journal::Read::goal));
+    let resumed_goal = if operator {
+        let info = read.as_ref().and_then(journal::Read::goal_with_left);
+        match &info {
+            Some((stated, left)) => policy.goal.restore_with_left(Some(stated.clone()), *left),
+            None => policy.goal.restore(None),
+        }
         file.hears(policy.goal.clone());
         model.claims(policy.goal.flag());
-    }
+        info
+    } else {
+        None
+    };
     let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());
-    let (engine, first) = match read {
+    let (mut engine, first) = match read {
         Some(read) => {
             let (engine, first) = resume((&at, read), (&policy.ws, session), driver, (model, out))?;
             policy.recall(&first);
@@ -82,6 +87,10 @@ pub(crate) fn journaled(
             (engine.with_digest(crate::digest::of), first)
         }
     };
+    if let Some((stated, left)) = resumed_goal {
+        let check = crate::goal::check_id(&stated);
+        engine.restore_goal(check, stated.granted(), stated.stop_bound(), left);
+    }
     for line in then.map(|then| now.moved(&then)).unwrap_or_default() {
         crate::theme::write_line(out, &Theme::detect(), &line)?;
     }

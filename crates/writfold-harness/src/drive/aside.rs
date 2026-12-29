@@ -261,6 +261,7 @@ impl Driver {
             | Event::Model(_)
             | Event::AuthChanged { .. }
             | Event::Counted { .. }
+            | Event::Goal { .. }
             | Event::Resumed => return event,
         };
         unasked.extend(self.unasked());

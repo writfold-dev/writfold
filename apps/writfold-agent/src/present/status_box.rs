@@ -112,6 +112,20 @@ impl Present {
         })
     }
 
+    /// What is left of an open goal's request allowance (#1602).
+    fn goal_share(&self, scene: &Scene) -> Option<Share> {
+        let stated = scene.goal()?;
+        let left = scene.goal_left()?;
+        let granted = stated.granted();
+        let used = granted.saturating_sub(left);
+        Some(Share {
+            label: "left".to_owned(),
+            left: status::left(used, granted)?,
+            instead: Some("/goal more 100".to_owned()),
+            alone: false,
+        })
+    }
+
     /// The fields of the line as the session stands.
     fn fields(&self, scene: &Scene, held: Held, opened: Option<OpenRows>) -> Fields {
         let chosen = scene.model.as_ref().map(|choice| choice.id.clone());
@@ -166,6 +180,7 @@ impl Present {
             own: own.map(|own| own.word),
             news,
             goal: scene.goal().map(|goal| goal.shown().to_owned()),
+            goal_share: self.goal_share(scene),
             step: self.stepped_with_sync(),
         }
     }

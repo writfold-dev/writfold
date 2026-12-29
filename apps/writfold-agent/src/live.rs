@@ -227,6 +227,7 @@ fn work(
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at, (&mut policy, &mut file));
+            held.sync_left(&engine, &mut views);
             held.follow(&mut views);
             tree.follow(&views);
             if let Some(how) = main_ended(&views) {

@@ -62,6 +62,14 @@ impl Engine {
         if self.no_operator {
             return self.returned(call.id, said("unanswered: no operator"), out);
         }
+        if question.claim && !self.goal_claim(call.agent) {
+            let text = "no goal claims left before the operator's next prompt";
+            return self.returned(
+                call.id,
+                super::agents::report(Status::Error, text.to_owned()),
+                out,
+            );
+        }
         self.next_request = self.next_request.saturating_add(1);
         let request = RequestId(self.next_request);
         let at = asked::raise_at(self.asks.len()).min(self.asks.len());
@@ -124,6 +132,10 @@ impl Engine {
         let Some(question) = open.question else {
             return;
         };
+        if question.claim {
+            let yes = matches!(choice, Choice::Picks(picks) if picks.as_slice() == [1]);
+            self.goal_answer(yes);
+        }
         if open.detached {
             if let Choice::Picks(picks) = choice
                 && let Some(label) = picks
@@ -231,6 +243,7 @@ impl Engine {
             | Event::Model(_)
             | Event::Counted { .. }
             | Event::Starting { .. }
+            | Event::Goal { .. }
             | Event::Resumed => {}
             Event::OwedRenewed { agent, met } => self.renew_passed_owed(agent, &met, out),
         }

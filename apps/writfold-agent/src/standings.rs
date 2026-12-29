@@ -300,6 +300,11 @@ pub fn declared_model(home: Option<&Path>) -> (Option<String>, Option<String>) {
     (set.id.map(|id| crate::providers::short(&id)), set.effort)
 }
 
+/// What the operator's own file says of `[goal]` (#1602).
+pub fn goal(home: Option<&Path>) -> crate::roots::GoalConfig {
+    mine(home).goal.map(|(cfg, _)| cfg).unwrap_or_default()
+}
+
 /// What the operator's own file says of reports (#892). A list that cannot
 /// be read or parsed is an error: nothing is posted past it unread.
 pub fn reports(home: Option<&Path>) -> Result<Reports, String> {

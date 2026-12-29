@@ -4,6 +4,7 @@ fn words(words: &str) -> Stated {
     Stated {
         words: words.into(),
         until: None,
+        ..Stated::default()
     }
 }
 

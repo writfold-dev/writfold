@@ -1,7 +1,6 @@
-//! The goal on the worker's side (#1600): the operator's box and `/goal`
-//! arrive here, and what happened is written to the journal and shown.
-//! Approved with no turn running it starts one, whose prompt is the
-//! operator's; approved in a turn it holds that turn and adds none.
+//! The goal on the worker's side (#1600, #1602, #1603, #1652): the
+//! operator's box and `/goal` arrive here, and what happened is written to
+//! the journal, stepped into the engine, and shown.
 use super::{Clock, Msg, hear};
 use crate::{
     cancels::Cancels,
@@ -9,6 +8,7 @@ use crate::{
     journal::log::Log,
     wake::Post,
 };
+use writfold_core::native::goal::{Event as GoalEvent, Who};
 use writfold_harness::{
     drive::Driver,
     engine::Engine,
@@ -16,12 +16,24 @@ use writfold_harness::{
     id::AgentId,
     question::Choice,
 };
-use writfold_harness_view::goal::{OPEN, PROMPT, Stated};
+use writfold_harness_view::goal::{Check, LEFT, OPEN, PROMPT, Stated};
+use writfold_kb::plan::goal_check::id_hash;
 
 /// What the operator said of the goal.
 pub enum Op {
     Set(Stated),
+    More(u64),
     End(How),
+}
+
+fn check_hash(stated: &Stated) -> Option<u64> {
+    match stated.effective_check() {
+        Check::Words => None,
+        Check::Command(cmd) => Some(id_hash(&cmd)),
+        Check::Gate(id) => Some(id_hash(&format!("gate:{id}"))),
+        Check::Gates => Some(id_hash("gates")),
+        Check::Plan => Some(id_hash("plan")),
+    }
 }
 
 /// The goal as the worker holds it between the loop and the engine.
@@ -53,11 +65,44 @@ impl Held {
             source: OPEN.to_owned(),
             text: stated.encode(),
         });
+        let left = self
+            .goal
+            .granted_and_left()
+            .map(|(_, left)| View::Injected {
+                agent: AgentId::MAIN,
+                source: LEFT.to_owned(),
+                text: left.to_string(),
+            });
         let shown = first.into_iter().filter_map(|command| match command {
             Command::Show(view) => Some(view),
             _ => None,
         });
-        shown.chain(resumed).collect()
+        shown.chain(resumed).chain(left).collect()
+    }
+
+    /// Persist and publish any decrease/change in the open goal's remaining
+    /// request count so a crash mid-turn never forgets spent requests and the
+    /// status meter stays exact (#1602).
+    pub fn sync_left(&self, engine: &Engine, views: &mut Vec<View>) {
+        let Some(left) = engine.goal_left() else {
+            return;
+        };
+        if self
+            .goal
+            .granted_and_left()
+            .is_some_and(|(_, prev)| prev == left)
+        {
+            return;
+        }
+        self.goal.settle_left(left);
+        if let Some(lost) = write(&self.log, &Happened::Left(left)) {
+            views.push(lost);
+        }
+        views.push(View::Injected {
+            agent: AgentId::MAIN,
+            source: LEFT.to_owned(),
+            text: left.to_string(),
+        });
     }
 
     /// Take `msg` here when it speaks of the goal while a turn runs, else
@@ -84,7 +129,8 @@ impl Held {
         }
     }
 
-    /// Between turns: take it, and start the turn an approval starts.
+    /// Between turns: take it, step it into the engine, and start a turn when
+    /// approving a goal or adding requests via `/goal more`.
     pub fn between(
         &self,
         op: Op,
@@ -95,11 +141,41 @@ impl Held {
         let Some(happened) = take(op, (&self.goal, &self.log), seen, false) else {
             return;
         };
-        if let Happened::Set { stated, .. } = happened {
-            driver.push(Event::Prompt {
-                agent: AgentId::MAIN,
-                text: format!("{PROMPT}{}", stated.shown()),
-            });
+        match happened {
+            Happened::Set { stated, .. } => {
+                driver.push(Event::Goal {
+                    who: Who::Operator,
+                    event: GoalEvent::Set {
+                        check: check_hash(&stated),
+                        requests: stated.granted(),
+                        stops: stated.stop_bound(),
+                    },
+                });
+                driver.push(Event::Prompt {
+                    agent: AgentId::MAIN,
+                    text: format!("{PROMPT}{}", stated.shown()),
+                });
+            }
+            Happened::More(n) => {
+                driver.push(Event::Goal {
+                    who: Who::Operator,
+                    event: GoalEvent::More(n),
+                });
+                if let Some(stated) = self.goal.open() {
+                    driver.push(Event::Prompt {
+                        agent: AgentId::MAIN,
+                        text: format!("Continue working toward the goal: {}", stated.shown()),
+                    });
+                }
+            }
+            Happened::Ended(how) => {
+                let reached = !matches!(how, How::Dropped);
+                driver.push(Event::Goal {
+                    who: Who::Operator,
+                    event: GoalEvent::Finish { reached },
+                });
+            }
+            Happened::Left(_) => {}
         }
     }
 
@@ -108,7 +184,7 @@ impl Held {
     pub fn follow(&mut self, views: &mut Vec<View>) {
         for happened in self.goal.happened() {
             let lost = write(&self.log, &happened);
-            self.waiting.push(happened.view());
+            self.waiting.extend(happened.view());
             self.waiting.extend(lost);
         }
         self.running |= (views.iter())
@@ -139,10 +215,11 @@ fn take(
 ) -> Option<Happened> {
     let happened = match op {
         Op::Set(stated) => goal.set(stated, !running),
+        Op::More(n) => goal.more(n),
         Op::End(how) => goal.end(how),
     }?;
     let lost = write(log, &happened);
-    drop(seen.send([happened.view()].into_iter().chain(lost).collect()));
+    drop(seen.send(happened.view().into_iter().chain(lost).collect()));
     Some(happened)
 }
 

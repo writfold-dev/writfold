@@ -58,6 +58,7 @@ fn goal(words: &str, until: Option<&str>) -> Stated {
     Stated {
         words: words.into(),
         until: until.map(str::to_owned),
+        ..Stated::default()
     }
 }
 

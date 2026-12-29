@@ -71,6 +71,8 @@ pub struct Fields {
     pub news: News,
     /// The words of the open goal, which has a row of its own (#1600).
     pub goal: Option<String>,
+    /// What is left of the open goal's request allowance (#1602).
+    pub goal_share: Option<Share>,
     /// Where the run's plan is: in the goal's row, or a row like it (#1654).
     pub step: Option<Stepped>,
 }
@@ -89,6 +91,7 @@ impl Default for Fields {
             context: None,
             news: News::default(),
             goal: None,
+            goal_share: None,
             step: None,
         }
     }

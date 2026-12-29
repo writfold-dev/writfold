@@ -16,3 +16,16 @@ pub enum Count {
         receipt: String,
     },
 }
+
+/// How a request to the operator came to be closed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Closure {
+    /// The operator answered it.
+    Answered,
+    /// Its agent's turn ended while it waited.
+    Withdrawn,
+    /// Its wait passed `ask.wait_s`.
+    Expired,
+    /// The session resumed.
+    Resumed,
+}

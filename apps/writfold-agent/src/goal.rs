@@ -1,15 +1,18 @@
-//! The session's goal (#1600, the goal RFC, step 0): what holds a turn to
-//! the operator's stated end. Only the operator opens one and ends it, but
-//! for a command the operator gave, which ends it by passing as the main
-//! agent's last call. Nothing here decides a call, and nothing is drawn:
-//! the words are `writfold_harness_view::goal`'s.
-//!
-//! The prompt line, the journal and the policy share it. What happened waits
-//! here until the worker writes it to the journal and shows it.
+//! The session's goal (#1600, #1602, #1603, #1652): what holds a turn to
+//! the operator's stated end, wired to Core's proved [`native::goal`] and
+//! [`native::goal::plan`] kernels.
+use std::path::Path;
 use std::sync::{
     Arc, Mutex, MutexGuard, PoisonError,
     atomic::{AtomicBool, Ordering},
 };
+use writfold_core::guard::Fact;
+use writfold_core::native::goal::plan::GoalPlanSnap;
+use writfold_core::native::goal::{
+    self as gk, Event as GoalEvent, Evidence, State as GoalState, Who,
+};
+
+mod stop;
 use writfold_harness::{
     did::Did,
     event::{Event, View},
@@ -17,9 +20,11 @@ use writfold_harness::{
     question::{Choice, Question},
     tool::{Call, Kind, Outcome, Status},
 };
-use writfold_harness_view::goal::{END, SET, Stated};
+use writfold_harness_view::goal::{Check, END, MORE, PlanSnap, SET, Stated};
+use writfold_kb::plan::goal_check::{self, id_hash};
+use writfold_kb::workspace::Workspace;
 
-/// The claim's three rows, the typed one aside.
+/// The claim's two options, the typed one aside.
 const YES: (&str, &str) = ("Yes, it is reached", "the goal ends");
 const NO: (&str, &str) = ("No, go on", "the work continues");
 
@@ -45,10 +50,14 @@ pub fn claims(call: &Call) -> bool {
 }
 
 /// How a goal ended.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum How {
     /// The command passed in this call, the main agent's last.
     Passed(u64),
+    /// The target gate(s) passed on fresh receipts filed after approval (#1603).
+    Gates(String),
+    /// The run's plan closed with its checks as approved (#1652).
+    Plan(String),
     Said,
     Dropped,
 }
@@ -61,39 +70,43 @@ pub enum Happened {
         stated: Stated,
         starts: bool,
     },
+    /// `/goal more N` added `N` model requests (#1602).
+    More(u64),
+    /// Synced journal record of remaining requests before a request leaves (#1602).
+    Left(u64),
     Ended(How),
 }
 
 impl Happened {
     /// The row the transcript shows for it.
-    pub fn view(&self) -> View {
+    pub fn view(&self) -> Option<View> {
         let (source, text) = match self {
             Happened::Set { stated, .. } => (SET, stated.encode()),
+            Happened::More(added) => (MORE, added.to_string()),
+            Happened::Left(_) => return None,
             Happened::Ended(How::Passed(call)) => (END, format!("passed {call}")),
+            Happened::Ended(How::Gates(detail)) => (END, format!("gates {detail}")),
+            Happened::Ended(How::Plan(detail)) => (END, format!("plan {detail}")),
             Happened::Ended(How::Said) => (END, "said".to_owned()),
             Happened::Ended(How::Dropped) => (END, "dropped".to_owned()),
         };
-        View::Injected {
+        Some(View::Injected {
             agent: AgentId::MAIN,
             source: source.to_owned(),
             text,
-        }
+        })
     }
 }
 
 /// The command's last run, and what returned after it.
 #[derive(Clone, Copy, Debug, Default)]
-struct Witness {
-    /// The call, its exit, and whether it passed.
-    ran: Option<(u64, Option<i32>, bool)>,
-    /// The first call that came after it.
-    after: Option<u64>,
-    /// The command ran, in a folder that is not the session's.
-    elsewhere: Option<u64>,
+pub(super) struct Witness {
+    pub(super) ran: Option<(u64, Option<i32>, bool)>,
+    pub(super) after: Option<u64>,
+    pub(super) elsewhere: Option<u64>,
 }
 
 impl Witness {
-    /// Another call returned: a pass before it is not the last call.
     fn came(&mut self, record: u64) {
         if self.ran.is_some() {
             self.after.get_or_insert(record);
@@ -101,24 +114,52 @@ impl Witness {
     }
 }
 
-#[derive(Debug, Default)]
-struct State {
-    open: Option<Stated>,
-    witness: Witness,
-    /// The claim the operator picked yes for, as the engine's event named
-    /// its request.
+#[derive(Debug)]
+pub(super) struct State {
+    pub(super) kernel: GoalState,
+    pub(super) open: Option<Stated>,
+    pub(super) witness: Witness,
     yes: Option<u64>,
     happened: Vec<Happened>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        State {
+            kernel: GoalState::None,
+            open: None,
+            witness: Witness::default(),
+            yes: None,
+            happened: Vec::new(),
+        }
+    }
 }
 
 /// Why a turn's end is refused.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Owed {
     pub words: String,
-    /// What is missing, as the operator reads it.
     pub why: String,
-    /// The ways on, as the model is told them.
     pub ways: String,
+}
+
+pub fn check_id(stated: &Stated) -> Option<u64> {
+    match stated.effective_check() {
+        Check::Words => None,
+        Check::Command(cmd) => Some(id_hash(&cmd)),
+        Check::Gate(id) => Some(id_hash(&format!("gate:{id}"))),
+        Check::Gates => Some(id_hash("gates")),
+        Check::Plan => Some(id_hash("plan")),
+    }
+}
+
+pub fn to_kernel_snap(snap: &PlanSnap) -> GoalPlanSnap {
+    GoalPlanSnap {
+        run: id_hash(&snap.run),
+        ids: snap.ids.iter().map(|s| id_hash(s)).collect(),
+        opens: snap.opens,
+        bare: snap.bare.iter().map(|s| id_hash(s)).collect(),
+    }
 }
 
 /// The goal of one session.
@@ -126,11 +167,10 @@ pub struct Owed {
 pub struct Shared(Arc<Mutex<State>>, Arc<AtomicBool>);
 
 impl Shared {
-    fn state(&self) -> MutexGuard<'_, State> {
+    pub(super) fn state(&self) -> MutexGuard<'_, State> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Whether one is open, as the model's side reads it for each request.
     pub fn flag(&self) -> Arc<AtomicBool> {
         self.1.clone()
     }
@@ -139,46 +179,115 @@ impl Shared {
         self.state().open.clone()
     }
 
-    /// The goal a resumed session's journal holds. Nothing is written or
-    /// started.
-    pub fn restore(&self, stated: Option<Stated>) {
-        self.1.store(stated.is_some(), Ordering::SeqCst);
-        self.state().open = stated;
+    pub fn granted_and_left(&self) -> Option<(u64, u64)> {
+        match self.state().kernel {
+            GoalState::Open(g) => Some((g.granted, g.left)),
+            GoalState::None | GoalState::Ended(_) => None,
+        }
     }
 
-    /// The operator approved one. A second changes nothing.
+    /// Restore an open goal from a resumed session's journal (#1602).
+    pub fn restore(&self, stated: Option<Stated>) {
+        self.restore_with_left(stated, None);
+    }
+
+    /// Restore an open goal and its last synced remaining request count (#1602).
+    pub fn restore_with_left(&self, stated: Option<Stated>, left: Option<u64>) {
+        self.1.store(stated.is_some(), Ordering::SeqCst);
+        let mut state = self.state();
+        state.kernel = match &stated {
+            Some(s) => {
+                let opened = gk::step(
+                    GoalState::None,
+                    Who::Operator,
+                    GoalEvent::Set {
+                        check: check_id(s),
+                        requests: s.granted(),
+                        stops: s.stop_bound(),
+                    },
+                );
+                let settled = match left {
+                    Some(n) => gk::step(opened, Who::Host, GoalEvent::Settle(n)),
+                    None => opened,
+                };
+                gk::step(settled, Who::Host, GoalEvent::Resume)
+            }
+            None => GoalState::None,
+        };
+        state.open = stated;
+    }
+
+    /// The operator approved a goal. A second changes nothing.
     pub fn set(&self, stated: Stated, starts: bool) -> Option<Happened> {
         let mut state = self.state();
         if state.open.is_some() {
             return None;
         }
+        state.kernel = gk::step(
+            state.kernel,
+            Who::Operator,
+            GoalEvent::Set {
+                check: check_id(&stated),
+                requests: stated.granted(),
+                stops: stated.stop_bound(),
+            },
+        );
         state.open = Some(stated.clone());
         self.1.store(true, Ordering::SeqCst);
         (state.witness, state.yes) = (Witness::default(), None);
         Some(Happened::Set { stated, starts })
     }
 
-    /// The operator, or a passing command, ended it.
+    /// `/goal more N`: add `added` model requests to the open goal (#1602).
+    pub fn more(&self, added: u64) -> Option<Happened> {
+        if added == 0 {
+            return None;
+        }
+        let mut state = self.state();
+        state.open.as_ref()?;
+        let next = gk::step(state.kernel, Who::Operator, GoalEvent::More(added));
+        state.kernel = next;
+        if let (GoalState::Open(g), Some(open)) = (next, state.open.as_mut()) {
+            open.requests = g.granted;
+        }
+        Some(Happened::More(added))
+    }
+
+    /// Update remaining requests tracked alongside the engine.
+    pub fn settle_left(&self, left: u64) {
+        let mut state = self.state();
+        state.kernel = gk::step(state.kernel, Who::Host, GoalEvent::Settle(left));
+    }
+
+    /// The operator, or a passing check, ended the goal.
     pub fn end(&self, how: How) -> Option<Happened> {
-        self.state().open.take()?;
+        let mut state = self.state();
+        state.open.take()?;
+        let (who, ev) = match &how {
+            How::Said => (Who::Operator, GoalEvent::Finish { reached: true }),
+            How::Dropped => (Who::Operator, GoalEvent::Finish { reached: false }),
+            How::Passed(_) | How::Gates(_) | How::Plan(_) => (
+                Who::Host,
+                GoalEvent::Witness(Evidence {
+                    fact: Fact::Met,
+                    fresh: true,
+                }),
+            ),
+        };
+        state.kernel = gk::step(state.kernel, who, ev);
         self.1.store(false, Ordering::SeqCst);
         Some(Happened::Ended(how))
     }
 
-    /// Keep what happened where no call of the worker's can take it now.
     pub fn keep(&self, happened: Happened) {
         self.state().happened.push(happened);
     }
 
-    /// What happened since this was last asked.
     pub fn happened(&self) -> Vec<Happened> {
         std::mem::take(&mut self.state().happened)
     }
 
-    /// An event the engine applied: the operator's pick, read here and from
-    /// no text.
     pub fn applied(&self, event: &Event) {
-        // Every choice decides: the last one for a request is its answer.
         if let Event::OperatorChose { request, choice } = event {
             let mut state = self.state();
             if matches!(choice, Choice::Picks(picks) if picks.as_slice() == [1]) {
@@ -189,16 +298,12 @@ impl Shared {
         }
     }
 
-    /// The operator sent a prompt: a command that passed before it says
-    /// nothing of the tree as it is now.
     pub fn prompted(&self) {
-        self.state().witness = Witness::default();
+        let mut state = self.state();
+        state.witness = Witness::default();
+        state.kernel = gk::step(state.kernel, Who::Operator, GoalEvent::Prompt);
     }
 
-    /// A call of the main agent returned, recorded as `#record` as its own
-    /// row says. `home`: it ran in the session's folder. The command's
-    /// line, byte for byte, is the check; the yes of the operator on this
-    /// claim's box ends the goal.
     pub fn returned(&self, record: u64, call: &Call, outcome: Option<&Outcome>, home: bool) {
         let request = outcome
             .and_then(|done| done.receipt.source.as_deref())
@@ -209,12 +314,12 @@ impl Shared {
             let Some(stated) = &state.open else {
                 return;
             };
-            let line =
-                call.kind == Kind::Shell && stated.until.as_deref() == Some(call.subject.as_str());
+            let cmd = match stated.effective_check() {
+                Check::Command(cmd) => Some(cmd),
+                _ => None,
+            };
+            let line = call.kind == Kind::Shell && cmd.as_deref() == Some(call.subject.as_str());
             if line && home {
-                // A command that ran to its end is `Ok` whatever it exited
-                // with, and what it printed says nothing: its exit is what
-                // the host saw it do.
                 let exit = outcome.and_then(exit);
                 let ok = exit == Some(0) && outcome.is_some_and(|done| done.status == Status::Ok);
                 state.witness = Witness {
@@ -234,85 +339,51 @@ impl Shared {
         }
     }
 
-    /// A child's call returned: what passed before it says nothing now.
     pub fn child_returned(&self, record: u64) {
         self.state().witness.came(record);
     }
 
-    /// The main agent wants to end its turn. A command that passed as its
-    /// last call ends the goal here; else what is owed.
-    pub fn at_stop(&self) -> Option<Owed> {
-        let (stated, witness) = {
-            let state = self.state();
-            (state.open.clone()?, state.witness)
+    /// Check whether a plan goal allows a model claim right now (#1652).
+    /// Returns `Err(reason)` if an open step forbids claiming (so `claims`
+    /// is NOT decremented and no box is shown).
+    pub fn plan_claim_check(&self, ws: &Workspace, cwd: &Path, now: i64) -> Result<(), String> {
+        let Some(stated) = self.open() else {
+            return Ok(());
         };
-        let why = match (&stated.until, witness.ran, witness.after) {
-            (Some(_), Some((call, _, true)), None) => {
-                if let Some(ended) = self.end(How::Passed(call)) {
-                    self.keep(ended);
-                }
-                return None;
-            }
-            (None, ..) => {
-                "it ended its turn and did not ask you whether the goal is reached".into()
-            }
-            (Some(command), None, _) => match witness.elsewhere {
-                Some(call) => format!(
-                    "{command} ran in another folder than the session's · #{call}: run it there"
-                ),
-                None => format!("{command} has not been run since the goal was set"),
-            },
-            (Some(command), Some((call, _, true)), Some(after)) => format!(
-                "{command} passed in #{call}, but #{after} came after it: it has to be the last call"
-            ),
-            (Some(command), Some((call, exit, _)), _) => match exit {
-                Some(exit) => format!("{command} ended with exit {exit} · #{call}"),
-                None => format!("{command} did not pass · #{call}"),
-            },
+        if stated.effective_check() != Check::Plan {
+            return Ok(());
+        }
+        let Some(snap) = &stated.plan_snap else {
+            return Ok(());
         };
-        Some(Owed {
-            words: stated.shown().to_owned(),
-            why,
-            ways: ways(&stated),
-        })
+        let folded = goal_check::fold_plan(ws, cwd, stated.run.as_deref(), now);
+        let ksnap = to_kernel_snap(snap);
+        if folded.may_claim(Some(&ksnap)) {
+            Ok(())
+        } else {
+            Err(format!(
+                "cannot claim the plan goal yet: {}",
+                folded.verdict_sentence(&ksnap)
+            ))
+        }
     }
 
-    /// The note every prompt carries while a goal is open.
     pub fn note(&self) -> Option<String> {
         let stated = self.open()?;
         Some(format!(
             "the operator's goal for this session: {}\nwhile it is open your turn does not end by \
              answering. {}",
             stated.shown(),
-            ways(&stated)
+            stop::ways(&stated)
         ))
     }
 }
 
-/// The exit code of the command a `run` ran; none when it did not exit.
 fn exit(done: &Outcome) -> Option<i32> {
     done.did.iter().find_map(|did| match did {
         Did::Exit(code) => *code,
         _ => None,
     })
-}
-
-/// What the model is told it can do.
-fn ways(stated: &Stated) -> String {
-    let reached = match &stated.until {
-        None => "if it is reached, call ask with \"goal\": true and say why in the question (the \
-                 options you give are not shown)"
-            .to_owned(),
-        Some(command) => {
-            format!(
-                "it is reached when this exits 0 as your last call, run as it stands: {command}"
-            )
-        }
-    };
-    format!(
-        "{reached}; to wait for an outside job, run the command that watches it; if you lack \
-         something only the operator has, ask"
-    )
 }
 
 #[cfg(test)]

@@ -12,7 +12,7 @@ mod tree;
 mod wanted;
 mod work;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
-pub use count::Count;
+pub use count::{Closure, Count};
 pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
@@ -269,6 +269,11 @@ pub enum Event {
     /// Folder approvals (#981) are kept. Each agent there then is told with
     /// its next request, in a row whose source is [`crate::engine::RESUMED_SOURCE`].
     Resumed,
+    /// A goal transition driven through Core's proved `native::goal::step` (#1602).
+    Goal {
+        who: writfold_core::native::goal::Who,
+        event: writfold_core::native::goal::Event,
+    },
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
@@ -656,17 +661,4 @@ pub enum View {
         agent: AgentId,
         cut: Compacted,
     },
-}
-
-/// How a request to the operator came to be closed.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Closure {
-    /// The operator answered it.
-    Answered,
-    /// Its agent's turn ended while it waited.
-    Withdrawn,
-    /// Its wait passed `ask.wait_s`.
-    Expired,
-    /// The session resumed.
-    Resumed,
 }

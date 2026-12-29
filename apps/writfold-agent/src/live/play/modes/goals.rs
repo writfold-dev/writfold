@@ -12,13 +12,14 @@ use writfold_harness_view::clock::Cause;
 /// What followed `/goal`.
 pub(super) fn typed(rest: &str, present: &mut Present, (scene, live): (&mut Scene, &Live)) {
     let busy = scene.working(AgentId::MAIN);
-    let how = match present.goal_typed(rest, scene, busy) {
-        Some(Asked::Done) => Some(How::Said),
-        Some(Asked::Drop) => Some(How::Dropped),
+    let op = match present.goal_typed(rest, scene, busy) {
+        Some(Asked::Done) => Some(GoalOp::End(How::Said)),
+        Some(Asked::Drop) => Some(GoalOp::End(How::Dropped)),
+        Some(Asked::More(n)) => Some(GoalOp::More(n)),
         Some(Asked::Shown) | None => None,
     };
-    if let Some(how) = how {
-        tell(live, Msg::Goal(GoalOp::End(how)));
+    if let Some(op) = op {
+        tell(live, Msg::Goal(op));
     }
     present.clock.mark(Cause::Input);
 }

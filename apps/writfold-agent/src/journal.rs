@@ -413,16 +413,40 @@ impl Read {
         cut
     }
 
-    /// The goal the journal left open (#1600).
+    /// The goal the journal left open, with any `/goal more` additions applied (#1600, #1602).
+    #[cfg(test)]
     pub fn goal(&self) -> Option<writfold_harness_view::goal::Stated> {
-        let last = self.rows.iter().rev().find_map(|row| match row {
-            Line::Goal(happened) => Some(happened),
-            _ => None,
-        });
-        match last {
-            Some(crate::goal::Happened::Set { stated, .. }) => Some(stated.clone()),
-            Some(crate::goal::Happened::Ended(_)) | None => None,
+        self.goal_with_left().map(|(stated, _)| stated)
+    }
+
+    /// The open goal and its last synced remaining request count (#1602).
+    pub fn goal_with_left(&self) -> Option<(writfold_harness_view::goal::Stated, Option<u64>)> {
+        let mut open: Option<(writfold_harness_view::goal::Stated, Option<u64>)> = None;
+        for row in &self.rows {
+            let Line::Goal(happened) = row else {
+                continue;
+            };
+            match happened {
+                crate::goal::Happened::Set { stated, .. } => {
+                    open = Some((stated.clone(), None));
+                }
+                crate::goal::Happened::More(added) => {
+                    if let Some((stated, left)) = &mut open {
+                        stated.requests = stated.granted().saturating_add(*added);
+                        if let Some(n) = left {
+                            *n = n.saturating_add(*added);
+                        }
+                    }
+                }
+                crate::goal::Happened::Left(n) => {
+                    if let Some((_, left)) = &mut open {
+                        *left = Some(*n);
+                    }
+                }
+                crate::goal::Happened::Ended(_) => open = None,
+            }
         }
+        open
     }
 
     /// Where the session stood when it last said so.

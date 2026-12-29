@@ -103,6 +103,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             },
         },
         "resumed" => Event::Resumed,
+        "goal_step" => goal_step(v)?,
         "take_back" => Event::TakeBack,
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,
@@ -150,4 +151,46 @@ fn uncertain(v: &Value) -> Result<Count, String> {
             receipt: text(v, "receipt")?,
         },
     })
+}
+
+fn goal_step(v: &Value) -> Result<Event, String> {
+    use writfold_core::guard::Fact;
+    use writfold_core::native::goal::{Event as G, Evidence, Who};
+    let who = match v["who"].as_str() {
+        Some("operator") => Who::Operator,
+        Some("model") => Who::Model,
+        Some("child") => Who::Child,
+        Some("host") => Who::Host,
+        Some("file") => Who::File,
+        other => return Err(format!("unknown goal actor {other:?}")),
+    };
+    let ev = &v["event"];
+    let event = match ev["kind"].as_str() {
+        Some("set") => G::Set {
+            check: ev["check"].as_u64(),
+            requests: ev["requests"].as_u64().ok_or("goal set missing requests")?,
+            stops: ev["stops"].as_u64().ok_or("goal set missing stops")?,
+        },
+        Some("more") => G::More(ev["n"].as_u64().ok_or("goal more missing n")?),
+        Some("finish") => G::Finish {
+            reached: ev["reached"].as_bool().unwrap_or(false),
+        },
+        Some("prompt") => G::Prompt,
+        Some("answer") => G::Answer {
+            yes: ev["yes"].as_bool().unwrap_or(false),
+        },
+        Some("settle") => G::Settle(ev["n"].as_u64().ok_or("goal settle missing n")?),
+        Some("witness") => G::Witness(Evidence {
+            fact: match ev["fact"].as_str() {
+                Some("met") => Fact::Met,
+                Some("unmet") => Fact::Unmet,
+                _ => Fact::Unknown,
+            },
+            fresh: ev["fresh"].as_bool().unwrap_or(false),
+        }),
+        Some("claim") => G::Claim,
+        Some("resume") => G::Resume,
+        other => return Err(format!("unknown goal event {other:?}")),
+    };
+    Ok(Event::Goal { who, event })
 }

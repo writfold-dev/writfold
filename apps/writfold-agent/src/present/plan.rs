@@ -251,8 +251,23 @@ impl Present {
         };
         let lines = match &watch.view {
             Some(view) => {
+                let verdict_line = (scene.goal())
+                    .and_then(|g| {
+                        let snap = g.plan_snap.as_ref()?;
+                        let (kb, cwd) = watch.kb_and_cwd();
+                        let ws = writfold_kb::workspace::discover(Some(kb), cwd).ok()?;
+                        let now = i64::try_from(crate::auth::now()).unwrap_or(i64::MAX);
+                        let folded = writfold_kb::plan::goal_check::fold_plan(
+                            &ws,
+                            cwd,
+                            g.run.as_deref(),
+                            now,
+                        );
+                        Some(folded.verdict_sentence(&crate::goal::to_kernel_snap(snap)))
+                    })
+                    .unwrap_or_default();
                 let about = About {
-                    goal: (scene.goal()).map(|g| (g.shown().to_owned(), String::new())),
+                    goal: (scene.goal()).map(|g| (g.shown().to_owned(), verdict_line)),
                     judged: watch.judged.clone(),
                     working: scene.working(AgentId::MAIN),
                     news: watch.news.clone(),

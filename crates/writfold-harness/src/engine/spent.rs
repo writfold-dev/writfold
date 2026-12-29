@@ -71,10 +71,14 @@ impl Engine {
     }
 
     /// A request beside the conversation (a cut's summary): counted, and
-    /// what the context holds is unchanged.
+    /// what the context holds is unchanged. Charges one request against an
+    /// open goal (#1602).
     pub(super) fn asked_aside(&mut self, agent: AgentId, digest: &Digest, out: &mut Vec<Command>) {
         if digest.used.is_none() {
             return;
+        }
+        if agent == AgentId::MAIN {
+            self.goal_charge_one();
         }
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);

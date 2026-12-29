@@ -20,6 +20,7 @@ use writfold_runtime::contain::holds_home;
 mod at;
 mod children;
 pub mod edit;
+pub mod goal_cfg;
 mod kept;
 mod links;
 pub mod modes;
@@ -31,6 +32,7 @@ mod screen;
 pub mod signin;
 mod text;
 pub use at::At;
+pub use goal_cfg::GoalConfig;
 use kept::state_dir;
 pub use kept::{accept, accepted};
 pub use offer::{
@@ -101,6 +103,9 @@ pub struct Declared {
     /// `[reports]` (#892): the deny list and the tracker, and the table's
     /// line. Only the operator's own file may say it.
     pub reports: Option<(Tracker, usize)>,
+    /// `[goal]` (#1602): default request allowance and early-end stop bound.
+    /// Only the operator's own file may say it.
+    pub goal: Option<(GoalConfig, usize)>,
 }
 
 /// What `[model]` says.
@@ -124,14 +129,16 @@ impl Declared {
         let strict = self.strict.map(|(_, line)| ("`[model] strict`", line));
         let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
         let reports = (self.reports.as_ref()).map(|(_, line)| ("`[reports]`", *line));
+        let goal = self.goal.map(|(_, line)| ("`[goal]`", line));
         (load.or(model).or(compact).or(screen).or(strict).or(signin))
             .or(reports)
+            .or(goal)
             .or_else(|| self.mode.operators_only())
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 13] = [
+        const TABLES: [&str; 14] = [
             "mode",
             "run",
             "effects",
@@ -145,6 +152,7 @@ impl Declared {
             "usage",
             "reports",
             "turn",
+            "goal",
         ];
         // `[[mode.under]]`, its outer brackets already taken off.
         if name == "[mode.under]" {
@@ -312,10 +320,9 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("web", "allow") => {
                 declared.web_allow = Some((strings(value).map_err(|why| at(&why))?, n + 1));
             }
-            ("model", key) => {
-                let set = declared.model(key, value, n + 1, &mut lines);
-                set.map_err(|why| at(&why))?;
-            }
+            ("model", key) => declared
+                .model(key, value, n + 1, &mut lines)
+                .map_err(|why| at(&why))?,
             ("screen", key) => {
                 let (screen, _) = declared.screen.get_or_insert((Screen::default(), n + 1));
                 screen.set(key, value).map_err(|why| at(&why))?;
@@ -331,6 +338,8 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 (declared.mode.said(table, (key, value), n + 1)).map_err(|why| at(&why))?;
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
+            ("goal", key) => GoalConfig::set_slot(&mut declared.goal, key, value, n + 1)
+                .map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
     }

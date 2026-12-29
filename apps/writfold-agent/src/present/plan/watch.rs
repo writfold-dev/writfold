@@ -149,6 +149,11 @@ impl Watch {
         }
     }
 
+    /// The KB root and working directory for goal checks (#1603, #1652).
+    pub(crate) fn kb_and_cwd(&self) -> (&std::path::Path, &std::path::Path) {
+        (&self.source.kb, &self.source.cwd)
+    }
+
     /// Something the plan may depend on moved: read again.
     pub(super) fn touch(&mut self) {
         match self.heard {

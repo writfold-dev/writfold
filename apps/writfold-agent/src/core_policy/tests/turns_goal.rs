@@ -118,6 +118,7 @@ fn a_turn_goes_on_past_early_ends_until_the_operator_says_yes() -> TestResult {
     let stated = Stated {
         words: "merge all four".into(),
         until: None,
+        ..Stated::default()
     };
     let set = session.policy.goal.set(stated, true).ok_or("not set")?;
     session.journal.log().goal(&set)?;
@@ -157,6 +158,7 @@ fn a_goal_the_model_never_claims_ends_unsettled_and_stays_open() -> TestResult {
     let stated = Stated {
         words: "merge all four".into(),
         until: None,
+        ..Stated::default()
     };
     let set = session.policy.goal.set(stated.clone(), false);
     session.journal.log().goal(&set.ok_or("not set")?)?;
@@ -195,6 +197,7 @@ fn the_model_is_told_of_the_claim_only_while_a_goal_is_open() -> TestResult {
     let stated = Stated {
         words: "merge all four".into(),
         until: None,
+        ..Stated::default()
     };
     goal.set(stated, false);
     let held = model.body(AgentId::MAIN);
@@ -227,6 +230,7 @@ fn a_rule_refused_in_the_turn_after_one_that_owed_it_goes_on_under_a_goal() -> T
     let stated = Stated {
         words: "these are merged".into(),
         until: None,
+        ..Stated::default()
     };
     let set = session.policy.goal.set(stated, false);
     session.journal.log().goal(&set.ok_or("not set")?)?;

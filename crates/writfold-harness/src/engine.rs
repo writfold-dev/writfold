@@ -33,6 +33,7 @@ mod clock;
 mod compact;
 pub(crate) mod cut;
 pub(crate) mod effect;
+mod goal;
 mod instructions;
 mod judge;
 mod limits;
@@ -321,6 +322,8 @@ pub struct Engine {
     open_allowed: bool,
     /// The main turn that ended last had no model request left.
     ran_out: bool,
+    /// Open/ended session goal state (`native::goal`, #1602).
+    pub(crate) goal: goal::GoalHeld,
     /// The mode the model last knew, where the operator has left it since.
     mode_known: Option<writfold_core::native::approval::Mode>,
     /// What a child gets and how many may live at once: the owner's
@@ -443,6 +446,7 @@ impl Engine {
             Event::AuthChanged { .. } => {}
             Event::Resumed => self.resumed(&mut out),
             Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
+            Event::Goal { who, event } => self.apply_goal(who, event),
         }
         self.start_waiting(&mut out);
         self.tidy_asks(&mut out);
@@ -486,10 +490,11 @@ impl Engine {
     /// Give one input to an agent's turn and carry out what it answers.
     /// Calls are not the turn's: they are the batch's ([`calls`]).
     pub(crate) fn advance(&mut self, agent: AgentId, input: Input, out: &mut Vec<Command>) {
+        let stop_limit = self.goal_stop_limit(agent);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        let (next, output) = crate::turn::step(state.turn, input, STOP_LIMIT);
+        let (next, output) = crate::turn::step(state.turn, input, stop_limit);
         if output == Output::Reject {
             return;
         }

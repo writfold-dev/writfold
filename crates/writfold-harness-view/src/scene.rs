@@ -206,8 +206,8 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
-    /// The open goal, as the host's rows name it (#1600).
-    goal: Option<crate::goal::Stated>,
+    /// The open goal and its remaining model requests (#1600, #1602).
+    goal: Option<(crate::goal::Stated, u64)>,
     /// The turns and the `kb` and `run` calls that have ended, and those
     /// calls while they are open.
     ends: u64,
@@ -424,7 +424,10 @@ impl Scene {
         self.early.1 |= agent == AgentId::MAIN;
         let status = match (how, owed) {
             _ if broke => "failed".to_owned(),
-            _ if out.is_some() => crate::closing::out_of_requests(out.unwrap_or_default()),
+            _ if out.is_some() => match self.goal.is_some() {
+                true => crate::closing::goal_out_of_requests(out.unwrap_or_default()),
+                false => crate::closing::out_of_requests(out.unwrap_or_default()),
+            },
             (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
             (Ended::Unsettled, None) if goal => "ended with the goal open".to_owned(),
             _ => ended(how).to_owned(),

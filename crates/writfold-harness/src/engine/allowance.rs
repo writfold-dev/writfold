@@ -65,9 +65,14 @@ impl Engine {
     }
 
     /// The operator's word starts `agent`'s allowance again when it is the
-    /// main agent; a child's was granted at its spawn.
+    /// main agent; while a goal is open, `native::goal::fuel` keeps what the
+    /// goal has left instead of resetting to a full turn (#1602).
     pub(super) fn renew(&mut self, agent: AgentId) {
-        let allowance = self.allowance();
+        let allowance = if agent == AgentId::MAIN {
+            self.goal_prompt_fuel()
+        } else {
+            self.allowance()
+        };
         if let Some(state) = self.agents.get_mut(&agent)
             && state.parent.is_none()
         {
@@ -80,7 +85,8 @@ impl Engine {
     /// With the request that leaves few: tell the main agent's model, once
     /// a turn.
     pub(super) fn warn_low(&mut self, agent: AgentId, left: Budget, out: &mut Vec<Command>) {
-        let mark = low(self.allowance());
+        let basis = self.goal_granted().unwrap_or_else(|| self.allowance());
+        let mark = low(basis);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -111,8 +117,10 @@ impl Engine {
         main.map_or(0, |state| state.budget.fuel)
     }
 
-    /// The main turn ends `how` with nothing left: say so before its end.
+    /// The main turn ends `how`: settle remaining fuel into an open goal
+    /// (#1602), and if nothing was left say so before its end.
     pub(super) fn note_ran_out(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
+        self.goal_settle(agent);
         let Some(state) = self.agents.get(&agent) else {
             return;
         };
@@ -123,6 +131,7 @@ impl Engine {
             return;
         }
         self.ran_out = true;
-        out.push(Command::Show(View::OutOfRequests(self.allowance())));
+        let shown = self.goal_granted().unwrap_or_else(|| self.allowance());
+        out.push(Command::Show(View::OutOfRequests(shown)));
     }
 }

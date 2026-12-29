@@ -213,7 +213,10 @@ impl Turn {
             out = format!("{} after {time}", crate::closing::GOAL);
         }
         if let Some(allowance) = scene.out_of_requests {
-            out = crate::closing::out_of_requests(allowance);
+            out = match scene.goal().is_some() {
+                true => crate::closing::goal_out_of_requests(allowance),
+                false => crate::closing::out_of_requests(allowance),
+            };
             out.push_str(&format!(" · after {time}"));
         }
         if !facts {

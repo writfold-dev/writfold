@@ -238,7 +238,21 @@ fn dates(times: &[SystemTime]) -> Vec<String> {
 }
 
 fn local(seconds: &[i64]) -> Option<Vec<String>> {
-    crate::usage::day::format_many(seconds, "+%d %b %H:%M")
+    use std::time::Duration;
+    use writfold_runtime::process::{self, TailLimits, TailedEnd};
+    let asked: String = seconds.iter().map(|at| format!("@{at}\n")).collect();
+    let mut cmd = std::process::Command::new("date");
+    cmd.args(["-f", "-", "+%d %b %H:%M"]).env("LC_ALL", "C");
+    let limits = TailLimits {
+        tail: 256 * 1024,
+        timeout: Duration::from_secs(5),
+        grace: Duration::from_secs(1),
+    };
+    let ran = process::run_bounded(&mut cmd, asked.as_bytes(), limits, &|| false).ok()?;
+    let text = (ran.end == TailedEnd::Exited(0))
+        .then(|| String::from_utf8(ran.stdout.bytes).ok())
+        .flatten()?;
+    Some(text.lines().map(str::to_owned).collect())
 }
 
 #[cfg(test)]

@@ -140,6 +140,7 @@ impl Memory {
             | Event::Counted { .. }
             | Event::Starting { .. }
             | Event::OwedRenewed { .. }
+            | Event::Goal { .. }
             | Event::Resumed => {}
         }
     }

@@ -216,6 +216,23 @@ pub(crate) fn decided(
     writfold_core::policy::Summary,
     Vec<writfold_core::policy::Close>,
 ) {
+    let (e, summary, closes, _) = decided_facts(session, loaded, judged, drift);
+    (e, summary, closes)
+}
+
+/// [`decided`], also returning the kernel [`writfold_core::policy::Facts`]
+/// for [`super::goal_check`] (#1652).
+pub(crate) fn decided_facts(
+    session: &Session<'_>,
+    loaded: &Loaded,
+    judged: Option<&[Vec<judge::Gate>]>,
+    drift: &super::drift::Drift,
+) -> (
+    super::summary::Ended,
+    writfold_core::policy::Summary,
+    Vec<writfold_core::policy::Close>,
+    writfold_core::policy::Facts,
+) {
     let repo = (loaded.subject.as_ref()).map(|s| (s.top.as_path(), s.name.as_str()));
     let mut names: Vec<String> = Vec::new();
     if let Ok(r) = super::required::find(&session.ws.root, repo) {
@@ -229,7 +246,7 @@ pub(crate) fn decided(
     }
     let present = super::summary::required_present(&loaded.graph, &names);
     let closed = runs::state(session, &loaded.rec) == "closed";
-    super::summary::decide(&loaded.graph, judged, (drift, closed), &present)
+    super::summary::decide_facts(&loaded.graph, judged, (drift, closed), &present)
 }
 
 /// The final `plan:` row of `plan status`.

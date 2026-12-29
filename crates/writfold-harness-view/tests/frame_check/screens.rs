@@ -154,6 +154,7 @@ fn walk_boxes(failures: &mut Vec<String>) -> usize {
         Stated {
             words: "Finish the milestone cleanly".into(),
             until: Some("cargo test --workspace".into()),
+            ..Stated::default()
         },
         false,
     );

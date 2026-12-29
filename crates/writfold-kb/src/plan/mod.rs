@@ -32,6 +32,7 @@ pub mod disorder;
 pub mod drift;
 pub mod event;
 pub mod fold;
+pub mod goal_check;
 pub mod goal_line;
 mod inventory;
 pub mod judge;

@@ -180,11 +180,13 @@ impl Draft {
     }
 
     /// Where the text names its paths, as byte ranges.
+    #[cfg(test)]
     pub fn places(&self) -> Vec<(usize, usize)> {
         (self.marks.iter()).map(|&(a, b, _)| (a, b)).collect()
     }
 
     /// The prompt's paths, in order.
+    #[cfg(test)]
     pub fn paths(&self) -> Vec<String> {
         (self.marks.iter())
             .map(|(_, _, picked)| picked.path().to_owned())
