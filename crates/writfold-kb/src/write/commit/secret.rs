@@ -83,7 +83,7 @@ pub fn check_ops(ops: &[Op], machine: &[String]) -> Option<Hit> {
                     }
                 }
             }
-            Op::Check(_) | Op::AbsentPrefix { .. } => {}
+            Op::Remove { .. } | Op::Check(_) | Op::AbsentPrefix { .. } => {}
         }
     }
     None

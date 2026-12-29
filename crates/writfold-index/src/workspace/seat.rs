@@ -27,6 +27,8 @@ use writfold_runtime::fs::{Keep, replace};
 
 /// The directory of the session and work-tree pointers.
 pub const DIR: &str = "current-run.d";
+/// The directory of local run-to-worktree bindings (#1783).
+pub const WORKTREES_DIR: &str = "worktrees";
 /// The shared pointer's file.
 pub const SHARED: &str = "current-run";
 /// The variable a session's ID reaches verbs under.
@@ -281,4 +283,26 @@ pub fn make_current(state: &Path, seat: &Seat, id: &str) -> Result<()> {
         write(&state.join(SHARED), &line)?;
     }
     Ok(())
+}
+
+/// The local work-tree path bound to run `id` on this clone
+/// (`<git dir>/writfold/worktrees/<id>`), if any (#1783).
+pub fn run_worktree(ws: &Workspace, id: &str) -> Option<String> {
+    if id.contains(['/', '\\']) || matches!(id, "" | "." | "..") {
+        return None;
+    }
+    let state = ws.repo.as_ref()?.git_dir.join("writfold");
+    named(&state.join(WORKTREES_DIR).join(id))
+}
+
+/// Record the local work-tree path for run `id` under
+/// `<git dir>/writfold/worktrees/<id>` (#1783).
+pub fn set_run_worktree(state: &Path, id: &str, worktree: &str) -> Result<()> {
+    if id.contains(['/', '\\']) || matches!(id, "" | "." | "..") {
+        return Err(crate::error::KbError::Refused(format!(
+            "run ID {id:?} cannot be stored as a worktree binding"
+        )));
+    }
+    let line = format!("{}\n", worktree.trim());
+    write(&state.join(WORKTREES_DIR).join(id), &line)
 }

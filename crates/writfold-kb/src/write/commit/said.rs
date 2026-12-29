@@ -65,7 +65,7 @@ pub fn standing(ws: &Workspace) -> Vec<String> {
             lines.push(format!(
                 "writes are not committed by Writfold; where this repository holds the KB alone, \
                  {SETTING} with schema = \"{}\" and commit = \"each-write\" has each write \
-                 committed",
+                 committed (run `writfold kb migrate`)",
                 crate::workspace::SETTING_SCHEMA
             ));
         }

@@ -63,9 +63,10 @@ impl Op {
     /// The file or directory the op writes; a check writes none.
     pub fn path(&self) -> Option<&str> {
         match self {
-            Op::Create { path, .. } | Op::Replace { path, .. } | Op::CreateDir { path, .. } => {
-                Some(path)
-            }
+            Op::Create { path, .. }
+            | Op::Replace { path, .. }
+            | Op::Remove { path, .. }
+            | Op::CreateDir { path, .. } => Some(path),
             Op::Check(_) | Op::AbsentPrefix { .. } => None,
         }
     }
@@ -82,6 +83,8 @@ pub enum Op {
         expected: String,
         bytes: Vec<u8>,
     },
+    /// Remove a file whose current bytes still have this SHA-256 (hex).
+    Remove { path: String, expected: String },
     /// A new directory holding these files (a name ending in `/` is an
     /// empty subdirectory), staged and renamed into place.
     CreateDir {

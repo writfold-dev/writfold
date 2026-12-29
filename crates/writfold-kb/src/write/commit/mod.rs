@@ -37,6 +37,28 @@ pub enum Setting {
     Refused(String),
 }
 
+/// What `.writfold/kb.toml` says for `push` (#1778, #1783).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PushMode {
+    Never,
+    AfterWrite,
+}
+
+/// What `.writfold/kb.toml` says for `proposals` (#1783).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProposalsMode {
+    Local,
+    Tracked,
+}
+
+/// Parsed settings of `.writfold/kb.toml`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Config {
+    pub each_write: bool,
+    pub push: PushMode,
+    pub proposals: ProposalsMode,
+}
+
 /// The setting of the KB of `ws`.
 pub fn setting(ws: &Workspace) -> Setting {
     let text = match crate::files::text(ws.root.join(SETTING)) {
@@ -45,16 +67,32 @@ pub fn setting(ws: &Workspace) -> Setting {
         Err(e) => return Setting::Refused(format!("it does not read: {e}")),
     };
     let below = ws.repo.as_ref().is_some_and(|repo| !repo.prefix.is_empty());
-    match parsed(&text) {
-        Ok(false) => Setting::Off,
-        Ok(true) if below => Setting::Refused(
+    match parse_config(&text) {
+        Ok(cfg) if !cfg.each_write => Setting::Off,
+        Ok(_) if below => Setting::Refused(
             "the KB lies below its repository's root, where a commit per write would move the \
              branch you work on"
                 .to_owned(),
         ),
-        Ok(true) => Setting::EachWrite,
+        Ok(_) => Setting::EachWrite,
         Err(why) => Setting::Refused(why),
     }
+}
+
+/// Read the parsed `.writfold/kb.toml` at `root`, when present and valid.
+pub fn config_at(root: &Path) -> Option<Config> {
+    let text = crate::files::text(root.join(SETTING)).ok()?;
+    parse_config(&text).ok()
+}
+
+/// Whether `.writfold/kb.toml` at `root` sets `proposals = "tracked"` (#1783).
+pub fn proposals_tracked_at(root: &Path) -> bool {
+    config_at(root).is_some_and(|cfg| cfg.proposals == ProposalsMode::Tracked)
+}
+
+/// What `.writfold/kb.toml` asks for `push` (`Never` when absent or invalid).
+pub fn push_mode(ws: &Workspace) -> PushMode {
+    config_at(&ws.root).map_or(PushMode::Never, |cfg| cfg.push)
 }
 
 /// The file's keys, each a word or a boolean.
@@ -83,13 +121,13 @@ fn keys(text: &str) -> std::result::Result<BTreeMap<String, String>, String> {
 
 /// Whether `.writfold/kb.toml` reads: what a guide's example is held to.
 pub fn check(text: &str) -> std::result::Result<(), String> {
-    parsed(text).map(drop)
+    parse_config(text).map(drop)
 }
 
-/// Whether the file's text asks for a commit per write.
-fn parsed(text: &str) -> std::result::Result<bool, String> {
+/// Parse `.writfold/kb.toml`.
+pub fn parse_config(text: &str) -> std::result::Result<Config, String> {
     let keys = keys(text)?;
-    let known = ["schema", "commit", "sign", "kb"];
+    let known = ["schema", "commit", "sign", "push", "proposals", "kb"];
     if let Some(key) = keys.keys().find(|key| !known.contains(&key.as_str())) {
         return Err(format!("{key} is not a key of {SCHEMA}"));
     }
@@ -97,20 +135,49 @@ fn parsed(text: &str) -> std::result::Result<bool, String> {
     if word("schema") != Some(SCHEMA) {
         // A project's pointer at its KB and nothing more.
         return match (word("kb"), keys.len()) {
-            (Some(_), 1) => Ok(false),
+            (Some(_), 1) => Ok(Config {
+                each_write: false,
+                push: PushMode::Never,
+                proposals: ProposalsMode::Local,
+            }),
             _ => Err(format!("schema is not \"{SCHEMA}\"")),
         };
     }
     if !matches!(word("sign"), None | Some("false")) {
         return Err("signed commits are not built yet; write sign = false".to_owned());
     }
-    match word("commit") {
-        None | Some("none") => Ok(false),
-        Some("each-write") => Ok(true),
-        Some(other) => Err(format!(
-            "commit is \"each-write\" or \"none\", not \"{other}\""
-        )),
-    }
+    let each_write = match word("commit") {
+        None | Some("none") => false,
+        Some("each-write") => true,
+        Some(other) => {
+            return Err(format!(
+                "commit is \"each-write\" or \"none\", not \"{other}\""
+            ));
+        }
+    };
+    let push = match word("push") {
+        None | Some("never") => PushMode::Never,
+        Some("after-write") => PushMode::AfterWrite,
+        Some(other) => {
+            return Err(format!(
+                "push is \"never\" or \"after-write\", not \"{other}\""
+            ));
+        }
+    };
+    let proposals = match word("proposals") {
+        None | Some("local") => ProposalsMode::Local,
+        Some("tracked") => ProposalsMode::Tracked,
+        Some(other) => {
+            return Err(format!(
+                "proposals is \"tracked\" or \"local\", not \"{other}\""
+            ));
+        }
+    };
+    Ok(Config {
+        each_write,
+        push,
+        proposals,
+    })
 }
 
 /// Commit files a verb has made itself, outside the write protocol (`kb
@@ -134,6 +201,46 @@ pub fn apply(ws: &Workspace, state: &Path, verb: &str, ops: &[Op], probe: Probe)
     let Some(repo) = (ws.repo.as_ref()).filter(|_| setting(ws) == Setting::EachWrite) else {
         return atomic::apply(&ws.root, state, ops, probe);
     };
+    commit_locked(ws, repo, state, verb, ops, probe)
+}
+
+/// Like [`apply`], but also commits the plan when `ops` itself creates or
+/// updates `.writfold/kb.toml` with `commit = "each-write"` (`kb migrate`, #1783).
+pub fn apply_migrating(
+    ws: &Workspace,
+    state: &Path,
+    verb: &str,
+    ops: &[Op],
+    probe: Probe,
+) -> Result<()> {
+    let Some(repo) = &ws.repo else {
+        return atomic::apply(&ws.root, state, ops, probe);
+    };
+    let enables = setting(ws) == Setting::EachWrite
+        || (repo.prefix.is_empty()
+            && ops.iter().any(|op| match op {
+                Op::Create { path, bytes } | Op::Replace { path, bytes, .. } if path == SETTING => {
+                    std::str::from_utf8(bytes)
+                        .ok()
+                        .and_then(|t| parse_config(t).ok())
+                        .is_some_and(|c| c.each_write)
+                }
+                _ => false,
+            }));
+    if !enables {
+        return atomic::apply(&ws.root, state, ops, probe);
+    }
+    commit_locked(ws, repo, state, verb, ops, probe)
+}
+
+fn commit_locked(
+    ws: &Workspace,
+    repo: &crate::workspace::Repo,
+    state: &Path,
+    verb: &str,
+    ops: &[Op],
+    probe: Probe,
+) -> Result<()> {
     secret::guard(ws, ops)?;
     let lock = atomic::Lock::within(state, TURN)?;
     probe(Step::Locked);

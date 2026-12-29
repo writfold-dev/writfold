@@ -39,6 +39,9 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
         Verb::Delta(v) => delta::execute(ws, place, request.probe, v, now),
         Verb::Agent(v) => agents::execute(ws, place, request.probe, v, now),
         Verb::Lint { .. } => lint(ws, request),
+        Verb::Migrate { dry_run } => {
+            crate::migrate::execute(ws, place, request.probe, *dry_run, now)
+        }
         Verb::Catalog(v) => catalog::execute(ws, place, v, now),
         Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
         Verb::HandoffReceive(r) => {

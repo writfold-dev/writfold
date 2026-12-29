@@ -11,19 +11,24 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Noted {
     pub path: String,
-    /// The SHA-256 of the bytes the verb publishes.
-    pub bytes: String,
-    /// For a file the verb replaces: the blob IDs the old bytes have, as
-    /// they are and with their CRLF read as LF, in either of Git's hashes.
-    /// `None` for a new file.
+    /// The SHA-256 of the bytes the verb publishes, or `None` when the verb
+    /// removes the file.
+    pub bytes: Option<String>,
+    /// For a file the verb replaces or removes: the blob IDs the old bytes
+    /// have, as they are and with their CRLF read as LF, in either of Git's
+    /// hashes. `None` for a new file.
     pub base: Option<Vec<String>>,
 }
 
 impl Noted {
-    /// Whether the file in the work tree holds the noted bytes.
+    /// Whether the file in the work tree holds the noted bytes (or is gone
+    /// for a removal).
     pub fn published(&self, root: &Path) -> bool {
-        crate::files::whole(root.join(&self.path))
-            .is_ok_and(|now| crate::write::atomic::digest(&now) == self.bytes)
+        match &self.bytes {
+            Some(want) => crate::files::whole(root.join(&self.path))
+                .is_ok_and(|now| crate::write::atomic::digest(&now) == *want),
+            None => root.join(&self.path).symlink_metadata().is_err(),
+        }
     }
 
     /// Whether the verb never wrote the file: it is still not there, or
@@ -109,7 +114,7 @@ fn base(bytes: &[u8]) -> Vec<String> {
 fn files(root: &Path, op: &Op) -> Vec<Noted> {
     let new = |path: String, bytes: &[u8]| Noted {
         path,
-        bytes: crate::write::atomic::digest(bytes),
+        bytes: Some(crate::write::atomic::digest(bytes)),
         base: None,
     };
     match op {
@@ -119,6 +124,13 @@ fn files(root: &Path, op: &Op) -> Vec<Noted> {
                 .ok()
                 .map(|old| base(&old)),
             ..new(path.clone(), bytes)
+        }],
+        Op::Remove { path, .. } => vec![Noted {
+            path: path.clone(),
+            bytes: None,
+            base: crate::files::whole(root.join(path))
+                .ok()
+                .map(|old| base(&old)),
         }],
         Op::CreateDir { path, files } => (files.iter())
             .filter(|(name, _)| !name.ends_with('/'))
@@ -207,7 +219,7 @@ impl Note {
                 });
                 Some(Noted {
                     path: one.get("path")?.as_str()?.to_owned(),
-                    bytes: one.get("bytes")?.as_str()?.to_owned(),
+                    bytes: one.get("bytes").and_then(Value::as_str).map(str::to_owned),
                     base,
                 })
             })

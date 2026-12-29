@@ -117,11 +117,16 @@ fn new_runs_and_their_lifecycle() -> TestResult {
         "\"state\": \"open\"",
         "\"repo\": \"demo-service\"",
         "\"branch\": \"main\"",
-        "\"worktree\"",
         "\"base\"",
     ] {
         assert!(sidecar.contains(field), "{sidecar}");
     }
+    assert!(
+        !sidecar.contains("\"worktree\""),
+        "new run sidecar must not store local worktree path: {sidecar}"
+    );
+    let wt_binding = std::fs::read_to_string(w.kb.join(".git/writfold/worktrees").join(&id))?;
+    assert_eq!(wt_binding.trim(), w.code.to_string_lossy());
     assert!(w.kb.join(format!("{run_dir}/observations")).is_dir());
     // The new run is current: a checkpoint without --run goes to it.
     write(&w, checkpoint(None, "Second entry."))?;

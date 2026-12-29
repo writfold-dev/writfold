@@ -107,16 +107,23 @@ pub(crate) fn run_row(
     if let Some(p) = &rec.project {
         place.push(format!("project={p}"));
     }
-    if let Some((_, map)) = runs::sidecar(session, rec) {
-        for key in runs::PLACE {
-            if let Some(v) = map.get(key).and_then(Value::as_str) {
-                let v = if key == "base" {
-                    v.get(..12).unwrap_or(v)
-                } else {
-                    v
-                };
-                place.push(format!("{key}={v}"));
-            }
+    let sidecar = runs::sidecar(session, rec);
+    let map = sidecar.as_ref().map(|(_, m)| m);
+    for key in runs::PLACE {
+        let found = map
+            .and_then(|m| m.get(key).and_then(Value::as_str).map(str::to_owned))
+            .or_else(|| {
+                (key == "worktree")
+                    .then(|| crate::workspace::seat::run_worktree(session.ws, &rec.id))
+                    .flatten()
+            });
+        if let Some(v) = found {
+            let shown = if key == "base" {
+                v.get(..12).unwrap_or(&v)
+            } else {
+                &v
+            };
+            place.push(format!("{key}={shown}"));
         }
     }
     // A run with no project, place or base has no field line (#97).

@@ -123,25 +123,41 @@ fn published<'n>(note: &'n Note, root: &Path) -> Result<Vec<&'n Noted>, Stop> {
     Ok(note.paths.iter().take(count).collect())
 }
 
-/// What forbids committing `file`, given what Git says of it.
-fn also_yours(file: &Noted, blob: &str, entry: &KbEntry) -> Option<Stop> {
+/// What forbids committing `file`, given what Git says of it (`blob = None`
+/// for a removal).
+fn also_yours(file: &Noted, blob: Option<&str>, entry: &KbEntry) -> Option<Stop> {
     let never = |why: &str| Some(Stop::Never(format!("{} {why}", file.path)));
     let index = entry.index.as_ref().map(|id| id.as_str());
     let head = entry.head.as_ref().map(|id| id.as_str());
     if entry.staged == 'U' {
         return never("is not merged");
     }
-    // An entry that already has our blob is our own, left by a stop.
-    if !entry.untracked && entry.staged != '.' && index != Some(blob) {
-        return never("has a staged change of yours");
-    }
-    match (&file.base, head) {
-        (None, Some(head)) if head != blob => never("is in HEAD with other bytes"),
-        (Some(_), None) => never("was not committed before this write"),
-        (Some(base), Some(head)) if head != blob && !base.iter().any(|id| id == head) => {
-            never("had an open change before this write")
+    match blob {
+        None => {
+            if !entry.untracked && !matches!(entry.staged, '.' | 'D') {
+                return never("has a staged change of yours");
+            }
+            if let (Some(base), Some(head)) = (&file.base, head)
+                && !base.iter().any(|id| id == head)
+            {
+                return never("had an open change before this write");
+            }
+            None
         }
-        _ => None,
+        Some(blob) => {
+            // An entry that already has our blob is our own, left by a stop.
+            if !entry.untracked && entry.staged != '.' && index != Some(blob) {
+                return never("has a staged change of yours");
+            }
+            match (&file.base, head) {
+                (None, Some(head)) if head != blob => never("is in HEAD with other bytes"),
+                (Some(_), None) => never("was not committed before this write"),
+                (Some(base), Some(head)) if head != blob && !base.iter().any(|id| id == head) => {
+                    never("had an open change before this write")
+                }
+                _ => None,
+            }
+        }
     }
 }
 
@@ -269,8 +285,24 @@ impl<'a> Commits<'a> {
         if look.branch.is_none() {
             return Err(Stop::Later("HEAD is detached".to_owned()));
         }
-        let blobs = kb_hash_paths(with, &paths)?;
-        let blobs: Vec<&str> = blobs.iter().map(|id| id.as_str()).collect();
+        let hash_paths: Vec<String> = there
+            .iter()
+            .filter(|one| one.bytes.is_some())
+            .map(|one| one.path.clone())
+            .collect();
+        let hashed = match hash_paths.is_empty() {
+            true => Vec::new(),
+            false => kb_hash_paths(with, &hash_paths)?,
+        };
+        let mut hashed = hashed.into_iter();
+        let blobs: Vec<Option<String>> = there
+            .iter()
+            .map(|one| {
+                one.bytes
+                    .as_ref()
+                    .and_then(|_| hashed.next().map(|id| id.as_str().to_owned()))
+            })
+            .collect();
         let files = self.ours(with, &look, there, &blobs)?;
         if files.is_empty() {
             return Ok(Built::Done(None));
@@ -291,7 +323,7 @@ impl<'a> Commits<'a> {
         with: KbAs<'_>,
         look: &KbLook,
         there: &[&Noted],
-        blobs: &[&str],
+        blobs: &[Option<String>],
     ) -> Result<Vec<(String, String, u32)>, Stop> {
         let mut files = Vec::new();
         let mut unnamed = Vec::new();
@@ -299,20 +331,29 @@ impl<'a> Commits<'a> {
             let entries: Vec<&KbEntry> = (look.entries.iter())
                 .filter(|e| e.path == file.path)
                 .collect();
+            let Some(blob) = blob.as_deref() else {
+                if let Some(stop) = entries.iter().find_map(|e| also_yours(file, None, e)) {
+                    return Err(stop);
+                }
+                if entries.iter().any(|e| e.head.is_some()) {
+                    files.push((file.path.clone(), String::new(), 0));
+                }
+                continue;
+            };
             if entries.is_empty() {
-                unnamed.push((*file, *blob));
+                unnamed.push((*file, blob));
                 continue;
             }
-            if let Some(stop) = entries.iter().find_map(|e| also_yours(file, blob, e)) {
+            if let Some(stop) = entries.iter().find_map(|e| also_yours(file, Some(blob), e)) {
                 return Err(stop);
             }
             let in_head = entries
                 .iter()
-                .any(|e| e.head.as_ref().is_some_and(|h| h.as_str() == *blob));
+                .any(|e| e.head.as_ref().is_some_and(|h| h.as_str() == blob));
             if !in_head {
                 let executable = entries.iter().any(|e| e.work_mode == 0o100_755);
                 let mode = if executable { 0o100_755 } else { 0o100_644 };
-                files.push((file.path.clone(), (*blob).to_owned(), mode));
+                files.push((file.path.clone(), blob.to_owned(), mode));
             }
         }
         self.clean_or_unseen(with, look, &unnamed)?;

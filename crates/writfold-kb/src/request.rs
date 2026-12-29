@@ -177,6 +177,10 @@ pub enum Verb {
     /// `init [DIR] [--example NAME] [--dry-run]`: the one verb that needs
     /// no KB.
     Init(init::Init),
+    /// `migrate [--dry-run]`: migrate an existing KB once (#1783).
+    Migrate {
+        dry_run: bool,
+    },
     /// `policy`: the policy as it is now and the current run's pin.
     Policy,
     /// `policy --use`: what names each declared thing, and which records

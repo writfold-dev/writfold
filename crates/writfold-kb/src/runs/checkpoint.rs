@@ -42,6 +42,17 @@ fn checkpoint_entry_file(
 }
 
 pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<Plan> {
+    plan_with_worktree(session, request, cwd).map(|(plan, _)| plan)
+}
+
+/// Like [`plan`], also returning the local work-tree binding for a newly
+/// created run (`<git dir>/writfold/worktrees/<id>`, #1783) so no absolute
+/// machine path is written into tracked `writfold-run.json`.
+pub(crate) fn plan_with_worktree(
+    session: &Session<'_>,
+    request: &Checkpoint,
+    cwd: &Path,
+) -> Result<(Plan, Option<String>)> {
     let note = request.note.trim();
     if note.is_empty() {
         return Err(KbError::Usage("checkpoint needs a non-empty --note".into()));
@@ -97,14 +108,17 @@ pub fn plan(session: &Session<'_>, request: &Checkpoint, cwd: &Path) -> Result<P
         ops.push(Op::Create { path, bytes });
     }
     ops.push(op);
-    Ok(Plan {
-        ops,
-        show: Some(rec.id.clone()),
-        notes,
-        current: Some(rec.id.clone()),
-        verb: "checkpoint",
-        args: vec![rec.id, stamp],
-    })
+    Ok((
+        Plan {
+            ops,
+            show: Some(rec.id.clone()),
+            notes,
+            current: Some(rec.id.clone()),
+            verb: "checkpoint",
+            args: vec![rec.id, stamp],
+        },
+        None,
+    ))
 }
 
 /// `--new-run`, with or without `--key`: create, continue or refuse, as
@@ -115,11 +129,11 @@ fn keyed(
     new: &NewRun,
     (note, stamp): (&str, &str),
     cwd: &Path,
-) -> Result<Plan> {
+) -> Result<(Plan, Option<String>)> {
     let Some(key) = new.key.as_deref() else {
-        let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
+        let (mut plan, wt) = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
         plan.notes.extend(same_task(session, new)?);
-        return Ok(plan);
+        return Ok((plan, wt));
     };
     let key = runs::key::valid(key).map_err(KbError::Usage)?;
     let found = runs::key::carrying(&session.ws.root, key);
@@ -131,17 +145,17 @@ fn keyed(
         ))),
         writfold_core::runs::Keyed::Existing => {
             let id = open.first().cloned().unwrap_or_default();
-            continued(session, request, &id, key)
+            continued(session, request, &id, key).map(|plan| (plan, None))
         }
         writfold_core::runs::Keyed::New => {
-            let mut plan = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
+            let (mut plan, wt) = new_run(session, new, (note, &request.artifacts), stamp, cwd)?;
             plan.ops.insert(0, crate::runs::key::free(key));
             for (id, state) in &found {
                 plan.notes.push(format!(
                     "run {id} carries this key and is {state}; it does not count"
                 ));
             }
-            Ok(plan)
+            Ok((plan, wt))
         }
     }
 }
@@ -203,7 +217,7 @@ fn new_run(
     (note, artifacts): (&str, &[String]),
     stamp: &str,
     cwd: &Path,
-) -> Result<Plan> {
+) -> Result<(Plan, Option<String>)> {
     let project = one_line("--project", &new.project)?;
     let task = one_line("--task", &new.task)?;
     let mode = new.mode.clone().unwrap_or_else(|| "authoring".into());
@@ -240,7 +254,8 @@ fn new_run(
     if let Some(key) = &new.key {
         extra.push(("key", Json::Text(key.clone())));
     }
-    extra.extend(place(session, cwd)?);
+    let (tracked_place, local_worktree) = place(session, cwd)?;
+    extra.extend(tracked_place);
     let mut notes = Vec::new();
     if query::record(&session.conn, &format!("project:{project}"))?.is_none() {
         notes.push(format!("no project {project} in the KB yet"));
@@ -263,27 +278,39 @@ fn new_run(
         ));
         files.push(file);
     }
-    Ok(Plan {
-        ops: vec![Op::CreateDir {
-            path: run_dir,
-            files,
-        }],
-        show: Some(id.clone()),
-        notes,
-        current: Some(id.clone()),
-        verb: "checkpoint",
-        args: vec![id, stamp.to_owned(), project, task, mode],
-    })
+    Ok((
+        Plan {
+            ops: vec![Op::CreateDir {
+                path: run_dir,
+                files,
+            }],
+            show: Some(id.clone()),
+            notes,
+            current: Some(id.clone()),
+            verb: "checkpoint",
+            args: vec![id, stamp.to_owned(), project, task, mode],
+        },
+        local_worktree,
+    ))
 }
 
-fn place(session: &Session<'_>, cwd: &Path) -> Result<Vec<(&'static str, Json)>> {
+type PlaceFields = (Vec<(&'static str, Json)>, Option<String>);
+
+fn place(session: &Session<'_>, cwd: &Path) -> Result<PlaceFields> {
     let Some(git) = &session.git else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), None));
     };
-    Ok(observe_place(git, cwd)?
+    let mut tracked = Vec::new();
+    let mut worktree = None;
+    for (k, v) in observe_place(git, cwd)?
         .map(|p| p.fields)
         .unwrap_or_default()
-        .into_iter()
-        .map(|(k, v)| (k, Json::Text(v)))
-        .collect())
+    {
+        if k == "worktree" {
+            worktree = Some(v);
+        } else {
+            tracked.push((k, Json::Text(v)));
+        }
+    }
+    Ok((tracked, worktree))
 }

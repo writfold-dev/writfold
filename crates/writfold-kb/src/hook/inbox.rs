@@ -50,6 +50,7 @@ pub fn block(root: &Path, state: &Path, resume: &str) -> String {
         more(&mut text, drafts.len(), "drafts");
     }
     let stores = crate::proposal::Stores {
+        kb_root: root.to_path_buf(),
         state: state.to_path_buf(),
         tracked: root.join(crate::proposal::TRACKED_DIR),
     };

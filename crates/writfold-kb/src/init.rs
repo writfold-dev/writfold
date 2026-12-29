@@ -173,8 +173,8 @@ fn plan(example: Option<&str>) -> Result<Vec<(&'static str, &'static str)>> {
     Ok(files)
 }
 
-/// What a KB made new in a repository of its own says (#1724).
-const EACH_WRITE: &str = "schema = \"writfold-kb/1\"\ncommit = \"each-write\"\n";
+/// What a KB made new in a repository of its own says (#1724, #1783).
+const EACH_WRITE: &str = "schema = \"writfold-kb/1\"\ncommit = \"each-write\"\nproposals = \"tracked\"\npush = \"never\"\n";
 
 /// Whether `dir` is the top of a repository with no commit and no file: the
 /// KB made there has the repository to itself.

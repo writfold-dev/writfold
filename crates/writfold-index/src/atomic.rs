@@ -203,7 +203,7 @@ fn check(root: &Path, op: &Op) -> Result<()> {
                 return Err(conflict(format!("{path} already exists")));
             }
         }
-        Op::Replace { path, expected, .. } => {
+        Op::Replace { path, expected, .. } | Op::Remove { path, expected } => {
             let now = crate::files::whole(root.join(path)).map_err(|e| {
                 if e.kind() == std::io::ErrorKind::NotFound {
                     conflict(format!("{path} is gone"))
@@ -255,6 +255,20 @@ fn publish(root: &Path, staging: &Path, op: &Op, probe: Probe) -> Result<()> {
             let dir = parent(&target)?;
             let staged = temporary(dir, bytes, probe)?;
             staged.publish_replace(&target, path, expected, probe)?;
+            probe(Step::Published);
+            sync_dir(dir)?;
+            probe(Step::DirSynced);
+            Ok(())
+        }
+        Op::Remove { path, expected } => {
+            let target = root.join(path);
+            let dir = parent(&target)?;
+            let now = crate::files::whole(&target).unwrap_or_default();
+            if digest(&now) != *expected {
+                return Err(conflict(format!("{path} changed since it was read")));
+            }
+            probe(Step::Rechecked);
+            std::fs::remove_file(&target)?;
             probe(Step::Published);
             sync_dir(dir)?;
             probe(Step::DirSynced);

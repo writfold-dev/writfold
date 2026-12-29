@@ -20,14 +20,29 @@ impl Commits<'_> {
         let tip = look.head.as_ref().map(|id| id.as_str());
         let commit = kb_fast_import(with, &plan.stream(operator, tip))?;
         (self.probe)(Step::Built);
-        let paths: Vec<String> = plan.files.iter().map(|(path, ..)| path.clone()).collect();
+        let none = "0".repeat(commit.as_str().len());
+        let added: Vec<String> = plan
+            .files
+            .iter()
+            .filter(|(_, _, mode)| *mode != 0)
+            .map(|(path, ..)| path.clone())
+            .collect();
+        let removed: Vec<(u32, String, String)> = plan
+            .files
+            .iter()
+            .filter(|(_, _, mode)| *mode == 0)
+            .map(|(path, ..)| (0, none.clone(), path.clone()))
+            .collect();
         // A Git of the person's holds the index for a moment: once more.
-        if kb_index_add(with, &paths).is_err() {
+        if !added.is_empty() && kb_index_add(with, &added).is_err() {
             std::thread::sleep(std::time::Duration::from_millis(100));
-            kb_index_add(with, &paths)?;
+            kb_index_add(with, &added)?;
+        }
+        if !removed.is_empty() && kb_index_set(with, &removed).is_err() {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            kb_index_set(with, &removed)?;
         }
         (self.probe)(Step::Indexed);
-        let none = "0".repeat(commit.as_str().len());
         let moves = format!(
             "update HEAD {} {}\ndelete refs/writfold/pending/{}\n",
             commit.as_str(),
@@ -73,17 +88,34 @@ impl Commits<'_> {
     ) -> Result<(), Stop> {
         let paths: Vec<String> = there.iter().map(|one| one.path.clone()).collect();
         let look = kb_look(with, &paths, None)?;
-        let blobs = kb_hash_paths(with, &paths)?;
+        let hash_paths: Vec<String> = there
+            .iter()
+            .filter(|one| one.bytes.is_some())
+            .map(|one| one.path.clone())
+            .collect();
+        let hashed = match hash_paths.is_empty() {
+            true => Vec::new(),
+            false => kb_hash_paths(with, &hash_paths)?,
+        };
+        let mut hashed = hashed.into_iter();
         let mut back = Vec::new();
-        for (path, blob) in paths.iter().zip(&blobs) {
+        for file in there {
+            let blob = file.bytes.as_ref().and_then(|_| hashed.next());
             let ours = (look.entries.iter()).find(|e| {
-                e.path == *path && !e.untracked && e.staged != '.' && e.index.as_ref() == Some(blob)
+                if e.path != file.path || e.untracked {
+                    return false;
+                }
+                match &blob {
+                    Some(b) => e.staged != '.' && e.index.as_ref() == Some(b),
+                    None => e.staged == 'D',
+                }
             });
             let Some(entry) = ours else { continue };
-            let none = "0".repeat(blob.as_str().len());
+            let len = entry.head.as_ref().map_or(40, |h| h.as_str().len());
+            let none = "0".repeat(len);
             back.push(match &entry.head {
-                Some(head) => (entry.head_mode, head.as_str().to_owned(), path.clone()),
-                None => (0, none, path.clone()),
+                Some(head) => (entry.head_mode, head.as_str().to_owned(), file.path.clone()),
+                None => (0, none, file.path.clone()),
             });
         }
         if !back.is_empty() {

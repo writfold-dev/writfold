@@ -189,12 +189,25 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
             ));
         }
     }
-    if let Some((text, map)) = sidecar(session, rec) {
-        let path = format!("{}/{SIDECAR}", dir(rec));
-        for key in PLACE {
-            if let Some(value) = map.get(key).and_then(Value::as_str) {
-                row.more.push(field(key, value, &path, line_of(&text, key)));
-            }
+    let sidecar = sidecar(session, rec);
+    let path = format!("{}/{SIDECAR}", dir(rec));
+    for key in PLACE {
+        if let Some((text, map)) = &sidecar
+            && let Some(value) = map.get(key).and_then(Value::as_str)
+        {
+            row.more.push(field(key, value, &path, line_of(text, key)));
+        } else if key == "worktree"
+            && let Some(wt) = crate::workspace::seat::run_worktree(session.ws, &rec.id)
+        {
+            row.more.push(More {
+                extra: Vec::new(),
+                status: None,
+                label: "field",
+                text: format!("worktree={wt}"),
+                path: None,
+                line: None,
+                flags: Vec::new(),
+            });
         }
     }
     if current_of(session).as_deref() == Some(rec.id.as_str()) {

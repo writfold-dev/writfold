@@ -58,6 +58,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
         "lint" => &["repo", "deny-warnings", "records"],
         "agent" => &["repo", "input", "out", "retry-of", "by", "run", "for"],
         "init" => &["example", "dry-run"],
+        "migrate" => &["dry-run"],
         "policy" => &["paths", "use"],
         "impact" => &["manifest", "rel"],
         "context" | "path" => &["rel"],
@@ -114,33 +115,41 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
         }
         ("agent", [sub, id]) => return Some(agent(sub, id, common)),
         ("agent", _) => return Some(Err(AGENT.into())),
-        ("check", []) => return Some(Ok(Verb::Check { scope: None })),
-        ("check", [scope]) => {
-            return Some(Ok(Verb::Check {
-                scope: Some(scope.clone()),
-            }));
-        }
-        ("check", _) => Err("check takes at most one project or path".into()),
-        ("init", [] | [_]) => {
-            return Some(Ok(Verb::Init(writfold_kb::init::Init {
-                dir: positional.first().map(std::path::PathBuf::from),
-                example: get(common, "example"),
-                dry_run: switch(common, "dry-run"),
-            })));
-        }
-        ("init", _) => Err("init takes at most one directory".into()),
-        ("policy", []) => {
-            return Some(match (get(common, "paths"), switch(common, "use")) {
-                (Some(_), true) => Err("policy takes --paths GATE or --use, not both".into()),
-                (Some(gate), false) => Ok(Verb::PolicyPaths { gate }),
-                (None, true) => Ok(Verb::PolicyUse),
-                (None, false) => Ok(Verb::Policy),
-            });
-        }
-        ("policy", _) => Err("policy takes no arguments (but --paths GATE or --use)".into()),
-        _ => return None,
+        _ => return setup_or_policy(name, common, positional),
     };
     Some(verb.map(Verb::Proposal))
+}
+
+fn setup_or_policy(
+    name: &str,
+    common: &Common,
+    positional: &[String],
+) -> Option<Result<Verb, String>> {
+    Some(match (name, positional) {
+        ("check", []) => Ok(Verb::Check { scope: None }),
+        ("check", [scope]) => Ok(Verb::Check {
+            scope: Some(scope.clone()),
+        }),
+        ("check", _) => Err("check takes at most one project or path".into()),
+        ("init", [] | [_]) => Ok(Verb::Init(writfold_kb::init::Init {
+            dir: positional.first().map(std::path::PathBuf::from),
+            example: get(common, "example"),
+            dry_run: switch(common, "dry-run"),
+        })),
+        ("init", _) => Err("init takes at most one directory".into()),
+        ("migrate", []) => Ok(Verb::Migrate {
+            dry_run: switch(common, "dry-run"),
+        }),
+        ("migrate", _) => Err("migrate takes no arguments (only --dry-run)".into()),
+        ("policy", []) => match (get(common, "paths"), switch(common, "use")) {
+            (Some(_), true) => Err("policy takes --paths GATE or --use, not both".into()),
+            (Some(gate), false) => Ok(Verb::PolicyPaths { gate }),
+            (None, true) => Ok(Verb::PolicyUse),
+            (None, false) => Ok(Verb::Policy),
+        },
+        ("policy", _) => Err("policy takes no arguments (but --paths GATE or --use)".into()),
+        _ => return None,
+    })
 }
 
 /// `--tracked` or `--local` (not both); neither: the KB's default.

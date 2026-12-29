@@ -91,6 +91,8 @@ impl Pending {
 /// Both stores of one KB.
 #[derive(Clone, Debug)]
 pub struct Stores {
+    /// The KB root, for reading `.writfold/kb.toml` (`proposals = "tracked"`).
+    pub kb_root: PathBuf,
     /// The local state directory (`<git dir>/writfold`).
     pub state: PathBuf,
     /// `<KB root>/.writfold/proposals`.
@@ -101,14 +103,17 @@ impl Stores {
     /// The stores of a KB under Git; `None` outside Git.
     pub fn of(ws: &Workspace) -> Option<Self> {
         Some(Self {
+            kb_root: ws.root.clone(),
             state: super::state_of(ws)?,
             tracked: ws.root.join(TRACKED_DIR),
         })
     }
 
-    /// Whether `propose` writes to the tracked store without a flag.
+    /// Whether `propose` writes to the tracked store without a flag
+    /// (`.writfold/kb.toml` `proposals = "tracked"` or legacy `.tracked` marker).
     pub fn tracked_by_default(&self) -> bool {
         self.tracked.join(MARKER).is_file()
+            || crate::write::commit::proposals_tracked_at(&self.kb_root)
     }
 
     /// The tracked file of a proposal.

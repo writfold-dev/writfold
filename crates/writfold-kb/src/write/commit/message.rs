@@ -50,7 +50,11 @@ impl Plan<'_> {
             out.push_str(&format!("from {tip}\n"));
         }
         for (path, blob, mode) in &self.files {
-            out.push_str(&format!("M {mode:o} {blob} {path}\n"));
+            if *mode == 0 {
+                out.push_str(&format!("D {path}\n"));
+            } else {
+                out.push_str(&format!("M {mode:o} {blob} {path}\n"));
+            }
         }
         out.push_str("\nget-mark :1\ndone\n");
         out.into_bytes()

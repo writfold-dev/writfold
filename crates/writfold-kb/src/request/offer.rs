@@ -171,7 +171,9 @@ impl Verb {
             Verb::Stale { .. } => row(Hold::Reads),
             Verb::StaleRecord { .. } => checking(Hold::Writes),
             Verb::Attach { .. } => row(Hold::Writes),
-            Verb::Init(_) | Verb::IndexRebuild | Verb::IndexVerify => row(kept(OPERATOR, SHELL)),
+            Verb::Init(_) | Verb::Migrate { .. } | Verb::IndexRebuild | Verb::IndexVerify => {
+                row(kept(OPERATOR, SHELL))
+            }
             Verb::Report(_) => row(REPORTS),
             Verb::FindEval { .. }
             | Verb::IndexCheck
@@ -224,6 +226,7 @@ impl Verb {
             | Verb::Check { .. }
             | Verb::Checker(_)
             | Verb::Init(_)
+            | Verb::Migrate { .. }
             | Verb::Policy
             | Verb::PolicyUse
             | Verb::PolicyPaths { .. }

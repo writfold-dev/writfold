@@ -47,22 +47,25 @@ pub fn execute(
         ));
     };
     let state = repo.git_dir.join("writfold");
-    let plan = {
+    let (plan, worktree) = {
         let session = Session::open(ws, Some(&tool), false, now)?;
         match write {
-            Write::Checkpoint(c) => checkpoint::plan(&session, c, &request.cwd)?,
+            Write::Checkpoint(c) => checkpoint::plan_with_worktree(&session, c, &request.cwd)?,
             Write::FromDraft(f) => {
                 let c = write::run::from_draft(&session, &state, f)?;
-                checkpoint::plan(&session, &c, &request.cwd)?
+                checkpoint::plan_with_worktree(&session, &c, &request.cwd)?
             }
-            Write::SetStatus(s) => status::plan(&session, s, &request.cwd)?,
-            Write::Observe(o) => observe::plan(&session, o)?,
-            other => write::plan_kb(&session, other)?,
+            Write::SetStatus(s) => (status::plan(&session, s, &request.cwd)?, None),
+            Write::Observe(o) => (observe::plan(&session, o)?, None),
+            other => (write::plan_kb(&session, other)?, None),
         }
     };
     write::apply(ws, &state, plan.verb, &plan.ops, probe)?;
     if let Some(id) = &plan.current {
         crate::workspace::seat::make_current(&state, &ws.seat, id)?;
+        if let Some(wt) = &worktree {
+            crate::workspace::seat::set_run_worktree(&state, id, wt)?;
+        }
     }
     let mut notes = plan.notes.clone();
     if let Write::FromDraft(f) = write {

@@ -514,6 +514,8 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `export` | never | index | no | `writfold kb export` leaves `HEAD` and `git status` unchanged |
 | `init` | always | no | no | declared out: a write by design: it makes a KB |
 | `init --dry-run` | never | no | no | `writfold kb init --dry-run` leaves `HEAD` and `git status` unchanged |
+| `migrate` | always | yes | no | declared out: a write by design: writes .writfold/kb.toml and updates sidecars |
+| `migrate --dry-run` | never | no | no | `writfold kb migrate --dry-run` leaves `HEAD` and `git status` unchanged |
 | `policy` | never | index | no | `writfold kb policy` leaves `HEAD` and `git status` unchanged |
 | `policy --paths` | never | index | no | `writfold kb policy --paths unit` leaves `HEAD` and `git status` unchanged |
 | `policy --use` | never | index | no | `writfold kb policy --use` leaves `HEAD` and `git status` unchanged |
@@ -600,6 +602,22 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `hook subagent-start` | never | yes | no | `writfold kb hook subagent-start` leaves `HEAD` and `git status` unchanged |
 | `hook subagent-stop` | never | yes | no | `writfold kb hook subagent-stop` leaves `HEAD` and `git status` unchanged |
 <!-- effects:end -->
+
+## Migrating an existing KB (`kb migrate`)
+
+Run `writfold kb migrate [--dry-run]` once per KB:
+
+- In a repository of the KB's own it writes `.writfold/kb.toml` with `commit = "each-write"`, `proposals = "tracked"`, and `push = "never"`; in a repository that holds code it writes `commit = "none"`.
+- It moves each run's `"worktree"` path out of tracked `writfold-run.json` into the local binding `<git dir>/writfold/worktrees/<run-id>`, so no tracked file holds a machine-specific absolute path.
+- It replaces the legacy `.writfold/proposals/.tracked` marker with `proposals = "tracked"` in `.writfold/kb.toml`.
+- It rewrites no checkpoint entry, no receipt, no plan event, and no run state; all readers read both older and newer forms.
+
+What to keep in mind once `commit = "each-write"` is on:
+
+- Nobody runs `git add` or `git commit` in the KB for Writfold's own writes.
+- A push by itself is a decision made once in `.writfold/kb.toml` (`push = "never"` by default).
+- All machines working on one KB should run one version (an older binary ignores `checkpoints/` and `runs/<YYYY-MM>/`).
+- A KB inside a code repository keeps `commit = "none"` so commits remain a person's.
 
 ## A copied or restored KB
 

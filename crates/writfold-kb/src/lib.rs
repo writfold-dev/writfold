@@ -36,6 +36,7 @@ pub mod init;
 pub use writfold_records::layout;
 pub mod lint;
 pub mod matching;
+pub mod migrate;
 pub use writfold_records::model;
 pub mod observe;
 pub use writfold_index::place;

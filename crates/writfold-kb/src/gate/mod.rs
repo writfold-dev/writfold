@@ -169,12 +169,15 @@ pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> 
     crate::write::run::target(session, named)
 }
 
-/// The run's recorded worktree (a local path from its sidecar), if any.
+/// The run's recorded worktree (from its sidecar, or the local binding
+/// `<git dir>/writfold/worktrees/<id>`, #1783), if any.
 pub(crate) fn recorded(session: &Session<'_>, rec: &Rec) -> Option<String> {
-    let (_, map) = runs::sidecar(session, rec)?;
-    map.get("worktree")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
+    if let Some((_, map)) = runs::sidecar(session, rec)
+        && let Some(wt) = map.get("worktree").and_then(Value::as_str)
+    {
+        return Some(wt.to_owned());
+    }
+    crate::workspace::seat::run_worktree(session.ws, &rec.id)
 }
 
 pub(crate) fn locate(
