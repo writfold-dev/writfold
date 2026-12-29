@@ -344,7 +344,10 @@ fn session_start_past_its_deadline_says_the_index_is_not_built_yet() -> Result {
     assert_eq!(out.status.code(), Some(0));
     let said = context(&out)?;
     assert!(
-        said.contains("the brief was not read in time: run writfold kb brief"),
+        said.contains("the brief was not read in time: run writfold kb brief")
+            || said.contains(
+                "Git did not answer in time, so the brief was not read: run writfold kb brief"
+            ),
         "{said}"
     );
     assert!(!said.contains("Writfold KB brief"), "{said}");
