@@ -117,7 +117,6 @@ public import Extracted.WritfoldCore.Native.Goal.Plan
 public import Extracted.WritfoldCore.Native.Goal.Plan.Types
 public import Extracted.WritfoldCore.Native.Goal.Types
 public import Extracted.WritfoldCore.Native.Grants
-public import Extracted.WritfoldCore.Native.Grants.Types
 public import Extracted.WritfoldCore.Native.Instructions
 public import Extracted.WritfoldCore.Native.Mail
 public import Extracted.WritfoldCore.Native.Mail.Types

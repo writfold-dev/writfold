@@ -99,7 +99,7 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
     assert_eq!(crate::standings::reaches_in(&wants.must), [Reach::Web]);
     assert_eq!(
         crate::engine::effect::of(&call, Some(&wants)),
-        writfold_core::native::grants::Effect::Network
+        writfold_core::native::authority::Act::Fetch
     );
 }
 
@@ -204,24 +204,46 @@ fn an_operator_who_holds_web_is_not_asked_and_one_who_turns_it_off_refuses() {
     assert!(refused(&out).contains("turns off"), "{out:?}");
 }
 
-/// #1339: the web is a right of the child's own, never lent for one call: a
-/// child without it is refused also when its spawn lets it ask, so no box of
-/// a lent right can offer to keep a site.
+/// #1353 / #1439: a child without the network whose `askable` names `network`
+/// gets a one-call question for `web` (same as a command that needs the
+/// network), and that lent box never offers to keep a site for the session.
 #[test]
 fn a_child_without_the_web_gets_no_box_to_keep_a_site_from() {
-    let mut engine = engine(lists(&[], None));
-    let child = without_network(&mut engine, MAIN, 1, true);
-    if let Some(state) = engine.agents.get_mut(&child) {
-        state.askable.network = true;
-    }
+    let mut eng = engine(lists(&[], None));
+    let child = without_network(&mut eng, MAIN, 1, true);
     let out = judged(
-        &mut engine,
+        &mut eng,
         child,
         want("web", Kind::Web, "https://example.org/a"),
     );
-    assert!(boxed(&out).is_none(), "{out:?}");
+    assert!(
+        boxed(&out).is_some(),
+        "askable child was not asked: {out:?}"
+    );
+    if let Some((detail, has_argv)) = boxed(&out) {
+        assert!(
+            detail.offered.is_empty() && !has_argv,
+            "{detail:?} {has_argv}"
+        );
+        assert!(
+            detail
+                .once
+                .iter()
+                .any(|row| row.contains("was started without the network")),
+            "{detail:?}"
+        );
+    }
     assert!(!super::modes::ran(&out), "{out:?}");
-    assert!(refused(&out).contains("not granted"), "{out:?}");
+    // Without `network` in `askable`, it is refused with no box.
+    let mut eng = engine(lists(&[], None));
+    let unasked = without_network(&mut eng, MAIN, 1, false);
+    let out = judged(
+        &mut eng,
+        unasked,
+        want("web", Kind::Web, "https://example.org/a"),
+    );
+    assert!(boxed(&out).is_none() && !super::modes::ran(&out), "{out:?}");
+    assert!(refused(&out).contains("holds no network grant"), "{out:?}");
 }
 
 /// The main agent asks to fetch `url`, which its tool placed as guarded: an

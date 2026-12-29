@@ -44,7 +44,7 @@ inductive native.authority.Far where
 | Reserved : native.authority.Far
 
 /-- [writfold_core::native::authority::Word]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 234:0-238:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 214:0-218:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Word where
@@ -53,7 +53,7 @@ inductive native.authority.Word where
 | Hold : native.authority.Word
 
 /-- [writfold_core::native::authority::By]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 242:0-252:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 222:0-232:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.By where

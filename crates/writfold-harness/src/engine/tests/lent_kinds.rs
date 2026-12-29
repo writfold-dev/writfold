@@ -6,7 +6,7 @@ use super::modes::{network, ran};
 use crate::event::Answer;
 use crate::id::AgentId;
 use crate::tool::Kind;
-use writfold_core::native::approval::Standing;
+use writfold_core::native::{approval::Standing, authority::Act};
 
 const MAIN: AgentId = AgentId::MAIN;
 
@@ -21,7 +21,8 @@ fn the_kind_of_a_call_lends_nothing() {
         let mut engine = engine(Standing::Held);
         let child = without_two(&mut engine, &["shell"]);
         if let Some(state) = engine.agents.get_mut(&child) {
-            state.grants.publish = false;
+            state.drop_act(Act::Publish);
+            state.drop_act(Act::Push);
         }
         let mut out = judged(&mut engine, child, call);
         super::ask::pass_all(&mut engine, &mut out);
@@ -39,7 +40,8 @@ fn a_question_about_a_held_right_names_the_kind_to_add() {
     let mut engine = engine(Standing::Ask);
     let child = without_network(&mut engine, MAIN, 1, true);
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.network = true;
+        state.give_act(Act::Reach);
+        state.give_act(Act::Fetch);
     }
     let out = judged(&mut engine, child, network());
     assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");
@@ -72,13 +74,14 @@ fn a_child_that_names_the_right_is_asked() {
     let mut engine = engine(Standing::Ask);
     let child = without_network(&mut engine, MAIN, 1, false);
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.askable.network = true;
+        state.askable.extend([Act::Reach, Act::Fetch]);
     }
     let out = judged(&mut engine, child, network());
     assert!(lent(&out), "{out:?}");
     settled(&mut engine, 1, Answer::Once);
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.network = true;
+        state.give_act(Act::Reach);
+        state.give_act(Act::Fetch);
     }
     let out = judged(&mut engine, child, network());
     assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");

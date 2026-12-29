@@ -4,7 +4,7 @@ use super::{Agent, Engine};
 use crate::id::AgentId;
 use crate::standings::{Reach, Standing};
 use crate::tool::Kind;
-use writfold_core::native::{approval::Mode, budget, grants};
+use writfold_core::native::{approval::Mode, authority::Act, budget, grants};
 
 impl Engine {
     /// The line of a child that ends: asked while it still holds its grants.
@@ -49,7 +49,7 @@ impl Engine {
         let Some(own) = self.agents.get(&agent) else {
             return;
         };
-        let (kid, held) = (own.budget, own.grants);
+        let (kid, kid_plan) = (own.budget, own.holds(Act::Plan));
         // The shared tree's write, if the child held it, returns to the
         // parent it was lent by.
         if self.writer == Some(agent) {
@@ -60,10 +60,13 @@ impl Engine {
         };
         let (back, closed, _) = budget::refund(parent.budget, kid);
         parent.budget = back;
-        parent.grants = grants::give_back(parent.grants, held);
+        if grants::give_back(parent.holds(Act::Plan), kid_plan) {
+            parent.give_act(Act::Plan);
+            parent.lent_plan = false;
+        }
         if let Some(own) = self.agents.get_mut(&agent) {
             own.budget = closed;
-            own.grants.plan = false;
+            own.drop_act(Act::Plan);
         }
     }
 }

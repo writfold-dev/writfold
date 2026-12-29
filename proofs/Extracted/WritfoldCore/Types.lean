@@ -418,7 +418,7 @@ inductive native.authority.Act where
 | Ask : native.authority.Act
 
 /-- [writfold_core::native::authority::Name]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 213:0-219:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 193:0-199:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.authority.Name where
@@ -438,7 +438,7 @@ inductive native.budget.Verdict where
 | NoRequests : native.budget.Verdict
 
 /-- [writfold_core::native::commit::Act]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 32:0-39:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 31:0-38:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Act where
@@ -447,7 +447,7 @@ inductive native.commit.Act where
 | Post : native.commit.Act
 
 /-- [writfold_core::native::commit::Place]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 43:0-52:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 42:0-51:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Place where
@@ -457,7 +457,7 @@ inductive native.commit.Place where
 | Missing : native.commit.Place
 
 /-- [writfold_core::native::commit::Refusal]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 83:0-101:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 82:0-100:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Refusal where
@@ -491,23 +491,6 @@ inductive native.compact.Plan where
 | Open : native.compact.Plan
 | Tiny : native.compact.Plan
 | Parted : native.compact.Plan
-
-/-- [writfold_core::native::grants::Class]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 178:0-190:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.grants.Class where
-| Read : native.grants.Class
-| Write : native.grants.Class
-| Shell : native.grants.Class
-| Kb : native.grants.Class
-| Skill : native.grants.Class
-| Spawn : native.grants.Class
-| Mail : native.grants.Class
-| Deliver : native.grants.Class
-| Publish : native.grants.Class
-| Commit : native.grants.Class
-| Ask : native.grants.Class
 
 /-- [writfold_core::native::instructions::Name]
     Source: 'crates/writfold-core/src/native/instructions.rs', lines 27:0-30:1

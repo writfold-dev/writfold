@@ -4,6 +4,7 @@
 //! is an answer, said while it is in force ([`super::judge`]).
 use super::{Engine, Tree};
 use crate::id::AgentId;
+use crate::profile::{ALL_ACTS, act_label};
 use crate::standings::{DECLARED, Reach, Standings, done, reach_of};
 use crate::tool::claim::Judge;
 use crate::tool::{Allowed, Call, Dropped, Kept};
@@ -13,7 +14,6 @@ use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Act, By, Effect, Said};
 use writfold_core::native::fleet;
-use writfold_core::native::grants;
 
 fn effect(reach: Reach) -> Effect {
     let (act, at) = done(reach);
@@ -48,7 +48,7 @@ impl Engine {
     pub fn may_write(&self, agent: AgentId) -> bool {
         self.agents.get(&agent).is_some_and(|state| {
             fleet::writes(
-                state.grants.write,
+                state.holds(Act::Write),
                 state.tree != Tree::Shared,
                 self.writer == Some(agent),
             )
@@ -74,46 +74,51 @@ impl Engine {
 
     /// Everything said about what `agent` may do: a right a child was not
     /// given is asked for, that call only, when its `askable` names that
-    /// right, and is refused otherwise and in open. The mode is read once,
-    /// since the kernel's laws are over one mode's statements.
+    /// right, and is refused otherwise and in open. A right lent out to a
+    /// live child (`Plan` or shared-tree `Write`) is refused without asking.
+    /// The mode is read once, since the kernel's laws are over one mode's
+    /// statements.
     pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
         let mode = self.mode();
         let mut all = self.authority_in(mode);
+        let Some(state) = self.agents.get(&agent) else {
+            return all;
+        };
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
             .collect();
-        // By the act, not the kind of the call: a child that may ask about
-        // commands is not thereby lent what a command needs (#1431).
-        let askable: Vec<Act> = (lacks.iter())
-            .copied()
-            .filter(|act| self.named(agent, *act))
-            .collect();
+        // A lent-out right (shared write or plan) cannot be borrowed back
+        // while a child holds it; only a child's own ungranted rights may be
+        // asked for by act (#1353, #1431).
+        let askable: Vec<Act> = if state.parent.is_some() {
+            (lacks.iter().copied())
+                .filter(|act| {
+                    let lent_write = *act == Act::Write && state.holds(Act::Write);
+                    let lent_plan = *act == Act::Plan && state.lent_plan;
+                    !lent_write && !lent_plan && self.named(agent, *act)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         all.extend(authority::attenuate(&lacks, &askable, mode));
         all
     }
 
-    /// What a child was not given, in the acts and in words; nothing for
-    /// the session's own agent.
+    /// What `agent` does not hold, in the acts and in words: for a child,
+    /// every ungranted act (and shared write if lent); for the root, only
+    /// rights currently lent to a live child.
     pub(super) fn lacks(&self, agent: AgentId) -> Vec<(Act, &'static str)> {
-        let Some(state) = self.agents.get(&agent).filter(|one| one.parent.is_some()) else {
+        let Some(state) = self.agents.get(&agent) else {
             return Vec::new();
         };
-        let held = state.grants;
-        let all = [
-            (held.read, Act::Read, "read"),
-            (self.may_write(agent), Act::Write, "write"),
-            (held.network, Act::Reach, "the network"),
-            (held.network, Act::Fetch, "the network"),
-            (held.commit, Act::Commit, "commit"),
-            (held.publish, Act::Publish, "publish"),
-            (held.publish, Act::Push, "publish"),
-            (held.deliver, Act::Deliver, "deliver"),
-            (held.gate, Act::Gate, "gates"),
-            (held.plan, Act::Plan, "the plan"),
-        ];
-        (all.into_iter())
-            .filter(|(has, ..)| !has)
-            .map(|(_, act, words)| (act, words))
+        ALL_ACTS
+            .into_iter()
+            .filter(|act| match act {
+                Act::Write => !self.may_write(agent),
+                other => !state.holds(*other),
+            })
+            .map(|act| (act, act_label(act).1))
             .collect()
     }
 
@@ -176,7 +181,7 @@ impl Engine {
         Allowed {
             held: Vec::new(),
             dropped: Vec::new(),
-            agent: self.held_for(agent, grants::Effect::Write),
+            may_write: self.may_write(agent),
             answered: false,
             open: self.mode() == Mode::Open,
             unasked: Vec::new(),

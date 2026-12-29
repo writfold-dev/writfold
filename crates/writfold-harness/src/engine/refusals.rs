@@ -2,6 +2,7 @@
 //! by whom and with what next step.
 use super::Engine;
 use crate::id::AgentId;
+use crate::profile::act_label;
 use crate::site::Verdict;
 use crate::standings::Reach;
 use crate::tool::Call;
@@ -10,29 +11,13 @@ use writfold_core::guard::Decision;
 use writfold_core::native::{
     approval::{Mode, Standing},
     authority::{By, Permitted},
-    grants,
 };
 
-/// The right a spawn's `askable` names for `act`, and its name there.
-fn askable_name(act: Act) -> Option<(grants::Effect, &'static str)> {
-    use grants::Effect as Right;
+/// The right a spawn's `askable` names for `act`.
+fn askable_name(act: Act) -> Option<&'static str> {
     match act {
-        Act::Read => Some((Right::Read, "read")),
-        Act::Write => Some((Right::Write, "write")),
-        Act::Reach | Act::Fetch => Some((Right::Network, "network")),
-        Act::Commit => Some((Right::Commit, "commit")),
-        Act::Publish | Act::Push => Some((Right::Publish, "publish")),
-        Act::Deliver => Some((Right::Deliver, "deliver")),
-        Act::Gate => Some((Right::Gate, "gate")),
-        Act::Plan => Some((Right::Plan, "plan")),
-        Act::Run
-        | Act::Send
-        | Act::Report
-        | Act::Kb
-        | Act::Skill
-        | Act::Spawn
-        | Act::Mail
-        | Act::Ask => None,
+        Act::Send => None,
+        other => Some(act_label(other).0),
     }
 }
 
@@ -173,7 +158,7 @@ impl Engine {
 
     /// Whether the `askable` of `agent` names the right `act` needs.
     pub(super) fn named(&self, agent: AgentId, act: Act) -> bool {
-        askable_name(act).is_some_and(|(right, _)| self.may_ask(agent, right))
+        askable_name(act).is_some() && self.may_ask(agent, act)
     }
 
     /// Why an agent that may not ask is refused a call it would be asked
@@ -183,11 +168,11 @@ impl Engine {
             .find(|act| !self.named(call.agent, *act))
             .and_then(askable_name);
         match unnamed {
-            Some((_, name)) => unasked(name),
+            Some(name) => unasked(name),
             // Nothing is lacked: the question is about something the child
             // holds, and goes by the call's kind.
             None => {
-                let kind = format!("{:?}", self.effect(call)).to_lowercase();
+                let kind = act_label(self.effect(call)).0;
                 (
                     "this agent may not ask the operator for that effect".into(),
                     format!(
@@ -206,7 +191,7 @@ impl Engine {
         if !self.may_ask_for(call) {
             return Some(self.may_not_ask(call));
         }
-        let (_, name) = askable_name(want.act)?;
+        let name = askable_name(want.act)?;
         Some((
             format!("this agent holds no {name} grant and there is no operator to ask"),
             "do without it, or say so in your report".into(),
@@ -229,11 +214,23 @@ impl Engine {
                 "run it contained, or do without it".into(),
             );
         }
+        // A parent lent out shared write or plan while a child lives.
+        if self
+            .agents
+            .get(&call.agent)
+            .is_some_and(|state| state.parent.is_none())
+        {
+            let what = lacked.map_or(words, |(_, what)| what.trim_start_matches("the "));
+            return (
+                format!("this agent lent {what} to a live child"),
+                "wait for the child to end".into(),
+            );
+        }
         let what = lacked.map_or(words, |(_, what)| what.trim_start_matches("the "));
         // In open nothing is asked, which is why no question came; elsewhere
         // none comes for a right that `askable` does not name.
         let open = self.mode() == Mode::Open;
-        if !open && let Some((_, name)) = lacked.and_then(|(act, _)| askable_name(*act)) {
+        if !open && let Some(name) = lacked.and_then(|(act, _)| askable_name(*act)) {
             return unasked(name);
         }
         let who = if open {

@@ -306,7 +306,7 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
         said @ (Said::EveryRight | Said::NoNetwork | Said::NamesNetwork) => {
             let (mut profile, spawn) = rows::profiled(said == Said::EveryRight);
             if said == Said::NamesNetwork {
-                profile.askable = writfold_harness::profile::grants_named(["network"]);
+                profile.askable = writfold_harness::profile::acts_named(["network"]);
             }
             engine.step(Event::Profiles(vec![profile]));
             child(&mut engine, spawn).ok_or("no child of the profile was started")?

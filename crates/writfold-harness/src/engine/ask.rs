@@ -22,8 +22,7 @@ use crate::{
     tool::{Call, Status},
     turn::{self, Phase},
 };
-use writfold_core::guard::Decision;
-use writfold_core::native::{asked, batch::Slot, grants};
+use writfold_core::native::{asked, authority::Act, batch::Slot};
 
 pub(super) const MIN_WORDS: usize = 2;
 
@@ -379,14 +378,12 @@ impl Engine {
         self.call_step(agent, pos, turn::Input::Answered(consult, allowed), out);
     }
 
-    /// Whether `agent` may raise a request for `call`'s effect: only an
-    /// effect inside its askable set (`request_within_askable`, #552).
-    pub(super) fn may_ask(&self, agent: AgentId, effect: grants::Effect) -> bool {
-        let askable = self
-            .agents
+    /// Whether `agent` may raise a request for `act`: only an act inside its
+    /// askable set (#552, #1353).
+    pub(super) fn may_ask(&self, agent: AgentId, act: Act) -> bool {
+        self.agents
             .get(&agent)
-            .map_or(super::NO_GRANTS, |a| a.askable);
-        grants::request_within(Decision::Ask, askable, effect) == Decision::Ask
+            .is_some_and(|a| a.askable.contains(&act))
     }
 
     /// What the model reads as the call's result, and what the operator sees.

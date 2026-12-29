@@ -9,7 +9,7 @@ use crate::did::Did;
 use crate::id::{AgentId, CallId};
 use crate::wants::{Act, At, Places, Want, Wants};
 use claim::{Claims, Judge};
-use writfold_core::{extent::Lines, native::grants::Grants};
+use writfold_core::extent::Lines;
 
 /// The kind of effect a call has. Guard rules are written against kinds,
 /// so one policy covers every tool of a kind and both hosts.
@@ -174,8 +174,8 @@ pub struct Allowed {
     pub held: Vec<Want>,
     /// What it would also have used and a `no` took away, and whose.
     pub dropped: Vec<Dropped>,
-    /// The agent's own grants, with write as its tree allows (#1202).
-    pub agent: Grants,
+    /// Whether the calling agent holds write in its tree (#1202, #1353).
+    pub may_write: bool,
     /// The operator said yes to this very call.
     pub answered: bool,
     /// The call was judged in open: nothing is asked of it.
@@ -194,22 +194,7 @@ impl Allowed {
         Allowed {
             held,
             dropped: Vec::new(),
-            agent: Grants {
-                read: false,
-                write: false,
-                shell: false,
-                network: false,
-                kb: false,
-                gate: false,
-                plan: false,
-                skill: false,
-                spawn: false,
-                mail: false,
-                deliver: false,
-                publish: false,
-                commit: false,
-                ask: false,
-            },
+            may_write: false,
             answered: false,
             open: false,
             unasked: Vec::new(),

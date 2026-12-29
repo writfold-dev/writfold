@@ -53,18 +53,11 @@ private def calSpecs_0 : List ClaimSpec := [
   { fn := `writfold_core.crawl.robots, theorems := [`Writfold.Core.Conform.crawl_robots_implements], total := some `Writfold.Core.Conform.crawl_robots_implements },
   { fn := `writfold_core.crawl.follow, theorems := [`Writfold.Core.Conform.crawl_follow_implements], total := some `Writfold.Core.Conform.crawl_follow_implements },
   { fn := `writfold_core.crawl.within, theorems := [`Writfold.Core.Conform.crawl_within_implements], total := some `Writfold.Core.Conform.crawl_within_implements },
-  { fn := `writfold_core.native.grants.allows, theorems := [`Writfold.Core.Conform.allows_implements], total := some `Writfold.Core.Conform.allows_implements },
-  { fn := `writfold_core.native.grants.meet, theorems := [`Writfold.Core.Conform.meet_implements], total := some `Writfold.Core.Conform.meet_implements },
-  { fn := `writfold_core.native.grants.child, theorems := [`Writfold.Core.Conform.child_implements], total := some `Writfold.Core.Conform.child_implements },
   { fn := `writfold_core.native.grants.lend, theorems := [`Writfold.Core.Conform.lend_implements], total := some `Writfold.Core.Conform.lend_implements },
 ]
 
 private def calSpecs_1 : List ClaimSpec := [
   { fn := `writfold_core.native.grants.give_back, theorems := [`Writfold.Core.Conform.give_back_implements], total := some `Writfold.Core.Conform.give_back_implements },
-  { fn := `writfold_core.native.grants.askable_child, theorems := [`Writfold.Core.Conform.askable_child_implements], total := some `Writfold.Core.Conform.askable_child_implements },
-  { fn := `writfold_core.native.grants.request_within, theorems := [`Writfold.Core.Conform.request_within_implements], total := some `Writfold.Core.Conform.request_within_implements },
-  { fn := `writfold_core.native.grants.within, theorems := [`Writfold.Core.Conform.within_implements], total := some `Writfold.Core.Conform.within_implements },
-  { fn := `writfold_core.native.grants.effect_of, theorems := [`Writfold.Core.Conform.effect_of_implements], total := some `Writfold.Core.Conform.effect_of_implements },
   { fn := `writfold_core.native.mail.route, theorems := [`Writfold.Core.Conform.route_implements], total := some `Writfold.Core.Conform.route_implements },
   { fn := `writfold_core.native.mail.at_end, theorems := [`Writfold.Core.Conform.at_end_implements], total := some `Writfold.Core.Conform.at_end_implements },
   { fn := `writfold_core.native.run.attribute, theorems := [`Writfold.Core.Conform.attribute_implements], total := some `Writfold.Core.Conform.attribute_implements },
@@ -110,7 +103,6 @@ private def calSpecs_2 : List ClaimSpec := [
   { fn := `writfold_core.native.authority.rank, theorems := [`Writfold.Core.Conform.authority_rank_implements], total := some `Writfold.Core.Conform.authority_rank_implements },
   { fn := `writfold_core.native.authority.far, theorems := [`Writfold.Core.Conform.authority_far_implements], total := some `Writfold.Core.Conform.authority_far_implements },
   { fn := `writfold_core.native.authority.number, theorems := [`Writfold.Core.Conform.authority_number_implements], total := some `Writfold.Core.Conform.authority_number_implements },
-  { fn := `writfold_core.native.authority.act_of, theorems := [`Writfold.Core.Conform.authority_act_of_implements], total := some `Writfold.Core.Conform.authority_act_of_implements },
   { fn := `writfold_core.native.authority.Said.impl.word, theorems := [`Writfold.Core.Conform.authority_word_implements, `Writfold.Core.Conform.authority_scope_implements], total := some `Writfold.Core.Conform.authority_word_implements },
   { fn := `writfold_core.native.authority.Said.impl.by, theorems := [`Writfold.Core.Conform.authority_by_implements], total := some `Writfold.Core.Conform.authority_by_implements },
   { fn := `writfold_core.native.authority.own_file, theorems := [`Writfold.Core.Conform.authority_own_file_implements], total := some `Writfold.Core.Conform.authority_own_file_implements },

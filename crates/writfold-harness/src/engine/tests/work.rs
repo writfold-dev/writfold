@@ -264,7 +264,7 @@ fn a_child_without_write_gets_none_in_a_work_folder() {
         by: WorkBy::Flag,
     }));
     if let Some(state) = engine.agents.get_mut(&MAIN) {
-        state.grants.write = false;
+        state.drop_act(writfold_core::native::authority::Act::Write);
     }
     let child = spawned(&mut engine, MAIN, CallId(1));
     let edit = want("edit", Kind::Write, &format!("{FOLDER}/a"));
@@ -282,7 +282,7 @@ fn a_child_without_write_gets_none_in_a_work_folder() {
         assert!(boxed(&out).is_none(), "{what}: {out:?}");
         for command in &out {
             if let Command::Dispatch { permit } = command {
-                assert!(!permit.allowed().agent.write, "{what}");
+                assert!(!permit.allowed().may_write, "{what}");
                 assert!(!permit.allowed().answered, "{what}");
                 assert!(permit.call().kind == Kind::Shell, "{what}");
             }

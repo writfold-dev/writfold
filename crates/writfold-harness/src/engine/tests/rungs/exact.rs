@@ -92,10 +92,10 @@ fn a_session_yes_to_a_run_is_not_a_childs() {
     let child = children::spawned(&mut engine, MAIN, CallId(1));
     lent::returned(&mut engine, CallId(1));
     // It holds every right its parent does, the shared tree's write too.
-    let grants = engine.agents.get(&MAIN).map(|state| state.grants);
-    if let (Some(grants), Some(state)) = (grants, engine.agents.get_mut(&child)) {
-        state.grants = grants;
-        state.askable = grants;
+    let all = crate::profile::all_acts();
+    if let Some(state) = engine.agents.get_mut(&child) {
+        state.lacks.clear();
+        state.askable = all;
     }
     let (_, out) = judged(&mut engine, run("make check", OUTSIDE));
     assert!(asked(&out), "{out:?}");

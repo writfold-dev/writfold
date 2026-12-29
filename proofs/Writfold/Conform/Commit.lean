@@ -1,7 +1,6 @@
 import Calculus.Commit
 import Extracted.WritfoldCore.Native.Commit
 import Writfold.Conform.Approval
-import Writfold.Conform.Grants
 
 /-!
 # What a commit made by the host may do (#852)
@@ -170,26 +169,19 @@ theorem commit_judged_implements (site : guard.Decision) (standing : native.appr
            commitAdmissionOf, commitRefusalOf, ← hb])
 
 /-- Whether this exact commit may be made now. -/
-theorem commit_admit_implements (held : native.grants.Grants) (site : guard.Decision)
+theorem commit_admit_implements (can_write can_commit : Bool) (site : guard.Decision)
     (standing : native.approval.Standing) (paths : Slice native.commit.Place)
     (c : native.commit.Call) (a : Option native.commit.Approval) (present : Bool) :
-    native.commit.admit held site standing paths c a present ⦃ r =>
-      commitAdmissionOf r = Calculus.Commit.admit (grantsOf held) (decisionOf site)
+    native.commit.admit can_write can_commit site standing paths c a present ⦃ r =>
+      commitAdmissionOf r = Calculus.Commit.admit can_write can_commit (decisionOf site)
         (approvalStandingOf standing) (paths.val.map commitPlaceOf) (commitCallOf c)
         (a.map commitApprovalOf) present ⦄ := by
   unfold native.commit.admit Calculus.Commit.admit
-  apply WP.spec_bind (allows_implements held .Write)
-  intro w hw
-  simp only [effectOf] at hw
-  cases w
-  · simp [WP.spec_ok, ← hw, commitAdmissionOf, commitRefusalOf]
-  · simp only [ite_true]
-    apply WP.spec_bind (allows_implements held .Commit)
-    intro k hk
-    simp only [effectOf] at hk
-    cases k
-    · simp [WP.spec_ok, ← hk, commitAdmissionOf, commitRefusalOf]
-    · simp only [ite_true, ← hw, ← hk, Bool.true_eq_false, or_self, ite_false]
+  cases can_write
+  · simp [WP.spec_ok, Std.bind_ok, commitAdmissionOf, commitRefusalOf]
+  · cases can_commit
+    · simp [WP.spec_ok, Std.bind_ok, commitAdmissionOf, commitRefusalOf]
+    · simp only [Bool.true_eq_false, or_self, ite_false, ite_true, Std.bind_ok]
       apply WP.spec_bind (commit_paths_implements paths)
       intro p hp
       rw [← hp]

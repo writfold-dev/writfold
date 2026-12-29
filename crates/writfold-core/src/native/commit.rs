@@ -24,7 +24,6 @@
 //! - `commit_never_publishes`: the standing for commits says nothing of a
 //!   push or a post, and no approval for commits covers one.
 use super::approval::Standing;
-use super::grants::{self, Effect, Grants};
 use crate::guard::Decision;
 
 /// Something Git or a route does with the operator's work.
@@ -200,8 +199,13 @@ fn judged(
 
 /// Whether this exact commit may be made now. `standing` is the effective
 /// one: the project file's met with the operator's, in the mode in force.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "pure Aeneas kernel taking flat boolean grants after Grants removal (#1353)"
+)]
 pub fn admit(
-    held: Grants,
+    can_write: bool,
+    can_commit: bool,
     site: Decision,
     standing: Standing,
     paths: &[Place],
@@ -209,7 +213,7 @@ pub fn admit(
     approval: Option<Approval>,
     present: bool,
 ) -> Admission {
-    if !grants::allows(held, Effect::Write) || !grants::allows(held, Effect::Commit) {
+    if !can_write || !can_commit {
         return Admission::Refuse(Refusal::Grant);
     }
     if let Some(why) = paths_flaw(paths) {

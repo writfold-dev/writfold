@@ -1,5 +1,4 @@
 import Calculus.Approval
-import Calculus.Grants
 /-!
 # What a commit made by the host may do (#852)
 
@@ -19,7 +18,6 @@ and running Git are the host's (tested).
 namespace Calculus.Commit
 
 open Calculus.Approval (Standing)
-open Calculus.Grants (Grants)
 
 /-- A commit; commits sent to a remote; text posted through a route. -/
 inductive Act where
@@ -107,9 +105,9 @@ def judged (site : Decision) (standing : Standing) (c : Call) (a : Option Approv
   else .refuse .operator
 
 /-- Whether this exact commit may be made now. -/
-def admit (held : Grants) (site : Decision) (standing : Standing) (paths : List Place)
+def admit (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place)
     (c : Call) (a : Option Approval) (present : Bool) : Admission :=
-  if held .write = false ∨ held .commit = false then .refuse .grant
+  if canWrite = false ∨ canCommit = false then .refuse .grant
   else match pathsFlaw paths with
     | some why => .refuse why
     | none => match branchFlaw c.fresh with
@@ -147,15 +145,15 @@ theorem branchFlaw_none (f : Option Fresh) :
 
 /-- Past the refusals of the grants, the paths and the branch, the rules and
 the standing decide; and nothing else gets that far. -/
-theorem admit_inv (held : Grants) (site : Decision) (standing : Standing) (paths : List Place)
-    (c : Call) (a : Option Approval) (present : Bool)
-    (h : admit held site standing paths c a present = .commit ∨
-      admit held site standing paths c a present = .ask) :
-    held .write = true ∧ held .commit = true ∧ pathsFlaw paths = none ∧
+theorem admit_inv (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
+    (paths : List Place) (c : Call) (a : Option Approval) (present : Bool)
+    (h : admit canWrite canCommit site standing paths c a present = .commit ∨
+      admit canWrite canCommit site standing paths c a present = .ask) :
+    canWrite = true ∧ canCommit = true ∧ pathsFlaw paths = none ∧
       branchFlaw c.fresh = none ∧
-      admit held site standing paths c a present = judged site standing c a present := by
+      admit canWrite canCommit site standing paths c a present = judged site standing c a present := by
   unfold admit at h ⊢
-  by_cases hg : held .write = false ∨ held .commit = false
+  by_cases hg : canWrite = false ∨ canCommit = false
   · simp [hg] at h
   · simp only [hg, ite_false] at h ⊢
     simp only [not_or, Bool.not_eq_false] at hg
@@ -167,43 +165,44 @@ theorem admit_inv (held : Grants) (site : Decision) (standing : Standing) (paths
       | none => simp [hg.1, hg.2]
 
 /-- Without the write grant no commit is admitted, whatever was approved. -/
-theorem commit_needs_write (held : Grants) (site : Decision) (standing : Standing)
+theorem commit_needs_write (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
     (paths : List Place) (c : Call) (a : Option Approval) (present : Bool)
-    (h : admit held site standing paths c a present = .commit) : held .write = true :=
-  (admit_inv _ _ _ _ _ _ _ (Or.inl h)).1
+    (h : admit canWrite canCommit site standing paths c a present = .commit) : canWrite = true :=
+  (admit_inv _ _ _ _ _ _ _ _ (Or.inl h)).1
 
-/-- Nor without the commit grant. With `grants_narrow`, a child commits only
-when its spawn asked for it and its parent holds it. -/
-theorem commit_needs_grant (held : Grants) (site : Decision) (standing : Standing)
+/-- Nor without the commit grant. With `attenuate_narrows`, a child commits
+only when its spawn asked for it and its parent holds it. -/
+theorem commit_needs_grant (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
     (paths : List Place) (c : Call) (a : Option Approval) (present : Bool)
-    (h : admit held site standing paths c a present = .commit) : held .commit = true :=
-  (admit_inv _ _ _ _ _ _ _ (Or.inl h)).2.1
+    (h : admit canWrite canCommit site standing paths c a present = .commit) : canCommit = true :=
+  (admit_inv _ _ _ _ _ _ _ _ (Or.inl h)).2.1
 
 /-- An admitted commit names at least one path, and only paths inside the
 work tree, none of them reserved. -/
-theorem commit_within_tree (held : Grants) (site : Decision) (standing : Standing)
+theorem commit_within_tree (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
     (paths : List Place) (c : Call) (a : Option Approval) (present : Bool)
-    (h : admit held site standing paths c a present = .commit) :
+    (h : admit canWrite canCommit site standing paths c a present = .commit) :
     paths ≠ [] ∧ ∀ p ∈ paths, p = .inside :=
-  (pathsFlaw_none _).1 (admit_inv _ _ _ _ _ _ _ (Or.inl h)).2.2.1
+  (pathsFlaw_none _).1 (admit_inv _ _ _ _ _ _ _ _ (Or.inl h)).2.2.1
 
 /-- A commit that names a branch is admitted only when the name is well
 formed and no branch of that name exists. -/
-theorem new_branch_only (held : Grants) (site : Decision) (standing : Standing)
+theorem new_branch_only (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
     (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (f : Fresh)
-    (h : admit held site standing paths c a present = .commit) (hf : c.fresh = some f) :
+    (h : admit canWrite canCommit site standing paths c a present = .commit)
+    (hf : c.fresh = some f) :
     f.wellFormed = true ∧ f.exists' = false :=
-  (branchFlaw_none _).1 (admit_inv _ _ _ _ _ _ _ (Or.inl h)).2.2.2.1 f hf
+  (branchFlaw_none _).1 (admit_inv _ _ _ _ _ _ _ _ (Or.inl h)).2.2.2.1 f hf
 
 /-- Unless the rules passed it and commits are held, a commit is admitted
 only with an answer: one whose digest is this call's, or, when no rule asked,
 a session approval for the branch it lands on. -/
-theorem commit_exactly_approved (held : Grants) (site : Decision) (standing : Standing)
+theorem commit_exactly_approved (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
     (paths : List Place) (c : Call) (a : Option Approval) (present : Bool)
-    (h : admit held site standing paths c a present = .commit) :
+    (h : admit canWrite canCommit site standing paths c a present = .commit) :
     (site = .pass ∧ standing = .held) ∨ a = some (.once c.digest) ∨
       (site = .pass ∧ ∃ b, a = some (.session b) ∧ c.branch = some b) := by
-  have hj := (admit_inv _ _ _ _ _ _ _ (Or.inl h)).2.2.2.2
+  have hj := (admit_inv _ _ _ _ _ _ _ _ (Or.inl h)).2.2.2.2
   rw [h] at hj
   by_cases hh : site = .pass ∧ standing = .held
   · exact Or.inl hh
@@ -229,11 +228,12 @@ theorem commit_exactly_approved (held : Grants) (site : Decision) (standing : St
 
 /-- A session approval admits a commit only on the branch it was given for,
 and never in place of an answer a rule asked for. -/
-theorem session_commit_same_branch (held : Grants) (site : Decision) (standing : Standing)
-    (paths : List Place) (c : Call) (b : Nat) (present : Bool) (hs : standing ≠ .held)
-    (h : admit held site standing paths c (some (.session b)) present = .commit) :
+theorem session_commit_same_branch (canWrite canCommit : Bool) (site : Decision)
+    (standing : Standing) (paths : List Place) (c : Call) (b : Nat) (present : Bool)
+    (hs : standing ≠ .held)
+    (h : admit canWrite canCommit site standing paths c (some (.session b)) present = .commit) :
     site = .pass ∧ c.branch = some b := by
-  rcases commit_exactly_approved _ _ _ _ _ _ _ h with h | h | ⟨hp, x, hx, hb⟩
+  rcases commit_exactly_approved _ _ _ _ _ _ _ _ h with h | h | ⟨hp, x, hx, hb⟩
   · exact absurd h.2 hs
   · simp at h
   · simp only [Option.some.injEq, Approval.session.injEq] at hx
@@ -242,9 +242,9 @@ theorem session_commit_same_branch (held : Grants) (site : Decision) (standing :
 /-! ## What no answer lifts, and when the operator is asked -/
 
 /-- A rule's deny is never a commit and never a question. -/
-theorem commit_deny_stays (held : Grants) (standing : Standing) (paths : List Place) (c : Call)
-    (a : Option Approval) (present : Bool) :
-    ∃ why, admit held .deny standing paths c a present = .refuse why := by
+theorem commit_deny_stays (canWrite canCommit : Bool) (standing : Standing) (paths : List Place)
+    (c : Call) (a : Option Approval) (present : Bool) :
+    ∃ why, admit canWrite canCommit .deny standing paths c a present = .refuse why := by
   unfold admit
   split
   · exact ⟨_, rfl⟩
@@ -255,9 +255,9 @@ theorem commit_deny_stays (held : Grants) (standing : Standing) (paths : List Pl
       · exact ⟨.rule, by simp [judged]⟩
 
 /-- With commits turned off, no answer makes one. -/
-theorem commit_off_stays (held : Grants) (site : Decision) (paths : List Place) (c : Call)
-    (a : Option Approval) (present : Bool) :
-    ∃ why, admit held site .off paths c a present = .refuse why := by
+theorem commit_off_stays (canWrite canCommit : Bool) (site : Decision) (paths : List Place)
+    (c : Call) (a : Option Approval) (present : Bool) :
+    ∃ why, admit canWrite canCommit site .off paths c a present = .refuse why := by
   unfold admit
   split
   · exact ⟨_, rfl⟩
@@ -270,11 +270,11 @@ theorem commit_off_stays (held : Grants) (site : Decision) (paths : List Place) 
         · exact ⟨.off, by simp [judged, h]⟩
 
 /-- With no operator there is no question. -/
-theorem commit_no_operator_never_asks (held : Grants) (site : Decision) (standing : Standing)
-    (paths : List Place) (c : Call) (a : Option Approval) :
-    admit held site standing paths c a false ≠ .ask := by
+theorem commit_no_operator_never_asks (canWrite canCommit : Bool) (site : Decision)
+    (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) :
+    admit canWrite canCommit site standing paths c a false ≠ .ask := by
   intro h
-  have hj := (admit_inv _ _ _ _ _ _ _ (Or.inr h)).2.2.2.2
+  have hj := (admit_inv _ _ _ _ _ _ _ _ (Or.inr h)).2.2.2.2
   rw [h] at hj
   unfold judged at hj
   split at hj <;> try simp at hj
@@ -283,11 +283,11 @@ theorem commit_no_operator_never_asks (held : Grants) (site : Decision) (standin
   split at hj <;> simp at hj
 
 /-- A question is worth asking: a yes to this very commit admits it. -/
-theorem asked_then_admitted (held : Grants) (site : Decision) (standing : Standing)
+theorem asked_then_admitted (canWrite canCommit : Bool) (site : Decision) (standing : Standing)
     (paths : List Place) (c : Call) (a : Option Approval) (present later : Bool)
-    (h : admit held site standing paths c a present = .ask) :
-    admit held site standing paths c (some (.once c.digest)) later = .commit := by
-  obtain ⟨hw, hc, hp, hb, hj⟩ := admit_inv _ _ _ _ _ _ _ (Or.inr h)
+    (h : admit canWrite canCommit site standing paths c a present = .ask) :
+    admit canWrite canCommit site standing paths c (some (.once c.digest)) later = .commit := by
+  obtain ⟨hw, hc, hp, hb, hj⟩ := admit_inv _ _ _ _ _ _ _ _ (Or.inr h)
   rw [h] at hj
   have hd : site ≠ .deny := by rintro rfl; simp [judged] at hj
   have ho : standing ≠ .off := by rintro rfl; simp [judged, hd] at hj
@@ -295,12 +295,13 @@ theorem asked_then_admitted (held : Grants) (site : Decision) (standing : Standi
 
 /-- Whatever a project file says, a commit it leaves admitted is one the
 operator's own standing admits: a project never adds a commit. -/
-theorem project_never_admits_more (held : Grants) (site : Decision) (project operator : Standing)
-    (paths : List Place) (c : Call) (a : Option Approval) (present : Bool)
-    (h : admit held site (Calculus.Approval.effective project operator) paths c a present
-      = .commit) :
-    admit held site operator paths c a present = .commit := by
-  obtain ⟨hw, hc, hp, hb, hj⟩ := admit_inv _ _ _ _ _ _ _ (Or.inl h)
+theorem project_never_admits_more (canWrite canCommit : Bool) (site : Decision)
+    (project operator : Standing) (paths : List Place) (c : Call) (a : Option Approval)
+    (present : Bool)
+    (h : admit canWrite canCommit site (Calculus.Approval.effective project operator) paths c a
+      present = .commit) :
+    admit canWrite canCommit site operator paths c a present = .commit := by
+  obtain ⟨hw, hc, hp, hb, hj⟩ := admit_inv _ _ _ _ _ _ _ _ (Or.inl h)
   rw [h] at hj
   simp only [admit, hw, hc, hp, hb, Bool.true_eq_false, or_self, ite_false]
   clear h

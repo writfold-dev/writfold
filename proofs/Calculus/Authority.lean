@@ -1,5 +1,4 @@
 import Calculus.Approval
-import Calculus.Grants
 import Calculus.Provider
 import Calculus.Web
 
@@ -9,9 +8,10 @@ import Calculus.Web
 Everything said about what a session may do is one list of statements, and
 one decision is read off it: a mode, the operator's file, a project's file, a
 rule, an answer and a child's missing rights are all statements
-(`docs/rfcs/2026-12-24-one-authority.md`). The order of strength is: a no;
-then a hold by an answer or by mode open; then a question; then a hold by a
-file or a mode's default; then nothing said, which asks.
+(`docs/rfcs/2026-12-24-one-authority.md`). The order of strength is: a no (6);
+then a hold by an answer to that exact call or by mode open (5); then a
+parent's question (4); then a session answer (3); then any other question (2);
+then a hold by a file or a mode's default (1); then nothing said, which asks.
 
 The word a list gives is read off the greatest strength among the covering
 statements (`top`), so it does not depend on their order. Who may produce a
@@ -62,27 +62,6 @@ def far (a : Act) (t : At) : Far :=
   | .commit, _ => .commit
   | .write, .tree => .change
   | _, _ => .within
-
-/-- The act an agent's grant is about. -/
-def actOf : Grants.Effect → Act
-  | .read => .read
-  | .write => .write
-  | .shell => .run
-  | .network => .reach
-  | .kb => .kb
-  | .gate => .gate
-  | .plan => .plan
-  | .skill => .skill
-  | .spawn => .spawn
-  | .mail => .mail
-  | .deliver => .deliver
-  | .publish => .publish
-  | .commit => .commit
-  | .ask => .ask
-
-/-- Two grants are about two acts. -/
-theorem actOf_injective (a b : Grants.Effect) (h : actOf a = actOf b) : a = b := by
-  cases a <;> cases b <;> first | rfl | cases h
 
 structure Effect where
   act : Act
@@ -246,9 +225,10 @@ def covers (s : Scope) (e : Effect) : Bool :=
 
 def strength (s : Said) : Nat :=
   match s.word, s.by_ with
-  | .no, _ => 4
-  | .hold, .answer _ => 3
-  | .hold, .mode .open => 3
+  | .no, _ => 6
+  | .hold, .answer _ => if s.scope.call.isSome then 5 else 3
+  | .hold, .mode .open => 5
+  | .ask, .parent => 4
   | .ask, _ => 2
   | .hold, _ => 1
 
@@ -346,6 +326,8 @@ def wordAt : Nat → Decision
   | 1 => .pass
   | 2 => .ask
   | 3 => .pass
+  | 4 => .ask
+  | 5 => .pass
   | _ => .deny
 
 /-- How loose a word is: deny, then ask, then pass. -/
@@ -356,30 +338,30 @@ def loose : Decision → Nat
 
 /-- Every statement counts for something. -/
 theorem strength_pos (s : Said) : 1 ≤ strength s := by
-  unfold strength; split <;> omega
+  unfold strength; split <;> (try split) <;> omega
 
 /-- Nothing is stronger than a no. -/
-theorem strength_le (s : Said) : strength s ≤ 4 := by
-  unfold strength; split <;> omega
+theorem strength_le (s : Said) : strength s ≤ 6 := by
+  unfold strength; split <;> (try split) <;> omega
 
 /-- A strength gives its statement's word. -/
 theorem wordAt_strength (s : Said) : wordAt (strength s) = wordOf s.word := by
-  obtain ⟨w, b, sc⟩ := s
-  cases w <;> cases b <;> (try (rename_i m; cases m)) <;> rfl
+  obtain ⟨w, b, ⟨sa, slo, shi, sn, sc⟩⟩ := s
+  cases w <;> cases b <;> (try (rename_i m; cases m)) <;> cases sc <;> rfl
 
 /-- A no and nothing else has the greatest strength. -/
-theorem strength_four (s : Said) : strength s = 4 ↔ s.word = .no := by
-  obtain ⟨w, b, sc⟩ := s
-  cases w <;> cases b <;> (try (rename_i m; cases m)) <;> simp [strength]
+theorem strength_six (s : Said) : strength s = 6 ↔ s.word = .no := by
+  obtain ⟨w, b, ⟨sa, slo, shi, sn, sc⟩⟩ := s
+  cases w <;> cases b <;> (try (rename_i m; cases m)) <;> cases sc <;> simp [strength]
 
 /-- No statement weighs more than a no. -/
-theorem weight_le (e : Effect) (s : Said) : weight e s ≤ 4 := by
+theorem weight_le (e : Effect) (s : Said) : weight e s ≤ 6 := by
   unfold weight; split
   · exact strength_le s
   · omega
 
 /-- No list reaches past a no. -/
-theorem top_le (e : Effect) (l : List Said) : top e l ≤ 4 := by
+theorem top_le (e : Effect) (l : List Said) : top e l ≤ 6 := by
   induction l with
   | nil => simp [top]
   | cons s l ih => simp only [top]; have := weight_le e s; omega
@@ -555,9 +537,9 @@ theorem bars_named (l : List Said) (call : Nat) (b : By) (h : bars l call = some
 theorem no_dominates (l : List Said) (e : Effect) (p m : Bool) (s : Said) (h : s ∈ l)
     (hn : s.word = .no) (hc : covers s.scope e = true) : (decide' l e p m).word = .deny := by
   have h1 := weight_le_top e l s h
-  have h2 : weight e s = 4 := by simp [weight, hc, (strength_four s).2 hn]
+  have h2 : weight e s = 6 := by simp [weight, hc, (strength_six s).2 hn]
   have h3 := top_le e l
-  have : top e l = 4 := by omega
+  have : top e l = 6 := by omega
   have hd : heard l e = .deny := by unfold heard; simp [this, wordAt]
   simp [decide_word, hd]
 
@@ -576,11 +558,11 @@ theorem open_refuses_only_by_no (l : List Said) (e : Effect) (p m : Bool)
         ∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e p m).by_ ∧
           (covers s.scope e = true ∨
             (freeRun e.act e.place = true ∧ implies s.scope e.call = true))) := by
-  have h3 : 3 ≤ top e l := by
+  have h5 : 5 ≤ top e l := by
     by_cases hf : e.far = .reserved
     · have hc : covers reserved.scope e = true := by simp [covers, reserved, across, named, hf]
       have := weight_le_top e l reserved hr
-      have h4 : weight e reserved = 4 := by
+      have h6 : weight e reserved = 6 := by
         unfold weight; rw [if_pos hc]; rfl
       omega
     · have hs := hm ⟨.hold, .mode .open, across none .within .guarded⟩ (by simp [mode, modeHi])
@@ -589,11 +571,11 @@ theorem open_refuses_only_by_no (l : List Said) (e : Effect) (p m : Bool)
       have := weight_le_top e l _ hs
       simp [weight, hc, strength] at this
       exact this
-  have h4 := top_le e l
+  have h6 := top_le e l
   obtain ⟨s, hs, hc, hst, he⟩ := strongest_named l e (by omega)
   have hw : wordOf s.word ≠ .ask := by
     rw [← wordAt_strength, hst]
-    have : top e l = 3 ∨ top e l = 4 := by omega
+    have : top e l = 5 ∨ top e l = 6 := by omega
     rcases this with h | h <;> rw [h] <;> decide
   have never : (found l e).word ≠ .ask := by
     unfold found barred
@@ -633,9 +615,9 @@ theorem noes_only_narrow (l ns : List Said) (e : Effect) (p m m' : Bool)
   rw [top_append]
   by_cases h : 0 < top e ns
   · obtain ⟨s, hs, _, hst⟩ := top_attained e ns h
-    have h4 := (strength_four s).2 (hn s hs)
+    have h6 := (strength_six s).2 (hn s hs)
     have := top_le e l
-    have : max (top e l) (top e ns) = 4 := by omega
+    have : max (top e l) (top e ns) = 6 := by omega
     simp [this, wordAt, loose]
   · have : max (top e l) (top e ns) = top e l := by omega
     rw [this]; omega
@@ -650,17 +632,19 @@ theorem no_holds_only_narrow (l ps : List Said) (e : Effect) (p m m' : Bool)
   by_cases h : top e l < top e ps
   · have hmax : max (top e l) (top e ps) = top e ps := by omega
     obtain ⟨s, hs, _, hst⟩ := top_attained e ps (by omega)
-    have h2 : top e ps = 2 ∨ top e ps = 4 := by
+    have h2 : top e ps = 2 ∨ top e ps = 4 ∨ top e ps = 6 := by
       have := hp s hs
       rw [← hst]
       cases hw : s.word
-      · exact Or.inr ((strength_four s).2 hw)
-      · left; simp [strength, hw]
+      · exact Or.inr (Or.inr ((strength_six s).2 hw))
+      · cases hb : s.by_ <;> simp [strength, hw, hb]
       · exact absurd hw this
     rw [hmax]
-    rcases h2 with h2 | h2
+    rcases h2 with h2 | h2 | h2
     · have : top e l = 0 ∨ top e l = 1 := by omega
       rcases this with h0 | h0 <;> rw [h0, h2] <;> decide
+    · have : top e l = 0 ∨ top e l = 1 ∨ top e l = 2 ∨ top e l = 3 := by omega
+      rcases this with h0 | h0 | h0 | h0 <;> rw [h0, h2] <;> decide
     · simp [h2, wordAt, loose]
   · have : max (top e l) (top e ps) = top e l := by omega
     rw [this]; omega
@@ -822,20 +806,20 @@ theorem only_operator_widens (a b : List Said) (x : Said) (e : Effect) (p m : Bo
       apply heard_le (a ++ b) (a ++ x :: b) e
       · have hsplit : top e (a ++ x :: b) = max (top e (a ++ b)) (weight e x) := by
           rw [top_append, top_append]; simp only [top]; omega
-        have hw : weight e x = 0 ∨ weight e x = 2 ∨ weight e x = 4 := by
+        have hw : weight e x = 0 ∨ weight e x = 2 ∨ weight e x = 4 ∨ weight e x = 6 := by
           unfold weight
           split
           · cases h : x.word
-            · exact Or.inr (Or.inr ((strength_four x).2 h))
-            · exact Or.inr (Or.inl (by simp [strength, h]))
+            · exact Or.inr (Or.inr (Or.inr ((strength_six x).2 h)))
+            · cases hb : x.by_ <;> simp [strength, h, hb]
             · exact absurd h hc
           · exact Or.inl rfl
-        have h4 := top_le e (a ++ b)
+        have h6 := top_le e (a ++ b)
         rw [hsplit]
-        generalize top e (a ++ b) = t at h4 ⊢
-        have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
-        rcases this with rfl | rfl | rfl | rfl | rfl <;>
-          rcases hw with h | h | h <;> rw [h] <;> decide
+        generalize top e (a ++ b) = t at h6 ⊢
+        have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 := by omega
+        rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          rcases hw with h | h | h | h <;> rw [h] <;> decide
       · exact bars_within _ _ e.call fun s h => by
           rcases List.mem_append.mp h with h | h
           · exact List.mem_append_left _ h
@@ -856,7 +840,7 @@ def modeTop (md : Mode) (a : Act) (f : Far) : Nat :=
   | .flow, .change => 1
   | .flow, .commit => 1
   | .open, .reserved => 0
-  | .open, _ => 3
+  | .open, _ => 5
   | _, _ => 0
 
 /-- What each mode reaches on each rung. -/
@@ -884,10 +868,11 @@ theorem mode_monotone (tighter looser : Mode) (l : List Said) (e : Effect) (p m 
   apply heard_le (mode looser ++ l) (mode tighter ++ l) e _ (by
     rw [bars_without _ _ _ (noes tighter), bars_without _ _ _ (noes looser)]; exact id)
   rw [top_append, top_append, top_mode, top_mode]
-  have h4 := top_le e l
-  generalize top e l = t at h4 ⊢
-  have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
-  by_cases hw : e.act = .write <;> rcases this with rfl | rfl | rfl | rfl | rfl <;> revert h <;>
+  have h6 := top_le e l
+  generalize top e l = t at h6 ⊢
+  have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 := by omega
+  by_cases hw : e.act = .write <;>
+    rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> revert h <;>
     cases tighter <;> cases looser <;> cases e.far <;>
       simp [modeTop, hw, Mode.rank, wordAt, loose]
 
@@ -1171,7 +1156,7 @@ def filed (a : Act) : Option Standing → List Said
 def filedTop (s : Option Standing) (f : Far) : Nat :=
   match s with
   | none => 0
-  | some .off => 4
+  | some .off => 6
   | some .ask => 2
   | some .held => if f.rank ≤ Far.beyond.rank then 1 else 0
 
@@ -1238,7 +1223,7 @@ theorem confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool)
     (h : (Far.change.rank ≤ e.far.rank ∧ e.far.rank ≤ Far.commit.rank) ∨
       (e.act = .write ∧ e.far = .beyond))
     (hp : (decide' (mode .confirm ++ l) e p m).word = .pass) :
-    ∃ s ∈ l, covers s.scope e = true ∧ strength s = 3 := by
+    ∃ s ∈ l, covers s.scope e = true ∧ (strength s = 3 ∨ strength s = 5) := by
   have confirm : top e (mode .confirm) = 2 := by
     rw [top_mode]
     rcases h with ⟨lo, hi⟩ | ⟨w, b⟩
@@ -1249,15 +1234,16 @@ theorem confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool)
     split at hp
     · cases hp
     · exact hp
-  have three : top e l = 3 := by
+  have passTop : top e l = 3 ∨ top e l = 5 := by
     unfold heard at heard_pass
     split at heard_pass
     · cases heard_pass
     · rw [top_append, confirm] at heard_pass
-      have h4 := top_le e l
-      generalize top e l = t at h4 heard_pass ⊢
-      have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
-      rcases this with rfl | rfl | rfl | rfl | rfl <;> first | rfl | (simp [wordAt] at heard_pass)
+      have h6 := top_le e l
+      generalize top e l = t at h6 heard_pass ⊢
+      have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 := by omega
+      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        first | exact Or.inl rfl | exact Or.inr rfl | (simp [wordAt] at heard_pass)
   obtain ⟨s, hs, hc, hst⟩ := top_attained e l (by omega)
   exact ⟨s, hs, hc, by omega⟩
 
@@ -1282,13 +1268,15 @@ def standingAt : Nat → Standing
   | 1 => .held
   | 2 => .ask
   | 3 => .held
+  | 4 => .ask
+  | 5 => .held
   | _ => .off
 
 /-- A standing for every reach, with the same word. -/
 theorem standingAt_decision (n : Nat) : (standingAt n).decision = wordAt n := by
   match n with
-  | 0 | 1 | 2 | 3 => rfl
-  | _ + 4 => rfl
+  | 0 | 1 | 2 | 3 | 4 | 5 => rfl
+  | _ + 6 => rfl
 
 /-- The statement a rule makes of the site's decision about a call. -/
 def sited (id call : Nat) : Decision → List Said
@@ -1302,7 +1290,7 @@ theorem top_sited (id : Nat) (site : Decision) (e : Effect) :
       match site with
       | .pass => 0
       | .ask => 2
-      | .deny => 4 := by
+      | .deny => 6 := by
   cases site <;> cases hf : e.far <;>
     simp [sited, rule, top, weight, covers, named, strength, hf, Far.rank]
 
@@ -1311,17 +1299,18 @@ the join of the site's and its standing's, with a question denied where
 nobody is present. The exception is a site that asks about what an answer or
 open already holds: that holds. -/
 theorem decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decision) (p : Bool)
-    (h : site ≠ .ask ∨ top e l ≠ 3) (free : stopped (sited id e.call site ++ l) e = false) :
+    (h : site ≠ .ask ∨ (top e l ≠ 3 ∧ top e l ≠ 5))
+    (free : stopped (sited id e.call site ++ l) e = false) :
     (decide' (sited id e.call site ++ l) e p true).word =
       Approval.hold (Decision.join site (standingAt (top e l)).decision) p := by
   rw [decide_word]
   unfold heard
   simp only [free, Bool.false_eq_true, ↓reduceIte]
   rw [top_append, top_sited, standingAt_decision]
-  have h4 := top_le e l
-  generalize top e l = t at h4 h ⊢
-  have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 := by omega
-  rcases this with rfl | rfl | rfl | rfl | rfl <;> cases site <;> cases p <;>
+  have h6 := top_le e l
+  generalize top e l = t at h6 h ⊢
+  have : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨ t = 6 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases site <;> cases p <;>
     first
       | decide
       | (simp at h; done)
@@ -1367,7 +1356,7 @@ standings of what it must do, under the same exception. -/
 theorem permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect)
     (es would : List Effect) (p : Bool)
     (hc : ∀ x ∈ e :: es, x.call = call)
-    (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3)
+    (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3 ∧ top x l ≠ 5)
     (free : ∀ x ∈ e :: es, stopped (sited id call site ++ l) x = false) :
     (permit (sited id call site ++ l) (e :: es) would p true).word =
       Approval.need site ((e :: es).map fun x => standingAt (top x l)) p := by
@@ -1422,7 +1411,7 @@ theorem permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Ef
 answer, so the exception above does not arise. -/
 theorem no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect)
     (hm : md ≠ .open) (h : e.far ≠ .reserved) :
-    top e (mode md ++ filed e.act d) ≠ 3 := by
+    top e (mode md ++ filed e.act d) ≠ 3 ∧ top e (mode md ++ filed e.act d) ≠ 5 := by
   rw [top_append, top_mode, top_filed d e h]
   revert h
   generalize e.far = f
@@ -1430,54 +1419,12 @@ theorem no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect)
   by_cases hw : e.act = .write <;> rcases d with _ | s <;> (try cases s) <;> cases md <;>
     cases f <;> simp_all [modeTop, filedTop, Far.rank]
 
-/-- A child's statements refuse what its grants do not allow and change
-nothing else, for every effect but a free run of a child that lacks an act it
-implies. -/
-theorem attenuate_is_within (l : List Said) (lacks : List Act) (md : Mode) (held : Grants.Grants)
-    (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g)
-    (hl : ∀ a, a ∈ lacks ↔ (∃ x, actOf x = a ∧ held x = false) ∨
-      (a = .fetch ∧ held .network = false))
-    (hr : freeRun e.act e.place = false ∨ ∀ a ∈ lacks, ∀ t, (a, t) ∉ implied) :
-    (decide' (l ++ attenuate lacks [] md) e p m).word =
-      Grants.within (decide' l e p m).word held g := by
-  unfold Grants.within
-  cases hh : held g
-  · exact lacking_is_denied l lacks [] md e p m ((hl _).2 (Or.inl ⟨g, hg.symm, hh⟩))
-      (Or.inl (by simp))
-  · rw [attenuate_none]
-    have hz : top e (lacks.map lack) = 0 := by
-      rcases Nat.eq_zero_or_pos (top e (lacks.map lack)) with h | h
-      · exact h
-      obtain ⟨s, hs, hc, _⟩ := top_attained e _ h
-      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hs
-      have : a = e.act := by
-        simp only [lack, covers, across, Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact hc.1.1.1.1
-      rcases (hl a).1 ha with ⟨x, hx, hf⟩ | ⟨hfetch, _⟩
-      · have := actOf_injective x g (by rw [hx, this, hg])
-        rw [this, hh] at hf; cases hf
-      · rw [this, hg] at hfetch
-        cases g <;> simp [actOf] at hfetch
-    have same : stopped (l ++ lacks.map lack) e = stopped l e := by
-      unfold stopped
-      rcases hr with hr | hr
-      · simp [hr]
-      · have : (lacks.map lack).find? (bar e.call) = none := by
-          rw [List.find?_eq_none]
-          intro s hs
-          obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hs
-          have : implies (across (some a) .within .reserved) e.call = false := by
-            unfold implies
-            rw [List.any_eq_false]
-            intro x hx
-            have ne : a ≠ x.1 := fun h => hr a ha x.2 (by rw [h]; exact hx)
-            simp [might, across, ne]
-          simp [bar, lack, this]
-        simp [bars, List.find?_append, this]
-    have word : top e (l ++ lacks.map lack) = top e l := by rw [top_append, hz]; omega
-    have : heard (l ++ lacks.map lack) e = heard l e := by
-      unfold heard; rw [same, word]
-    simp [decide_word, this]
+/-- A child that lacks spawn (and may not be lent it) is refused a spawn. -/
+theorem spawn_needs_spawn_act (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect)
+    (p m : Bool) (hs : e.act = .spawn) (hl : .spawn ∈ lacks)
+    (hf : .spawn ∉ askable ∨ md = .open) :
+    (decide' (l ++ attenuate lacks askable md) e p m).word = .deny := by
+  exact lacking_is_denied l lacks askable md e p m (hs ▸ hl) (hs ▸ hf)
 
 /-- The operator's list of web origins, a hold each. -/
 def listed (ops : List Nat) : List Said :=
@@ -1528,7 +1475,7 @@ theorem listed_is_allowed (md : Mode) (hm : md ≠ .open) (ops : List Nat)
   have hproj : top e (unlisted proj) =
       match proj with
       | none => 0
-      | some ps => if o ∈ ps then 0 else 4 := by
+      | some ps => if o ∈ ps then 0 else 6 := by
     rcases proj with _ | ps
     · rfl
     · have hall : (ps.map fun x => [x]).all (fun w => !under w [o]) = decide (o ∉ ps) := by
@@ -1589,21 +1536,21 @@ theorem open_runs_free (l : List Said) (e : Effect) (p m : Bool)
     simp only [bar, Bool.and_eq_true, decide_eq_true_eq] at h
     rw [only s hs h.1] at h
     simp [reserved, across, implies, implied, might, far, Far.rank] at h
-  have low : 3 ≤ top e l := by
+  have low : 5 ≤ top e l := by
     have hs := hm ⟨.hold, .mode .open, across none .within .guarded⟩ (by simp [mode, modeHi])
     have hc : covers (across none .within .guarded) e = true := by
       simp [covers, across, named, hf, Far.rank]
     have := weight_le_top e l _ hs
     simpa [weight, hc, strength] using this
-  have high : top e l ≠ 4 := by
-    intro h4
+  have high : top e l ≠ 6 := by
+    intro h6
     obtain ⟨s, hs, hc, hst⟩ := top_attained e l (by omega)
-    have hn := (strength_four s).1 (by omega)
+    have hn := (strength_six s).1 (by omega)
     rw [only s hs hn] at hc
     simp [covers, reserved, across, hf, Far.rank] at hc
-  have h3 : top e l = 3 := by have := top_le e l; omega
+  have h5 : top e l = 5 := by have := top_le e l; omega
   have : heard l e = .pass := by
-    unfold heard stopped; simp [unbarred, h3, wordAt]
+    unfold heard stopped; simp [unbarred, h5, wordAt]
   simp [decide_word, this]
 
 /-- A child that lacks an act a free run implies has no free run, lent or
@@ -1641,12 +1588,13 @@ theorem child_free_needs_all (l : List Said) (lacks askable : List Act) (md : Mo
 
 /-! ## A lent right -/
 
-/-- What a child lacks passes only by an answer: no file and no mode gives it
-back. -/
+/-- What a child lacks passes only by an answer to that very call: no file,
+no mode and no session answer gives it back (#1353). -/
 theorem lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect)
     (p m : Bool) (hno : ∀ s ∈ l, ∀ x, s.by_ ≠ .mode x) (h : e.act ∈ lacks)
     (hp : (decide' (mode md ++ l ++ attenuate lacks askable md) e p m).word = .pass) :
-    ∃ s ∈ l, ∃ r, s.word = .hold ∧ s.by_ = .answer r ∧ covers s.scope e = true := by
+    ∃ s ∈ l, ∃ r, s.word = .hold ∧ s.by_ = .answer r ∧ s.scope.call = some e.call ∧
+      covers s.scope e = true := by
   have c : md ≠ .open ∧ e.act ∈ askable := by
     refine Decidable.byContradiction fun c => ?_
     have hf : e.act ∉ askable ∨ md = .open := by
@@ -1659,7 +1607,7 @@ theorem lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mod
     apply List.mem_append_right
     refine List.mem_flatMap.mpr ⟨e.act, h, ?_⟩
     rw [if_pos c]; exact List.mem_cons_self
-  have two : 2 ≤ top e (mode md ++ l ++ attenuate lacks askable md) := by
+  have four : 4 ≤ top e (mode md ++ l ++ attenuate lacks askable md) := by
     have hc : covers (asked e.act).scope e = true := by
       cases hf : e.far <;> simp [asked, covers, across, named, hf, Far.rank]
     have := weight_le_top e _ _ said
@@ -1671,23 +1619,24 @@ theorem lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mod
     split at hp
     · cases hp
     · exact hp
-  have three : top e (mode md ++ l ++ attenuate lacks askable md) = 3 := by
+  have five : top e (mode md ++ l ++ attenuate lacks askable md) = 5 := by
     unfold heard at heard_pass
     split at heard_pass
     · cases heard_pass
-    · have h4 := top_le e (mode md ++ l ++ attenuate lacks askable md)
-      generalize top e (mode md ++ l ++ attenuate lacks askable md) = t at h4 two heard_pass ⊢
-      have : t = 2 ∨ t = 3 ∨ t = 4 := by omega
+    · have h6 := top_le e (mode md ++ l ++ attenuate lacks askable md)
+      generalize top e (mode md ++ l ++ attenuate lacks askable md) = t at h6 four heard_pass ⊢
+      have : t = 4 ∨ t = 5 ∨ t = 6 := by omega
       rcases this with rfl | rfl | rfl <;> first | rfl | (simp [wordAt] at heard_pass)
   obtain ⟨s, hs, hc, hst⟩ := top_attained e _ (show 0 < top e
     (mode md ++ l ++ attenuate lacks askable md) by omega)
-  rw [three] at hst
+  rw [five] at hst
   have hold : s.word = .hold := by
-    obtain ⟨w, b, sc⟩ := s
-    cases w <;> cases b <;> (try (rename_i x; cases x)) <;> simp [strength] at hst ⊢
+    obtain ⟨w, b, ⟨sa, slo, shi, sn, sc⟩⟩ := s
+    cases w <;> cases b <;> (try (rename_i x; cases x)) <;> cases sc <;>
+      simp [strength] at hst ⊢
   rcases List.mem_append.mp hs with hs | hs
   · rcases List.mem_append.mp hs with hs | hs
-    · have low : ∀ t ∈ mode md, strength t ≠ 3 := by
+    · have low : ∀ t ∈ mode md, strength t ≠ 5 := by
         intro t ht
         have no := c.1
         revert ht
@@ -1699,9 +1648,17 @@ theorem lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mod
       exact absurd hst (low s hs)
     · refine ⟨s, hs, ?_⟩
       have mode_no := hno s hs
-      obtain ⟨w, b, sc⟩ := s
+      obtain ⟨w, b, ⟨sa, slo, shi, sn, sc⟩⟩ := s
       cases b with
-      | answer r => exact ⟨r, hold, rfl, hc⟩
+      | answer r =>
+        cases sc with
+        | none =>
+          cases w <;> simp [strength] at hst hold
+        | some cid =>
+          have hcid : cid = e.call := by
+            simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hc
+            exact hc.1.2
+          exact ⟨r, hold, rfl, by simp [hcid], hc⟩
       | mode x => exact absurd rfl (mode_no x)
       | rule _ => cases w <;> simp [strength] at hst hold
       | ownFile => cases w <;> simp [strength] at hst hold
@@ -1713,10 +1670,10 @@ theorem lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mod
   · exact absurd hold (attenuate_never_holds lacks askable md s hs)
 
 /-- Outside open a right the child may be lent is asked about, where nothing
-stronger than a question covers the call. -/
+stronger than a parent's question (including session answers) covers the call. -/
 theorem lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect)
     (p m : Bool) (hm : md ≠ .open) (h : e.act ∈ lacks) (ha : e.act ∈ askable)
-    (hq : ∀ s ∈ l, covers s.scope e = true → strength s ≤ 2)
+    (hq : ∀ s ∈ l, covers s.scope e = true → strength s ≤ 4)
     (hf : freeRun e.act e.place = false) :
     (decide' (l ++ attenuate lacks askable md) e p m).word =
       if p && m then .ask else .deny := by
@@ -1726,13 +1683,13 @@ theorem lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e 
     apply List.mem_append_right
     refine List.mem_flatMap.mpr ⟨e.act, h, ?_⟩
     rw [if_pos ⟨hm, ha⟩]; exact List.mem_cons_self
-  have two : top e (l ++ attenuate lacks askable md) = 2 := by
-    have low : 2 ≤ top e (l ++ attenuate lacks askable md) := by
+  have four : top e (l ++ attenuate lacks askable md) = 4 := by
+    have low : 4 ≤ top e (l ++ attenuate lacks askable md) := by
       have := weight_le_top e _ _ said
       unfold weight at this
       rw [if_pos hc] at this
       exact this
-    have high : ¬ 2 < top e (l ++ attenuate lacks askable md) := by
+    have high : ¬ 4 < top e (l ++ attenuate lacks askable md) := by
       intro above
       obtain ⟨s, hs, hcs, hst⟩ := top_attained e _
         (show 0 < top e (l ++ attenuate lacks askable md) by omega)
@@ -1752,7 +1709,7 @@ theorem lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e 
     omega
   have heard_ask : heard (l ++ attenuate lacks askable md) e = .ask := by
     unfold heard stopped
-    simp [hf, two, wordAt]
+    simp [hf, four, wordAt]
   rw [decide_word, heard_ask]
   cases p <;> cases m <;> simp
 

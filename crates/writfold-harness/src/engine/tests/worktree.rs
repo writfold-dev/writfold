@@ -218,7 +218,7 @@ fn what_cannot_be_is_refused_with_no_box() {
 fn a_child_without_write_makes_no_worktree() {
     let mut engine = engine(Standing::Ask);
     if let Some(state) = engine.agents.get_mut(&MAIN) {
-        state.grants.write = false;
+        state.drop_act(writfold_core::native::authority::Act::Write);
     }
     let child = spawned(&mut engine, MAIN, CallId(1));
     let out = judged(&mut engine, child, planned(FREE, None));

@@ -10,7 +10,8 @@
 //! short of what is guarded, and only the operator's words can widen.
 //!
 //! The order of strength: a `no` over everything; then a hold by an answer
-//! or by mode open; then a question; then a hold by a file or by a mode's
+//! to that call or by mode open; then a parent's question; then a session
+//! answer; then any other question; then a hold by a file or by a mode's
 //! default; then nothing said, which asks.
 //!
 //! Laws (each a theorem in `Calculus.Authority`, linked by
@@ -47,7 +48,6 @@
 //! - `would_never_asks`, `no_operator_never_asks`: what a call would also
 //!   use puts no question, and with no operator nothing does.
 use super::approval::Mode;
-use super::grants;
 use alloc::vec::Vec;
 
 mod decide;
@@ -174,26 +174,6 @@ pub fn number(act: Act) -> u8 {
         Act::Ask => 15,
         Act::Fetch => 16,
         Act::Send => 17,
-    }
-}
-
-/// The act an agent's grant is about.
-pub fn act_of(effect: grants::Effect) -> Act {
-    match effect {
-        grants::Effect::Read => Act::Read,
-        grants::Effect::Write => Act::Write,
-        grants::Effect::Shell => Act::Run,
-        grants::Effect::Network => Act::Reach,
-        grants::Effect::Kb => Act::Kb,
-        grants::Effect::Gate => Act::Gate,
-        grants::Effect::Plan => Act::Plan,
-        grants::Effect::Skill => Act::Skill,
-        grants::Effect::Spawn => Act::Spawn,
-        grants::Effect::Mail => Act::Mail,
-        grants::Effect::Deliver => Act::Deliver,
-        grants::Effect::Publish => Act::Publish,
-        grants::Effect::Commit => Act::Commit,
-        grants::Effect::Ask => Act::Ask,
     }
 }
 

@@ -17,7 +17,7 @@ use crate::{
     turn::{Ended, Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
-use writfold_core::native::{batch::Batch, budget::Budget, grants::Grants};
+use writfold_core::native::{authority::Act, batch::Batch, budget::Budget};
 
 mod adopt;
 mod agents;
@@ -84,41 +84,6 @@ pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this ca
 /// root's own allowance is the harness's.
 pub const ROOT_FUEL: u64 = 300;
 
-/// What the main agent may do: every effect; the tools and the sites narrow
-/// it, and a child holds at most what it asked for and its parent holds.
-pub const ROOT_GRANTS: Grants = every(true);
-
-/// What an agent that does not exist holds: nothing.
-pub(crate) const NO_GRANTS: Grants = every(false);
-
-const fn every(on: bool) -> Grants {
-    Grants {
-        read: on,
-        write: on,
-        shell: on,
-        network: on,
-        kb: on,
-        gate: on,
-        plan: on,
-        skill: on,
-        spawn: on,
-        mail: on,
-        deliver: on,
-        publish: on,
-        commit: on,
-        ask: on,
-    }
-}
-
-/// What a spawn asks for when it names nothing else: everything but the
-/// plan, which stays with the root (`one_plan_writer`, #478), and commits,
-/// which only a profile can ask for (#852).
-pub const CHILD_ASKS: Grants = Grants {
-    plan: false,
-    commit: false,
-    ..ROOT_GRANTS
-};
-
 /// A request held back while `mail-deliver` looks at the mail it carries.
 #[derive(Debug)]
 pub(crate) struct Hold {
@@ -146,8 +111,8 @@ pub(crate) struct Agent {
     /// The path the host assigned (`addresses`): mail goes by it.
     pub address: String,
     pub former: String,
-    /// What it may ask the operator for (#552), narrowed like its grants.
-    pub askable: Grants,
+    /// What it may ask the operator for (#552, #1353), by act.
+    pub askable: Vec<Act>,
     /// A child whose turn has ended for good.
     pub finished: bool,
     /// How its turn ended, while its own tree is being sealed (#526): its
@@ -171,9 +136,11 @@ pub(crate) struct Agent {
     /// What it held when its last response arrived, and how many spawns
     /// that response asked for together: what each of them may be granted.
     pub(crate) sharing: (u64, u64),
-    /// The effects it may have: its spawn's ask, met with its parent's
-    /// ([`writfold_core::native::grants`]).
-    pub grants: Grants,
+    /// The acts this agent does not hold (#1353): its statements are its
+    /// parent's plus `authority::attenuate` over these.
+    pub lacks: Vec<Act>,
+    /// Whether this agent lent `Act::Plan` to a live child (`one_plan_writer`).
+    pub lent_plan: bool,
     /// The work tree it writes in: the session's, or one of its own (#526).
     pub tree: Tree,
     /// The turn was ended for want of requests.

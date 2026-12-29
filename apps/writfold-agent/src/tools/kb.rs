@@ -84,9 +84,10 @@ pub fn core_coverage(text: &str) -> Coverage {
 }
 
 /// Whether a gate may have the network it declares: the network is held for
-/// this call, and its agent has it or the operator said yes to it.
+/// this call (`authority::permit` already enforces that a child without the
+/// network passes only by an answer to that call, #1353).
 pub(crate) fn network_approved(granted: &Allowed) -> bool {
-    granted.holds(Act::Reach, At::Beyond) && (granted.answered || granted.agent.network)
+    granted.holds(Act::Reach, At::Beyond)
 }
 
 impl Kb {
@@ -382,25 +383,21 @@ mod network_tests {
     }
 
     #[test]
-    fn a_gate_has_the_network_only_when_it_is_held_and_granted_or_answered() {
+    fn a_gate_has_the_network_only_when_it_is_held() {
         use writfold_harness::wants::Want;
-        let held = |network: bool, agent: bool, answered: bool| {
-            let mut grants = writfold_harness::engine::ROOT_GRANTS;
-            grants.network = agent;
+        let held = |network: bool| {
             let want = Want::new(Act::Reach, At::Beyond, Vec::new());
             super::network_approved(&Allowed {
                 held: network.then_some(want).into_iter().collect(),
                 dropped: Vec::new(),
-                agent: grants,
-                answered,
+                may_write: true,
+                answered: false,
                 open: false,
                 unasked: Vec::new(),
                 judge: Default::default(),
             })
         };
-        assert!(!held(false, true, true), "no network among its effects");
-        assert!(!held(true, false, false), "its agent has no network");
-        assert!(held(true, false, true), "the operator's yes to this call");
-        assert!(held(true, true, false), "the agent's own");
+        assert!(!held(false), "no network among its effects");
+        assert!(held(true), "network held by the permit");
     }
 }

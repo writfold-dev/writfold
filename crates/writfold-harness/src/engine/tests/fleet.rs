@@ -156,7 +156,7 @@ fn a_lender_that_edits_while_its_child_holds_the_tree_is_refused() {
     );
     let refused = commands.iter().any(|command| {
         matches!(command, Command::Show(View::Refused { reason, .. })
-            if reason.contains("Write is not granted"))
+            if reason.contains("lent write to a live child"))
     });
     assert!(refused, "{commands:?}");
 }
@@ -167,7 +167,7 @@ fn run_writes(commands: &[Command]) -> Vec<(AgentId, bool)> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Dispatch { permit } if permit.call().tool == "run" => {
-                Some((permit.call().agent, permit.allowed().agent.write))
+                Some((permit.call().agent, permit.allowed().may_write))
             }
             _ => None,
         })
@@ -198,7 +198,6 @@ fn a_command_runs_with_no_write_while_a_child_holds_the_shared_tree() {
 #[test]
 fn a_kb_call_is_judged_by_what_its_tool_said_it_needs() {
     use crate::wants::{Act, Wants};
-    use writfold_core::native::grants::Effect;
     let call = crate::tool::Call {
         id: crate::id::CallId(1),
         agent: AgentId::MAIN,
@@ -211,15 +210,15 @@ fn a_kb_call_is_judged_by_what_its_tool_said_it_needs() {
         shows: Vec::new(),
         commit: None,
     };
-    for (said, effect) in [
-        (Some(Act::Kb), Effect::Kb),
-        (Some(Act::Gate), Effect::Gate),
-        (Some(Act::Plan), Effect::Plan),
+    for (said, act) in [
+        (Some(Act::Kb), Act::Kb),
+        (Some(Act::Gate), Act::Gate),
+        (Some(Act::Plan), Act::Plan),
         // Nothing said is not a read.
-        (None, Effect::Plan),
+        (None, Act::Plan),
     ] {
         let wants = said.map(Wants::one);
         let judged = crate::engine::effect::of(&call, wants.as_ref());
-        assert_eq!(judged, effect, "{said:?}");
+        assert_eq!(judged, act, "{said:?}");
     }
 }

@@ -14,25 +14,6 @@ const ANSWERS: [Option<Approval>; 5] = [
 ];
 const BRANCHES: [Option<u64>; 3] = [None, Some(1), Some(2)];
 
-fn grants(write: bool, commit: bool) -> Grants {
-    Grants {
-        read: true,
-        write,
-        shell: true,
-        network: true,
-        kb: true,
-        gate: true,
-        plan: true,
-        skill: true,
-        spawn: true,
-        mail: true,
-        deliver: true,
-        publish: true,
-        commit,
-        ask: true,
-    }
-}
-
 fn call(branch: Option<u64>) -> Call {
     Call {
         fresh: None,
@@ -45,13 +26,21 @@ const ONE: [Place; 1] = [Place::Inside];
 
 #[test]
 fn a_commit_is_held_or_answered_for_this_very_call() {
-    let all = grants(true, true);
     for site in SITES {
         for standing in STANDINGS {
             for answer in ANSWERS {
                 for branch in BRANCHES {
                     for present in [false, true] {
-                        let got = admit(all, site, standing, &ONE, call(branch), answer, present);
+                        let got = admit(
+                            true,
+                            true,
+                            site,
+                            standing,
+                            &ONE,
+                            call(branch),
+                            answer,
+                            present,
+                        );
                         let once = answer == Some(Approval::Once(7));
                         let session = match answer {
                             Some(Approval::Session(on)) => {
@@ -85,7 +74,8 @@ fn a_commit_is_held_or_answered_for_this_very_call() {
 fn both_grants_are_needed_whatever_was_approved() {
     for (write, commit) in [(false, false), (false, true), (true, false)] {
         let got = admit(
-            grants(write, commit),
+            write,
+            commit,
             Decision::Pass,
             Standing::Held,
             &ONE,
@@ -102,9 +92,9 @@ fn over(paths: &[Place], fresh: Option<Fresh>) -> Admission {
         fresh,
         ..call(Some(1))
     };
-    let all = grants(true, true);
     admit(
-        all,
+        true,
+        true,
         Decision::Pass,
         Standing::Held,
         paths,
@@ -153,12 +143,11 @@ fn a_new_branch_is_well_named_and_new() {
 
 #[test]
 fn a_project_never_adds_a_commit() {
-    let all = grants(true, true);
     for site in SITES {
         for project in STANDINGS {
             for operator in STANDINGS {
                 for answer in ANSWERS {
-                    let at = |s| admit(all, site, s, &ONE, call(Some(1)), answer, true);
+                    let at = |s| admit(true, true, site, s, &ONE, call(Some(1)), answer, true);
                     if at(effective(project, operator)) == Admission::Commit {
                         assert_eq!(at(operator), Admission::Commit);
                     }

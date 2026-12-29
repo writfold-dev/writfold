@@ -85,8 +85,11 @@ impl Engine {
             self.answered(|form| matches!(form, Form::Folders(_)), &effect)
                 || (work.iter()).any(|said| authority::covers(said.scope(), &effect))
         });
-        let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
-        self.approvals_count() && all && grants.is_some_and(|grants| grants.read)
+        let reads = self
+            .agents
+            .get(&call.agent)
+            .is_some_and(|agent| agent.holds(Act::Read));
+        self.approvals_count() && all && reads
     }
 
     /// What the call still reaches for: its folders drop out when they ask

@@ -36,7 +36,6 @@ use std::time::Duration;
 use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::authority::{self, Effect, Start};
-use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{Attribution, Landed, Ran, attribute, could};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::did::Did;
@@ -91,11 +90,10 @@ impl Run {
         want: &args::Asked,
         (allowed, contained): (&Allowed, Fact),
     ) -> Result<(bool, bool, bool), String> {
-        let held = allowed.agent;
         // What it asks to reach in a work folder is part of the tree.
         let named = |paths: &[String]| paths.iter().all(|path| self.work.named(path).is_some());
         let covered = want.names_folders() && named(&want.folders) && named(&want.read);
-        if !allowed.open && needs_why(want, held, covered) && want.why.is_none() {
+        if !allowed.open && needs_why(want, allowed.may_write, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let effects: Vec<Effect> = (allowed.held.iter())
@@ -139,12 +137,11 @@ fn say_first(allowed: &Allowed, text: &mut String) {
 }
 
 /// A rung above what the agent holds is asked with a reason.
-fn needs_why(asked: &args::Asked, held: Grants, worked: bool) -> bool {
-    use writfold_core::native::grants::{Effect, allows};
+fn needs_why(asked: &args::Asked, may_write: bool, worked: bool) -> bool {
     asked.outside
         || (asked.names_folders() && !worked)
         || asked.network
-        || (asked.write && !allows(held, Effect::Write))
+        || (asked.write && !may_write)
 }
 
 /// The command to spawn: an approved open run as the operator in the work

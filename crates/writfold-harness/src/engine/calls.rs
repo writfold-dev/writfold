@@ -10,10 +10,7 @@ use crate::{
 };
 use writfold_core::{
     guard::Decision,
-    native::{
-        batch::{self, Batch, Slot},
-        grants,
-    },
+    native::batch::{self, Batch, Slot},
 };
 
 /// The batch kernel's input and answer, named apart from the turn's.
@@ -298,34 +295,10 @@ impl Engine {
         }
     }
 
-    /// The verdict the engine goes by where it is not the site's own. A
-    /// call whose effect the agent does not hold is denied whatever the site
-    /// said (`call_within_grants`); what is owed stays refused in open.
-    fn judged_as(
-        &self,
-        agent: AgentId,
-        pos: usize,
-        phase: Phase,
-        verdict: &Verdict,
-    ) -> Option<Verdict> {
-        let held = match (phase, self.agents.get(&agent)) {
-            (Phase::Judging(..), Some(state)) => state.calls.get(pos),
-            _ => None,
-        };
-        if let Some(held) = held {
-            let effect = self.effect(&held.call);
-            let word = verdict.decision.word();
-            let within = grants::within(word, self.held_for(agent, effect), effect);
-            if within != word {
-                return Some(Verdict {
-                    decision: within.into(),
-                    reason: format!("{effect:?} is not granted to this agent"),
-                    fix: None,
-                    parts: None,
-                    ..verdict.clone()
-                });
-            }
-        }
+    /// The verdict the engine goes by where it is not the site's own: what
+    /// is owed stays refused in open. Missing rights are decided by Core's
+    /// `authority::permit` through `attenuate` (#1353, #1431).
+    fn judged_as(&self, verdict: &Verdict) -> Option<Verdict> {
         self.owed_in_open(verdict)
     }
 
@@ -353,7 +326,7 @@ impl Engine {
         if self.call_site(agent, pos) != Some(site) || call != id {
             return true;
         }
-        let other = self.judged_as(agent, pos, phase, verdict);
+        let other = self.judged_as(verdict);
         let verdict = other.as_ref().unwrap_or(verdict);
         let ruled = self.note_rule(agent, pos, phase, verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);

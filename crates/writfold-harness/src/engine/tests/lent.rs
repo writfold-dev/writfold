@@ -11,7 +11,7 @@ use crate::id::{AgentId, CallId};
 use crate::site::Verdict;
 use crate::standings::{Reach, Standings};
 use crate::tool::Kind;
-use writfold_core::native::{approval::Standing, commit::Place};
+use writfold_core::native::{approval::Standing, authority::Act, commit::Place};
 
 const MAIN: AgentId = AgentId::MAIN;
 
@@ -29,8 +29,15 @@ pub(super) fn without_network(
     let child = spawned(engine, parent, CallId(call));
     returned(engine, CallId(call));
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.network = false;
-        state.askable.network = askable;
+        state.drop_act(Act::Reach);
+        state.drop_act(Act::Fetch);
+        if askable {
+            state.askable.extend([Act::Reach, Act::Fetch]);
+        } else {
+            state
+                .askable
+                .retain(|act| !matches!(act, Act::Reach | Act::Fetch));
+        }
     }
     child
 }
@@ -139,7 +146,7 @@ fn a_childs_child_asks_for_itself() {
     let mut engine = engine(Standing::Held);
     let child = without_network(&mut engine, MAIN, 1, true);
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.askable.spawn = true;
+        state.askable.push(Act::Spawn);
     }
     let grandchild = without_network(&mut engine, child, 2, true);
     judged(&mut engine, child, network());
@@ -198,9 +205,9 @@ pub(super) fn without_two(engine: &mut Engine, names: &[&str]) -> AgentId {
     let child = without_network(engine, MAIN, 1, false);
     if let (Some(state), Some(named)) = (
         engine.agents.get_mut(&child),
-        crate::profile::grants_named(names.iter().copied()),
+        crate::profile::acts_named(names.iter().copied()),
     ) {
-        state.grants.write = false;
+        state.drop_act(Act::Write);
         state.askable = named;
     }
     child
@@ -247,12 +254,8 @@ fn a_free_run_refused_at_its_start_says_why() {
     let child = child.unwrap_or(MAIN);
     super::ask::pass_all(&mut engine, &mut started);
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants = crate::profile::grants_named([
-            "read", "write", "shell", "network", "kb", "gate", "plan", "skill", "spawn", "mail",
-            "deliver", "publish", "commit", "ask",
-        ])
-        .unwrap_or(state.grants);
-        state.askable = state.grants;
+        state.lacks.clear();
+        state.askable = crate::profile::all_acts();
     }
     let out = judged(&mut engine, child, super::modes::outside());
     assert!(boxed(&out).is_some(), "{out:?}");
@@ -260,7 +263,8 @@ fn a_free_run_refused_at_its_start_says_why() {
     let after = engine.step(given);
     let dispatched = permit(&after);
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.network = false;
+        state.drop_act(Act::Reach);
+        state.drop_act(Act::Fetch);
     }
     let why = dispatched.and_then(|permit| engine.at_start(permit.call()).err());
     assert!(
@@ -320,11 +324,12 @@ fn no_branch_approval_covers_a_childs_commit() {
     settled(&mut engine, 1, Answer::Session);
     let child = spawned(&mut engine, MAIN, CallId(2));
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants.commit = false;
-        state.askable.commit = true;
+        state.drop_act(Act::Commit);
+        state.askable.push(Act::Commit);
     }
     let out = judged(&mut engine, child, commit("two"));
-    assert!(boxed(&out).is_none() && !ran(&out), "{out:?}");
+    // Without commit, the child is asked (not passed by the parent's branch approval).
+    assert!(!ran(&out), "{out:?}");
     let judged_call = out.iter().find_map(|command| match command {
         Command::Consult { call, .. } => call.clone(),
         _ => None,

@@ -2,8 +2,8 @@
 //! of spawns no two agents of a session hold one address.
 use super::batch::{started, waits, want};
 use super::children::pass;
+use crate::engine::Engine;
 use crate::engine::spawn_args::plain;
-use crate::engine::{Engine, NO_GRANTS};
 use crate::event::{Command, Event, Released};
 use crate::id::{AgentId, CallId};
 use crate::profile::Profile;
@@ -62,7 +62,7 @@ fn no_two_agents_of_a_session_hold_one_address() {
         let name = HOSTILE[(seed >> 16) % HOSTILE.len()];
         let budget = engine.agents[&parent].budget;
         let (child, _): (_, Vec<Command>) =
-            engine.add_agent(name, Some((parent, CallId(n))), budget, NO_GRANTS);
+            engine.add_agent(name, Some((parent, CallId(n))), budget, Vec::new());
         agents.push(child);
     }
     let held: BTreeSet<&str> = (engine.agents.values())
@@ -150,7 +150,7 @@ fn a_profile_is_found_by_the_name_as_asked() {
         let mut engine = started();
         engine.step(Event::Profiles(vec![Profile {
             id: id.into(),
-            asks: NO_GRANTS,
+            asks: Vec::new(),
             fuel: Some(3),
             own: false,
             model: None,

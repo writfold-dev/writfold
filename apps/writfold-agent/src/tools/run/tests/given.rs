@@ -7,41 +7,23 @@ use writfold_harness::site::Verdict;
 use writfold_harness::tool::Allowed;
 use writfold_harness::wants::{At, Unread};
 
-/// What a session's main agent holds in these tests; the network is not
-/// among it, so a test asks for it with the operator's yes.
-pub(super) const SESSION_GRANTS: Grants = Grants {
-    read: true,
-    write: true,
-    shell: true,
-    network: false,
-    kb: true,
-    gate: true,
-    plan: true,
-    skill: true,
-    spawn: true,
-    mail: true,
-    deliver: true,
-    publish: true,
-    commit: false,
-    ask: true,
-};
-
 /// The calls a test said yes to, by the tree of the tool that ran them.
 static YES: std::sync::Mutex<std::collections::BTreeSet<(PathBuf, u64)>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
 /// What the engine would dispatch `call` with: every effect when it was
 /// answered or a standing let it pass, else what lies in the tree.
-fn allowed(run: &Run, call: &Call, agent: Grants, answered: bool, passed: bool) -> Allowed {
+fn allowed(run: &Run, call: &Call, may_write: bool, answered: bool, passed: bool) -> Allowed {
     let wants = run.effects(call.agent, call, &Unread);
     let held = wants.map(|wants| wants.must).unwrap_or_default();
     let held = held
         .into_iter()
-        .filter(|want| answered || passed || want.at == At::Tree);
+        .filter(|want| answered || passed || want.at == At::Tree)
+        .filter(|want| may_write || want.act != Act::Write);
     Allowed {
         held: held.collect(),
         dropped: Vec::new(),
-        agent,
+        may_write,
         answered,
         open: false,
         unasked: Vec::new(),
@@ -135,7 +117,7 @@ impl Given for Run {
     fn run_given(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let mine = (self.tree.clone(), call.id.0);
         let answered = YES.lock().is_ok_and(|mut yes| yes.remove(&mine));
-        let allowed = allowed(self, call, SESSION_GRANTS, answered, false);
+        let allowed = allowed(self, call, true, answered, false);
         crate::tools::tried(self, call, &allowed, progress)
     }
 
@@ -160,12 +142,8 @@ fn a_standing_gives_no_folder_to_write_to_an_agent_without_write() -> TestResult
         &line,
         serde_json::json!({"write": [beyond_at.display().to_string()], "why": "a test"}),
     );
-    let grants = Grants {
-        write: false,
-        ..SESSION_GRANTS
-    };
-    // Passed, as a standing passes it.
-    let passed = allowed(&run, &asked, grants, false, true);
+    // Passed, as a standing passes it, for an agent without write.
+    let passed = allowed(&run, &asked, false, false, true);
     let done = crate::tools::tried(&run.inner, &asked, &passed, &mut |_| {});
     assert!(!beyond_at.join("out").exists(), "{}", done.text);
     Ok(())
@@ -184,17 +162,13 @@ fn an_agent_without_write_writes_nothing_in_a_work_folder() -> TestResult {
     let at = folder.display().to_string();
     run.work.set(std::slice::from_ref(&at));
     let line = format!("echo x > {at}/out");
-    let grants = Grants {
-        write: false,
-        ..SESSION_GRANTS
-    };
     for args in [
         serde_json::json!({}),
         serde_json::json!({"write": true, "why": "a test"}),
         serde_json::json!({"write": [at], "why": "a test"}),
     ] {
         let asked = call(&line, args.clone());
-        let passed = allowed(&run, &asked, grants, false, true);
+        let passed = allowed(&run, &asked, false, false, true);
         let done = crate::tools::tried(&run.inner, &asked, &passed, &mut |_| {});
         assert!(!folder.join("out").exists(), "{args}: {}", done.text);
     }

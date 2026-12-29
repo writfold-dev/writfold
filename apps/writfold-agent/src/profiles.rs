@@ -11,8 +11,8 @@
 //! last word of the name, with `repo.read` and `read` the same. A name the
 //! table does not know asks for nothing.
 use std::path::Path;
-use writfold_core::native::grants::Grants;
-use writfold_harness::profile::{Profile, grants_named};
+use writfold_core::native::authority::Act;
+use writfold_harness::profile::{Profile, acts_named};
 use writfold_harness_view::declared::Def;
 use writfold_kb::agents::{DefKind, inspect, refs::Table};
 use writfold_kb::defs::files::enclosing;
@@ -41,24 +41,9 @@ pub fn effect_of(tool: &str) -> Option<&'static str> {
 }
 
 /// What a profile's tools ask for.
-pub fn asks_of(tools: &[String]) -> Grants {
+pub fn asks_of(tools: &[String]) -> Vec<Act> {
     let names = tools.iter().filter_map(|tool| effect_of(tool));
-    grants_named(names).unwrap_or(Grants {
-        read: false,
-        write: false,
-        shell: false,
-        network: false,
-        kb: false,
-        gate: false,
-        plan: false,
-        skill: false,
-        spawn: false,
-        mail: false,
-        deliver: false,
-        publish: false,
-        commit: false,
-        ask: false,
-    })
+    acts_named(names).unwrap_or_default()
 }
 
 /// The definitions of the KB and of the repository around `cwd`, as `kb lint`
@@ -101,9 +86,10 @@ pub fn declared(kb: &Path, cwd: &Path) -> Vec<Profile> {
             own: def.tree.as_deref() == Some("own"),
             model: def.model.clone(),
             effort: def.effort.clone(),
-            askable: def.askable.as_ref().map(|names| {
-                grants_named(names.iter().map(String::as_str)).unwrap_or(asks_of(&[]))
-            }),
+            askable: def
+                .askable
+                .as_ref()
+                .map(|names| acts_named(names.iter().map(String::as_str)).unwrap_or_default()),
             rows: rows.into(),
         });
     }

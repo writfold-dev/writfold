@@ -110,7 +110,7 @@ fn a_child_with_every_right_in_open_ran_as_you_do() {
     engine.mode = Some(Mode::Open);
     assert!(engine.placed(child).starts_with("ran in the sandbox · "));
     if let Some(state) = engine.agents.get_mut(&child) {
-        state.grants = crate::engine::ROOT_GRANTS;
+        state.lacks.clear();
     }
     engine.writer = Some(child);
     assert!(engine.placed(child).starts_with("ran as you do · "));

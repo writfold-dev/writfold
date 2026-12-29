@@ -4,7 +4,7 @@
 //! the same way.
 use super::spawn_args::{asked, refusal};
 use super::{Agent, Engine, Tree};
-use crate::profile::{Rows, effect_names, grants_named};
+use crate::profile::{ALL_ACTS, Rows, acts_named, child_asks, effect_names, lacks_from, meet_acts};
 use crate::{
     event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
@@ -12,11 +12,39 @@ use crate::{
     turn::{Ended, Phase},
 };
 use writfold_core::native::{
+    authority::Act,
     batch,
     budget::{self, Budget},
     fleet::{self, Admit, Holder},
-    grants::{self, Grants},
+    grants,
 };
+
+impl Agent {
+    /// Whether this agent holds `act`.
+    pub(crate) fn holds(&self, act: Act) -> bool {
+        !self.lacks.contains(&act)
+    }
+
+    /// The acts this agent holds, in canonical order.
+    pub(crate) fn held_acts(&self) -> Vec<Act> {
+        ALL_ACTS
+            .into_iter()
+            .filter(|act| self.holds(*act))
+            .collect()
+    }
+
+    /// Remove `act` from what this agent holds.
+    pub(crate) fn drop_act(&mut self, act: Act) {
+        if !self.lacks.contains(&act) {
+            self.lacks.push(act);
+        }
+    }
+
+    /// Restore `act` to what this agent holds.
+    pub(crate) fn give_act(&mut self, act: Act) {
+        self.lacks.retain(|a| *a != act);
+    }
+}
 
 /// The authority to run one call. Its field is private to this module and
 /// the only place that makes one is [`Engine::dispatch`], which runs only
@@ -88,9 +116,11 @@ fn asking_line(given: &[&str], dropped: &[&str]) -> String {
 }
 
 impl Engine {
-    /// What `agent` may ask the operator for (#552).
-    pub fn askable_of(&self, agent: AgentId) -> Option<Grants> {
-        self.agents.get(&agent).map(|state| state.askable)
+    /// What `agent` may ask the operator for (#552), by act.
+    pub fn askable_of(&self, agent: AgentId) -> Option<&[Act]> {
+        self.agents
+            .get(&agent)
+            .map(|state| state.askable.as_slice())
     }
 
     pub(crate) fn add_agent(
@@ -98,7 +128,7 @@ impl Engine {
         name: &str,
         parent: Option<(AgentId, CallId)>,
         budget: Budget,
-        grants: Grants,
+        held: Vec<Act>,
     ) -> (AgentId, Vec<Command>) {
         let agent = AgentId(self.next_agent);
         self.next_agent = self.next_agent.saturating_add(1);
@@ -109,12 +139,13 @@ impl Engine {
         };
         let address = self.address_for(above, &called);
         let former = self.former_address(above, name);
+        let lacks = lacks_from(&held);
         self.agents.insert(
             agent,
             Agent {
                 address,
                 former,
-                askable: grants,
+                askable: held,
                 finished: false,
                 sealing: None,
                 sealed: None,
@@ -126,7 +157,8 @@ impl Engine {
                 calls: Vec::new(),
                 budget,
                 sharing: (0, 0),
-                grants,
+                lacks,
+                lent_plan: false,
                 tree: Tree::Shared,
                 spent: false,
                 warned: false,
@@ -234,10 +266,13 @@ impl Engine {
         let named = options.requests.map(|_| fuel);
         let why = super::allowance::unmet((verdict, kid.fuel), named, parent.budget.fuel);
         let asks = asked(&mut options, profile.as_ref());
-        let parent_held = parent.grants;
-        let lent = grants::lend(parent.grants, asks);
+        let parent_held = parent.held_acts();
+        let parent_spawn = parent.holds(Act::Spawn);
+        let parent_plan = parent.holds(Act::Plan);
+        let parent_write = parent.holds(Act::Write);
+        let lent = grants::lend(parent_spawn, parent_plan, asks.contains(&Act::Plan));
         let holder = self.holder(call.agent);
-        let admitted = fleet::admit(options.write, parent.grants.write, options.own, holder);
+        let admitted = fleet::admit(options.write, parent_write, options.own, holder);
         let tree = if admitted == Admit::Own {
             fleet::fresh(self.last_tree)
         } else {
@@ -247,7 +282,7 @@ impl Engine {
             why.as_deref(),
             lent.is_some(),
             admitted,
-            !parent.grants.write,
+            !parent_write,
             self.own_trees && tree.is_some(),
         );
         // Either refusal is made before the child starts: it costs no
@@ -265,16 +300,36 @@ impl Engine {
                 return;
             }
         };
-        let (kept, mut held) = lent.unwrap_or((super::CHILD_ASKS, super::CHILD_ASKS));
-        held.write = matches!(admitted, Admit::Lend | Admit::Own);
+        let (kept_plan, kid_plan) = lent.unwrap_or((parent_plan, false));
+        let mut held = if lent.is_some() {
+            meet_acts(&asks, &parent_held)
+        } else {
+            child_asks()
+        };
+        if !kid_plan {
+            held.retain(|act| *act != Act::Plan);
+        }
+        if matches!(admitted, Admit::Lend | Admit::Own) {
+            if !held.contains(&Act::Write) {
+                held.push(Act::Write);
+            }
+        } else {
+            held.retain(|act| *act != Act::Write);
+        }
         if let Some(parent) = self.agents.get_mut(&call.agent) {
             parent.budget = left;
-            parent.grants = kept;
+            if parent_plan && !kept_plan {
+                parent.drop_act(Act::Plan);
+                parent.lent_plan = true;
+            }
         }
         let (askable, given) = self.askable_for(
             call.agent,
-            parent_held,
-            (&options.askable, profile.as_ref().and_then(|p| p.askable)),
+            parent_spawn,
+            (
+                &options.askable,
+                profile.as_ref().and_then(|p| p.askable.as_deref()),
+            ),
         );
         let (child, mut shown) =
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
@@ -346,28 +401,33 @@ impl Engine {
     }
 
     /// What a child may ask the operator for: what its spawn named, met with
-    /// what its parent may ask for (`askable_narrow`), nothing by default
-    /// (#552); and the spawn result's line saying so.
+    /// what its parent may ask for, nothing by default (#552, #1353); and the
+    /// spawn result's line saying so.
     fn askable_for(
         &self,
         parent: AgentId,
-        held: Grants,
-        (named, declared): (&[String], Option<Grants>),
-    ) -> (Grants, String) {
-        let named = grants_named(named.iter().map(String::as_str)).unwrap_or(super::NO_GRANTS);
+        parent_spawn: bool,
+        (named, declared): (&[String], Option<&[Act]>),
+    ) -> (Vec<Act>, String) {
+        let named = acts_named(named.iter().map(String::as_str)).unwrap_or_default();
         // A profile's list is what it may ask; the spawn's list, when it has
         // one, can only narrow it (the meet).
         let named = match declared {
             None => named,
-            Some(declared) if named == super::NO_GRANTS => declared,
-            Some(declared) => grants::meet(named, declared),
+            Some(declared) if named.is_empty() => declared.to_vec(),
+            Some(declared) => meet_acts(&named, declared),
         };
         let theirs = self
             .agents
             .get(&parent)
-            .map_or(super::NO_GRANTS, |p| p.askable);
-        let askable = grants::askable_child(held, theirs, named).unwrap_or(super::NO_GRANTS);
-        let (given, all) = (effect_names(askable), effect_names(named));
+            .map(|p| p.askable.as_slice())
+            .unwrap_or_default();
+        let askable = if parent_spawn {
+            meet_acts(&named, theirs)
+        } else {
+            Vec::new()
+        };
+        let (given, all) = (effect_names(&askable), effect_names(&named));
         let dropped: Vec<&str> = all.into_iter().filter(|n| !given.contains(n)).collect();
         (askable, asking_line(&given, &dropped))
     }

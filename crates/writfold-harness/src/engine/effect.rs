@@ -1,12 +1,10 @@
-//! What a call does, for the grants (#478), and the site that judges it.
+//! What a call does, in `authority::Act` (#1353), and the site that judges it.
 use super::Engine;
 use crate::{
-    id::AgentId,
     site::Site,
     tool::{Call, Kind},
     wants::{Act, Wants},
 };
-use writfold_core::native::grants::{self, Class, Effect, Verb};
 
 /// The site that judges a call before it runs.
 pub(super) fn gate(held: &super::Held) -> Site {
@@ -41,60 +39,38 @@ pub(super) fn gate(held: &super::Held) -> Site {
     }
 }
 
-/// What a call does, for the grants: its kind's effect and, for `kb`, what
-/// its tool said it needs (the kernel's sorting of the two is `effect_of`).
-/// A `kb` call whose tool said nothing is not a read (#1556).
-pub(crate) fn of(call: &Call, said: Option<&Wants>) -> Effect {
-    // A web fetch is a network effect, held only by an agent whose profile
-    // lists it (#677); the host's reading, the grants' kernel is `allows`.
-    if call.kind == Kind::Web {
-        return Effect::Network;
+/// What a call's kind does, in `authority::Act`: its kind's act and, for
+/// `kb`, what its tool said it needs (`Gate`, `Kb`, or `Plan`). A `kb` call
+/// whose tool said nothing counts as `Plan` (#1556).
+pub(crate) fn of(call: &Call, said: Option<&Wants>) -> Act {
+    match call.kind {
+        Kind::Read => Act::Read,
+        Kind::Report => Act::Report,
+        Kind::Write | Kind::Worktree => Act::Write,
+        Kind::Shell => Act::Run,
+        Kind::Web => Act::Fetch,
+        Kind::Kb => {
+            let needs =
+                |act: Act| said.is_some_and(|wants| wants.must.iter().any(|w| w.act == act));
+            match said {
+                Some(_) if needs(Act::Gate) => Act::Gate,
+                Some(_) if !needs(Act::Plan) => Act::Kb,
+                _ => Act::Plan,
+            }
+        }
+        Kind::Skill => Act::Skill,
+        Kind::Spawn => Act::Spawn,
+        Kind::Mail => Act::Mail,
+        Kind::Ask => Act::Ask,
+        Kind::Deliver => Act::Deliver,
+        Kind::Publish => Act::Publish,
+        Kind::Commit => Act::Commit,
     }
-    // A draft is the host's file outside the work tree: whoever may read may
-    // report what they read (#889).
-    if call.kind == Kind::Report {
-        return Effect::Read;
-    }
-    let class = match call.kind {
-        Kind::Read => Class::Read,
-        Kind::Write | Kind::Worktree => Class::Write,
-        Kind::Shell => Class::Shell,
-        Kind::Kb => Class::Kb,
-        Kind::Skill => Class::Skill,
-        Kind::Spawn => Class::Spawn,
-        Kind::Mail => Class::Mail,
-        Kind::Ask => Class::Ask,
-        Kind::Deliver => Class::Deliver,
-        Kind::Publish => Class::Publish,
-        Kind::Commit => Class::Commit,
-        Kind::Web => Class::Ask,
-        Kind::Report => Class::Read,
-    };
-    let needs = |act: Act| said.is_some_and(|wants| wants.must.iter().any(|w| w.act == act));
-    let verb = match said {
-        Some(_) if needs(Act::Gate) => Verb::Gate,
-        Some(_) if !needs(Act::Plan) => Verb::Read,
-        _ => Verb::Plan,
-    };
-    grants::effect_of(class, verb)
 }
 
 impl Engine {
     /// [`of`] a call, with what its tool said of it.
-    pub(super) fn effect(&self, call: &Call) -> Effect {
+    pub(super) fn effect(&self, call: &Call) -> Act {
         of(call, self.wants(call).ok().as_ref())
-    }
-
-    /// What `agent` holds for a call of `effect`: its grants, with write
-    /// held only while its tree allows it (`fleet::writes`, #526).
-    pub(super) fn held_for(&self, agent: AgentId, effect: Effect) -> grants::Grants {
-        let mut held = self
-            .agents
-            .get(&agent)
-            .map_or(super::NO_GRANTS, |state| state.grants);
-        if effect == Effect::Write {
-            held.write = self.may_write(agent);
-        }
-        held
     }
 }

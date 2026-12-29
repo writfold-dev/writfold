@@ -60,11 +60,30 @@ pub fn covers(scope: &Scope, effect: &Effect) -> bool {
 }
 
 /// Where a statement stands against another: the stronger decides.
+/// A `no` dominates (6); an answer to that exact call or mode `open` (5)
+/// beats a parent's question (4), which beats a session answer (3) — so a
+/// session answer never lends a child a missing right (#1353) — which beats
+/// any other question (2), which beats a file's or mode's default hold (1).
 pub fn strength(said: &Said) -> u8 {
     match (said.word, said.by) {
-        (Word::No, _) => 4,
-        (Word::Hold, By::Answer(_) | By::Mode(Mode::Open)) => 3,
-        (Word::Ask, _) => 2,
+        (Word::No, _) => 6,
+        (Word::Hold, By::Answer(_)) => match said.scope.call {
+            Some(_) => 5,
+            None => 3,
+        },
+        (Word::Hold, By::Mode(Mode::Open)) => 5,
+        (Word::Ask, By::Parent) => 4,
+        (
+            Word::Ask,
+            By::Rule(_)
+            | By::OwnFile
+            | By::Project
+            | By::Reserved
+            | By::Mode(_)
+            | By::Answer(_)
+            | By::NoOperator
+            | By::Nobody,
+        ) => 2,
         (
             Word::Hold,
             By::Rule(_)

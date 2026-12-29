@@ -402,7 +402,7 @@ impl Tool for Web {
         let attached = pin::attached(&self.kb, &self.cwd);
         let record = Want::tree(Act::Kb);
         let filing = match &attached {
-            Some(at) if allowed.agent.write && claims.holds(&record) => match claims.act(record) {
+            Some(at) if allowed.may_write && claims.holds(&record) => match claims.act(record) {
                 Ok(claimed) => Some((at, claimed)),
                 Err(why) => return failed(why),
             },
@@ -438,7 +438,7 @@ impl Tool for Web {
                 })
             }
             (None, Some(at)) => {
-                let why = match allowed.agent.write {
+                let why = match allowed.may_write {
                     true => "the record was not allowed",
                     false => "this agent has no right to write",
                 };

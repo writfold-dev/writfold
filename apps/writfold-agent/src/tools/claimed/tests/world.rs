@@ -222,24 +222,7 @@ pub(super) fn check_as(
     held.retain(|want| !without.contains(&want.act));
     let mut allowed = Allowed::host(held);
     allowed.judge = row.judge;
-    allowed.agent = writfold_core::native::grants::Grants {
-        read: true,
-        write: true,
-        shell: true,
-        network: true,
-        kb: true,
-        gate: true,
-        plan: true,
-        skill: true,
-        spawn: false,
-        mail: false,
-        deliver: true,
-        publish: true,
-        commit: true,
-        ask: false,
-    };
-    allowed.agent.write = !without.contains(&Act::Write);
-    allowed.agent.plan = !without.contains(&Act::Plan);
+    allowed.may_write = !without.contains(&Act::Write);
     allowed.open = row.call.kind == Kind::Shell;
     allowed.answered = true;
     let before = world.files();

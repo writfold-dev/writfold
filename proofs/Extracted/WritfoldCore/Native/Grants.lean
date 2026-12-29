@@ -2,9 +2,6 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Guard.Types
-public import Extracted.WritfoldCore.Native.Grants.Types
-public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -23,242 +20,30 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::native::grants::Grants]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 53:0-68:1
-    Visibility: public -/
-structure native.grants.Grants where
-  read : Bool
-  write : Bool
-  shell : Bool
-  network : Bool
-  kb : Bool
-  gate : Bool
-  plan : Bool
-  skill : Bool
-  spawn : Bool
-  mail : Bool
-  deliver : Bool
-  publish : Bool
-  commit : Bool
-  ask : Bool
-
-/-- [writfold_core::native::grants::allows]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 71:0-88:1
-    Visibility: public -/
-def native.grants.allows
-  (g : native.grants.Grants) (effect : native.grants.Effect) :
-  Result Bool
-  := do
-  match effect with
-  | native.grants.Effect.Read => ok g.read
-  | native.grants.Effect.Write => ok g.write
-  | native.grants.Effect.Shell => ok g.shell
-  | native.grants.Effect.Network => ok g.network
-  | native.grants.Effect.Kb => ok g.kb
-  | native.grants.Effect.Gate => ok g.gate
-  | native.grants.Effect.Plan => ok g.plan
-  | native.grants.Effect.Skill => ok g.skill
-  | native.grants.Effect.Spawn => ok g.spawn
-  | native.grants.Effect.Mail => ok g.mail
-  | native.grants.Effect.Deliver => ok g.deliver
-  | native.grants.Effect.Publish => ok g.publish
-  | native.grants.Effect.Commit => ok g.commit
-  | native.grants.Effect.Ask => ok g.ask
-
-/-- [writfold_core::native::grants::meet]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 91:0-108:1
-    Visibility: public -/
-def native.grants.meet
-  (asked : native.grants.Grants) (parent : native.grants.Grants) :
-  Result native.grants.Grants
-  := do
-  let (parent1, b) ←
-    if asked.read
-    then ok (parent, parent.read)
-    else ok (parent, false)
-  let (parent2, b1) ←
-    if asked.write
-    then ok (parent1, parent1.write)
-    else ok (parent1, false)
-  let (parent3, b2) ←
-    if asked.shell
-    then ok (parent2, parent2.shell)
-    else ok (parent2, false)
-  let (parent4, b3) ←
-    if asked.network
-    then ok (parent3, parent3.network)
-    else ok (parent3, false)
-  let (parent5, b4) ←
-    if asked.kb
-    then ok (parent4, parent4.kb)
-    else ok (parent4, false)
-  let (parent6, b5) ←
-    if asked.gate
-    then ok (parent5, parent5.gate)
-    else ok (parent5, false)
-  let (parent7, b6) ←
-    if asked.plan
-    then ok (parent6, parent6.plan)
-    else ok (parent6, false)
-  let (parent8, b7) ←
-    if asked.skill
-    then ok (parent7, parent7.skill)
-    else ok (parent7, false)
-  let (parent9, b8) ←
-    if asked.spawn
-    then ok (parent8, parent8.spawn)
-    else ok (parent8, false)
-  let (parent10, b9) ←
-    if asked.mail
-    then ok (parent9, parent9.mail)
-    else ok (parent9, false)
-  let (parent11, b10) ←
-    if asked.deliver
-    then ok (parent10, parent10.deliver)
-    else ok (parent10, false)
-  let (parent12, b11) ←
-    if asked.publish
-    then ok (parent11, parent11.publish)
-    else ok (parent11, false)
-  let (parent13, b12) ←
-    if asked.commit
-    then ok (parent12, parent12.commit)
-    else ok (parent12, false)
-  if asked.ask
-  then
-    ok
-      {
-        parent13
-          with
-          read := b,
-          write := b1,
-          shell := b2,
-          network := b3,
-          kb := b4,
-          gate := b5,
-          plan := b6,
-          skill := b7,
-          spawn := b8,
-          mail := b9,
-          deliver := b10,
-          publish := b11,
-          commit := b12
-      }
-  else
-    ok
-      {
-        read := b,
-        write := b1,
-        shell := b2,
-        network := b3,
-        kb := b4,
-        gate := b5,
-        plan := b6,
-        skill := b7,
-        spawn := b8,
-        mail := b9,
-        deliver := b10,
-        publish := b11,
-        commit := b12,
-        ask := false
-      }
-
-/-- [writfold_core::native::grants::child]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 111:0-116:1
-    Visibility: public -/
-def native.grants.child
-  (parent : native.grants.Grants) (asked : native.grants.Grants) :
-  Result (Option native.grants.Grants)
-  := do
-  if parent.spawn
-  then let g ← native.grants.meet asked parent
-       ok (some g)
-  else ok none
-
-/-- [writfold_core::native::grants::askable_child]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 122:0-128:1
-    Visibility: public -/
-def native.grants.askable_child
-  (parent : native.grants.Grants) (parent_askable : native.grants.Grants)
-  (asked : native.grants.Grants) :
-  Result (Option native.grants.Grants)
-  := do
-  if parent.spawn
-  then let g ← native.grants.meet asked parent_askable
-       ok (some g)
-  else ok none
-
 /-- [writfold_core::native::grants::lend]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 140:0-155:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 19:0-27:1
     Visibility: public -/
 def native.grants.lend
-  (parent : native.grants.Grants) (asked : native.grants.Grants) :
-  Result (Option (native.grants.Grants × native.grants.Grants))
+  (parent_spawn : Bool) (parent_plan : Bool) (asks_plan : Bool) :
+  Result (Option (Bool × Bool))
   := do
-  if parent.spawn
+  if parent_spawn
   then
-    let kid ← native.grants.meet asked parent
-    if kid.plan
-    then ok (some ({ parent with plan := false }, kid))
-    else ok (some (parent, kid))
+    let kid ← if asks_plan
+                then ok parent_plan
+                else ok false
+    if kid
+    then ok (some (false, kid))
+    else ok (some (parent_plan, kid))
   else ok none
 
 /-- [writfold_core::native::grants::give_back]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 159:0-164:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 31:0-33:1
     Visibility: public -/
 def native.grants.give_back
-  (kept : native.grants.Grants) (kid : native.grants.Grants) :
-  Result native.grants.Grants
-  := do
-  if kept.plan
-  then ok kept
-  else ok { kept with plan := kid.plan }
-
-/-- [writfold_core::native::grants::within]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 168:0-174:1
-    Visibility: public -/
-def native.grants.within
-  (site : guard.Decision) (held : native.grants.Grants)
-  (effect : native.grants.Effect) :
-  Result guard.Decision
-  := do
-  let b ← native.grants.allows held effect
-  if b
-  then ok site
-  else ok guard.Decision.Deny
-
-/-- [writfold_core::native::grants::request_within]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 133:0-135:1
-    Visibility: public -/
-def native.grants.request_within
-  (site : guard.Decision) (askable : native.grants.Grants)
-  (effect : native.grants.Effect) :
-  Result guard.Decision
-  := do
-  native.grants.within site askable effect
-
-/-- [writfold_core::native::grants::effect_of]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 204:0-222:1
-    Visibility: public -/
-def native.grants.effect_of
-  («class» : native.grants.Class) (verb : native.grants.Verb) :
-  Result native.grants.Effect
-  := do
-  match «class» with
-  | native.grants.Class.Read => ok native.grants.Effect.Read
-  | native.grants.Class.Write => ok native.grants.Effect.Write
-  | native.grants.Class.Shell => ok native.grants.Effect.Shell
-  | native.grants.Class.Kb =>
-    match verb with
-    | native.grants.Verb.Read => ok native.grants.Effect.Kb
-    | native.grants.Verb.Gate => ok native.grants.Effect.Gate
-    | native.grants.Verb.Plan => ok native.grants.Effect.Plan
-  | native.grants.Class.Skill => ok native.grants.Effect.Skill
-  | native.grants.Class.Spawn => ok native.grants.Effect.Spawn
-  | native.grants.Class.Mail => ok native.grants.Effect.Mail
-  | native.grants.Class.Deliver => ok native.grants.Effect.Deliver
-  | native.grants.Class.Publish => ok native.grants.Effect.Publish
-  | native.grants.Class.Commit => ok native.grants.Effect.Commit
-  | native.grants.Class.Ask => ok native.grants.Effect.Ask
+  (kept_plan : Bool) (kid_plan : Bool) : Result Bool := do
+  if kept_plan
+  then ok true
+  else ok kid_plan
 
 end writfold_core

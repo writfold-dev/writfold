@@ -2,10 +2,10 @@
 mod kept;
 
 use super::admission::{Place, Then};
+use writfold_core::native::authority::Act;
 use writfold_core::native::commit::Place as Committed;
-use writfold_core::native::grants::Grants;
 use writfold_harness::event::{Named, NewTree, PlannedCommit, Recorded, Wanted, WorkPlace};
-use writfold_harness::profile::Profile;
+use writfold_harness::profile::{Profile, all_acts};
 use writfold_harness::question::Question;
 use writfold_harness::tool::Kind;
 
@@ -379,25 +379,13 @@ pub(super) fn writing_spawn() -> Wanted {
 /// network, and may ask the operator for the same: the profile and its
 /// spawn.
 pub(super) fn profiled(network: bool) -> (Profile, Wanted) {
-    let all = Grants {
-        read: true,
-        write: true,
-        shell: true,
-        network,
-        kb: true,
-        gate: true,
-        plan: true,
-        skill: true,
-        spawn: true,
-        mail: true,
-        deliver: true,
-        publish: true,
-        commit: true,
-        ask: true,
-    };
+    let mut all = all_acts();
+    if !network {
+        all.retain(|act| !matches!(act, Act::Reach | Act::Fetch));
+    }
     let profile = Profile {
         id: "hand".into(),
-        asks: all,
+        asks: all.clone(),
         fuel: None,
         own: false,
         model: None,

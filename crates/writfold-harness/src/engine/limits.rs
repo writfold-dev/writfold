@@ -1,6 +1,7 @@
 //! What a spawn is given and allowed (#532).
-use super::{Engine, ROOT_FUEL, ROOT_GRANTS};
+use super::{Engine, ROOT_FUEL};
 use crate::event::Command;
+use crate::profile::all_acts;
 use writfold_core::native::budget;
 
 /// What each spawn is given and allowed.
@@ -44,7 +45,7 @@ impl Engine {
             ..Engine::default()
         };
         let root = budget::root(root_fuel, budget::DEFAULT_DEPTH);
-        let (main, commands) = engine.add_agent("main", None, root, ROOT_GRANTS);
+        let (main, commands) = engine.add_agent("main", None, root, all_acts());
         engine.writer = Some(main);
         (engine, commands)
     }

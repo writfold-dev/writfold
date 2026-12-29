@@ -15,7 +15,6 @@ use writfold_core::native::{
     approval::Standing,
     authority::{self, At, Effect as Asked},
     commit::{self, Admission, Fresh, Refusal},
-    grants::Effect,
 };
 
 /// A name as the proved kernel reads it: a number that is the same for the
@@ -121,8 +120,6 @@ impl Engine {
                 "commit from your own shell",
             ));
         }
-        let mut held = self.held_for(call.agent, Effect::Commit);
-        held.write = self.held_for(call.agent, Effect::Write).write;
         let asked = commit::Call {
             fresh: (plan.fresh).map(|(well_formed, exists)| Fresh {
                 well_formed,
@@ -132,9 +129,11 @@ impl Engine {
             digest: named(&self.names, &self.digest.of(call)),
         };
         // Only the faults of the call itself are refused here: who may
-        // commit is `permit`'s, as for every call.
+        // commit (and whether a child may be lent the right) is `permit`'s,
+        // as for every call (#1353).
         match commit::admit(
-            held,
+            true,
+            true,
             verdict.decision.word(),
             Standing::Held,
             &plan.places,

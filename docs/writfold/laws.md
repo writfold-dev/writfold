@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=463 declared_out=337 remainder=0 of 800`
+`LAW_COVERAGE judged=456 declared_out=336 remainder=0 of 792`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=56 laws_only_of_them=174`
+`NOT_RUN kernels=54 laws_only_of_them=169`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -5034,99 +5034,12 @@ write_needs_tree (granted holdsShared : Bool) (h : writes granted false holdsSha
 
 From `proofs/Calculus/Grants.lean`.
 
-### `Calculus.Grants.meet_exact`
-
-The meet allows an effect exactly when both sides do.
-
-```lean
-meet_exact (asked parent : Grants) (e : Effect) : meet asked parent e = true ↔ asked e = true ∧ parent e = true
-```
-
-- Implemented by: `native.grants.meet`
-- Caught by: `grants-law-join`
-
-### `Calculus.Grants.grants_narrow`
-
-Whatever a child is allowed, its parent is allowed.
-
-```lean
-grants_narrow (parent asked c : Grants) (h : child parent asked = some c) (e : Effect) (he : c e = true) : parent e = true
-```
-
-- Proved, not yet run (#1692): `native.grants.child`
-- Caught by: `grants-law-any-parent`
-
-### `Calculus.Grants.never_more_than_asked`
-
-Whatever a child is allowed, it asked for.
-
-```lean
-never_more_than_asked (parent asked c : Grants) (h : child parent asked = some c) (e : Effect) (he : c e = true) : asked e = true
-```
-
-- Proved, not yet run (#1692): `native.grants.child`
-- Caught by: `grants-law-any-parent`
-
-### `Calculus.Grants.profile_only_asks`
-
-A profile cannot grant (#531): whatever a child spawned by a profile is allowed, the profile's asks named it and its parent was allowed it. The profile says only what the child asks for.
-
-```lean
-profile_only_asks (parent asks c : Grants) (h : child parent asks = some c) (e : Effect) (he : c e = true) : asks e = true ∧ parent e = true
-```
-
-- Proved, not yet run (#1692): `native.grants.child`
-- Derived: never_more_than_asked and grants_narrow: grants-law-any-parent breaks both
-
-### `Calculus.Grants.spawn_needs_spawn`
-
-Only a parent allowed to spawn has a child.
-
-```lean
-spawn_needs_spawn (parent asked c : Grants) (h : child parent asked = some c) : parent .spawn = true
-```
-
-- Proved, not yet run (#1692): `native.grants.child`
-- Caught by: `grants-law-any-parent`
-
-### `Calculus.Grants.narrow_trans`
-
-A descendant at any depth is allowed only what its first ancestor is.
-
-```lean
-narrow_trans (root : Grants) (asks : List Grants) (d : Grants) (h : descend root asks = some d) (e : Effect) (he : d e = true) : root e = true
-```
-
-- Derived: grants_narrow at each spawn of the line of descent, by induction: grants-law-any-parent breaks grants_narrow
-
-### `Calculus.Grants.call_within_grants`
-
-A call whose effect its agent does not hold is denied whatever its site said.
-
-```lean
-call_within_grants (site : Decision) (held : Grants) (e : Effect) (h : held e = false) : within site held e = .deny
-```
-
-- Implemented by: `native.grants.within`
-- Caught by: `grants-law-within-ignores`
-
-### `Calculus.Grants.pass_needs_grant`
-
-A call passes only if its agent holds its effect and its site passed.
-
-```lean
-pass_needs_grant (site : Decision) (held : Grants) (e : Effect) (h : within site held e = .pass) : held e = true ∧ site = .pass
-```
-
-- Implemented by: `native.grants.within`
-- Caught by: `grants-law-within-ignores`
-
 ### `Calculus.Grants.one_plan_writer`
 
 The plan effect is lent, never copied: after a spawn at most one of the parent and the child holds it.
 
 ```lean
-one_plan_writer (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) : ¬(kept .plan = true ∧ kid .plan = true)
+one_plan_writer (ps pp ap kept kid : Bool) (h : lend ps pp ap = some (kept, kid)) : ¬(kept = true ∧ kid = true)
 ```
 
 - Implemented by: `native.grants.lend`
@@ -5137,7 +5050,7 @@ one_plan_writer (parent asked kept kid : Grants) (h : lend parent asked = some (
 Only a parent allowed to spawn lends.
 
 ```lean
-lend_needs_spawn (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) : parent .spawn = true
+lend_needs_spawn (ps pp ap kept kid : Bool) (h : lend ps pp ap = some (kept, kid)) : ps = true
 ```
 
 - Implemented by: `native.grants.lend`
@@ -5148,108 +5061,22 @@ lend_needs_spawn (parent asked kept kid : Grants) (h : lend parent asked = some 
 A child holds the plan effect only if its spawn asked for it and its parent held it.
 
 ```lean
-plan_needs_ask_and_parent (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) (hp : kid .plan = true) : asked .plan = true ∧ parent .plan = true
+plan_needs_ask_and_parent (ps pp ap kept kid : Bool) (h : lend ps pp ap = some (kept, kid)) (hp : kid = true) : ap = true ∧ pp = true
 ```
 
 - Implemented by: `native.grants.lend`
-- Caught by: `grants-law-join`, `grants-law-ask-ignored`
-
-### `Calculus.Grants.lend_narrow`
-
-Every other effect: the child holds it only if asked and the parent holds it, and the parent keeps at most what it held.
-
-```lean
-lend_narrow (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) (e : Effect) : (kid e = true → asked e = true ∧ parent e = true) ∧ (kept e = true → parent e = true)
-```
-
-- Implemented by: `native.grants.lend`
-- Caught by: `grants-law-join`, `grants-law-plan-copied`, `grants-law-ask-ignored`
+- Caught by: `grants-law-ask-ignored`
 
 ### `Calculus.Grants.lend_then_give_back`
 
 Spawning and then ending gives the parent back exactly what it held: the plan is not lost and not made twice.
 
 ```lean
-lend_then_give_back (parent asked kept kid : Grants) (h : lend parent asked = some (kept, kid)) : giveBack kept kid = parent
+lend_then_give_back (ps pp ap kept kid : Bool) (h : lend ps pp ap = some (kept, kid)) : giveBack kept kid = pp
 ```
 
 - Implemented by: `native.grants.give_back`, `native.grants.lend`
-- Caught by: `grants-law-join`, `grants-law-give-back-forgets`, `grants-law-ask-ignored`
-
-### `Calculus.Grants.askable_narrow`
-
-A child's askable set is the meet of what its spawn asked and what its parent may ask: whatever a child may ask for, its parent may ask for and its spawn named.
-
-```lean
-askable_narrow (parent parentAskable asked c : Grants) (h : askableChild parent parentAskable asked = some c) (e : Effect) (he : c e = true) : parentAskable e = true ∧ asked e = true
-```
-
-- Implemented by: `native.grants.askable_child`
-- Caught by: `grants-law-askable-copied`
-
-### `Calculus.Grants.askable_narrow_trans`
-
-At any depth, through a line of spawns: what a descendant may ask for, the root may ask for.
-
-```lean
-askable_narrow_trans (grants askable : Grants) (asks : List (Grants × Grants)) (d : Grants) (h : descendAskable grants askable asks = some d) (e : Effect) (he : d e = true) : askable e = true
-```
-
-- Derived: askable_narrow at each spawn of the line of descent, by induction: grants-law-askable-copied breaks askable_narrow
-
-### `Calculus.Grants.request_within_askable`
-
-A permission request is raised only for an effect its agent may ask for.
-
-```lean
-request_within_askable (askable : Grants) (e : Effect) (h : requestWithin .ask askable e = .ask) : askable e = true
-```
-
-- Implemented by: `native.grants.request_within`
-- Caught by: `grants-law-within-ignores`, `grants-law-request-ignores`
-
-### `Calculus.Grants.request_outside_denied`
-
-A request for an effect outside the set is denied whatever the site said.
-
-```lean
-request_outside_denied (site : Decision) (askable : Grants) (e : Effect) (h : askable e = false) : requestWithin site askable e = .deny
-```
-
-- Implemented by: `native.grants.request_within`
-- Caught by: `grants-law-within-ignores`, `grants-law-request-ignores`
-
-### `Calculus.Grants.ask_needs_ask`
-
-An `ask` call by an agent without the `ask` effect is denied: an instance of `call_within_grants`.
-
-```lean
-ask_needs_ask (site : Decision) (held : Grants) (h : held .ask = false) : within site held (effectOf .ask .read) = .deny
-```
-
-- Derived: call_within_grants at the ask effect: grants-law-within-ignores breaks call_within_grants
-
-### `Calculus.Grants.kb_is_three_effects`
-
-`kb` is three effects: its verbs differ, so a child that may only read cannot advance the plan or run a gate.
-
-```lean
-kb_is_three_effects : effectOf .kb .read ≠ effectOf .kb .gate ∧ effectOf .kb .gate ≠ effectOf .kb .plan ∧ effectOf .kb .read ≠ effectOf .kb .plan
-```
-
-- Implemented by: `native.grants.effect_of`
-- Caught by: `grants-law-kb-gate-is-read`
-
-### `Calculus.Grants.plan_effect_is_a_plan_verb`
-
-Whatever the verb, only a `kb` call can have the plan effect.
-
-```lean
-plan_effect_is_a_plan_verb (c : Class) (v : Verb) (h : effectOf c v = .plan) : c = .kb ∧ v = .plan
-```
-
-- Implemented by: `native.grants.effect_of`
-- Caught by: `grants-law-skill-is-plan`
+- Caught by: `grants-law-give-back-forgets`
 
 ## Which model a child runs on: the most specific name the operator's list allows; a project only narrows; a refusal names the set
 
@@ -7176,15 +7003,6 @@ report_cut_is_partial (total fit : Nat) : (reportCut total fit = .whole ↔ tota
 
 From `proofs/Calculus/Authority.lean`.
 
-### `Calculus.Authority.actOf_injective`
-
-Two grants are about two acts.
-
-```lean
-actOf_injective (a b : Grants.Effect) (h : actOf a = actOf b) : a = b
-```
-
-
 ### `Calculus.Authority.wordOf_deny_iff`
 
 A statement's word denies exactly when it is a no.
@@ -7209,7 +7027,7 @@ strength_pos (s : Said) : 1 ≤ strength s
 Nothing is stronger than a no.
 
 ```lean
-strength_le (s : Said) : strength s ≤ 4
+strength_le (s : Said) : strength s ≤ 6
 ```
 
 - Caught by: `authority-law-answer-over-no`
@@ -7224,12 +7042,12 @@ wordAt_strength (s : Said) : wordAt (strength s) = wordOf s.word
 
 - Caught by: `authority-law-answer-over-no`
 
-### `Calculus.Authority.strength_four`
+### `Calculus.Authority.strength_six`
 
 A no and nothing else has the greatest strength.
 
 ```lean
-strength_four (s : Said) : strength s = 4 ↔ s.word = .no
+strength_six (s : Said) : strength s = 6 ↔ s.word = .no
 ```
 
 
@@ -7238,7 +7056,7 @@ strength_four (s : Said) : strength s = 4 ↔ s.word = .no
 No statement weighs more than a no.
 
 ```lean
-weight_le (e : Effect) (s : Said) : weight e s ≤ 4
+weight_le (e : Effect) (s : Said) : weight e s ≤ 6
 ```
 
 
@@ -7247,7 +7065,7 @@ weight_le (e : Effect) (s : Said) : weight e s ≤ 4
 No list reaches past a no.
 
 ```lean
-top_le (e : Effect) (l : List Said) : top e l ≤ 4
+top_le (e : Effect) (l : List Said) : top e l ≤ 6
 ```
 
 
@@ -7380,7 +7198,7 @@ no_dominates (l : List Said) (e : Effect) (p m : Bool) (s : Said) (h : s ∈ l) 
 ```
 
 - Implemented by: `native.authority.decide.decide`
-- Derived: strength_four and top_le, which stands on strength_le: authority-law-answer-over-no breaks strength_le
+- Derived: strength_six and top_le, which stands on strength_le: authority-law-answer-over-no breaks strength_le
 
 ### `Calculus.Authority.reserved_always_denied`
 
@@ -7412,7 +7230,7 @@ Statements that are all noes only take away, whether or not the one who is bound
 noes_only_narrow (l ns : List Said) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) (hn : ∀ s ∈ ns, s.word = .no) : loose (decide' (l ++ ns) e p m').word ≤ loose (decide' l e p m).word
 ```
 
-- Derived: strength_four and top_le: authority-law-answer-over-no breaks what they stand on
+- Derived: strength_six and top_le: authority-law-answer-over-no breaks what they stand on
 
 ### `Calculus.Authority.no_holds_only_narrow`
 
@@ -7694,7 +7512,7 @@ decide_is_standing (md : Mode) (d : Option Standing) (e : Effect) (h : e.far ≠
 Confirm asks before a change, a commit, and a write beyond the tree: only an answer, or open, passes one.
 
 ```lean
-confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool) (h : (Far.change.rank ≤ e.far.rank ∧ e.far.rank ≤ Far.commit.rank) ∨ (e.act = .write ∧ e.far = .beyond)) (hp : (decide' (mode .confirm ++ l) e p m).word = .pass) : ∃ s ∈ l, covers s.scope e = true ∧ strength s = 3
+confirm_asks_before_a_change (l : List Said) (e : Effect) (p m : Bool) (h : (Far.change.rank ≤ e.far.rank ∧ e.far.rank ≤ Far.commit.rank) ∨ (e.act = .write ∧ e.far = .beyond)) (hp : (decide' (mode .confirm ++ l) e p m).word = .pass) : ∃ s ∈ l, covers s.scope e = true ∧ (strength s = 3 ∨ strength s = 5)
 ```
 
 - Implemented by: `native.authority.mode`
@@ -7725,7 +7543,7 @@ standingAt_decision (n : Nat) : (standingAt n).decision = wordAt n
 What the site's statement reaches.
 
 ```lean
-top_sited (id : Nat) (site : Decision) (e : Effect) : top e (sited id e.call site) = match site with | .pass => 0 | .ask => 2 | .deny => 4
+top_sited (id : Nat) (site : Decision) (e : Effect) : top e (sited id e.call site) = match site with | .pass => 0 | .ask => 2 | .deny => 6
 ```
 
 
@@ -7734,7 +7552,7 @@ top_sited (id : Nat) (site : Decision) (e : Effect) : top e (sited id e.call sit
 With the site's decision as a rule's statement, one effect's decision is the join of the site's and its standing's, with a question denied where nobody is present. The exception is a site that asks about what an answer or open already holds: that holds.
 
 ```lean
-decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decision) (p : Bool) (h : site ≠ .ask ∨ top e l ≠ 3) (free : stopped (sited id e.call site ++ l) e = false) : (decide' (sited id e.call site ++ l) e p true).word = Approval.hold (Decision.join site (standingAt (top e l)).decision) p
+decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decision) (p : Bool) (h : site ≠ .ask ∨ (top e l ≠ 3 ∧ top e l ≠ 5)) (free : stopped (sited id e.call site ++ l) e = false) : (decide' (sited id e.call site ++ l) e p true).word = Approval.hold (Decision.join site (standingAt (top e l)).decision) p
 ```
 
 
@@ -7779,7 +7597,7 @@ join_assoc' (a b c : Decision) : Decision.join (Decision.join a b) c = Decision.
 A call's word is what `need` gives for the site's decision and the standings of what it must do, under the same exception.
 
 ```lean
-permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect) (es would : List Effect) (p : Bool) (hc : ∀ x ∈ e :: es, x.call = call) (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3) (free : ∀ x ∈ e :: es, stopped (sited id call site ++ l) x = false) : (permit (sited id call site ++ l) (e :: es) would p true).word = Approval.need site ((e :: es).map fun x => standingAt (top x l)) p
+permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect) (es would : List Effect) (p : Bool) (hc : ∀ x ∈ e :: es, x.call = call) (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3 ∧ top x l ≠ 5) (free : ∀ x ∈ e :: es, stopped (sited id call site ++ l) x = false) : (permit (sited id call site ++ l) (e :: es) would p true).word = Approval.need site ((e :: es).map fun x => standingAt (top x l)) p
 ```
 
 - Derived: decide_word and top_le: authority-law-absent-asks breaks decide_word
@@ -7789,22 +7607,22 @@ permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect) (e
 Outside open, nothing a mode or a file says reaches the strength of an answer, so the exception above does not arise.
 
 ```lean
-no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect) (hm : md ≠ .open) (h : e.far ≠ .reserved) : top e (mode md ++ filed e.act d) ≠ 3
+no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect) (hm : md ≠ .open) (h : e.far ≠ .reserved) : top e (mode md ++ filed e.act d) ≠ 3 ∧ top e (mode md ++ filed e.act d) ≠ 5
 ```
 
 - Implemented by: `native.authority.mode`
 - Derived: top_mode and top_filed: authority-law-open-yields and authority-law-file-unclipped break them
 
-### `Calculus.Authority.attenuate_is_within`
+### `Calculus.Authority.spawn_needs_spawn_act`
 
-A child's statements refuse what its grants do not allow and change nothing else, for every effect but a free run of a child that lacks an act it implies.
+A child that lacks spawn (and may not be lent it) is refused a spawn.
 
 ```lean
-attenuate_is_within (l : List Said) (lacks : List Act) (md : Mode) (held : Grants.Grants) (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g) (hl : ∀ a, a ∈ lacks ↔ (∃ x, actOf x = a ∧ held x = false) ∨ (a = .fetch ∧ held .network = false)) (hr : freeRun e.act e.place = false ∨ ∀ a ∈ lacks, ∀ t, (a, t) ∉ implied) : (decide' (l ++ attenuate lacks [] md) e p m).word = Grants.within (decide' l e p m).word held g
+spawn_needs_spawn_act (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hs : e.act = .spawn) (hl : .spawn ∈ lacks) (hf : .spawn ∉ askable ∨ md = .open) : (decide' (l ++ attenuate lacks askable md) e p m).word = .deny
 ```
 
-- Proved, not yet run (#1692): `native.authority.act_of`
-- Caught by: `authority-law-child-lacks-less`
+- Implemented by: `native.authority.child.attenuate`
+- Derived: lacking_is_denied at Act.spawn: authority-law-child-lacks-less breaks lacking_is_denied
 
 ### `Calculus.Authority.under_one`
 
@@ -7878,21 +7696,21 @@ child_free_needs_all (l : List Said) (lacks askable : List Act) (md : Mode) (e :
 
 ### `Calculus.Authority.lent_only_by_answer`
 
-What a child lacks passes only by an answer: no file and no mode gives it back.
+What a child lacks passes only by an answer to that very call: no file, no mode and no session answer gives it back (#1353).
 
 ```lean
-lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hno : ∀ s ∈ l, ∀ x, s.by_ ≠ .mode x) (h : e.act ∈ lacks) (hp : (decide' (mode md ++ l ++ attenuate lacks askable md) e p m).word = .pass) : ∃ s ∈ l, ∃ r, s.word = .hold ∧ s.by_ = .answer r ∧ covers s.scope e = true
+lent_only_by_answer (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hno : ∀ s ∈ l, ∀ x, s.by_ ≠ .mode x) (h : e.act ∈ lacks) (hp : (decide' (mode md ++ l ++ attenuate lacks askable md) e p m).word = .pass) : ∃ s ∈ l, ∃ r, s.word = .hold ∧ s.by_ = .answer r ∧ s.scope.call = some e.call ∧ covers s.scope e = true
 ```
 
 - Implemented by: `native.authority.child.attenuate`
-- Caught by: `authority-law-lend-in-open`, `authority-law-lend-any-act`, `authority-law-lend-unsaid`, `authority-law-lend-never-asks`, `authority-law-lend-holds`
+- Caught by: `authority-law-session-answer-lends`, `authority-law-lend-in-open`, `authority-law-lend-any-act`, `authority-law-lend-unsaid`, `authority-law-lend-never-asks`, `authority-law-lend-holds`
 
 ### `Calculus.Authority.lent_is_asked`
 
-Outside open a right the child may be lent is asked about, where nothing stronger than a question covers the call.
+Outside open a right the child may be lent is asked about, where nothing stronger than a parent's question (including session answers) covers the call.
 
 ```lean
-lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hm : md ≠ .open) (h : e.act ∈ lacks) (ha : e.act ∈ askable) (hq : ∀ s ∈ l, covers s.scope e = true → strength s ≤ 2) (hf : freeRun e.act e.place = false) : (decide' (l ++ attenuate lacks askable md) e p m).word = if p && m then .ask else .deny
+lent_is_asked (l : List Said) (lacks askable : List Act) (md : Mode) (e : Effect) (p m : Bool) (hm : md ≠ .open) (h : e.act ∈ lacks) (ha : e.act ∈ askable) (hq : ∀ s ∈ l, covers s.scope e = true → strength s ≤ 4) (hf : freeRun e.act e.place = false) : (decide' (l ++ attenuate lacks askable md) e p m).word = if p && m then .ask else .deny
 ```
 
 - Implemented by: `native.authority.child.attenuate`
@@ -8127,7 +7945,7 @@ binds_contained_needs_run_and_met (held : List Effect) (c : Tri) (w n : Bool) (b
 ```
 
 - Implemented by: `native.authority.binds.binds`
-- Caught by: `authority-law-binds-without-run`
+- Caught by: `authority-law-binds-free-without-held`, `authority-law-binds-without-run`
 
 ### `Calculus.Authority.binds_write_has_held`
 
@@ -8399,7 +8217,7 @@ branchFlaw_none (f : Option Fresh) : branchFlaw f = none ↔ ∀ n, f = some n �
 Past the refusals of the grants, the paths and the branch, the rules and the standing decide; and nothing else gets that far.
 
 ```lean
-admit_inv (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit ∨ admit held site standing paths c a present = .ask) : held .write = true ∧ held .commit = true ∧ pathsFlaw paths = none ∧ branchFlaw c.fresh = none ∧ admit held site standing paths c a present = judged site standing c a present
+admit_inv (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit canWrite canCommit site standing paths c a present = .commit ∨ admit canWrite canCommit site standing paths c a present = .ask) : canWrite = true ∧ canCommit = true ∧ pathsFlaw paths = none ∧ branchFlaw c.fresh = none ∧ admit canWrite canCommit site standing paths c a present = judged site standing c a present
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8410,7 +8228,7 @@ admit_inv (held : Grants) (site : Decision) (standing : Standing) (paths : List 
 Without the write grant no commit is admitted, whatever was approved.
 
 ```lean
-commit_needs_write (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : held .write = true
+commit_needs_write (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit canWrite canCommit site standing paths c a present = .commit) : canWrite = true
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8418,10 +8236,10 @@ commit_needs_write (held : Grants) (site : Decision) (standing : Standing) (path
 
 ### `Calculus.Commit.commit_needs_grant`
 
-Nor without the commit grant. With `grants_narrow`, a child commits only when its spawn asked for it and its parent holds it.
+Nor without the commit grant. With `attenuate_narrows`, a child commits only when its spawn asked for it and its parent holds it.
 
 ```lean
-commit_needs_grant (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : held .commit = true
+commit_needs_grant (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit canWrite canCommit site standing paths c a present = .commit) : canCommit = true
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8432,7 +8250,7 @@ commit_needs_grant (held : Grants) (site : Decision) (standing : Standing) (path
 An admitted commit names at least one path, and only paths inside the work tree, none of them reserved.
 
 ```lean
-commit_within_tree (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : paths ≠ [] ∧ ∀ p ∈ paths, p = .inside
+commit_within_tree (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit canWrite canCommit site standing paths c a present = .commit) : paths ≠ [] ∧ ∀ p ∈ paths, p = .inside
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8443,7 +8261,7 @@ commit_within_tree (held : Grants) (site : Decision) (standing : Standing) (path
 A commit that names a branch is admitted only when the name is well formed and no branch of that name exists.
 
 ```lean
-new_branch_only (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (f : Fresh) (h : admit held site standing paths c a present = .commit) (hf : c.fresh = some f) : f.wellFormed = true ∧ f.exists' = false
+new_branch_only (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (f : Fresh) (h : admit canWrite canCommit site standing paths c a present = .commit) (hf : c.fresh = some f) : f.wellFormed = true ∧ f.exists' = false
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8454,7 +8272,7 @@ new_branch_only (held : Grants) (site : Decision) (standing : Standing) (paths :
 Unless the rules passed it and commits are held, a commit is admitted only with an answer: one whose digest is this call's, or, when no rule asked, a session approval for the branch it lands on.
 
 ```lean
-commit_exactly_approved (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : (site = .pass ∧ standing = .held) ∨ a = some (.once c.digest) ∨ (site = .pass ∧ ∃ b, a = some (.session b) ∧ c.branch = some b)
+commit_exactly_approved (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit canWrite canCommit site standing paths c a present = .commit) : (site = .pass ∧ standing = .held) ∨ a = some (.once c.digest) ∨ (site = .pass ∧ ∃ b, a = some (.session b) ∧ c.branch = some b)
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8465,7 +8283,7 @@ commit_exactly_approved (held : Grants) (site : Decision) (standing : Standing) 
 A session approval admits a commit only on the branch it was given for, and never in place of an answer a rule asked for.
 
 ```lean
-session_commit_same_branch (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (b : Nat) (present : Bool) (hs : standing ≠ .held) (h : admit held site standing paths c (some (.session b)) present = .commit) : site = .pass ∧ c.branch = some b
+session_commit_same_branch (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (b : Nat) (present : Bool) (hs : standing ≠ .held) (h : admit canWrite canCommit site standing paths c (some (.session b)) present = .commit) : site = .pass ∧ c.branch = some b
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8476,7 +8294,7 @@ session_commit_same_branch (held : Grants) (site : Decision) (standing : Standin
 A rule's deny is never a commit and never a question.
 
 ```lean
-commit_deny_stays (held : Grants) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) : ∃ why, admit held .deny standing paths c a present = .refuse why
+commit_deny_stays (canWrite canCommit : Bool) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) : ∃ why, admit canWrite canCommit .deny standing paths c a present = .refuse why
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8487,7 +8305,7 @@ commit_deny_stays (held : Grants) (standing : Standing) (paths : List Place) (c 
 With commits turned off, no answer makes one.
 
 ```lean
-commit_off_stays (held : Grants) (site : Decision) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) : ∃ why, admit held site .off paths c a present = .refuse why
+commit_off_stays (canWrite canCommit : Bool) (site : Decision) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) : ∃ why, admit canWrite canCommit site .off paths c a present = .refuse why
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8498,7 +8316,7 @@ commit_off_stays (held : Grants) (site : Decision) (paths : List Place) (c : Cal
 With no operator there is no question.
 
 ```lean
-commit_no_operator_never_asks (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) : admit held site standing paths c a false ≠ .ask
+commit_no_operator_never_asks (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) : admit canWrite canCommit site standing paths c a false ≠ .ask
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8509,7 +8327,7 @@ commit_no_operator_never_asks (held : Grants) (site : Decision) (standing : Stan
 A question is worth asking: a yes to this very commit admits it.
 
 ```lean
-asked_then_admitted (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present later : Bool) (h : admit held site standing paths c a present = .ask) : admit held site standing paths c (some (.once c.digest)) later = .commit
+asked_then_admitted (canWrite canCommit : Bool) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present later : Bool) (h : admit canWrite canCommit site standing paths c a present = .ask) : admit canWrite canCommit site standing paths c (some (.once c.digest)) later = .commit
 ```
 
 - Implemented by: `native.commit.admit`
@@ -8520,7 +8338,7 @@ asked_then_admitted (held : Grants) (site : Decision) (standing : Standing) (pat
 Whatever a project file says, a commit it leaves admitted is one the operator's own standing admits: a project never adds a commit.
 
 ```lean
-project_never_admits_more (held : Grants) (site : Decision) (project operator : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site (Calculus.Approval.effective project operator) paths c a present = .commit) : admit held site operator paths c a present = .commit
+project_never_admits_more (canWrite canCommit : Bool) (site : Decision) (project operator : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit canWrite canCommit site (Calculus.Approval.effective project operator) paths c a present = .commit) : admit canWrite canCommit site operator paths c a present = .commit
 ```
 
 - Implemented by: `native.commit.admit`
@@ -14183,7 +14001,6 @@ kernel that runs, or it goes.
 | `native.approval.need` | #1692 | `Calculus.Approval.rule_deny_stays`, `Calculus.Approval.need_pass_iff`, `Calculus.Approval.no_operator_never_asks` | — |
 | `native.approval.settle` | #1692 | `Calculus.Approval.approval_never_lifts_deny`, `Calculus.Approval.pass_needs_answer`, `Calculus.Approval.settle_only_asks` | — |
 | `native.approval.worded` | #1692 | `Calculus.Approval.project_word_only_narrows`, `Calculus.Approval.project_word_is_heard` | — |
-| `native.authority.act_of` | #1692 | `Calculus.Authority.attenuate_is_within` | — |
 | `native.called` | #1692 | `Calculus.Native.called_iff`, `Calculus.Native.absent_needs_closed`, `Calculus.Native.unresolved_unknown` | — |
 | `native.commit.governing` | #1692 | `Calculus.Commit.commit_governs_commit` | `Calculus.Commit.commit_never_publishes` |
 | `native.compact.before` | #1588 | `Calculus.Compact.cut_needs_due`, `Calculus.Compact.appended_counts`, `Calculus.Compact.cut_spaced`, `Calculus.Compact.hard_always_tries`, `Calculus.Compact.summaries_spaced`, `Calculus.Compact.over_limit_only_spaced`, `Calculus.Compact.spent_never_cuts`, `Calculus.Compact.summary_leaves_one`, `Calculus.Compact.last_request_cuts_bare`, `Calculus.Compact.never_cut_unlimited` | — |
@@ -14210,7 +14027,6 @@ kernel that runs, or it goes.
 | `native.goal.stop` | #1602 | `Calculus.Goal.goal_only_refuses`, `Calculus.Goal.no_goal_same_stop`, `Calculus.Goal.open_unreached_never_settles`, `Calculus.Goal.words_never_settle`, `Calculus.Goal.settles_only_reached_or_waiting` | — |
 | `native.goal.stops` | #1602 | `Calculus.Goal.no_goal_stop_bound_as_today`, `Calculus.Goal.goal_sets_stop_bound` | — |
 | `native.goal.wake` | #1602 | `Calculus.Goal.goal_starts_nothing`, `Calculus.Goal.no_start_at_zero`, `Calculus.Goal.no_start_while_asking`, `Calculus.Goal.no_start_after_end`, `Calculus.Goal.no_goal_same_wake`, `Calculus.Goal.waiting_can_start` | — |
-| `native.grants.child` | #1692 | `Calculus.Grants.grants_narrow`, `Calculus.Grants.never_more_than_asked`, `Calculus.Grants.spawn_needs_spawn`, `Calculus.Grants.profile_only_asks` | — |
 | `native.mode.child_mode` | #1692 | `Calculus.Mode.child_mode_at_most_parent` | — |
 | `native.mode.keeps` | #1692 | `Calculus.Mode.only_keep_writes` | — |
 | `native.provider.goes` | #1692 | `Calculus.Provider.allowed_goes`, `Calculus.Provider.outside_asks_or_refuses` | — |
@@ -14419,7 +14235,6 @@ kernel that runs, or it goes.
 | `native.attempt.close` | `Calculus.Attempt.close` | `Writfold.Core.Conform.attempt_close_implements` |
 | `native.attempt.found` | `Calculus.Attempt.found` | `Writfold.Core.Conform.attempt_found_implements` |
 | `native.attempt.may_continue` | `Calculus.Attempt.mayContinue` | `Writfold.Core.Conform.attempt_may_continue_implements` |
-| `native.authority.act_of` | `Calculus.Authority.actOf` | `Writfold.Core.Conform.authority_act_of_implements` |
 | `native.authority.again.again` | `Calculus.Authority.again` | `Writfold.Core.Conform.authority_again_implements` |
 | `native.authority.again.same_run` | `Calculus.Authority.sameRun` | `Writfold.Core.Conform.authority_same_run_implements` |
 | `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
@@ -14481,14 +14296,8 @@ kernel that runs, or it goes.
 | `native.goal.stop` | `Calculus.Goal.stop` | `Writfold.Core.Conform.goal_stop_implements` |
 | `native.goal.stops` | `Calculus.Goal.stops` | `Writfold.Core.Conform.goal_stops_implements` |
 | `native.goal.wake` | `Calculus.Goal.wake` | `Writfold.Core.Conform.goal_wake_implements` |
-| `native.grants.askable_child` | `Calculus.Grants.askableChild` | `Writfold.Core.Conform.askable_child_implements` |
-| `native.grants.child` | `Calculus.Grants.child` | `Writfold.Core.Conform.child_implements` |
-| `native.grants.effect_of` | `Calculus.Grants.effectOf` | `Writfold.Core.Conform.effect_of_implements` |
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
 | `native.grants.lend` | `Calculus.Grants.lend` | `Writfold.Core.Conform.lend_implements` |
-| `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
-| `native.grants.request_within` | `Calculus.Grants.requestWithin` | `Writfold.Core.Conform.request_within_implements` |
-| `native.grants.within` | `Calculus.Grants.within` | `Writfold.Core.Conform.within_implements` |
 | `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
 | `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
@@ -14931,7 +14740,6 @@ and the theorem that says what the absent key does.
 | `native.goal.proves` | evidence freshness helper inside native.goal.reaches (goal_proves_implements, #1601) |
 | `native.goal.reaches` | goal check helper inside native.goal.{step,owes} (goal_reaches_implements, #1601) |
 | `native.goal.step_open` | open-state transition helper inside native.goal.step (goal_step_open_implements, #1601) |
-| `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.instructions.fits` | what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan |
 | `native.instructions.has` | whether a file was already taken, a search; proved by instructions_has_spec and used inside plan |
 | `native.instructions.has_agents` | whether a directory has an AGENTS.md, a search; proved by instructions_has_agents_spec and used inside plan |

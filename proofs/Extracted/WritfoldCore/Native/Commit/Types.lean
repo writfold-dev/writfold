@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::commit::Approval]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 74:0-79:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 73:0-78:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Approval where
@@ -30,7 +30,7 @@ inductive native.commit.Approval where
 | Session : Std.U64 → native.commit.Approval
 
 /-- [writfold_core::native::commit::Admission]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 105:0-109:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 104:0-108:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Admission where

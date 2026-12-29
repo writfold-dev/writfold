@@ -3,8 +3,8 @@
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
 use crate::id::AgentId;
-use crate::profile::Profile;
-use writfold_core::native::{fleet::Admit, grants::Grants};
+use crate::profile::{Profile, child_asks};
+use writfold_core::native::{authority::Act, fleet::Admit};
 
 /// A spawn's task and what it asks for.
 #[derive(Debug, Eq, PartialEq)]
@@ -140,17 +140,20 @@ fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<String
 }
 
 /// What the child asks for: its profile's, or the plain child's.
-pub(super) fn asked(options: &mut super::spawn_args::Options, profile: Option<&Profile>) -> Grants {
+pub(super) fn asked(
+    options: &mut super::spawn_args::Options,
+    profile: Option<&Profile>,
+) -> Vec<Act> {
     match profile {
         Some(profile) => {
             options.own |= profile.own;
-            options.write |= profile.asks.write || profile.own;
-            profile.asks
+            options.write |= profile.asks.contains(&Act::Write) || profile.own;
+            profile.asks.clone()
         }
-        None => Grants {
-            write: false,
-            ..super::CHILD_ASKS
-        },
+        None => child_asks()
+            .into_iter()
+            .filter(|act| *act != Act::Write)
+            .collect(),
     }
 }
 

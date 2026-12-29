@@ -12,7 +12,7 @@ use crate::question::Question;
 use crate::site::Verdict;
 use crate::tool::Kind;
 use writfold_core::guard::Decision;
-use writfold_core::native::grants::Grants;
+use writfold_core::native::authority::Act;
 
 fn spawn(engine: &mut Engine, parent: AgentId, args: &str) -> (Vec<Command>, AgentId) {
     let first = engine.step(Event::ModelCalls {
@@ -89,8 +89,13 @@ fn notes(engine: &Engine) -> Vec<String> {
 fn a_child_asks_for_nothing_unless_its_spawn_names_it() {
     let mut engine = started();
     let (_, kid) = spawn(&mut engine, AgentId::MAIN, "go");
-    let askable: Grants = engine.agents[&kid].askable;
-    assert!(!askable.ask && !askable.shell && !askable.write && !askable.network);
+    let askable = &engine.agents[&kid].askable;
+    assert!(
+        !askable.contains(&Act::Ask)
+            && !askable.contains(&Act::Run)
+            && !askable.contains(&Act::Write)
+            && !askable.contains(&Act::Reach)
+    );
 }
 
 #[test]
@@ -133,7 +138,7 @@ fn the_spawn_result_says_what_was_given_and_what_was_dropped() {
     let (_, kids) = settle(&mut engine, first);
     // An unknown effect name is dropped whole: the child may ask for nothing.
     assert_eq!(kids.len(), 1);
-    assert!(!engine.agents[&kids[0]].askable.shell);
+    assert!(!engine.agents[&kids[0]].askable.contains(&Act::Run));
     let said = notes(&engine);
     assert!(
         said.iter()
@@ -152,7 +157,7 @@ fn the_spawn_result_says_what_was_given_and_what_was_dropped() {
             .any(|t| t.contains("it may ask the operator for: shell, ask")),
         "{said:?}"
     );
-    assert!(engine.agents[&kid].askable.shell);
+    assert!(engine.agents[&kid].askable.contains(&Act::Run));
 }
 
 #[test]
@@ -168,9 +173,9 @@ fn a_grandchild_may_not_ask_for_more_than_its_parent_may() {
         kid,
         r#"{"task":"go","askable":["ask","shell","network"]}"#,
     );
-    let held = engine.agents[&grand].askable;
-    assert!(held.ask || grand == kid);
-    assert!(!held.shell && !held.network);
+    let held = &engine.agents[&grand].askable;
+    assert!(held.contains(&Act::Ask) || grand == kid);
+    assert!(!held.contains(&Act::Run) && !held.contains(&Act::Reach));
 }
 
 /// `agent` wants a shell call outside the sandbox and the site answers
@@ -258,10 +263,10 @@ fn two_children_asking_in_one_step_are_queued_in_the_order_the_engine_took_them(
 fn a_session_approval_never_enters_a_childs_grants() {
     let mut engine = started();
     let (_, kid) = spawn(&mut engine, AgentId::MAIN, "go");
-    let before = engine.agents[&kid].grants;
+    let before = engine.agents[&kid].lacks.clone();
     asked_shell(&mut engine, AgentId::MAIN);
-    assert_eq!(engine.agents[&kid].grants, before);
-    assert!(!engine.agents[&kid].askable.shell);
+    assert_eq!(engine.agents[&kid].lacks, before);
+    assert!(!engine.agents[&kid].askable.contains(&Act::Run));
 }
 
 #[test]

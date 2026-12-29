@@ -16,10 +16,15 @@ fn tools_map_by_their_last_word_and_unknown_names_ask_for_nothing() {
         assert_eq!(effect_of(tool), want, "{tool}");
     }
     let asks = asks_of(&["repo.read".into(), "custom.thing".into(), "ci.run".into()]);
-    assert!(asks.read && asks.shell);
-    assert!(!asks.write && !asks.network && !asks.spawn && !asks.plan);
+    assert!(asks.contains(&Act::Read) && asks.contains(&Act::Run));
+    assert!(
+        !asks.contains(&Act::Write)
+            && !asks.contains(&Act::Reach)
+            && !asks.contains(&Act::Spawn)
+            && !asks.contains(&Act::Plan)
+    );
     let none = asks_of(&[]);
-    assert!(!none.read && !none.shell && !none.kb);
+    assert!(none.is_empty());
 }
 
 fn kb_with(name: &str, schema: &str) -> Result<writfold_runtime::testdir::Dir, String> {
@@ -93,8 +98,9 @@ fn the_format_matrix_names_only_schemas_core_has() -> Result<(), String> {
 /// The KB's list of effects `askable` may name is the harness's own.
 #[test]
 fn the_kbs_askable_effects_are_the_harnesss_effects() {
-    let all = writfold_harness::profile::grants_named(writfold_kb::agents::manifest::EFFECTS);
+    let all = writfold_harness::profile::acts_named(writfold_kb::agents::manifest::EFFECTS);
     let named = all
+        .as_deref()
         .map(writfold_harness::profile::effect_names)
         .unwrap_or_default();
     assert_eq!(named.len(), writfold_kb::agents::manifest::EFFECTS.len());
@@ -116,10 +122,16 @@ fn a_profiles_askable_reaches_the_engines_profile() -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
     let found = declared(&kb, &kb);
-    let asked = found.first().and_then(|p| p.askable).ok_or("no askable")?;
+    let asked = found
+        .first()
+        .and_then(|p| p.askable.as_deref())
+        .ok_or("no askable")?;
     assert_eq!(writfold_harness::profile::effect_names(asked), ["network"]);
     std::fs::write(&path, text).map_err(|e| e.to_string())?;
-    assert_eq!(declared(&kb, &kb).first().map(|p| p.askable), Some(None));
+    assert_eq!(
+        declared(&kb, &kb).first().map(|p| p.askable.as_ref()),
+        Some(None)
+    );
     Ok(())
 }
 

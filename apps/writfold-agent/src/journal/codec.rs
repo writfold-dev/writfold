@@ -258,9 +258,9 @@ fn hosted(event: &Event) -> Value {
 
 /// One declared profile, as the journal keeps it (#531).
 fn profile(p: &writfold_harness::profile::Profile) -> Value {
-    json!({"id": p.id, "asks": writfold_harness::profile::effect_names(p.asks),
+    json!({"id": p.id, "asks": writfold_harness::profile::effect_names(&p.asks),
            "fuel": p.fuel, "own": p.own, "rows": &p.rows[..],
-           "askable": p.askable.map(writfold_harness::profile::effect_names),
+           "askable": p.askable.as_deref().map(writfold_harness::profile::effect_names),
            "model": p.model, "effort": p.effort})
 }
 

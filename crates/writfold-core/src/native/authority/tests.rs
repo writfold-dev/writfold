@@ -181,9 +181,8 @@ fn a_prefix_of_no_word_covers_nothing() {
     let mut call = scope(Act::Run, Far::Within, Far::Within, Name::Any);
     call.call = Some(2);
     assert!(!covers(&call, &run));
-    assert_eq!(act_of(grants::Effect::Network), Act::Reach);
     assert_eq!(rule(1, false, 1).word(), Word::Ask);
-    assert_eq!(strength(&rule(1, true, 1)), 4);
+    assert_eq!(strength(&rule(1, true, 1)), 6);
 }
 
 #[test]
@@ -236,11 +235,17 @@ fn a_lent_right_is_asked_about_and_only_an_answer_passes_it() {
         scope(Act::Write, Far::Within, Far::Reserved, Name::Any),
     );
     let yes: Vec<Said> = answer(7, &write, None).into_iter().collect();
+    let session_yes: Vec<Said> = answer(8, &write, Some(1)).into_iter().collect();
+    let whole_yes: Vec<Said> = answer_whole(9, &write).into_iter().collect();
     assert_eq!(yes.len(), 1);
+    assert_eq!(session_yes.len(), 1);
+    assert_eq!(whole_yes.len(), 1);
     for of in [Mode::Confirm, Mode::Auto, Mode::Flow] {
         let mut said = child(of, &lacks, &lacks);
-        // Neither the mode nor the operator's file gives it back.
+        // Neither the mode nor the operator's file nor a session answer gives it back (#1353).
         said.push(holds.clone());
+        said.extend_from_slice(&session_yes);
+        said.extend_from_slice(&whole_yes);
         assert_eq!(word(&said, &write).0, Decision::Ask);
         assert_eq!(
             decide(&said, &write, false, true).word,

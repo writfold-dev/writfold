@@ -7,7 +7,6 @@ import Extracted.WritfoldCore.Native.Authority.Child
 import Extracted.WritfoldCore.Native.Authority.Decide
 import Extracted.WritfoldCore.Native.Authority.Free
 import Writfold.Conform.Approval
-import Writfold.Conform.Grants
 
 /-!
 # One authority (#1291)
@@ -141,12 +140,6 @@ theorem authority_number_same (a b : native.authority.Act) (m n : U8)
     m = n ↔ actOfKernel a = actOfKernel b := by
   rw [← actNumber_iff, ← hm, ← hn]
   exact ⟨fun h => by rw [h], fun h => UScalar.eq_of_val_eq h⟩
-
-theorem authority_act_of_implements (g : native.grants.Effect) :
-    native.authority.act_of g ⦃ a =>
-      actOfKernel a = Calculus.Authority.actOf (effectOf g) ⦄ := by
-  unfold native.authority.act_of
-  cases g <;> simp [WP.spec_ok, actOfKernel, effectOf, Calculus.Authority.actOf]
 
 theorem authority_word_implements (s : native.authority.Said) :
     native.authority.Said.impl.word s ⦃ w => saidWordOf w = (saidOf s).word ⦄ := by
@@ -591,9 +584,10 @@ theorem authority_strength_implements (s : native.authority.Said) :
     native.authority.decide.strength s ⦃ r =>
       r.val = Calculus.Authority.strength (saidOf s) ⦄ := by
   unfold native.authority.decide.strength
-  rcases s with ⟨w, b, sc⟩
-  cases w <;> cases b <;> (try (rename_i m; cases m)) <;>
-    simp [WP.spec_ok, saidOf, saidWordOf, byOf, approvalModeOf, Calculus.Authority.strength]
+  rcases s with ⟨w, b, ⟨sa, slo, shi, sn, sc⟩⟩
+  cases w <;> cases b <;> (try (rename_i m; cases m)) <;> cases sc <;>
+    simp [WP.spec_ok, saidOf, saidWordOf, byOf, approvalModeOf, authorityScopeOf,
+      Calculus.Authority.strength]
 
 @[step]
 theorem authority_word_of_implements (w : native.authority.Word) :

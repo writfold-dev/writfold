@@ -7,14 +7,13 @@ use super::fleet::{settle, spawn_wanted};
 use crate::engine::{Engine, Tree};
 use crate::event::{Command, Event, View};
 use crate::id::AgentId;
-use crate::profile::{Profile, grants_named};
-use writfold_core::native::grants::Grants;
+use crate::profile::{Profile, acts_named};
+use writfold_core::native::authority::Act;
 
 fn profile(id: &str, effects: &[&str], fuel: Option<u64>, own: bool) -> Profile {
-    let none = grants_named([]).unwrap_or(crate::engine::ROOT_GRANTS);
     Profile {
         id: id.into(),
-        asks: grants_named(effects.iter().copied()).unwrap_or(none),
+        asks: acts_named(effects.iter().copied()).unwrap_or_default(),
         fuel,
         own,
         model: None,
@@ -47,9 +46,15 @@ fn a_profile_asks_and_the_child_holds_only_that() {
     )]));
     let (shown, kids) = spawned_with(&mut engine, "reviewer", "check it");
     assert_eq!(kids.len(), 1);
-    let held: Grants = engine.agents[&kids[0]].grants;
-    assert!(held.read && held.kb && held.skill);
-    assert!(!held.write && !held.shell && !held.spawn && !held.mail && !held.network);
+    let state = &engine.agents[&kids[0]];
+    assert!(state.holds(Act::Read) && state.holds(Act::Kb) && state.holds(Act::Skill));
+    assert!(
+        !state.holds(Act::Write)
+            && !state.holds(Act::Run)
+            && !state.holds(Act::Spawn)
+            && !state.holds(Act::Mail)
+            && !state.holds(Act::Reach)
+    );
     assert_eq!(engine.agents[&kids[0]].budget.granted, 7);
     let said = shown.iter().any(|c| {
         matches!(c,
@@ -66,8 +71,9 @@ fn a_profile_asks_and_the_child_holds_only_that() {
 fn a_profile_cannot_grant_what_its_parent_does_not_hold() {
     let mut engine = started();
     if let Some(state) = engine.agents.get_mut(&AgentId::MAIN) {
-        state.grants.shell = false;
-        state.grants.network = false;
+        state.drop_act(Act::Run);
+        state.drop_act(Act::Reach);
+        state.drop_act(Act::Fetch);
     }
     engine.step(Event::Profiles(vec![profile(
         "tester",
@@ -76,10 +82,10 @@ fn a_profile_cannot_grant_what_its_parent_does_not_hold() {
         false,
     )]));
     let kids = spawned(&mut engine, "tester", "run the tests");
-    let held = engine.agents[&kids[0]].grants;
-    assert!(held.read, "what it asked and the parent holds");
-    assert!(!held.shell, "the parent does not hold shell");
-    assert!(!held.network, "the parent holds no network");
+    let state = &engine.agents[&kids[0]];
+    assert!(state.holds(Act::Read), "what it asked and the parent holds");
+    assert!(!state.holds(Act::Run), "the parent does not hold shell");
+    assert!(!state.holds(Act::Reach), "the parent holds no network");
 }
 
 #[test]
@@ -139,7 +145,7 @@ fn the_same_events_give_the_same_children() {
         )]));
         let kids = spawned(engine, "r", "go");
         let state = &engine.agents[&kids[0]];
-        (state.grants, state.budget.granted)
+        (state.lacks.clone(), state.budget.granted)
     };
     let (mut a, mut b) = (started(), started());
     assert_eq!(events(&mut a), events(&mut b));
@@ -166,14 +172,14 @@ fn a_profiles_skills_are_told_to_the_host_as_the_childs_own_loads() {
 /// A profile naming what its child may ask the operator for (#552).
 fn asking(id: &str, effects: &[&str]) -> Profile {
     let mut declared = profile(id, &["read", "ask"], None, false);
-    declared.askable = grants_named(effects.iter().copied());
+    declared.askable = acts_named(effects.iter().copied());
     declared
 }
 
 fn askable_of(engine: &mut Engine, args: &str) -> Vec<&'static str> {
     let (shown, kids) = spawned_with(engine, "asker", args);
     assert!(!kids.is_empty(), "{args}: {shown:?}");
-    crate::profile::effect_names(engine.agents[&kids[0]].askable)
+    crate::profile::effect_names(&engine.agents[&kids[0]].askable)
 }
 
 #[test]
@@ -190,7 +196,7 @@ fn a_profiles_askable_is_the_childs_met_with_what_the_parent_may_ask() {
         &["network", "shell"],
     )]));
     if let Some(main) = engine.agents.get_mut(&AgentId::MAIN) {
-        main.askable = grants_named(["network", "write"]).unwrap_or(main.askable);
+        main.askable = acts_named(["network", "write"]).unwrap_or_default();
     }
     assert_eq!(askable_of(&mut engine, "go"), ["network"]);
 }
