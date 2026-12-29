@@ -57,3 +57,26 @@ pub(super) fn model(
     }
     present.clock.mark(Cause::Input);
 }
+
+/// An agent and every agent below it, from the rows the scene keeps.
+pub(in crate::live) fn subtree(scene: &Scene, root: AgentId) -> Vec<AgentId> {
+    let mut found = vec![root];
+    let mut at = 0;
+    while let Some(parent) = found.get(at).copied() {
+        let kids: Vec<AgentId> = (scene.agents.iter())
+            .filter(|row| row.parent == Some(parent) && !found.contains(&row.agent))
+            .map(|row| row.agent)
+            .collect();
+        found.extend(kids);
+        at += 1;
+    }
+    found
+}
+
+/// Esc or `x`: stop the commands and in-flight request for `agent` and its subtree.
+pub(super) fn stop(live: &Live, scene: &Scene, agent: AgentId) {
+    let below = subtree(scene, agent);
+    live.stops.stop_agents(&below);
+    live.cancel.stop(agent, &below);
+    send(live, Event::Interrupt { agent });
+}

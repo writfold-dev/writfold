@@ -92,6 +92,8 @@ pub struct CorePolicy {
     pub(crate) attempts: attempts_site::Kept,
     /// The session's goal (#1600).
     pub goal: crate::goal::Shared,
+    /// Shared live task manager so `goal_owed` sees running marked tasks (#1604).
+    pub(crate) tasks_mgr: crate::tools::tasks::TaskManager,
 }
 
 /// Before anything of the session runs: the repositories the host may run
@@ -167,6 +169,7 @@ impl CorePolicy {
             seen: crate::seen::Seen::default(),
             attempts: Default::default(),
             goal: Default::default(),
+            tasks_mgr: Default::default(),
         })
     }
 

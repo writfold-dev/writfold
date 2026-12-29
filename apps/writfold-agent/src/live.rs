@@ -18,7 +18,7 @@ use std::sync::{
     mpsc::{self, Receiver, Sender},
 };
 use std::thread::JoinHandle;
-use waited::{Next, is_up, quiet};
+use waited::{is_up, quiet};
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -66,7 +66,15 @@ pub type Make =
     Box<dyn FnOnce(crate::provider::Sink) -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
 
 /// What the worker hands back when it is up.
-type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>, Facts), String>;
+type Started = Result<
+    (
+        Arc<Cancels>,
+        Arc<crate::tools::run::stops::Stops>,
+        crate::tools::tasks::TaskManager,
+        Facts,
+    ),
+    String,
+>;
 
 /// A running session.
 pub struct Live {
@@ -77,6 +85,8 @@ pub struct Live {
     /// The running commands, stoppable from the terminal's thread while
     /// the engine's is blocked in one (#529).
     pub stops: Arc<crate::tools::run::stops::Stops>,
+    /// Shared live background-task manager for pager output and operator stop (#950).
+    pub tasks: crate::tools::tasks::TaskManager,
     /// What the session started with, for `/status`, `/skills`, `/agents`.
     pub facts: Facts,
     /// The start site has answered: the worker hears what is sent (#927).
@@ -106,7 +116,7 @@ impl Live {
                 io::Error::other(format!("the session thread ended before it started: {why}"))
             })
             .and_then(|res| res.map_err(io::Error::other));
-        let (cancel, stops, facts) = match started {
+        let (cancel, stops, tasks, facts) = match started {
             Ok(started) => started,
             Err(why) => {
                 drop(to);
@@ -119,6 +129,7 @@ impl Live {
             views,
             cancel,
             stops,
+            tasks,
             facts,
             up,
             worker,
@@ -172,12 +183,6 @@ fn follow(
     }
 }
 
-fn attach_task_sink(set: &crate::tools::CoreTools, tx: Sender<Msg>) {
-    set.task
-        .manager
-        .set_sink(Arc::new(move |ev| drop(tx.send(Msg::Event(ev)))));
-}
-
 #[expect(
     clippy::let_underscore_must_use,
     reason = "a closed channel means the receiver has gone, and there is no one left to tell"
@@ -197,13 +202,19 @@ fn work(
         }
     };
     let (mut policy, set, mut driver, mut engine, mut file, first) = opened;
-    attach_task_sink(&set, task_tx);
+    made::attach_task_sink(&set, task_tx);
     let mut held = goal::Held::new(policy.goal.clone(), file.log());
     let mut waiting = Waiting::opened(held.opening(first), &seen);
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
-    let started = facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts));
-    // With no Live to send Quit, our own wake sender would keep us here forever.
+    let started = facts.map(|f| {
+        (
+            cancel.clone(),
+            set.run.stops.clone(),
+            set.task.manager.clone(),
+            f,
+        )
+    });
     let failed = started.is_err();
     if ready.send(started).is_err() || failed {
         return Ok(None);
@@ -225,7 +236,6 @@ fn work(
         ear.drain(&mut driver);
         loads::load_named(&mut policy, &mut ear.waiting.named, &mut driver);
         held.outlived(&engine, &mut driver, pulse.0);
-        // The policy is told the mode: in `open` it says what holds (#1542).
         policy.attempts.open = engine.mode() == writfold_harness::event::Mode::Open;
         let mut ports = Ports {
             model: &mut *model,
@@ -234,18 +244,9 @@ fn work(
             journal: Some(&mut file),
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
-            follow(&mut views, &at, (&mut policy, &mut file));
-            held.sync_left(&engine, &mut views);
-            held.follow(&mut views);
-            tree.follow(&views);
-            if let Some(how) = main_ended(&views) {
-                ended = Some(how);
-                stand(&policy, &mut file);
-                views.extend(told.changed());
-                if compact::due(engine.context(AgentId::MAIN), limit) && !closing {
-                    driver.push(Event::Compact { asked: None });
-                }
-            }
+            let state = (&engine, &mut policy, &mut file);
+            let hooks = (&mut held, &mut tree, &mut told, &mut driver);
+            after_pump(&mut views, (&at, limit, closing), state, hooks, &mut ended);
             let _ = seen.send(views);
             continue;
         }
@@ -255,54 +256,38 @@ fn work(
         }
         is_up(&up, &seen);
         let time = (&pulse.0, &mut driver, &engine);
-        match quiet(&mut waiting, &from, (&mut policy, &cancel), time) {
-            Next::Event(event) => hear::push(event, &mut driver, pulse.0),
-            Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
-            Next::Work(words) => work_typed(&words, (&at, &set, &engine), (&mut driver, &seen)),
-            Next::Goal(op) => held.between(op, &cancel, (&mut driver, &seen)),
-            Next::Tick => {}
-            Next::Over => {
-                driver.push(Event::SessionEnd { how: ended });
-                closing = true;
-            }
-        }
+        let next = quiet(&mut waiting, &from, (&mut policy, &cancel), time);
+        closing |= made::handle_quiet(
+            next,
+            (&at, &set, &engine, &cancel, pulse.0, ended),
+            (&mut policy, &mut file, &mut held, &mut driver, &seen),
+        );
     }
     Ok(ended)
 }
 
-/// What the operator typed after `/work`: the folder it names is resolved
-/// and looked at here, and the engine decides.
-fn work_typed(
-    words: &str,
-    (at, set, engine): (&Where, &crate::tools::CoreTools, &Engine),
-    (driver, seen): (&mut Driver, &Post<Vec<View>>),
+fn after_pump(
+    views: &mut Vec<View>,
+    (at, limit, closing): (&Where, u64, bool),
+    (engine, policy, file): (&Engine, &mut CorePolicy, &mut crate::journal::FileJournal),
+    (held, tree, told, driver): (
+        &mut goal::Held,
+        &mut tree::Watch,
+        &mut crate::instructions::Found,
+        &mut Driver,
+    ),
+    ended: &mut Option<Ended>,
 ) {
-    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-    let roots = set.run.roots.now();
-    let session = crate::work::Session {
-        tree: &at.cwd,
-        kb: &at.kb,
-        home: home.as_deref(),
-        roots: &roots,
-    };
-    match crate::work::typed(words, session) {
-        Ok(ask) => {
-            let (text, done) = crate::work::used(&ask, &at.cwd);
-            let linked = crate::work::linked(&ask, session, engine.may_contain());
-            for text in text.into_iter().chain(linked) {
-                let agent = AgentId::MAIN;
-                drop(seen.send(vec![View::Notice { agent, text }]));
-            }
-            if !done {
-                driver.push(Event::Work(ask));
-            }
-        }
-        Err(text) => {
-            let notice = View::Notice {
-                agent: AgentId::MAIN,
-                text,
-            };
-            drop(seen.send(vec![notice]));
+    follow(views, at, (policy, file));
+    held.sync_left(engine, views);
+    held.follow(views);
+    tree.follow(views);
+    if let Some(how) = main_ended(views) {
+        *ended = Some(how);
+        stand(policy, file);
+        views.extend(told.changed());
+        if compact::due(engine.context(AgentId::MAIN), limit) && !closing {
+            driver.push(Event::Compact { asked: None });
         }
     }
 }
@@ -334,7 +319,7 @@ fn open(at: &Where, model: &mut dyn Model, compact: (u64, u64)) -> io::Result<Op
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
     crate::faults::watch(crate::faults::Place::of(at));
-    let set = session::tool_set(at, &policy);
+    let set = session::tool_set(at, &mut policy);
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let mut found = Vec::new();
@@ -357,22 +342,7 @@ fn open(at: &Where, model: &mut dyn Model, compact: (u64, u64)) -> io::Result<Op
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
     let marks = (compact.0 > 0 || compact.1 > 0).then_some(compact);
     session::configure(&mut driver, at, &set, (false, engine.applied() > 0), marks)?;
-    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-    let harness_files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
-    let task_cfg = crate::standings::tasks(
-        home.as_deref(),
-        &harness_files,
-        writfold_core::native::task::Sitting::Terminal,
-    );
-    if task_cfg.on {
-        model.tasks_on(true);
-        driver.push(Event::Task(writfold_harness::event::TaskEvent::Configure(
-            task_cfg,
-        )));
-    }
+    made::configure_tasks(at, model, &mut driver);
     session::resume_work(&engine, &mut driver, &set, at);
     Ok((policy, set, driver, engine, file, first))
 }

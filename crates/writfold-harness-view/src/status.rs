@@ -21,6 +21,7 @@ mod mode;
 mod news;
 pub use goal::{Stepped, goal_rows};
 mod place;
+mod presence;
 mod row;
 mod screen;
 mod share;
@@ -30,6 +31,7 @@ pub use copy::{Copying, Picked, copy_row};
 pub use hints::{help_only, hints, whole_request};
 pub use news::{News, OpenRows, Pay, Size};
 pub use place::Place;
+pub use presence::StatusWord;
 pub use screen::{box_row, screen_row};
 pub use share::Share;
 
@@ -75,6 +77,9 @@ pub struct Fields {
     pub goal_share: Option<Share>,
     /// Where the run's plan is: in the goal's row, or a row like it (#1654).
     pub step: Option<Stepped>,
+    /// Canonical 5-word presence + phrase on row 3 when a goal or background
+    /// task is active (#950, #1604). `None` on a plain session.
+    pub presence: Option<StatusWord>,
 }
 
 impl Default for Fields {
@@ -93,6 +98,7 @@ impl Default for Fields {
             goal: None,
             goal_share: None,
             step: None,
+            presence: None,
         }
     }
 }
@@ -149,10 +155,22 @@ fn last(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room
         keys::question(&mut row, asked, &hints(held), columns, room);
         return row;
     }
+    let prompt_like = matches!(held, Held::Prompt { .. });
+    let inline = fields
+        .presence
+        .as_ref()
+        .and_then(|sw| presence::inline_slot(columns, prompt_like).map(|slot| (sw, slot)));
     let keys = acting(fields, held);
-    let at = (cells::LEFT, columns.keys_end());
+    let keys_end = match inline {
+        Some((_, (start, _))) => start.saturating_sub(2).min(columns.keys_end()),
+        None => columns.keys_end(),
+    };
+    let at = (cells::LEFT, keys_end);
     keys::draw(&mut row, &keys, leave(held), at, room);
-    told(&mut row, fields, columns, room);
+    if let Some((sw, slot)) = inline {
+        presence::draw_at(&mut row, sw, slot, room);
+    }
+    told(&mut row, fields, columns, room, inline.is_some());
     row
 }
 
@@ -177,12 +195,15 @@ fn acting(fields: &Fields, held: Held) -> Vec<Hint> {
 }
 
 /// The entry that stands in the place for news.
-fn told(row: &mut Row, fields: &Fields, columns: Columns, room: Room) {
+fn told(row: &mut Row, fields: &Fields, columns: Columns, room: Room, placed_inline: bool) {
     let besides = news::Besides {
         mode: fields.mode,
         network: fields.network,
         open_kept: fields.open_kept,
         shares: [fields.plan.as_ref(), fields.context.as_ref()],
+        presence: (!placed_inline)
+            .then_some(fields.presence.as_ref())
+            .flatten(),
     };
     let entry = news::entry(&fields.news, &besides, columns, room);
     if !entry.is_empty() {
@@ -204,12 +225,23 @@ fn single(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, ro
     let mut row = Row::new(room);
     mode::name(&mut row, fields.mode, columns, room);
     let at = cells::LEFT.saturating_add(cells::MODE);
+    let inline = fields
+        .presence
+        .as_ref()
+        .and_then(|sw| presence::inline_slot(columns, true).map(|slot| (sw, slot)));
+    let keys_end = match inline {
+        Some((_, (start, _))) => start.saturating_sub(2).min(columns.keys_end()),
+        None => columns.keys_end(),
+    };
     // Keys show only where they have a first key's slot.
-    if columns.keys_end().saturating_sub(at) >= cells::ESC {
+    if keys_end.saturating_sub(at) >= cells::ESC {
         let keys = acting(fields, held);
-        keys::draw(&mut row, &keys, leave(held), (at, columns.keys_end()), room);
+        keys::draw(&mut row, &keys, leave(held), (at, keys_end), room);
     }
-    told(&mut row, fields, columns, room);
+    if let Some((sw, slot)) = inline {
+        presence::draw_at(&mut row, sw, slot, room);
+    }
+    told(&mut row, fields, columns, room, inline.is_some());
     row
 }
 

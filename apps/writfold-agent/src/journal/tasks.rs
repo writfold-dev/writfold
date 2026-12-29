@@ -114,6 +114,7 @@ pub(super) fn encode(ev: &TaskEvent) -> Value {
         TaskEvent::NotStarted { id } => json!({"kind": "not_started", "id": id}),
         TaskEvent::Noted { id, reader } => json!({"kind": "noted", "id": id, "reader": reader.0}),
         TaskEvent::Wake => json!({"kind": "wake"}),
+        TaskEvent::Typing(active) => json!({"kind": "typing", "active": active}),
     }
 }
 
@@ -164,6 +165,7 @@ pub(super) fn decode(v: &Value) -> Result<Event, String> {
             reader: AgentId(u32::try_from(v["reader"].as_u64().unwrap_or(0)).unwrap_or(0)),
         },
         Some("wake") => TaskEvent::Wake,
+        Some("typing") => TaskEvent::Typing(v["active"].as_bool().unwrap_or(false)),
         other => return Err(format!("unknown task event {other:?}")),
     };
     Ok(Event::Task(ev))

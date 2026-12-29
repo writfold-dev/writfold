@@ -189,11 +189,28 @@ impl Columns {
         let mut widths = held.numbers;
         if form >= WORDLESS {
             let [_, _, used] = &mut widths;
-            *used = used.saturating_sub(cells(" tokens", room.measure));
+            let bare_max = rows
+                .iter()
+                .filter_map(|row| row.numbers.get(2)?.as_deref())
+                .map(|text| cells(super::bare(text), room.measure))
+                .max()
+                .unwrap_or(0);
+            *used = (*used)
+                .saturating_sub(cells(" tokens", room.measure))
+                .max(bare_max);
         }
         if form >= UNCOUNTED && room.width < COUNTED {
-            let [requests, ..] = &mut widths;
-            *requests = 0;
+            let [requests, _, used] = &mut widths;
+            if *requests > 0 {
+                *requests = 0;
+            } else if !rows.is_empty()
+                && rows
+                    .iter()
+                    .all(|r| r.numbers[2].as_deref().is_none_or(|t| t.contains("line")))
+            {
+                // Task rows have no request count: drop line count at very narrow widths, keeping age.
+                *used = 0;
+            }
         }
         let providers = form >= PROVIDERS;
         let widest = (rows.iter())

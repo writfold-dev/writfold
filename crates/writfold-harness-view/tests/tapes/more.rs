@@ -160,8 +160,12 @@ pub fn picker() -> Vec<(&'static str, Vec<Step>)> {
                 vec![prompt("go"), text(MAIN, "spawning")],
                 busy.clone(),
                 vec![text(TESTER, "running the timeout tests")],
-                key(Key::Click(TESTER)),
-                key(Key::Click(TESTER)),
+                key(Key::Click(writfold_harness_view::picker::Item::Agent(
+                    TESTER,
+                ))),
+                key(Key::Click(writfold_harness_view::picker::Item::Agent(
+                    TESTER,
+                ))),
             ]),
         ),
         (

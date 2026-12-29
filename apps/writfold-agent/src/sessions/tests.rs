@@ -285,3 +285,31 @@ fn a_session_out_of_requests_is_listed_so() -> TestResult {
     assert_eq!(ends, [("on", "settled"), ("out", "out of requests")]);
     Ok(())
 }
+
+/// A session whose open goal ran out of requests is listed as `held · out of requests` (#1604).
+#[test]
+fn an_open_goal_out_of_requests_is_listed_as_held() -> TestResult {
+    use writfold_harness::port::Journal as _;
+    let (_dir, folder) = folder("sessions-goal-held")?;
+    let mut g = write(&folder, ("goalout", "/w", 300), &[prompt("go")])?;
+    let stated = writfold_harness_view::goal::Stated {
+        words: "all tests pass".into(),
+        until: Some("cargo test".into()),
+        requests: 10,
+        stops: 8,
+        ..writfold_harness_view::goal::Stated::default()
+    };
+    g.log().goal(&crate::goal::Happened::Set {
+        stated,
+        starts: false,
+    })?;
+    g.log().goal(&crate::goal::Happened::Left(0))?;
+    g.applied(&end(Some(Ended::Settled)))?;
+    drop(g);
+    let (found, _) = folder.list("own");
+    assert_eq!(
+        found.first().map(|r| (r.id.as_str(), r.end.as_str())),
+        Some(("goalout", "held · out of requests"))
+    );
+    Ok(())
+}

@@ -68,6 +68,9 @@ impl Present {
             .filter(|_| self.stale && self.pager.is_some())
             .map(|at| at.saturating_add(PAGER_MS));
         let read = self.watch.as_ref().and_then(super::plan::Watch::due);
+        let typing = self
+            .presence
+            .typing_grace_due(now_ms, self.composing(scene));
         let times = [
             frame.map(|left| now_ms.saturating_add(left)),
             beat,
@@ -77,6 +80,7 @@ impl Present {
             self.ask.ripe,
             self.said_for().map(|left| after(now_ms, left)),
             read.map(|left| after(now_ms, left)),
+            typing,
         ];
         times.into_iter().flatten().min()
     }

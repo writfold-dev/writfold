@@ -59,6 +59,12 @@ impl Scene {
             .collect()
     }
 
+    /// Elapsed milliseconds for a task row (whole-minute age in the view).
+    pub fn task_age_ms(&self, row: &TaskRow) -> u64 {
+        let end = row.ended_ms.unwrap_or(self.now_ms);
+        end.saturating_sub(row.started_ms)
+    }
+
     /// Clear ended task rows when the operator submits a new prompt (#950).
     pub(super) fn clear_ended_tasks(&mut self) {
         for task in &mut self.tasks {
@@ -129,6 +135,9 @@ impl Scene {
                 );
                 let row = block(AgentId::MAIN, BlockKind::Host, drawn(&head), false);
                 self.push(row);
+            }
+            TaskView::Presence(presence) => {
+                self.presence = presence.clone();
             }
         }
     }

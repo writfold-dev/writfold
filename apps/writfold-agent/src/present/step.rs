@@ -14,6 +14,8 @@ pub enum Step {
     Quit,
     /// The operator stopped this agent from the picker.
     Stop(AgentId),
+    /// The operator stopped this background task from the picker (#950).
+    StopTask(u64),
     /// The operator wrote this line of mail to a child.
     Mail(AgentId, String),
     /// The operator answered requests in the box: one, or what Submit sent.

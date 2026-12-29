@@ -1,10 +1,12 @@
 //! Background task roster and wake state inside the engine (#989, #950, #1604).
 //! Every decision delegates to Core's proved [`writfold_core::native::task`].
+mod presence;
 mod wake;
+pub use presence::goal_reason_words;
 
 use super::Engine;
 use crate::{
-    event::{Command, TaskConfig, TaskEvent, TaskView, View},
+    event::{Command, SessionPresence, TaskConfig, TaskEvent, TaskView, View},
     id::AgentId,
 };
 use std::collections::BTreeMap;
@@ -45,6 +47,10 @@ pub(crate) struct TaskRoster {
     pub child_notes: BTreeMap<AgentId, Vec<String>>,
     /// How the main agent's last turn ended, for `native::goal::reason` (#1604).
     pub last_goal_end: GoalEnded,
+    /// Operator pressed a key within the last 60s with a draft/list/screen open (#950).
+    pub typing: bool,
+    /// Last presence emitted via `View::Task(TaskView::Presence(..))`.
+    pub last_presence: SessionPresence,
 }
 
 impl Default for TaskRoster {
@@ -58,6 +64,8 @@ impl Default for TaskRoster {
             session_live: true,
             child_notes: BTreeMap::new(),
             last_goal_end: GoalEnded::None,
+            typing: false,
+            last_presence: SessionPresence::default(),
         }
     }
 }
@@ -254,6 +262,12 @@ impl Engine {
                 }
             }
             TaskEvent::Wake => self.try_wake_tasks(out),
+            TaskEvent::Typing(active) => {
+                self.tasks.typing = active;
+                if !active {
+                    self.try_wake_tasks(out);
+                }
+            }
         }
     }
 
@@ -349,5 +363,7 @@ impl Engine {
     }
 }
 
+#[cfg(test)]
+mod presence_tests;
 #[cfg(test)]
 mod tests;

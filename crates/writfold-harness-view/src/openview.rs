@@ -61,10 +61,38 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
     line
 }
 
+/// Breadcrumb for an opened background task (#950).
+pub fn task_crumb(scene: &Scene, id: u64, room: Room) -> Line {
+    let mut line = Line::new(Tone::Dim, "main");
+    line.push(Tone::Faint, " › ");
+    line.push(Tone::Host, &format!("task {id}"));
+    if let Some(task) = scene.tasks.iter().find(|t| t.id == id) {
+        line.push(Tone::Faint, " · ");
+        line.push(Tone::Dim, &task.state_words());
+        if !task.command.is_empty() {
+            line.push(Tone::Faint, " · ");
+            line.push(Tone::Dim, &task.command);
+        }
+    }
+    fit_line(line, room)
+}
+
 /// The question of a stop that waits for its answer, the agent fixed by
 /// identity at `x`. It names the agent only: its row is in focus under the
 /// line and says what runs. Nothing when the agent is gone.
 pub fn asked(scene: &Scene, agent: AgentId) -> Option<String> {
     let row = scene.agents.iter().find(|row| row.agent == agent)?;
     Some(format!("Stop {}?", row.name))
+}
+
+/// The stop confirmation question for an agent or background task (#950).
+pub fn asked_item(scene: &Scene, item: crate::picker::Item) -> Option<String> {
+    match item {
+        crate::picker::Item::Agent(agent) => asked(scene, agent),
+        crate::picker::Item::Task(id) => scene
+            .tasks
+            .iter()
+            .find(|t| t.id == id)
+            .map(|_| format!("Stop task {id}?")),
+    }
 }

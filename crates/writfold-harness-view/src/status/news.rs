@@ -176,6 +176,7 @@ pub(super) struct Besides<'a> {
     pub network: bool,
     pub open_kept: bool,
     pub shares: [Option<&'a Share>; 2],
+    pub presence: Option<&'a super::StatusWord>,
 }
 
 /// The entry that stands, as its parts; empty where nothing applies.
@@ -230,6 +231,7 @@ pub(super) fn entry(news: &News, besides: &Besides, columns: Columns, room: Room
         .or(paths)
         .or_else(|| owed(news.owes, news.uncertain))
         .or_else(shares)
+        .or_else(|| besides.presence.map(super::presence::news_forms))
         .or_else(|| unsaid((besides.mode, besides.network, besides.open_kept), columns))
         .or_else(|| news.opened.map(rows))
         .or_else(pay)

@@ -365,21 +365,31 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             Step::Submit(text) => not_sent(&mut session.scene, &text),
             Step::Interrupt | Step::Quit => return Ok(()),
             Step::TakeBack => session.driver.push(Event::TakeBack),
-            Step::Mail(agent, text) => {
-                // Judged at mail-send; the child's next request carries it.
-                session.driver.push(Event::OperatorMail { to: agent, text });
-                pace.release();
-                done = false;
-            }
-            Step::Stop(agent) => {
-                // Through the driver's queue, like every event: what the
-                // stop causes is carried out and shown.
-                session.driver.push(Event::Interrupt { agent });
-                pace.release();
-                done = false;
+            other @ (Step::Mail(..) | Step::Stop(_) | Step::StopTask(_)) => {
+                demo_dispatch(&mut session.driver, other, &mut pace, &mut done);
             }
         }
     }
+}
+
+fn demo_dispatch(
+    driver: &mut writfold_harness::drive::Driver,
+    step: Step,
+    pace: &mut Pace,
+    done: &mut bool,
+) {
+    let event = match step {
+        Step::Mail(to, text) => Event::OperatorMail { to, text },
+        Step::Stop(agent) => Event::Interrupt { agent },
+        Step::StopTask(id) => Event::Task(writfold_harness::event::TaskEvent::Stop {
+            id,
+            by: writfold_core::native::task::Stopper::Operator,
+        }),
+        _ => return,
+    };
+    driver.push(event);
+    pace.release();
+    *done = false;
 }
 
 /// Play the demo in the terminal, inline: finished blocks go to the

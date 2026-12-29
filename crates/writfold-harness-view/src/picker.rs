@@ -1,23 +1,30 @@
-//! The agent picker: moving through the agent rows, opening one agent's
-//! transcript, stopping a child (#530).
+//! The agent and background task picker: moving through the rows, opening
+//! an agent's transcript or a task's output, stopping a child or task (#530, #950).
 //!
 //! A pure reducer: `(Picker, Key, roster) -> (Picker, Option<Action>)`.
 //! Moving, opening and closing return no action, by type, and the engine
 //! has no event for them, so the picker changes what the operator sees and
-//! nothing any agent sees. The focus is an [`AgentId`], never a row index:
+//! nothing any agent sees. The focus is an [`Item`] identity, never a row index:
 //! rows that appear, fold or finish between a key and its handling never
 //! move the target of a stop.
 use crate::scene::Scene;
 use writfold_harness::id::AgentId;
+
+/// One focusable entry in the rows list under the status box (#530, #950).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub enum Item {
+    Agent(AgentId),
+    Task(u64),
+}
 
 /// Where the operator's keys go.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Mode {
     /// The prompt has the keys.
     Off,
-    /// The agent rows have the keys.
+    /// The agent/task rows have the keys.
     List,
-    /// One agent's transcript is open over the session.
+    /// One agent's transcript or one task's output is open over the session.
     Open,
 }
 
@@ -29,23 +36,22 @@ pub enum Key {
     Enter,
     Esc,
     /// `x`, in the list and in an opened view: ask to stop the focused
-    /// agent. Only `y` after it stops anything.
+    /// agent or task. Only `y` after it stops anything.
     Stop,
     /// `y` while a stop waits for its answer.
     Yes,
-    /// Any other key while a stop waits: the agent is kept.
+    /// Any other key while a stop waits: the target is kept.
     Other,
-    /// A press on an agent's row: focus it, open it if it is the focused
-    /// one, or, on the root, go back to it.
-    Click(AgentId),
-    /// The next agent, in an opened view.
+    /// A press on a row: focus it, open it if it is the focused one, or,
+    /// on the root agent, go back to it.
+    Click(Item),
+    /// The next item, in an opened view.
     Tab,
     /// Ctrl+T: open a child's live transcript from anywhere, or move to
     /// the next child when one is open. Esc comes back.
     Jump,
     /// `m`, in the list and in an opened view: one line of mail for the
-    /// focused child. Typing the line is the edge's; the picker holds who
-    /// it is for.
+    /// focused child. Does nothing on the root agent or a background task.
     Mail,
     /// Enter, while a line of mail is being written: send it.
     Send,
@@ -53,10 +59,11 @@ pub enum Key {
     Cancel,
 }
 
-/// What the picker asks of the engine. The only way it reaches an agent.
+/// What the picker asks of the engine. The only way it reaches an agent or task.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Action {
     Stop(AgentId),
+    StopTask(u64),
     /// Send the line just written to this agent, as the operator's.
     Mail(AgentId),
 }
@@ -101,13 +108,24 @@ pub fn roster(scene: &Scene) -> Vec<(AgentId, usize)> {
     out
 }
 
-/// The picker's state: its mode and the focused agent.
+/// All items shown under the status line: agents in tree order followed by
+/// visible background tasks (#950).
+pub fn items(scene: &Scene) -> Vec<Item> {
+    let mut out: Vec<Item> = roster(scene)
+        .into_iter()
+        .map(|(agent, _)| Item::Agent(agent))
+        .collect();
+    out.extend(scene.visible_tasks().into_iter().map(|t| Item::Task(t.id)));
+    out
+}
+
+/// The picker's state: its mode and the focused item.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Picker {
     pub mode: Mode,
-    pub focus: Option<AgentId>,
-    /// The agent a stop waits on, fixed by identity when `x` was pressed.
-    pub confirm: Option<AgentId>,
+    pub focus: Option<Item>,
+    /// The item a stop waits on, fixed by identity when `x` was pressed.
+    pub confirm: Option<Item>,
     /// The agent a line of mail is for, fixed by identity at `m`.
     pub mailing: Option<AgentId>,
 }
@@ -124,16 +142,31 @@ impl Default for Picker {
     }
 }
 
+fn root_item(roster: &[Item]) -> Option<Item> {
+    roster
+        .first()
+        .copied()
+        .filter(|item| matches!(item, Item::Agent(_)))
+}
+
+fn first_non_root(roster: &[Item]) -> Option<Item> {
+    if root_item(roster).is_some() {
+        roster.get(1).or(roster.first()).copied()
+    } else {
+        roster.first().copied()
+    }
+}
+
 impl Picker {
-    /// Take one key against the agents now shown.
-    pub fn key(&mut self, key: Key, roster: &[AgentId]) -> Option<Action> {
+    /// Take one key against the items now shown.
+    pub fn key(&mut self, key: Key, roster: &[Item]) -> Option<Action> {
         if roster.is_empty() {
             *self = Picker::default();
             return None;
         }
         let at = self
             .focus
-            .and_then(|focus| roster.iter().position(|agent| *agent == focus));
+            .and_then(|focus| roster.iter().position(|item| *item == focus));
         let step = |by: isize| {
             let from = at.unwrap_or(0);
             let to = from
@@ -142,33 +175,22 @@ impl Picker {
             roster.get(to).copied()
         };
         if let Some(target) = self.mailing {
-            // A line of mail: Enter sends it to the agent chosen at `m`
-            // (if it is still shown), Esc drops it; nothing else moves.
             return self.mail_key(key, target, roster);
         }
         if let Some(target) = self.confirm.take() {
-            // The answer to a stop: `y` stops the agent asked about, if it
-            // is still shown; any other key keeps it. Nothing else moves.
-            return (key == Key::Yes && roster.contains(&target)).then_some(Action::Stop(target));
+            return (key == Key::Yes && roster.contains(&target)).then_some(match target {
+                Item::Agent(id) => Action::Stop(id),
+                Item::Task(id) => Action::StopTask(id),
+            });
         }
-        if let Key::Click(agent) = key {
-            self.click(agent, roster);
+        if let Key::Click(item) = key {
+            self.click(item, roster);
             return None;
         }
         match (self.mode, key) {
-            (Mode::Off, Key::Down) => {
-                // Start on the first child: the root is the prompt's agent.
-                self.focus = roster.get(1).or(roster.first()).copied();
-            }
-            (Mode::Off, Key::Jump) => {
-                self.focus = roster.get(1).or(roster.first()).copied();
-            }
-            (Mode::Open, Key::Jump) => {
-                // The next child; the root is only reached by Esc.
-                let next = at.map_or(1, |at| at.saturating_add(1));
-                let next = if next >= roster.len() { 1 } else { next };
-                self.focus = roster.get(next).or(roster.first()).copied();
-            }
+            (Mode::Off, Key::Down) => self.focus = first_non_root(roster),
+            (Mode::Off, Key::Jump) => self.focus = first_non_root(roster),
+            (Mode::Open, Key::Jump) => self.jump_next(at, roster),
             (Mode::List, Key::Up) => self.focus = step(-1),
             (Mode::List, Key::Down) => self.focus = step(1),
             (Mode::Open, Key::Tab) => {
@@ -179,15 +201,18 @@ impl Picker {
             }
             (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
             (Mode::List | Mode::Open, Key::Mail) => {
-                // The root is not mailed: it is the prompt's own agent.
-                self.mailing = self.focus.filter(|focus| roster.first() != Some(focus));
+                // Only child agents can be mailed: root and tasks ignore `m`.
+                let root = root_item(roster);
+                self.mailing = match self.focus {
+                    Some(Item::Agent(id)) if root != Some(Item::Agent(id)) => Some(id),
+                    _ => None,
+                };
             }
             _ => {}
         }
         self.mode = after(self.mode, key);
         self.focus = match self.mode {
             Mode::Off => None,
-            // A focused agent that is no longer shown gives way to the root.
             Mode::List | Mode::Open => {
                 (self.focus.filter(|focus| roster.contains(focus))).or(roster.first().copied())
             }
@@ -195,11 +220,24 @@ impl Picker {
         None
     }
 
-    fn mail_key(&mut self, key: Key, target: AgentId, roster: &[AgentId]) -> Option<Action> {
+    fn jump_next(&mut self, at: Option<usize>, roster: &[Item]) {
+        let start = usize::from(root_item(roster).is_some());
+        if start >= roster.len() {
+            self.focus = roster.first().copied();
+            return;
+        }
+        let next = at.map_or(start, |at| at.saturating_add(1));
+        let next = if next >= roster.len() { start } else { next };
+        self.focus = roster.get(next).or(roster.first()).copied();
+    }
+
+    fn mail_key(&mut self, key: Key, target: AgentId, roster: &[Item]) -> Option<Action> {
         match key {
             Key::Send => {
                 self.mailing = None;
-                roster.contains(&target).then_some(Action::Mail(target))
+                roster
+                    .contains(&Item::Agent(target))
+                    .then_some(Action::Mail(target))
             }
             Key::Cancel => {
                 self.mailing = None;
@@ -219,15 +257,15 @@ impl Picker {
         }
     }
 
-    /// A press on a row: the root takes the operator back to it; another
-    /// agent is focused, and opened by a press on the focused one.
-    fn click(&mut self, agent: AgentId, roster: &[AgentId]) {
-        if !roster.contains(&agent) {
+    /// A press on a row: the root agent takes the operator back to it; another
+    /// agent or a task is focused, and opened by a press on the focused one.
+    fn click(&mut self, item: Item, roster: &[Item]) {
+        if !roster.contains(&item) {
             return;
         }
-        if roster.first() == Some(&agent) {
+        if root_item(roster) == Some(item) {
             *self = Picker::default();
-        } else if self.mode == Mode::List && self.focus == Some(agent) {
+        } else if self.mode == Mode::List && self.focus == Some(item) {
             self.mode = Mode::Open;
         } else {
             self.mode = if self.mode == Mode::Open {
@@ -235,13 +273,13 @@ impl Picker {
             } else {
                 Mode::List
             };
-            self.focus = Some(agent);
+            self.focus = Some(item);
         }
     }
 
     /// The roster changed: with nothing left to show, the picker closes.
     /// True when it closed.
-    pub fn settle(&mut self, roster: &[AgentId]) -> bool {
+    pub fn settle(&mut self, roster: &[Item]) -> bool {
         if self.mode != Mode::Off && roster.is_empty() {
             *self = Picker::default();
             return true;

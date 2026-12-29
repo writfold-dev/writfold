@@ -113,7 +113,7 @@ fn no_command_is_ever_on_the_line() {
     });
     let mut present = Present::new(Fields::default(), cells);
     for confirm in [None, Some(child)] {
-        present.picker.confirm = confirm;
+        present.picker.confirm = confirm.map(writfold_harness_view::picker::Item::Agent);
         for width in [40, 80, 119, 200] {
             let rows = texts(&present, &scene, width).join("\n");
             assert!(!rows.contains("Run("), "{width}: {rows}");

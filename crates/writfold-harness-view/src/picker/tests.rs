@@ -1,8 +1,15 @@
 use super::*;
-use writfold_harness::{event::View, turn::Ended};
+use writfold_harness::{
+    event::{TaskView, View},
+    turn::Ended,
+};
 
 fn id(n: u32) -> AgentId {
     AgentId(n)
+}
+
+fn ag(n: u32) -> Item {
+    Item::Agent(AgentId(n))
 }
 
 /// main, with children a (1) and b (2), and c (3) under a.
@@ -26,8 +33,8 @@ fn scene() -> Scene {
     scene
 }
 
-fn ids(scene: &Scene) -> Vec<AgentId> {
-    roster(scene).into_iter().map(|(agent, _)| agent).collect()
+fn ids(scene: &Scene) -> Vec<Item> {
+    items(scene)
 }
 
 #[test]
@@ -63,7 +70,7 @@ fn a_finished_child_keeps_its_row_until_the_root_ends() {
         agent: id(2),
         how: Ended::Settled,
     });
-    assert!(ids(&scene).contains(&id(2)));
+    assert!(ids(&scene).contains(&ag(2)));
 }
 
 #[test]
@@ -71,13 +78,13 @@ fn down_enters_on_the_first_child_and_esc_leaves() {
     let roster = ids(&scene());
     let mut picker = Picker::default();
     assert_eq!(picker.key(Key::Down, &roster), None);
-    assert_eq!((picker.mode, picker.focus), (Mode::List, Some(id(1))));
+    assert_eq!((picker.mode, picker.focus), (Mode::List, Some(ag(1))));
     picker.key(Key::Down, &roster);
-    assert_eq!(picker.focus, Some(id(3)));
+    assert_eq!(picker.focus, Some(ag(3)));
     picker.key(Key::Enter, &roster);
     assert_eq!(picker.mode, Mode::Open);
     picker.key(Key::Tab, &roster);
-    assert_eq!(picker.focus, Some(id(2)));
+    assert_eq!(picker.focus, Some(ag(2)));
     picker.key(Key::Esc, &roster);
     assert_eq!(picker, Picker::default());
 }
@@ -89,7 +96,7 @@ fn jump_opens_the_first_child_cycles_the_children_and_esc_returns() {
     let roster = ids(&scene());
     let mut picker = Picker::default();
     assert_eq!(picker.key(Key::Jump, &roster), None);
-    assert_eq!((picker.mode, picker.focus), (Mode::Open, Some(id(1))));
+    assert_eq!((picker.mode, picker.focus), (Mode::Open, Some(ag(1))));
     let mut seen = Vec::new();
     for _ in 0..roster.len() {
         picker.key(Key::Jump, &roster);
@@ -102,7 +109,7 @@ fn jump_opens_the_first_child_cycles_the_children_and_esc_returns() {
     let mut listed = Picker::default();
     listed.key(Key::Down, &roster);
     listed.key(Key::Jump, &roster);
-    assert_eq!((listed.mode, listed.focus), (Mode::Open, Some(id(1))));
+    assert_eq!((listed.mode, listed.focus), (Mode::Open, Some(ag(1))));
 }
 
 /// Focus is an identity: a row added above the focus between keys does
@@ -113,7 +120,7 @@ fn a_stop_hits_the_focused_agent_whatever_rows_appear() {
     let mut picker = Picker::default();
     picker.key(Key::Down, &ids(&scene));
     picker.key(Key::Down, &ids(&scene));
-    assert_eq!(picker.focus, Some(id(3)));
+    assert_eq!(picker.focus, Some(ag(3)));
     scene.apply(&View::AgentAdded {
         agent: id(4),
         parent: Some(id(1)),
@@ -124,14 +131,13 @@ fn a_stop_hits_the_focused_agent_whatever_rows_appear() {
         status: "working".into(),
     });
     assert_eq!(picker.key(Key::Stop, &ids(&scene)), None);
-    assert_eq!(picker.confirm, Some(id(3)));
+    assert_eq!(picker.confirm, Some(ag(3)));
     assert_eq!(
         picker.key(Key::Yes, &ids(&scene)),
         Some(Action::Stop(id(3)))
     );
 }
 
-/// Only a stop is an action: no other key, in any mode, reaches an agent.
 #[test]
 fn moving_opening_and_closing_return_no_action() {
     let roster = ids(&scene());
@@ -164,23 +170,21 @@ fn the_picker_closes_when_nothing_is_left_to_show() {
     assert!(!picker.settle(&[]));
 }
 
-/// `x` asks; only `y` stops; the target is the agent focused at `x`,
-/// whatever the roster does between the two keys.
 #[test]
 fn only_y_after_x_stops_and_it_stops_the_agent_asked_about() {
     let full = ids(&scene());
     for later in [
         full.clone(),
-        vec![id(0), id(1)],
-        vec![id(0), id(2), id(1), id(3)],
-        vec![id(0)],
+        vec![ag(0), ag(1)],
+        vec![ag(0), ag(2), ag(1), ag(3)],
+        vec![ag(0)],
     ] {
         let mut picker = Picker::default();
         picker.key(Key::Down, &full);
         picker.key(Key::Down, &full);
-        assert_eq!(picker.focus, Some(id(3)));
+        assert_eq!(picker.focus, Some(ag(3)));
         picker.key(Key::Stop, &full);
-        let wanted = later.contains(&id(3)).then_some(Action::Stop(id(3)));
+        let wanted = later.contains(&ag(3)).then_some(Action::Stop(id(3)));
         assert_eq!(picker.key(Key::Yes, &later), wanted, "{later:?}");
         assert_eq!(picker.confirm, None);
     }
@@ -192,7 +196,7 @@ fn only_y_after_x_stops_and_it_stops_the_agent_asked_about() {
         Key::Tab,
         Key::Stop,
         Key::Other,
-        Key::Click(id(1)),
+        Key::Click(ag(1)),
     ] {
         let mut picker = Picker::default();
         picker.key(Key::Down, &full);
@@ -210,28 +214,26 @@ fn only_y_after_x_stops_and_it_stops_the_agent_asked_about() {
 fn a_press_focuses_then_opens_and_a_press_on_the_root_returns() {
     let roster = ids(&scene());
     let mut picker = Picker::default();
-    picker.key(Key::Click(id(2)), &roster);
-    assert_eq!((picker.mode, picker.focus), (Mode::List, Some(id(2))));
-    picker.key(Key::Click(id(2)), &roster);
+    picker.key(Key::Click(ag(2)), &roster);
+    assert_eq!((picker.mode, picker.focus), (Mode::List, Some(ag(2))));
+    picker.key(Key::Click(ag(2)), &roster);
     assert_eq!(picker.mode, Mode::Open);
-    picker.key(Key::Click(id(3)), &roster);
-    assert_eq!((picker.mode, picker.focus), (Mode::Open, Some(id(3))));
-    picker.key(Key::Click(AgentId::MAIN), &roster);
+    picker.key(Key::Click(ag(3)), &roster);
+    assert_eq!((picker.mode, picker.focus), (Mode::Open, Some(ag(3))));
+    picker.key(Key::Click(Item::Agent(AgentId::MAIN)), &roster);
     assert_eq!(picker, Picker::default());
-    picker.key(Key::Click(id(9)), &roster);
+    picker.key(Key::Click(ag(9)), &roster);
     assert_eq!(picker, Picker::default());
 }
 
-/// `m` fixes who the line is for; only Enter sends it, to that agent, or to
-/// no one if it has left; Esc drops it; nothing else moves anything.
 #[test]
 fn mail_is_for_the_agent_focused_at_m_and_only_enter_sends_it() {
     let full = ids(&scene());
-    for later in [full.clone(), vec![id(0), id(1)], vec![id(0)]] {
+    for later in [full.clone(), vec![ag(0), ag(1)], vec![ag(0)]] {
         let mut picker = Picker::default();
         picker.key(Key::Down, &full);
         picker.key(Key::Down, &full);
-        assert_eq!(picker.focus, Some(id(3)));
+        assert_eq!(picker.focus, Some(ag(3)));
         assert_eq!(picker.key(Key::Mail, &full), None);
         assert_eq!(picker.mailing, Some(id(3)));
         for noise in [
@@ -245,7 +247,7 @@ fn mail_is_for_the_agent_focused_at_m_and_only_enter_sends_it() {
             assert_eq!(picker.key(noise, &later), None);
             assert_eq!(picker.mailing, Some(id(3)), "{noise:?}");
         }
-        let wanted = later.contains(&id(3)).then_some(Action::Mail(id(3)));
+        let wanted = later.contains(&ag(3)).then_some(Action::Mail(id(3)));
         assert_eq!(picker.key(Key::Send, &later), wanted);
         assert_eq!(picker.mailing, None);
     }
@@ -262,7 +264,53 @@ fn the_root_is_never_mailed() {
     let mut picker = Picker::default();
     picker.key(Key::Down, &roster);
     picker.key(Key::Up, &roster);
-    assert_eq!(picker.focus, Some(id(0)));
+    assert_eq!(picker.focus, Some(ag(0)));
     picker.key(Key::Mail, &roster);
     assert_eq!(picker.mailing, None);
+}
+
+/// Property test over mixed agent & task rosters (#950): focus is an identity,
+/// `m` does nothing on a task, `x` then `y` stops the exact task focused at `x`
+/// (or nothing if it left), and no key other than `y` after `x` stops anything.
+#[test]
+fn tasks_share_the_picker_by_identity_and_ignore_mail() {
+    let mut s = scene();
+    for tid in [1_u64, 2] {
+        s.apply(&View::Task(TaskView::Started {
+            id: tid,
+            owner: AgentId::MAIN,
+            command: format!("cmd-{tid}"),
+            why: String::new(),
+            marked: tid == 1,
+            started_ms: 0,
+        }));
+    }
+    let mixed = items(&s);
+    assert_eq!(
+        mixed,
+        [ag(0), ag(1), ag(3), ag(2), Item::Task(1), Item::Task(2)]
+    );
+    let mut picker = Picker::default();
+    picker.key(Key::Click(Item::Task(1)), &mixed);
+    assert_eq!(
+        (picker.mode, picker.focus),
+        (Mode::List, Some(Item::Task(1)))
+    );
+    // `m` is a no-op on a task.
+    assert_eq!(picker.key(Key::Mail, &mixed), None);
+    assert_eq!(picker.mailing, None);
+    // `x` fixes Task(1) by identity even if rows reorder or vanish before `y`.
+    assert_eq!(picker.key(Key::Stop, &mixed), None);
+    assert_eq!(picker.confirm, Some(Item::Task(1)));
+    let reordered = vec![Item::Task(2), ag(0), Item::Task(1)];
+    assert_eq!(picker.key(Key::Yes, &reordered), Some(Action::StopTask(1)));
+    // Tasks-only roster at idle: `↓` focuses Task(1) immediately.
+    let only_tasks = vec![Item::Task(1), Item::Task(2)];
+    let mut p2 = Picker::default();
+    assert_eq!(p2.key(Key::Down, &only_tasks), None);
+    assert_eq!(p2.focus, Some(Item::Task(1)));
+    assert_eq!(p2.key(Key::Stop, &only_tasks), None);
+    assert_eq!(p2.key(Key::Other, &only_tasks), None);
+    assert_eq!(p2.key(Key::Stop, &only_tasks), None);
+    assert_eq!(p2.key(Key::Yes, &[Item::Task(2)]), None);
 }

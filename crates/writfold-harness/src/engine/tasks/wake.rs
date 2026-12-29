@@ -139,7 +139,7 @@ impl Engine {
         let idle = self.phase(AgentId::MAIN) == Some(Phase::Idle)
             && self.free()
             && self.waiting.is_empty();
-        if !idle {
+        if !idle || self.tasks.typing {
             return;
         }
         let quiet = self.tasks.quiet(true);

@@ -25,16 +25,22 @@ fn session_task_hours(at: &Where) -> u64 {
     .hours
 }
 
-pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
+fn make_retained(at: &Where, policy: &mut CorePolicy) -> tools::Retained {
+    let mut retained = (policy.ws.repo.as_ref())
+        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
+        .unwrap_or_default();
+    retained.tasks_hours = session_task_hours(at);
+    policy.tasks_mgr = retained.tasks.clone();
+    retained
+}
+
+pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools {
     let stops: Arc<tools::run::stops::Stops> = Arc::default();
     let roots = policy.roots.clone();
     let home = std::env::var_os("HOME").map(PathBuf::from);
     roots.open(tool_roots(at), home, &at.cwd);
     let (kb, delivering) = outside_tree(at, policy, (&roots, &stops));
-    let mut retained = (policy.ws.repo.as_ref())
-        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
-        .unwrap_or_default();
-    retained.tasks_hours = session_task_hours(at);
+    let retained = make_retained(at, policy);
     let (trees, work, tasks_mgr) = (
         policy.trees.clone(),
         crate::work::Folders::default(),

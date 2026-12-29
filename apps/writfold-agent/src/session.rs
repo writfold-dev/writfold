@@ -320,7 +320,7 @@ fn one_prompt(
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
-    let set = tool_set(at, &policy);
+    let set = tool_set(at, &mut policy);
     let mut driver = Driver::default();
     // Before anything is written for the session: it may be refused.
     let (mut engine, first, mut file) = journaled(

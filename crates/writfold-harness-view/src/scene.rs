@@ -113,6 +113,8 @@ pub struct Scene {
     pub agents: Vec<AgentRow>,
     /// Background tasks shown under the agent rows (#950).
     pub tasks: Vec<TaskRow>,
+    /// Canonical 5-word presence from `Engine::session_presence` (#950, #1604).
+    pub presence: writfold_harness::event::SessionPresence,
     /// The requests waiting for the operator, the first shown (#551).
     pub asks: Vec<AskRow>,
     /// The approvals given, those in force and those spent (`/approvals`).

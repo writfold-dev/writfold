@@ -384,6 +384,30 @@ impl TaskManager {
         self.read_new(id)
     }
 
+    /// Whether any running marked task owned by `MAIN` exists right now
+    /// (consulted by `CorePolicy::goal_owed` so a turn ending while waiting
+    /// on a marked background task is not refused by an open goal, #1604).
+    pub fn has_running_marked_main(&self) -> bool {
+        let g = self.lock();
+        g.tasks.values().any(|t| {
+            t.task.owner == writfold_core::native::task::MAIN
+                && t.task.marked
+                && matches!(t.task.state, State::Running)
+        })
+    }
+
+    /// Full retained output lines of task `id`, for the interactive pager (#950).
+    pub fn full_output(&self, id: u64) -> Vec<String> {
+        let Some(snap) = self.snapshot(id) else {
+            return Vec::new();
+        };
+        let text = String::from_utf8_lossy(&snap.bytes);
+        if text.is_empty() {
+            return vec!["(no output yet)".to_owned()];
+        }
+        text.lines().map(str::to_owned).collect()
+    }
+
     /// Snapshot of task state + retained bytes for `read task:N`.
     pub fn snapshot(&self, id: u64) -> Option<Snapshot> {
         let g = self.lock();

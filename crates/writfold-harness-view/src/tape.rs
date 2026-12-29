@@ -14,13 +14,13 @@ use crate::{
     line::{Fill, Line, Tone},
     live::Composer,
     openview,
-    picker::{self, Key, Mode, Picker},
+    picker::{self, Item, Key, Mode, Picker},
     rows,
     scene::Scene,
     status::{self, Fields, Held, News, OpenRows},
     transcript,
 };
-use writfold_harness::{event::View, id::AgentId};
+use writfold_harness::event::View;
 
 /// One thing that happened: the engine showed something, or the operator
 /// pressed a picker key.
@@ -188,16 +188,14 @@ impl Session {
         Some(boxed.paint(&self.scene.asks, &name, room).lines)
     }
 
-    fn roster(&self) -> Vec<AgentId> {
-        (picker::roster(&self.scene).into_iter())
-            .map(|(agent, _)| agent)
-            .collect()
+    fn roster(&self) -> Vec<Item> {
+        picker::items(&self.scene)
     }
 
     /// Paint a frame: rows that settled go to the scrollback once, the
     /// rest is the live region.
     pub fn frame(&mut self, room: Room) -> Vec<Line> {
-        let agents = rows::agent_rows(&self.scene, room, self.focus());
+        let agents = rows::rows_with(&self.scene, room, self.focus(), 24).0;
         let left = LIVE_ROWS.saturating_sub(agents.len()).max(1);
         let frame = self.composer.compose(&self.scene, room, left);
         self.scrollback.extend(frame.commit);
@@ -206,22 +204,29 @@ impl Session {
         live
     }
 
-    fn focus(&self) -> Option<AgentId> {
+    fn focus(&self) -> Option<Item> {
         self.picker.focus.filter(|_| self.picker.mode == Mode::List)
     }
 
-    /// An opened agent's screen: the breadcrumb, its transcript, then the
-    /// status box and the agent rows (the prompt is the app's).
-    fn open_screen(&self, agent: AgentId, room: Room) -> Vec<Line> {
-        let mut out = vec![openview::crumb(&self.scene, agent, room)];
-        out.extend(transcript::transcript(&self.scene, room, Some(agent)));
-        let rows = transcript::transcript(&self.scene, room, Some(agent)).len();
+    /// An opened agent's or task's screen: the breadcrumb, its transcript,
+    /// then the status box and the rows (the prompt is the app's).
+    fn open_screen(&self, item: Item, room: Room) -> Vec<Line> {
+        let (crumb, body) = match item {
+            Item::Agent(agent) => (
+                openview::crumb(&self.scene, agent, room),
+                transcript::transcript(&self.scene, room, Some(agent)),
+            ),
+            Item::Task(id) => (openview::task_crumb(&self.scene, id, room), Vec::new()),
+        };
+        let rows_count = body.len();
+        let mut out = vec![crumb];
+        out.extend(body);
         let fields = Fields {
             news: News {
                 opened: Some(OpenRows {
-                    from: 1.min(rows),
-                    end: rows,
-                    total: rows,
+                    from: 1.min(rows_count),
+                    end: rows_count,
+                    total: rows_count,
                     following: true,
                 }),
                 ..News::default()
@@ -229,7 +234,7 @@ impl Session {
             ..Fields::default()
         };
         out.extend(status::lines(&fields, Held::Open, None, room, 40));
-        out.extend(rows::agent_rows(&self.scene, room, Some(agent)));
+        out.extend(rows::rows_with(&self.scene, room, Some(item), 40).0);
         out
     }
 
@@ -237,7 +242,7 @@ impl Session {
     pub fn shown(&mut self, room: Room) -> Shown {
         let live = self.frame(room);
         let opened = (self.picker.focus.filter(|_| self.picker.mode == Mode::Open))
-            .map(|agent| self.open_screen(agent, room));
+            .map(|item| self.open_screen(item, room));
         let boxed = self.box_lines(room);
         let replies = (self.replies.iter())
             .map(|r| {

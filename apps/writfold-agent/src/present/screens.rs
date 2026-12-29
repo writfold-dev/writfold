@@ -2,9 +2,9 @@
 use super::{PAGER_MS, Present, Size};
 use crate::{edge::Page, inline::Inline, pager::Pager};
 use std::io::{self, Write};
-use writfold_harness::id::AgentId;
 use writfold_harness_view::{
-    clock::Cause, line::Line, openview, rows as agent_rows, scene::Scene, status::OpenRows,
+    clock::Cause, line::Line, openview, picker::Item, rows as agent_rows, scene::Scene,
+    status::OpenRows,
 };
 
 impl Present {
@@ -52,7 +52,7 @@ impl Present {
         }
         let rows = self.pager_rows(scene, room, only);
         let shown = match only {
-            Some(agent) => self.open_screen(&mut pager, scene, agent, rows, size, screen),
+            Some(item) => self.open_screen(&mut pager, scene, item, rows, size, screen),
             None => {
                 self.read_in_pager(&pager, scene, room, (rows.len(), size.height));
                 let copying = self.hand.word();
@@ -77,19 +77,19 @@ impl Present {
         }
     }
 
-    /// An opened agent's screen: breadcrumb, transcript and the chrome.
+    /// An opened agent's or task's screen: breadcrumb, output and the chrome.
     pub(super) fn open_screen<W: Write>(
         &mut self,
         pager: &mut Pager,
         scene: &Scene,
-        agent: AgentId,
+        item: Item,
         rows: Vec<Line>,
         size: Size,
         screen: &Inline<W>,
     ) -> String {
         let room = self.room(size);
-        let focus = Some(agent);
-        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
+        let focus = Some(item);
+        let (agents, hits) = agent_rows::rows_with(scene, room, focus, size.height);
         self.hits = hits;
         let to = self.addressee(scene);
         let roster = Self::roster(scene).len();
@@ -117,7 +117,10 @@ impl Present {
             total: rows.len(),
             following,
         };
-        let crumb = openview::crumb(scene, agent, room);
+        let crumb = match item {
+            Item::Agent(agent) => openview::crumb(scene, agent, room),
+            Item::Task(id) => openview::task_crumb(scene, id, room),
+        };
         let bar = self.status(scene, Some(shown), roster, (room, size.height));
         let (below, _) = self.surface.chrome(room, bar, agents, Some(&to));
         pager.open_screen((&crumb, rows, &below), (room, size.height), screen.theme())
@@ -140,6 +143,7 @@ mod tests {
         theme::cells,
     };
     use writfold_harness::event::View;
+    use writfold_harness::id::AgentId;
     use writfold_harness::turn::Ended;
     use writfold_harness_view::{
         picker::{Key, Mode},
@@ -171,7 +175,7 @@ mod tests {
         if child {
             let roster = Present::roster(&scene);
             present.picker.key(Key::Down, &roster);
-            present.picker.focus = Some(agent);
+            present.picker.focus = Some(Item::Agent(agent));
             present.picker.key(Key::Enter, &roster);
             present.crossed(Mode::List, &mut screen)?;
         } else {

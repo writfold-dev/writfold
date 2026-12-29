@@ -15,7 +15,7 @@ use crate::cells::{Room, cells, fit, fit_line};
 use crate::{
     line::{Fill, Line, Tone},
     live::tokens,
-    picker,
+    picker::{self, Item},
     scene::{AgentRow, Scene},
     working::lasted,
 };
@@ -23,9 +23,10 @@ pub(crate) use columns::Painted;
 use columns::{Columns, GAP, PART};
 use writfold_harness::{id::AgentId, turn::Ended};
 
-/// The most agent rows shown; more active agents share one summary row,
-/// so a crowd never pushes the prompt off the screen.
+/// The most rows shown on a standard terminal; a tall terminal (`>= 30`
+/// rows) shows up to [`TALL_ROWS`] (#950, `docs/design/waiting.md`).
 pub const AGENT_ROWS: usize = 4;
+pub const TALL_ROWS: usize = 8;
 
 /// A row before its numbers have a column.
 struct Row {
@@ -47,9 +48,12 @@ struct Row {
     focused: bool,
 }
 
-/// `12.4k`, of `12.4k tokens`.
-fn bare(text: &str) -> &str {
-    text.strip_suffix(" tokens").unwrap_or(text)
+/// `12.4k`, of `12.4k tokens`; `214`, of `214 lines`.
+pub(super) fn bare(text: &str) -> &str {
+    text.strip_suffix(" tokens")
+        .or_else(|| text.strip_suffix(" lines"))
+        .or_else(|| text.strip_suffix(" line"))
+        .unwrap_or(text)
 }
 
 /// An agent's time and tokens, each when it is known: a child's since it
@@ -231,57 +235,114 @@ pub(crate) fn waiting(place: usize) -> String {
     format!("asked · {number}{suffix} in line")
 }
 
-/// The agent rows, shown below the status line while a child agent is at
-/// work or waiting for its parent's turn to end: the agents in tree order,
-/// the focused one marked. Past [`AGENT_ROWS`] rows a window follows the
-/// focus and a count line says what is folded.
+/// The agent and background task rows, shown below the status line while a
+/// child agent or background task is visible.
 pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line> {
-    agent_rows_with(scene, room, focus).0
+    rows_with(scene, room, focus.map(Item::Agent), 24).0
 }
 
-/// [`agent_rows`], and which agent each row is (none for the count line):
-/// what a press on a row means.
+/// [`agent_rows`], and which agent each row is (none for task or count lines).
 pub fn agent_rows_with(
     scene: &Scene,
     room: Room,
     focus: Option<AgentId>,
 ) -> (Vec<Line>, Vec<Option<AgentId>>) {
-    let roster = picker::roster(scene);
-    let window = if roster.len() > AGENT_ROWS.saturating_add(1) {
-        AGENT_ROWS
+    let (lines, hits) = rows_with(scene, room, focus.map(Item::Agent), 24);
+    let agents = hits
+        .into_iter()
+        .map(|h| match h {
+            Some(Item::Agent(id)) => Some(id),
+            _ => None,
+        })
+        .collect();
+    (lines, agents)
+}
+
+fn row_window(
+    agents: &[(AgentId, usize)],
+    tasks: &[&crate::scene::TaskRow],
+    focus: Option<Item>,
+    height: usize,
+) -> (usize, usize) {
+    let total = agents.len().saturating_add(tasks.len());
+    let cap = if height >= 30 && !tasks.is_empty() {
+        TALL_ROWS
     } else {
-        roster.len()
+        AGENT_ROWS
     };
+    let window = if total > cap.saturating_add(1) {
+        cap
+    } else {
+        total
+    };
+    let mut items: Vec<Item> = agents.iter().map(|(a, _)| Item::Agent(*a)).collect();
+    items.extend(tasks.iter().map(|t| Item::Task(t.id)));
     let at = focus
-        .and_then(|focus| roster.iter().position(|(agent, _)| *agent == focus))
+        .and_then(|f| items.iter().position(|item| *item == f))
         .unwrap_or(0);
     let first = at
         .saturating_add(1)
         .saturating_sub(window)
-        .min(roster.len().saturating_sub(window));
-    let find = |agent: AgentId| scene.agents.iter().find(|row| row.agent == agent);
-    let (mut every, mut hits, mut folded) = (Vec::new(), Vec::new(), Vec::new());
-    let mut shown = 0..0;
-    for (place, (agent, depth)) in roster.iter().enumerate() {
-        let Some(row) = find(*agent) else {
+        .min(items.len().saturating_sub(window));
+    (first, window)
+}
+
+fn push_visible(
+    place: usize,
+    (first, window): (usize, usize),
+    item: Item,
+    len: usize,
+    shown: &mut std::ops::Range<usize>,
+    hits: &mut Vec<Option<Item>>,
+) -> bool {
+    if place >= first && place < first.saturating_add(window) {
+        *shown = match shown.start >= shown.end {
+            true => len.saturating_sub(1)..len,
+            false => shown.start..len,
+        };
+        hits.push(Some(item));
+        true
+    } else {
+        false
+    }
+}
+
+/// Shared rows for agents and background tasks, with per-row hit identity
+/// and height-aware folding (4 rows below 30 lines, 8 rows at 30+).
+pub fn rows_with(
+    scene: &Scene,
+    room: Room,
+    focus: Option<Item>,
+    height: usize,
+) -> (Vec<Line>, Vec<Option<Item>>) {
+    let agents = picker::roster(scene);
+    let tasks = scene.visible_tasks();
+    let total = agents.len().saturating_add(tasks.len());
+    let span = row_window(&agents, &tasks, focus, height);
+    let (mut every, mut hits, mut folded_agents) =
+        (Vec::with_capacity(total), Vec::new(), Vec::new());
+    let (mut folded_tasks, mut shown) = (0_usize, 0..0);
+    for (place, (agent, depth)) in agents.iter().enumerate() {
+        let Some(row) = scene.agents.iter().find(|row| row.agent == *agent) else {
             continue;
         };
-        every.push(laid(scene, row, (*depth, focus == Some(*agent))));
-        if place >= first && place < first.saturating_add(window) {
-            let at = every.len();
-            shown = match shown.is_empty() {
-                true => at.saturating_sub(1)..at,
-                false => shown.start..at,
-            };
-            hits.push(Some(*agent));
-        } else {
-            folded.push(row);
+        let item = Item::Agent(*agent);
+        every.push(laid(scene, row, (*depth, focus == Some(item))));
+        if !push_visible(place, span, item, every.len(), &mut shown, &mut hits) {
+            folded_agents.push(row);
         }
     }
-    let more = (!folded.is_empty()).then(|| Folded::of(scene, &folded));
+    for (offset, task) in tasks.iter().enumerate() {
+        let item = Item::Task(task.id);
+        every.push(tasks::laid_task(scene, task, focus == Some(item)));
+        let place = agents.len().saturating_add(offset);
+        if !push_visible(place, span, item, every.len(), &mut shown, &mut hits) {
+            folded_tasks = folded_tasks.saturating_add(1);
+        }
+    }
+    let more = (!folded_agents.is_empty() || folded_tasks > 0)
+        .then(|| Folded::of(scene, &folded_agents, folded_tasks));
     let sum = more.as_ref().and_then(|more| more.tokens.as_deref());
-    // Every agent is measured, the folded ones too: nothing moves as the
-    // focus scrolls.
     let mut held = scene.held.get();
     let columns = Columns::fitted(&every, sum, &mut held, room);
     scene.held.set(held);
@@ -297,24 +358,25 @@ pub fn agent_rows_with(
     (out, hits)
 }
 
-/// The agents past the rows shown.
+/// The agents and tasks past the rows shown.
 struct Folded {
-    count: usize,
+    agents: usize,
+    tasks: usize,
     working: usize,
     tokens: Option<String>,
 }
 
 impl Folded {
-    fn of(scene: &Scene, rows: &[&AgentRow]) -> Self {
+    fn of(scene: &Scene, rows: &[&AgentRow], tasks: usize) -> Self {
         let root = |row: &&&AgentRow| row.parent.is_none();
-        // The root's tokens are this turn's, as on its own row.
         let used = (rows.iter()).map(|row| match row.parent {
             Some(_) => row.tokens.unwrap_or(0),
             None => (row.tokens.unwrap_or(0)).saturating_sub(row.before),
         });
         let sum = used.fold(0, u64::saturating_add);
         Folded {
-            count: rows.len(),
+            agents: rows.len(),
+            tasks,
             working: (rows.iter())
                 .filter(|row| row.active || root(row) && scene.working(row.agent))
                 .count(),
@@ -323,13 +385,11 @@ impl Folded {
     }
 
     fn line(&self, columns: &Columns, room: Room) -> Line {
-        let mut words = format!("    + {} more agents", self.count);
-        if self.working > 0 {
-            words.push_str(&format!(" · {} at work", self.working));
-        }
-        words.push_str(" · ↓ moves through them");
         let row = Row {
-            left: Line::new(Tone::Dim, words),
+            left: Line::new(
+                Tone::Dim,
+                tasks::fold_words(self.agents, self.tasks, self.working),
+            ),
             model: None,
             spans: true,
             flag: String::new(),
@@ -346,5 +406,6 @@ impl Folded {
 
 mod columns;
 pub(crate) mod model;
+mod tasks;
 #[cfg(test)]
 mod tests;

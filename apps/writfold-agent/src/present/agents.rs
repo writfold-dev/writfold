@@ -1,27 +1,24 @@
-//! The agent picker's keys, and opening an agent's transcript.
+//! The agent and background-task picker's keys, and opening an agent's
+//! transcript or a task's output (#530, #950).
 use super::{Present, Step};
 use crate::{inline::Inline, pager::Pager};
 use std::io::{self, Write};
-use writfold_harness::id::AgentId;
 use writfold_harness_view::{
-    picker::{self, Action, Key as PickKey, Mode},
+    picker::{self, Action, Item, Key as PickKey, Mode},
     scene::Scene,
 };
 
 impl Present {
-    /// The agent whose transcript the picker has open.
-    pub(super) fn opened(&self) -> Option<AgentId> {
+    /// The agent or task whose view the picker has open.
+    pub(super) fn opened(&self) -> Option<Item> {
         self.picker.focus.filter(|_| self.picker.mode == Mode::Open)
     }
 
-    pub(super) fn roster(scene: &Scene) -> Vec<AgentId> {
-        picker::roster(scene)
-            .into_iter()
-            .map(|(agent, _)| agent)
-            .collect()
+    pub(super) fn roster(scene: &Scene) -> Vec<Item> {
+        picker::items(scene)
     }
 
-    /// Open or close the agent view when the picker's mode crosses it.
+    /// Open or close the agent/task view when the picker's mode crosses it.
     pub(super) fn crossed<W: Write>(
         &mut self,
         was: Mode,
@@ -54,7 +51,7 @@ impl Present {
         }
         self.crossed(was, screen)?;
         if key == PickKey::Mail && self.picker.mailing.is_none() {
-            // Refused (the root, or no one): the line the edge began goes.
+            // Refused (the root, a task, or no one): the line the edge began goes.
             self.shared.refuse_mail();
         }
         let line = if matches!(key, PickKey::Send | PickKey::Cancel)
@@ -66,6 +63,7 @@ impl Present {
         };
         Ok(match (action, line) {
             (Some(Action::Stop(agent)), _) => Step::Stop(agent),
+            (Some(Action::StopTask(id)), _) => Step::StopTask(id),
             (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text.trim().to_owned()),
             (Some(Action::Mail(_)) | None, _) => Step::Continue,
         })

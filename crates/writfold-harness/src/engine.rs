@@ -51,7 +51,7 @@ mod says;
 mod steer;
 mod tasks;
 mod tree;
-pub use tasks::TaskEntry;
+pub use tasks::{TaskEntry, goal_reason_words};
 pub use tree::Tree;
 mod running;
 mod said;
@@ -461,6 +461,7 @@ impl Engine {
         }
         self.start_waiting(&mut out);
         self.tidy_asks(&mut out);
+        self.emit_presence(&mut out);
         out
     }
 

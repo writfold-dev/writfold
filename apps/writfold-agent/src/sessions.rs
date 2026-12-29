@@ -173,11 +173,16 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
     };
     let (mut prompts, mut first, mut ended) = (0_usize, None, None);
     let mut out_of_requests = false;
+    let mut goal_open: Option<(u64, u64)> = None;
     for row in &read.rows {
         let event = match row {
             journal::Line::Applied(event) => event,
             journal::Line::OutOfRequests(_) => {
                 out_of_requests = true;
+                continue;
+            }
+            journal::Line::Goal(happened) => {
+                track_goal(&mut goal_open, happened);
                 continue;
             }
             _ => continue,
@@ -195,6 +200,9 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
     }
     let first = first?;
     let end = match read.uncertain().len() {
+        0 if let Some((left, stops)) = goal_open => {
+            goal_held_end(left, stops, out_of_requests, ended)
+        }
         0 if out_of_requests => "out of requests".to_owned(),
         0 if ended.is_none() => "interrupted".to_owned(),
         0 => writfold_harness::engine::ended_word(ended).to_owned(),
@@ -216,6 +224,62 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
         end,
         ..bare
     })
+}
+
+fn track_goal(goal_open: &mut Option<(u64, u64)>, happened: &crate::goal::Happened) {
+    match happened {
+        crate::goal::Happened::Set { stated, .. } => {
+            *goal_open = Some((stated.granted(), stated.stops));
+        }
+        crate::goal::Happened::More(n) => {
+            if let Some((left, _)) = goal_open {
+                *left = left.saturating_add(*n);
+            }
+        }
+        crate::goal::Happened::Left(n) => {
+            if let Some((left, _)) = goal_open {
+                *left = *n;
+            }
+        }
+        crate::goal::Happened::Ended(_) => *goal_open = None,
+    }
+}
+
+/// Format an open goal's held state in `/resume` using Core's proved
+/// `native::goal::reason` (#1604).
+fn goal_held_end(
+    left: u64,
+    stops: u64,
+    out_of_requests: bool,
+    ended: Option<writfold_harness::turn::Ended>,
+) -> String {
+    use writfold_core::native::goal::{self, Ended as GoalEnded, Goal};
+    use writfold_harness::turn::Ended;
+    let last = if out_of_requests {
+        GoalEnded::Spent
+    } else {
+        match ended {
+            Some(Ended::Settled) => GoalEnded::Settled,
+            Some(Ended::Unsettled) => GoalEnded::Unsettled,
+            Some(Ended::Declined) => GoalEnded::Declined,
+            Some(Ended::Held) => GoalEnded::Withheld,
+            Some(Ended::Interrupted) => GoalEnded::Interrupted,
+            None => GoalEnded::None,
+        }
+    };
+    let g = Goal {
+        check: None,
+        granted: left.max(1),
+        left: if out_of_requests { 0 } else { left },
+        stops,
+        claims: stops,
+        asking: false,
+    };
+    let why = goal::reason(&g, last);
+    format!(
+        "held · {}",
+        writfold_harness::engine::goal_reason_words(why, stops)
+    )
 }
 
 /// Each time as `21 Dec 14:02` in the operator's time zone, asked of `date`

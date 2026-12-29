@@ -15,6 +15,10 @@ pub enum Word {
     Working,
     /// A box or a question waits for the operator.
     Asking,
+    /// Idle on the main agent, and an outside job's end will wake it.
+    Waiting,
+    /// Stands still because nothing wakes it or a limit/stop holds it.
+    Held,
     Idle,
 }
 
@@ -23,7 +27,21 @@ impl Word {
         match self {
             Word::Working => "working",
             Word::Asking => "asking",
+            Word::Waiting => "waiting",
+            Word::Held => "held",
             Word::Idle => "idle",
+        }
+    }
+}
+
+impl From<writfold_harness::event::SessionWord> for Word {
+    fn from(word: writfold_harness::event::SessionWord) -> Self {
+        match word {
+            writfold_harness::event::SessionWord::Working => Word::Working,
+            writfold_harness::event::SessionWord::Asking => Word::Asking,
+            writfold_harness::event::SessionWord::Waiting => Word::Waiting,
+            writfold_harness::event::SessionWord::Held => Word::Held,
+            writfold_harness::event::SessionWord::Idle => Word::Idle,
         }
     }
 }
@@ -68,6 +86,9 @@ pub struct Now {
     pub asking: bool,
     /// How the main agent's last turn ended.
     pub ended: Option<Ended>,
+    /// Canonical session word from `Engine::session_presence` when a goal,
+    /// background task, or out-of-requests state stands (#950, #1604).
+    pub session: Option<Word>,
 }
 
 /// What is to be written.
@@ -96,6 +117,22 @@ impl Presence {
         self.keyed = true;
     }
 
+    /// Whether the operator is within the 60s typing grace window while a
+    /// draft, list, or screen is open (#950).
+    pub fn typing_active(&self, now_ms: u64, composing: bool) -> bool {
+        composing && (self.keyed || now_ms.saturating_sub(self.key_ms) < AWAY_MS)
+    }
+
+    /// Clock time (ms) when typing grace ends, so the loop wakes once at 60s
+    /// without polling (#950).
+    pub fn typing_grace_due(&self, now_ms: u64, composing: bool) -> Option<u64> {
+        if !composing || self.keyed {
+            return None;
+        }
+        let end = self.key_ms.saturating_add(AWAY_MS);
+        (now_ms < end).then_some(end)
+    }
+
     /// The title is no longer this session's: another program had the
     /// terminal.
     pub fn retitle(&mut self) {
@@ -108,8 +145,14 @@ impl Presence {
         if std::mem::take(&mut self.keyed) {
             self.key_ms = now.ms;
         }
-        let word = word(now.working || now.starting, now.asking);
+        let word = if now.asking {
+            Word::Asking
+        } else {
+            now.session
+                .unwrap_or_else(|| word(now.working || now.starting, false))
+        };
         let asks = word == Word::Asking && self.was != Some(Word::Asking);
+        let held = word == Word::Held && self.was != Some(Word::Held);
         self.was = Some(word);
         let mut ended = false;
         if now.working {
@@ -120,8 +163,8 @@ impl Presence {
             ended = long || unanswered;
         }
         let due = match bell {
-            Bell::All => asks || ended,
-            Bell::Asking => asks,
+            Bell::All => asks || held || ended,
+            Bell::Asking => asks || held,
             Bell::Off => false,
         };
         let title = (self.titled != Some(word)).then_some(word);

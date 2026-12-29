@@ -44,8 +44,12 @@ impl CorePolicy {
 
     /// What Core let through, unless the goal is still open.
     pub(super) fn goal_owed(&mut self, agent: u32, mut verdict: Verdict) -> Verdict {
+        let waiting = self.tasks_mgr.has_running_marked_main();
         let Some(owed) = (agent == 0)
-            .then(|| self.goal.at_stop_in(&self.ws, &self.cwd, self.now(), false))
+            .then(|| {
+                self.goal
+                    .at_stop_in(&self.ws, &self.cwd, self.now(), waiting)
+            })
             .flatten()
         else {
             return verdict;

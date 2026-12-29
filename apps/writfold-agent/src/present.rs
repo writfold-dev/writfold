@@ -9,9 +9,10 @@ use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::event::ModelChoice;
+#[cfg(test)]
 use writfold_harness::id::AgentId;
 use writfold_harness_view::cells::{Draw, Measure, Room};
-use writfold_harness_view::picker::{Mode, Picker};
+use writfold_harness_view::picker::{Item, Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FrameClock},
@@ -102,8 +103,8 @@ pub struct Present {
     picker: Picker,
     /// A first Ctrl+C waits for the second: the status line says so.
     armed: bool,
-    /// Which agent each agent row of the last frame is, from the first.
-    hits: Vec<Option<AgentId>>,
+    /// Which agent or task each row of the last frame is, from the first.
+    hits: Vec<Option<Item>>,
     /// Rows the chrome takes below an opened agent's transcript.
     open_chrome: usize,
     /// Whether mouse reporting is on: only while agent rows show.
@@ -149,8 +150,12 @@ pub struct Present {
     review: Option<writfold_harness_view::review_box::Review>,
     /// The box of the first start (#1062).
     offer: Option<writfold_harness_view::offer_box::Offer>,
-    /// What the title says and when the bell rang (#1589).
+    /// What the title says and when the bell rang (#1589, #950).
     presence: writfold_harness_view::presence::Presence,
+    /// Last typing-grace state sent to the engine (`TaskEvent::Typing`, #950).
+    typing_sent: bool,
+    /// Shared task manager for viewing opened task output in the pager (#950).
+    pub tasks: crate::tools::tasks::TaskManager,
     open_box: Option<writfold_harness_view::open_box::OpenBox>,
     goal_box: Option<writfold_harness_view::goal::GoalBox>,
     /// What `/skills` and `/agents` list (#851).
@@ -256,6 +261,8 @@ impl Present {
             review: None,
             offer: None,
             presence: writfold_harness_view::presence::Presence::default(),
+            typing_sent: false,
+            tasks: crate::tools::tasks::TaskManager::default(),
             open_box: None,
             goal_box: None,
             declared: Declared::default(),

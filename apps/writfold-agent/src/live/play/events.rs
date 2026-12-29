@@ -60,3 +60,71 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         | Command::New => None,
     }
 }
+
+/// The session `/new` or `/resume ID` opens, or why not now.
+pub(super) fn open_next(
+    command: &Command,
+    (present, scene, busy): (&super::Present, &super::Scene, bool),
+    folder: &crate::sessions::Folder,
+) -> Result<super::Opening, String> {
+    if scene.starting {
+        return Err(super::starting::REFUSED.to_owned());
+    }
+    if busy || !scene.asks.is_empty() {
+        return Err("a turn is running: press esc to stop it, then try again".to_owned());
+    }
+    let (session, run) = match command {
+        Command::Resume(id) => (id.clone(), Some(folder.check(id)?)),
+        _ => (crate::launch::fresh_session(), None),
+    };
+    let model = scene.model.as_ref().unwrap_or(&present.models.used);
+    Ok(super::Opening {
+        confirm: run.is_none() && scene.mode_in_force() == super::Mode::Confirm,
+        session,
+        run,
+        model: model.clone(),
+    })
+}
+
+/// A step the engine takes.
+pub(super) fn act(step: super::Step, live: &super::Live, scene: &super::Scene) {
+    use super::{AgentId, Step, send, stop};
+    let event = match step {
+        Step::Submit(text) => Event::Prompt {
+            agent: AgentId::MAIN,
+            text,
+        },
+        Step::TakeBack => Event::TakeBack,
+        Step::Mail(to, text) => Event::OperatorMail { to, text },
+        Step::Mode(mode) => Event::Mode(mode),
+        Step::Rewind(keep) => Event::Rewind {
+            agent: AgentId::MAIN,
+            keep,
+        },
+        Step::Slash(command) => match command_event(command) {
+            Some(event) => event,
+            None => return,
+        },
+        Step::Stop(agent) => return stop(live, scene, agent),
+        Step::StopTask(id) => {
+            let by = writfold_core::native::task::Stopper::Operator;
+            drop(live.tasks.stop(id, by));
+            return send(
+                live,
+                Event::Task(writfold_harness::event::TaskEvent::Stop { id, by }),
+            );
+        }
+        Step::Interrupt => return stop(live, scene, AgentId::MAIN),
+        Step::Continue
+        | Step::Login
+        | Step::Auth(_)
+        | Step::Allow { .. }
+        | Step::Report(_)
+        | Step::Offer(_)
+        | Step::Opened(_)
+        | Step::Goal(_)
+        | Step::Answer(_)
+        | Step::Quit => return,
+    };
+    send(live, event);
+}

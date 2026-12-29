@@ -182,6 +182,10 @@ impl Present {
             goal: scene.goal().map(|goal| goal.shown().to_owned()),
             goal_share: self.goal_share(scene),
             step: self.stepped_with_sync(),
+            presence: scene.presence.word.map(|word| status::StatusWord {
+                word: word.into(),
+                phrase: scene.presence.phrase.clone(),
+            }),
         }
     }
 
@@ -223,7 +227,7 @@ impl Present {
         (room, height): (Room, usize),
     ) -> Vec<Line> {
         let held = self.held(scene, rows > 0);
-        let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
+        let asked = (self.picker.confirm).and_then(|item| openview::asked_item(scene, item));
         let fields = self.fields(scene, held, opened);
         // The line's widths are the terminal's, and it leaves the last cell
         // free itself; every screen is given that one less (`terminal::fit`).

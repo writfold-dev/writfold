@@ -76,7 +76,7 @@ fn no_tool_runs_without_what_it_was_judged_to_hold() -> TestResult {
     let (_dir, at) = world()?;
     let mut policy = CorePolicy::open(&at.kb, &at.cwd, &at.session, None)?;
     policy.run = Some(at.run.clone());
-    let set = tool_set(&at, &policy);
+    let set = tool_set(&at, &mut policy);
     for name in registered(&set) {
         let tool = set.find(name).ok_or(name)?;
         let nothing = perform(

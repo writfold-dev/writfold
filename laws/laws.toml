@@ -2932,16 +2932,12 @@ function = "native.goal.may_start"
 implements = "Calculus.Goal.mayStart"
 theorem = "Writfold.Core.Conform.goal_may_start_implements"
 laws = ["Calculus.Goal.prompt_clears_the_end"]
-runs = false
-issue = 1604
 
 [[link]]
 function = "native.goal.wake"
 implements = "Calculus.Goal.wake"
 theorem = "Writfold.Core.Conform.goal_wake_implements"
 laws = ["Calculus.Goal.goal_starts_nothing", "Calculus.Goal.no_start_at_zero", "Calculus.Goal.no_start_while_asking", "Calculus.Goal.no_start_after_end", "Calculus.Goal.no_goal_same_wake", "Calculus.Goal.waiting_can_start"]
-runs = false
-issue = 1604
 
 # --- #1651 a goal over the run's plan ---
 
@@ -3096,16 +3092,12 @@ function = "native.goal.reason"
 implements = "Calculus.Goal.reason"
 theorem = "Writfold.Core.Conform.goal_reason_implements"
 laws = ["Calculus.Goal.stopped_says_why"]
-runs = false
-issue = 1604
 
 [[link]]
 function = "native.goal.said"
 implements = "Calculus.Goal.said"
 theorem = "Writfold.Core.Conform.goal_said_implements"
 laws = ["Calculus.Goal.open_never_idle", "Calculus.Goal.stopped_says_why", "Calculus.Goal.claim_says_asking", "Calculus.Goal.spent_says_allowance", "Calculus.Goal.waiting_can_start"]
-runs = false
-issue = 1604
 
 [[out]]
 function = "policy.lines.all_skipped"

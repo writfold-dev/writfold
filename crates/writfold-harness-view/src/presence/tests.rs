@@ -111,6 +111,7 @@ fn exactly_one_word_holds() {
             starting: bit(1),
             asking: bit(2),
             ended: None,
+            session: None,
         };
         titled = presence.tell(now, Bell::All).title.or(titled);
         let busy = now.working || now.starting;
@@ -133,6 +134,64 @@ fn a_folder_name_puts_no_control_into_the_title() {
     let said = title(Some("~/src/harbor"), Word::Idle);
     assert_eq!(said, "harbor \u{b7} idle");
     assert_eq!(title(None, Word::Asking), "writfold \u{b7} asking");
+    assert_eq!(
+        title(Some("~/src/harbor"), Word::Waiting),
+        "harbor \u{b7} waiting"
+    );
+    assert_eq!(
+        title(Some("~/src/harbor"), Word::Held),
+        "harbor \u{b7} held"
+    );
     let odd = title(Some("~/a\x07b\x1b]0;c\nd\u{9c}e"), Word::Working);
     assert!(!odd.chars().any(char::is_control), "{odd:?}");
+}
+
+#[test]
+fn held_rings_once_after_away_and_wake_never_rings() {
+    let mut p = Presence::default();
+    p.key();
+    p.tell(at(1_000), Bell::Asking);
+    // Entering Waiting does not ring.
+    let wait = Now {
+        session: Some(Word::Waiting),
+        ..at(100_000)
+    };
+    let t = p.tell(wait, Bell::All);
+    assert_eq!((t.title, t.ring), (Some(Word::Waiting), false));
+    // Wake starts Working: never rings.
+    let wake = Now {
+        working: true,
+        session: Some(Word::Working),
+        ..at(120_000)
+    };
+    let t = p.tell(wake, Bell::All);
+    assert_eq!((t.title, t.ring), (Some(Word::Working), false));
+    // Coming to Held rings once after 60s without a key, never under Bell::Off.
+    let held = Now {
+        session: Some(Word::Held),
+        ..at(130_000)
+    };
+    let t = p.tell(held, Bell::Asking);
+    assert_eq!((t.title, t.ring), (Some(Word::Held), true));
+    assert!(!p.tell(held, Bell::Asking).ring);
+    let mut off = Presence::default();
+    assert!(!off.tell(held, Bell::Off).ring);
+}
+
+#[test]
+fn typing_grace_holds_at_59s_and_releases_at_61s() {
+    let mut p = Presence::default();
+    p.key();
+    p.tell(at(10_000), Bell::All);
+    assert!(p.typing_active(69_000, true), "59s after key holds wake");
+    assert_eq!(p.typing_grace_due(69_000, true), Some(70_000));
+    assert!(
+        !p.typing_active(71_000, true),
+        "61s after key releases wake"
+    );
+    assert_eq!(p.typing_grace_due(71_000, true), None);
+    assert!(
+        !p.typing_active(15_000, false),
+        "empty prompt without draft/list/screen does not hold"
+    );
 }

@@ -22,7 +22,9 @@ mod used;
 pub use model::ModelChoice;
 pub use modes::{Lasts, ModeShown, ModesShown, Now, Row, Says};
 pub use planned::{NewTree, PlannedCommit};
-pub use tasks::{TaskConfig, TaskEvent, TaskHow, TaskView, how_words};
+pub use tasks::{
+    SessionPresence, SessionWord, Stopper, TaskConfig, TaskEvent, TaskHow, TaskView, how_words,
+};
 pub use tree::Tree;
 pub use used::{Reply, Spent, Used};
 pub use wanted::{Named, Recorded, Said, Wanted};

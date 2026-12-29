@@ -71,6 +71,28 @@ pub enum TaskEvent {
     /// Re-check whether an ended marked task may wake the main agent (e.g.
     /// after typing grace elapses, #950).
     Wake,
+    /// Whether the operator is actively typing / composing (key within the
+    /// last 60s with a draft, list, or screen open); suppresses wakes (#950).
+    Typing(bool),
+}
+
+/// Whose move the session is on (#950, #1604). At most one holds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SessionWord {
+    Working,
+    Asking,
+    Waiting,
+    Held,
+    Idle,
+}
+
+/// Canonical presence word + human-readable reason/detail emitted by [`Engine`]
+/// whenever the session has an open goal, a background task, or ran out of
+/// requests (#950, #1604). `word: None` on a plain turn with nothing beside it.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct SessionPresence {
+    pub word: Option<SessionWord>,
+    pub phrase: String,
 }
 
 /// Presentation views emitted for background tasks (#950, #1604).
@@ -103,6 +125,8 @@ pub enum TaskView {
         wakes: u32,
         limit: u32,
     },
+    /// Updated canonical session word + reason from `Engine::session_presence`.
+    Presence(SessionPresence),
 }
 
 /// Human-readable description of how a background task ended (#950, #989).

@@ -40,10 +40,10 @@ mod events;
 mod modes;
 mod sleep;
 mod starting;
-use asked::{heard, model, settle};
+use asked::{heard, model, settle, stop};
 
 pub(crate) use events::answer_event;
-use events::command_event;
+use events::{act, open_next};
 
 /// What the operator chose when the loop ended.
 enum Next {
@@ -178,6 +178,7 @@ impl Table<'_> {
             present.cut_at = self.limit;
             present.shared.skills.tell(live.facts.declared.clone());
             present.knows(&live.facts.declared, &live.facts.kb);
+            present.tasks = live.tasks.clone();
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
@@ -290,85 +291,111 @@ impl Table<'_> {
             present.follow_turn(&mut scene, (std::mem::replace(&mut was_ms, now_ms), now_ms));
             colours.show(&mut present.clock, &mut scene);
             present.slow = forgotten && !keys.waiting();
-            present.paint_counted(now_ms, self.screen, &scene, size)?;
-            let held = colours.due().map(|left| after(now_ms, left));
-            let due = [present.due(now_ms, &scene), held, starting.due(&scene)];
-            let input;
-            (input, forgotten) = sleep((keys, present), started, (now_ms, &due));
+            self.paint_tick(present, &scene, live, now_ms, size)?;
+            let due = [
+                present.due(now_ms, &scene),
+                colours.due().map(|left| after(now_ms, left)),
+                starting.due(&scene),
+            ];
+            let (input, late) = sleep((keys, present), started, (now_ms, &due));
+            forgotten = late;
             let Some(input) = input.filter(|input| *input != Input::Wake) else {
                 continue;
             };
-            let step = present.input(input, self.screen, &scene, size)?;
-            let Some(step) = starting.take(step, (present, &mut scene)) else {
+            let Some(step) = starting.take(
+                present.input(input, self.screen, &scene, size)?,
+                (present, &mut scene),
+            ) else {
                 continue;
             };
-            match step {
-                Step::Continue => {}
-                Step::Slash(Command::Logout) => signin.command(present, live),
-                Step::Slash(Command::Status) => {
-                    report::status(&mut scene, (present, &self.source), (at, &live.facts));
-                }
-                Step::Slash(Command::Tools) => report::tools(&mut scene, present),
-                Step::Slash(command @ (Command::New | Command::Resume(_))) => {
-                    match open_next(&command, (present, &scene, busy), &earlier.folder) {
-                        Ok(next) => return Ok(Next::Open(next)),
-                        Err(why) => present.say(why),
-                    }
-                }
-                Step::Slash(Command::Diff) => looks.diff(&at.cwd),
-                Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
-                Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
-                Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
-                Step::Slash(Command::Settle) => settle(present, (&scene, busy), live),
-                Step::Login => signin.open(present),
-                Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
-                Step::Answer(replies) => modes::answered(replies, (&mut scene, live)),
-                step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
-                | Step::Opened(_)
-                | Step::Goal(_)) => {
-                    modes::step(step, present, (&mut scene, live));
-                }
-                step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
-                    reports.step(step, (present, self.screen), (&mut scene, live, busy));
-                }
-                Step::Auth(task) => signin.task(task, present, live),
-                Step::Quit => return Ok(leave(live, &scene, busy)),
-                Step::Allow { id, on } => catalogue.allow(present, (&id, on), &scene, live),
-                Step::Slash(Command::Model(choice, force)) => {
-                    model(choice, force, (present, &mut scene), live);
-                }
-                step => starting::send_on(step, (present, live, &scene), clock()),
+            if let Some(next) = self.dispatch_step(
+                step,
+                (present, &mut scene, live, at, busy, clock()),
+                (
+                    &mut signin,
+                    &mut catalogue,
+                    &earlier,
+                    &mut reports,
+                    &looks,
+                    &mut first,
+                ),
+            ) {
+                return Ok(next);
             }
         }
     }
-}
 
-/// The session `/new` or `/resume ID` opens, or why not now. It is looked at
-/// before this session ends: a session that cannot be opened ends nothing.
-fn open_next(
-    command: &Command,
-    (present, scene, busy): (&Present, &Scene, bool),
-    folder: &crate::sessions::Folder,
-) -> Result<Opening, String> {
-    if scene.starting {
-        return Err(starting::REFUSED.to_owned());
+    fn dispatch_step(
+        &mut self,
+        step: Step,
+        (present, scene, live, at, busy, now_ms): (
+            &mut Present,
+            &mut Scene,
+            &Live,
+            &Where,
+            bool,
+            u64,
+        ),
+        (signin, catalogue, earlier, reports, looks, first): (
+            &mut SignIn,
+            &mut Catalogue,
+            &Earlier,
+            &mut Reports,
+            &Looks,
+            &mut FirstStart,
+        ),
+    ) -> Option<Next> {
+        match step {
+            Step::Continue => {}
+            Step::Slash(Command::Logout) => signin.command(present, live),
+            Step::Slash(Command::Status) => {
+                report::status(scene, (present, &self.source), (at, &live.facts));
+            }
+            Step::Slash(Command::Tools) => report::tools(scene, present),
+            Step::Slash(command @ (Command::New | Command::Resume(_))) => {
+                match open_next(&command, (present, scene, busy), &earlier.folder) {
+                    Ok(next) => return Some(Next::Open(next)),
+                    Err(why) => present.say(why),
+                }
+            }
+            Step::Slash(Command::Diff) => looks.diff(&at.cwd),
+            Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
+            Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
+            Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+            Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
+            Step::Login => signin.open(present),
+            Step::Offer(choice) => first.answer(choice, (present, scene), live),
+            Step::Answer(replies) => modes::answered(replies, (scene, live)),
+            step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
+            | Step::Opened(_)
+            | Step::Goal(_)) => modes::step(step, present, (scene, live)),
+            step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
+                reports.step(step, (present, self.screen), (scene, live, busy));
+            }
+            Step::Auth(task) => signin.task(task, present, live),
+            Step::Quit => return Some(leave(live, scene, busy)),
+            Step::Allow { id, on } => catalogue.allow(present, (&id, on), scene, live),
+            Step::Slash(Command::Model(choice, force)) => {
+                model(choice, force, (present, scene), live);
+            }
+            step => starting::send_on(step, (present, live, scene), now_ms),
+        }
+        None
     }
-    if busy || !scene.asks.is_empty() {
-        return Err("a turn is running: press esc to stop it, then try again".to_owned());
+
+    fn paint_tick(
+        &mut self,
+        present: &mut Present,
+        scene: &Scene,
+        live: &Live,
+        now_ms: u64,
+        size: Size,
+    ) -> io::Result<()> {
+        if let Some(ev) = present.typing_event(now_ms, scene) {
+            send(live, ev);
+        }
+        present.paint_counted(now_ms, self.screen, scene, size)
     }
-    let (session, run) = match command {
-        Command::Resume(id) => (id.clone(), Some(folder.check(id)?)),
-        _ => (crate::launch::fresh_session(), None),
-    };
-    // A new session goes on with the model in use; an earlier one's own
-    // choice is in its journal.
-    let model = scene.model.as_ref().unwrap_or(&present.models.used);
-    Ok(Opening {
-        confirm: run.is_none() && scene.mode_in_force() == Mode::Confirm,
-        session,
-        run,
-        model: model.clone(),
-    })
 }
 
 /// Leaving does not wait for the turn: it is stopped.
@@ -377,41 +404,6 @@ fn leave(live: &Live, scene: &Scene, busy: bool) -> Next {
         stop(live, scene, AgentId::MAIN);
     }
     Next::Leave
-}
-
-/// A step the engine takes.
-fn act(step: Step, live: &Live, scene: &Scene) {
-    let event = match step {
-        Step::Submit(text) => Event::Prompt {
-            agent: AgentId::MAIN,
-            text,
-        },
-        Step::TakeBack => Event::TakeBack,
-        Step::Mail(to, text) => Event::OperatorMail { to, text },
-        Step::Mode(mode) => Event::Mode(mode),
-        Step::Rewind(keep) => Event::Rewind {
-            agent: AgentId::MAIN,
-            keep,
-        },
-        Step::Slash(command) => match command_event(command) {
-            Some(event) => event,
-            None => return,
-        },
-        Step::Stop(agent) => return stop(live, scene, agent),
-        Step::Interrupt => return stop(live, scene, AgentId::MAIN),
-        // The loop's own.
-        Step::Continue
-        | Step::Login
-        | Step::Auth(_)
-        | Step::Allow { .. }
-        | Step::Report(_)
-        | Step::Offer(_)
-        | Step::Opened(_)
-        | Step::Goal(_)
-        | Step::Answer(_)
-        | Step::Quit => return,
-    };
-    send(live, event);
 }
 
 pub(super) fn send(live: &Live, event: Event) {
@@ -426,28 +418,5 @@ fn tell(live: &Live, msg: Msg) {
     let _ = live.to.send(msg);
 }
 
-/// An agent and every agent below it, from the rows the scene keeps.
-pub(super) fn subtree(scene: &Scene, root: AgentId) -> Vec<AgentId> {
-    let mut found = vec![root];
-    let mut at = 0;
-    while let Some(parent) = found.get(at).copied() {
-        let kids: Vec<AgentId> = (scene.agents.iter())
-            .filter(|row| row.parent == Some(parent) && !found.contains(&row.agent))
-            .map(|row| row.agent)
-            .collect();
-        found.extend(kids);
-        at += 1;
-    }
-    found
-}
-
-/// Esc or `x`: the commands of the agent and its descendants end now, from
-/// this thread (the engine's is blocked in the command), and the request
-/// in flight ends with them; then the interrupt goes through the engine,
-/// which closes the calls as uncertain.
-fn stop(live: &Live, scene: &Scene, agent: AgentId) {
-    let below = subtree(scene, agent);
-    live.stops.stop_agents(&below);
-    live.cancel.stop(agent, &below);
-    send(live, Event::Interrupt { agent });
-}
+#[cfg(test)]
+pub(super) use asked::subtree;

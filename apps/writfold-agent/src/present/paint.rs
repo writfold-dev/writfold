@@ -35,10 +35,11 @@ impl Present {
         }
         let room = self.room(size);
         let roster = Self::roster(scene);
-        let taken = self
-            .working(scene, now_ms, room)
-            .len()
-            .saturating_add(agent_rows::agent_rows_with(scene, room, None).0.len());
+        let taken = self.working(scene, now_ms, room).len().saturating_add(
+            agent_rows::rows_with(scene, room, None, size.height)
+                .0
+                .len(),
+        );
         let rows = self.menu_rows(scene, room, (size.height, taken));
         let listed = rows.len();
         self.surface.set_menu(rows);
@@ -97,14 +98,14 @@ impl Present {
         Ok(Some(screen.last_bytes))
     }
 
-    /// The agent rows and what a click on each means.
+    /// The agent and task rows and what a click on each means.
     fn agents_under(
         scene: &Scene,
         room: Room,
-        focus: Option<AgentId>,
+        focus: Option<Item>,
         height: usize,
-    ) -> (Vec<Line>, Vec<Option<AgentId>>) {
-        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
+    ) -> (Vec<Line>, Vec<Option<Item>>) {
+        let (agents, hits) = agent_rows::rows_with(scene, room, focus, height);
         // A box taller than the screen loses its top, and rows nobody saw
         // would count as read (#1309): on a short screen it stands alone.
         match scene.front().is_some() && height < agents.len().saturating_add(BOX_ROWS) {
@@ -119,11 +120,11 @@ impl Present {
         status::goal_rows(rowed, room, height)
     }
 
-    /// The picker on the agents there are now: a list it closes gives the
+    /// The picker on the items there are now: a list it closes gives the
     /// prompt back.
     fn settle_lists<W: Write>(
         &mut self,
-        roster: &[AgentId],
+        roster: &[Item],
         screen: &mut Inline<W>,
     ) -> io::Result<()> {
         let was = self.picker.mode;

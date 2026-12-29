@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=7 laws_only_of_them=14`
+`NOT_RUN kernels=3 laws_only_of_them=4`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -13444,7 +13444,7 @@ The goal starts nothing by itself.
 goal_starts_nothing (task : Bool) (s : State) (h : wake task s = true) : task = true
 ```
 
-- Proved, not yet run (#1604): `native.goal.wake`
+- Implemented by: `native.goal.wake`
 - Caught by: `goal-law-goal-starts-a-turn`
 
 ### `Calculus.Goal.no_start_at_zero`
@@ -13455,7 +13455,7 @@ No turn is started at zero.
 no_start_at_zero (g : Goal) (hz : g.left = 0) (task : Bool) : wake task (.open g) = false
 ```
 
-- Proved, not yet run (#1604): `native.goal.wake`
+- Implemented by: `native.goal.wake`
 - Caught by: `goal-law-start-at-zero`
 
 ### `Calculus.Goal.no_start_while_asking`
@@ -13466,7 +13466,7 @@ No turn is started while a claim is before the operator: the work is said to be 
 no_start_while_asking (g : Goal) (ha : g.asking = true) (task : Bool) : wake task (.open g) = false
 ```
 
-- Proved, not yet run (#1604): `native.goal.wake`
+- Implemented by: `native.goal.wake`
 - Caught by: `goal-law-start-while-asking`
 
 ### `Calculus.Goal.no_start_after_end`
@@ -13477,7 +13477,7 @@ No turn is started after the goal's end, however it ended, until the operator se
 no_start_after_end (k : How) (task : Bool) : wake task (.ended k) = false
 ```
 
-- Proved, not yet run (#1604): `native.goal.wake`
+- Implemented by: `native.goal.wake`
 - Caught by: `goal-law-start-after-end`
 
 ### `Calculus.Goal.prompt_clears_the_end`
@@ -13488,8 +13488,7 @@ The operator's prompt clears an ended goal, and only then may a wake start a tur
 prompt_clears_the_end (k : How) : step (.ended k) .operator .prompt = .none ∧ mayStart .none = true
 ```
 
-- Implemented by: `native.goal.step`
-- Proved, not yet run (#1604): `native.goal.may_start`
+- Implemented by: `native.goal.may_start`, `native.goal.step`
 - Derived: definition of step on prompt and mayStart on none
 
 ### `Calculus.Goal.no_goal_same_wake`
@@ -13500,7 +13499,7 @@ With no goal the task kernel alone decides, as today.
 no_goal_same_wake (task : Bool) : wake task .none = task
 ```
 
-- Proved, not yet run (#1604): `native.goal.wake`
+- Implemented by: `native.goal.wake`
 - Derived: definition of wake on none
 
 ### `Calculus.Goal.open_never_idle`
@@ -13511,7 +13510,7 @@ A session with an open goal is never idle.
 open_never_idle (g : Goal) (running asking wakes : Bool) (last : Ended) : said g running asking wakes last ≠ .idle
 ```
 
-- Proved, not yet run (#1604): `native.goal.said`
+- Implemented by: `native.goal.said`
 - Caught by: `goal-law-idle-with-a-goal`
 
 ### `Calculus.Goal.stopped_says_why`
@@ -13522,7 +13521,7 @@ A goal that is not worked on, not asked about and not waited for says why.
 stopped_says_why (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = false) (h : wakes = false ∨ g.left = 0) : said g false false wakes last = .held (reason g last)
 ```
 
-- Proved, not yet run (#1604): `native.goal.reason`, `native.goal.said`
+- Implemented by: `native.goal.reason`, `native.goal.said`
 - Caught by: `goal-law-idle-with-a-goal`, `goal-law-waiting-at-zero`
 
 ### `Calculus.Goal.claim_says_asking`
@@ -13533,7 +13532,7 @@ A claim before the operator is said as `asking`, whatever else holds.
 claim_says_asking (g : Goal) (running asking wakes : Bool) (last : Ended) (ha : g.asking = true) : said g running asking wakes last = .asking
 ```
 
-- Proved, not yet run (#1604): `native.goal.said`
+- Implemented by: `native.goal.said`
 - Caught by: `goal-law-claim-not-said`
 
 ### `Calculus.Goal.spent_says_allowance`
@@ -13544,7 +13543,7 @@ At zero the reason is the allowance, whatever ended the last turn.
 spent_says_allowance (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = false) (hz : g.left = 0) : said g false false wakes last = .held .allowance
 ```
 
-- Proved, not yet run (#1604): `native.goal.said`
+- Implemented by: `native.goal.said`
 - Caught by: `goal-law-idle-with-a-goal`, `goal-law-waiting-at-zero`, `goal-law-reason-forgets-zero`
 
 ### `Calculus.Goal.waiting_can_start`
@@ -13555,7 +13554,7 @@ spent_says_allowance (g : Goal) (wakes : Bool) (last : Ended) (ha : g.asking = f
 waiting_can_start (g : Goal) (running asking wakes : Bool) (last : Ended) (h : said g running asking wakes last = .waiting) : wake wakes (.open g) = true
 ```
 
-- Proved, not yet run (#1604): `native.goal.said`, `native.goal.wake`
+- Implemented by: `native.goal.said`, `native.goal.wake`
 - Caught by: `goal-law-claim-not-said`, `goal-law-waiting-at-zero`
 
 ## A goal over the run's plan: offer, verdict via policy::summary, bare-step approval, claims, told place, and gate checks (#1651)
@@ -14160,10 +14159,6 @@ kernel that runs, or it goes.
 |---|---|---|---|
 | `gate.state` | #1901 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes`, `Calculus.deciding_none_iff` |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
-| `native.goal.may_start` | #1604 | — | `Calculus.Goal.prompt_clears_the_end` |
-| `native.goal.reason` | #1604 | `Calculus.Goal.stopped_says_why` | — |
-| `native.goal.said` | #1604 | `Calculus.Goal.open_never_idle`, `Calculus.Goal.stopped_says_why`, `Calculus.Goal.claim_says_asking`, `Calculus.Goal.spent_says_allowance`, `Calculus.Goal.waiting_can_start` | — |
-| `native.goal.wake` | #1604 | `Calculus.Goal.goal_starts_nothing`, `Calculus.Goal.no_start_at_zero`, `Calculus.Goal.no_start_while_asking`, `Calculus.Goal.no_start_after_end`, `Calculus.Goal.no_goal_same_wake`, `Calculus.Goal.waiting_can_start` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 
 ## Links

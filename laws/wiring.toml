@@ -465,6 +465,30 @@ test = "engine::goal::tests::goal_fuel_stops_and_claims_follow_proved_kernel"
 why = "ignoring goal::wake allows task wakes when the goal forbids starting"
 
 [[site]]
+id = "goal-engine-reason"
+kernel = "writfold_core.native.goal.reason"
+boundary = "goal"
+file = "crates/writfold-harness/src/engine/tasks/presence.rs"
+find = "let why = goal::reason(&live_goal, self.tasks.last_goal_end);"
+replace = "let why = GoalReason::Unwoken;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::presence_tests::goal_hold_reasons_on_stop_spent_claim_and_drop"
+why = "ignoring goal::reason drops the proved hold reason (allowance, stopped, resumed)"
+
+[[site]]
+id = "goal-engine-said"
+kernel = "writfold_core.native.goal.said"
+boundary = "goal"
+file = "crates/writfold-harness/src/engine/tasks/presence.rs"
+find = "let word = goal::said(&live_goal, running, asking, wakes, self.tasks.last_goal_end);"
+replace = "let word = GoalWord::Idle;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::presence_tests::goal_wakes_and_typing_grace"
+why = "ignoring goal::said breaks open_never_idle and waiting/asking/held presence words"
+
+[[site]]
 id = "goal-stop-owes"
 kernel = "writfold_core.native.goal.owes"
 boundary = "goal"

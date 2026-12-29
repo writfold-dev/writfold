@@ -119,12 +119,12 @@ impl Present {
     }
 
     /// The rows the pager shows: the request in front, whole, while one
-    /// waits and Ctrl+O opened it; the transcript otherwise.
+    /// waits and Ctrl+O opened it; an opened task's output; or the transcript.
     pub(super) fn pager_rows(
         &self,
         scene: &Scene,
         room: Room,
-        only: Option<writfold_harness::id::AgentId>,
+        only: Option<writfold_harness_view::picker::Item>,
     ) -> Vec<Line> {
         if self.showing == Showing::Help {
             let rows = slash::help(crate::VERSION).into_iter();
@@ -133,11 +133,25 @@ impl Present {
         if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {
             return text_rows(page, room);
         }
+        if let Some(writfold_harness_view::picker::Item::Task(id)) = only {
+            let lines = self.tasks.full_output(id);
+            let mut out = Vec::new();
+            for row in &lines {
+                let row = decide::escape(row);
+                let wrapped = joined(&row, room.width, room.measure).into_iter();
+                out.extend(wrapped.map(|(joins, row)| Line::new(Tone::Plain, row).laid(0, joins)));
+            }
+            return out;
+        }
         // The request of the open tab; on Review, the first.
         let open = (self.ask.boxed.as_ref()).and_then(|boxed| boxed.asked(&scene.asks));
+        let agent = match only {
+            Some(writfold_harness_view::picker::Item::Agent(a)) => Some(a),
+            _ => None,
+        };
         match (open.or(scene.front())).filter(|_| self.showing == Showing::Request) {
             Some(ask) => decide::whole(ask, &scene.name(ask.agent), room),
-            None => transcript(scene, room, only),
+            None => transcript(scene, room, agent),
         }
     }
 }
