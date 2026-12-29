@@ -54,7 +54,6 @@ planned = [
     "HarnessInbox.tla",
     "HarnessList.tla",
     "HarnessPicture.tla",
-    "HarnessTask.tla",
     "JudgeStamp.tla",
     "KbSync.tla",
     "KbUnion.tla",
@@ -560,6 +559,43 @@ tests = [
 "only the mutant DropBusy loses what is typed during a turn; FALSE in HarnessSteer.cfg" = [
   "Type: UNCHANGED waiting",
   "Type: mstate' = [mstate EXCEPT ![m] = \"lost\"]",
+]
+
+[[model]]
+# Background tasks (#951, #1745; RFC docs/rfcs/2026-12-23-background-tasks.md,
+# amended 25 December 2026). Called by nothing yet; wired in #989.
+name = "HarnessTask"
+pass = ["HarnessTask.cfg", "HarnessTask.live.cfg"]
+slow = ["HarnessTask.cfg", "HarnessTask.live.cfg"]
+no_code = "background tasks kernel and model (#951, #1745); not wired into the engine yet (#989)"
+[model.violates]
+"HarnessTask.mutant-DropOnChildReport.cfg" = "NothingDropped"
+"HarnessTask.mutant-ExitBeforeDrained.cfg" = "WholeMeansDrained"
+"HarnessTask.mutant-FreeWakeFromWoken.cfg" = "TotalWakesBounded"
+"HarnessTask.mutant-KeepOnOwnerEnd.cfg" = "NoOrphanTask"
+"HarnessTask.mutant-NotStartedCountsAsTold.cfg" = "EndHeard"
+"HarnessTask.mutant-OutcomeWhileRunning.cfg" = "RunningNeverSettles"
+"HarnessTask.mutant-PushMidCall.cfg" = "ToldAtBoundary"
+"HarnessTask.mutant-ResumeRunning.cfg" = "ResumeNoneLive"
+"HarnessTask.mutant-SecondEndWins.cfg" = "OneEnd"
+"HarnessTask.mutant-StartAfterOwnerEnd.cfg" = "NoOrphanTask"
+"HarnessTask.mutant-StopByPlace.cfg" = "StopByIdentity"
+"HarnessTask.mutant-TellTwice.cfg" = "ToldOnce"
+"HarnessTask.mutant-WakeAfterStop.cfg" = "NoWakeAfterStop"
+"HarnessTask.mutant-WakeForOperatorStop.cfg" = "NoWakeForOperatorStop"
+"HarnessTask.mutant-WakeUnbounded.cfg" = "WakeBounded"
+"HarnessTask.mutant-WakeUnmarked.cfg" = "WakeOnlyMarked"
+"HarnessTask.probe-EndsInInterrupt.cfg" = "EndsInInterrupt"
+[model.idle]
+"HarnessTask.live.cfg" = { actions = ["Crash", "Resume"], because = "MaxCrashes = 0 in the liveness configuration (HarnessTask.cfg takes both)" }
+[model.unreached]
+"only the mutant SecondEndWins overwrites an already-ended task on reap; SecondEndWins is FALSE in both passing configurations, and HarnessTask.mutant-SecondEndWins.cfg has it" = [
+  "Reap: ghost' = ghost \\cup (IF rec[t] = \"ended\" THEN {\"rewritten\"} ELSE {})",
+  "Reap: how' = [how EXCEPT ![t] = why]",
+  "Reap: rec' = [rec EXCEPT ![t] = \"ended\"]",
+]
+"only the mutant ResumeRunning keeps tasks live across a resume; ResumeRunning is FALSE in both passing configurations, and HarnessTask.mutant-ResumeRunning.cfg has it" = [
+  "Resume: UNCHANGED <<rec, how, logged, lines>>",
 ]
 
 [[model]]

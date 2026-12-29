@@ -4,6 +4,7 @@ module
 public import Aeneas
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Handoff.Types
+public import Extracted.WritfoldCore.Native.Authority.Binds.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -616,6 +617,101 @@ inductive native.report.Verdict where
 | Ask : native.report.Verdict
 | Refuse : native.report.Why → native.report.Verdict
 
+/-- [writfold_core::native::task::Kind]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 48:0-52:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Kind where
+| Task : native.task.Kind
+| Child : native.task.Kind
+| Question : native.task.Kind
+
+/-- [writfold_core::native::task::Stopper]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 56:0-59:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Stopper where
+| Agent : Std.U64 → native.task.Stopper
+| Operator : native.task.Stopper
+
+/-- [writfold_core::native::task::How]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 63:0-78:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.How where
+| Exit : Std.I32 → Bool → native.task.How
+| Stopped : native.task.Stopper → native.task.How
+| OwnerEnded : native.task.How
+| SessionEnded : native.task.How
+| Limit : native.task.How
+| Lost : native.task.How
+| NotStarted : native.task.How
+
+/-- [writfold_core::native::task::State]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 82:0-85:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.State where
+| Running : native.task.State
+| Ended : native.task.How → native.task.State
+
+/-- [writfold_core::native::task::Event]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 104:0-130:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Event where
+| Exit : Std.U64 → Std.I32 → Bool → native.task.Event
+| Stop : Std.U64 → native.task.Stopper → native.task.Event
+| OwnerEnded : Std.U64 → native.task.Event
+| SessionEnded : native.task.Event
+| NotStarted : Std.U64 → native.task.Event
+| Clock : Std.U64 → Std.U64 → Std.U64 → native.task.Event
+
+/-- [writfold_core::native::task::Refusal]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 230:0-242:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Refusal where
+| Run : native.authority.binds.NoStart → native.task.Refusal
+| Outside : native.task.Refusal
+| Writes : native.task.Refusal
+| OwnerEnded : native.task.Refusal
+| SessionEnded : native.task.Refusal
+| SessionFull : native.task.Refusal
+| AgentFull : native.task.Refusal
+| NoNumber : native.task.Refusal
+
+/-- [writfold_core::native::task::Launch]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 246:0-256:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Launch where
+| Started :
+  Std.U64 →
+  Bool →
+  alloc.vec.Vec Std.U64 →
+  Bool →
+  native.task.Launch
+| Refused : native.task.Refusal → native.task.Launch
+
+/-- [writfold_core::native::task::Sitting]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 432:0-439:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Sitting where
+| Terminal : native.task.Sitting
+| Driven : native.task.Sitting
+| Headless : native.task.Sitting
+
+/-- [writfold_core::native::task::Last]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 443:0-447:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.Last where
+| ByItself : native.task.Last
+| Stopped : native.task.Last
+| Failed : native.task.Last
+
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1
     Visibility: public -/
@@ -701,6 +797,15 @@ inductive policy.Pin where
 | Unpinned : policy.Pin
 | Same : policy.Pin
 | Moved : policy.Pin
+
+/-- [writfold_core::policy::How]
+    Source: 'crates/writfold-core/src/policy.rs', lines 109:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive policy.How where
+| Passed : policy.How
+| Attested : policy.How
+| Waived : policy.How
 
 /-- [writfold_core::policy::repin::Refusal]
     Source: 'crates/writfold-core/src/policy/repin.rs', lines 25:0-40:1

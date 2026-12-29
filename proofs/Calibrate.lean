@@ -798,6 +798,27 @@ def calSpecs_17 : List ClaimSpec := [
   { fn := `writfold_core.native.goal.plan.gates_fact, theorems := [`Writfold.Core.Conform.goal_plan_gates_fact_implements], total := some `Writfold.Core.Conform.goal_plan_gates_fact_implements },
 ]
 
+def calSpecs_18 : List ClaimSpec := [
+  { fn := `writfold_core.native.task.after, theorems := [`Writfold.Core.Conform.task_after_implements], total := some `Writfold.Core.Conform.task_after_implements },
+  { fn := `writfold_core.native.task.apply, theorems := [`Writfold.Core.Conform.task_apply_implements], total := some `Writfold.Core.Conform.task_apply_implements },
+  { fn := `writfold_core.native.task.takes, theorems := [`Writfold.Core.Conform.task_takes_implements], total := some `Writfold.Core.Conform.task_takes_implements },
+  { fn := `writfold_core.native.task.may, theorems := [`Writfold.Core.Conform.task_may_implements, `Writfold.Core.Conform.task_may_loop_spec], total := some `Writfold.Core.Conform.task_may_implements },
+  { fn := `writfold_core.native.task.lower, theorems := [`Writfold.Core.Conform.task_lower_implements], total := some `Writfold.Core.Conform.task_lower_implements },
+  { fn := `writfold_core.native.task.writes, theorems := [`Writfold.Core.Conform.task_writes_implements, `Writfold.Core.Conform.task_writes_loop_spec], total := some `Writfold.Core.Conform.task_writes_implements },
+  { fn := `writfold_core.native.task.running, theorems := [`Writfold.Core.Conform.task_running_implements, `Writfold.Core.Conform.task_running_loop_spec], total := some `Writfold.Core.Conform.task_running_implements },
+  { fn := `writfold_core.native.task.highest, theorems := [`Writfold.Core.Conform.task_highest_implements, `Writfold.Core.Conform.task_highest_loop_spec], total := some `Writfold.Core.Conform.task_highest_implements },
+  { fn := `writfold_core.native.task.first, theorems := [`Writfold.Core.Conform.task_first_implements, `Writfold.Core.Conform.task_first_loop_spec], total := some `Writfold.Core.Conform.task_first_implements },
+  { fn := `writfold_core.native.task.start, theorems := [`Writfold.Core.Conform.task_start_implements], total := some `Writfold.Core.Conform.task_start_implements },
+  { fn := `writfold_core.native.task.due, theorems := [`Writfold.Core.Conform.task_due_implements], total := some `Writfold.Core.Conform.task_due_implements },
+  { fn := `writfold_core.native.task.noted, theorems := [`Writfold.Core.Conform.task_noted_implements], total := some `Writfold.Core.Conform.task_noted_implements },
+  { fn := `writfold_core.native.task.resumed, theorems := [`Writfold.Core.Conform.task_resumed_implements], total := some `Writfold.Core.Conform.task_resumed_implements },
+  { fn := `writfold_core.native.task.cover, theorems := [`Writfold.Core.Conform.task_cover_implements], total := some `Writfold.Core.Conform.task_cover_implements },
+  { fn := `writfold_core.native.task.waking, theorems := [`Writfold.Core.Conform.task_waking_implements], total := some `Writfold.Core.Conform.task_waking_implements },
+  { fn := `writfold_core.native.task.counts_wake, theorems := [`Writfold.Core.Conform.task_counts_wake_implements], total := some `Writfold.Core.Conform.task_counts_wake_implements },
+  { fn := `writfold_core.native.task.wakes, theorems := [`Writfold.Core.Conform.task_wakes_implements], total := some `Writfold.Core.Conform.task_wakes_implements },
+  { fn := `writfold_core.native.task.counted, theorems := [`Writfold.Core.Conform.task_counted_implements], total := some `Writfold.Core.Conform.task_counted_implements },
+]
+
 /-- Pure math / stdlib / constructor-disjointness companion lemmas audited by
 `Audit.lean` that have no extracted-code dependency and cannot be falsified
 by replacing a single project function with a constant. -/
@@ -812,7 +833,7 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Each.range_enumerates,
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17]
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

@@ -387,6 +387,7 @@ start_from = [
     "writfold_core::native::retry::admit",
     "writfold_core::native::mail::route",
     "writfold_core::native::mail::at_end",
+    "writfold_core::native::task",
     "writfold_core::native::receipt::cover",
     "writfold_core::native::receipt::saw",
     "writfold_core::native::receipt::search_cover",

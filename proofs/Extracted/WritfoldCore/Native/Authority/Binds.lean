@@ -26,6 +26,48 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::native::authority::binds::{impl core::fmt::Debug for writfold_core::native::authority::binds::NoStart}::fmt]:
+    Source: 'crates/writfold-core/src/native/authority/binds.rs', lines 9:22-9:27
+    Visibility: public -/
+def native.authority.binds.NoStart.Insts.CoreFmtDebug.fmt
+  (self : native.authority.binds.NoStart) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | native.authority.binds.NoStart.NotHeld =>
+    core.fmt.Formatter.write_str f (toStr "NotHeld")
+  | native.authority.binds.NoStart.Uncontained =>
+    core.fmt.Formatter.write_str f (toStr "Uncontained")
+
+/-- Trait implementation: [writfold_core::native::authority::binds::{impl core::fmt::Debug for writfold_core::native::authority::binds::NoStart}]
+    Source: 'crates/writfold-core/src/native/authority/binds.rs', lines 9:22-9:27 -/
+@[reducible]
+def native.authority.binds.NoStart.Insts.CoreFmtDebug : core.fmt.Debug
+  native.authority.binds.NoStart := {
+  fmt := native.authority.binds.NoStart.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::authority::binds::{impl core::cmp::PartialEq<writfold_core::native::authority::binds::NoStart> for writfold_core::native::authority::binds::NoStart}::eq]:
+    Source: 'crates/writfold-core/src/native/authority/binds.rs', lines 9:33-9:42
+    Visibility: public -/
+def native.authority.binds.NoStart.Insts.CoreCmpPartialEqNoStart.eq
+  (self : native.authority.binds.NoStart)
+  (other : native.authority.binds.NoStart) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::native::authority::binds::{impl core::cmp::PartialEq<writfold_core::native::authority::binds::NoStart> for writfold_core::native::authority::binds::NoStart}]
+    Source: 'crates/writfold-core/src/native/authority/binds.rs', lines 9:33-9:42 -/
+@[reducible]
+def native.authority.binds.NoStart.Insts.CoreCmpPartialEqNoStart :
+  core.cmp.PartialEq native.authority.binds.NoStart
+  native.authority.binds.NoStart := {
+  eq := native.authority.binds.NoStart.Insts.CoreCmpPartialEqNoStart.eq
+}
+
 /-- [writfold_core::native::authority::binds::Start]
     Source: 'crates/writfold-core/src/native/authority/binds.rs', lines 19:0-30:1
     Visibility: public -/

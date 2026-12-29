@@ -71,6 +71,7 @@ SECTIONS = {
     "Provider.lean": "Several providers: a credential goes to its own origins only, a request to the session's provider or an allowed one, and the name shown is read back as what it was made from",
     "Absent.lean": "A sitting with no operator: it goes on only with a session no person had, no program's yes is ever kept, and a question is handed on or left unanswered, never put",
     "Mail.lean": "Mail: an address names one live agent, and a finished agent bounces",
+    "Task.lean": "A command left running: it reaches no more than its run, takes one end, is told once and wakes the model within a bound",
     "Run.lean": "One supervised command: admission within grants, attribution, no credit from a process",
     "Approval.lean": "What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed",
     "Mode.lean": "Which mode a session may be in, and who may change it",
