@@ -166,3 +166,8 @@ against = []
 
 [crate.writfold-syntax]
 order = ["engine", "language", "words", "rules", "tables", "crate"]
+against = []
+
+[crate.writfold-cells]
+order = ["cut", "row", "crate"]
+against = []

@@ -407,6 +407,8 @@ CHECKS = [
                                 "laws page, entities page and assurance table current")),
     ("bounded-check", command_check("bounded-check", [sys.executable, "scripts/bounded", "check"],
                                     "bounded records and planned-model citations current")),
+    ("cells-proofs-record", command_check("cells-proofs-record", [sys.executable, "scripts/cells_proofs.py", "check"],
+                                          "writfold-cells Lean proofs digest record current")),
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
                                       "every required theorem claimed")),
     ("tauten-version", check_tauten_version), ("tauten-check", check_tauten),

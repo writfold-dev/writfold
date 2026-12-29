@@ -1,0 +1,35 @@
+[package]
+name = "writfold-cells"
+description = "Proved terminal-cell layout kernel: row placement and text cutting over widths alone (#1400)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+# Read by Charon when `proofs/cells/` translates this crate.
+[package.metadata.charon]
+start_from = [
+    "writfold_cells::cut::fits_all",
+    "writfold_cells::cut::keep_back",
+    "writfold_cells::cut::keep_front",
+    "writfold_cells::cut::keep",
+    "writfold_cells::row::slot_width",
+    "writfold_cells::row::min_width",
+    "writfold_cells::row::can_give_way",
+    "writfold_cells::row::measure",
+    "writfold_cells::row::initial_widths",
+    "writfold_cells::row::set_at",
+    "writfold_cells::row::pick_victim",
+    "writfold_cells::row::step_victim",
+    "writfold_cells::row::emit_spans",
+    "writfold_cells::row::fallback_stays",
+    "writfold_cells::row::place",
+]
+
+# Stated locally, not inherited: proofs/cells/ translates this crate in a
+# shadow workspace that carries no `workspace.lints`.
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }

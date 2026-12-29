@@ -31,7 +31,7 @@ pub const KEY_GAP: usize = 3;
 /// The first key's slot where it is `ESC`.
 pub const ESC: usize = 12;
 /// `clean` / `999Δ`: the room a cut branch leaves for the count.
-const COUNT: usize = 5;
+pub(super) const COUNT: usize = 5;
 /// `clean` / `99Δ`.
 const FEW: usize = 5;
 
@@ -214,24 +214,26 @@ pub fn first_fit(widths: &[usize], room: usize) -> Option<usize> {
     widths.iter().position(|width| *width <= room)
 }
 
-/// A part and the cells before it, where it is there.
-fn after(width: usize) -> usize {
-    match width {
-        0 => 0,
-        width => width.saturating_add(PART),
+/// A fixed part for [`writfold_cells::row::place`].
+pub(super) fn fixed(w: usize, gap: usize, rank: u8, stays: bool) -> writfold_cells::row::Part {
+    writfold_cells::row::Part {
+        want: w,
+        reserve: w,
+        least: w,
+        gap,
+        kind: writfold_cells::row::Kind::Fixed,
+        rank,
+        stays,
     }
 }
 
-/// The cells of a branch of `branch` cells in `room`, beside a count and
-/// `+N folders` (0 where there is none): all of them where it fits beside
-/// what is there now, else what a count of three digits leaves.
-pub fn branch(room: usize, branch: usize, count: usize, folders: usize) -> usize {
-    let taken = after(count).saturating_add(after(folders));
-    if branch.saturating_add(taken) <= room {
-        return branch;
+/// A part and the cells before it, where it is there.
+pub(super) fn after(width: usize) -> usize {
+    if width == 0 {
+        0
+    } else {
+        width.saturating_add(PART)
     }
-    let kept = after(count.max(COUNT)).saturating_add(after(folders));
-    room.saturating_sub(kept).min(branch)
 }
 
 /// Whether a folder's whole path of `path` cells stands beside all that
@@ -251,28 +253,4 @@ pub fn beside_branch(room: usize, branch: usize, folders: usize) -> usize {
         .saturating_add(after(COUNT))
         .saturating_add(after(folders));
     room.saturating_sub(rest)
-}
-
-/// The cells of the keys kept, with what parts them.
-fn spread(widths: &[usize], keep: &[bool]) -> usize {
-    let kept = widths.iter().zip(keep).filter(|(_, keep)| **keep);
-    let (cells, count) = kept.fold((0_usize, 0_usize), |(cells, count), (width, _)| {
-        (cells.saturating_add(*width), count.saturating_add(1))
-    });
-    cells.saturating_add(count.saturating_sub(1).saturating_mul(KEY_GAP))
-}
-
-/// Which of the keys show in `room`: they leave in the order of `leave`,
-/// each whole, until the rest fit. What is not in `leave` never goes.
-pub fn keys(widths: &[usize], leave: &[usize], room: usize) -> Vec<bool> {
-    let mut keep = vec![true; widths.len()];
-    for at in leave {
-        if spread(widths, &keep) <= room {
-            break;
-        }
-        if let Some(key) = keep.get_mut(*at) {
-            *key = false;
-        }
-    }
-    keep
 }

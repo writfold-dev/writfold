@@ -11,6 +11,11 @@ match = ["writfold_core"]
 effects = []
 allowed_deps = []
 
+[components.writfold_cells]
+match = ["writfold_cells"]
+effects = []
+allowed_deps = []
+
 [components.writfold_domain]
 match = ["writfold_domain"]
 effects = []
@@ -230,6 +235,7 @@ match = ["writfold_harness_view"]
 effects = []
 allowed_deps = [
   "writfold_core",
+  "writfold_cells",
   "writfold_domain",
   "writfold_syntax",
   "writfold_harness_model",

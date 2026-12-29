@@ -9,6 +9,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+writfold-cells = { path = "../writfold-cells" }
 writfold-harness = { path = "../writfold-harness" }
 writfold-syntax = { path = "../writfold-syntax" }
 writfold-domain = { path = "../writfold-domain" }

@@ -95,7 +95,7 @@ fn folder(row: &mut Row, shown: &str) {
 }
 
 /// What follows the folder's row or cell: the branch and its counts, or the
-/// warning.
+/// warning. Laid out by [`writfold_cells::row::place`].
 fn branch(row: &mut Row, place: &Place, (at, end): (usize, usize), measure: Measure) {
     let room = end.saturating_sub(at);
     row.to(at);
@@ -104,22 +104,62 @@ fn branch(row: &mut Row, place: &Place, (at, end): (usize, usize), measure: Meas
         return;
     }
     let (count, more, away) = (place.count(), place.more(), place.away());
-    let widths = (wide(&count, measure), wide(&more, measure));
     let name = place.branch.as_deref().unwrap_or("");
-    let kept = cells::branch(room, wide(name, measure), widths.0, widths.1);
+    let (nw, cw, mw, aw) = (
+        wide(name, measure),
+        wide(&count, measure),
+        wide(&more, measure),
+        wide(&away, measure),
+    );
+    let raw = nw
+        .saturating_add(cells::after(cw))
+        .saturating_add(cells::after(mw))
+        <= room;
+    let mut parts = Vec::new();
+    if !name.is_empty() {
+        parts.push(writfold_cells::row::Part {
+            least: 0,
+            kind: writfold_cells::row::Kind::Yields,
+            ..cells::fixed(nw, 0, 1, true)
+        });
+    }
+    if cw > 0 {
+        parts.push(cells::fixed(
+            if raw { cw } else { cw.max(cells::COUNT) },
+            cells::PART,
+            2,
+            true,
+        ));
+    }
+    if mw > 0 {
+        parts.push(cells::fixed(mw, cells::PART, 2, true));
+    }
+    let away_at = (aw > 0).then(|| {
+        parts.push(cells::fixed(aw, cells::PART, 0, false));
+        parts.len().saturating_sub(1)
+    });
+    let spans = writfold_cells::row::place(room, &parts);
+    let kept = if name.is_empty() {
+        0
+    } else {
+        spans.first().and_then(|s| *s).map_or(0, |s| s.width)
+    };
+    let show_away = away_at
+        .and_then(|i| spans.get(i))
+        .is_some_and(Option::is_some);
     let name = cut(name, kept, measure);
     row.push(Tone::Plain, &name);
     let mut used = wide(&name, measure);
-    let parts = [(count, true), (more, true), (away, false)];
-    for (words, always) in parts {
-        let gap = if used == 0 { 0 } else { cells::PART };
-        let need = gap.saturating_add(wide(&words, measure));
-        if words.is_empty() || (!always && used.saturating_add(need) > room) {
+    for (words, show) in [(count, true), (more, true), (away, show_away)] {
+        if words.is_empty() || !show {
             continue;
         }
+        let gap = if used == 0 { 0 } else { cells::PART };
         row.to(at.saturating_add(used).saturating_add(gap));
         row.push(Tone::Dim, &words);
-        used = used.saturating_add(need);
+        used = used
+            .saturating_add(gap)
+            .saturating_add(wide(&words, measure));
     }
 }
 

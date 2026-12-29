@@ -60,6 +60,17 @@ planned = [
 ]
 
 [[kani]]
+package = "writfold-cells"
+harnesses = ["cut_keep_bounded", "row_step_bounded", "row_place_one_bounded"]
+bound = "cut::keep up to 4 chars and width 16; row measure/pick_victim/step_victim up to 4 parts and width 16; row::place end-to-end for 1 part and width 16 (unbounded Lean proofs in proofs/cells/)"
+sources = [
+  "crates/writfold-cells/src/lib.rs",
+  "crates/writfold-cells/src/cut.rs",
+  "crates/writfold-cells/src/row.rs",
+  "crates/writfold-cells/src/bounded.rs",
+]
+
+[[kani]]
 package = "writfold-harness"
 harnesses = ["intake_one_push"]
 slow = ["intake_one_push"]

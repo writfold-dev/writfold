@@ -2162,6 +2162,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "writfold-cells"
+version = "0.6.0-dev.91.7.8"
+
+[[package]]
 name = "writfold-core"
 version = "0.6.0-dev.91.7.8"
 
@@ -2208,6 +2212,7 @@ dependencies = [
 name = "writfold-harness-view"
 version = "0.1.0-dev.0"
 dependencies = [
+ "writfold-cells",
  "writfold-domain",
  "writfold-harness",
  "writfold-syntax",

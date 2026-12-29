@@ -1,0 +1,25 @@
+# Separate Lean 4 proof project for `crates/writfold-cells` (#1400, RFC
+# 2026-12-24-layout-kernel). Built inside `ghcr.io/tauten-dev/tauten-lean:v2.0.3`.
+# Changes here never trigger Core's `proofs/`, and changes to Core never
+# trigger `proofs/cells/`.
+name = "writfold-cells-proofs"
+defaultTargets = ["Extracted", "Cells", "Audit"]
+
+[[require]]
+name = "aeneas"
+path = "/opt/aeneas/backends/lean"
+
+[[require]]
+name = "TautenMachine"
+path = "/opt/tauten-machine"
+
+[[lean_lib]]
+name = "Extracted"
+roots = ["Extracted.WritfoldCells"]
+
+[[lean_lib]]
+name = "Cells"
+
+[[lean_lib]]
+name = "Audit"
+roots = ["Audit"]

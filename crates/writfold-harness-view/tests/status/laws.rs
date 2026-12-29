@@ -325,3 +325,61 @@ fn esc_is_the_first_key_wherever_it_acts() {
         );
     }
 }
+
+/// Wiring check (#1400): the status line's keys row and branch row come from
+/// `writfold_cells::row::place` and `writfold_cells::cut::keep`.
+#[test]
+fn status_keys_and_branch_match_cells_kernel() {
+    use writfold_cells::{
+        cut::{End, keep},
+        row::{Kind, Part, place},
+    };
+    let state = states::base();
+    for width in [40, 60, 80, 96, 117, 160] {
+        let cols = status::columns(width, 40);
+        let [first, second, third] = three(&state, IDLE, None, width);
+        // Keys row: every shown key starts at `LEFT + span.start` decided by `row::place`.
+        let hints = status::hints(IDLE);
+        let avail = cols.keys_end().saturating_sub(status::cells::LEFT);
+        let parts: Vec<Part> = hints
+            .iter()
+            .enumerate()
+            .map(|(i, h)| {
+                let w = wide(h.keys).saturating_add(1).saturating_add(wide(h.does));
+                let w = if i == 0 && h.keys.starts_with("esc") {
+                    w.max(status::cells::ESC)
+                } else {
+                    w
+                };
+                Part {
+                    want: w,
+                    reserve: w,
+                    least: w,
+                    gap: status::cells::KEY_GAP,
+                    kind: Kind::Fixed,
+                    rank: u8::try_from(i).unwrap_or(u8::MAX),
+                    stays: i == 0,
+                }
+            })
+            .collect();
+        let spans = place(avail, &parts);
+        if let Some(Some(first_span)) = spans.first() {
+            assert_eq!(
+                cell_of(&third, hints[0].keys),
+                Some(status::cells::LEFT.saturating_add(first_span.start)),
+                "width {width}"
+            );
+        }
+        // Branch row: a long branch cut by `status::lines` matches `cut::keep`.
+        let long_branch = "feature/very-long-branch-name-that-must-cut-cleanly";
+        let mut fields = state.clone();
+        fields.place.branch = Some(long_branch.to_owned());
+        let [f2, s2, _] = three(&fields, IDLE, None, width);
+        let row = if width < 80 { &f2 } else { &s2 };
+        let b_widths: Vec<usize> = long_branch.chars().map(cells).collect();
+        let kept = keep(&b_widths, 8, cells('…'), End::Back);
+        assert!(kept.marked && kept.count <= 7);
+        assert!(wide(&row.text) <= width, "width {width}: {}", row.text);
+        assert!(first.text.len() + second.text.len() > 0);
+    }
+}

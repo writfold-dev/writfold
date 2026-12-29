@@ -58,25 +58,31 @@ pub(super) fn draw(
 ) {
     let hints: Vec<&Hint> = hints.iter().filter(|hint| !hint.keys.is_empty()).collect();
     let shown: Vec<String> = hints.iter().map(|hint| written(hint, room)).collect();
-    let widths: Vec<usize> = (hints.iter().zip(&shown).enumerate())
+    let order = leaving(first, &hints);
+    let parts: Vec<_> = (hints.iter().zip(&shown).enumerate())
         .map(|(index, (hint, keys))| {
-            let cells = wide(keys, room.measure)
+            let w = wide(keys, room.measure)
                 .saturating_add(1)
                 .saturating_add(wide(hint.does, room.measure));
-            match index == 0 && is_esc(keys) {
-                true => cells.max(cells::ESC),
-                false => cells,
-            }
+            let w = if index == 0 && is_esc(keys) {
+                w.max(cells::ESC)
+            } else {
+                w
+            };
+            let rank = order.iter().position(|at| *at == index);
+            let r = rank.and_then(|r| u8::try_from(r).ok()).unwrap_or(u8::MAX);
+            cells::fixed(w, cells::KEY_GAP, r, rank.is_none())
         })
         .collect();
-    let keep = cells::keys(&widths, &leaving(first, &hints), end.saturating_sub(at));
-    let mut column = at;
-    for (((hint, keys), width), keep) in hints.iter().zip(&shown).zip(&widths).zip(keep) {
-        if keep {
-            row.to(column);
+    for ((hint, keys), span) in hints
+        .iter()
+        .zip(&shown)
+        .zip(writfold_cells::row::place(end.saturating_sub(at), &parts))
+    {
+        if let Some(span) = span {
+            row.to(at.saturating_add(span.start));
             row.push(Tone::Plain, keys);
             row.push(Tone::Dim, &format!(" {}", hint.does));
-            column = column.saturating_add(*width).saturating_add(cells::KEY_GAP);
         }
     }
 }

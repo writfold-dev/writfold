@@ -132,52 +132,96 @@ pub(crate) fn between(text: &str, end: usize, start: usize) -> Join {
 /// `text` cut to `room.width` cells, with `…` where it was cut: for rows
 /// that must stay one row (status, footer).
 pub fn fit(text: &str, room: Room) -> String {
-    let full: usize = text.chars().map(room.measure).sum();
-    if full <= room.width {
-        return text.to_owned();
-    }
-    // The mark takes what the measure says; no room for a wide one, nothing.
+    let widths: Vec<usize> = text.chars().map(room.measure).collect();
     let mark = (room.measure)('…');
-    if mark > room.width {
-        return String::new();
+    let kept = writfold_cells::cut::keep(&widths, room.width, mark, writfold_cells::cut::End::Back);
+    let mut out: String = text.chars().take(kept.count).collect();
+    if kept.marked {
+        out.push('…');
     }
-    let mut out = String::new();
-    let mut used = 0_usize;
-    for letter in text.chars() {
-        let wide = (room.measure)(letter);
-        if used.saturating_add(wide).saturating_add(mark) > room.width {
-            break;
-        }
-        out.push(letter);
-        used = used.saturating_add(wide);
-    }
-    out.push('…');
     out
 }
 
 /// `line` cut to `room.width` cells, with `…` where it was cut; its
 /// tones and fill are kept up to the cut.
 pub fn fit_line(mut line: Line, room: Room) -> Line {
-    let full: usize = line.text.chars().map(room.measure).sum();
-    if full <= room.width {
+    let widths: Vec<usize> = line.text.chars().map(room.measure).collect();
+    let mark = (room.measure)('…');
+    let kept = writfold_cells::cut::keep(&widths, room.width, mark, writfold_cells::cut::End::Back);
+    if !kept.marked && kept.count == widths.len() {
         return line;
     }
-    let mark = (room.measure)('…');
-    let mut used = 0_usize;
-    let mut cut = 0_usize;
-    for (at, letter) in line.text.char_indices() {
-        let wide = (room.measure)(letter);
-        if used.saturating_add(wide).saturating_add(mark) > room.width {
-            break;
-        }
-        used = used.saturating_add(wide);
-        cut = at.saturating_add(letter.len_utf8());
-    }
+    let cut = line
+        .text
+        .char_indices()
+        .nth(kept.count)
+        .map_or(line.text.len(), |(at, _)| at);
     line.truncate(cut);
-    if mark <= room.width {
+    if kept.marked {
         line.push(Tone::Faint, "…");
     }
     line
+}
+
+/// One text slot placed on a row by [`draw_row`].
+pub struct Slot<'a> {
+    pub part: writfold_cells::row::Part,
+    pub runs: &'a [(Tone, &'a str)],
+    pub cut: writfold_cells::cut::End,
+}
+
+/// Place `slots` in `room.width` with [`writfold_cells::row::place`] and draw
+/// each kept slot at its decided start, cut to its decided width by
+/// [`writfold_cells::cut::keep`].
+pub fn draw_row(slots: &[Slot<'_>], room: Room) -> Line {
+    let parts: Vec<writfold_cells::row::Part> = slots.iter().map(|s| s.part).collect();
+    let spans = writfold_cells::row::place(room.width, &parts);
+    let mark = (room.measure)('…');
+    let mut out = Line::new(Tone::Plain, String::new());
+    let mut used = 0_usize;
+    for (slot, span) in slots.iter().zip(spans) {
+        let Some(span) = span else {
+            continue;
+        };
+        let blanks = span.start.saturating_sub(used);
+        if blanks > 0 {
+            out.push(Tone::Plain, &" ".repeat(blanks));
+            used = used.saturating_add(blanks);
+        }
+        let mut piece = Line::parts(slot.runs);
+        let widths: Vec<usize> = piece.text.chars().map(room.measure).collect();
+        let kept = writfold_cells::cut::keep(&widths, span.width, mark, slot.cut);
+        if kept.marked || kept.count < widths.len() {
+            match slot.cut {
+                writfold_cells::cut::End::Back => {
+                    let cut = piece
+                        .text
+                        .char_indices()
+                        .nth(kept.count)
+                        .map_or(piece.text.len(), |(at, _)| at);
+                    piece.truncate(cut);
+                    if kept.marked {
+                        piece.push(Tone::Faint, "…");
+                    }
+                }
+                writfold_cells::cut::End::Front => {
+                    let drop = widths.len().saturating_sub(kept.count);
+                    let tail: String = piece.text.chars().skip(drop).collect();
+                    let tone = slot.runs.first().map_or(Tone::Plain, |(t, _)| *t);
+                    piece = Line::new(Tone::Plain, String::new());
+                    if kept.marked {
+                        piece.push(Tone::Faint, "…");
+                    }
+                    piece.push(tone, &tail);
+                }
+            }
+        }
+        for (tone, text) in piece.runs() {
+            out.push(tone, text);
+            used = used.saturating_add(cells(text, room.measure));
+        }
+    }
+    out
 }
 
 /// How a block's rows are drawn: the first row's gutter and its tone,
@@ -262,5 +306,87 @@ mod tests {
     fn a_word_that_fits_is_not_cut() {
         assert_eq!(wrap("one two three", 7, one), ["one two", "three"]);
         assert_eq!(wrap("", 7, one), [""]);
+    }
+
+    /// `draw_row` places every kept slot at the exact start decided by
+    /// `writfold_cells::row::place` and never exceeds the decided width.
+    #[test]
+    fn draw_row_matches_kernel_spans() {
+        use writfold_cells::{
+            cut::End,
+            row::{Kind, Part, place},
+        };
+        let fixed = |w, gap, rank, stays| Part {
+            want: w,
+            reserve: w,
+            least: w,
+            gap,
+            kind: Kind::Fixed,
+            rank,
+            stays,
+        };
+        let yields = |w, least, gap, rank| Part {
+            want: w,
+            reserve: w,
+            least,
+            gap,
+            kind: Kind::Yields,
+            rank,
+            stays: true,
+        };
+        let texts = ["esc back", "branch-name-long", "clean", "ahead 2"];
+        let parts = [
+            fixed(cells(texts[0], wide), 0, 3, true),
+            yields(cells(texts[1], wide), 3, 2, 1),
+            fixed(cells(texts[2], wide), 2, 2, true),
+            fixed(cells(texts[3], wide), 2, 0, false),
+        ];
+        let slots = [
+            Slot {
+                part: parts[0],
+                runs: &[(Tone::Plain, texts[0])],
+                cut: End::Back,
+            },
+            Slot {
+                part: parts[1],
+                runs: &[(Tone::Plain, texts[1])],
+                cut: End::Back,
+            },
+            Slot {
+                part: parts[2],
+                runs: &[(Tone::Dim, texts[2])],
+                cut: End::Back,
+            },
+            Slot {
+                part: parts[3],
+                runs: &[(Tone::Dim, texts[3])],
+                cut: End::Front,
+            },
+        ];
+        for width in 0..=50 {
+            let room = Room {
+                width,
+                measure: wide,
+                draw: Draw::Full,
+            };
+            let line = draw_row(&slots, room);
+            let spans = place(width, &parts);
+            let used = cells(&line.text, wide);
+            let expected_end = spans
+                .iter()
+                .flatten()
+                .map(|s| s.start.saturating_add(s.width))
+                .max()
+                .unwrap_or(0);
+            assert!(
+                used <= width,
+                "width {width}: {used} > {width} ({:?})",
+                line.text
+            );
+            assert!(
+                used <= expected_end,
+                "width {width}: {used} > {expected_end}"
+            );
+        }
     }
 }

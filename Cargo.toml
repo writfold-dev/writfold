@@ -2,6 +2,7 @@
 members = [
     "crates/writfold-domain",
     "crates/writfold-core",
+    "crates/writfold-cells",
     "tools/writfold-xtask",
     "crates/writfold-runtime",
     "crates/writfold-sources",

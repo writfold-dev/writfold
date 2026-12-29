@@ -31,21 +31,25 @@ impl Row {
 
     /// The row, cut where it would reach past `width` cells.
     pub(super) fn done(self, width: usize) -> Line {
-        let room = Room {
-            width,
-            measure: self.measure,
-            draw: Draw::Full,
-        };
-        fit_line(self.line, room)
+        fit_line(
+            self.line,
+            Room {
+                width,
+                measure: self.measure,
+                draw: Draw::Full,
+            },
+        )
     }
 }
 
 /// `text` in at most `width` cells, with `…` where it was cut.
 pub(super) fn cut(text: &str, width: usize, measure: Measure) -> String {
-    let room = Room {
-        width,
-        measure,
-        draw: Draw::Full,
-    };
-    fit(text, room)
+    fit(
+        text,
+        Room {
+            width,
+            measure,
+            draw: Draw::Full,
+        },
+    )
 }

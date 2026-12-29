@@ -29,6 +29,7 @@ pub fn place(name: &str) -> Option<Place> {
     use Ring::*;
     let (ring, imports): (_, &'static [&str]) = match name {
         "writfold-core" => (Kernel, &[]),
+        "writfold-cells" => (Kernel, &[]),
         "writfold-domain" => (Domain, &[]),
         "writfold-runtime" => (Adapter, &["writfold-domain"]),
         "writfold-sources" => (Adapter, &["writfold-domain", "writfold-core"]),
@@ -65,7 +66,12 @@ pub fn place(name: &str) -> Option<Place> {
         // nothing of the KB.
         "writfold-harness-view" => (
             Presentation,
-            &["writfold-harness", "writfold-syntax", "writfold-domain"],
+            &[
+                "writfold-harness",
+                "writfold-syntax",
+                "writfold-domain",
+                "writfold-cells",
+            ],
         ),
         // Text and a language in, spans out (#1457): no crate of ours below
         // it, and only the view draws with it.

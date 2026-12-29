@@ -534,6 +534,8 @@ class Producer:
             # Every model, Kani harness and loom test is declared and recorded (#1390).
             ("bounded-tests", [sys.executable, "scripts/test_bounded.py"]),
             ("bounded-record", [sys.executable, "scripts/bounded", "check"]),
+            # Separate writfold-cells Lean proof digest record (#1400).
+            ("cells-proofs-record", [sys.executable, "scripts/cells_proofs.py", "check"]),
         ]
         for check_name, argv in python_checks:
             tasks.append(lambda n=check_name, a=argv: self.simple(n, a))
