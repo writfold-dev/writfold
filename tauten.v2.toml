@@ -71,6 +71,7 @@ match = [
   "writfold_kb::emit_json::**",
   "writfold_kb::defs::**",
   "writfold_kb::session::**",
+  "writfold_kb::author::**",
 ]
 effects = ["fs.read", "fs.write", "clock", "env", "process"]
 allowed_deps = [
@@ -130,6 +131,8 @@ match = [
   "writfold_kb::lint::**",
   "writfold_kb::views::**",
   "writfold_kb::init::**",
+  "writfold_kb::migrate::**",
+  "writfold_kb::sync::**",
   "writfold_kb::report::**",
   "writfold_kb::recover::**",
   "writfold_kb::printed::**",
