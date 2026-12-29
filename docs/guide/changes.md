@@ -8,6 +8,26 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0
+
+First `0.6.0` release of Writfold Core (`writfold`), the terminal coding agent (`writfold-agent`), and the crawler (`writfold-crawl`). Summarises what landed since `v0.6.0-dev.91.7.8`:
+
+**In the harness (`writfold-agent`)**
+
+- **Crisp Swiss Grid visual design** ([#1900](https://github.com/writfold-dev/writfold/issues/1900)). Updated layout, square box chrome (`┌─`/`└─`), and palette across `writfold-harness-view` and `writfold-agent`, with rendered design frames under `docs/design/` and finished-frame cell verification (`crates/writfold-cells`, proved in `proofs/cells/`).
+- **One owner of the screen** ([#1794](https://github.com/writfold-dev/writfold/issues/1794), [#1795](https://github.com/writfold-dev/writfold/issues/1795), [#1796](https://github.com/writfold-dev/writfold/issues/1796), [#1797](https://github.com/writfold-dev/writfold/issues/1797), [#1800](https://github.com/writfold-dev/writfold/issues/1800), [#1803](https://github.com/writfold-dev/writfold/issues/1803)). Replaced cross-thread screen locks and polling with a single screen owner loop and queue (`owner::{step, due}` proved in `proofs/owner/`), a dedicated frame writer thread that skips unchanged frames (0 bytes written) and keeps Esc responsive under stalled PTY output, indexed full-screen open rows, kitty `shift+enter` negotiation, and `WRITFOLD_RECORD=<file>` deterministic queue recording and replay.
+- **Goals, plan goals, background tasks, and in-turn compaction** ([#460](https://github.com/writfold-dev/writfold/issues/460), [#951](https://github.com/writfold-dev/writfold/issues/951), [#1745](https://github.com/writfold-dev/writfold/issues/1745)). Wired proved `native::goal`, `native::goal::plan`, and `native::task` kernels alongside `HarnessGoalPlan`, `HarnessTask`, and `HarnessCutInTurn` TLA+ models, background `task` execution with 5-word presence and wake notifications, automatic in-turn compaction when context nears the window, and single-owner child-process supervision (`SIGTERM` before `SIGKILL`).
+- **Unified authority and canonical tool table** ([#1351](https://github.com/writfold-dev/writfold/issues/1351), [#1352](https://github.com/writfold-dev/writfold/issues/1352), [#1353](https://github.com/writfold-dev/writfold/issues/1353), [#1431](https://github.com/writfold-dev/writfold/issues/1431), [#1702](https://github.com/writfold-dev/writfold/issues/1702)). Replaced `grants::Grants` with `authority::binds` and 6-level attenuation, remembered owed steps allowed once until met, exact-command free run, and added `/tools` backed by one canonical tool table.
+
+**In the KB, gates, and vocabulary (`writfold`)**
+
+- **Author policy (Law W), `kb sync`, `kb migrate`, and date-bucketed runs** ([#1779](https://github.com/writfold-dev/writfold/issues/1779), [#1780](https://github.com/writfold-dev/writfold/issues/1780), [#1847](https://github.com/writfold-dev/writfold/issues/1847)). Enforced Law W author policy and harness confirmation, added `writfold kb sync` (held branches, secret checks, bounded Git, `KbSync` model) and `writfold kb migrate [--dry-run]`, moved new runs under `runs/<YYYY-MM>/<id>/` with create-only checkpoint files, and added create-only tracked proposals and settlement records.
+- **Causal receipts, vocabulary proofs, and pure-Rust Git reads** ([#1660](https://github.com/writfold-dev/writfold/issues/1660), [#1789](https://github.com/writfold-dev/writfold/issues/1789)). Judged receipts, cover rows, and statements by causal `saw` heads, pinned vocabulary declarations read by query gates, proved unread-record end resolution and hiding monotonicity, excluded KB run records from gate subject scopes, extracted `writfold-index`, cleared remaining `writfold-kb` boundary ratchets, and adopted pure-Rust `gix` subcrates for read-only Git inspection.
+
+**Proofs and verification toolchain**
+
+- **Tauten 2.0.3 and faster gates** ([#1898](https://github.com/writfold-dev/writfold/issues/1898), [#1899](https://github.com/writfold-dev/writfold/issues/1899), [#1903](https://github.com/writfold-dev/writfold/issues/1903)). Migrated to `cargo-tauten 2.0.3` (`tauten.v2.toml` pure crate budgets, `emit-lean`, Lean-native `TautenMachine.Calibrate` with 4-way sharded calibration, runtime capabilities, refinements, `#[tauten::must_finish]`, `#[tauten::persisted]`), added claimed-kernel wiring inventory and `owners.toml` concept-owner checks, and cut local quality, unit, and proofs gate runtimes.
+
 ## v0.6.0-dev.91.7.8
 
 **In the harness**

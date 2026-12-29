@@ -940,10 +940,24 @@ class Assets(unittest.TestCase):
         release.subprocess = type("P", (), {"run": staticmethod(lambda *a, **k: type("R", (), {"returncode": 1})())})
         release.publish("HEAD")
         create = next(c for c in calls if c[:3] == ("gh", "release", "create"))
+        self.assertNotIn("--prerelease", create)
         uploaded = [Path(a).name for a in create if a.startswith(str(out) + "/") and not a.endswith("notes.md")]
         self.assertEqual(uploaded, release.release_files())
         checked = [c[2] for c in calls if c[:2] == ("sha256sum", "-c")]
         self.assertEqual(checked, [f"{a}.sha256" for a in release.PRODUCTS.values()])
+
+        calls.clear()
+        release.product_tag = lambda: "v1.0.0-dev.1"
+        release.publish("HEAD")
+        dev_create = next(c for c in calls if c[:3] == ("gh", "release", "create"))
+        self.assertIn("--prerelease", dev_create)
+
+    def test_update_og_image_redraws_via_brand_on_stable_transition(self):
+        release = self.release
+        calls: list[tuple[tuple[str, ...], Path | None]] = []
+        release.sh = lambda *args, cwd=None, **kw: calls.append((args, cwd)) or ""
+        release.update_og_image(self.dir, "0.6.0-dev.91.7.8", "0.6.0")
+        self.assertEqual(calls, [((sys.executable, "scripts/brand.py"), self.dir)])
 
 
 class TautenStep(unittest.TestCase):

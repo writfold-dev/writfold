@@ -10,7 +10,13 @@ fn readme_names_the_workspace_version() -> Result<(), Box<dyn Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let readme = std::fs::read_to_string(root.join("README.md"))?;
     let install = std::fs::read_to_string(root.join("docs/guide/install.md"))?;
-    let line = format!("**Pre-release (`v{}`).**", env!("CARGO_PKG_VERSION"));
+    let version = env!("CARGO_PKG_VERSION");
+    let label = if version.contains('-') {
+        "Pre-release"
+    } else {
+        "Release"
+    };
+    let line = format!("**{label} (`v{version}`).**");
     assert!(
         readme.contains(&line),
         "README.md should contain {line:?}; update it with the version"

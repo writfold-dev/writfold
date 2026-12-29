@@ -111,6 +111,10 @@ def prepare(new: str) -> None:
         text = page.read_text()
         fixed = text.replace(f"(`v{old}`)", f"(`v{new}`)").replace(f"download/v{old}", f"download/v{new}")
         fixed = fixed.replace(f"writfold {old} posture=", f"writfold {new} posture=")
+        if page == ROOT / "README.md":
+            want = "Pre-release" if "-" in new else "Release"
+            other = "Release" if want == "Pre-release" else "Pre-release"
+            fixed = fixed.replace(f"**{other} (`v{new}`).**", f"**{want} (`v{new}`).**")
         if fixed != text:
             page.write_text(fixed)
             say(f"{page.relative_to(ROOT)}: release named on the page bumped")
@@ -390,7 +394,8 @@ def publish(commit: str) -> None:
     if subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode != 0:
         note = out / "notes.md"
         note.write_text(notes(tag))
-        sh("gh", "release", "create", tag, "-R", REPO, "--prerelease", "--title", f"Writfold {tag}",
+        prerelease = ["--prerelease"] if "-" in tag else []
+        sh("gh", "release", "create", tag, "-R", REPO, *prerelease, "--title", f"Writfold {tag}",
            "--notes-file", str(note), *(str(out / name) for name in release_files()), capture=False)
     with tempfile.TemporaryDirectory(prefix="writfold-download-") as scratch:
         sh("gh", "release", "download", tag, "-R", REPO, "--dir", scratch)
@@ -429,6 +434,23 @@ def og_image(path: Path, old: str, new: str) -> None:
         raise SystemExit(f"release: og-image: redrawing dev.{old} differs by {residual}; the layout moved")
     drawn(image, new).save(path)
     say(f"og-image dev.{old} -> dev.{new} (self-check residual {residual})")
+
+
+def update_og_image(site_dir: Path, old: str, current: str) -> None:
+    """Update assets/og-image.png for the new version: patch the dev suffix in
+    place across same-prefix -dev. bumps, or redraw with scripts/brand.py when
+    cutting a stable release or changing prefix."""
+    if old == current:
+        return
+    old_prefix, old_marker, _ = old.partition("-dev.")
+    cur_prefix, cur_marker, _ = current.partition("-dev.")
+    if old_marker and cur_marker and old_prefix == cur_prefix:
+        old_n, new_n = dev_stamp(old, current)
+        if old_n != new_n:
+            og_image(site_dir / "assets/og-image.png", old_n, new_n)
+    else:
+        sh(sys.executable, "scripts/brand.py", cwd=site_dir, capture=False)
+        say(f"og-image redrawn via scripts/brand.py ({old} -> {current})")
 
 
 def with_pil(argv: list[str]) -> None:
@@ -522,9 +544,7 @@ def site(directory: str | None) -> None:
     ptext = re.sub(r'"product_release": "[^"]+"', f'"product_release": "{tag}"', ptext)
     ptext = re.sub(r'"product_source_commit": "[^"]+"', f'"product_source_commit": "{commit}"', ptext)
     package.write_text(ptext)
-    old_n, new_n = dev_stamp(old, current)
-    if old_n != new_n:
-        og_image(site_dir / "assets/og-image.png", old_n, new_n)
+    update_og_image(site_dir, old, current)
     def build() -> None:
         sh("python3", "scripts/build_pages.py", cwd=site_dir, capture=False)
         sh("bash", "scripts/test_install.sh", cwd=site_dir, capture=False)
