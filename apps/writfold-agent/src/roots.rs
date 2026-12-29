@@ -30,6 +30,7 @@ pub mod programs;
 mod reports;
 mod screen;
 pub mod signin;
+pub mod tasks_cfg;
 mod text;
 pub use at::At;
 pub use goal_cfg::GoalConfig;
@@ -41,6 +42,7 @@ pub use offer::{
 };
 pub use reports::Tracker;
 pub use screen::Screen;
+pub use tasks_cfg::TasksDeclared;
 pub(crate) use text::file_text;
 
 /// Credential files that read as empty inside any root.
@@ -104,8 +106,9 @@ pub struct Declared {
     /// line. Only the operator's own file may say it.
     pub reports: Option<(Tracker, usize)>,
     /// `[goal]` (#1602): default request allowance and early-end stop bound.
-    /// Only the operator's own file may say it.
     pub goal: Option<(GoalConfig, usize)>,
+    /// `[tasks]` (#989): background task switch (`on` operator-only) and limits.
+    pub tasks: Option<TasksDeclared>,
 }
 
 /// What `[model]` says.
@@ -130,15 +133,20 @@ impl Declared {
         let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
         let reports = (self.reports.as_ref()).map(|(_, line)| ("`[reports]`", *line));
         let goal = self.goal.map(|(_, line)| ("`[goal]`", line));
+        let tasks = self
+            .tasks
+            .and_then(|t| t.on)
+            .map(|(_, l)| ("`[tasks] on`", l));
         (load.or(model).or(compact).or(screen).or(strict).or(signin))
             .or(reports)
             .or(goal)
+            .or(tasks)
             .or_else(|| self.mode.operators_only())
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 14] = [
+        const TABLES: [&str; 15] = [
             "mode",
             "run",
             "effects",
@@ -153,6 +161,7 @@ impl Declared {
             "reports",
             "turn",
             "goal",
+            "tasks",
         ];
         // `[[mode.under]]`, its outer brackets already taken off.
         if name == "[mode.under]" {
@@ -293,23 +302,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("run", "signin") => {
                 declared.signin = Some((strings(value).map_err(|why| at(&why))?, n + 1));
             }
-            ("effects", name) => {
-                let word = value
-                    .strip_prefix('"')
-                    .and_then(|rest| rest.strip_suffix('"'))
-                    .filter(|word| ["held", "ask", "off"].contains(word))
-                    .ok_or_else(|| at("a standing is \"held\", \"ask\" or \"off\""))?;
-                declared
-                    .effects
-                    .push((name.to_owned(), word.to_owned(), n + 1));
-            }
             ("turn", "requests") => (declared.requests(value, n + 1)).map_err(|why| at(&why))?,
-            ("ask", "wait_s") => {
-                let seconds = value
-                    .parse::<u64>()
-                    .map_err(|why| at(&format!("`wait_s` is a whole number of seconds: {why}")))?;
-                declared.ask_wait = Some((seconds, n + 1));
-            }
             ("mcp", "command") | ("mcp", "env") => {
                 let items = strings(value).map_err(|why| at(&why))?;
                 let Some(server) = declared.mcp.last_mut() else {
@@ -338,8 +331,8 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 (declared.mode.said(table, (key, value), n + 1)).map_err(|why| at(&why))?;
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
-            ("goal", key) => GoalConfig::set_slot(&mut declared.goal, key, value, n + 1)
-                .map_err(|why| at(&why))?,
+            _ if tasks_cfg::set_extra(&mut declared, table, key, value, n + 1)
+                .map_err(|why| at(&why))? => {}
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
     }

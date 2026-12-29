@@ -111,6 +111,8 @@ struct Loaded {
     apart: bool,
     /// What to say when only the start of the file was taken in.
     cut: Option<&'static str>,
+    /// Present when reading `task:N` (#989), so `native::task::cover` applies.
+    task: Option<writfold_core::native::task::Task>,
 }
 
 /// How much of one file a read takes in: of the trees, and beyond them,
@@ -145,6 +147,7 @@ impl Read {
             file: Some(real),
             apart: true,
             cut: more.then_some(BEYOND_CUT),
+            task: None,
         })
     }
 
@@ -154,39 +157,57 @@ impl Read {
         (self.seen).returned(call.id, call.agent, file, digest, bytes.len(), shown);
     }
 
-    fn load(&self, call: &Call, claims: &Claims<'_>, tree: &Path) -> Result<Loaded, String> {
-        if crate::tools::kept(&call.subject) {
-            claims.act(Want::tree(Act::Read))?;
+    fn load_kept(&self, subject: &str) -> Option<Result<Loaded, String>> {
+        if let Some(id) = super::tasks::task_of(subject) {
+            return Some(match self.retained.tasks.snapshot(id) {
+                Some(snap) => Ok(Loaded {
+                    bytes: snap.bytes,
+                    file: None,
+                    apart: false,
+                    cut: None,
+                    task: Some(snap.task),
+                }),
+                None => Err(format!("error: {subject} is not a task of this session")),
+            });
         }
-        if let Some(agent) = agent_of(&call.subject) {
-            return match self.retained.transcript(agent) {
+        if let Some(agent) = agent_of(subject) {
+            return Some(match self.retained.transcript(agent) {
                 Ok(bytes) => Ok(Loaded {
                     bytes,
                     file: None,
                     apart: false,
                     cut: None,
+                    task: None,
                 }),
                 Err(why) => Err(format!(
-                    "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
-                    call.subject
+                    "error: {subject} cannot be read: {why}; next: read the child's report, or search the session's results"
                 )),
-            };
+            });
         }
-        if let Some(id) = call_of(&call.subject) {
-            let kept = |bytes| Loaded {
-                bytes,
-                file: None,
-                apart: false,
-                cut: None,
-            };
-            return (self.retained.get(id).map(kept)).ok_or_else(
-                || {
+        call_of(subject).map(|id| {
+            self.retained
+                .get(id)
+                .map(|bytes| Loaded {
+                    bytes,
+                    file: None,
+                    apart: false,
+                    cut: None,
+                    task: None,
+                })
+                .ok_or_else(|| {
                     format!(
-                        "error: {} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file",
-                        call.subject
+                        "error: {subject} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file"
                     )
-                },
-            );
+                })
+        })
+    }
+
+    fn load(&self, call: &Call, claims: &Claims<'_>, tree: &Path) -> Result<Loaded, String> {
+        if crate::tools::kept(&call.subject) {
+            claims.act(Want::tree(Act::Read))?;
+            if let Some(res) = self.load_kept(&call.subject) {
+                return res;
+            }
         }
         // A work folder's file is named whole, and judged in that folder.
         let folder = self.work.named(&call.subject);
@@ -230,6 +251,7 @@ impl Read {
             file: std::fs::canonicalize(&file).ok(),
             apart: false,
             cut: more.then_some(CUT),
+            task: None,
         })
     }
 }
@@ -266,16 +288,16 @@ impl Tool for Read {
             file,
             apart,
             cut,
+            task,
         } = match self.load(call, claims, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
-        // The harness's own read for a prompt takes no range, has a total
-        // to stay under, and sends no file that is not text (#1048).
         let left = left_of(&call.args);
-        let args = match left {
-            Some(_) => "",
-            None => call.args.as_str(),
+        let args = if left.is_some() {
+            ""
+        } else {
+            call.args.as_str()
         };
         if let Some(why) = left.and_then(|_| untext::why(&bytes)) {
             return untext::outcome(why);
@@ -285,11 +307,10 @@ impl Tool for Read {
         if let Some(why) = bound::misfit(&call.subject, range, total, cut) {
             return failed(why);
         }
-        let selected = match left {
+        let (wanted, lines) = match match left {
             Some(most) => bound::within(&bytes, &call.subject, range, most),
             None => bound::select(&bytes, &call.subject, range),
-        };
-        let (wanted, lines) = match selected {
+        } {
             Ok(selected) => selected,
             Err(why) => return failed(why),
         };
@@ -297,17 +318,20 @@ impl Tool for Read {
         let mut text = String::from_utf8_lossy(slice).into_owned();
         // The reply is the text the model gets; the kernel compares it with
         // the selected bytes, so a lossy decoding is a gap.
-        let covered = cover(&bytes, wanted, Some(wanted), bytes.len(), text.as_bytes());
+        let raw = cover(&bytes, wanted, Some(wanted), bytes.len(), text.as_bytes());
+        let covered = task.map_or(raw, |t| writfold_core::native::task::cover(t, raw));
         let last = lines
             .first
             .saturating_add(lines.returned)
             .saturating_sub(1)
             .max(lines.first);
-        let pin = match (&file, apart) {
-            (Some(_), true) => Some("worktree".to_owned()),
-            (Some(_), false) => Some(self.pins.at(&tree, &call.subject)),
-            (None, _) => None,
-        };
+        let pin = file.as_ref().map(|_| {
+            if apart {
+                "worktree".to_owned()
+            } else {
+                self.pins.at(&tree, &call.subject)
+            }
+        });
         let source = source_of(&call.subject, pin, (lines.first, last));
         // Only a read that covers what it claims is something the model saw.
         if covered != Cover::Unknown
@@ -325,21 +349,31 @@ impl Tool for Read {
         {
             a_line_after(&mut text, &step);
         }
-        said_cut(
-            cut,
-            Outcome {
-                did: Vec::new(),
-                status: Status::Ok,
-                text,
-                receipt: Receipt {
-                    record: None,
-                    source: Some(source),
-                    coverage: coverage(covered, lines),
-                    lines: Some(lines),
-                },
-            },
-        )
+        finish_read(cut, text, source, covered, lines)
     }
+}
+
+fn finish_read(
+    cut: Option<&'static str>,
+    text: String,
+    source: String,
+    covered: Cover,
+    lines: Lines,
+) -> Outcome {
+    said_cut(
+        cut,
+        Outcome {
+            did: Vec::new(),
+            status: Status::Ok,
+            text,
+            receipt: Receipt {
+                record: None,
+                source: Some(source),
+                coverage: coverage(covered, lines),
+                lines: Some(lines),
+            },
+        },
+    )
 }
 
 /// The receipt's source: the subject, at its pin when it is a file.

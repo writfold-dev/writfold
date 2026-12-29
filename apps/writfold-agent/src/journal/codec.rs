@@ -205,6 +205,7 @@ pub fn applied(event: &Event) -> Value {
         | Event::ShowModes => about_answers(event),
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Goal { who, event } => json!({"goal_step": goal_step(*who, *event)}),
+        Event::Task(ev) => json!({"task_step": super::tasks::encode(ev)}),
         Event::Resumed => json!({"resumed": super::stamp::mine()}),
         Event::SessionStart => json!({"session_start": super::stamp::mine()}),
         Event::Profiles(_) | Event::Children(_) | Event::Configure(_) => set_up(event),

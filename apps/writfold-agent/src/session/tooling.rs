@@ -11,17 +11,35 @@ use writfold_harness::{
     event::{Event, WorkBy},
 };
 
+fn session_task_hours(at: &Where) -> u64 {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    crate::standings::tasks(
+        home.as_deref(),
+        &files,
+        writfold_core::native::task::Sitting::Terminal,
+    )
+    .hours
+}
+
 pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let stops: Arc<tools::run::stops::Stops> = Arc::default();
     let roots = policy.roots.clone();
     let home = std::env::var_os("HOME").map(PathBuf::from);
     roots.open(tool_roots(at), home, &at.cwd);
     let (kb, delivering) = outside_tree(at, policy, (&roots, &stops));
-    let retained = (policy.ws.repo.as_ref())
+    let mut retained = (policy.ws.repo.as_ref())
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
         .unwrap_or_default();
-    let trees = policy.trees.clone();
-    let work = crate::work::Folders::default();
+    retained.tasks_hours = session_task_hours(at);
+    let (trees, work, tasks_mgr) = (
+        policy.trees.clone(),
+        crate::work::Folders::default(),
+        retained.tasks.clone(),
+    );
     tools::CoreTools {
         web: tools::Web {
             stops: stops.clone(),
@@ -67,6 +85,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             session: policy.session.clone(),
         }
         .remember(),
+        task: tools::tasks::TaskTool { manager: tasks_mgr },
         skill: tools::Skill {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
             kb: kb.clone(),

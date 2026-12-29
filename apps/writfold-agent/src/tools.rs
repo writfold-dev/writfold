@@ -21,6 +21,7 @@ mod retain;
 pub(crate) mod run;
 pub(crate) mod search;
 mod skill;
+pub(crate) mod tasks;
 pub mod web;
 
 pub use adopt::Adopt;
@@ -131,8 +132,10 @@ pub(crate) fn kb_words(line: &str) -> Result<Vec<String>, String> {
 }
 
 /// Whether `read`'s subject names what a tool of this session kept.
-pub(crate) fn kept(subject: &str) -> bool {
-    retain::agent_of(subject).is_some() || retain::call_of(subject).is_some()
+pub fn kept(subject: &str) -> bool {
+    retain::agent_of(subject).is_some()
+        || retain::call_of(subject).is_some()
+        || tasks::task_of(subject).is_some()
 }
 
 /// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit`, `worktree`, `web` and `report`.
@@ -150,6 +153,7 @@ pub struct CoreTools {
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
+    pub task: tasks::TaskTool,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
 }
@@ -174,6 +178,7 @@ impl Tools for CoreTools {
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
+            "task" => Some(&self.task),
             _ => None,
         }
     }
@@ -263,6 +268,14 @@ impl Tools for CoreTools {
 
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {
         self.trees.seal(agent)
+    }
+
+    fn stop_task(&self, id: u64) {
+        drop(
+            self.task
+                .manager
+                .stop(id, writfold_core::native::task::Stopper::Operator),
+        );
     }
 }
 

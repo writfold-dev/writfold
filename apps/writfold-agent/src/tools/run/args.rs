@@ -18,6 +18,8 @@ pub struct Asked {
     pub write: bool,
     pub network: bool,
     pub outside: bool,
+    pub background: bool,
+    pub wake: bool,
     /// Folders beyond the work tree, read-only.
     pub read: Vec<String>,
     /// Folders beyond the work tree, writable.
@@ -38,6 +40,8 @@ fn nothing() -> Asked {
         write: false,
         network: false,
         outside: false,
+        background: false,
+        wake: false,
         read: Vec::new(),
         folders: Vec::new(),
         why: None,
@@ -74,7 +78,7 @@ pub fn parse(args: &str) -> Result<Asked, String> {
     if let Some(key) = object.keys().find(|key| {
         !matches!(
             key.as_str(),
-            "write" | "read" | "network" | "outside" | "why" | "timeout_s"
+            "write" | "read" | "network" | "outside" | "why" | "timeout_s" | "background" | "wake"
         )
     }) {
         return Err(format!("error: unknown argument \"{key}\""));
@@ -85,6 +89,17 @@ pub fn parse(args: &str) -> Result<Asked, String> {
             .as_bool()
             .ok_or_else(|| format!("error: \"{key}\" must be true or false")),
     };
+    let background = flag("background")?;
+    let wake = flag("wake")?;
+    if wake && !background {
+        return Err("error: \"wake\": true requires \"background\": true".into());
+    }
+    if background && object.get("timeout_s").is_some_and(|v| !v.is_null()) {
+        return Err(
+            "error: \"timeout_s\" cannot be used with \"background\": true; next: drop \"timeout_s\" or run in the foreground"
+                .into(),
+        );
+    }
     let timeout = match object.get("timeout_s").filter(|value| !value.is_null()) {
         None => DEFAULT_TIMEOUT_S,
         Some(value) => value
@@ -112,6 +127,8 @@ pub fn parse(args: &str) -> Result<Asked, String> {
         write,
         network: flag("network")?,
         outside: flag("outside")?,
+        background,
+        wake,
         read: folders(object, "read")?,
         folders: dirs,
         why,

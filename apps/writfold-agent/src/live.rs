@@ -95,10 +95,11 @@ impl Live {
         let up = Arc::new(AtomicBool::new(false));
         let quiet = up.clone();
         let bell = to.clone();
+        let task_tx = to.clone();
         let wake: Wake = Arc::new(move || drop(bell.send(Msg::Wake)));
         let worker = std::thread::Builder::new()
             .name("session".to_owned())
-            .spawn(move || work(at, make, limit, (from, seen, wake), (ready, quiet)))?;
+            .spawn(move || work(at, make, limit, (from, seen, wake, task_tx), (ready, quiet)))?;
         let started = started
             .recv()
             .map_err(|why| {
@@ -171,6 +172,12 @@ fn follow(
     }
 }
 
+fn attach_task_sink(set: &crate::tools::CoreTools, tx: Sender<Msg>) {
+    set.task
+        .manager
+        .set_sink(Arc::new(move |ev| drop(tx.send(Msg::Event(ev)))));
+}
+
 #[expect(
     clippy::let_underscore_must_use,
     reason = "a closed channel means the receiver has gone, and there is no one left to tell"
@@ -179,7 +186,7 @@ fn work(
     at: Where,
     make: Make,
     limit: u64,
-    (from, seen, wake): (Receiver<Msg>, Post<Vec<View>>, Wake),
+    (from, seen, wake, task_tx): (Receiver<Msg>, Post<Vec<View>>, Wake, Sender<Msg>),
     (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel, opened) = match made::start(&at, make, limit, &seen) {
@@ -190,6 +197,7 @@ fn work(
         }
     };
     let (mut policy, set, mut driver, mut engine, mut file, first) = opened;
+    attach_task_sink(&set, task_tx);
     let mut held = goal::Held::new(policy.goal.clone(), file.log());
     let mut waiting = Waiting::opened(held.opening(first), &seen);
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
@@ -349,6 +357,22 @@ fn open(at: &Where, model: &mut dyn Model, compact: (u64, u64)) -> io::Result<Op
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
     let marks = (compact.0 > 0 || compact.1 > 0).then_some(compact);
     session::configure(&mut driver, at, &set, (false, engine.applied() > 0), marks)?;
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    let harness_files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    let task_cfg = crate::standings::tasks(
+        home.as_deref(),
+        &harness_files,
+        writfold_core::native::task::Sitting::Terminal,
+    );
+    if task_cfg.on {
+        model.tasks_on(true);
+        driver.push(Event::Task(writfold_harness::event::TaskEvent::Configure(
+            task_cfg,
+        )));
+    }
     session::resume_work(&engine, &mut driver, &set, at);
     Ok((policy, set, driver, engine, file, first))
 }

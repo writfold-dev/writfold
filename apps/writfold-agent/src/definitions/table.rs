@@ -247,4 +247,14 @@ pub const TABLE: &[DefinitionRow] = &[
         acts: &[],
         summary: "asks the operator a question and waits for their answer (engine-hosted)",
     },
+    // 17. task (#989; offered only when `[tasks] on = true`)
+    DefinitionRow {
+        tool: "task",
+        form: "read, wait for, or stop a background task",
+        operation: "look + exec",
+        cells: "background task output, process group",
+        bound: Some("one background task by id; bounded read/wait or process-group stop"),
+        acts: &[Act::Read],
+        summary: "reads, waits for, or stops a background task started with `run`",
+    },
 ];

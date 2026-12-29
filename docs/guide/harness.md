@@ -519,16 +519,51 @@ be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
 
+### Background tasks
+
+When `[tasks] on = true` is set in the operator's `harness.toml` (off by default
+in `v0.6.0-dev.92`), `run` accepts `"background": true` (and `"wake": true` on
+the main agent) and the `task` tool is offered:
+
+- **Starting a task:** `run COMMAND {"background": true, "why": "…"}` returns a
+  task number at once. `"timeout_s"` with `"background": true` is refused. The
+  work tree is read-only to a contained task; up to 16 top-level folders Git
+  ignores are writable when `"write": true` is granted, so concurrent
+  attribution stays intact. `"outside": true` with `"background": true` is
+  refused outside `open` mode (use `"read"` for a sign-in folder, `[run] env`,
+  or a foreground `run` with `"timeout_s"`).
+- **In `open` mode** a task runs uncontained and its process group is ended at
+  every stop or session end (a program that leaves its own process group is not
+  ended).
+- **Inspecting, waiting, and stopping:** `task {"id": N, "do": "read" | "wait" | "stop"}`
+  reads new output, waits for new output or process exit (`"until": "end"` waits
+  for exit rather than a line), or stops the task's process group. `read task:N`
+  reads retained output (covered as `unknown` while the task still runs).
+- **Esc and limits:** `Esc` ends the turn, its active calls, and children (and
+  each child's tasks with the child), but leaves the main agent's background
+  tasks running and suppresses further wakes until the next operator prompt.
+  Limits (`session = 4`, `agent = 2`, `hours = 8`, `wake = true`, `wakes = 3`
+  up to 12) can only be lowered or turned off by a project `harness.toml`.
+
 ### Waiting for an outside job
 
 To keep a turn from ending before an end you can check with a command, see
 [A stated end holds the turn](recipes/held-end.md).
 
-When the agent's turn ends, its work stops: no command runs on, and nothing
-wakes it before your next prompt. Its instructions say so, and tell it not to
-promise that it will watch something. To have it wait for a job that runs
-elsewhere, such as the checks of a pull request, ask it to run the command that
-watches the job and to go on when that returns:
+With `[tasks] on = true`, the main agent can start a watcher in the background
+with `"wake": true`:
+
+```
+run gh pr checks 41 --watch {"network": true, "background": true, "wake": true, "why": "watch PR 41 checks"}
+```
+
+When the watcher ends and the session is idle, Writfold starts a turn with the
+task's end note (waits started in an operator's turn are uncounted; chained
+waits started in woken turns stop after `[tasks] wakes`, default 3). To wait
+for all jobs or the first of several, combine them in the shell (e.g.
+`cmd1 & cmd2 & wait` for all, or polling/subshells for any).
+
+Without `[tasks] on = true`, wait in the foreground with `timeout_s`:
 
 ```
 run gh pr checks 41 --watch {"network": true, "timeout_s": 3600, "why": "…"}
@@ -541,11 +576,12 @@ gets; a longer job needs the call again.
 - **In `open`** the command runs as you, with your sign-ins, unless your files
   keep it in the sandbox.
 - **In the other modes** the network is asked for, and the home folder is empty
-  in the sandbox, so `gh` finds no sign-in there. Allow the call outside the
-  sandbox (`"outside": true`) when it asks.
-- **`gh pr checks --watch` ends with an error** for more than one reason: a check
-  failed, the connection was lost, or no check has been reported yet, as right
-  after a push. The agent should read its output, not only its exit.
+  in the sandbox, so `gh` finds no sign-in there. Pass the sign-in folder in
+  `"read"`, pass credentials via `[run] env`, or run in the foreground with
+  `"outside": true` when it asks.
+- **`gh pr checks --watch` exits 1** for three distinct reasons: a check failed,
+  the connection/API call failed, or no check has been reported yet (such as
+  right after a push). The agent should read its output, not only its exit.
 
 ## Work folders
 

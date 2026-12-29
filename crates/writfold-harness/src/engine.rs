@@ -49,7 +49,9 @@ mod resumed;
 mod rewind;
 mod says;
 mod steer;
+mod tasks;
 mod tree;
+pub use tasks::TaskEntry;
 pub use tree::Tree;
 mod running;
 mod said;
@@ -329,6 +331,8 @@ pub struct Engine {
     ran_out: bool,
     /// Open/ended session goal state (`native::goal`, #1602).
     pub(crate) goal: goal::GoalHeld,
+    /// Session background tasks (`native::task`, #989).
+    pub(crate) tasks: tasks::TaskRoster,
     /// The mode the model last knew, where the operator has left it since.
     mode_known: Option<writfold_core::native::approval::Mode>,
     /// What a child gets and how many may live at once: the owner's
@@ -453,6 +457,7 @@ impl Engine {
             Event::Resumed => self.resumed(&mut out),
             Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
             Event::Goal { who, event } => self.apply_goal(who, event),
+            Event::Task(ev) => self.apply_task(ev, &mut out),
         }
         self.start_waiting(&mut out);
         self.tidy_asks(&mut out);

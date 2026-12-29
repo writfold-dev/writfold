@@ -82,7 +82,8 @@ impl Driver {
                 | Command::Show(_)
                 | Command::Release(_)
                 | Command::Loaded { .. }
-                | Command::Count { .. } => None,
+                | Command::Count { .. }
+                | Command::StopTask { .. } => None,
             })
             .collect()
     }
@@ -262,6 +263,7 @@ impl Driver {
             | Event::AuthChanged { .. }
             | Event::Counted { .. }
             | Event::Goal { .. }
+            | Event::Task(_)
             | Event::Resumed => return event,
         };
         unasked.extend(self.unasked());
@@ -313,7 +315,8 @@ impl Driver {
             | Command::Request { .. }
             | Command::Use { .. }
             | Command::Ask { .. }
-            | Command::Dispatch { .. } => self.carry_out(command, engine, ports, shown),
+            | Command::Dispatch { .. }
+            | Command::StopTask { .. } => self.carry_out(command, engine, ports, shown),
             Command::Consult {
                 agent,
                 site: Site::MailDeliver,

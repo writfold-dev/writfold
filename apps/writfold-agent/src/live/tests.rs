@@ -82,9 +82,16 @@ fn startup(at: Where, make: Make, ready: Sender<Started>) -> rows::TestResult {
     let (to, from) = mpsc::channel();
     let (seen, views) = crate::wake::channel(&Default::default());
     to.send(Msg::Quit)?;
+    let task_tx = to.clone();
     let wake: Wake = Arc::new(move || drop(to.send(Msg::Wake)));
     let up = Arc::new(AtomicBool::new(false));
-    work(at, make, 0, (from, seen, wake), (ready, up.clone()))?;
+    work(
+        at,
+        make,
+        0,
+        (from, seen, wake, task_tx),
+        (ready, up.clone()),
+    )?;
     views.try_recv()?; // the journal opened
     if up.load(Ordering::SeqCst) {
         return Err("entered the session loop".into());

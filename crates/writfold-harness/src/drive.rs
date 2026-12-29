@@ -365,6 +365,7 @@ impl Driver {
                     tool.cancel(&call);
                 }
             }
+            Command::StopTask { id } => ports.tools.stop_task(id),
         }
     }
 

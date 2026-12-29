@@ -50,12 +50,21 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// Write `bytes` beside `file`, sync, check the target is still `was`,
-/// then rename over it.
-fn publish(claimed: &Claimed, file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
+/// then rename over it. Temp file names both process id and call id (#989).
+fn publish(
+    claimed: &Claimed,
+    call_id: u64,
+    file: &Path,
+    bytes: &[u8],
+    was: &[u8],
+) -> Result<(), String> {
     claimed.of(Act::Write)?;
     let dir = file.parent().ok_or("no parent directory")?;
     let name = file.file_name().ok_or("no file name")?.to_string_lossy();
-    let temp = dir.join(format!(".{name}.writfold-edit-{}", std::process::id()));
+    let temp = dir.join(format!(
+        ".{name}.writfold-edit-{}-{call_id}",
+        std::process::id()
+    ));
     let written = (|| {
         // A new file only: a name that already exists (a link, say) is
         // never followed or truncated.

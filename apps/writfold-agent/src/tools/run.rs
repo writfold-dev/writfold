@@ -192,37 +192,30 @@ impl Tool for Run {
 
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
         let allowed: &Allowed = claims;
-        let want = match args::parse(&call.args) {
-            Ok(want) => want,
-            Err(why) => return failed(why),
-        };
-        let mut access = match self.access(&want, &call.args, (allowed, containment())) {
-            Ok(access) => access,
-            Err(why) => return failed(why),
-        };
-        let home = std::env::var_os("HOME").map(PathBuf::from);
-        let judged = |more| folders::as_judged(call, &more).map(|()| more);
-        let mut more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
-            Ok(more) => more,
-            Err(why) => return failed(why),
-        };
-        let (tree, kb) = match self.placed(call) {
-            Ok(placed) => placed,
-            Err(why) => return failed(why),
-        };
-        if let Err(why) = access.check_folders(&more, &tree, &self.work) {
-            return failed(why);
-        }
-        let (write, network, open) = (access.write, access.network, access.open);
-        // One plain argv runs without a shell: an approval's prefix names it.
+        let (want, mut more, (tree, kb), (write, network, open)) =
+            match self.prepare_run(call, allowed) {
+                Ok(ok) => ok,
+                Err(why) => return failed(why),
+            };
         let words = writfold_harness::argv::words(&call.subject);
         let program = sandbox::Program::of(&call.subject, words.as_deref());
         let roots = self.roots.now();
         if let Some(text) = self.unshown(call.id, &program, (&roots, open)) {
             return failed(text);
         }
+        let home = std::env::var_os("HOME").map(PathBuf::from);
         more.work = self.work_now(home.as_deref(), &roots);
         (self.known.once).shown(format!("{:?}{:?}", roots.bind, more.work));
+        if want.background {
+            return self.launch_bg(
+                call,
+                &want,
+                (open, write, network),
+                (&tree, &kb, program),
+                (&more, &roots),
+                allowed,
+            );
+        }
         let looked = match self.looked(&mut more, (&tree, &kb), (write, open)) {
             Ok(looked) => looked,
             Err(why) => return failed(why),
@@ -272,6 +265,31 @@ impl Tool for Run {
     }
 }
 
+type PreparedRun = (
+    args::Asked,
+    sandbox::Folders,
+    (PathBuf, PathBuf),
+    (bool, bool, bool),
+);
+
+impl Run {
+    fn prepare_run(&self, call: &Call, allowed: &Allowed) -> Result<PreparedRun, String> {
+        let want = args::parse(&call.args)?;
+        let mut access = self.access(&want, &call.args, (allowed, containment()))?;
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let more = folders::resolved(&want, home.as_deref())?;
+        folders::as_judged(call, &more)?;
+        let (tree, kb) = self.placed(call)?;
+        access.check_folders(&more, &tree, &self.work)?;
+        Ok((
+            want,
+            more,
+            (tree, kb),
+            (access.write, access.network, access.open),
+        ))
+    }
+}
+
 /// What the host Git fence is told while a command runs
 /// (`writfold_runtime::git::host`): what can write where, or that it is
 /// outside and what it makes is the operator's.
@@ -298,6 +316,26 @@ struct Looked {
 }
 
 impl Run {
+    fn launch_bg(
+        &self,
+        call: &Call,
+        want: &args::Asked,
+        flags: (bool, bool, bool),
+        at: (&Path, &Path, sandbox::Program<'_>),
+        env: (&sandbox::Folders, &crate::roots::Roots),
+        allowed: &Allowed,
+    ) -> Outcome {
+        super::tasks::launch_background(
+            &self.retained.tasks,
+            call,
+            want,
+            flags,
+            at,
+            env,
+            (&self.session, self.retained.tasks_hours, allowed),
+        )
+    }
+
     /// Why a contained command cannot run: the sandbox does not show its
     /// program.
     fn unshown(

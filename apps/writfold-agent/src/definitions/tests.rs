@@ -29,15 +29,27 @@ fn every_line_matches_the_golden_definitions_table() -> Result<(), String> {
 }
 
 #[test]
-fn table_holds_all_sixteen_offered_tools_and_slash_lists_each_once() {
-    let offered: BTreeSet<String> = crate::provider::tool_definitions()
+fn table_holds_all_offered_tools_and_slash_lists_each_once() {
+    let mut offered: BTreeSet<String> = crate::provider::tool_definitions()
         .into_iter()
         .filter_map(|v| v["name"].as_str().map(str::to_owned))
         .collect();
-    assert_eq!(offered.len(), 16, "expected 16 offered tools: {offered:?}");
+    assert_eq!(
+        offered.len(),
+        16,
+        "default [tasks] on=false must offer 16 tools: {offered:?}"
+    );
+    assert!(
+        !offered.contains("task"),
+        "task must not be offered when [tasks] on=false"
+    );
+    offered.insert("task".to_owned());
     let listed: BTreeSet<String> = TABLE.iter().map(|r| r.tool.to_owned()).collect();
-    assert_eq!(offered, listed, "table must match offered tools exactly");
-    assert_eq!(report_facts().len(), 16);
+    assert_eq!(
+        offered, listed,
+        "table must match offered tools (+ gated task) exactly"
+    );
+    assert_eq!(report_facts().len(), 17);
     for row in TABLE {
         if row.operation.contains('+') {
             assert!(

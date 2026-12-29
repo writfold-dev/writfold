@@ -245,6 +245,7 @@ impl Engine {
             | Event::Counted { .. }
             | Event::Starting { .. }
             | Event::Goal { .. }
+            | Event::Task(_)
             | Event::Resumed => {}
             Event::OwedRenewed { agent, met } => self.renew_passed_owed(agent, &met, out),
         }

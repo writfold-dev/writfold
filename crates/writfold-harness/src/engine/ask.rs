@@ -232,6 +232,7 @@ impl Engine {
     /// folders and the network.
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
         self.goal_resume();
+        self.tasks_on_resume();
         super::resumed::owed(self.agents.values_mut());
         for open in std::mem::take(&mut self.asks) {
             out.push(Command::Show(View::Closed {

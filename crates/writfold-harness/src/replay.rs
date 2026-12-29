@@ -141,6 +141,7 @@ impl Memory {
             | Event::Starting { .. }
             | Event::OwedRenewed { .. }
             | Event::Goal { .. }
+            | Event::Task(_)
             | Event::Resumed => {}
         }
     }
@@ -196,7 +197,8 @@ impl Memory {
             | Command::Show(..)
             | Command::Release(..)
             | Command::Loaded { .. }
-            | Command::Count { .. } => {}
+            | Command::Count { .. }
+            | Command::StopTask { .. } => {}
         }
     }
 

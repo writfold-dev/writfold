@@ -226,7 +226,7 @@ impl Edit {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
         };
-        if let Err(why) = publish(&claimed, &target.io, &bytes, &now) {
+        if let Err(why) = publish(&claimed, call.id.0, &target.io, &bytes, &now) {
             return failed(format!("{}: not edited: {why}", call.subject));
         }
         let new = digest(&bytes);

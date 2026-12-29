@@ -104,6 +104,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         },
         "resumed" => Event::Resumed,
         "goal_step" => goal_step(v)?,
+        "task_step" => super::tasks::decode(v)?,
         "take_back" => Event::TakeBack,
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,

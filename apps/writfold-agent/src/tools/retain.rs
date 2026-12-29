@@ -9,12 +9,28 @@ use writfold_harness::id::CallId;
 /// The most a tool retains of one result; what is past it is counted, not kept.
 pub const RETAIN: usize = 8 * 1024 * 1024;
 
-/// Where this session keeps what its tools cut. `None` keeps nothing.
-#[derive(Clone, Debug, Default)]
+/// Where this session keeps what its tools cut, and its background task
+/// manager (`read task:N`, #989). `None` keeps nothing on disk.
+#[derive(Clone, Debug)]
 pub struct Retained {
     pub dir: Option<PathBuf>,
     /// The session's journal, which `read agent:<id>` reads a transcript from.
     pub journal: Option<PathBuf>,
+    /// Background task manager shared by `run`, `read`, and `task` (#989).
+    pub tasks: super::tasks::TaskManager,
+    /// Maximum runtime in hours for background tasks (`[tasks] hours`).
+    pub tasks_hours: u64,
+}
+
+impl Default for Retained {
+    fn default() -> Self {
+        Retained {
+            dir: None,
+            journal: None,
+            tasks: super::tasks::TaskManager::default(),
+            tasks_hours: crate::roots::tasks_cfg::DEFAULT_HOURS,
+        }
+    }
 }
 
 /// `agent:3` names agent 3's transcript.
@@ -32,9 +48,12 @@ pub fn call_of(subject: &str) -> Option<CallId> {
 impl Retained {
     /// Where session `session` keeps its results, given the private Git directory.
     pub fn in_git_dir(git_dir: &std::path::Path, session: &str) -> Self {
+        let dir = Some(git_dir.join("writfold").join("results").join(session));
         Self {
-            dir: Some(git_dir.join("writfold").join("results").join(session)),
+            tasks: super::tasks::TaskManager::in_dir(dir.clone()),
+            dir,
             journal: Some(crate::journal::path(git_dir, session)),
+            tasks_hours: crate::roots::tasks_cfg::DEFAULT_HOURS,
         }
     }
 

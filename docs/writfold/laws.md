@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=25 laws_only_of_them=50`
+`NOT_RUN kernels=7 laws_only_of_them=14`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -5566,7 +5566,7 @@ A stop or an exit of another number gives a task nothing.
 after_names_identity (t : Task) (k : Nat) (h : k ≠ t.id) (who : Stopper) (code : Int) (whole : Bool) : after t (.stop k who) = .running ∧ after t (.exit k code whole) = .running
 ```
 
-- Proved, not yet run (#989): `native.task.after`
+- Implemented by: `native.task.after`
 - Caught by: `task-law-stop-by-place`
 
 ### `Calculus.Task.first_within`
@@ -5577,7 +5577,7 @@ A task's folders are some of the ignored ones, and at most sixteen.
 first_within (ignored : List Nat) : (∀ f ∈ first ignored, f ∈ ignored) ∧ (first ignored).length ≤ folders
 ```
 
-- Proved, not yet run (#989): `native.task.first`
+- Implemented by: `native.task.first`
 - Caught by: `task-law-tree-writable`
 
 ### `Calculus.Task.task_within_run`
@@ -5588,7 +5588,7 @@ A task starts only where its foreground `run` permit (`Authority.binds`) would: 
 task_within_run {top held freeBy contained ignored roster p id isContained writable network} (h : start top held freeBy contained ignored roster p = .started id isContained writable network) : (isContained = true → ∃ write bs, Authority.binds held contained = .contained write network bs ∧ writes bs = false ∧ (writable ≠ [] → write = true)) ∧ (isContained = false → Authority.binds held contained = .free ∧ freeBy = some (.mode .open) ∧ writable = [] ∧ network = true)
 ```
 
-- Proved, not yet run (#989): `native.task.start`
+- Implemented by: `native.task.start`
 - Caught by: `task-law-network-widened`, `task-law-answer-starts-outside`, `task-law-named-written`
 
 ### `Calculus.Task.task_contained_or_open`
@@ -5599,7 +5599,7 @@ A task starts contained (with containment met), or outside the sandbox only wher
 task_contained_or_open {top held freeBy contained ignored roster p id isContained writable network} (h : start top held freeBy contained ignored roster p = .started id isContained writable network) : (isContained = true ∧ contained = .yes) ∨ (isContained = false ∧ freeBy = some (.mode .open))
 ```
 
-- Proved, not yet run (#989): `native.task.start`
+- Implemented by: `native.task.start`
 - Caught by: `task-law-network-widened`, `task-law-answer-starts-outside`
 
 ### `Calculus.Task.named_write_never_starts`
@@ -5610,7 +5610,7 @@ A call whose permit binds a writable folder beyond the tree never starts a task.
 named_write_never_starts (top held freeBy contained ignored roster p id isContained writable network write net bs) (hb : Authority.binds held contained = .contained write net bs) (w : writes bs = true) : start top held freeBy contained ignored roster p ≠ .started id isContained writable network
 ```
 
-- Proved, not yet run (#989): `native.task.start`, `native.task.writes`
+- Implemented by: `native.task.start`, `native.task.writes`
 - Caught by: `task-law-named-written`
 
 ### `Calculus.Task.task_tree_read_only`
@@ -5621,7 +5621,7 @@ A task writes only ignored folders, at most sixteen, and no named one. The tree 
 task_tree_read_only {top held freeBy contained ignored roster p id isContained writable network} (h : start top held freeBy contained ignored roster p = .started id isContained writable network) : (∀ f ∈ writable, f ∈ ignored) ∧ writable.length ≤ folders
 ```
 
-- Proved, not yet run (#989): `native.task.start`
+- Implemented by: `native.task.start`
 - Caught by: `task-law-tree-writable`
 
 ### `Calculus.Task.limits_hold`
@@ -5632,7 +5632,7 @@ A start is made only below both limits.
 limits_hold {top held freeBy contained ignored roster p id isContained writable network} (h : start top held freeBy contained ignored roster p = .started id isContained writable network) : running roster < p.limits.session ∧ runningFor roster p.owner < p.limits.agent
 ```
 
-- Proved, not yet run (#989): `native.task.running`, `native.task.start`
+- Implemented by: `native.task.running`, `native.task.start`
 - Caught by: `task-law-over-session-limit`, `task-law-over-agent-limit`
 
 ### `Calculus.Task.lower_never_raises`
@@ -5643,7 +5643,7 @@ A project file only lowers a limit.
 lower_never_raises (project : Option Nat) (operator : Nat) : lower project operator ≤ operator
 ```
 
-- Proved, not yet run (#989): `native.task.lower`
+- Implemented by: `native.task.lower`
 - Caught by: `task-law-lower-raises`
 
 ### `Calculus.Task.no_start_after_end`
@@ -5654,7 +5654,7 @@ No task starts for an agent or a session that has ended.
 no_start_after_end (top held freeBy contained ignored roster p id isContained writable network) (e : p.ownerLive = false ∨ p.sessionLive = false) : start top held freeBy contained ignored roster p ≠ .started id isContained writable network
 ```
 
-- Proved, not yet run (#989): `native.task.start`
+- Implemented by: `native.task.start`
 - Caught by: `task-law-ended-owner-starts`
 
 ### `Calculus.Task.le_foldl_max`
@@ -5674,7 +5674,7 @@ No number the session has used is above the highest.
 highest_bounds (roster : List Task) : ∀ t ∈ roster, t.id ≤ highest roster
 ```
 
-- Proved, not yet run (#989): `native.task.highest`
+- Implemented by: `native.task.highest`
 - Caught by: `task-law-highest-forgets`
 
 ### `Calculus.Task.number_fresh`
@@ -5685,7 +5685,7 @@ A new task's number is above every number the session has used.
 number_fresh {top held freeBy contained ignored roster p id isContained writable network} (h : start top held freeBy contained ignored roster p = .started id isContained writable network) : ∀ t ∈ roster, t.id < id
 ```
 
-- Proved, not yet run (#989): `native.task.start`
+- Implemented by: `native.task.start`
 - Caught by: `task-law-highest-forgets`, `task-law-number-again`
 
 ### `Calculus.Task.ends_once`
@@ -5696,7 +5696,7 @@ An ended task keeps its end under every later event.
 ends_once (t : Task) (e : Event) (h : takes t = false) : apply t e = t
 ```
 
-- Proved, not yet run (#989): `native.task.apply`, `native.task.takes`
+- Implemented by: `native.task.apply`, `native.task.takes`
 - Caught by: `task-law-end-rewritten`, `task-law-kind-reads`
 
 ### `Calculus.Task.first_end_stands`
@@ -5707,7 +5707,7 @@ So under any number of them: two ends that arrive together leave the first.
 first_end_stands (t : Task) (e : Event) (es : List Event) (h : takes (apply t e) = false) : (e :: es).foldl apply t = apply t e
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-kind-reads`
 
 ### `Calculus.Task.stop_names_identity`
@@ -5718,7 +5718,7 @@ A stop ends the task it names and no other.
 stop_names_identity (t : Task) (k : Nat) (who : Stopper) (h : k ≠ t.id) : apply t (.stop k who) = t
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-stop-by-place`
 
 ### `Calculus.Task.only_own_or_below`
@@ -5729,7 +5729,7 @@ An agent handles its own tasks and its descendants' and no others.
 only_own_or_below (actor owner : Nat) (above : List Nat) : may actor owner above = true ↔ actor = owner ∨ actor ∈ above
 ```
 
-- Proved, not yet run (#989): `native.task.may`
+- Implemented by: `native.task.may`
 - Caught by: `task-law-anyone`
 
 ### `Calculus.Task.limit_ends_at_limit`
@@ -5740,7 +5740,7 @@ The clock ends a task only at its limit.
 limit_ends_at_limit (t : Task) (id ran limit : Nat) (h : apply t (.clock id ran limit) ≠ t) : id = t.id ∧ limit ≤ ran
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-clock-early`
 
 ### `Calculus.Task.owner_end_ends`
@@ -5751,7 +5751,7 @@ An agent's end ends every task it owns.
 owner_end_ends (t : Task) : takes (apply t (.ownerEnded t.owner)) = false
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-owner-keeps`
 
 ### `Calculus.Task.session_end_ends`
@@ -5762,7 +5762,7 @@ The session's end ends every task.
 session_end_ends (t : Task) : takes (apply t .sessionEnded) = false
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-session-keeps`
 
 ### `Calculus.Task.no_output_after_end`
@@ -5773,7 +5773,7 @@ No output is taken once a task has ended.
 no_output_after_end (t : Task) (e : Event) (h : takes t = false) : takes (apply t e) = false
 ```
 
-- Proved, not yet run (#989): `native.task.apply`, `native.task.takes`
+- Implemented by: `native.task.apply`, `native.task.takes`
 - Caught by: `task-law-end-rewritten`, `task-law-kind-reads`
 
 ### `Calculus.Task.not_started_only_from_running`
@@ -5784,7 +5784,7 @@ A start that failed is heard only by a running task of that number: it ends it a
 not_started_only_from_running (t : Task) (id : Nat) : (takes t = true → id = t.id → (apply t (.notStarted id)).state = .ended .notStarted ∧ takes (apply t (.notStarted id)) = false) ∧ (takes t = false → apply t (.notStarted id) = t) ∧ (id ≠ t.id → apply t (.notStarted id) = t)
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-not-started-runs`, `task-law-kind-reads`
 
 ### `Calculus.Task.exit_after_not_started_changes_nothing`
@@ -5795,7 +5795,7 @@ An exit that comes after a start failed changes nothing.
 exit_after_not_started_changes_nothing (t : Task) (h : takes t = true) (k : Nat) (code : Int) (whole : Bool) : apply (apply t (.notStarted t.id)) (.exit k code whole) = apply t (.notStarted t.id)
 ```
 
-- Proved, not yet run (#989): `native.task.apply`
+- Implemented by: `native.task.apply`
 - Caught by: `task-law-end-rewritten`, `task-law-not-started-runs`
 
 ### `Calculus.Task.told_only_own`
@@ -5806,7 +5806,7 @@ A note is owed for an ended, untold task of the reader's and no other.
 told_only_own (t : Task) (reader : Nat) (h : due t reader = true) : takes t = false ∧ t.told = false ∧ t.owner = reader
 ```
 
-- Proved, not yet run (#989): `native.task.due`
+- Implemented by: `native.task.due`
 - Caught by: `task-law-told-again`
 
 ### `Calculus.Task.told_once`
@@ -5817,7 +5817,7 @@ A task that was said is never owed again.
 told_once (t : Task) (reader : Nat) (h : due t reader = true) : ∀ other, due (noted t reader) other = false
 ```
 
-- Proved, not yet run (#989): `native.task.due`, `native.task.noted`
+- Implemented by: `native.task.due`, `native.task.noted`
 - Caught by: `task-law-told-again`
 
 ### `Calculus.Task.told_stays`
@@ -5828,7 +5828,7 @@ What is said stays said: no event and no later telling unsays it.
 told_stays (t : Task) (e : Event) (reader : Nat) (h : t.told = true) : (apply t e).told = true ∧ (noted t reader).told = true
 ```
 
-- Proved, not yet run (#989): `native.task.noted`
+- Implemented by: `native.task.noted`
 - Caught by: `task-law-told-unsaid`
 
 ### `Calculus.Task.orphan_told_to_parent`
@@ -5839,7 +5839,7 @@ When an agent ends, each task of its not yet said is owed to that ending, ended 
 orphan_told_to_parent (t : Task) (h : t.told = false) : due (apply t (.ownerEnded t.owner)) t.owner = true
 ```
 
-- Proved, not yet run (#989): `native.task.due`
+- Implemented by: `native.task.due`
 - Caught by: `task-law-owner-keeps`
 
 ### `Calculus.Task.resumed_never_live`
@@ -5850,7 +5850,7 @@ A resumed session shows no task as running, keeps an end it had, shows what was 
 resumed_never_live (t : Task) (live : Bool) : takes (resumed t live) = false ∧ (resumed t live).told = t.told ∧ (t.state = .running → (resumed t live).state = .ended .lost) ∧ (∀ how, t.state = .ended how → (resumed t live).state = .ended how)
 ```
 
-- Proved, not yet run (#989): `native.task.resumed`
+- Implemented by: `native.task.resumed`
 - Caught by: `task-law-resumed-live`
 
 ### `Calculus.Task.gone_owner_leaves_main`
@@ -5861,7 +5861,7 @@ An agent that is gone leaves its untold ends to the main agent.
 gone_owner_leaves_main (t : Task) : (resumed t false).owner = main
 ```
 
-- Proved, not yet run (#989): `native.task.resumed`
+- Implemented by: `native.task.resumed`
 - Caught by: `task-law-resumed-owner-kept`
 
 ### `Calculus.Task.running_never_saw`
@@ -5872,7 +5872,7 @@ What is read of a running task witnesses no `saw:` requirement.
 running_never_saw (t : Task) (run : Cover.Cover) (recorded whole : Bool) (h : takes t = true) : Cover.saw (cover t run) recorded whole = false
 ```
 
-- Proved, not yet run (#989): `native.task.cover`
+- Implemented by: `native.task.cover`
 - Caught by: `task-law-running-covers`
 
 ### `Calculus.Task.kind_blind`
@@ -5883,7 +5883,7 @@ No lifecycle operation reads `kind`: changing a handle's `kind` preserves every 
 kind_blind (t : Task) (k : Kind) : takes (withKind t k) = takes t ∧ (∀ e, apply (withKind t k) e = withKind (apply t e) k) ∧ (∀ reader, due (withKind t k) reader = due t reader) ∧ (∀ reader, noted (withKind t k) reader = withKind (noted t reader) k) ∧ (∀ live, resumed (withKind t k) live = withKind (resumed t live) k) ∧ (∀ run, cover (withKind t k) run = cover t run) ∧ countsWake (withKind t k) = countsWake t ∧ (∀ q, wakes (withKind t k) q = wakes t q)
 ```
 
-- Proved, not yet run (#989): `native.task.apply`, `native.task.counts_wake`, `native.task.cover`, `native.task.due`, `native.task.noted`, `native.task.resumed`, `native.task.takes`, `native.task.wakes`
+- Implemented by: `native.task.apply`, `native.task.counts_wake`, `native.task.cover`, `native.task.due`, `native.task.noted`, `native.task.resumed`, `native.task.takes`, `native.task.wakes`
 - Caught by: `task-law-kind-reads`
 
 ### `Calculus.Task.wake_only_when_due`
@@ -5894,7 +5894,7 @@ A wake needs waking on, a terminal, an idle session, a turn that ended by itself
 wake_only_when_due (t : Task) (q : Quiet) (h : wakes t q = true) : q.on = true ∧ q.sitting = .terminal ∧ q.idle = true ∧ q.last = .byItself ∧ t.marked = true ∧ (t.attended = true ∨ q.wakes < q.limit) ∧ takes t = false ∧ t.told = false ∧ t.owner = main
 ```
 
-- Proved, not yet run (#989): `native.task.wakes`
+- Implemented by: `native.task.wakes`
 - Caught by: `task-law-wake-unmarked`, `task-law-wake-over-limit`
 
 ### `Calculus.Task.wake_only_marked`
@@ -5905,7 +5905,7 @@ Never a wake for a task started without `wake`.
 wake_only_marked (t : Task) (q : Quiet) (h : wakes t q = true) : t.marked = true
 ```
 
-- Proved, not yet run (#989): `native.task.wakes`
+- Implemented by: `native.task.wakes`
 - Caught by: `task-law-wake-unmarked`
 
 ### `Calculus.Task.free_wake_was_attended`
@@ -5916,7 +5916,7 @@ A wake that is not counted is for an attended task (started in a turn the operat
 free_wake_was_attended (t : Task) (q : Quiet) (_hw : wakes t q = true) (hfree : countsWake t = false) : t.attended = true
 ```
 
-- Proved, not yet run (#989): `native.task.counts_wake`
+- Implemented by: `native.task.counts_wake`
 - Caught by: `task-law-free-wake-from-woken`
 
 ### `Calculus.Task.wake_off`
@@ -5927,7 +5927,7 @@ Never a wake with waking off, and a project file cannot turn it on.
 wake_off (t : Task) (q : Quiet) (project operator : Bool) : (q.on = false → wakes t q = false) ∧ (waking project operator = true → operator = true)
 ```
 
-- Proved, not yet run (#989): `native.task.wakes`, `native.task.waking`
+- Implemented by: `native.task.wakes`, `native.task.waking`
 - Caught by: `task-law-wake-off-wakes`
 
 ### `Calculus.Task.not_started_never_wakes`
@@ -5938,7 +5938,7 @@ The end of a start that failed wakes nobody.
 not_started_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended .notStarted) : wakes t q = false
 ```
 
-- Proved, not yet run (#989): `native.task.wakes`
+- Implemented by: `native.task.wakes`
 - Caught by: `task-law-not-started-wakes`
 
 ### `Calculus.Task.operator_stop_never_wakes`
@@ -5949,7 +5949,7 @@ A task the operator stopped wakes nobody: they know it ended.
 operator_stop_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended (.stopped .operator)) : wakes t q = false
 ```
 
-- Proved, not yet run (#989): `native.task.wakes`
+- Implemented by: `native.task.wakes`
 - Caught by: `task-law-operator-stop-wakes`
 
 ### `Calculus.Task.woken_turn_keeps_count`
@@ -5960,7 +5960,7 @@ A woken turn never starts the count again.
 woken_turn_keeps_count (top n : Nat) (anyUnattended : Bool) : n ≤ counted top n false anyUnattended
 ```
 
-- Proved, not yet run (#989): `native.task.counted`
+- Implemented by: `native.task.counted`
 - Caught by: `task-law-woken-resets-count`
 
 ### `Calculus.Task.wake_bounded`
@@ -14164,24 +14164,6 @@ kernel that runs, or it goes.
 | `native.goal.reason` | #1604 | `Calculus.Goal.stopped_says_why` | — |
 | `native.goal.said` | #1604 | `Calculus.Goal.open_never_idle`, `Calculus.Goal.stopped_says_why`, `Calculus.Goal.claim_says_asking`, `Calculus.Goal.spent_says_allowance`, `Calculus.Goal.waiting_can_start` | — |
 | `native.goal.wake` | #1604 | `Calculus.Goal.goal_starts_nothing`, `Calculus.Goal.no_start_at_zero`, `Calculus.Goal.no_start_while_asking`, `Calculus.Goal.no_start_after_end`, `Calculus.Goal.no_goal_same_wake`, `Calculus.Goal.waiting_can_start` | — |
-| `native.task.after` | #989 | `Calculus.Task.after_names_identity` | — |
-| `native.task.apply` | #989 | `Calculus.Task.ends_once`, `Calculus.Task.first_end_stands`, `Calculus.Task.owner_end_ends`, `Calculus.Task.session_end_ends`, `Calculus.Task.stop_names_identity`, `Calculus.Task.limit_ends_at_limit`, `Calculus.Task.no_output_after_end`, `Calculus.Task.not_started_only_from_running`, `Calculus.Task.exit_after_not_started_changes_nothing`, `Calculus.Task.kind_blind` | — |
-| `native.task.counted` | #989 | `Calculus.Task.woken_turn_keeps_count` | — |
-| `native.task.counts_wake` | #989 | `Calculus.Task.free_wake_was_attended`, `Calculus.Task.kind_blind` | — |
-| `native.task.cover` | #989 | `Calculus.Task.running_never_saw`, `Calculus.Task.kind_blind` | — |
-| `native.task.due` | #989 | `Calculus.Task.told_only_own`, `Calculus.Task.told_once`, `Calculus.Task.orphan_told_to_parent`, `Calculus.Task.kind_blind` | — |
-| `native.task.first` | #989 | `Calculus.Task.first_within` | — |
-| `native.task.highest` | #989 | `Calculus.Task.highest_bounds` | — |
-| `native.task.lower` | #989 | `Calculus.Task.lower_never_raises` | — |
-| `native.task.may` | #989 | `Calculus.Task.only_own_or_below` | — |
-| `native.task.noted` | #989 | `Calculus.Task.told_once`, `Calculus.Task.told_stays`, `Calculus.Task.kind_blind` | — |
-| `native.task.resumed` | #989 | `Calculus.Task.resumed_never_live`, `Calculus.Task.gone_owner_leaves_main`, `Calculus.Task.kind_blind` | — |
-| `native.task.running` | #989 | `Calculus.Task.limits_hold` | — |
-| `native.task.start` | #989 | `Calculus.Task.task_within_run`, `Calculus.Task.task_contained_or_open`, `Calculus.Task.task_tree_read_only`, `Calculus.Task.limits_hold`, `Calculus.Task.no_start_after_end`, `Calculus.Task.number_fresh`, `Calculus.Task.named_write_never_starts` | — |
-| `native.task.takes` | #989 | `Calculus.Task.no_output_after_end`, `Calculus.Task.ends_once`, `Calculus.Task.kind_blind` | — |
-| `native.task.wakes` | #989 | `Calculus.Task.wake_only_when_due`, `Calculus.Task.wake_only_marked`, `Calculus.Task.wake_off`, `Calculus.Task.not_started_never_wakes`, `Calculus.Task.operator_stop_never_wakes`, `Calculus.Task.kind_blind` | — |
-| `native.task.waking` | #989 | `Calculus.Task.wake_off` | — |
-| `native.task.writes` | #989 | `Calculus.Task.named_write_never_starts` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 
 ## Links

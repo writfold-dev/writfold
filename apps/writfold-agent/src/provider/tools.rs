@@ -24,6 +24,7 @@ pub struct Decoded {
 pub mod again;
 mod ask;
 mod fleet;
+mod tasks;
 mod unread;
 mod worktree;
 pub(in crate::provider) use unread::unread;
@@ -58,6 +59,8 @@ pub(super) struct Listing {
     pub allowance: u64,
     /// Set while the session holds a goal (#1600).
     pub goal: Arc<AtomicBool>,
+    /// Set when `[tasks] on = true` (#989); false leaves tool list byte-equal.
+    pub tasks: bool,
 }
 
 impl Default for Listing {
@@ -66,16 +69,21 @@ impl Default for Listing {
             withheld: Vec::new(),
             allowance: writfold_harness::engine::ROOT_FUEL,
             goal: Arc::default(),
+            tasks: false,
         }
     }
 }
 
 impl Listing {
     /// The list `agent`'s request carries: the main agent's `ask` can claim
-    /// the goal while one is open.
+    /// the goal while one is open; when `[tasks] on = true`, `task` and
+    /// `run`'s `background`/`wake` are added (#989).
     /// `grouped`: as the route of a ChatGPT plan takes them.
     pub fn offered(&self, agent: AgentId, grouped: bool) -> Vec<Value> {
         let mut list = declared_for(self.allowance);
+        if self.tasks {
+            tasks::attach(&mut list);
+        }
         list.retain(|one| !(self.withheld.iter()).any(|name| one["name"] == name.as_str()));
         let claims = agent == AgentId::MAIN && self.goal.load(Ordering::SeqCst);
         if let Some(ask) = list.iter_mut().find(|one| claims && one["name"] == "ask") {
@@ -368,6 +376,7 @@ fn known(name: &str) -> Option<(&'static str, Kind)> {
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
         "report" => ("report", Kind::Report),
+        "task" => ("task", Kind::Shell),
         _ => return None,
     })
 }
@@ -398,7 +407,13 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     // `ask` takes `goal` besides while one is open; its host refuses it else.
     let allowed = declared(tool);
     let claim = |key: &str| tool == "ask" && key == "goal";
-    if let Some(extra) = (given.keys()).find(|key| !allowed.contains(key) && !claim(key)) {
+    let task_arg = |key: &str| {
+        (tool == "run" && matches!(key, "background" | "wake"))
+            || (tool == "task" && matches!(key, "id" | "do" | "until" | "timeout_s"))
+    };
+    if let Some(extra) =
+        (given.keys()).find(|key| !allowed.contains(key) && !claim(key) && !task_arg(key))
+    {
         return Err(format!("{name}: unknown argument {extra:?}"));
     }
     let (subject, args) = match tool {
@@ -423,6 +438,12 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "mail" => fleet::mail(&value)?,
         "adopt" => fleet::adopt(&value)?,
         "report" => report_args(&value)?,
+        "task" => {
+            let id = value["id"]
+                .as_u64()
+                .ok_or("task: `id` must be an integer")?;
+            (format!("task:{id}"), value.to_string())
+        }
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

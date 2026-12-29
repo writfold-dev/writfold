@@ -372,6 +372,10 @@ impl Model for OpenAi {
         self.listing.goal = open;
     }
 
+    fn tasks_on(&mut self, on: bool) {
+        self.listing.tasks = on;
+    }
+
     fn brief(&mut self, row: &str) {
         self.brief = Some(row.to_owned());
     }

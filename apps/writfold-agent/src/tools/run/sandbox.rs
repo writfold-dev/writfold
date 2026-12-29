@@ -85,6 +85,35 @@ pub fn open(tree: &Path, kb: &Path, program: Program<'_>, session: &str) -> Comm
     cmd
 }
 
+/// A background task in the sandbox (#989): the work tree is ALWAYS read-only,
+/// and only the listed ignored folders (`outputs`, at most 16) are writable.
+pub fn command_task(
+    tree: &Path,
+    kb: &Path,
+    program: Program<'_>,
+    network: bool,
+    (more, roots, outputs): (&Folders, &crate::roots::Roots, &[std::path::PathBuf]),
+    session: &str,
+) -> Command {
+    let argv = program.argv(roots);
+    let env = [
+        ("WRITFOLD_SESSION".to_owned(), session.to_owned()),
+        ("WRITFOLD_KB".to_owned(), absolute(kb)),
+    ];
+    writfold_runtime::git::host::sandboxed(&Spec {
+        tree,
+        kb,
+        write: false,
+        network,
+        more,
+        outputs,
+        tools: &roots.tools(),
+        cwd: tree,
+        env: &env,
+        argv: &argv,
+    })
+}
+
 /// The program in the sandbox, in `tree`.
 pub fn command(
     tree: &Path,

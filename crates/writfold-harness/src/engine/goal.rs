@@ -51,6 +51,12 @@ impl Engine {
         self.goal.0 = goal::step(self.goal.0, Who::Host, GoalEvent::Settle(left));
     }
 
+    /// Main agent's fuel for a woken turn without resetting operator-prompt
+    /// claim counts (`native::goal::fuel`, #1604).
+    pub(super) fn goal_wake_fuel(&self) -> u64 {
+        goal::fuel(&self.goal.0, self.allowance())
+    }
+
     /// Operator prompt/steer: step `GoalEvent::Prompt` (resetting claim count,
     /// clearing `Ended(_)` -> `None`) and return the main agent's fuel from
     /// `native::goal::fuel`.

@@ -30,6 +30,7 @@ mod shows;
 pub mod stamp;
 pub(crate) mod stated;
 mod stood;
+mod tasks;
 #[cfg(test)]
 mod tests;
 mod told;

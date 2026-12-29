@@ -45,6 +45,7 @@ fn during(event: &Event, later: &VecDeque<Msg>) -> bool {
         | Event::Work(_)
         | Event::AuthChanged { .. }
         | Event::Goal { .. }
+        | Event::Task(_)
         | Event::Instructions(_)
         | Event::Profiles(_) => false,
         // The host's and the driver's own, never typed.

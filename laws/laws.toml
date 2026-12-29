@@ -1149,16 +1149,12 @@ why = "what becomes of the mail waiting at a turn's end: counts, not a stored wo
 
 [[link]]
 function = "native.task.after"
-runs = false
-issue = 989
 implements = "Calculus.Task.after"
 theorem = "Writfold.Core.Conform.task_after_implements"
 laws = ["Calculus.Task.after_names_identity"]
 
 [[link]]
 function = "native.task.apply"
-runs = false
-issue = 989
 implements = "Calculus.Task.apply"
 theorem = "Writfold.Core.Conform.task_apply_implements"
 laws = [
@@ -1171,64 +1167,48 @@ laws = [
 
 [[link]]
 function = "native.task.takes"
-runs = false
-issue = 989
 implements = "Calculus.Task.takes"
 theorem = "Writfold.Core.Conform.task_takes_implements"
 laws = ["Calculus.Task.no_output_after_end", "Calculus.Task.ends_once", "Calculus.Task.kind_blind"]
 
 [[link]]
 function = "native.task.may"
-runs = false
-issue = 989
 implements = "Calculus.Task.may"
 theorem = "Writfold.Core.Conform.task_may_implements"
 laws = ["Calculus.Task.only_own_or_below"]
 
 [[link]]
 function = "native.task.lower"
-runs = false
-issue = 989
 implements = "Calculus.Task.lower"
 theorem = "Writfold.Core.Conform.task_lower_implements"
 laws = ["Calculus.Task.lower_never_raises"]
 
 [[link]]
 function = "native.task.writes"
-runs = false
-issue = 989
 implements = "Calculus.Task.writes"
 theorem = "Writfold.Core.Conform.task_writes_implements"
 laws = ["Calculus.Task.named_write_never_starts"]
 
 [[link]]
 function = "native.task.running"
-runs = false
-issue = 989
 implements = "Calculus.Task.running"
 theorem = "Writfold.Core.Conform.task_running_implements"
 laws = ["Calculus.Task.limits_hold"]
 
 [[link]]
 function = "native.task.highest"
-runs = false
-issue = 989
 implements = "Calculus.Task.highest"
 theorem = "Writfold.Core.Conform.task_highest_implements"
 laws = ["Calculus.Task.highest_bounds"]
 
 [[link]]
 function = "native.task.first"
-runs = false
-issue = 989
 implements = "Calculus.Task.first"
 theorem = "Writfold.Core.Conform.task_first_implements"
 laws = ["Calculus.Task.first_within"]
 
 [[link]]
 function = "native.task.start"
-runs = false
-issue = 989
 implements = "Calculus.Task.start"
 theorem = "Writfold.Core.Conform.task_start_implements"
 laws = [
@@ -1240,56 +1220,42 @@ laws = [
 
 [[link]]
 function = "native.task.due"
-runs = false
-issue = 989
 implements = "Calculus.Task.due"
 theorem = "Writfold.Core.Conform.task_due_implements"
 laws = ["Calculus.Task.told_only_own", "Calculus.Task.told_once", "Calculus.Task.orphan_told_to_parent", "Calculus.Task.kind_blind"]
 
 [[link]]
 function = "native.task.noted"
-runs = false
-issue = 989
 implements = "Calculus.Task.noted"
 theorem = "Writfold.Core.Conform.task_noted_implements"
 laws = ["Calculus.Task.told_once", "Calculus.Task.told_stays", "Calculus.Task.kind_blind"]
 
 [[link]]
 function = "native.task.resumed"
-runs = false
-issue = 989
 implements = "Calculus.Task.resumed"
 theorem = "Writfold.Core.Conform.task_resumed_implements"
 laws = ["Calculus.Task.resumed_never_live", "Calculus.Task.gone_owner_leaves_main", "Calculus.Task.kind_blind"]
 
 [[link]]
 function = "native.task.cover"
-runs = false
-issue = 989
 implements = "Calculus.Task.cover"
 theorem = "Writfold.Core.Conform.task_cover_implements"
 laws = ["Calculus.Task.running_never_saw", "Calculus.Task.kind_blind"]
 
 [[link]]
 function = "native.task.waking"
-runs = false
-issue = 989
 implements = "Calculus.Task.waking"
 theorem = "Writfold.Core.Conform.task_waking_implements"
 laws = ["Calculus.Task.wake_off"]
 
 [[link]]
 function = "native.task.counts_wake"
-runs = false
-issue = 989
 implements = "Calculus.Task.countsWake"
 theorem = "Writfold.Core.Conform.task_counts_wake_implements"
 laws = ["Calculus.Task.free_wake_was_attended", "Calculus.Task.kind_blind"]
 
 [[link]]
 function = "native.task.wakes"
-runs = false
-issue = 989
 implements = "Calculus.Task.wakes"
 theorem = "Writfold.Core.Conform.task_wakes_implements"
 laws = [
@@ -1300,8 +1266,6 @@ laws = [
 
 [[link]]
 function = "native.task.counted"
-runs = false
-issue = 989
 implements = "Calculus.Task.counted"
 theorem = "Writfold.Core.Conform.task_counted_implements"
 laws = ["Calculus.Task.woken_turn_keeps_count"]

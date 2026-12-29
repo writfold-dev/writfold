@@ -191,7 +191,8 @@ impl Scene {
             | View::Mode { .. }
             | View::Modes(_)
             | View::Rewound { .. }
-            | View::Compacted { .. } => {}
+            | View::Compacted { .. }
+            | View::Task(_) => {}
         }
     }
 

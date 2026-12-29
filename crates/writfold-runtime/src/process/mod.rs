@@ -16,6 +16,7 @@ pub use runner::{
     run_tailed_until,
 };
 pub(crate) use runner::{check_stop, run};
+pub use rustix::process::Pid;
 pub use supervisor::ProcessSupervisor;
 pub use watch::Watcher;
 use writfold_domain::ByteCount;

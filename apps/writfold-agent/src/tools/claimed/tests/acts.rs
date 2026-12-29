@@ -102,6 +102,7 @@ pub(super) fn command_row(name: &str, line: &str, also: &[&str], changes: &[&str
         retained: Retained {
             dir: Some(world.root.join("results")),
             journal: None,
+            ..Retained::default()
         },
         stops: Default::default(),
         known: Default::default(),

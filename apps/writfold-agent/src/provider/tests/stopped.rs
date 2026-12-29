@@ -139,6 +139,7 @@ fn the_next_request_says_where_to_read_and_the_read_returns_what_the_child_did()
     let retained = Retained {
         dir: None,
         journal: Some(at),
+        ..Retained::default()
     };
     let did = String::from_utf8_lossy(&retained.transcript(AgentId(1))?).into_owned();
     for part in ["said: Reading it.", "ran: #", "limit = 3"] {

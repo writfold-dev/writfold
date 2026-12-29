@@ -137,6 +137,10 @@ pub trait Model: Send {
     /// was.
     fn claims(&mut self, _open: std::sync::Arc<std::sync::atomic::AtomicBool>) {}
 
+    /// When `[tasks] on = true`, offer `task` and `run`'s `background`/`wake`
+    /// arguments (#989). When false (default in dev.92), requests are byte-equal.
+    fn tasks_on(&mut self, _on: bool) {}
+
     /// The model requests a turn may spend, which the model is told of
     /// with the tool that shares them (#1581).
     fn allowance(&mut self, _requests: u64) {}
@@ -367,6 +371,9 @@ pub trait Tools: Sync {
     fn seal(&self, _agent: AgentId) -> String {
         String::new()
     }
+
+    /// Stop a running background task by its session task ID (#989).
+    fn stop_task(&self, _id: u64) {}
 }
 
 /// The session journal (#470): every event the engine applied and, for

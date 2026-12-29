@@ -64,6 +64,19 @@ impl Engine {
         self.limits.root_fuel
     }
 
+    /// A background-task wake starts a turn of the main agent without
+    /// resetting operator-prompt claim counts (#1604).
+    pub(super) fn renew_wake(&mut self) {
+        let allowance = self.goal_wake_fuel();
+        if let Some(state) = self.agents.get_mut(&AgentId::MAIN)
+            && state.parent.is_none()
+        {
+            state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
+            state.warned = false;
+            self.ran_out = false;
+        }
+    }
+
     /// The operator's word starts `agent`'s allowance again when it is the
     /// main agent; while a goal is open, `native::goal::fuel` keeps what the
     /// goal has left instead of resetting to a full turn (#1602).

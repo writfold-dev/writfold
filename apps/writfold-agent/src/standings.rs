@@ -305,6 +305,21 @@ pub fn goal(home: Option<&Path>) -> crate::roots::GoalConfig {
     mine(home).goal.map(|(cfg, _)| cfg).unwrap_or_default()
 }
 
+/// Effective `[tasks]` configuration, combining operator and project files
+/// through Core's proved `native::task::{lower, waking}` (#989).
+pub fn tasks(
+    home: Option<&Path>,
+    project: &[PathBuf],
+    sitting: writfold_core::native::task::Sitting,
+) -> writfold_harness::event::TaskConfig {
+    let op = mine(home).tasks;
+    let proj: Vec<crate::roots::TasksDeclared> = project
+        .iter()
+        .filter_map(|file| read(file).ok().flatten().and_then(|d| d.tasks))
+        .collect();
+    crate::roots::tasks_cfg::resolve(op, &proj, sitting)
+}
+
 /// What the operator's own file says of reports (#892). A list that cannot
 /// be read or parsed is an error: nothing is posted past it unread.
 pub fn reports(home: Option<&Path>) -> Result<Reports, String> {

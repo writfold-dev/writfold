@@ -10,6 +10,7 @@ impl Scene {
     pub(super) fn prompted(&mut self, agent: AgentId, text: &str, places: &[(usize, usize)]) {
         if agent == AgentId::MAIN {
             self.out_of_requests = None;
+            self.clear_ended_tasks();
         }
         self.owed.retain(|(who, _)| *who != agent);
         if agent == AgentId::MAIN {

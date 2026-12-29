@@ -25,3 +25,4 @@ report     | draft local bug/friction report                  | change         |
 spawn      | start child agent (optional worktree)            | spawn + change | worker, optional tree      | one child agent within parent fuel and standing bounds
 mail       | message to child or parent                       | tell           | worker mailbox             | -
 ask        | question for operator                            | ask            | operator                   | -
+task       | read, wait for, or stop a background task        | look + exec    | background task output, process group | one background task by id; bounded read/wait or process-group stop

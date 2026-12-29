@@ -149,7 +149,8 @@ impl Scene {
             | View::Approvals { .. }
             | View::Work { .. }
             | View::Rewound { .. }
-            | View::Compacted { .. } => {}
+            | View::Compacted { .. }
+            | View::Task(_) => {}
         }
     }
 }

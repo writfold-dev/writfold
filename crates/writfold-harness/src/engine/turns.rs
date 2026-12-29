@@ -1,13 +1,13 @@
 //! Carrying out what a turn's step answered, and feeding it verdicts.
+mod end;
 use super::Engine;
-use super::report::Counting;
 use super::report::Tally;
 use super::steer::Waiting;
 use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
     site::{Site, Verdict},
-    turn::{Ended, Input, Output, Phase},
+    turn::{Input, Output, Phase},
 };
 use writfold_core::{guard::Decision, native::budget};
 
@@ -45,6 +45,9 @@ impl Engine {
         if self.phase(agent) != Some(Phase::Idle) {
             return;
         }
+        if agent == AgentId::MAIN {
+            self.tasks_on_operator_prompt();
+        }
         let text = message.text;
         out.push(Command::Show(View::Prompt {
             agent,
@@ -52,10 +55,17 @@ impl Engine {
             places: super::attach::places(&message.brings),
         }));
         self.keep_owed_on_prompt(agent, out);
+        let due_tasks = self.take_due_task_notes(agent);
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), false));
             state.prompt = Some(text);
             state.prompt_brings = message.brings;
+            for note in due_tasks {
+                state.released.push(Released::Note {
+                    source: "task".to_owned(),
+                    text: note,
+                });
+            }
         }
         self.renew(agent);
         let wait = self.fresh();
@@ -263,131 +273,23 @@ impl Engine {
         self.warn_low(agent, left, out);
         let mut mail = self.mail.take(agent);
         mail.extend(steered);
+        let due_tasks = self.take_due_task_notes(agent);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
         let mut released = std::mem::take(&mut state.released);
+        for note in due_tasks {
+            released.push(Released::Note {
+                source: "task".to_owned(),
+                text: note,
+            });
+        }
         super::resumed::say(state, &mut released);
         if mail.is_empty() {
             self.send_request(agent, released, out);
         } else {
             // `mail-deliver` sees each message before the request leaves.
             self.hold_mail(agent, mail, released, out);
-        }
-    }
-
-    pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
-        let how = self.settle_owed_end(agent, how, out);
-        self.note_ran_out(agent, how, out);
-        out.push(Command::Show(View::TurnEnded { agent, how }));
-        self.drop_brought(agent);
-        self.keep_owed(agent, how);
-        self.end_owned(agent, out);
-        // A child with a tree of its own is sealed first: what it wrote
-        // there becomes a commit its report names (#526).
-        let own = self
-            .agents
-            .get_mut(&agent)
-            .filter(|state| matches!(state.tree, super::Tree::Own(_)) && state.sealed.is_none());
-        if let Some(state) = own {
-            state.sealing = Some(how);
-            out.push(Command::Seal { agent });
-            return;
-        }
-        self.report_end(agent, how, out);
-    }
-
-    /// Whatever ended the turn, what it owned ends with it (#1850): a
-    /// request held for its mail, and the children still working, at any
-    /// depth. Its own end first, so what they return reaches it before it
-    /// returns its own to its parent.
-    fn end_owned(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        self.drop_hold(agent, out);
-        self.interrupt_children(agent, out);
-    }
-
-    /// The edge sealed a child's tree: its report can be made.
-    pub(super) fn sealed(&mut self, agent: AgentId, note: String, out: &mut Vec<Command>) {
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        let Some(how) = state.sealing.take() else {
-            return;
-        };
-        state.sealed = Some(note);
-        self.report_end(agent, how, out);
-    }
-
-    fn report_end(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
-        let broke = self.broke.remove(&agent);
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        state.calls.clear();
-        state.last_text.clear();
-        let mut tail = std::mem::take(&mut state.tail);
-        let before = std::mem::take(&mut state.said_before);
-        if tail.is_empty() && how == Ended::Interrupted {
-            tail = before;
-        }
-        let stopped = std::mem::take(&mut state.stopped);
-        let spent = how == Ended::Interrupted && std::mem::take(&mut state.spent);
-        let mut notes: Vec<String> = (stopped.iter())
-            .map(|(call, unsure)| super::report::stopped_note(call, *unsure))
-            .collect();
-        notes.extend(state.sealed.clone().filter(|note| !note.is_empty()));
-        // A child whose stop was still refused when its bound ran out says
-        // what it still owed (#725): the parent reads it in the report.
-        if how == Ended::Unsettled
-            && let Some(owed) = state.owed.take()
-        {
-            notes.push(format!("it ended with its stop still owing: {owed}"));
-        }
-        notes.extend(self.passed_owed_notes(agent));
-        let place = self.placed(agent);
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        let name = state
-            .address
-            .rsplit('/')
-            .next()
-            .unwrap_or("main")
-            .to_owned();
-        let budget = state.budget;
-        let counting = Counting {
-            name,
-            how,
-            spent,
-            notes,
-            message: tail,
-            broke,
-            place,
-            requests: (
-                budget
-                    .granted
-                    .saturating_sub(budget.fuel.saturating_add(budget.reserved)),
-                budget.granted,
-            ),
-            tokens: state.used.used.total.unwrap_or(0),
-        };
-        let parent = state.parent;
-        state.finished = parent.is_some();
-        if parent.is_some() {
-            self.close_box(agent, out);
-        }
-        if how == Ended::Interrupted && agent == AgentId::MAIN {
-            self.give_waiting_back(out);
-        }
-        if let Some((parent_id, _)) = parent {
-            self.propagate_passed_owed(agent, parent_id, out);
-            self.give_back(agent, parent_id);
-        }
-        // The report waits for the journal's counts: the host journals the
-        // releases above, then answers with `Event::Counted` (#527).
-        if parent.is_some() {
-            self.counting.insert(agent, counting);
-            out.push(Command::Count { agent });
         }
     }
 

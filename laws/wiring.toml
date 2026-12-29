@@ -685,3 +685,173 @@ package = "writfold-harness"
 target = "lib"
 test = "engine::tests::cut_in_turn::unsent_results_pushing_over_hard_trigger_cut_unlike_reported_only"
 why = "passing 0 instead of unsent added tokens misses a hard-limit mid-turn cut"
+
+# --- Background tasks boundary (#989) ---
+
+[[site]]
+id = "task-engine-start"
+kernel = "writfold_core.native.task.start"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks.rs"
+find = "task::start(held, free_by, contained, ignored, &roster, place)"
+replace = "Launch::Refused(writfold_core::native::task::Refusal::NoNumber)"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::task_start_may_takes_cover_and_resume_delegate_to_core"
+why = "bypassing task::start refuses valid contained background tasks"
+
+[[site]]
+id = "task-engine-may"
+kernel = "writfold_core.native.task.may"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks.rs"
+find = "task::may(u64::from(actor.0), entry.task.owner, &above)"
+replace = "true"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::task_start_may_takes_cover_and_resume_delegate_to_core"
+why = "ignoring task::may lets an unrelated agent inspect or stop another agent's task"
+
+[[site]]
+id = "task-engine-takes"
+kernel = "writfold_core.native.task.takes"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks.rs"
+find = """    pub fn task_takes(&self, id: u64) -> bool {
+        self.tasks
+            .entries
+            .iter()
+            .find(|e| e.task.id == id)
+            .is_some_and(|e| task::takes(e.task))
+    }"""
+replace = """    pub fn task_takes(&self, id: u64) -> bool {
+        self.tasks
+            .entries
+            .iter()
+            .find(|e| e.task.id == id)
+            .is_some()
+    }"""
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::task_start_may_takes_cover_and_resume_delegate_to_core"
+why = "bypassing task::takes treats ended or resumed-lost tasks as still running"
+
+[[site]]
+id = "task-engine-cover"
+kernel = "writfold_core.native.task.cover"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks.rs"
+find = "Some(entry) => task::cover(entry.task, run),"
+replace = "Some(_) => run,"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::task_start_may_takes_cover_and_resume_delegate_to_core"
+why = "bypassing task::cover lets output of a still-running task claim Whole coverage"
+
+[[site]]
+id = "task-engine-apply"
+kernel = "writfold_core.native.task.apply"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks.rs"
+find = "let after = task::apply(entry.task, core_ev);"
+replace = "let after = entry.task;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::attended_waits_are_free_and_unattended_chain_stops_after_three_wakes"
+why = "dropping task::apply never transitions a background task on exit"
+
+[[site]]
+id = "task-engine-resumed"
+kernel = "writfold_core.native.task.resumed"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks/wake.rs"
+find = "entry.task = task::resumed(entry.task, owner_live);"
+replace = "let _ = owner_live;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::task_start_may_takes_cover_and_resume_delegate_to_core"
+why = "skipping task::resumed leaves pre-crash tasks running after resume"
+
+[[site]]
+id = "task-engine-due"
+kernel = "writfold_core.native.task.due"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks/wake.rs"
+find = "if task::due(entry.task, r) {"
+replace = "if false {"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::wake_then_prompt_delivers_note_once"
+why = "dropping task::due omits ended task notes from the next request"
+
+[[site]]
+id = "task-engine-noted"
+kernel = "writfold_core.native.task.noted"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks/wake.rs"
+find = "entry.task = task::noted(entry.task, r);"
+replace = "let _ = r;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::attended_waits_are_free_and_unattended_chain_stops_after_three_wakes"
+why = "dropping task::noted leaves ended tasks un-acknowledged so they re-wake repeatedly"
+
+[[site]]
+id = "task-engine-wakes"
+kernel = "writfold_core.native.task.wakes"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks/wake.rs"
+find = "let tw = task::wakes(e.task, quiet);"
+replace = "let tw = false;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::attended_waits_are_free_and_unattended_chain_stops_after_three_wakes"
+why = "forcing tw=false disables background task wakes"
+
+[[site]]
+id = "task-engine-counts-wake"
+kernel = "writfold_core.native.task.counts_wake"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks/wake.rs"
+find = "                    .then_some((e.task.id, task::counts_wake(e.task)))"
+replace = "                    .then_some((e.task.id, true))"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::attended_waits_are_free_and_unattended_chain_stops_after_three_wakes"
+why = "forcing counts_wake=true charges attended operator-turn waits against the wake limit"
+
+[[site]]
+id = "task-engine-counted"
+kernel = "writfold_core.native.task.counted"
+boundary = "task"
+file = "crates/writfold-harness/src/engine/tasks/wake.rs"
+find = "task::counted(self.tasks.wakes, false, any_unattended)"
+replace = "self.tasks.wakes"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tasks::tests::attended_waits_are_free_and_unattended_chain_stops_after_three_wakes"
+why = "not advancing task::counted allows unbounded unattended wake chains"
+
+[[site]]
+id = "task-config-lower"
+kernel = "writfold_core.native.task.lower"
+boundary = "task"
+file = "apps/writfold-agent/src/roots/tasks_cfg.rs"
+find = "cfg.session = lower(proj.session, cfg.session);"
+replace = "cfg.session = proj.session.unwrap_or(cfg.session);"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "roots::tasks_cfg::tests::project_only_lowers_limits_and_turns_wake_off"
+why = "skipping lower lets a project file raise [tasks] session above the operator limit"
+
+[[site]]
+id = "task-config-waking"
+kernel = "writfold_core.native.task.waking"
+boundary = "task"
+file = "apps/writfold-agent/src/roots/tasks_cfg.rs"
+find = "cfg.wake = waking(proj.wake.unwrap_or(true), cfg.wake);"
+replace = "cfg.wake = cfg.wake;"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "roots::tasks_cfg::tests::project_only_lowers_limits_and_turns_wake_off"
+why = "skipping waking ignores a project file setting [tasks] wake = false"
