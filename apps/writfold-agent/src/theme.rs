@@ -67,6 +67,14 @@ impl Theme {
         matches!(self.depth, Depth::True | Depth::Ansi256)
     }
 
+    pub fn depth(&self) -> Depth {
+        self.depth
+    }
+
+    pub fn is_paper(&self) -> bool {
+        self.paper.is_some()
+    }
+
     pub fn new(depth: Depth, ascii: bool) -> Self {
         Theme {
             tones: tones(depth, false),

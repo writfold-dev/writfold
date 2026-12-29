@@ -30,17 +30,19 @@ fn logged(now_ms: u64) {
 
 impl Present {
     /// [`Present::paint`], and the count of the frames that came late.
+    /// Returns whether a frame was painted.
     pub fn paint_counted<W: Write>(
         &mut self,
         now_ms: u64,
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
-    ) -> io::Result<()> {
-        if self.paint(now_ms, screen, scene, size)?.is_some() {
+    ) -> io::Result<bool> {
+        let painted = self.paint(now_ms, screen, scene, size)?.is_some();
+        if painted {
             self.count_forgotten(now_ms);
         }
-        Ok(())
+        Ok(painted)
     }
 
     /// Count a frame that only the longest sleep's end brought: its source

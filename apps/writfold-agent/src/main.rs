@@ -57,6 +57,7 @@ mod providers;
 mod queue;
 mod quoted;
 mod recall;
+mod record;
 mod refusal;
 mod roots;
 mod script;

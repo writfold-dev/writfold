@@ -50,6 +50,7 @@ enum PendingFrame {
 
 #[derive(Default)]
 struct Batch {
+    dirty: bool,
     commit: Vec<Line>,
     bell: bool,
     copy: Vec<String>,
@@ -62,23 +63,6 @@ struct Batch {
     frame: Option<PendingFrame>,
     frame_n: Option<u64>,
     raw_tail: Vec<String>,
-}
-
-impl Batch {
-    fn is_empty(&self) -> bool {
-        self.commit.is_empty()
-            && !self.bell
-            && self.copy.is_empty()
-            && !self.resized
-            && !self.forget_full
-            && self.size.is_none()
-            && self.title.is_none()
-            && self.mouse.is_none()
-            && self.overlay.is_none()
-            && self.frame.is_none()
-            && self.frame_n.is_none()
-            && self.raw_tail.is_empty()
-    }
 }
 
 #[derive(Default)]
@@ -97,14 +81,6 @@ struct Shared {
 }
 
 impl Shared {
-    fn new() -> Self {
-        Shared {
-            slot: Mutex::new(Slot::default()),
-            wake: Condvar::new(),
-            ack: Condvar::new(),
-        }
-    }
-
     fn lock(&self) -> std::sync::MutexGuard<'_, Slot> {
         self.slot.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -233,7 +209,7 @@ fn run<W: Write>(shared: Arc<Shared>, mut state: State<W>) -> io::Result<()> {
     loop {
         let (batch, pause, finish) = {
             let mut slot = shared.lock();
-            while slot.batch.is_empty() && !slot.pause_want && !slot.finish {
+            while !slot.batch.dirty && !slot.pause_want && !slot.finish {
                 slot = shared
                     .wake
                     .wait(slot)
@@ -245,7 +221,7 @@ fn run<W: Write>(shared: Arc<Shared>, mut state: State<W>) -> io::Result<()> {
                 slot.finish,
             )
         };
-        if !batch.is_empty()
+        if batch.dirty
             && err.is_none()
             && let Err(e) = state.flush(batch)
         {
@@ -298,8 +274,14 @@ impl Writer {
         } else if let Some(row) = init.cursor_row {
             inline.starts_at(row, init.height);
         }
-        let shared = Arc::new(Shared::new());
-        shared.lock().last_size = Some((init.width, init.height));
+        let shared = Arc::new(Shared {
+            slot: Mutex::new(Slot {
+                last_size: Some((init.width, init.height)),
+                ..Slot::default()
+            }),
+            wake: Condvar::new(),
+            ack: Condvar::new(),
+        });
         let worker = Arc::clone(&shared);
         let state = State {
             inline,
@@ -321,6 +303,7 @@ impl Writer {
 
     fn update(&self, f: impl FnOnce(&mut Batch)) {
         let mut slot = self.shared.lock();
+        slot.batch.dirty = true;
         f(&mut slot.batch);
         self.shared.wake.notify_one();
     }
@@ -359,83 +342,66 @@ impl Writer {
         });
     }
 
-    /// Replace the pending window title (stateful).
     pub fn set_title(&self, title: String) {
-        self.update(|batch| batch.title = Some(title));
+        self.update(|b| b.title = Some(title));
     }
-
-    /// Join a bell onto the pending batch (one-shot; rings once per batch).
     pub fn ring_bell(&self) {
-        self.update(|batch| batch.bell = true);
+        self.update(|b| b.bell = true);
     }
-
-    /// Join a clipboard OSC 52 sequence onto the pending batch (one-shot).
     pub fn copy(&self, bytes: String) {
-        self.update(|batch| batch.copy.push(bytes));
+        self.update(|b| b.copy.push(bytes));
     }
-
-    /// Replace the pending mouse tracking escape sequence (stateful).
     pub fn set_mouse(&self, seq: &'static str) {
-        self.update(|batch| batch.mouse = Some(seq));
+        self.update(|b| b.mouse = Some(seq));
+    }
+    pub fn resized(&self) {
+        self.update(|b| b.resized = true);
+    }
+    pub fn forget_full(&self) {
+        self.update(|b| b.forget_full = true);
     }
 
-    /// Enter or leave the alternate-screen overlay (stateful).
     pub fn set_overlay(&self, open: bool) {
-        self.update(|batch| {
-            batch.overlay = Some(open);
-            if !open && matches!(batch.frame, Some(PendingFrame::Overlay(_))) {
-                batch.frame = None;
+        self.update(|b| {
+            b.overlay = Some(open);
+            if !open && matches!(b.frame, Some(PendingFrame::Overlay(_))) {
+                b.frame = None;
             }
         });
     }
 
-    /// Mark the terminal resized (clears live region / forces full repaint).
-    pub fn resized(&self) {
-        self.update(|batch| batch.resized = true);
-    }
-
-    /// Update terminal width and height on the writer thread when changed.
     pub fn set_size(&self, width: usize, height: usize) {
         let mut slot = self.shared.lock();
-        if slot.last_size == Some((width, height)) {
-            return;
+        if slot.last_size != Some((width, height)) {
+            slot.last_size = Some((width, height));
+            slot.batch.dirty = true;
+            slot.batch.size = Some((width, height));
+            self.shared.wake.notify_one();
         }
-        slot.last_size = Some((width, height));
-        slot.batch.size = Some((width, height));
-        self.shared.wake.notify_one();
     }
 
-    /// Forget full-screen painted state between sessions (`/new`, `/resume`).
-    pub fn forget_full(&self) {
-        self.update(|batch| batch.forget_full = true);
-    }
-
-    /// Flush `pre` sequences on the writer thread and wait until the writer has
-    /// paused so the terminal can safely be lent to an external editor.
+    /// Flush pending `pre` sequences and park until `resume_with`.
     pub fn pause_with(&self, pre: Vec<String>) {
-        let mut slot = self.shared.lock();
-        slot.batch.raw_tail.extend(pre);
-        slot.batch.mouse = None;
-        slot.pause_want = true;
-        self.shared.wake.notify_one();
-        while !slot.paused {
-            slot = self
-                .shared
-                .ack
-                .wait(slot)
-                .unwrap_or_else(PoisonError::into_inner);
-        }
+        self.set_pause(pre, true);
     }
 
-    /// Resume the writer thread after a terminal lend, flushing `post`
-    /// sequences and marking the surface resized.
+    /// Resume after a terminal lend, flushing `post` and marking resized.
     pub fn resume_with(&self, post: Vec<String>) {
+        self.set_pause(post, false);
+    }
+
+    fn set_pause(&self, seqs: Vec<String>, pause: bool) {
         let mut slot = self.shared.lock();
-        slot.batch.raw_tail.extend(post);
-        slot.batch.resized = true;
-        slot.pause_want = false;
+        slot.batch.dirty = true;
+        slot.batch.raw_tail.extend(seqs);
+        if pause {
+            slot.batch.mouse = None;
+        } else {
+            slot.batch.resized = true;
+        }
+        slot.pause_want = pause;
         self.shared.wake.notify_one();
-        while slot.paused {
+        while slot.paused != pause {
             slot = self
                 .shared
                 .ack

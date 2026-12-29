@@ -45,7 +45,7 @@ order = [
   "theme", "count", "moved", "inline", "full", "trees", "work", "tools", "signals", "instructions", "core_policy",
   "look",
   "crate", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage", "writer",
-  "provider", "efforts", "session", "child_models", "present", "live", "demo", "load", "launch",
+  "provider", "efforts", "session", "child_models", "present", "record", "live", "demo", "load", "launch",
 ]
 against = [
   { from = "auth", to = "provider", sites = 3 },

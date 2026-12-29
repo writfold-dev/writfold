@@ -1,0 +1,16 @@
+{"kind":"header","width":100,"height":30,"full":false,"moves":true,"markdown":true,"mouse":true,"depth":"true","ascii":false,"light":false,"cursor_row":0,"keyed":true,"cut_at":0,"opening":{"version":"0.6.0","model":"gpt-6.3-astra","plan":false,"signed_out":false,"folder":"~/kb","branch":"main","resumed":null,"left":null,"hints":true},"fields":{"model":"gpt-6.3-astra","effort":null,"folder":"~/kb","home":false,"branch":"main","plan":false},"notes":[]}
+{"kind":"views","views":[{"v":"agent_added","agent":0,"parent":null,"name":"main"},{"v":"agent_status","agent":0,"status":"thinking"}]}
+{"kind":"paint","was_ms":0,"now_ms":10,"width":100,"height":30}
+{"kind":"wrote","frame_n":1,"now_ms":12,"top":0,"len":12}
+{"kind":"views","views":[{"v":"asked","request":1,"agent":0,"call":1,"place":0,"tool":"edit","subject":"src/config.rs"}]}
+{"kind":"paint","was_ms":10,"now_ms":50,"width":100,"height":30}
+{"kind":"wrote","frame_n":2,"now_ms":52,"top":0,"len":18}
+{"kind":"key","code":{"k":"char","c":"y"},"mods":0,"came_ms":40,"read_ms":55}
+{"kind":"paint","was_ms":50,"now_ms":60,"width":100,"height":30}
+{"kind":"wrote","frame_n":3,"now_ms":62,"top":0,"len":18}
+{"kind":"deadline","now_ms":1200}
+{"kind":"paint","was_ms":60,"now_ms":1200,"width":100,"height":30}
+{"kind":"wrote","frame_n":4,"now_ms":1202,"top":0,"len":18}
+{"kind":"key","code":{"k":"char","c":"e"},"mods":0,"came_ms":1205,"read_ms":1210}
+{"kind":"paint","was_ms":1200,"now_ms":1220,"width":100,"height":30}
+{"kind":"wrote","frame_n":5,"now_ms":1222,"top":0,"len":18}

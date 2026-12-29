@@ -2,11 +2,11 @@
 rfc: "2026-12-27-one-owner-of-the-screen"
 title: "One owner of the screen: one queue, one pure step, and a loop that sleeps until something is due"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - fable
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-29
 issue: "https://github.com/writfold-dev/writfold/issues/1792"
 milestone: "v0.6.0-dev.91.7.8"
 supersedes: []

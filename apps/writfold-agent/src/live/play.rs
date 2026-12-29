@@ -40,7 +40,7 @@ mod events;
 mod modes;
 mod sleep;
 mod starting;
-use asked::{heard, model, settle, stop};
+use asked::{heard, stop};
 
 pub(crate) use events::answer_event;
 use events::{act, open_next};
@@ -254,23 +254,27 @@ impl Table<'_> {
         &mut self,
         present: &mut Present,
         (live, at): (&Live, &Where),
-    ) -> (Scene, Reports) {
+    ) -> (Scene, Reports, Vec<String>) {
         let mut scene = Scene::default();
+        let mut notes = Vec::new();
         scene.opened(&self.opening(present, (live, at)));
-        // A resumed session's effort is its journal's.
         let unused = present.kept.unused(&present.models.used.id);
         if let Some(line) = unused.filter(|_| !live.facts.stands.resumed) {
-            scene.note(&escape(&line));
+            let line = escape(&line);
+            scene.note(&line);
+            notes.push(line);
         }
-        // A full screen covers what was said before it (#1582).
         if let Some(line) = crate::start::PASSED.get() {
-            scene.note(&escape(line));
+            let line = escape(line);
+            scene.note(&line);
+            notes.push(line);
         }
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
+            notes.push(line);
         }
         let reports = Reports::new(at, live.facts.reports.clone(), &self.wake);
-        (scene, reports)
+        (scene, reports, notes)
     }
 
     /// One session's loop.
@@ -285,7 +289,8 @@ impl Table<'_> {
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new(&self.wake);
         let mut colours = crate::colours::Colours::new(at.cwd.clone(), &self.wake);
-        let (mut scene, mut reports) = self.first_scene(present, (live, at));
+        let (mut scene, mut reports, notes) = self.first_scene(present, (live, at));
+        let mut recorder = self.start_recorder(present, (live, at), notes);
         let mut first = FirstStart::look(live, &self.wake);
         let (started, mut starting) = (present.reader_wake.origin(), Starting::default());
         let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -293,7 +298,7 @@ impl Table<'_> {
         let (mut busy, mut was_ms, mut forgotten) = (false, 0, false);
         loop {
             let came;
-            (busy, came) = heard((&mut scene, present), live, busy);
+            (busy, came) = heard((&mut scene, present), live, busy, &mut recorder);
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
@@ -303,13 +308,25 @@ impl Table<'_> {
             let size = Size::of(self.term.size());
             looks.poll((present, &mut scene), self.screen, size)?;
             let now_ms = clock();
+            let was_starting = scene.starting;
             starting.poll((present, &mut scene), live, now_ms);
+            if scene.starting != was_starting {
+                recorder.starting(scene.starting);
+            }
             present.take_back(&mut scene);
             first.poll(present, &scene, live);
-            present.follow_turn(&mut scene, (std::mem::replace(&mut was_ms, now_ms), now_ms));
+            let prev_ms = std::mem::replace(&mut was_ms, now_ms);
+            present.follow_turn(&mut scene, (prev_ms, now_ms));
             colours.show(&mut present.clock, &mut scene);
             present.slow = forgotten && !keys.waiting();
-            self.paint_tick(present, &scene, live, now_ms, size)?;
+            self.paint_tick(
+                present,
+                &scene,
+                live,
+                (prev_ms, now_ms),
+                size,
+                &mut recorder,
+            )?;
             let due = [
                 present.due(now_ms, &scene),
                 colours.due().map(|left| after(now_ms, left)),
@@ -317,9 +334,13 @@ impl Table<'_> {
             ];
             let (input, late) = sleep((keys, present), started, (now_ms, &due));
             forgotten = late;
+            if input.is_none() {
+                recorder.deadline(clock());
+            }
             let Some(input) = input.filter(|input| *input != Input::Wake) else {
                 continue;
             };
+            recorder.input(&input);
             let Some(step) = starting.take(
                 present.input(input, self.screen, &scene, size)?,
                 (present, &mut scene),
@@ -343,76 +364,22 @@ impl Table<'_> {
         }
     }
 
-    fn dispatch_step(
-        &mut self,
-        step: Step,
-        (present, scene, live, at, busy, now_ms): (
-            &mut Present,
-            &mut Scene,
-            &Live,
-            &Where,
-            bool,
-            u64,
-        ),
-        (signin, catalogue, earlier, reports, looks, first): (
-            &mut SignIn,
-            &mut Catalogue,
-            &Earlier,
-            &mut Reports,
-            &Looks,
-            &mut FirstStart,
-        ),
-    ) -> Option<Next> {
-        match step {
-            Step::Continue => {}
-            Step::Slash(Command::Logout) => signin.command(present, live),
-            Step::Slash(Command::Status) => {
-                report::status(scene, (present, &self.source), (at, &live.facts));
-            }
-            Step::Slash(Command::Tools) => report::tools(scene, present),
-            Step::Slash(command @ (Command::New | Command::Resume(_))) => {
-                match open_next(&command, (present, scene, busy), &earlier.folder) {
-                    Ok(next) => return Some(Next::Open(next)),
-                    Err(why) => present.say(why),
-                }
-            }
-            Step::Slash(Command::Diff) => looks.diff(&at.cwd),
-            Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
-            Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
-            Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
-            Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
-            Step::Login => signin.open(present),
-            Step::Offer(choice) => first.answer(choice, (present, scene), live),
-            Step::Answer(replies) => modes::answered(replies, (scene, live)),
-            step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
-            | Step::Opened(_)
-            | Step::Goal(_)) => modes::step(step, present, (scene, live)),
-            step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
-                reports.step(step, (present, self.screen), (scene, live, busy));
-            }
-            Step::Auth(task) => signin.task(task, present, live),
-            Step::Quit => return Some(leave(live, scene, busy)),
-            Step::Allow { id, on } => catalogue.allow(present, (&id, on), scene, live),
-            Step::Slash(Command::Model(choice, force)) => {
-                model(choice, force, (present, scene), live);
-            }
-            step => starting::send_on(step, (present, live, scene), now_ms),
-        }
-        None
-    }
-
     fn paint_tick(
         &mut self,
         present: &mut Present,
         scene: &Scene,
         live: &Live,
-        now_ms: u64,
+        (was_ms, now_ms): (u64, u64),
         size: Size,
+        recorder: &mut crate::record::Recorder,
     ) -> io::Result<()> {
         if let Some(ev) = present.typing_event(now_ms, scene) {
             send(live, ev);
         }
-        present.paint_counted(now_ms, self.screen, scene, size)
+        if present.paint_counted(now_ms, self.screen, scene, size)? {
+            recorder.paint(was_ms, now_ms, size.width, size.height);
+        }
+        Ok(())
     }
 }
 

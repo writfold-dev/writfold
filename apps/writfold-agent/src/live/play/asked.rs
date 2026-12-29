@@ -8,10 +8,12 @@ pub(super) fn heard(
     (scene, present): (&mut Scene, &mut Present),
     live: &Live,
     mut busy: bool,
+    recorder: &mut crate::record::Recorder,
 ) -> (bool, bool) {
     let mut came = false;
     let stood = (busy, scene.front().is_some());
     while let Ok(views) = live.views.try_recv() {
+        recorder.views(&views);
         for view in &views {
             scene.apply(present.heard_of(view));
         }
@@ -79,4 +81,109 @@ pub(super) fn stop(live: &Live, scene: &Scene, agent: AgentId) {
     live.stops.stop_agents(&below);
     live.cancel.stop(agent, &below);
     send(live, Event::Interrupt { agent });
+}
+
+impl Table<'_> {
+    /// Start an optional `WRITFOLD_RECORD` recorder with the session header (#1797).
+    pub(super) fn start_recorder(
+        &mut self,
+        present: &Present,
+        (live, at): (&Live, &Where),
+        notes: Vec<String>,
+    ) -> crate::record::Recorder {
+        let mut recorder = crate::record::Recorder::from_env();
+        if !recorder.active() {
+            return recorder;
+        }
+        let (width, height) = self.term.size();
+        let (depth, ascii, light) = {
+            let theme = self.screen.theme();
+            let depth = match theme.depth() {
+                crate::theme::Depth::None => "none",
+                crate::theme::Depth::Ansi16 => "ansi16",
+                crate::theme::Depth::Ansi256 => "ansi256",
+                crate::theme::Depth::True => "true",
+            }
+            .to_owned();
+            (depth, theme.ascii, theme.is_paper())
+        };
+        let opening = crate::record::RecOpening::from_opening(&self.opening(present, (live, at)));
+        let fields = crate::record::RecFields::from_fields(&self.fields(at, &present.models.used));
+        recorder.write(&crate::record::Entry::Header {
+            width,
+            height,
+            full: present.how.full,
+            moves: present.how.moves,
+            markdown: present.how.markdown,
+            mouse: present.how.mouse,
+            depth,
+            ascii,
+            light,
+            cursor_row: self.term.cursor_row(),
+            keyed: self.source.keyed(),
+            cut_at: present.cut_at,
+            opening: Box::new(opening),
+            fields: Box::new(fields),
+            notes,
+        });
+        recorder
+    }
+
+    pub(super) fn dispatch_step(
+        &mut self,
+        step: Step,
+        (present, scene, live, at, busy, now_ms): (
+            &mut Present,
+            &mut Scene,
+            &Live,
+            &Where,
+            bool,
+            u64,
+        ),
+        (signin, catalogue, earlier, reports, looks, first): (
+            &mut SignIn,
+            &mut Catalogue,
+            &Earlier,
+            &mut Reports,
+            &Looks,
+            &mut FirstStart,
+        ),
+    ) -> Option<Next> {
+        match step {
+            Step::Continue => {}
+            Step::Slash(Command::Logout) => signin.command(present, live),
+            Step::Slash(Command::Status) => {
+                report::status(scene, (present, &self.source), (at, &live.facts));
+            }
+            Step::Slash(Command::Tools) => report::tools(scene, present),
+            Step::Slash(command @ (Command::New | Command::Resume(_))) => {
+                match open_next(&command, (present, scene, busy), &earlier.folder) {
+                    Ok(next) => return Some(Next::Open(next)),
+                    Err(why) => present.say(why),
+                }
+            }
+            Step::Slash(Command::Diff) => looks.diff(&at.cwd),
+            Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
+            Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
+            Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
+            Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
+            Step::Login => signin.open(present),
+            Step::Offer(choice) => first.answer(choice, (present, scene), live),
+            Step::Answer(replies) => modes::answered(replies, (scene, live)),
+            step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
+            | Step::Opened(_)
+            | Step::Goal(_)) => modes::step(step, present, (scene, live)),
+            step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
+                reports.step(step, (present, self.screen), (scene, live, busy));
+            }
+            Step::Auth(task) => signin.task(task, present, live),
+            Step::Quit => return Some(leave(live, scene, busy)),
+            Step::Allow { id, on } => catalogue.allow(present, (&id, on), scene, live),
+            Step::Slash(Command::Model(choice, force)) => {
+                model(choice, force, (present, scene), live);
+            }
+            step => starting::send_on(step, (present, live, scene), now_ms),
+        }
+        None
+    }
 }

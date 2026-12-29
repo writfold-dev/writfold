@@ -96,7 +96,7 @@ impl Present {
 
     fn finish_paint(&mut self, frame_n: u64, now_ms: u64, scene: &Scene) {
         self.clock.painted(now_ms);
-        if self.has_writer() {
+        if self.has_writer() || self.replay_async_wrote {
             self.files.list.drawn();
         } else {
             self.drawn(frame_n, now_ms, scene);

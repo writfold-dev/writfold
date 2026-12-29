@@ -100,12 +100,12 @@ pub struct Present {
     stale: bool,
     measure: Measure,
     /// The time now, for what ends at a stated time (#885).
-    now: fn() -> u64,
+    pub(crate) now: fn() -> u64,
     /// How the model's markdown is drawn here (#910).
     pub draw: Draw,
     /// What the status box's first line says that does not change.
     fields: Fields,
-    picker: Picker,
+    pub(crate) picker: Picker,
     /// A first Ctrl+C waits for the second: the status line says so.
     armed: bool,
     /// Which agent or task each row of the last frame is, from the first.
@@ -121,6 +121,7 @@ pub struct Present {
     pub(crate) owner: ScreenOwner,
     pub reader_wake: Arc<ReaderWake>,
     pub(crate) writer: Option<crate::writer::Writer>,
+    pub(crate) replay_async_wrote: bool,
     kept_raw: VecDeque<RawEvent>,
     pick_wait_until: Option<u64>,
     ask: boxed::Asking,
@@ -254,6 +255,7 @@ impl Present {
             owner: ScreenOwner::default(),
             reader_wake: Arc::new(ReaderWake::new()),
             writer: None,
+            replay_async_wrote: false,
             kept_raw: VecDeque::new(),
             pick_wait_until: None,
             ask: boxed::Asking::default(),
