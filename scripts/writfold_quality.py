@@ -536,6 +536,8 @@ class Producer:
             ("bounded-record", [sys.executable, "scripts/bounded", "check"]),
             # Separate writfold-cells Lean proof digest record (#1400).
             ("cells-proofs-record", [sys.executable, "scripts/cells_proofs.py", "check"]),
+            # Separate screen-owner Lean proof digest record (#1795).
+            ("owner-proofs-record", [sys.executable, "scripts/owner_proofs.py", "check"]),
             # Claimed-kernel wiring inventory and ratchet (#1396).
             ("wiring-self-test", [sys.executable, "laws/wiring.py", "--self-test"]),
             ("wiring-inventory", [sys.executable, "laws/wiring.py"]),

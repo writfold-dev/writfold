@@ -409,6 +409,8 @@ CHECKS = [
                                     "bounded records and planned-model citations current")),
     ("cells-proofs-record", command_check("cells-proofs-record", [sys.executable, "scripts/cells_proofs.py", "check"],
                                           "writfold-cells Lean proofs digest record current")),
+    ("owner-proofs-record", command_check("owner-proofs-record", [sys.executable, "scripts/owner_proofs.py", "check"],
+                                          "screen-owner Lean proofs digest record current")),
     ("wiring-inventory", command_check("wiring-inventory", [sys.executable, "laws/wiring.py"],
                                        "wiring inventory and ratchet current")),
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
