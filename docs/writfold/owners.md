@@ -1,0 +1,43 @@
+# Concept owners
+
+> Generated from [`owners.toml`](../../owners.toml) by `cargo run -q -p writfold-xtask -- owners --page`. Do not edit by hand.
+
+| Concept | Owner | Seconds | Against |
+|---|---|---:|---:|
+| `read-a-file` | `crates/writfold-index/src/files.rs` | 0 | 0 |
+| `url-origin` | `crates/writfold-fetch/src/url.rs` | 1 | 0 |
+| `toml-subset` | `crates/writfold-sources/src/defs` | 1 | 0 |
+| `gate-receipt` | `crates/writfold-kb/src/gate/receipt.rs` | 1 | 0 |
+
+## `read-a-file`
+
+- **What:** read a KB or index file without blocking on a pipe or special file
+- **Owner:** `crates/writfold-index/src/files.rs`
+- **Scope:** `crates/writfold-kb`, `crates/writfold-index`
+- **Evidence:** `crates/writfold-index/src/files.rs`
+- **Marks:** path `fs::read`, path `fs::read_to_string`, path `fs::File::open`, path `File::open`
+
+## `url-origin`
+
+- **What:** derive the normalized origin of a web URL for allowlists and network boundaries
+- **Owner:** `crates/writfold-fetch/src/url.rs`
+- **Evidence:** `apps/writfold-agent/src/tools/web/tests.rs`
+- **Second implementations:**
+  - `crates/writfold-harness/src/web.rs` — held by `apps/writfold-agent/src/tools/web/tests.rs` (writfold-harness may not depend on writfold-fetch; both are held equal on a URL corpus)
+
+## `toml-subset`
+
+- **What:** read Writfold's TOML definition subset with exact spans and diagnostics
+- **Owner:** `crates/writfold-sources/src/defs`
+- **Evidence:** `scripts/toml_subset.py`
+- **Second implementations:**
+  - `scripts/toml_subset.py` — held by `crates/writfold-kb/tests/toml_subset.rs` (differential harness comparing the Rust subset reader against Python tomllib)
+
+## `gate-receipt`
+
+- **What:** the record that a gate ran on these bytes, which a decision reads
+- **Owner:** `crates/writfold-kb/src/gate/receipt.rs`
+- **Evidence:** `crates/writfold-kb/src/gate/receipt.rs`
+- **Marks:** literal `"gate_definition_digest"`
+- **Second implementations:**
+  - `scripts/writfold_gate.py` — apart (the runner's own record of one run; nothing reads it to decide)

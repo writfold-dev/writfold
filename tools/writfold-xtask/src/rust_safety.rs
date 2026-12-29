@@ -57,18 +57,6 @@ pub fn imports(audit: &mut Audit<'_>, tree: &UseTree, prefix: String) {
     }
 }
 
-/// The one module of `writfold-index` / `writfold-kb` that may read a file as
-/// the standard library does; the others read through it (#1568, #1393).
-const READS: &str = "crates/writfold-index/src/files.rs";
-
-fn plain_read(path: &str) -> bool {
-    let path = path.strip_prefix("std::").unwrap_or(path);
-    matches!(
-        path,
-        "fs::read" | "fs::read_to_string" | "fs::File::open" | "File::open"
-    )
-}
-
 /// The one reader of Git's configuration files (#1674), and the module that
 /// starts Git and pins those files for it.
 const GIT_CONFIG: &str = "crates/writfold-runtime/src/gitconfig.rs";
@@ -129,17 +117,6 @@ fn reads_git(audit: &Audit<'_>) -> bool {
 }
 
 pub fn inspect(audit: &mut Audit<'_>, path: &str, span: proc_macro2::Span) {
-    if matches!(audit.package, "writfold-kb" | "writfold-index")
-        && !audit.test
-        && audit.path != READS
-        && plain_read(path)
-    {
-        audit.emit(
-            "plain-read",
-            span,
-            format!("{path} waits on a pipe; read through {READS}"),
-        );
-    }
     let pure = audit.package == "writfold-domain";
     if pure && !audit.test {
         let mut segments = path.split("::");
@@ -167,31 +144,5 @@ pub fn inspect(audit: &mut Audit<'_>, path: &str, span: proc_macro2::Span) {
             span,
             "untyped JSON outside the bounded wire/catalog boundary",
         );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::plain_read;
-
-    #[test]
-    fn a_plain_read_is_named_however_it_is_imported() {
-        for path in [
-            "std::fs::read",
-            "std::fs::read_to_string",
-            "std::fs::File::open",
-            "fs::read",
-            "File::open",
-        ] {
-            assert!(plain_read(path), "{path}");
-        }
-        for path in [
-            "std::fs::read_dir",
-            "std::fs::read_link",
-            "crate::files::open",
-            "writfold_runtime::fs::read_file",
-        ] {
-            assert!(!plain_read(path), "{path}");
-        }
     }
 }

@@ -5,6 +5,7 @@ mod conventions;
 mod graph;
 mod kernels;
 mod macros;
+mod owners;
 mod rings;
 mod rust_attributes;
 mod rust_json_macro;
@@ -32,9 +33,10 @@ fn run() -> Result<bool, Box<dyn std::error::Error>> {
         Some("quality") => {}
         Some("boundaries") => return Ok(boundaries::run(args)?),
         Some("kernels") => return Ok(kernels::run(args)?),
+        Some("owners") => return Ok(owners::run(args)?),
         _ => {
             return Err(
-                "usage: writfold-xtask quality --root PATH --metadata PATH --report PATH, boundaries, or kernels"
+                "usage: writfold-xtask quality --root PATH --metadata PATH --report PATH, boundaries, kernels, or owners"
                     .into(),
             );
         }
@@ -75,11 +77,19 @@ fn run() -> Result<bool, Box<dyn std::error::Error>> {
             let mut found = Vec::new();
             boundaries::quality(&root, &metadata, &mut found).map(|()| found)
         });
+        let owned = scope.spawn(|| {
+            let mut found = Vec::new();
+            owners::quality(&root, &mut found).map(|()| found)
+        });
         source::check(&root, &metadata, &mut diagnostics)?;
         let found = bounds
             .join()
             .map_err(|panic| format!("the boundary check failed: {panic:?}"))??;
         diagnostics.extend(found);
+        let owned = owned
+            .join()
+            .map_err(|panic| format!("the owners check failed: {panic:?}"))??;
+        diagnostics.extend(owned);
         Ok::<_, String>(())
     })?;
     let success = !diagnostics.iter().any(|item| item["severity"] == "error");

@@ -1,0 +1,49 @@
+# One owner per concept (#1695, docs/rfcs/2026-12-26-one-owner-per-concept.md).
+# A mark outside the owner (and not listed in `second` or `against`) fails
+# `xtask quality`. `against` only shrinks:
+#   cargo run -q -p writfold-xtask -- owners --lower
+# Regenerate docs/writfold/owners.md after editing:
+#   cargo run -q -p writfold-xtask -- owners --page
+
+[[concept]]
+name = "read-a-file"
+what = "read a KB or index file without blocking on a pipe or special file"
+owner = "crates/writfold-index/src/files.rs"
+in = ["crates/writfold-kb", "crates/writfold-index"]
+marks = [
+  { path = "fs::read" },
+  { path = "fs::read_to_string" },
+  { path = "fs::File::open" },
+  { path = "File::open" },
+]
+evidence = "crates/writfold-index/src/files.rs"
+
+[[concept]]
+name = "url-origin"
+what = "derive the normalized origin of a web URL for allowlists and network boundaries"
+owner = "crates/writfold-fetch/src/url.rs"
+evidence = "apps/writfold-agent/src/tools/web/tests.rs"
+second = [
+  { module = "crates/writfold-harness/src/web.rs", held_by = "apps/writfold-agent/src/tools/web/tests.rs", why = "writfold-harness may not depend on writfold-fetch; both are held equal on a URL corpus" },
+]
+
+[[concept]]
+name = "toml-subset"
+what = "read Writfold's TOML definition subset with exact spans and diagnostics"
+owner = "crates/writfold-sources/src/defs"
+evidence = "scripts/toml_subset.py"
+second = [
+  { module = "scripts/toml_subset.py", held_by = "crates/writfold-kb/tests/toml_subset.rs", why = "differential harness comparing the Rust subset reader against Python tomllib" },
+]
+
+[[concept]]
+name = "gate-receipt"
+what = "the record that a gate ran on these bytes, which a decision reads"
+owner = "crates/writfold-kb/src/gate/receipt.rs"
+marks = [
+  { literal = "gate_definition_digest" },
+]
+evidence = "crates/writfold-kb/src/gate/receipt.rs"
+second = [
+  { module = "scripts/writfold_gate.py", apart = "the runner's own record of one run; nothing reads it to decide" },
+]
