@@ -133,6 +133,15 @@ fn reread_checks_the_cited_time_not_the_winner_or_its_position() -> TestResult {
     let first = file(&w, NOW, true)?;
     file(&w, EDGE, true)?;
     cover(&w, EDGE, "errors", &first, true)?;
+    let cover_text = rows(&w.kb)?
+        .into_iter()
+        .map(|p| std::fs::read_to_string(p).unwrap_or_default())
+        .find(|t| t.contains("\"errors\""))
+        .ok_or("cover row for errors")?;
+    assert!(
+        cover_text.contains("\"standing\": \"satisfied\""),
+        "fresh cited receipt must record standing=satisfied:\n{cover_text}"
+    );
     cover(&w, EDGE, "record", "gate:unit", true)?;
     assert_eq!(item(&status(&w, EDGE)?, "errors"), "supported");
     let text = status(&w, EDGE + 1)?;

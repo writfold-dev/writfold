@@ -29,6 +29,7 @@ PAGE = HERE.parent / "docs" / "writfold" / "laws.md"
 ENTITIES = HERE.parent / "docs" / "writfold" / "entities.md"
 GUIDE = HERE.parent / "docs" / "guide" / "assurance.md"
 BEGIN, END = "<!-- laws:begin -->", "<!-- laws:end -->"
+WIRING_BEGIN, WIRING_END = "<!-- wiring:begin -->", "<!-- wiring:end -->"
 NAMESPACE = re.compile(r"^namespace\s+(?P<name>\S+)")
 
 SECTIONS = {
@@ -239,6 +240,11 @@ def page() -> tuple[str, list[str]]:
     problems += [f"Calculus/{p.name}: no section in laws_page.SECTIONS"
                  for p in sorted((PROOFS / "Calculus").glob("*.lean"))
                  if p.name not in SECTIONS and p.name not in NOT_LAWS]
+    sys.path.insert(0, str(HERE))
+    import wiring as wiring_mod
+    _, wiring_info = wiring_mod.check_wiring(HERE.parent)
+    witnessed_short = {k.removeprefix("writfold_core.") for k in wiring_info["witnessed"]}
+    external_short = {k.removeprefix("writfold_core.") for k in wiring_info["external_map"]}
     rows: list[str] = []
     for file, title in SECTIONS.items():
         found, undocumented = laws(PROOFS / "Calculus" / file)
@@ -250,12 +256,23 @@ def page() -> tuple[str, list[str]]:
             cells = implemented + [f"`{f}` (not yet run)" for f, _ in waiting]
             caught = breakers.get(name)
             derived = core_mutants.DERIVED.get(name)
+            ext_k = [f for f in running if f in external_short]
+            wit_k = [f for f in ext_k if f in witnessed_short]
+            if not ext_k:
+                wired = "—"
+            elif len(wit_k) == len(ext_k):
+                wired = "witnessed"
+            elif wit_k:
+                wired = f"witnessed ({len(wit_k)}/{len(ext_k)})"
+            else:
+                wired = "unwitnessed"
             out += [f"### `{name}`", "", doc, "", "```lean", statement, "```", ""]
             anchor = name.lower().replace(".", "")
             first = doc.split(". ")[0].rstrip(".")
             rows.append(f"| [`{name}`](../writfold/laws.md#{anchor}) | {first} | "
                         f"{', '.join(cells) or '—'} | "
-                        f"{', '.join(f'`{m}`' for m in caught) if caught else (derived and 'derived') or '—'} |")
+                        f"{', '.join(f'`{m}`' for m in caught) if caught else (derived and 'derived') or '—'} | "
+                        f"{wired} |")
             if implemented:
                 out.append(f"- Implemented by: {', '.join(implemented)}")
             if waiting:
@@ -297,8 +314,8 @@ def page() -> tuple[str, list[str]]:
         for o in sorted(register["out"], key=lambda o: o["function"]):
             out.append(f"| `{o['function']}` | {o['why']} |")
     table = [BEGIN, "", f"`{coverage}`", "", f"`{unrun_line}`", "",
-             "| Law (`proofs/Calculus`) | Says | Kernels linked | Core mutants |",
-             "|---|---|---|---|", *rows, "", END]
+             "| Law (`proofs/Calculus`) | Says | Kernels linked | Core mutants | Wiring |",
+             "|---|---|---|---|---|", *rows, "", END]
     return "\n".join(out) + "\n", problems, "\n".join(table)
 
 
@@ -424,7 +441,13 @@ def guide(table: str) -> str | None:
     text = GUIDE.read_text()
     if BEGIN not in text or END not in text:
         return None
-    return text[:text.index(BEGIN)] + table + text[text.index(END) + len(END):]
+    text = text[:text.index(BEGIN)] + table + text[text.index(END) + len(END):]
+    if WIRING_BEGIN not in text or WIRING_END not in text:
+        return None
+    sys.path.insert(0, str(HERE))
+    import wiring as wiring_mod
+    wsec = wiring_mod.markdown_section(HERE.parent)
+    return text[:text.index(WIRING_BEGIN)] + wsec + text[text.index(WIRING_END) + len(WIRING_END):]
 
 
 def main() -> int:

@@ -1,0 +1,397 @@
+# Wiring tests for proved writfold-core kernels (#1396).
+#
+# Each [[site]] names a claimed kernel from proofs/Calibrate.lean, its exact
+# call site outside crates/writfold-core/, a planted caller miswire (swapped
+# arguments, dropped fact, wrong posture/pin/subject — with the kernel itself
+# untouched), and the test that MUST fail when that miswire is planted.
+#
+#   python3 laws/wiring.py            # static check + ratchet (quality gate)
+#   python3 laws/wiring.py --run      # apply each miswire on a scratch copy
+#   python3 laws/wiring.py --inventory
+
+[ratchet]
+# External claimed kernels without a wiring entry yet; count may only fall.
+max_unwitnessed = 357
+done = ["guard", "gate"]
+
+# --- Guard boundary ---
+
+[[site]]
+id = "guard-combine-site-settle"
+kernel = "writfold_core.guard.combine"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/site.rs"
+find = "self.decision = combine(self.decision, undecided);"
+replace = "self.decision = self.decision;"
+package = "writfold-kb"
+target = "guard_posture"
+test = "an_unparsable_rule_is_undecided_under_a_closed_posture"
+why = "dropping the undecided posture decision lets an unparsable rule pass under ask/deny"
+
+[[site]]
+id = "guard-site-decide-undecided"
+kernel = "writfold_core.site.decide"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/site.rs"
+find = "let undecided = core::decide(Basis::Undecided, self.posture);"
+replace = "let undecided = core::decide(Basis::NoRules, self.posture);"
+package = "writfold-kb"
+target = "guard_posture"
+test = "an_unparsable_rule_is_undecided_under_a_closed_posture"
+why = "passing Basis::NoRules instead of Basis::Undecided lets an undecided event pass"
+
+[[site]]
+id = "guard-site-timely-late"
+kernel = "writfold_core.site.timely"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/site.rs"
+find = "self.decision = timely::decision(facts, self.posture);"
+replace = "self.decision = timely::decision(Timely::NotMatched, self.posture);"
+package = "writfold-kb"
+target = "lib"
+test = "guard::timely::tests::the_answer_is_the_table_for_what_the_hook_had"
+why = "dropping Timely::NotInTime(actions) loses matched rule actions on hook deadline"
+
+[[site]]
+id = "guard-site-stricter-posture"
+kernel = "writfold_core.site.stricter"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/site.rs"
+find = "core::stricter(registration, site.posture),"
+replace = "registration,"
+package = "writfold-kb"
+target = "guard_posture"
+test = "the_effective_posture_is_the_stricter_of_file_and_registration"
+why = "ignoring site.posture drops a stricter site file posture"
+
+[[site]]
+id = "guard-site-block-again"
+kernel = "writfold_core.site.block_again"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/stop.rs"
+find = "let here = block_again(unmet, carried && enforced, blocked, limit);"
+replace = "let here = block_again(unmet, carried && enforced, 0, limit);"
+package = "writfold-kb"
+target = "guard_stop_block"
+test = "a_blocking_rule_blocks_at_most_its_limit_a_turn"
+why = "passing 0 instead of the prior block count lets a stop rule exceed its per-turn limit"
+
+[[site]]
+id = "guard-site-still-owed"
+kernel = "writfold_core.site.still_owed"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/stop.rs"
+find = "(Mode::Enforce, false) if still_owed(unmet, here) => {"
+replace = "(Mode::Enforce, false) if still_owed(false, here) => {"
+package = "writfold-kb"
+target = "guard_stop_block"
+test = "a_blocking_rule_blocks_at_most_its_limit_a_turn"
+why = "dropping unmet stops recording stop_block_spent when the limit is exhausted"
+
+[[site]]
+id = "guard-stop-join"
+kernel = "writfold_core.guard.stop_join"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/stop.rs"
+find = "any = stop_join(rule.mode, here, any);"
+replace = "any = stop_join(Mode::Audit, here, any);"
+package = "writfold-kb"
+target = "guard_stop_block"
+test = "a_blocking_rule_blocks_at_most_its_limit_a_turn"
+why = "passing Mode::Audit prevents enforcing stop blocks from advancing the turn count"
+
+[[site]]
+id = "guard-all-met-stop"
+kernel = "writfold_core.guard.all_met"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/stop.rs"
+find = "let unmet = !all_met(&facts);"
+replace = "let unmet = false;"
+package = "writfold-kb"
+target = "guard_stop_block"
+test = "a_blocking_rule_blocks_at_most_its_limit_a_turn"
+why = "ignoring all_met lets a stop rule with an unmet requirement pass"
+
+[[site]]
+id = "guard-call-decide-all"
+kernel = "writfold_core.guard.call.decide_all"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/pre.rs"
+find = "out.decision = call::decide_all(&ruled);"
+replace = "out.decision = call::decide_all(&[]);"
+package = "writfold-kb"
+target = "guard_rules"
+test = "gates_are_named_until_met"
+why = "passing an empty slice drops all judged rule decisions"
+
+[[site]]
+id = "guard-effect-entry"
+kernel = "writfold_core.guard.effect"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/pre.rs"
+find = """"rule_digest": log::digest(&log::file(ws, rule)), "mode": rule.mode.name(),
+        "decided": name(decided), "effect": name(effect(rule.mode, decided)),"""
+replace = """"rule_digest": log::digest(&log::file(ws, rule)), "mode": rule.mode.name(),
+        "decided": name(decided), "effect": name(effect(Mode::Enforce, decided)),"""
+package = "writfold-kb"
+target = "guard_audit"
+test = "an_audit_rule_lets_the_call_through_and_logs_it"
+why = "passing Mode::Enforce misreports an audit rule's effect in the guard log"
+
+[[site]]
+id = "guard-call-logged"
+kernel = "writfold_core.guard.call.logged"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/pre.rs"
+find = "call::logged(rule.mode, decided, waived)"
+replace = "call::logged(rule.mode, decided, false)"
+package = "writfold-kb"
+target = "guard_audit"
+test = "guard_status_flags_audit_and_waived"
+why = "dropping waived suppresses logging when an enforcing rule passes on a waiver"
+
+[[site]]
+id = "guard-require-run-current"
+kernel = "writfold_core.guard.require.run_current"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/require/fact.rs"
+find = "Owed::of(run_current(facts.run.is_ok(), facts.state == \"open\"), text)"
+replace = "Owed::of(run_current(true, true), text)"
+package = "writfold-kb"
+target = "guard_stop_block"
+test = "a_blocking_rule_blocks_at_most_its_limit_a_turn"
+why = "forging an open current run lets run.current pass with no current KB run"
+
+[[site]]
+id = "guard-require-gates-read"
+kernel = "writfold_core.guard.require.gates_read"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/require/gates.rs"
+find = "match gates_read(Looked::Read, count, n, *invalid) {"
+replace = "match gates_read(Looked::Read, count, 0, *invalid) {"
+package = "writfold-kb"
+target = "guard_rules"
+test = "gates_are_named_until_met"
+why = "dropping the unmet gate count lets gates.met pass while gates are unmet"
+
+[[site]]
+id = "guard-require-gate-fact"
+kernel = "writfold_core.guard.require.gate_fact"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/require/fact.rs"
+find = "let fact = gate_fact(Looked::Read, found.is_some(), found.is_some_and(|g| g.met));"
+replace = "let fact = gate_fact(Looked::Read, found.is_some(), true);"
+package = "writfold-kb"
+target = "guard_rules"
+test = "failed_and_unknown_gates_take_the_rules_action"
+why = "forging met=true lets a rule naming a failed gate pass"
+
+# --- Gate boundary ---
+
+[[site]]
+id = "gate-policy-met"
+kernel = "writfold_core.policy.met"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/policy.rs"
+find = "writfold_core::policy::met(self.standing, &self.definition.policy())"
+replace = "writfold_core::policy::met(self.standing, &all())"
+package = "writfold-kb"
+target = "policy_gates"
+test = "a_gate_that_accepts_only_satisfied_refuses_a_waiver"
+why = "passing accept-all ignores the gate definition's accept policy"
+
+[[site]]
+id = "gate-standing-met"
+kernel = "writfold_core.gate.Standing.met"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/policy.rs"
+find = "self.standing.met() && !self.met()"
+replace = "false && !self.met()"
+package = "writfold-kb"
+target = "policy_gates"
+test = "a_gate_that_accepts_only_satisfied_refuses_a_waiver"
+why = "dropping Standing::met suppresses the !not-accepted flag on unaccepted waivers"
+
+[[site]]
+id = "gate-about-judged"
+kernel = "writfold_core.gate.about"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/judged.rs"
+find = """writfold_core::gate::about(
+                    &r.definition,
+                    &r.content,
+                    definition.digest.as_bytes(),
+                    content.as_bytes(),
+                )"""
+replace = """writfold_core::gate::about(
+                    &r.content,
+                    &r.definition,
+                    definition.digest.as_bytes(),
+                    content.as_bytes(),
+                )"""
+package = "writfold-kb"
+target = "gate_saw"
+test = "pre_saw::aged_failing_head_beside_older_pass_is_stale_not_satisfied"
+why = "swapping definition and content digests hides an aged failing head on the same bytes"
+
+[[site]]
+id = "gate-state-heads-unread"
+kernel = "writfold_core.gate.heads.state_heads"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/judged.rs"
+find = "let (state, at) = writfold_core::gate::state_heads(&evidence, &head_flags, &same_bytes, unread);"
+replace = "let (state, at) = writfold_core::gate::state_heads(&evidence, &same_bytes, &head_flags, unread);"
+package = "writfold-kb"
+target = "gate_saw"
+test = "pre_saw::pre_saw_linear_closed_unread_and_forked_series"
+why = "swapping head_flags and same_bytes ignores causal head selection"
+
+[[site]]
+id = "gate-standing-attested"
+kernel = "writfold_core.gate.standing"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/judged.rs"
+find = "standing: standing(definition.attested(), state, statements.statements),"
+replace = "standing: standing(false, state, statements.statements),"
+package = "writfold-kb"
+target = "gate_statements"
+test = "attested_and_waived_gates_stand_as_themselves"
+why = "passing attested=false stops attested gates from standing on attestations"
+
+[[site]]
+id = "gate-bound-record"
+kernel = "writfold_core.gate.bound_record"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/record.rs"
+find = """bound_record(
+            true,
+            g.id.as_bytes(),
+            g.digest.as_bytes(),
+            w.id.as_bytes(),
+            w.digest.as_bytes(),
+            true,
+        )"""
+replace = """bound_record(
+            true,
+            w.id.as_bytes(),
+            w.digest.as_bytes(),
+            w.id.as_bytes(),
+            w.digest.as_bytes(),
+            true,
+        )"""
+package = "writfold-kb"
+target = "vocab_gated"
+test = "a_pass_for_another_record_does_not_count"
+why = "passing the wanted record twice lets a receipt for another record satisfy the edge"
+
+[[site]]
+id = "gate-premise-same-set"
+kernel = "writfold_core.gate.premise.same_set"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/premises.rs"
+find = "let same_set = writfold_core::gate::premise::same_set(&declared, &ids);"
+replace = "let same_set = writfold_core::gate::premise::same_set(&[], &ids);"
+package = "writfold-kb"
+target = "gate_premises"
+test = "a_receipt_holds_while_its_premise_does_and_its_bytes_never_change"
+why = "passing an empty declared list rejects a valid premise-pinned receipt"
+
+[[site]]
+id = "gate-premise-pin"
+kernel = "writfold_core.gate.premise.pin"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/premises.rs"
+find = "let pin = writfold_core::gate::premise::pin(recorded.blob.as_bytes(), resolved, blob);"
+replace = "let pin = writfold_core::gate::premise::pin(blob, resolved, blob);"
+package = "writfold-kb"
+target = "gate_premises"
+test = "a_receipt_holds_while_its_premise_does_and_its_bytes_never_change"
+why = "passing the present blob as the recorded blob hides premise drift"
+
+[[site]]
+id = "gate-base-pin"
+kernel = "writfold_core.gate.base.pin"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/base.rs"
+find = "pin: writfold_core::gate::base::pin(was, resolved, commit),"
+replace = "pin: writfold_core::gate::base::pin(commit, resolved, commit),"
+package = "writfold-kb"
+target = "gate_base"
+test = "a_retargeted_base_makes_the_receipt_stale_with_both_commits_named"
+why = "passing the present commit as the recorded base hides a retargeted merge base"
+
+[[site]]
+id = "gate-receipt-eligible"
+kernel = "writfold_core.receipt.eligible"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/pins.rs"
+find = """writfold_core::receipt::eligible(
+                rec,
+                definition.digest.as_bytes(),
+                content.as_bytes(),
+                premises.same_set,
+                &pins,
+                &time_of(clock, ages_as, at),
+                &premises.base.kernel,
+            )"""
+replace = """writfold_core::receipt::eligible(
+                rec,
+                definition.digest.as_bytes(),
+                content.as_bytes(),
+                premises.same_set,
+                &pins,
+                &time_of(clock, None, at),
+                &premises.base.kernel,
+            )"""
+package = "writfold-kb"
+target = "gate_evidence"
+test = "a_gate_that_ages_as_a_kind_goes_stale_when_its_receipt_ages"
+why = "dropping ages_as disables receipt ageing during gate eligibility checks"
+
+[[site]]
+id = "gate-receipt-time-ground"
+kernel = "writfold_core.receipt.receipt_time"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/ground.rs"
+find = "writfold_core::receipt::receipt_time(time.required, time.life, time.recorded, time.now)"
+replace = "writfold_core::receipt::receipt_time(true, None, time.recorded, time.now)"
+package = "writfold-kb"
+target = "receipt_validity"
+test = "reread_checks_the_cited_time_not_the_winner_or_its_position"
+why = "dropping the catalog lifetime marks a fresh cited receipt stale on write/reread"
+
+[[site]]
+id = "gate-receipt-of-receipt"
+kernel = "writfold_core.receipt.of_receipt"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/ground.rs"
+find = "match writfold_core::receipt::of_receipt(&facts, &time) {"
+replace = "match writfold_core::receipt::of_receipt(&facts, &writfold_core::receipt::ReceiptTime { required: false, ..time }) {"
+package = "writfold-kb"
+target = "receipt_validity"
+test = "a_new_pass_does_not_renew_a_named_path_on_write"
+why = "dropping time.required allows covering an item with an aged receipt"
+
+[[site]]
+id = "gate-pin-timed"
+kernel = "writfold_core.pin.timed"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/pins.rs"
+find = "(Some(life), Some(at)) => pin::timed(life, at, now),"
+replace = "(Some(life), Some(_)) => pin::timed(life, now, now),"
+package = "writfold-kb"
+target = "gate_evidence"
+test = "a_look_that_found_nothing_ages_by_its_catalog_kind"
+why = "passing now instead of the observation time prevents a nothing-found look from ageing"
+
+[[site]]
+id = "gate-verdict-lifetime"
+kernel = "writfold_core.verdict.lifetime"
+boundary = "gate"
+file = "crates/writfold-kb/src/gate/pins.rs"
+find = "Some(lifetime(immutable, None, seconds))"
+replace = "Some(lifetime(true, None, seconds))"
+package = "writfold-kb"
+target = "gate_evidence"
+test = "a_look_that_found_nothing_ages_by_its_catalog_kind"
+why = "passing immutable=true ignores the catalog kind's TTL so observations never age"

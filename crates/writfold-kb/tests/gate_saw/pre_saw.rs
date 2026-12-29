@@ -127,7 +127,7 @@ fn aged_failing_head_beside_older_pass_is_stale_not_satisfied() -> TestResult {
     let w = world(&[])?;
     put(
         &w.kb.join(".writfold/sources/ci.toml"),
-        "schema = \"writfold-source-kind/1\"\nkind = \"ci\"\nfreshness = \"mutable\"\ndefault_ttl = \"1m\"\n",
+        "schema = \"writfold-source/1\"\nkind = \"ci\"\nfreshness = \"ttl\"\ndefault_ttl = \"1h\"\n",
     )?;
     put(
         &w.kb.join(".writfold/gates/unit.toml"),
@@ -138,12 +138,16 @@ fn aged_failing_head_beside_older_pass_is_stale_not_satisfied() -> TestResult {
     git(&w.code, &["commit", "-q", "-m", "ignore flag"])?;
     let gdir = w.kb.join(format!("runs/{RUN}/gates"));
     std::fs::write(w.code.join(".flag"), "ok")?;
-    run_gate(&w, "unit", NOW + 100)?;
+    run_gate(&w, "unit", NOW + 3600)?;
+    // Alone, the pass at NOW + 3600 is fresh at NOW + 3700 (age 100s <= 1h).
+    let (st_live, exit_live) = status(&w, NOW + 3700)?;
+    assert_eq!(exit_live, 0, "{st_live}");
+    assert!(st_live.contains("gate unit [satisfied]"), "{st_live}");
     std::fs::remove_file(w.code.join(".flag"))?;
     run_gate(&w, "unit", NOW)?;
     let files = json_files(&gdir)?;
-    // Case A: Fail saw Pass (Fail is sole head, and aged) -> stale.
-    let (st_a, exit_a) = status(&w, NOW + 120)?;
+    // Case A: Fail saw Pass (Fail is sole head, and aged 3700s > 1h) -> stale.
+    let (st_a, exit_a) = status(&w, NOW + 3700)?;
     assert_eq!(exit_a, 2, "{st_a}");
     assert!(st_a.contains("gate unit [stale]"), "{st_a}");
     // Case B: Fail did NOT see Pass (concurrent heads on same bytes) -> still stale.
@@ -151,7 +155,7 @@ fn aged_failing_head_beside_older_pass_is_stale_not_satisfied() -> TestResult {
     reseal(&gdir.join(fail_file), |m| {
         m.insert("saw".into(), serde_json::json!([]));
     })?;
-    let (st_b, exit_b) = status(&w, NOW + 120)?;
+    let (st_b, exit_b) = status(&w, NOW + 3700)?;
     assert_eq!(exit_b, 2, "{st_b}");
     assert!(st_b.contains("gate unit [stale]"), "{st_b}");
     Ok(())

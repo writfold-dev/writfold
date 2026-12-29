@@ -24,7 +24,7 @@ are at the end; count again before quoting a number.
 | Kani | 7 harness sites, 11 runs: `intake` one push; `damage` six pairs of frames of one row; one step of the lexer on a text of up to 6 bytes; three laws of the ranges under a prompt's pastes, every integer | `writfold-harness`, `writfold-harness-view`, `writfold-syntax`, `writfold-agent` | `scripts/bounded run --tool kani`, recorded with the models; a harness or a site that is not declared is refused |
 | loom | 1 test, 4 scenarios | the queue between the input thread and the loop | `scripts/bounded run --tool loom`, recorded with the models |
 | Module order inside a crate | 13 crates checked; 97 listed edges against the order, which may only fall | every crate | every quality gate ([#1389](https://github.com/writfold-dev/writfold/issues/1389), done) |
-| Wiring tests (a proved kernel is called with the right facts) | 0; `laws/wiring.toml` does not exist | — | — |
+| Wiring tests (a proved kernel is called with the right facts) | `laws/wiring.toml`: 28 planted-miswire sites across `guard` and `gate` (28 witnessed, 357 unwitnessed external kernels listed in `docs/guide/assurance.md`; ratchet may only fall) | `writfold-kb` (`guard`, `gate`) | static check in quality gate (`laws/wiring.py`); planted miswires in unit-gate time (`laws/wiring.py --run`, #1396) |
 | Tests | 805 in the agent, 337 in the harness, 263 in the view, 1,742 in `writfold-kb`, 482 in the core; 39 terminal scripts, 24 of them in a pseudo-terminal | | the unit gate |
 
 **A record says that a model was checked, not that the code is the

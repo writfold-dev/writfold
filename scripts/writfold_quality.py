@@ -536,6 +536,9 @@ class Producer:
             ("bounded-record", [sys.executable, "scripts/bounded", "check"]),
             # Separate writfold-cells Lean proof digest record (#1400).
             ("cells-proofs-record", [sys.executable, "scripts/cells_proofs.py", "check"]),
+            # Claimed-kernel wiring inventory and ratchet (#1396).
+            ("wiring-self-test", [sys.executable, "laws/wiring.py", "--self-test"]),
+            ("wiring-inventory", [sys.executable, "laws/wiring.py"]),
         ]
         for check_name, argv in python_checks:
             tasks.append(lambda n=check_name, a=argv: self.simple(n, a))
