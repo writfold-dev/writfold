@@ -108,8 +108,8 @@ x   {ok:●} {b:main}          {am:waiting for the operator}{>}{dim:4m 12s}{f: �
 x     {f:○} {am:tester}      {am:waiting for the operator}{>}{dim:1m 05s}{f: · }{dim:12.4k tokens}
 x     {f:○} {am:docs}        {am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
 
-## wider | Yes, and wider than once | partial | The look, the keys and "This command": #966, #547. Not built: the network and a folder for the session, which need the RFC of #937.
-Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick.
+## wider | Yes, and wider than once | partial | The look, the keys and "This command": #966, #547, #1351. Not built: the network and a folder for the session, which need the RFC of #937.
+Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick. For a command outside the sandbox, "This command" covers that exact command line (not a prefix), so `[` and `]` do not appear.
 x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run a command with the network and a folder}

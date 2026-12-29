@@ -9,8 +9,6 @@
 //!   operator lists it and the project, if it lists any, lists it too. A
 //!   project file can remove an origin and never add one; with no operator
 //!   list there is no web.
-//! - `covers_iff`, `covers_other_origin`: a held approval for an origin
-//!   covers a call exactly when the call is to that same origin.
 //! - `web_never_saw`: a web result never meets a `saw:` requirement.
 
 /// Whether an origin may be fetched. `in_operator`: the operator's list holds
@@ -21,12 +19,6 @@ pub fn allowed(in_operator: bool, in_project: Option<bool>) -> bool {
         Some(held) => in_operator && held,
         None => in_operator,
     }
-}
-
-/// Whether an approval held for the origin `held` covers a fetch from the
-/// origin `call`: only the same origin, never a neighbour or a prefix.
-pub fn covers(held: u64, call: u64) -> bool {
-    held == call
 }
 
 /// Whether a web result witnesses a `saw:` requirement. It never does.

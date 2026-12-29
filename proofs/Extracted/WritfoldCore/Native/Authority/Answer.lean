@@ -76,55 +76,77 @@ def native.authority.answer.beginning
   then ok native.authority.Name.Any
   else ok (native.authority.Name.Under words)
 
+/-- [writfold_core::native::authority::answer::yes]:
+    Source: 'crates/writfold-core/src/native/authority/answer.rs', lines 28:0-41:1 -/
+def native.authority.answer.yes
+  (request : Std.U64) (effect : native.authority.Effect)
+  («name» : native.authority.Name) (call : Option Std.U64) :
+  Result native.authority.Said
+  := do
+  let reach ← native.authority.far effect.act effect.at
+  ok
+    {
+      word := native.authority.Word.Hold,
+      «by» := (native.authority.By.Answer request),
+      scope :=
+        { act := (some effect.act), lo := reach, hi := reach, «name», call }
+    }
+
+/-- [writfold_core::native::authority::answer::never_kept]:
+    Source: 'crates/writfold-core/src/native/authority/answer.rs', lines 44:0-46:1 -/
+def native.authority.answer.never_kept
+  (effect : native.authority.Effect) : Result Bool := do
+  let f ← native.authority.far effect.act effect.at
+  let i ← native.authority.rank f
+  let i1 ← native.authority.rank native.authority.Far.Beyond
+  ok (i > i1)
+
 /-- [writfold_core::native::authority::answer::answer]:
-    Source: 'crates/writfold-core/src/native/authority/answer.rs', lines 31:0-53:1
+    Source: 'crates/writfold-core/src/native/authority/answer.rs', lines 52:0-69:1
     Visibility: public -/
 def native.authority.answer.answer
   (request : Std.U64) (effect : native.authority.Effect)
   (wide : Option Std.Usize) :
   Result (Option native.authority.Said)
   := do
-  let reach ← native.authority.far effect.act effect.at
   match wide with
   | none =>
-    let count := alloc.vec.Vec.len effect.name
     let s := alloc.vec.Vec.deref effect.name
-    let v ← native.authority.answer.first s count
-    let n ← native.authority.answer.beginning v
-    ok (some
-      {
-        word := native.authority.Word.Hold,
-        «by» := (native.authority.By.Answer request),
-        scope :=
-          {
-            act := (some effect.act),
-            lo := reach,
-            hi := reach,
-            «name» := n,
-            call := (some effect.call)
-          }
-      })
+    let i := alloc.vec.Vec.len effect.name
+    let v ← native.authority.answer.first s i
+    let «name» ← native.authority.answer.beginning v
+    let s1 ←
+      native.authority.answer.yes request effect «name» (some effect.call)
+    ok (some s1)
   | some count =>
-    let i ← native.authority.rank reach
-    let i1 ← native.authority.rank native.authority.Far.Beyond
-    if i > i1
+    let b ← native.authority.answer.never_kept effect
+    if b
     then ok none
     else
       let s := alloc.vec.Vec.deref effect.name
-      let v ← native.authority.answer.first s count
-      let n ← native.authority.answer.beginning v
-      ok (some
-        {
-          word := native.authority.Word.Hold,
-          «by» := (native.authority.By.Answer request),
-          scope :=
-            {
-              act := (some effect.act),
-              lo := reach,
-              hi := reach,
-              «name» := n,
-              call := none
-            }
-        })
+      let words ← native.authority.answer.first s count
+      let b1 ← alloc.vec.Vec.is_empty words
+      if b1
+      then ok none
+      else
+        let s1 ←
+          native.authority.answer.yes request effect
+            (native.authority.Name.Under words) none
+        ok (some s1)
+
+/-- [writfold_core::native::authority::answer::answer_whole]:
+    Source: 'crates/writfold-core/src/native/authority/answer.rs', lines 74:0-80:1
+    Visibility: public -/
+def native.authority.answer.answer_whole
+  (request : Std.U64) (effect : native.authority.Effect) :
+  Result (Option native.authority.Said)
+  := do
+  let b ← native.authority.answer.never_kept effect
+  if b
+  then ok none
+  else
+    let s ←
+      native.authority.answer.yes request effect native.authority.Name.Any none
+    ok (some s)
 
 end writfold_core

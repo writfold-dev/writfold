@@ -23,9 +23,11 @@ pub enum Row {
 }
 
 /// Whether "this command for the session" is offered: the command is one
-/// plain argv of at least two words.
+/// plain argv of at least two words, or, with no sandbox, any plain argv,
+/// since the yes is for that command and no other (#1351).
 pub fn wider(ask: &AskRow) -> bool {
-    (ask.argv.as_ref()).is_some_and(|argv| argv.len() >= FIRST_WORDS)
+    let least = if ask.detail.exact { 1 } else { FIRST_WORDS };
+    (ask.argv.as_ref()).is_some_and(|argv| argv.len() >= least)
 }
 
 /// Whether a box ticked with Yes makes a session approval: of a command's

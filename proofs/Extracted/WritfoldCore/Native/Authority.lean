@@ -24,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::authority::rank]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 108:0-117:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 115:0-124:1
     Visibility: public -/
 def native.authority.rank (far : native.authority.Far) : Result Std.U8 := do
   match far with
@@ -36,7 +36,7 @@ def native.authority.rank (far : native.authority.Far) : Result Std.U8 := do
   | native.authority.Far.Reserved => ok 5#u8
 
 /-- [writfold_core::native::authority::far]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 120:0-145:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 127:0-152:1
     Visibility: public -/
 def native.authority.far
   (act : native.authority.Act) («at» : native.authority.At) :
@@ -153,7 +153,7 @@ def native.authority.far
     | native.authority.At.Guarded => ok native.authority.Far.Guarded
 
 /-- [writfold_core::native::authority::number]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 148:0-169:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 155:0-176:1
     Visibility: public -/
 def native.authority.number (act : native.authority.Act) : Result Std.U8 := do
   match act with
@@ -177,7 +177,7 @@ def native.authority.number (act : native.authority.Act) : Result Std.U8 := do
   | native.authority.Act.Ask => ok 15#u8
 
 /-- [writfold_core::native::authority::act_of]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 172:0-189:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 179:0-196:1
     Visibility: public -/
 def native.authority.act_of
   (effect : native.grants.Effect) : Result native.authority.Act := do
@@ -198,7 +198,7 @@ def native.authority.act_of
   | native.grants.Effect.Ask => ok native.authority.Act.Ask
 
 /-- [writfold_core::native::authority::Effect]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 193:0-200:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 200:0-207:1
     Visibility: public -/
 structure native.authority.Effect where
   act : native.authority.Act
@@ -207,7 +207,7 @@ structure native.authority.Effect where
   call : Std.U64
 
 /-- [writfold_core::native::authority::Scope]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 215:0-221:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 222:0-228:1
     Visibility: public -/
 structure native.authority.Scope where
   act : Option native.authority.Act
@@ -217,7 +217,7 @@ structure native.authority.Scope where
   call : Option Std.U64
 
 /-- [writfold_core::native::authority::Said]
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 247:0-251:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 254:0-258:1
     Visibility: public -/
 structure native.authority.Said where
   word : native.authority.Word
@@ -225,28 +225,28 @@ structure native.authority.Said where
   scope : native.authority.Scope
 
 /-- [writfold_core::native::authority::{writfold_core::native::authority::Said}::word]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 254:4-256:5
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 261:4-263:5
     Visibility: public -/
 def native.authority.Said.impl.word
   (self : native.authority.Said) : Result native.authority.Word := do
   ok self.word
 
 /-- [writfold_core::native::authority::{writfold_core::native::authority::Said}::by]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 258:4-260:5
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 265:4-267:5
     Visibility: public -/
 def native.authority.Said.impl.by
   (self : native.authority.Said) : Result native.authority.By := do
   ok self.by
 
 /-- [writfold_core::native::authority::{writfold_core::native::authority::Said}::scope]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 262:4-264:5
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 269:4-271:5
     Visibility: public -/
 def native.authority.Said.impl.scope
   (self : native.authority.Said) : Result native.authority.Scope := do
   ok self.scope
 
 /-- [writfold_core::native::authority::clip]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 268:0-275:1 -/
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 275:0-282:1 -/
 def native.authority.clip
   (scope : native.authority.Scope) (most : native.authority.Far) :
   Result native.authority.Scope
@@ -258,7 +258,7 @@ def native.authority.clip
   else ok scope
 
 /-- [writfold_core::native::authority::across]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 278:0-286:1 -/
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 285:0-293:1 -/
 def native.authority.across
   (act : Option native.authority.Act) (lo : native.authority.Far)
   (hi : native.authority.Far) :
@@ -267,7 +267,7 @@ def native.authority.across
   ok { act, lo, hi, «name» := native.authority.Name.Any, call := none }
 
 /-- [writfold_core::native::authority::own_file]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 290:0-300:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 297:0-307:1
     Visibility: public -/
 def native.authority.own_file
   (word : native.authority.Word) (scope : native.authority.Scope) :
@@ -298,7 +298,7 @@ def native.authority.own_file
       }
 
 /-- [writfold_core::native::authority::project]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 303:0-312:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 310:0-319:1
     Visibility: public -/
 def native.authority.project
   (word : native.authority.Word) (scope : native.authority.Scope) :
@@ -322,7 +322,7 @@ def native.authority.project
   | native.authority.Word.Hold => ok none
 
 /-- [writfold_core::native::authority::rule]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 315:0-327:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 322:0-334:1
     Visibility: public -/
 def native.authority.rule
   (id : Std.U64) (deny : Bool) (call : Std.U64) :
@@ -359,7 +359,7 @@ def native.authority.rule
       }
 
 /-- [writfold_core::native::authority::reserved]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 330:0-336:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 337:0-343:1
     Visibility: public -/
 def native.authority.reserved : Result native.authority.Said := do
   let s ←
@@ -373,7 +373,7 @@ def native.authority.reserved : Result native.authority.Said := do
     }
 
 /-- [writfold_core::native::authority::mode]:
-    Source: 'crates/writfold-core/src/native/authority.rs', lines 339:0-369:1
+    Source: 'crates/writfold-core/src/native/authority.rs', lines 346:0-376:1
     Visibility: public -/
 def native.authority.mode
   (mode : native.approval.Mode) :

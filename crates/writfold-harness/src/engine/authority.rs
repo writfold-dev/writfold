@@ -191,6 +191,21 @@ impl Engine {
                 said: self.said_of(call),
                 present: !self.no_operator,
                 declared: Vec::new(),
+                names: self.names.clone(),
+                again: match self.record(call).and_then(|held| held.again.as_ref()) {
+                    Some(said) => match said.by() {
+                        By::Answer(approval) => Some(approval),
+                        By::Reserved
+                        | By::NoOperator
+                        | By::Parent
+                        | By::Rule(_)
+                        | By::OwnFile
+                        | By::Project
+                        | By::Mode(_)
+                        | By::Nobody => None,
+                    },
+                    None => None,
+                },
             },
             ..self.nothing(call.agent)
         };
@@ -264,7 +279,9 @@ impl Engine {
             Want::new(Act::Write, At::Tree, Vec::new()),
             Want::new(Act::Reach, At::Beyond, Vec::new()),
         ];
-        let would: Vec<Effect> = (more.iter()).map(|want| want.effect(call.id.0)).collect();
+        let would: Vec<Effect> = (more.iter())
+            .map(|want| want.effect(&self.names, call.id.0))
+            .collect();
         let permitted = authority::permit(&self.said_of(call), &[], &would, true, true);
         for named in &permitted.held {
             if let Some(want) = more.get(named.at)

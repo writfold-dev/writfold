@@ -33,3 +33,18 @@ fn trees_are_kept_under_the_projects_shared_git_directory() -> TestResult {
     drop(dir);
     Ok(())
 }
+
+/// An agent's folder cannot change within a session: a session yes to a run
+/// takes the agent for the folder (#1351).
+#[test]
+fn an_agents_tree_is_made_once_and_never_moves() -> TestResult {
+    let (_guard, main) = repo("never-moves")?;
+    let trees = trees_for(&main);
+    let agent = writfold_harness::id::AgentId(1);
+    trees.grow(agent, 1);
+    let first = trees.root(agent, &main)?;
+    assert_ne!(first, main);
+    trees.grow(agent, 2);
+    assert_eq!(trees.root(agent, &main)?, first);
+    Ok(())
+}

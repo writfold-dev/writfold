@@ -269,6 +269,9 @@ pub(crate) struct Held {
     /// What a session approval answers, as judged and again at the start.
     pub session: Vec<writfold_core::native::authority::Effect>,
     pub yes: approvals::Yes, // What its box left standing.
+    /// What `authority::again` returned for this call: the answer an earlier
+    /// yes to this very run past the sandbox makes of it.
+    pub again: Option<writfold_core::native::authority::Said>,
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
     /// The call's arguments did not read (#1836).
@@ -326,15 +329,12 @@ pub struct Engine {
     pub(crate) asks: Vec<ask::Open>,
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
-    pub(crate) approvals: Vec<ask::Approval>,
-    /// Commits approved for one branch until the session ends (#853).
-    pub(crate) commits: Vec<approvals::commits::Branch>,
-    /// The network, allowed for the session (#1297).
-    pub(crate) network: Option<approvals::network::Network>,
+    /// The answers for the session, in one list (#1351).
+    pub(crate) answers: Vec<approvals::held::Session>,
+    /// The numbers the kernel reads this session's words as.
+    pub(crate) names: crate::wants::Names,
     /// What each mode held without asking (#1297).
     unasked: Vec<approvals::unasked::Tally>,
-    /// Folders kept shown for the session (#981).
-    pub(crate) kept: Vec<approvals::folders::Kept>,
     /// The work folders (#1293).
     pub(crate) work: Vec<approvals::work::Folder>,
     /// What was approved once, for the record (`/approvals`).

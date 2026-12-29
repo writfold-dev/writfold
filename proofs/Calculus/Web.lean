@@ -22,9 +22,6 @@ def allowed (inOperator : Bool) (inProject : Option Bool) : Bool :=
   | some held => inOperator && held
   | none => inOperator
 
-/-- Whether an approval held for origin `held` covers a call to `call`. -/
-def covers (held call : Nat) : Bool := held == call
-
 /-- Whether a web result witnesses a `saw:` requirement. -/
 def saw (_ _ : Bool) : Bool := false
 
@@ -53,14 +50,6 @@ theorem no_operator_no_web (p : Option Bool) : allowed false p = false := by
   cases p with
   | none => rfl
   | some h => cases h <;> rfl
-
-/-- An approval covers a call exactly when it is for the same origin. -/
-theorem covers_iff (held call : Nat) : covers held call = true ↔ held = call := by
-  simp [covers]
-
-/-- An approval for one origin covers no other. -/
-theorem covers_other_origin (held call : Nat) (h : held ≠ call) : covers held call = false := by
-  simpa [covers] using h
 
 /-- A web result never witnesses a `saw:` requirement, however it was
 recorded and whatever it covers. -/

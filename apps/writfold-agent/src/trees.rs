@@ -282,6 +282,11 @@ impl Trees {
         let Some((main, git_dir, session)) = self.lock().home.clone() else {
             return Grown::default();
         };
+        // An agent's folder is made once and never moves: a session yes to
+        // a run names the agent for its folder (#1351).
+        if self.lock().kids.contains_key(&agent) {
+            return Grown::default();
+        }
         let path = git_dir
             .join(left::UNDER)
             .join(format!("{session}-{number}"));

@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=468 declared_out=333 remainder=0 of 801`
+`LAW_COVERAGE judged=467 declared_out=335 remainder=0 of 802`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=58 laws_only_of_them=176`
+`NOT_RUN kernels=56 laws_only_of_them=174`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -6476,28 +6476,6 @@ settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d 
 - Proved, not yet run (#1692): `native.approval.settle`
 - Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
-### `Calculus.Approval.compound_never_covered`
-
-A command that is not one plain argv is covered by no approval.
-
-```lean
-compound_never_covered (g c : Reach) (words : List Nat) : covers g words c none = false
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-compound`
-
-### `Calculus.Approval.empty_covers_nothing`
-
-With no session approval's words, nothing is covered.
-
-```lean
-empty_covers_nothing (g c : Reach) (a : Option (List Nat)) : covers g [] c a = false
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-compound`, `approval-law-cover-empty`
-
 ### `Calculus.Approval.isPrefix_iff`
 
 `isPrefix` says the first list is the front of the second.
@@ -6507,28 +6485,6 @@ isPrefix_iff (a b : List Nat) : isPrefix a b = true ↔ ∃ rest, b = a ++ rest
 ```
 
 - Caught by: `approval-law-cover-fewer-words`
-
-### `Calculus.Approval.cover_is_prefix`
-
-An approval covers an argv only if its words are a non-empty prefix of it, word for word.
-
-```lean
-cover_is_prefix (g c : Reach) (words argv : List Nat) (h : covers g words c (some argv) = true) : words ≠ [] ∧ ∃ rest, argv = words ++ rest
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-reach`, `approval-law-cover-empty`
-
-### `Calculus.Approval.cover_same_reach`
-
-An approval covers only a call of the reach it was given for: network does not cover outside.
-
-```lean
-cover_same_reach (g c : Reach) (words : List Nat) (argv : Option (List Nat)) (h : covers g words c argv = true) : g = c
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-compound`, `approval-law-cover-reach`, `approval-law-cover-empty`
 
 ### `Calculus.Approval.isPrefix_take`
 
@@ -6540,71 +6496,16 @@ isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true
 
 - Caught by: `approval-law-cover-fewer-words`
 
-### `Calculus.Approval.cover_includes_its_call`
+### `Calculus.Approval.grantable_reads_no_secret`
 
-The approval recorded from an answer on a call, its first `n ≥ 1` words, covers that call.
-
-```lean
-cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) : covers g (argv.take n) g (some argv) = true
-```
-
-- Implemented by: `native.approval.covers`
-- Caught by: `approval-law-cover-fewer-words`
-
-### `Calculus.Approval.folders_cover_subset`
-
-Covered folders each lie under a granted one, by whole components.
+A folder may have an answer for the session exactly when it is only read and holds no sign-in.
 
 ```lean
-folders_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversFolders granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
+grantable_reads_no_secret (f : Folder) : grantable f = true ↔ f.write = false ∧ f.secret = false
 ```
 
-- Implemented by: `native.approval.covers_folders`
-- Caught by: `approval-law-folder-sibling`
-
-### `Calculus.Approval.folders_cover_read_only`
-
-A call that asks to write any folder is never covered.
-
-```lean
-folders_cover_read_only (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hw : f.write = true) : coversFolders granted asked = false
-```
-
-- Implemented by: `native.approval.covers_folders`
-- Caught by: `approval-law-folder-write`
-
-### `Calculus.Approval.secret_never_covered`
-
-A folder that holds a sign-in is never granted and never covered.
-
-```lean
-secret_never_covered (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hs : f.secret = true) : grantable f = false ∧ coversFolders granted asked = false
-```
-
-- Implemented by: `native.approval.covers_folders`, `native.approval.grantable`
-- Caught by: `approval-law-folder-secret`
-
-### `Calculus.Approval.hosts_cover_subset`
-
-Every covered host is a granted host, by equality.
-
-```lean
-hosts_cover_subset (granted asked : List Nat) (h : coversHosts granted asked = true) : ∀ x ∈ asked, x ∈ granted
-```
-
-- Proved, not yet run (#1692): `native.approval.covers_hosts`
-- Caught by: `approval-law-host-loose`
-
-### `Calculus.Approval.declared_prefix_plain_only`
-
-A declared prefix passes only one plain argv that begins with it.
-
-```lean
-declared_prefix_plain_only (words : List Nat) (argv : Option (List Nat)) (h : declared words argv = true) : ∃ a, argv = some a ∧ words ≠ [] ∧ ∃ rest, a = words ++ rest
-```
-
-- Proved, not yet run (#1692): `native.approval.declared`
-- Caught by: `approval-law-declared-compound`
+- Implemented by: `native.approval.grantable`
+- Caught by: `approval-law-folder-write`, `approval-law-folder-secret`
 
 ### `Calculus.Approval.session_clears_its_rungs`
 
@@ -6940,7 +6841,7 @@ work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversW
 ```
 
 - Implemented by: `native.approval.work.covers_work`
-- Caught by: `approval-law-work-cover`
+- Caught by: `approval-law-folder-sibling`, `approval-law-work-cover`
 
 ## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
 
@@ -7894,7 +7795,7 @@ guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool) (hl : ∀
 ```
 
 - Implemented by: `native.authority.answer.answer`, `native.authority.far`
-- Caught by: `authority-law-project-holds`, `authority-law-confirm-skips-beyond`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`, `authority-law-file-unclipped`
+- Caught by: `authority-law-project-holds`, `authority-law-confirm-skips-beyond`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-whole-guarded`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`, `authority-law-file-unclipped`
 
 ### `Calculus.Authority.prefix_take`
 
@@ -7923,7 +7824,7 @@ answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) : (∀ s, answer r e w =
 ```
 
 - Implemented by: `native.authority.answer.answer`
-- Caught by: `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-any-name`, `authority-law-session-any-name`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`
+- Caught by: `authority-law-under-no-words`, `authority-law-answer-every-rung`, `authority-law-answer-any-call`, `authority-law-answer-any-name`, `authority-law-session-any-name`, `authority-law-answer-empty-beginning`, `authority-law-answer-session-guarded`, `authority-law-answer-every-act`
 
 ### `Calculus.Authority.no_operator_never_asks`
 
@@ -8305,6 +8206,105 @@ word_ignores_order (l l' : List Said) (e : Effect) (p m : Bool) (h : ∀ s, s �
 
 - Derived: top and bars read which statements are there, over bars_within and top_attained: authority-law-answer-over-no breaks the bound top stands on
 
+### `Calculus.Authority.sameRun_iff`
+
+Two runs are the same run exactly when they are equal in every part.
+
+```lean
+sameRun_iff (a b : Run) : sameRun a b = true ↔ a = b
+```
+
+- Implemented by: `native.authority.again.same_run`
+- Caught by: `authority-law-again-leading-words`, `authority-law-again-another-folder`
+
+### `Calculus.Authority.again_is_exact`
+
+A session yes to a run says something of a later effect exactly when that effect is a run past the sandbox and the run is the one shown, and what it says is the answer for that call.
+
+```lean
+again_is_exact (r : Nat) (shown now : Run) (e : Effect) (s : Said) (h : again r shown now e = some s) : shown = now ∧ e.act = .run ∧ e.far = .guarded ∧ answer r e none = some s ∧ s.scope.call = some e.call
+```
+
+- Implemented by: `native.authority.again.again`
+- Caught by: `authority-law-again-any-act`, `authority-law-answer-any-call`
+
+### `Calculus.Authority.again_made`
+
+What it says is made, so `guarded_needs_answer_or_open` speaks of it.
+
+```lean
+again_made (r : Nat) (shown now : Run) (e : Effect) (s : Said) (h : again r shown now e = some s) : Made s
+```
+
+- Implemented by: `native.authority.again.again`
+- Derived: Made.answer over what again_is_exact gives: authority-law-again-any-act breaks again_is_exact
+
+### `Calculus.Authority.cover_is_prefix`
+
+What a statement under words covers begins with them; none with none.
+
+```lean
+cover_is_prefix (sc : Scope) (e : Effect) (w : List Nat) (hn : sc.name = .under w) (h : covers sc e = true) : w ≠ [] ∧ ∃ rest, e.name = w ++ rest
+```
+
+- Implemented by: `native.authority.decide.covers`
+- Caught by: `authority-law-under-no-words`
+
+### `Calculus.Authority.compound_never_covered`
+
+A command no words can be read of is under no words.
+
+```lean
+compound_never_covered (sc : Scope) (e : Effect) (w : List Nat) (hn : sc.name = .under w) (he : e.name = []) : covers sc e = false
+```
+
+- Implemented by: `native.authority.decide.covers`
+- Caught by: `authority-law-under-no-words`
+
+### `Calculus.Authority.one_word_names_one`
+
+Under one word, a name of one word is that word: an answer for an origin is about no other.
+
+```lean
+one_word_names_one (sc : Scope) (e : Effect) (h o : Nat) (hn : sc.name = .under [h]) (he : e.name = [o]) (hc : covers sc e = true) : o = h
+```
+
+- Implemented by: `native.authority.decide.covers`
+- Derived: cover_is_prefix over one word: authority-law-under-no-words and the cover mutants break cover_is_prefix
+
+### `Calculus.Authority.session_never_guarded`
+
+No session answer by words, folders or origins covers anything guarded: neither a folder that may hold a sign-in, nor a run past the sandbox.
+
+```lean
+session_never_guarded (r : Nat) (e x : Effect) (n : Nat) (s : Said) (h : answer r e (some n) = some s) (hx : x.far = .guarded) : covers s.scope x = false
+```
+
+- Implemented by: `native.authority.answer.answer`
+- Caught by: `authority-law-answer-session-guarded`
+
+### `Calculus.Authority.empty_covers_nothing`
+
+A beginning with no word gives no answer: a session yes is never wider than words that were shown.
+
+```lean
+empty_covers_nothing (r : Nat) (e : Effect) (n : Nat) (h : e.name.take n = []) : answer r e (some n) = none
+```
+
+- Implemented by: `native.authority.answer.answer`
+- Caught by: `authority-law-answer-empty-beginning`
+
+### `Calculus.Authority.whole_never_guarded`
+
+The whole act is its own answer: it covers no guarded effect, it is for the session and about that act at that rung, and none is made above beyond.
+
+```lean
+whole_never_guarded (r : Nat) (e x : Effect) (s : Said) (h : answerWhole r e = some s) (hx : x.far = .guarded) : covers s.scope x = false
+```
+
+- Implemented by: `native.authority.answer.answer_whole`
+- Caught by: `authority-law-whole-guarded`
+
 ## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
 
 From `proofs/Calculus/Web.lean`.
@@ -8352,28 +8352,6 @@ no_operator_no_web (p : Option Bool) : allowed false p = false
 
 - Implemented by: `native.web.allowed`
 - Caught by: `web-law-widens`, `web-law-no-operator`
-
-### `Calculus.Web.covers_iff`
-
-An approval covers a call exactly when it is for the same origin.
-
-```lean
-covers_iff (held call : Nat) : covers held call = true ↔ held = call
-```
-
-- Implemented by: `native.web.covers`
-- Caught by: `web-law-cover-any`
-
-### `Calculus.Web.covers_other_origin`
-
-An approval for one origin covers no other.
-
-```lean
-covers_other_origin (held call : Nat) (h : held ≠ call) : covers held call = false
-```
-
-- Implemented by: `native.web.covers`
-- Caught by: `web-law-cover-any`
 
 ### `Calculus.Web.web_never_saw`
 
@@ -14333,8 +14311,6 @@ kernel that runs, or it goes.
 | `inventory.unreadable` | #1692 | — | `Calculus.whole_iff_no_remainder`, `Calculus.whole_append` |
 | `native.absent.question` | #1692 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.admit` | #1692 | `Calculus.admit_closed`, `Calculus.hooks_only_narrow`, `Calculus.admit_generalises_read` | — |
-| `native.approval.covers_hosts` | #1692 | `Calculus.Approval.hosts_cover_subset` | — |
-| `native.approval.declared` | #1692 | `Calculus.Approval.declared_prefix_plain_only` | — |
 | `native.approval.met_after` | #1692 | `Calculus.Approval.approval_meets_nothing` | — |
 | `native.approval.need` | #1692 | `Calculus.Approval.rule_deny_stays`, `Calculus.Approval.need_pass_iff`, `Calculus.Approval.no_operator_never_asks` | — |
 | `native.approval.settle` | #1692 | `Calculus.Approval.approval_never_lifts_deny`, `Calculus.Approval.pass_needs_answer`, `Calculus.Approval.settle_only_asks` | — |
@@ -14552,11 +14528,7 @@ kernel that runs, or it goes.
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
 | `native.approval.child_rungs` | `Calculus.Approval.childRungs` | `Writfold.Core.Conform.approval_child_rungs_implements` |
-| `native.approval.covers` | `Calculus.Approval.covers` | `Writfold.Core.Conform.approval_covers_implements` |
-| `native.approval.covers_folders` | `Calculus.Approval.coversFolders` | `Writfold.Core.Conform.approval_covers_folders_implements` |
-| `native.approval.covers_hosts` | `Calculus.Approval.coversHosts` | `Writfold.Core.Conform.approval_covers_hosts_implements` |
 | `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
-| `native.approval.declared` | `Calculus.Approval.declared` | `Writfold.Core.Conform.approval_declared_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
 | `native.approval.met_after` | `Calculus.Approval.metAfter` | `Writfold.Core.Conform.approval_met_after_implements` |
@@ -14582,8 +14554,12 @@ kernel that runs, or it goes.
 | `native.attempt.found` | `Calculus.Attempt.found` | `Writfold.Core.Conform.attempt_found_implements` |
 | `native.attempt.may_continue` | `Calculus.Attempt.mayContinue` | `Writfold.Core.Conform.attempt_may_continue_implements` |
 | `native.authority.act_of` | `Calculus.Authority.actOf` | `Writfold.Core.Conform.authority_act_of_implements` |
+| `native.authority.again.again` | `Calculus.Authority.again` | `Writfold.Core.Conform.authority_again_implements` |
+| `native.authority.again.same_run` | `Calculus.Authority.sameRun` | `Writfold.Core.Conform.authority_same_run_implements` |
 | `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
+| `native.authority.answer.answer_whole` | `Calculus.Authority.answerWhole` | `Writfold.Core.Conform.authority_answer_whole_implements` |
 | `native.authority.child.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
+| `native.authority.decide.covers` | `Calculus.Authority.covers` | `Writfold.Core.Conform.authority_covers_implements` |
 | `native.authority.decide.decide` | `Calculus.Authority.decide'` | `Writfold.Core.Conform.authority_decide_implements` |
 | `native.authority.decide.permit` | `Calculus.Authority.permit` | `Writfold.Core.Conform.authority_permit_implements` |
 | `native.authority.decide.word_of` | `Calculus.Authority.wordOf` | `Writfold.Core.Conform.authority_word_of_implements` |
@@ -14716,7 +14692,6 @@ kernel that runs, or it goes.
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
-| `native.web.covers` | `Calculus.Web.covers` | `Writfold.Core.Conform.web_covers_implements` |
 | `native.web.saw` | `Calculus.Web.saw` | `Writfold.Core.Conform.web_saw_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
@@ -15028,11 +15003,9 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
-| `native.approval.covered` | one folder of covers_folders; proved by approval_covered_implements |
-| `native.approval.named` | host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec) |
-| `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
+| `native.approval.prefix` | whether words begin a path, within's comparison; approval_prefix_implements proves it |
 | `native.approval.unsaid` | a sandboxed mode's word where no file says one; proved inside standing_implements (approval_unsaid_implements) |
-| `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec) |
+| `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_work (approval_within_loop_spec) |
 | `native.approval.work.in_work` | one folder of covers_work; proved by approval_in_work_implements |
 | `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
 | `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
@@ -15041,14 +15014,18 @@ and the theorem that says what the absent key does.
 | `native.authority.Said.impl.scope` | reads a statement's scope; authority_scope_implements proves it |
 | `native.authority.Said.impl.word` | reads a statement's private word; authority_word_implements proves it |
 | `native.authority.across` | a scope over every target, used inside the constructors; authority_across_implements proves it |
+| `native.authority.again.same_bind` | whether two shown folders are one, used inside same_binds; authority_same_bind_spec proves it |
+| `native.authority.again.same_binds` | whether two lists of shown folders are one, used inside same_run; authority_same_binds_spec proves it |
+| `native.authority.again.same_words` | whether two lists of numbers are one, used inside same_run; authority_same_words_spec proves it |
 | `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
 | `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
+| `native.authority.answer.never_kept` | whether nothing is kept for the session, used inside answer and answer_whole; authority_never_kept_spec proves it is the rung above beyond |
+| `native.authority.answer.yes` | the statement an answer is, used inside answer and answer_whole; authority_yes_spec proves what it says |
 | `native.authority.child.among` | whether an act is in a list, used inside attenuate; authority_among_implements proves it is membership |
 | `native.authority.child.fits_twice` | whether a list can be said twice over, used inside attenuate; authority_fits_twice_implements proves it |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |
 | `native.authority.decide.about` | the act's match, used inside covers; authority_about_implements proves it |
 | `native.authority.decide.barred` | a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred |
-| `native.authority.decide.covers` | whether a scope is about an effect, used inside decide; authority_covers_implements proves it is Calculus.Authority.covers |
 | `native.authority.decide.none_of` | a name under none of a list, used inside covers; authority_none_of_implements proves it |
 | `native.authority.decide.settled` | a question where none may be put, used inside decide; authority_settled_implements proves it |
 | `native.authority.decide.step` | one statement of the fold, used inside decide; authority_step_implements proves it is Calculus.Authority.step |

@@ -1,7 +1,10 @@
 //! The approvals the operator can see and end (`/approvals`, #547): what
 //! is in force, what was given once, and a revoke of one in force.
 pub(super) mod commits;
+mod exact;
+pub(super) use exact::guarded_send;
 pub(super) mod folders;
+pub(super) mod held;
 pub(super) mod network;
 pub(super) mod unasked;
 pub(super) mod web_cover;
@@ -10,13 +13,14 @@ mod worktree;
 use super::ask::Open;
 use super::{Engine, questions::argv};
 use crate::standings::Reach as Rung;
-use crate::wants::numbers;
 use crate::{
     event::{Answer, Command, Lasts, View},
     id::AgentId,
     tool::Call,
 };
-use writfold_core::native::approval::{self, Mode, Reach};
+use held::{Form, asked};
+use writfold_core::native::approval::{Mode, Reach};
+use writfold_core::native::authority::{Act, At};
 
 /// How long a yes to a call that reaches for `reach` can last in `mode`:
 /// what the box offers and what `/mode` says are both read here. `unsaid`:
@@ -71,13 +75,7 @@ impl Engine {
 
     /// Whether something the box left standing was taken back.
     pub(super) fn ended_since(&self, yes: &Yes) -> bool {
-        let standing = |id: u64| {
-            (self.approvals.iter().map(|held| held.id))
-                .chain(self.kept.iter().map(|held| held.id))
-                .chain(self.commits.iter().map(|held| held.id))
-                .chain(self.network.iter().map(|held| held.id))
-                .any(|held| held == id)
-        };
+        let standing = |id: u64| self.answers.iter().any(|held| held.id == id);
         let folder = |id: u64| self.work.iter().any(|held| held.id == id);
         (yes.approvals.0..yes.approvals.1).any(|at| !standing(at.saturating_add(1)))
             || (yes.work.0..yes.work.1).any(|at| !folder(at.saturating_add(1)))
@@ -112,42 +110,36 @@ impl Engine {
 
     /// The operator revoked a session approval.
     pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
-        let known = self.approvals.iter().any(|held| held.id == approval);
-        self.approvals.retain(|held| held.id != approval);
-        if self
-            .network
-            .as_ref()
-            .is_some_and(|held| held.id == approval)
-        {
-            self.network = None;
-            let text = format!("approval {approval} revoked: the network is asked again");
-            out.push(Command::Show(View::Notice {
-                agent: AgentId::MAIN,
-                text,
-            }));
-            out.push(Command::Show(View::Mode(self.mode_shown())));
-            return;
-        }
-        let folders = self.kept.iter().any(|kept| kept.id == approval);
-        self.kept.retain(|kept| kept.id != approval);
-        let branch = self.commits.iter().any(|held| held.id == approval);
-        self.commits.retain(|held| held.id != approval);
-        let text = if known {
-            format!("approval {approval} revoked: its command asks again")
-        } else if branch {
-            format!("approval {approval} revoked: a commit on its branch is asked again")
-        } else if folders {
-            format!("approval {approval} revoked: its folders are asked again")
-        } else if self.once.iter().any(|held| held.id == approval) {
-            format!("approval {approval} was given once and is spent; nothing to revoke")
-        } else {
-            format!("no approval {approval}")
+        let found = self.answers.iter().position(|held| held.id == approval);
+        let gone = found.map(|at| self.answers.remove(at));
+        let network = matches!(gone.as_ref().map(|held| &held.form), Some(Form::Network));
+        let text = match gone.map(|held| held.form) {
+            Some(Form::Words(_) | Form::Run { .. } | Form::Origin(_)) => {
+                format!("approval {approval} revoked: its command asks again")
+            }
+            Some(Form::Branch { .. }) => {
+                format!("approval {approval} revoked: a commit on its branch is asked again")
+            }
+            Some(Form::Folders(_)) => {
+                format!("approval {approval} revoked: its folders are asked again")
+            }
+            Some(Form::Network) => {
+                format!("approval {approval} revoked: the network is asked again")
+            }
+            None if self.once.iter().any(|held| held.id == approval) => {
+                format!("approval {approval} was given once and is spent; nothing to revoke")
+            }
+            None => format!("no approval {approval}"),
         };
         out.push(Command::Show(View::Notice {
             agent: AgentId::MAIN,
             text,
         }));
-        self.show_approvals(out);
+        if network {
+            out.push(Command::Show(View::Mode(self.mode_shown())));
+        } else {
+            self.show_approvals(out);
+        }
     }
 
     /// The operator asked to see the approvals.
@@ -174,7 +166,7 @@ impl Engine {
     /// only by words that name it ([`Self::shell_covered`]).
     pub(super) fn held_reach(&self, call: &Call) -> Option<Reach> {
         // Nor an address that is asked about every time (#1355).
-        if self.every_time(call) {
+        if self.every_time(call) || self.asks_of(call).iter().any(guarded_send) {
             return None;
         }
         let mut held = None;
@@ -201,39 +193,21 @@ impl Engine {
         if !self.folders_clear(call) {
             return false;
         }
-        let command = numbers(&words);
+        // With no sandbox, only the very command a yes was given to.
+        if reach == Reach::Outside {
+            return self.run_again(call).is_some();
+        }
+        let command = asked(Act::Reach, At::Beyond, self.names.numbers(&words));
         let publishes = self.reaches_of(call).contains(&Rung::Publish);
-        self.approvals
-            .iter()
-            .filter(|held| !publishes || crate::standings::posts(&held.words.join(" ")))
-            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
-    }
-
-    /// Every approval given: those in force, then those spent.
-    pub(super) fn granted(&self) -> Vec<crate::event::Granted> {
-        let session = self.approvals.iter().map(|held| crate::event::Granted {
-            id: held.id,
-            once: false,
-            reach: match held.reach {
-                Reach::Outside => "no sandbox".to_owned(),
-                Reach::Network => "the network".to_owned(),
-            },
-            words: web_cover::shown_words(&held.words),
-            digest: held.digest.clone(),
-        });
-        let folders = self.kept.iter().map(|kept| crate::event::Granted {
-            id: kept.id,
-            once: false,
-            reach: "folders, read-only".to_owned(),
-            words: kept.paths.join(" "),
-            digest: kept.digest.clone(),
-        });
-        let network = self.network.iter().map(network::Network::row);
-        let mut all: Vec<_> = (session.chain(folders).chain(network))
-            .chain(self.commits.iter().map(commits::Branch::row))
-            .chain(self.once.iter().cloned())
-            .collect();
-        all.sort_by_key(|g| g.id);
-        all
+        self.answers.iter().any(|held| match &held.form {
+            Form::Words(named) => {
+                (!publishes || crate::standings::posts(&named.join(" "))) && held.covers(&command)
+            }
+            Form::Run { .. }
+            | Form::Origin(_)
+            | Form::Folders(_)
+            | Form::Branch { .. }
+            | Form::Network => false,
+        })
     }
 }

@@ -150,24 +150,6 @@ fn an_answer_passes_only_an_ask_and_only_by_once_or_session() {
 }
 
 #[test]
-fn a_session_approval_covers_a_word_prefix_of_the_same_reach() {
-    let argv: &[u64] = &[1, 2, 3];
-    assert!(covers(Reach::Network, &[1, 2], Reach::Network, Some(argv)));
-    assert!(covers(Reach::Network, argv, Reach::Network, Some(argv)));
-    assert!(!covers(
-        Reach::Network,
-        &[1, 2, 3, 4],
-        Reach::Network,
-        Some(argv)
-    ));
-    assert!(!covers(Reach::Network, &[2, 3], Reach::Network, Some(argv)));
-    assert!(!covers(Reach::Network, &[], Reach::Network, Some(argv)));
-    assert!(!covers(Reach::Network, &[1, 2], Reach::Outside, Some(argv)));
-    assert!(!covers(Reach::Outside, &[1, 2], Reach::Network, Some(argv)));
-    assert!(!covers(Reach::Network, &[1, 2], Reach::Network, None));
-}
-
-#[test]
 fn an_approval_never_clears_a_step_and_only_being_met_does() {
     for a in ANSWERS {
         for step in [Owed::Clear, Owed::Owing, Owed::Passed] {
@@ -217,55 +199,6 @@ fn a_project_file_may_not_declare_held() {
     assert!(project_ok(Standing::Ask) && project_ok(Standing::Off));
 }
 
-fn folder(path: &[u64]) -> Folder {
-    Folder {
-        path: path.to_vec(),
-        write: false,
-        secret: false,
-    }
-}
-
-#[test]
-fn approved_folders_cover_what_lies_under_them_read_only() {
-    let granted = [alloc::vec![1, 2], alloc::vec![3]];
-    let covers = |asked: &[Folder]| covers_folders(&granted, asked);
-    assert!(covers(&[folder(&[1, 2])]));
-    assert!(covers(&[folder(&[1, 2, 9]), folder(&[3, 4])]));
-    assert!(!covers(&[folder(&[1])]), "a parent");
-    assert!(!covers(&[folder(&[1, 20])]), "a sibling");
-    assert!(!covers(&[folder(&[1, 2]), folder(&[4])]), "one of two");
-    assert!(!covers(&[]), "nothing asked");
-    for (write, secret) in [(true, false), (false, true)] {
-        let asked = Folder {
-            write,
-            secret,
-            ..folder(&[1, 2])
-        };
-        assert!(!grantable(&asked));
-        assert!(!covers(&[asked]));
-    }
-    assert!(
-        !covers_folders(&[Vec::new()], &[folder(&[1])]),
-        "no root grant"
-    );
-}
-
-#[test]
-fn hosts_are_covered_by_equality() {
-    assert!(covers_hosts(&[1, 2], &[2, 1, 2]));
-    assert!(!covers_hosts(&[1, 2], &[3]));
-    assert!(!covers_hosts(&[2], &[1]));
-    assert!(!covers_hosts(&[1], &[]));
-}
-
-#[test]
-fn a_declared_prefix_passes_one_plain_argv_only() {
-    assert!(declared(&[1, 2], Some(&[1, 2, 3])));
-    assert!(!declared(&[1, 2], Some(&[1, 3])));
-    assert!(!declared(&[], Some(&[1])));
-    assert!(!declared(&[1], None));
-}
-
 #[test]
 fn a_cover_clears_its_own_rung_and_a_child_gets_what_it_holds() {
     let both = session_rungs(true, true);
@@ -294,4 +227,16 @@ fn a_cover_clears_its_own_rung_and_a_child_gets_what_it_holds() {
         ..none
     };
     assert_eq!(child_rungs(held, both), both);
+}
+
+#[test]
+fn only_a_folder_read_that_holds_no_sign_in_may_have_an_answer_for_the_session() {
+    for (write, secret) in [(false, false), (true, false), (false, true), (true, true)] {
+        let folder = Folder {
+            path: alloc::vec![1],
+            write,
+            secret,
+        };
+        assert_eq!(grantable(&folder), !write && !secret);
+    }
 }

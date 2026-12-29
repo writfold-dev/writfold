@@ -75,7 +75,7 @@ pub(super) fn lent(out: &[Command]) -> bool {
 }
 
 /// The call returns, and what follows it is judged.
-fn returned(engine: &mut Engine, call: CallId) {
+pub(super) fn returned(engine: &mut Engine, call: CallId) {
     let mut out = engine.step(Event::ToolReturned {
         call,
         outcome: super::batch::ok("done"),

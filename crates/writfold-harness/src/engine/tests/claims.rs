@@ -78,7 +78,7 @@ fn what_an_unheld_claim_gets() {
                 };
                 let claims = Claims::new(&call, &allowed, &places);
                 let got = claims.act(want.clone());
-                let must = [want.effect(call.id.0)];
+                let must = [want.effect(&allowed.judge.names, call.id.0)];
                 let permitted = permit(&allowed.judge.said, &must, &[], true, true);
                 let word = match (got.is_ok(), claims.faults().is_empty(), permitted.word) {
                     (true, true, _) => "held",

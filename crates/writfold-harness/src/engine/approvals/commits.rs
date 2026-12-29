@@ -2,9 +2,10 @@
 //! `native::commit::admit` over what the host planned, and the session
 //! approval of commits on one branch.
 use super::super::Engine;
-use crate::wants::numbers;
+use super::held::{Form, asked};
+use crate::wants::Names;
 use crate::{
-    event::{Command, Granted},
+    event::Command,
     site::Verdict,
     tool::{Call, Kind},
     wants::{Act, Want},
@@ -12,46 +13,33 @@ use crate::{
 use writfold_core::guard::Decision;
 use writfold_core::native::{
     approval::Standing,
+    authority::{self, At, Effect as Asked},
     commit::{self, Admission, Fresh, Refusal},
     grants::Effect,
 };
 
-/// A session approval of commits on one branch. Held in memory only, and
-/// gone after a resume, as one by words is.
-#[derive(Debug)]
-pub(crate) struct Branch {
-    pub id: u64,
-    /// The work folder it is for; `None` for the work tree (#1293). A
-    /// branch of one repository is not the branch of another.
-    pub folder: Option<String>,
-    pub name: String,
-    pub digest: String,
-}
-
-impl Branch {
-    pub(super) fn row(&self) -> Granted {
-        Granted {
-            id: self.id,
-            once: false,
-            reach: "commits".to_owned(),
-            words: match &self.folder {
-                Some(folder) => format!("on {} in {folder}", self.name),
-                None => format!("on {}", self.name),
-            },
-            digest: self.digest.clone(),
-        }
-    }
-}
-
 /// A name as the proved kernel reads it: a number that is the same for the
 /// same name and for no other.
-fn named(name: &str) -> u64 {
-    numbers(&[name.to_owned()]).first().copied().unwrap_or(0)
+fn named(names: &Names, name: &str) -> u64 {
+    names
+        .numbers(&[name.to_owned()])
+        .first()
+        .copied()
+        .unwrap_or(0)
+}
+
+/// A commit on a branch of one repository, its name one word.
+fn commit_on(names: &Names, folder: Option<&str>, branch: &str) -> Asked {
+    asked(
+        authority::Act::Commit,
+        At::Tree,
+        vec![on(names, folder, branch)],
+    )
 }
 
 /// A branch of one repository, as one number.
-fn on(folder: Option<&str>, branch: &str) -> u64 {
-    named(&format!("{}\0{branch}", folder.unwrap_or_default()))
+fn on(names: &Names, folder: Option<&str>, branch: &str) -> u64 {
+    named(names, &format!("{}\0{branch}", folder.unwrap_or_default()))
 }
 
 /// The site's verdict with another decision and its words.
@@ -141,7 +129,7 @@ impl Engine {
                 exists,
             }),
             branch: None,
-            digest: named(&self.digest.of(call)),
+            digest: named(&self.names, &self.digest.of(call)),
         };
         // Only the faults of the call itself are refused here: who may
         // commit is `permit`'s, as for every call.
@@ -171,7 +159,7 @@ impl Engine {
         let id = call.id.0;
         let commits = |want: &&Want| want.act == Act::Commit;
         let mut own = wants.must.iter().filter(commits).peekable();
-        own.peek().is_some() && own.all(|want| self.unsaid(call, &want.effect(id)))
+        own.peek().is_some() && own.all(|want| self.unsaid(call, &want.effect(&self.names, id)))
     }
 
     /// Whether a session approval covers the branch this call commits on. A
@@ -182,10 +170,14 @@ impl Engine {
             return false;
         };
         let folder = plan.folder.as_deref();
-        let branch = plan.branch.as_deref().map(|name| on(folder, name));
+        let Some(branch) = plan.branch.as_deref() else {
+            return false;
+        };
         self.approvals_count()
-            && (self.commits.iter())
-                .any(|held| Some(on(held.folder.as_deref(), &held.name)) == branch)
+            && self.answered(
+                |form| matches!(form, Form::Branch { .. }),
+                &commit_on(&self.names, folder, branch),
+            )
     }
 
     /// The operator said yes to commits on this call's branch.
@@ -199,13 +191,13 @@ impl Engine {
         else {
             return;
         };
-        self.next_approval = self.next_approval.saturating_add(1);
-        self.commits.push(Branch {
-            id: self.next_approval,
-            folder,
-            name,
-            digest: self.digest.of(call),
-        });
-        self.show_approvals(out);
+        let commit = commit_on(&self.names, folder.as_deref(), &name);
+        let digest = self.digest.of(call);
+        self.hold(
+            Form::Branch { folder, name },
+            &[(commit, Some(1))],
+            digest,
+            out,
+        );
     }
 }

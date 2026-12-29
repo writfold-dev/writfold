@@ -72,6 +72,22 @@ fn network_facts(detail: &Detail) -> Vec<(&'static str, Tone, String)> {
         .collect()
 }
 
+/// How long a yes to this box could last, where that needs saying.
+fn scope_row(ask: &AskRow) -> &'static str {
+    let detail = &ask.detail;
+    // Outside is asked each time unless the operator answers for the words.
+    if detail.rung == "no sandbox" {
+        match wider(ask) {
+            true => "asked each time, unless you answer for this exact command",
+            false => "asked every time",
+        }
+    } else if !lasting(ask) && !offers_folders(ask) && detail.once.is_empty() {
+        "only once: no wider approval can cover this call"
+    } else {
+        ""
+    }
+}
+
 fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     let detail = &ask.detail;
     if detail.network {
@@ -136,21 +152,7 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     for (tone, row) in work_rows(detail) {
         put("WORK", tone, &row);
     }
-    // Outside is asked each time unless the operator answers for the words.
-    if detail.rung == "no sandbox" {
-        let scope = if wider(ask) {
-            "asked each time, unless you answer for this command"
-        } else {
-            "asked every time"
-        };
-        put("SCOPE", Tone::Dim, scope);
-    } else if !lasting(ask) && !offers_folders(ask) && detail.once.is_empty() {
-        put(
-            "SCOPE",
-            Tone::Dim,
-            "only once: no wider approval can cover this call",
-        );
-    }
+    put("SCOPE", Tone::Dim, scope_row(ask));
     out
 }
 

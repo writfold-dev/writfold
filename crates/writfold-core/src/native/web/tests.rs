@@ -17,12 +17,6 @@ fn an_origin_needs_the_operator_and_a_project_can_only_remove_it() {
 }
 
 #[test]
-fn an_approval_covers_exactly_its_own_origin() {
-    assert!(covers(3, 3));
-    assert!(!covers(3, 4));
-}
-
-#[test]
 fn a_web_result_never_witnesses_a_read() {
     for recorded in [false, true] {
         for whole in [false, true] {

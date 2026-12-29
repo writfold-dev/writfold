@@ -833,6 +833,59 @@ None blocks. Defaults taken, for the owner to change:
   mutants. Left for step (d): which acts a child may ask for, by act; and a
   kernel in which a session answer cannot lend.
 
+## Amendment: one session scope for a run past the sandbox (26 December 2026)
+
+Ruled on [#1351](https://github.com/writfold-dev/writfold/issues/1351).
+
+**What changes.** A session yes by a command's leading words for a run with no
+sandbox goes: it covered commands nobody had seen. In its place a box for such
+a run may offer one session scope, this exact command: the same words, the
+same folder, the same reach and the same folders shown, nothing wider. Every
+other guarded effect (a push to a default or protected branch, a merge, a
+publish, a folder that may hold a sign-in) has no session scope. One is as it was: an
+address written as itself that reaches this machine or a private network
+([#1355](https://github.com/writfold-dev/writfold/issues/1355)) keeps its yes
+for the session.
+
+**How it is said.** No statement stands for the session. The engine keeps the
+run that was shown, and `authority::again` compares a later one with it in
+every part. Only when they are equal does it give a statement, and that is an
+ordinary answer for the later call. So `guarded_needs_answer_or_open` reads as
+before, and "the answer to that very call" now means an answer that names the
+call: given at its box, or given at an earlier box for the equal run.
+
+**Laws.** `again_is_exact`: `again` says something only for a run past the
+sandbox equal to the one shown, and what it says is the answer for that call.
+`again_made`, `sameRun_iff`. Mutants: a cover by leading words, a cover of
+another folder, of another act, of other folders shown.
+
+**The other covers,** now read from `authority::covers`: `cover_is_prefix`
+(what a statement under words covers begins with them, and no words cover
+nothing), `compound_never_covered`, `session_never_guarded`.
+
+`/approvals` lists such a yes like any other and revokes it.
+
+**What "equal" does not cover.** The yes is to the command line, not to the
+files it runs: the same line after a script or a build file changed is the
+same run. A run past the sandbox, guarded acts included, may then pass with no
+box at that call. What the box, the guide and this amendment promise is the
+line, the folder, the network and the folders shown.
+
+"The folder" in the kernel is the agent the call is of. That is sound only
+while an agent's folder cannot change within a session, which is an invariant:
+a command takes no folder to start in, and an agent's own tree is made once
+and never moved. A test breaks if either changes.
+
+**Equal means equal.** The kernel compares numbers. Each session keeps a table
+that gives every word a number of its own, so two numbers are equal exactly
+when the words are, for commands, leading words, folders, origins and bind
+paths alike. A resume fills the table again from the journal's words.
+
+**The whole act** is an answer of its own, `authority::answer_whole`. A width
+with no word gives no answer (`empty_covers_nothing`). What `again` returns is
+the statement the decision reads, and it names the approval that said yes; the
+result of that run begins with it.
+
 ## Sources
 
 1. Birgisson and others, "Macaroons: Cookies with Contextual Caveats for

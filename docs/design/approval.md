@@ -90,9 +90,9 @@ One tab for each waiting request, in the order they were raised. Green with ✓ 
 <a id="wider"></a>
 ## Yes, and wider than once
 
-**Partly built.** The look, the keys and "This command": [#966](https://github.com/writfold-dev/writfold/issues/966), [#547](https://github.com/writfold-dev/writfold/issues/547). Not built: the network and a folder for the session, which need the RFC of [#937](https://github.com/writfold-dev/writfold/issues/937).
+**Partly built.** The look, the keys and "This command": [#966](https://github.com/writfold-dev/writfold/issues/966), [#547](https://github.com/writfold-dev/writfold/issues/547), [#1351](https://github.com/writfold-dev/writfold/issues/1351). Not built: the network and a folder for the session, which need the RFC of [#937](https://github.com/writfold-dev/writfold/issues/937).
 
-Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick.
+Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick. For a command outside the sandbox, "This command" covers that exact command line (not a prefix), so `[` and `]` do not appear.
 
 ![Yes, and wider than once](approval/wider.svg)
 

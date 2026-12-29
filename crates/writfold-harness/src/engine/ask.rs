@@ -8,12 +8,11 @@
 //! agent's end ([`asked::keeps`]) or at its deadline, and never reaches the
 //! front because another was raised (`FrontStable`).
 //! Which call a request answers, and what an answer does to it, are the
-//! turn kernel's (`Input::Answered`). A session approval is held in
-//! memory only: it is recorded with its answer, used through
-//! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
-//! An approval of folders (#981, [`super::approvals::folders`]) is not one
-//! of those: a resume replays its answer and keeps it.
-use super::approvals::web_cover::{session_words, shown_words};
+//! turn kernel's (`Input::Answered`). The answers for the session are one
+//! list ([`super::approvals::held`]), and what one covers is Core's proved
+//! `authority::covers`; a resume keeps folders and the network.
+
+use super::approvals::web_cover::session_words;
 use super::{Engine, effect::gate, turns::Refused};
 /// The rungs a call can reach for, apart from the held `Reach`.
 use crate::{
@@ -24,9 +23,9 @@ use crate::{
     turn::{self, Phase},
 };
 use writfold_core::guard::Decision;
-use writfold_core::native::{approval::Reach, asked, batch::Slot, grants};
+use writfold_core::native::{asked, batch::Slot, grants};
 
-const MIN_WORDS: usize = 2;
+pub(super) const MIN_WORDS: usize = 2;
 
 /// One request to the operator.
 #[derive(Debug)]
@@ -44,15 +43,6 @@ pub(crate) struct Open {
     /// The box asked for the network of the session (#1297): a yes for the
     /// session answers that and nothing else.
     pub network: bool,
-}
-
-/// One session approval: the leading words of a command, for a reach.
-#[derive(Debug)]
-pub(crate) struct Approval {
-    pub id: u64,
-    pub reach: Reach,
-    pub words: Vec<String>,
-    pub digest: String,
 }
 
 impl Engine {
@@ -239,7 +229,8 @@ impl Engine {
     }
 
     /// The session resumed: nothing that waited for the operator is shown
-    /// again and no approval by words is in force; folders are kept.
+    /// again, and no answer for the session is in force but those for
+    /// folders and the network.
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
         super::resumed::owed(self.agents.values_mut());
         for open in std::mem::take(&mut self.asks) {
@@ -249,11 +240,7 @@ impl Engine {
                 answer: None,
             }));
         }
-        if !self.approvals.is_empty() || !self.commits.is_empty() {
-            self.approvals.clear();
-            self.commits.clear();
-            self.show_approvals(out);
-        }
+        self.forget_on_resume(out);
     }
 
     /// Requests whose wait has passed their deadline are refused.
@@ -348,13 +335,6 @@ impl Engine {
         }
     }
 
-    /// The session approvals in force, as words.
-    pub fn approvals(&self) -> Vec<(u64, String)> {
-        (self.approvals.iter())
-            .map(|held| (held.id, shown_words(&held.words)))
-            .collect()
-    }
-
     /// The requests waiting for the operator, in order, the first shown.
     pub fn waiting(&self) -> Vec<RequestId> {
         self.asks.iter().map(|open| open.request).collect()
@@ -364,28 +344,6 @@ impl Engine {
         out.push(Command::Show(View::Approvals {
             held: self.granted(),
         }));
-    }
-
-    /// Record a session approval of the leading words of the call's
-    /// command. A command that is not one plain argv, or has fewer words
-    /// than a prefix needs, is allowed this once only.
-    pub(super) fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
-        let (Some(all), Some(reach)) = (session_words(call), self.held_reach(call)) else {
-            return;
-        };
-        if all.len() < MIN_WORDS {
-            return;
-        }
-        let take = words.clamp(MIN_WORDS, all.len());
-        let prefix: Vec<String> = all.into_iter().take(take).collect();
-        self.next_approval = self.next_approval.saturating_add(1);
-        self.approvals.push(Approval {
-            id: self.next_approval,
-            reach,
-            words: prefix,
-            digest: self.digest.of(call),
-        });
-        self.show_approvals(out);
     }
 
     /// Whether the call a request is about still waits for it: a permission

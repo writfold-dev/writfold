@@ -227,6 +227,12 @@ impl Allowed {
         self.held.iter().any(|want| want.act == act)
     }
 
+    /// The session approval that said yes to this very run past the
+    /// sandbox, when that is why no box was shown.
+    pub fn answered_by(&self) -> Option<u64> {
+        self.judge.again.filter(|_| self.free() && !self.open)
+    }
+
     /// The free run: no sandbox.
     pub fn free(&self) -> bool {
         self.holds(Act::Run, At::Guarded)
