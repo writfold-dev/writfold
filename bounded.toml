@@ -181,7 +181,8 @@ slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 "HarnessAsk.probe-StopWhileOpen.cfg" = "NoStopWhileOpen"
 "HarnessAsk.probe-SwitchWhileOpen.cfg" = "NoSwitchWhileOpen"
 [model.idle]
-"HarnessAsk.live.cfg" = { actions = ["Replay"], because = "MaxReplays = 0: the liveness run leaves the late duplicate of an answer out; HarnessAsk.cfg takes it" }
+"HarnessAsk.cfg" = { actions = ["FileViaBypass", "FileWithoutAnswer"], because = "AuthorWithoutAnswer and AnswerWithoutKey are FALSE: only those two mutants file an operator-authored record without a boxed key answer, which HarnessAsk.mutant-AuthorWithoutAnswer.cfg and HarnessAsk.mutant-AnswerWithoutKey.cfg have" }
+"HarnessAsk.live.cfg" = { actions = ["FileViaBypass", "FileWithoutAnswer", "Replay"], because = "MaxReplays = 0 leaves the late duplicate out (HarnessAsk.cfg takes it); AuthorWithoutAnswer and AnswerWithoutKey are FALSE, as in HarnessAsk.cfg" }
 [model.unreached]
 "only the mutant KeepOnStop leaves a stopped agent's requests where they are; KeepOnStop is FALSE in both configurations that must pass, and HarnessAsk.mutant-KeepOnStop.cfg has it" = [
   "Stop: queue' = queue",
