@@ -1,6 +1,107 @@
 {
   "format_version": 1,
   "shapes": {
+    "writfold_kb::gate::declarations::DeclFile": {
+      "sha256": "b22db52fec9a062f128d126429e9ccaf6283875cb4e5ba9d2894189982db449e",
+      "covered_adts": {
+        "writfold_kb::gate::declarations::DeclFile": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "DeclFile",
+              "fields": [
+                {
+                  "name": "path",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "std::string::String"
+      ]
+    },
+    "writfold_kb::gate::declarations::RecordedDecls": {
+      "sha256": "e4581a49f6640c3a213b5bf806b0a580a7db7392d6bce03a1be567813936346b",
+      "covered_adts": {
+        "writfold_kb::gate::declarations::DeclFile": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "DeclFile",
+              "fields": [
+                {
+                  "name": "path",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_kb::gate::declarations::RecordedDecls": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "RecordedDecls",
+              "fields": [
+                {
+                  "name": "dirs",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                },
+                {
+                  "name": "digest",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "files",
+                  "ty": "std::vec::Vec<gate::declarations::DeclFile>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_kb::gate::declarations::DeclFile"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "std::alloc::Global",
+        "std::string::String",
+        "std::vec::Vec"
+      ]
+    },
     "writfold_kb::gate::receipt::Filed": {
       "sha256": "bed91f218b8bbbe5eae98942b199ed8dbda74f4f79fc353b4f02fb1644e0e485",
       "covered_adts": {

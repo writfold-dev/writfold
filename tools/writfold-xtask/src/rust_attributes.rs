@@ -160,8 +160,9 @@ fn derives(audit: &mut Audit<'_>, list: &MetaList) {
                             // clap (#55): the argument parser of `writfold`.
                             | "Parser"
                             | "Subcommand"
-                            // tauten 2.0 revision-stamped workflow state (#1899).
+                            // tauten 2.x revision-stamped state and machine conformance (#1899, #1905).
                             | "Marked"
+                            | "Conform"
                     )
                 ) {
                     audit.emit(

@@ -13,10 +13,11 @@ use crate::{
     turn::Phase,
 };
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::VecDeque,
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{Arc, mpsc},
 };
+use tauten::pool::{Handle, Pool};
 use tauten::stamped::{Rev, Stamped, StateCell};
 
 /// How many requests may be out at once.
@@ -27,7 +28,7 @@ pub(super) type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// What a thread of the driver's sends back.
 pub(super) enum Came {
-    Landed(u64, Landed),
+    Landed(Handle<Out>, Landed),
     /// A row of the running call.
     Row(Event),
     /// The running work has ended.
@@ -71,7 +72,7 @@ struct FlightState {
     withdrawn: bool,
 }
 
-struct Out {
+pub(super) struct Out {
     agent: AgentId,
     state: StateCell<FlightState>,
     /// Captured before the request left the session thread; committed only if
@@ -81,12 +82,13 @@ struct Out {
 
 pub(super) struct Flights {
     waiting: VecDeque<Waiting>,
-    out: BTreeMap<u64, Out>,
-    arrived: VecDeque<(u64, Landed)>,
+    /// Generational arena backed by Lean-proved `tauten-pool-kernel` (A06).
+    out: Pool<Out>,
+    active: Vec<Handle<Out>>,
+    arrived: VecDeque<(Handle<Out>, Landed)>,
     /// Finished flights no longer take a slot, but their turns can still
     /// be withdrawn until the running call ends and the answers land.
     deferred: VecDeque<(AgentId, Landed)>,
-    next: u64,
     told_full: bool,
     to: mpsc::Sender<Came>,
     from: mpsc::Receiver<Came>,
@@ -99,10 +101,10 @@ impl Default for Flights {
         let (to, from) = mpsc::channel();
         Flights {
             waiting: VecDeque::new(),
-            out: BTreeMap::new(),
+            out: Pool::new(),
+            active: Vec::new(),
             arrived: VecDeque::new(),
             deferred: VecDeque::new(),
-            next: 0,
             told_full: false,
             to,
             from,
@@ -186,10 +188,11 @@ impl Flights {
     /// The next answer of a turn that still waits for it.
     pub(super) fn arrival(&mut self) -> Option<(AgentId, Landed)> {
         while let Some((ticket, landed)) = self.arrived.pop_front() {
-            if let Some(mut out) = self.out.remove(&ticket)
-                && let Ok(agent) = out.state.commit(out.stamp, |_, agent| agent)
-            {
-                return Some((agent, landed));
+            if let Some(mut out) = self.out.remove(ticket) {
+                self.active.retain(|h| *h != ticket);
+                if let Ok(agent) = out.state.commit(out.stamp, |_, agent| agent) {
+                    return Some((agent, landed));
+                }
             }
         }
         None
@@ -220,8 +223,11 @@ impl Flights {
             model.withdraw(*agent);
             false
         });
-        for out in self.out.values_mut() {
-            if !out.state.read().withdrawn && over(out.agent) {
+        for handle in &self.active {
+            if let Some(out) = self.out.get_mut(*handle)
+                && !out.state.read().withdrawn
+                && over(out.agent)
+            {
                 out.state.mutate(|s| s.withdrawn = true);
                 model.withdraw(out.agent);
             }
@@ -233,7 +239,11 @@ impl Flights {
     pub(super) fn full(&mut self) -> Option<View> {
         let stuck = self.out.len() >= OUT
             && !self.waiting.is_empty()
-            && self.out.values().all(|out| out.state.read().withdrawn);
+            && self
+                .active
+                .iter()
+                .filter_map(|h| self.out.get(*h))
+                .all(|out| out.state.read().withdrawn);
         let first = stuck && !self.told_full;
         self.told_full = stuck;
         first.then(|| View::Notice {
@@ -248,21 +258,17 @@ impl Flights {
         model: &mut dyn Model,
         wake: Option<Wake>,
     ) {
-        self.next = self.next.saturating_add(1);
-        let ticket = self.next;
         let state = StateCell::new(FlightState {
             revision: Rev::INITIAL,
             withdrawn: false,
         });
         let stamp = state.stamp(|_| agent);
-        self.out.insert(
-            ticket,
-            Out {
-                agent,
-                state,
-                stamp,
-            },
-        );
+        let ticket = self.out.insert(Out {
+            agent,
+            state,
+            stamp,
+        });
+        self.active.push(ticket);
         match flight {
             Flight::Here(steps) => {
                 self.arrived.push_back((ticket, Landed::Steps(steps)));

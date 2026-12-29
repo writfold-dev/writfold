@@ -1,6 +1,15 @@
 # tauten adoption
 
-## Current state (tauten 2.0 / v2.0.3, 28 December 2026)
+## Current state (tauten 2.1 / v2.1.0, 29 December 2026)
+
+Upgraded to **tauten 2.1 (`v2.1.0`, commit `326de23`)** ([#1905](https://github.com/writfold-dev/writfold/issues/1905)), landing preserved marker proc-macros ([tauten#236](https://github.com/tauten-dev/tauten/issues/236)/[#237](https://github.com/tauten-dev/tauten/issues/237)), compiler-native structural health budgets ([tauten#240](https://github.com/tauten-dev/tauten/issues/240)), selective `allowed_deps` ([tauten#239](https://github.com/tauten-dev/tauten/issues/239)), and parallel/cached proof gates ([tauten#238](https://github.com/tauten-dev/tauten/issues/238)):
+
+- **Removed TOML marker mirrors (`tauten#236`/`#237`):** Deleted the workaround `must_finish`, `[startup] entry`, and `[persisted] types` lists from `tauten.v2.toml`. `tauten-driver` now reads `#[tauten::must_finish]`, `#[tauten::startup]`, `#[tauten::persisted]`, and `#[tauten::pure]` directly from source; `tauten-persisted.lock` now covers 7 root ADTs (33 local ADTs), automatically picking up `DeclFile` and `RecordedDecls` in `writfold-kb::gate::declarations`.
+- **Direct `#[tauten::pure]` enforcement & deeper v2.1 primitives:** Annotated pure domain/record/URL functions and impls with `#[tauten::pure]` and `#[tauten::requires]`; added `Sha256Hex` (`#[tauten::refined(value.len() == 64, serde)]`) in `writfold-records`; migrated `writfold-harness::drive::flights::Flights` from `BTreeMap<u64, Out>` to Lean-proved generational `tauten::pool::Pool<Out>` (`tauten-pool-kernel` A06); added world-logged `tauten::machine::Machine` + `#[derive(tauten::Conform)]` conformance tests over `writfold_harness_view::owner` (`apps/writfold-agent/tests/owner_conform.rs`).
+- **Compiler-native `[structure]` budgets & shrink-only ratchet (`tauten#240`):** Enabled `[structure]` in `tauten.v2.toml` (`max_cognitive_complexity = 25`, `max_nesting_depth = 5`, `max_file_prod_sloc = 420`, `max_struct_fields = 20`, `max_enum_variants = 25`, `max_inherent_methods = 30`, `deny_panics = true`, `allow_expect = false`) with `tauten-structure-ratchet.toml` (`cog=20, nesting=0, files=0, adts=26, panics=0`). `cargo-tauten check` passes with `0 error(s)` across 17 crates.
+- **Parallel extraction & `TAUTEN_LAKE_CACHE` (`tauten#238`):** Updated `compose.proofs.yaml`, `proofs/gate.sh`, `proofs/cells/gate.sh`, `proofs/owner/gate.sh`, `proofs/refresh.sh`, `docker/Dockerfile.tools`, and `toolchains.lock.json` to `v2.1.0`; `proofs/gate.sh` runs `emit-lean` (`writfold-domain`) and Charon+Aeneas extraction (`writfold-core`) in parallel and honors `TAUTEN_LAKE_CACHE`.
+
+### Prior state (tauten 2.0 / v2.0.3, 28 December 2026)
 
 Upgraded to **tauten 2.0 (`v2.0.3`, commit `ce37cf8`)** ([#1899](https://github.com/writfold-dev/writfold/issues/1899)), landing fixes for all six upstream issues Writfold filed ([tauten#226](https://github.com/tauten-dev/tauten/issues/226)–[#231](https://github.com/tauten-dev/tauten/issues/231)) plus `#232`–`#235`:
 

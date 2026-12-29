@@ -47,10 +47,10 @@ ADD --checksum=sha256:068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2c
 RUN mkdir /tmp/vale && tar -xzf /tmp/vale.tar.gz -C /tmp/vale \
     && install -m 755 /tmp/vale/vale /usr/local/bin/vale \
     && rm -rf /tmp/vale.tar.gz /tmp/vale
-# tauten 2.0 (v2.0.3): MIR driver, CLI, and pinned nightly-2026-09-17 sysroot
-# from the published tauten-cli image (#1898).
-COPY --from=ghcr.io/tauten-dev/tauten-cli:v2.0.3 /usr/local/bin/cargo-tauten /usr/local/bin/tauten-driver /usr/local/bin/tauten-v2 /opt/tauten/bin/
-COPY --from=ghcr.io/tauten-dev/tauten-cli:v2.0.3 /opt/rustup/toolchains/nightly-2026-09-17-x86_64-unknown-linux-gnu /opt/rustup/toolchains/nightly-2026-09-17-x86_64-unknown-linux-gnu
+# tauten 2.1 (v2.1.0): MIR driver, CLI, and pinned nightly-2026-09-17 sysroot
+# from the published tauten-cli image (#1898, #1905).
+COPY --from=ghcr.io/tauten-dev/tauten-cli:v2.1.0 /usr/local/bin/cargo-tauten /usr/local/bin/tauten-driver /usr/local/bin/tauten-v2 /opt/tauten/bin/
+COPY --from=ghcr.io/tauten-dev/tauten-cli:v2.1.0 /opt/rustup/toolchains/nightly-2026-09-17-x86_64-unknown-linux-gnu /opt/rustup/toolchains/nightly-2026-09-17-x86_64-unknown-linux-gnu
 ENV PATH=/opt/tauten/bin:$PATH
 WORKDIR /work/writfold
 RUN git config --system user.email writfold-qualification@example.invalid \

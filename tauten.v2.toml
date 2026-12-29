@@ -1,4 +1,4 @@
-# tauten 2.0.3 configuration for the Writfold workspace (#1898, #1899).
+# tauten 2.1.0 configuration for the Writfold workspace (#1898, #1899, #1905).
 # Pure crates and components are locked to `effects = []`; Core (writfold,
 # writfold-app, writfold-kb, writfold-index, writfold-runtime) is locked
 # network-free; intra-crate components quarantine the writfold-kb and
@@ -303,33 +303,29 @@ allowed_deps = []
 [protocol]
 deny_join_handle_drop = true
 deny_extern_c_unwind = true
-must_finish = [
-  "writfold_index::atomic::StagedFile",
-]
+# `StagedFile` is marked via `#[tauten::must_finish]` in source (tauten#236/#237).
 
 [startup]
 enabled = true
-entry = [
-  "writfold::main",
-  "writfold::launch",
-  "writfold_crawl::main",
-  "writfold_crawl::mint_caps",
-  "writfold_agent::main",
-  "writfold_agent::tools::web::mint_endpoints",
-]
+# Startup entrypoints are marked via `#[tauten::startup]` in source (tauten#236/#237).
 
 [persisted]
 lock_file = "tauten-persisted.lock"
-types = [
-  "writfold_records::model::Record",
-  "writfold_records::model::Facts",
-  "writfold_records::cursor::Cursor",
-  "writfold_kb::gate::receipt::Receipt",
-  "writfold_kb::gate::receipt::Filed",
-]
+# Persisted roots are marked via `#[tauten::persisted]` in source (tauten#236/#237).
 
 [modules]
 cycle_warn_lines = 10000
 cycle_warn_share = 0.50
 require_component_coverage = true
 ratchet_file = "tauten-modules-ratchet.toml"
+
+[structure]
+max_cognitive_complexity = 25
+max_nesting_depth = 5
+max_file_prod_sloc = 420
+max_struct_fields = 20
+max_enum_variants = 25
+max_inherent_methods = 30
+deny_panics = true
+allow_expect = false
+ratchet_file = "tauten-structure-ratchet.toml"

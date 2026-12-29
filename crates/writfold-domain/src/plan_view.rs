@@ -73,6 +73,7 @@ pub struct Plan {
     pub invalid: Vec<(String, String)>,
 }
 
+#[tauten::pure]
 impl Plan {
     /// The current step's place in the whole list, from one, and the
     /// list's length; `None` when every step is closed.

@@ -1,4 +1,4 @@
-"""The `tauten-check` quality step (tauten 2.0 / v2.0.3, #1898, #1903).
+"""The `tauten-check` quality step (tauten 2.1 / v2.1.0, #1898, #1903, #1905).
 
 Runs compiler-backed MIR/HIR analysis (`cargo-tauten check` + `tauten-driver`
 on pinned `nightly-2026-09-17`) offline against `tauten.v2.toml`,

@@ -22,6 +22,8 @@ impl fmt::Display for IdentityError {
 impl Error for IdentityError {}
 
 /// `size` lowercase hexadecimal digits.
+#[tauten::pure]
+#[tauten::requires(size > 0)]
 fn lower_hex(value: &str, size: usize) -> bool {
     value.len() == size
         && value
@@ -96,6 +98,7 @@ pub enum GitObjectFormat {
     Sha256,
 }
 
+#[tauten::pure]
 impl GitObjectFormat {
     fn width(self) -> usize {
         match self {

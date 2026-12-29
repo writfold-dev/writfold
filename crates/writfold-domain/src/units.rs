@@ -25,6 +25,7 @@ impl Error for QuantityError {}
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct ByteCount(u64);
 
+#[tauten::pure]
 impl ByteCount {
     /// Every `u64` is a byte count; the `Result` keeps the checked shape
     /// callers use for the other quantities they bound.

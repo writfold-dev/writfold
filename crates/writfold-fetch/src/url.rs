@@ -58,6 +58,7 @@ fn host_and_port(authority: &str) -> Result<(&str, Option<&str>), String> {
 }
 
 /// `scheme://host[:port]` of a key.
+#[tauten::pure]
 #[tauten::ensures(result.len() <= key.len())]
 pub fn origin(key: &str) -> &str {
     let after = key.find("://").map_or(0, |at| at + 3);
@@ -70,6 +71,7 @@ pub fn origin(key: &str) -> &str {
 /// Split a canonical origin (`scheme://host[:port]`) into `(scheme, host, port)`
 /// with default ports (`80` for `http`, `443` for `https`) resolved for
 /// [`tauten::cap::HttpEndpoint`].
+#[tauten::pure]
 pub fn parse_origin(origin: &str) -> Option<(&str, &str, u16)> {
     let (scheme, authority) = origin.split_once("://")?;
     if scheme != "http" && scheme != "https" {

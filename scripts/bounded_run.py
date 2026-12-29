@@ -226,7 +226,7 @@ def read_kani(output: str, code: int) -> dict:
 
 def run_kani(root: Path, run: Run, version: str, limit: int) -> dict:
     """One harness, in the tools image against the tree; the container goes when it ends."""
-    image = os.environ.get("BOUNDED_IMAGE", "ghcr.io/tauten-dev/tauten-cli:v2.0.3")
+    image = os.environ.get("BOUNDED_IMAGE", "ghcr.io/tauten-dev/tauten-cli:v2.1.0")
     command = ["docker", "run", "--rm", "--name", f"writfold-bounded-{run.more['harness']}-{os.getpid()}",
                "--cpus", "4", "--memory", "12g",
                "-v", f"{cache()}:/kani", "-v", f"{root}:/w",

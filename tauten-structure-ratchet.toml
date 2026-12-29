@@ -1,0 +1,104 @@
+[cognitive_complexity]
+"writfold_agent::count::tally::turns::count" = 28
+"writfold_agent::demo::pass" = 26
+"writfold_agent::load::live::drive" = 26
+"writfold_agent::standings::apply" = 28
+"writfold_cells::row::emit_spans" = 29
+"writfold_core::native::goal::step_open" = 41
+"writfold_core::walk::walk" = 26
+"writfold_harness_view::cells::spans" = 26
+"writfold_kb::defs::md_refs::masked" = 27
+"writfold_kb::gate::capture::inventory::literal_urls" = 29
+"writfold_kb::plan::fold::replay::History::resolve" = 28
+"writfold_kb::plan::inventory::coverage::<impl plan::inventory::Inventory>::pinned" = 48
+"writfold_kb::plan::judge::judge_steps" = 27
+"writfold_kb::plan::refs::gates" = 28
+"writfold_kb::verbs::context::neighbours" = 46
+"writfold_kb::verbs::why::read" = 28
+"writfold_syntax::rules::markup::yaml" = 26
+"writfold_syntax::rules::shell::shell" = 31
+"writfold_syntax::rules::word" = 26
+"writfold_xtask::owners::toml::lowered" = 28
+
+[adts."writfold_agent::Options"]
+fields = 23
+
+[adts."writfold_agent::core_policy::CorePolicy"]
+fields = 29
+inherent_methods = 65
+
+[adts."writfold_agent::count::tally::Tally"]
+fields = 24
+
+[adts."writfold_agent::edge::Reader"]
+inherent_methods = 49
+
+[adts."writfold_agent::edge::input::Input"]
+variants = 30
+
+[adts."writfold_agent::editor::Draft"]
+inherent_methods = 56
+
+[adts."writfold_agent::login::Dialog"]
+inherent_methods = 36
+
+[adts."writfold_agent::present::Present"]
+fields = 72
+inherent_methods = 206
+
+[adts."writfold_agent::roots::Declared"]
+fields = 21
+
+[adts."writfold_app::kb::args::Common"]
+fields = 23
+
+[adts."writfold_core::author::Act"]
+variants = 28
+
+[adts."writfold_harness::detail::Detail"]
+fields = 21
+
+[adts."writfold_harness::drive::Driver"]
+inherent_methods = 40
+
+[adts."writfold_harness::engine::Agent"]
+fields = 44
+
+[adts."writfold_harness::engine::Engine"]
+fields = 48
+inherent_methods = 379
+
+[adts."writfold_harness::event::Event"]
+variants = 51
+
+[adts."writfold_harness::event::view::View"]
+variants = 42
+
+[adts."writfold_harness_view::decide::Box"]
+fields = 21
+inherent_methods = 42
+
+[adts."writfold_harness_view::line::Tone"]
+variants = 30
+
+[adts."writfold_harness_view::report::Stands"]
+fields = 21
+
+[adts."writfold_harness_view::scene::Scene"]
+fields = 38
+inherent_methods = 95
+
+[adts."writfold_harness_view::slash::Command"]
+variants = 30
+
+[adts."writfold_kb::gate::def::Definition"]
+fields = 28
+
+[adts."writfold_kb::gate::receipt::Receipt"]
+fields = 33
+
+[adts."writfold_kb::guard::rules::Rule"]
+fields = 21
+
+[adts."writfold_kb::request::Verb"]
+variants = 51

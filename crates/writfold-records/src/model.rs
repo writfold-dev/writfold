@@ -11,6 +11,11 @@ pub struct RecordId(String);
 #[tauten::refined(value >= 1, serde)]
 pub struct LineNumber(u32);
 
+/// A 64-character SHA-256 hex digest (`value.len() == 64`), verified at
+/// construction and on Serde deserialization via Sovel's refinement DSL (`A82`).
+#[tauten::refined(value.len() == 64, serde)]
+pub struct Sha256Hex(String);
+
 /// One record: its identity, where it lives, and its common fields. Every
 /// other authored field is kept verbatim in `extra` (a JSON object).
 #[tauten::persisted]
@@ -100,7 +105,7 @@ pub struct Unreadable {
 
 #[cfg(test)]
 mod tests {
-    use super::{LineNumber, RecordId};
+    use super::{LineNumber, RecordId, Sha256Hex};
 
     #[test]
     fn refined_record_types_reject_invalid_values_including_serde() {
@@ -112,5 +117,12 @@ mod tests {
         assert_eq!(LineNumber::try_new(0), None);
         assert!(serde_json::from_str::<LineNumber>("0").is_err());
         assert_eq!(LineNumber::lit::<1>().get(), 1);
+
+        assert_eq!(Sha256Hex::try_new("abcd".to_owned()), None);
+        assert!(serde_json::from_str::<Sha256Hex>("\"abcd\"").is_err());
+        let digest = "a".repeat(64);
+        let parsed: Sha256Hex =
+            serde_json::from_str(&format!("\"{digest}\"")).unwrap_or_else(|_| unreachable!());
+        assert_eq!(parsed.get(), digest.as_str());
     }
 }
