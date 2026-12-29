@@ -80,6 +80,8 @@ pub struct Fields {
     /// Canonical 5-word presence + phrase on row 3 when a goal or background
     /// task is active (#950, #1604). `None` on a plain session.
     pub presence: Option<StatusWord>,
+    /// Terminal answered `CSI ? u` so `shift+enter` is distinct from Enter (#1803).
+    pub shift_enter: bool,
 }
 
 impl Default for Fields {
@@ -99,6 +101,7 @@ impl Default for Fields {
             goal_share: None,
             step: None,
             presence: None,
+            shift_enter: false,
         }
     }
 }
@@ -184,14 +187,22 @@ fn leave(held: Held) -> &'static [Pressed] {
 
 /// The keys that act now.
 fn acting(fields: &Fields, held: Held) -> Vec<Hint> {
-    if matches!(fields.news.copy, Some(Copying::Selecting(_))) {
+    let mut out = if matches!(fields.news.copy, Some(Copying::Selecting(_))) {
         vec![hints::drop_it()]
     } else if matches!(held, Held::Decide(_)) {
         // A box says its own keys on its own last row.
         vec![whole_request()]
     } else {
         hints(held)
+    };
+    if fields.shift_enter {
+        for h in &mut out {
+            if h.pressed.contains(&Pressed::Newline) {
+                h.keys = "shift+enter";
+            }
+        }
     }
+    out
 }
 
 /// The entry that stands in the place for news.

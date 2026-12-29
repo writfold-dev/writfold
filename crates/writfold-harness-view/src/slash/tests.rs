@@ -162,6 +162,15 @@ fn help_names_the_version_every_command_and_the_keys() {
     for want in ["alt+enter  a new line", "ESC        stop", "In the pager"] {
         assert!(text.contains(want), "{want}\n{text}");
     }
+    let enhanced = help_with("1.2.3", true)
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        enhanced.contains("shift+enter  a new line"),
+        "missing shift+enter in:\n{enhanced}"
+    );
 }
 
 #[test]

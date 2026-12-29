@@ -137,3 +137,24 @@ fn a_secret_deleted_in_its_field_cannot_be_put_back() {
         assert_eq!(reader.read(ctrl_key('y')), [Input::Masked(0)]);
     }
 }
+
+/// `#1803`: `shift+enter` inserts a newline without sending; plain `Enter` sends.
+#[test]
+fn shift_enter_adds_newline_and_plain_enter_sends() {
+    let mut reader = Reader::default();
+    typed(&mut reader, "first");
+    let shift_enter = Key::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
+    assert_eq!(
+        reader.read(shift_enter),
+        [Input::Draft {
+            text: "first\n".into(),
+            cursor: 6,
+            pastes: Default::default(),
+        }]
+    );
+    typed(&mut reader, "second");
+    assert_eq!(
+        reader.read(key(KeyCode::Enter)).first(),
+        Some(&Input::Submit("first\nsecond".into()))
+    );
+}

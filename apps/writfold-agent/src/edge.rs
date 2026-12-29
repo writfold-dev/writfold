@@ -234,7 +234,10 @@ impl Reader {
                 vec![Input::Interrupt]
             }
             KeyCode::Enter
-                if !key.modifiers.contains(KeyModifiers::ALT) && !self.draft.continues() =>
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::ALT | KeyModifiers::SHIFT)
+                    && !self.draft.continues() =>
             {
                 self.send()
             }

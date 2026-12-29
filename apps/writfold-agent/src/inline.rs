@@ -270,6 +270,21 @@ impl<W: Write> Inline<W> {
         self.sink.flush()
     }
 
+    /// Write one full-screen frame backed by zero-clone open-row lookup (#1800).
+    pub fn paint_full<'a>(
+        &mut self,
+        frame: Frame,
+        open_len: usize,
+        open_at: &'a dyn Fn(usize) -> Option<&'a Line>,
+    ) -> io::Result<()> {
+        if let Some(full) = self.full.as_mut() {
+            let out = full.paint_indexed(frame, open_len, open_at, &self.theme, self.moves);
+            self.last_bytes = out.len();
+            return self.raw(&out);
+        }
+        self.paint(frame)
+    }
+
     /// Write one frame: committed rows first, then the changed live rows.
     pub fn paint(&mut self, frame: Frame) -> io::Result<()> {
         if let Some(full) = self.full.as_mut() {

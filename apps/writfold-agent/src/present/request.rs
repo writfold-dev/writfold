@@ -127,7 +127,8 @@ impl Present {
         only: Option<writfold_harness_view::picker::Item>,
     ) -> Vec<Line> {
         if self.showing == Showing::Help {
-            let rows = slash::help(crate::VERSION).into_iter();
+            let rows =
+                slash::help_with(crate::VERSION, crate::terminal::kitty_active()).into_iter();
             return rows.map(|line| fit_line(line, room)).collect();
         }
         if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {

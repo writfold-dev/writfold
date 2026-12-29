@@ -9,6 +9,11 @@ use crate::{
 /// `/help`: the version, the commands as the list has them, and the keys
 /// from the table the status hints use, so it names no key nothing reads.
 pub fn help(version: &str) -> Vec<Line> {
+    help_with(version, false)
+}
+
+/// [`help`] naming `shift+enter` for a new line when supported by the terminal (#1803).
+pub fn help_with(version: &str, shift_enter: bool) -> Vec<Line> {
     let mut out = vec![Line::new(Tone::Strong, format!("Writfold {version}"))];
     let mut section = |title: &str, rows: Vec<(String, String)>| {
         let wide = |key: &String| key.chars().count();
@@ -31,7 +36,12 @@ pub fn help(version: &str) -> Vec<Line> {
         let shown = states.iter().flat_map(|held| status::hints(*held));
         let more = states.iter().flat_map(|held| status::help_only(*held));
         for hint in shown.chain(more) {
-            let row = (hint.keys.to_owned(), hint.does.to_owned());
+            let keys = if shift_enter && hint.pressed.contains(&status::Pressed::Newline) {
+                "shift+enter"
+            } else {
+                hint.keys
+            };
+            let row = (keys.to_owned(), hint.does.to_owned());
             if !rows.contains(&row) {
                 rows.push(row);
             }

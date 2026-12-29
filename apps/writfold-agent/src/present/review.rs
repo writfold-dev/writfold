@@ -42,9 +42,13 @@ impl Present {
             return Err(io::Error::other("the terminal's input did not stop"));
         }
         let full = screen.full.is_some();
+        let kitty = crate::terminal::kitty_active();
         // The next frame turns the mouse on again.
         self.mouse = false;
         screen.raw(MOUSE_OFF)?;
+        if kitty {
+            screen.raw(crate::terminal::KITTY_OFF)?;
+        }
         if full {
             screen.raw(LEAVE_OVERLAY)?;
         }
@@ -53,6 +57,9 @@ impl Present {
         drop(lent);
         if full {
             screen.raw(ENTER_OVERLAY)?;
+        }
+        if kitty {
+            screen.raw(crate::terminal::KITTY_ON)?;
         }
         self.shared.return_terminal();
         screen.resized()?;

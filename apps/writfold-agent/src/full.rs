@@ -1,23 +1,17 @@
 //! The full screen (#873): the transcript scrolls in a window over the
 //! prompt, which stays on the last rows. [`Full`] is its state and
-//! arithmetic and writes nothing: [`Full::view`] says what each row of the
-//! screen holds. [`Page`] writes the rows that changed.
+//! arithmetic and writes nothing: [`Full::view_with`] says what each row of
+//! the screen holds. [`Page`] writes the rows that changed.
 //!
 //! A selection is kept in transcript rows, not screen rows, so it stays on
 //! its text while the window moves or more arrives.
-use crate::{
-    cursor::{HIDE_CURSOR, SHOW_CURSOR},
-    inline::{self, BEGIN, CLEAR_ROW, END},
-    moved,
-    select::{Picking, Selection, Spot, Unit},
-    theme::Theme,
-};
+use crate::select::{Selection, Spot, Unit};
 use std::ops::Range;
 use writfold_harness_view::cells::Measure;
-use writfold_harness_view::{
-    line::{Line, Tone},
-    live::Frame,
-};
+use writfold_harness_view::line::{Line, Tone};
+
+mod page;
+pub use page::Page;
 
 /// Rows the wheel moves.
 pub const WHEEL: usize = 3;
@@ -45,6 +39,8 @@ pub struct Full {
     /// The closed blocks' rows, then the open ones'.
     kept: Vec<Line>,
     open: Vec<Line>,
+    /// Row count of externally cached open blocks when not cloned into `open` (#1800).
+    open_len: usize,
     /// The rows fixed at the bottom.
     chrome: Vec<Line>,
     height: usize,
@@ -60,6 +56,7 @@ impl Full {
     pub fn clear(&mut self) {
         self.kept.clear();
         self.open.clear();
+        self.open_len = 0;
         self.held = None;
         self.selection = None;
     }
@@ -67,24 +64,47 @@ impl Full {
     /// The next frame's rows.
     pub fn set(&mut self, commit: Vec<Line>, open: Vec<Line>, chrome: Vec<Line>, height: usize) {
         self.kept.extend(commit);
+        self.open_len = open.len();
         self.open = open;
         self.chrome = chrome;
         self.height = height;
     }
 
-    fn total(&self) -> usize {
-        self.kept.len().saturating_add(self.open.len())
+    /// The next frame's rows without cloning open blocks (#1800).
+    pub fn set_indexed(
+        &mut self,
+        commit: Vec<Line>,
+        open_len: usize,
+        chrome: Vec<Line>,
+        height: usize,
+    ) {
+        self.kept.extend(commit);
+        self.open.clear();
+        self.open_len = open_len;
+        self.chrome = chrome;
+        self.height = height;
     }
 
-    fn row(&self, index: usize) -> Option<&Line> {
+    fn total(&self) -> usize {
+        self.kept
+            .len()
+            .saturating_add(self.open_len.max(self.open.len()))
+    }
+
+    fn row<'a, 'b: 'a>(
+        &'a self,
+        index: usize,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+    ) -> Option<&'a Line> {
         match index.checked_sub(self.kept.len()) {
             None => self.kept.get(index),
-            Some(open) => self.open.get(open),
+            Some(open) if !self.open.is_empty() => self.open.get(open),
+            Some(open) => open_at(open),
         }
     }
 
     /// Rows for the transcript: what the chrome leaves, one at least.
-    fn page(&self) -> usize {
+    pub(super) fn page(&self) -> usize {
         self.height.saturating_sub(self.chrome.len()).max(1)
     }
 
@@ -131,16 +151,25 @@ impl Full {
         Some(Line::new(Tone::Accent, text))
     }
 
-    /// Every row of the screen, first to last. The transcript stands on the
-    /// prompt, so a short one leaves the empty rows above it.
+    /// Every row of the screen, first to last.
+    #[cfg(test)]
     pub fn view(&self, measure: Measure) -> Vec<Shown> {
+        self.view_with(measure, &|_| None)
+    }
+
+    /// Every row of the screen, backed by zero-clone indexed lookup for open blocks (#1800).
+    pub fn view_with<'b>(
+        &self,
+        measure: Measure,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+    ) -> Vec<Shown> {
         let (page, top) = (self.page(), self.top());
         let blank = page.saturating_sub(self.total());
         let mut rows = vec![Shown::default(); blank];
         for index in top..top.saturating_add(page.saturating_sub(blank)) {
             rows.push(Shown {
-                line: self.row(index).cloned(),
-                picked: self.picked(index, measure),
+                line: self.row(index, open_at).cloned(),
+                picked: self.picked(index, measure, open_at),
             });
         }
         if let (Some(line), Some(last)) = (self.below(), rows.last_mut()) {
@@ -204,165 +233,36 @@ impl Full {
     }
 
     /// The cells of transcript row `index` that are selected.
-    fn picked(&self, index: usize, measure: Measure) -> Option<Range<usize>> {
-        self.selection?.cells(index, self.row(index)?, measure)
+    fn picked<'b>(
+        &self,
+        index: usize,
+        measure: Measure,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+    ) -> Option<Range<usize>> {
+        self.selection?
+            .cells(index, self.row(index, open_at)?, measure)
     }
 
     /// The selected text. `None` when nothing is selected.
     pub fn text(&self, measure: Measure) -> Option<String> {
-        self.selection?.text(|index| self.row(index), measure)
+        self.text_with(measure, &|_| None)
+    }
+
+    /// [`Full::text`] backed by zero-clone indexed lookup for open blocks (#1800).
+    pub fn text_with<'b>(
+        &self,
+        measure: Measure,
+        open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
+    ) -> Option<String> {
+        self.selection?
+            .text(|index| self.row(index, open_at), measure)
     }
 }
 
-/// The full screen as painted.
-pub struct Page {
-    pub text: Full,
-    measure: Measure,
-    height: usize,
-    /// Terminal width in columns for clipping painted rows (#1799).
-    width: Option<usize>,
-    /// What each row of the screen shows; empty when nothing is known.
-    painted: Vec<Shown>,
-    /// How many of the last frame's rows were the open blocks'.
-    open: usize,
-    /// And how many were fixed.
-    fixed: usize,
-}
-
-impl Page {
-    pub fn new(height: usize, measure: Measure) -> Self {
-        Page {
-            text: Full::default(),
-            measure,
-            height,
-            width: None,
-            painted: Vec::new(),
-            open: 0,
-            fixed: 0,
-        }
-    }
-
-    pub fn set_width(&mut self, width: usize) {
-        self.width = Some(width);
-    }
-
-    pub fn sized(&mut self, height: usize) {
-        self.height = height;
-        self.painted.clear();
-    }
-
-    /// Something else wrote on the screen: the next frame paints all of it.
-    pub fn repaint(&mut self) {
-        self.painted.clear();
-    }
-
-    /// The transcript is laid out again, or another one begins.
-    pub fn forget(&mut self) {
-        self.text.clear();
-        self.painted.clear();
-    }
-
-    pub fn scroll(&mut self, by: Move) {
-        self.text.moved(by);
-    }
-
-    pub fn picked(&self) -> Option<String> {
-        self.text.text(self.measure)
-    }
-
-    /// Which row of the frame's live rows a screen row is.
-    pub fn region_row(&self, screen: usize) -> Option<usize> {
-        let row = screen.checked_sub(self.text.chrome_top())?;
-        (row < self.fixed).then(|| self.open.saturating_add(row))
-    }
-
-    pub fn region_len(&self) -> usize {
-        self.open.saturating_add(self.fixed)
-    }
-
-    /// The bytes of one frame: the rows that changed, then the cursor.
-    pub fn paint(&mut self, mut frame: Frame, theme: &Theme, moves: bool) -> String {
-        self.open = frame.live.len().saturating_sub(frame.fixed);
-        self.fixed = frame.fixed;
-        let chrome = frame.live.split_off(self.open);
-        self.text.set(frame.commit, frame.live, chrome, self.height);
-        let view = self.text.view(self.measure);
-        let mut out = format!("{BEGIN}{HIDE_CURSOR}");
-        if moves {
-            self.shift(&mut out, &view);
-        }
-        for (at, row) in view.iter().enumerate() {
-            if self.painted.get(at) == Some(row) {
-                continue;
-            }
-            out.push_str(&format!("\x1b[{};1H", at.saturating_add(1)));
-            let Some(line) = &row.line else {
-                out.push_str(CLEAR_ROW);
-                continue;
-            };
-            let plain = |row: &&Shown| moves && row.picked.is_none();
-            let was = self.painted.get(at).filter(plain);
-            let was = was.and_then(|was| was.line.as_ref());
-            if plain(&row) && inline::grown(&mut out, was, line, self.width, theme) {
-                continue;
-            }
-            inline::row(&mut out, line, self.width, theme);
-            if let Some(cells) = &row.picked {
-                inline::reverse(&mut out, line, cells, self.width, (theme, self.measure));
-            }
-        }
-        self.painted = view;
-        let cursor = (frame.cursor).and_then(|(row, column)| {
-            let row = row.checked_sub(self.open)?;
-            Some((self.text.chrome_top().saturating_add(row), column))
-        });
-        if let Some((row, column)) = cursor {
-            let (row, column) = (row.saturating_add(1), column.saturating_add(1));
-            out.push_str(&format!("\x1b[{row};{column}H{SHOW_CURSOR}"));
-        }
-        out.push_str(END);
-        out
-    }
-
-    /// Let the terminal move the transcript's rows that only changed place
-    /// (#1807). Nothing is known of the screen when none are painted.
-    fn shift(&mut self, out: &mut String, view: &[Shown]) {
-        let page = self.text.page();
-        if self.painted.len() != view.len() {
-            return;
-        }
-        let (Some(rows), Some(now)) = (self.painted.get_mut(..page), view.get(..page)) else {
-            return;
-        };
-        let weight = |row: &Shown| row.line.as_ref().map_or(0, |line| line.text.len());
-        let Some(moved) = moved::between(rows, now, weight) else {
-            return;
-        };
-        moved::apply(rows, moved, &Shown::default());
-        out.push_str("\x1b[0m");
-        for (row, step) in moved::steps(moved, page) {
-            out.push_str(&format!("\x1b[{};1H{step}", row.saturating_add(1)));
-        }
-    }
-}
-
-impl Picking for Page {
-    fn press(&mut self, at: (usize, usize), unit: Unit) -> bool {
-        self.text.press(at, unit)
-    }
-
-    fn drag(&mut self, at: (usize, usize)) {
-        self.text.drag(at);
-    }
-
-    fn unpick(&mut self) -> bool {
-        self.text.unpick()
-    }
-
-    fn picked(&self, _: Measure) -> Option<String> {
-        self.text.text(self.measure)
-    }
-}
+#[cfg(test)]
+use crate::theme::Theme;
+#[cfg(test)]
+use writfold_harness_view::live::Frame;
 
 #[cfg(test)]
 mod tests;

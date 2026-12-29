@@ -21,7 +21,7 @@
     "full 5000 width allocations": 151523,
     "full 5000 width bytes": 3874,
     "full 600 words, 3 a frame bytes": 16540,
-    "full long answer key allocations": 4155,
+    "full long answer key allocations": 250,
     "full long answer key bytes": 59,
     "inline 100 key allocations": 98,
     "inline 100 key bytes": 50,

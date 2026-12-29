@@ -28,6 +28,10 @@ pub struct Composer {
     pub cache: LineCache,
     /// How many of the main agent's blocks are in the scrollback.
     committed: usize,
+    /// Cached open main blocks after `committed`: `(block_index, row_count)` (#1800).
+    open: Vec<(usize, usize)>,
+    /// Total rows across `open`.
+    open_len: usize,
 }
 
 /// `12.4k tokens`, `980 tokens`, `1.2M tokens`.
@@ -99,6 +103,53 @@ impl Composer {
         crate::cells::assert_frame(&frame.commit, room, &crate::cells::Declared::default());
         crate::cells::assert_frame(&frame.live, room, &crate::cells::Declared::default());
         frame
+    }
+
+    /// Full-screen frame preparation (#1800): commits closed main blocks and
+    /// ensures open blocks are laid in `cache` without cloning open rows.
+    /// Returns `(commit, open_row_count)`; callers read visible rows via
+    /// [`Composer::open_row`].
+    pub fn prepare_open(&mut self, scene: &Scene, room: Room) -> (Vec<Line>, usize) {
+        let mut commit = Vec::new();
+        let mut settled = true;
+        let main = scene
+            .blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, block)| block.agent == AgentId::MAIN)
+            .skip(self.committed);
+        let mut newly = 0_usize;
+        self.open.clear();
+        self.open_len = 0;
+        for (index, block) in main {
+            settled &= !block.open && !block.colour.pending();
+            let laid = self.cache.rows(index, block, room);
+            if settled {
+                commit.extend_from_slice(laid);
+                commit.push(Line::new(Tone::Plain, ""));
+                self.cache.forget(index);
+                newly = newly.saturating_add(1);
+            } else {
+                let len = laid.len();
+                self.open.push((index, len));
+                self.open_len = self.open_len.saturating_add(len);
+            }
+        }
+        self.committed = self.committed.saturating_add(newly);
+        crate::cells::assert_frame(&commit, room, &crate::cells::Declared::default());
+        (commit, self.open_len)
+    }
+
+    /// Zero-clone indexed lookup into the open blocks prepared by
+    /// [`Composer::prepare_open`] (#1800).
+    pub fn open_row(&self, mut index: usize) -> Option<&Line> {
+        for &(block, len) in &self.open {
+            if index < len {
+                return self.cache.cached_row(block, index);
+            }
+            index = index.saturating_sub(len);
+        }
+        None
     }
 }
 

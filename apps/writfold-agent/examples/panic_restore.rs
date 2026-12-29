@@ -78,7 +78,12 @@ fn main() {
     terminal::overlay(true);
     // Shown only so that every part of `terminal.rs` is used.
     let (columns, rows) = term.size();
-    let _ = term.cursor_row();
+    let _ = (
+        term.cursor_row(),
+        terminal::kitty_active(),
+        terminal::KITTY_ON,
+        terminal::KITTY_OFF,
+    );
     say(&format!("\r\nready {columns}x{rows}\r\n"));
     match mode.as_str() {
         "leave" => term.leave(),

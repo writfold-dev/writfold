@@ -11,7 +11,7 @@ use crate::{
     line::Line,
     list::{self, Around, List, Pick, Row},
 };
-pub use help::help;
+pub use help::{help, help_with};
 pub use listed::{Known, rows};
 pub use screen::Screen;
 use writfold_harness::event::ModelChoice;

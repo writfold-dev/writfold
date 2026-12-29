@@ -25,6 +25,9 @@ PROBE = own_home.binary(1)
 ENTER = [b'\x1b[?2004h', b'\x1b[?25l', b'\x1b[?1000h\x1b[?1006h', b'\x1b[?1049h']
 # What a restore writes: overlay left, mouse and paste off, cursor shown.
 RESTORE = [b'\x1b[?1049l', b'\x1b[?1000l\x1b[?1006l', b'\x1b[?2004l', b'\x1b[?25h']
+KITTY_PROBE = b'\x1b[?u\x1b[c'
+KITTY_ON = b'\x1b[>1u'
+KITTY_OFF = b'\x1b[<u'
 
 
 def cooked(fd):
@@ -175,10 +178,46 @@ def faulted(mode):
               or not os.listdir(reports), after)
 
 
+def kitty():
+    """When the terminal answers the kitty probe, KITTY_ON is written and every
+    exit path restores KITTY_OFF; when only DA1 answers, neither is written (#1803)."""
+    for mode in ('leave', 'worker', 'back'):
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execv(PROBE, [PROBE, mode])
+        seen = read_until(fd, KITTY_PROBE, 5)
+        check(f'kitty {mode}: probe was sent', KITTY_PROBE in seen, seen)
+        os.write(fd, b'\x1b[?0u\x1b[?62;c')
+        first = seen + read_until(fd, b'ready', 5)
+        check(f'kitty {mode}: enabled after answer', KITTY_ON in first, first)
+        after = first.split(b'ready', 1)[1]
+        if RESTORE[-1] not in after:
+            after += read_until(fd, RESTORE[-1], 5)
+        check(f'kitty {mode}: KITTY_OFF written on restore', KITTY_OFF in after, after)
+        check(f'kitty {mode}: raw mode is off', cooked_by(fd), after)
+        if mode != 'leave':
+            os.kill(pid, 9)
+        os.waitpid(pid, 0)
+
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(PROBE, [PROBE, 'leave'])
+    seen = read_until(fd, KITTY_PROBE, 5)
+    check('kitty absent: probe was sent', KITTY_PROBE in seen, seen)
+    os.write(fd, b'\x1b[?62;c')
+    first = seen + read_until(fd, b'ready', 5)
+    after = first.split(b'ready', 1)[1] + read_until(fd, RESTORE[-1], 5)
+    whole = first + after
+    check('kitty absent: KITTY_ON not sent', KITTY_ON not in whole, whole)
+    check('kitty absent: KITTY_OFF not sent', KITTY_OFF not in whole, whole)
+    os.waitpid(pid, 0)
+
+
 the_wait()
 worker()
 leave()
 back()
+kitty()
 for mode in ('held', 'stuck', 'twice'):
     faulted(mode)
 print('panic restore: ok')

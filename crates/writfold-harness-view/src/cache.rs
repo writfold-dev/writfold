@@ -171,6 +171,11 @@ impl LineCache {
         slot.as_ref().map_or(&[], |kept| kept.lines.as_slice())
     }
 
+    /// Look up one already-cached row of `block` without cloning (#1800).
+    pub fn cached_row(&self, block: usize, row: usize) -> Option<&Line> {
+        self.kept.get(block)?.as_ref()?.lines.get(row)
+    }
+
     /// Forget a committed block's rows: they are in the scrollback now.
     pub fn forget(&mut self, index: usize) {
         if let Some(slot) = self.kept.get_mut(index) {

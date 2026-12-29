@@ -186,6 +186,7 @@ impl Present {
                 word: word.into(),
                 phrase: scene.presence.phrase.clone(),
             }),
+            shift_enter: crate::terminal::kitty_active(),
         }
     }
 

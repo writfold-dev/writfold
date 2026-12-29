@@ -214,7 +214,10 @@ impl Draft {
 
     /// Enter, when the prompt is not sent by it.
     pub(super) fn enter(&mut self, key: KeyEvent) -> bool {
-        self.newline(!key.modifiers.contains(KeyModifiers::ALT))
+        self.newline(
+            !key.modifiers
+                .intersects(KeyModifiers::ALT | KeyModifiers::SHIFT),
+        )
     }
 
     /// Do what a key of the table does; false when the text is full.

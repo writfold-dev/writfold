@@ -84,18 +84,47 @@ impl Present {
         };
         self.surface.set_working(working);
         let chrome = above.saturating_add(fleet);
-        let rows = if screen.full.is_some() {
-            FULL_ROWS
-        } else {
-            LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1))
-        };
-        let frame = self.composer.compose(scene, room, rows);
-        self.ask.top = frame.live.len();
         let bar = self.status(scene, None, roster.len(), (room, size.height));
-        screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
+        self.paint_surface(
+            screen,
+            scene,
+            room,
+            (size.height, chrome),
+            (bar, agents),
+            to,
+        )?;
         self.clock.painted(now_ms);
         self.drawn(scene);
         Ok(Some(screen.last_bytes))
+    }
+
+    /// Paint the transcript and surface, using indexed open rows on full screen.
+    fn paint_surface<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        room: Room,
+        heights: (usize, usize),
+        rows: (Vec<Line>, Vec<Line>),
+        to: Option<&str>,
+    ) -> io::Result<()> {
+        let (height, chrome) = heights;
+        let (bar, agents) = rows;
+        if screen.full.is_some() {
+            let (commit, open_len) = self.composer.prepare_open(scene, room);
+            let frame = writfold_harness_view::live::Frame {
+                commit,
+                ..writfold_harness_view::live::Frame::default()
+            };
+            self.ask.top = 0;
+            let full_frame = self.surface.frame(frame, room, bar, agents, to);
+            let composer = &self.composer;
+            return screen.paint_full(full_frame, open_len, &|i| composer.open_row(i));
+        }
+        let live_rows = LIVE_ROWS.min(height.saturating_sub(chrome).max(1));
+        let frame = self.composer.compose(scene, room, live_rows);
+        self.ask.top = frame.live.len();
+        screen.paint(self.surface.frame(frame, room, bar, agents, to))
     }
 
     /// The agent and task rows and what a click on each means.

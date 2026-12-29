@@ -64,9 +64,6 @@ pub use step::Step;
 /// How many transcript rows the live region may take above the prompt.
 pub const LIVE_ROWS: usize = 12;
 
-/// And on the full screen, where the open block scrolls with the rest.
-const FULL_ROWS: usize = 4_000;
-
 /// The terminal's size as the loop last saw it.
 #[derive(Clone, Copy, Debug)]
 pub struct Size {

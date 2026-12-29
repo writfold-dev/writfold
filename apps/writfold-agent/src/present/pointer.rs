@@ -128,6 +128,14 @@ fn picking<'a>(
 }
 
 impl Present {
+    fn on_full(&self) -> bool {
+        self.login.is_none()
+            && self.usage.is_none()
+            && self.modes.is_none()
+            && self.plan.is_none()
+            && self.pager.is_none()
+    }
+
     /// A press on a row of the screen: an agent row focuses, opens or
     /// returns. Only where a screen row names a row of the region: always
     /// on an opened agent's screen, whose chrome is fixed at the bottom,
@@ -141,14 +149,24 @@ impl Present {
     ) -> io::Result<Step> {
         if let Some(full) = screen.full.as_mut() {
             let unit = self.hand.press((column, row), read);
-            let target = picking(
-                &mut self.login,
-                (&mut self.usage, &mut self.modes, &mut self.plan),
-                &mut self.pager,
-                full,
-            );
-            if target.press((row.into(), column.into()), unit) {
-                self.hand.selecting = target.picked(self.measure).map(|text| Picked::of(&text));
+            let on_full = self.on_full();
+            let picked = if on_full {
+                let composer = &self.composer;
+                full.press((row.into(), column.into()), unit)
+                    .then(|| full.picked_with(&|i| composer.open_row(i)))
+            } else {
+                let target = picking(
+                    &mut self.login,
+                    (&mut self.usage, &mut self.modes, &mut self.plan),
+                    &mut self.pager,
+                    full,
+                );
+                target
+                    .press((row.into(), column.into()), unit)
+                    .then(|| target.picked(self.measure))
+            };
+            if let Some(picked) = picked {
+                self.hand.selecting = picked.map(|text| Picked::of(&text));
                 return Ok(Step::Continue);
             }
         }
@@ -198,33 +216,56 @@ impl Present {
             }
             return;
         }
-        let target = picking(
-            &mut self.login,
-            (&mut self.usage, &mut self.modes, &mut self.plan),
-            &mut self.pager,
-            full,
-        );
+        let on_full = self.on_full();
+        let composer = &self.composer;
+        let read_picked = |full: &Page| full.picked_with(&|i| composer.open_row(i));
         let mut take = None;
-        match what {
-            Outcome::Drag { column, row } => {
-                target.drag(((*row).into(), (*column).into()));
-                self.hand.selecting = target.picked(self.measure).map(|text| Picked::of(&text));
-            }
-            Outcome::Release | Outcome::Copy => {
-                take = target.picked(self.measure);
-                self.hand.selecting = None;
-                // Copied by hand: the next Ctrl+C is the prompt's again.
-                if *what == Outcome::Copy {
-                    target.unpick();
+        if on_full {
+            match what {
+                Outcome::Drag { column, row } => {
+                    full.drag(((*row).into(), (*column).into()));
+                    self.hand.selecting = read_picked(full).map(|text| Picked::of(&text));
                 }
+                Outcome::Release | Outcome::Copy => {
+                    take = read_picked(full);
+                    self.hand.selecting = None;
+                    if *what == Outcome::Copy {
+                        full.unpick();
+                    }
+                }
+                Outcome::Unpick => {
+                    full.unpick();
+                    self.hand.selecting = None;
+                }
+                _ => {}
             }
-            Outcome::Unpick => {
-                target.unpick();
-                self.hand.selecting = None;
+        } else {
+            let target = picking(
+                &mut self.login,
+                (&mut self.usage, &mut self.modes, &mut self.plan),
+                &mut self.pager,
+                full,
+            );
+            match what {
+                Outcome::Drag { column, row } => {
+                    target.drag(((*row).into(), (*column).into()));
+                    self.hand.selecting = target.picked(self.measure).map(|text| Picked::of(&text));
+                }
+                Outcome::Release | Outcome::Copy => {
+                    take = target.picked(self.measure);
+                    self.hand.selecting = None;
+                    if *what == Outcome::Copy {
+                        target.unpick();
+                    }
+                }
+                Outcome::Unpick => {
+                    target.unpick();
+                    self.hand.selecting = None;
+                }
+                _ => {}
             }
-            _ => {}
         }
-        self.shared.set_picked(full.picked().is_some());
+        self.shared.set_picked(read_picked(full).is_some());
         if let Some(text) = take {
             self.copy(text);
         }
