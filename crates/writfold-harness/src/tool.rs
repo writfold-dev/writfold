@@ -55,6 +55,22 @@ impl Kind {
     }
 }
 
+/// One folder a call asks to have shown.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Shown {
+    pub path: String,
+    pub write: bool,
+    /// The host takes it to hold a sign-in: never granted for a session.
+    pub signin: bool,
+    /// What the host found about it as a work folder (#1293).
+    pub place: writfold_core::native::approval::WorkPlace,
+    /// The repositories inside a folder to write, whose Git state stays
+    /// read-only in a work folder.
+    pub repos: u32,
+    /// A folder to write that holds Writfold's own, which is shown empty.
+    pub own: bool,
+}
+
 /// One requested call. The model supplies `tool`, `subject` and `args`;
 /// the host supplies everything else.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -69,7 +85,7 @@ pub struct Call {
     /// The host found it needs the network ([`crate::event::Wanted::net`]).
     pub net: bool,
     /// The folders it asks for, resolved ([`crate::event::Wanted::shows`]).
-    pub shows: Vec<crate::event::Shown>,
+    pub shows: Vec<Shown>,
     /// The commit it would make ([`crate::event::Wanted::commit`]).
     pub commit: Option<Box<crate::event::PlannedCommit>>,
 }

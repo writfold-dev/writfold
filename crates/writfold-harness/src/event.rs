@@ -2,7 +2,6 @@
 //! [`Event`] changes the session, [`Command`] is what the engine causes and
 //! [`View`] is what a presentation is told: no authority, never read back.
 mod attach;
-mod command;
 mod count;
 mod granted;
 mod limits;
@@ -11,10 +10,10 @@ mod modes;
 mod planned;
 mod tasks;
 mod tree;
+mod view;
 mod wanted;
 mod work;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
-pub use command::{AuthMode, Command, Released};
 pub use count::{Closure, Count};
 pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
@@ -27,15 +26,17 @@ pub use tasks::{
 };
 pub use tree::Tree;
 pub use used::{Reply, Spent, Used};
+pub use view::View;
 pub use wanted::{Named, Recorded, Said, Wanted};
 pub use work::{Shown, WorkAsk, WorkBy, WorkPlace};
 pub use writfold_core::native::authority::By;
 
 use crate::{
     bus::Sender,
+    engine::Permit,
     id::{AgentId, CallId, Consult, CutId, RequestId},
-    site::{Parts, Site, Verdict},
-    tool::{Kind, Outcome, Status},
+    site::{Site, Verdict},
+    tool::{Call, Kind, Outcome},
     turn::Ended,
 };
 
@@ -337,230 +338,130 @@ pub use writfold_core::native::mode::{next as next_mode, within as mode_within};
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};
 
-/// One change for a presentation to draw.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum View {
-    /// What `/mode` shows.
-    Modes(Box<ModesShown>),
-    /// The count of uncertain calls was carried or ended (#972).
-    Uncertain(Count),
-    /// What the operator typed that waits for the main agent's next request,
-    /// oldest first: all of it, each time it changes (#872).
-    Waiting {
-        texts: Vec<String>,
-    },
-    /// Words that were not sent: they go back to the editor.
-    GivenBack {
-        text: String,
-    },
-    /// Mail was queued for `to`; it waits for that agent's next request.
-    MailQueued {
-        from: Sender,
-        to: AgentId,
-        text: String,
-    },
-    /// The request that carries this mail was sent to `to`.
-    MailDelivered {
-        from: Sender,
-        to: AgentId,
-        text: String,
-    },
-    /// Mail that waited for `to` was returned to its sender: `to`'s turn
-    /// ended, or mail-deliver refused it.
-    MailBounced {
-        from: Sender,
-        to: AgentId,
-        text: String,
-        reason: String,
-    },
-    /// Mail that was never queued: the address names no one, two, or an
-    /// agent that has ended; or mail-send refused it.
-    MailRefused {
-        from: Sender,
-        to: String,
-        text: String,
-        reason: String,
-    },
-    /// The model `agent`'s requests name from here on (#976), and who
-    /// named it: a child's at its start, the main agent's when it changes.
-    AgentModel {
+/// One action the edge is to perform. Produced by [`crate::engine::Engine::step`],
+/// carried out once.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Command {
+    /// Ask Writfold at a site and answer with [`Event::Verdict`], naming
+    /// `consult`, before `deadline_ms`, or the engine treats the site as
+    /// undecided.
+    Consult {
         agent: AgentId,
-        choice: ModelChoice,
-        source: crate::children::Source,
-    },
-    AgentAdded {
-        agent: AgentId,
-        parent: Option<AgentId>,
-        /// The name its spawn asked for: the profile's, where it has one.
-        /// A screen shows it plain (`spawn_args::plain`).
-        name: String,
-    },
-    AgentStatus {
-        agent: AgentId,
-        status: String,
-    },
-    Prompt {
-        agent: AgentId,
-        text: String,
-        /// Where it names a picked path (#1050).
-        places: Vec<(usize, usize)>,
-    },
-    Text {
-        agent: AgentId,
-        text: String,
-    },
-    /// Words of the model's reply as they arrive on the wire. A host-side
-    /// view only: the engine never emits it, no journal holds it, and the
-    /// engine still gets one `ModelText` per step. The `Text` that follows
-    /// carries the same words and replaces them where they were painted,
-    /// so nothing depends on how the stream was chunked.
-    Delta {
-        agent: AgentId,
-        text: String,
-    },
-    CallStarted {
-        agent: AgentId,
-        call: CallId,
-        tool: String,
-        subject: String,
-    },
-    CallOutput {
-        call: CallId,
-        chunk: String,
-    },
-    CallFinished {
-        call: CallId,
-        status: Status,
-        trailer: String,
-        did: Vec<crate::did::Did>,
-    },
-    Refused {
-        agent: AgentId,
-        call: Option<CallId>,
         site: Site,
-        reason: String,
-        fix: Option<String>,
-        /// The refused call's tool and subject, when a call was refused:
-        /// it never started, so this is the only place its head exists.
-        head: Option<(String, String)>,
-        /// The refusal's parts, from Core's judged rows (#558).
-        parts: Option<Parts>,
+        consult: Consult,
+        call: Option<Call>,
+        outcome: Option<Outcome>,
+        said: Option<String>,
+        deadline_ms: u64,
     },
-    Notice {
+    /// Send the agent's next model request, with what was released to it.
+    Request {
         agent: AgentId,
-        text: String,
+        released: Vec<Released>,
     },
-    /// The tokens an agent has used so far, and those its context held at
-    /// its last response, as its model reported them.
-    Usage {
-        agent: AgentId,
-        spent: Spent,
-        context: Option<u64>,
-    },
-    /// The limits the agent's request with this number stated (#880).
-    Limits {
-        agent: AgentId,
-        request: u64,
-        stated: Stated,
-    },
-    /// A skill the operator loaded for the main agent.
-    Loaded {
-        skill: String,
-        text: String,
-    },
-    /// The agent's request with this number, from 1, failed, and why.
-    RequestFailed {
-        agent: AgentId,
-        request: u64,
-        reason: String,
-    },
-    /// The model the next request names.
-    Model(ModelChoice),
-    /// The branch the work tree is on, or `detached at 4f2a91c` (#560). A
-    /// host-side view only, like `Delta`.
-    Branch(Option<String>),
-    /// How the work tree stands (#949). A host-side view only.
-    Tree(Tree),
-    /// A resume reconciled this call to the receipt its gate filed (#456):
-    /// it is not uncertain, now or when it is closed (#1539). A host-side
-    /// view only.
-    Reconciled {
-        call: CallId,
-        receipt: String,
-    },
-    /// The operator recorded this call's attempt as failed (#1542): it is
-    /// not uncertain either. A host-side view only.
-    Abandoned(CallId),
-    /// The main turn that ends next spent its whole `allowance` (#1581).
-    OutOfRequests(u64),
-    /// Where a child that ended ran, and what it was granted (#1585).
-    Ran(AgentId, String),
-    /// The operator looked at what this uncertain call may have changed and
-    /// cleared it: it is not uncertain any more. A host-side view only.
-    Cleared(CallId),
-    /// Context a site injected for the model: shown as the harness's own
-    /// block, so the operator sees what the model was given.
-    Injected {
-        agent: AgentId,
-        source: String,
-        text: String,
-    },
-    TurnEnded {
-        agent: AgentId,
-        how: Ended,
-    },
-    /// A request to the operator was raised and waits: `place` is its
-    /// position in the queue, 0 for the one shown.
-    Asked {
-        request: RequestId,
-        agent: AgentId,
-        call: CallId,
-        place: usize,
-        tool: String,
-        /// The exact bytes of what would run.
-        subject: String,
-        /// The command's words, when it is one plain argv: a session
-        /// answer may then cover its first words.
-        argv: Option<Vec<String>>,
-        /// The question, when the request is an `ask` call's.
-        question: Option<crate::question::Question>,
-        /// The rung, the agent's reason, the folders and the digest of the
-        /// call (#547).
-        detail: Box<crate::detail::Detail>,
-    },
-    /// What the policy says the stop would owe now, read after a call
-    /// settled; none when nothing is owed.
-    Owes {
-        agent: AgentId,
-        what: Option<String>,
-    },
-    /// The mode in force, and where Shift+Tab may go from it.
-    Mode(ModeShown),
-    /// A request to the operator is closed.
-    Closed {
-        request: RequestId,
-        how: Closure,
-        /// A permission the operator answered: the answer, and their words
-        /// with a no.
-        answer: Option<(Answer, Option<String>)>,
-    },
-    /// The work folders, as they are from now on (#1293).
-    Work {
-        folders: Vec<String>,
-    },
-    /// A session approval was recorded or revoked.
-    Approvals {
-        held: Vec<Granted>,
-    },
-    /// The conversation was rewound to before prompt `keep` (#454).
-    Rewound {
+    /// Cut the agent's conversation, keeping its newest `keep` items,
+    /// when the `owed` rows that will be put back afterwards fit (#457).
+    Cut {
         agent: AgentId,
         keep: usize,
+        owed: usize,
+        summary: Option<String>,
+        inside: bool,
     },
-    /// The context was cut and every required row put back (#457).
-    Compacted {
+    /// Count what a cut would drop; inside a turn `released` enters first (#1588).
+    Weigh {
         agent: AgentId,
-        cut: Compacted,
+        released: Vec<Released>,
     },
-    Task(TaskView),
+    /// Ask for a summary of what keeping `keep` drops; answered naming `cut`.
+    Digest {
+        agent: AgentId,
+        cut: CutId,
+        keep: usize,
+        words: String,
+    },
+    /// Cut the agent's conversation back to before its `passed`-th passed prompt (#454).
+    Rewind {
+        agent: AgentId,
+        keep: usize,
+        passed: usize,
+    },
+    /// The operator chose `label` of a way out whose words were `about`.
+    Settle { about: String, label: String },
+    /// Show the operator this request and answer it with `Event::OperatorAnswer`.
+    Ask {
+        request: RequestId,
+        agent: AgentId,
+        call: Call,
+        place: (usize, usize),
+    },
+    /// A child was given a tree of its own (#526).
+    Tree { agent: AgentId, number: u64 },
+    /// A child that was not given every right is about to begin.
+    HeldIn,
+    /// A child with a tree of its own ended: seal what it wrote as a commit.
+    Seal { agent: AgentId },
+    /// Run this call.
+    Dispatch { permit: Permit },
+    /// End the work of a call that was running when its turn was interrupted (#529).
+    Cancel { call: Call },
+    /// `agent`'s requests name this model from now on.
+    Use { agent: AgentId, choice: ModelChoice },
+    /// The session's work folders are these from now on (#1293).
+    Work(Vec<String>),
+    /// Tell the presentation.
+    Show(View),
+    /// A call was released (#527).
+    Release(crate::engine::report::Release),
+    /// A skill of a spawned profile was put in `agent`'s context (#531).
+    Loaded { agent: AgentId, skill: String },
+    /// A child's turn ended: the host answers with `Event::Counted`.
+    Count { agent: AgentId },
+    /// Stop a running background task (#989).
+    StopTask { id: u64 },
+}
+
+/// How the operator is signed in, as the journal says it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AuthMode {
+    ApiKey,
+    Chatgpt,
+    SignedOut,
+}
+
+/// What a model is given for one of its calls.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Released {
+    /// The recorded outcome.
+    Result { call: CallId, outcome: Outcome },
+    /// A refusal: why, and the step that would meet it.
+    Refusal {
+        call: CallId,
+        reason: String,
+        fix: Option<String>,
+    },
+    /// Context a site injected, or a stop that still owes something.
+    Note { source: String, text: String },
+    /// What a profile's child starts with: one row of the profile's shared rows.
+    Start {
+        rows: crate::profile::Rows,
+        at: usize,
+    },
+    /// The call was open when the turn was stopped, and has no result.
+    Interrupted { call: CallId },
+    /// What the operator asked, once the prompt site passed it.
+    Prompt { text: String },
+    /// Mail from another agent. Data, never an instruction.
+    Mail { from: Sender, text: String },
+    /// A picked file read for the prompt before it (#1043), or refused.
+    Attached {
+        path: String,
+        call: CallId,
+        outcome: Outcome,
+    },
+    NotAttached {
+        path: String,
+        reason: String,
+        fix: Option<String>,
+    },
 }

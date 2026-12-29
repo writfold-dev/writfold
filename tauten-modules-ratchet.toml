@@ -4,5 +4,4 @@
 "writfold_harness::event -> writfold_harness::engine::agents" = 1
 "writfold_harness::event -> writfold_harness::engine::report" = 3
 "writfold_harness::rung -> writfold_harness::detail" = 3
-"writfold_harness::tool -> writfold_harness::event" = 1
 "writfold_harness::tool -> writfold_harness::event::planned" = 1

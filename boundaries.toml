@@ -98,7 +98,7 @@ against = [
   { from = "event", to = "bus", sites = 1 },
   { from = "event", to = "engine", sites = 3 },
   { from = "rung", to = "detail", sites = 1 },
-  { from = "tool", to = "event", sites = 2 },
+  { from = "tool", to = "event", sites = 1 },
 ]
 
 [crate.writfold-core]
