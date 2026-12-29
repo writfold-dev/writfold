@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=433 declared_out=315 remainder=0 of 748`
+`LAW_COVERAGE judged=436 declared_out=315 remainder=0 of 751`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1213,6 +1213,76 @@ recorded_stays (has more : Made → Prop) (call : Nat) (h : ∀ m, has m → mor
 ```
 
 - Derived: monotonicity of Recorded under subset
+
+## Plan parts: a pin missing a covered splice is never whole or complete (#1812)
+
+From `proofs/Calculus/PlanPart.lean`.
+
+### `Calculus.PlanPart.missing_makes_part`
+
+Any missing covered splice makes the plan a part.
+
+```lean
+missing_makes_part (covered : List Bool) (h : ∃ b ∈ covered, b = false) : whole covered = .part
+```
+
+- Implemented by: `plan.part.whole`
+- Caught by: `plan-part-all-whole`
+
+### `Calculus.PlanPart.all_present_is_whole`
+
+When every covered splice is present, the plan is whole.
+
+```lean
+all_present_is_whole (covered : List Bool) (h : ∀ b ∈ covered, b = true) : whole covered = .whole
+```
+
+- Implemented by: `plan.part.whole`
+- Caught by: `plan-part-all-part`
+
+### `Calculus.PlanPart.part_refuses_work`
+
+A plan part refuses work (`advance`, `skip`, unrelated `use`).
+
+```lean
+part_refuses_work (covered : List Bool) (h : whole covered = .part) : admitsWork (whole covered) = false
+```
+
+- Implemented by: `plan.part.admits_work`
+- Caught by: `plan-part-admits-work`
+
+### `Calculus.PlanPart.whole_admits_work`
+
+A whole plan admits work.
+
+```lean
+whole_admits_work (covered : List Bool) (h : whole covered = .whole) : admitsWork (whole covered) = true
+```
+
+- Implemented by: `plan.part.admits_work`
+- Caught by: `plan-part-whole-refuses-work`
+
+### `Calculus.PlanPart.part_never_complete`
+
+A plan read from a part is never `complete`, `complete-with-exceptions`, or `complete-stale`.
+
+```lean
+part_never_complete (covered : List Bool) (base : Outcome) (runClosed : Bool) (h : whole covered = .part) : summaryOver (whole covered) base runClosed ≠ .complete ∧ summaryOver (whole covered) base runClosed ≠ .completeWithExceptions ∧ summaryOver (whole covered) base runClosed ≠ .completeStale
+```
+
+- Implemented by: `plan.part.summary_over`
+- Caught by: `plan-part-returns-complete`
+
+### `Calculus.PlanPart.whole_keeps_summary`
+
+A whole plan keeps its underlying summary unchanged.
+
+```lean
+whole_keeps_summary (covered : List Bool) (base : Outcome) (runClosed : Bool) (h : whole covered = .whole) : summaryOver (whole covered) base runClosed = base
+```
+
+- Implemented by: `plan.part.summary_over`
+- Caught by: `plan-part-whole-drops-base`
 
 ## Receipt validity: the clock of the individual filing
 
@@ -12817,6 +12887,9 @@ kernel that runs, or it goes.
 | `plan.fact_met` | `Calculus.met` | `Writfold.Core.Conform.plan_fact_met_implements` |
 | `plan.first_owed` | `Calculus.Tri.all` | `Writfold.Core.Conform.plan_first_owed_implements` |
 | `plan.met_all` | `Calculus.Tri.admits` | `Writfold.Core.Conform.plan_met_all_implements` |
+| `plan.part.admits_work` | `Calculus.PlanPart.admitsWork` | `Writfold.Core.Conform.plan_part_admits_work_implements` |
+| `plan.part.summary_over` | `Calculus.PlanPart.summaryOver` | `Writfold.Core.Conform.plan_part_summary_over_implements` |
+| `plan.part.whole` | `Calculus.PlanPart.whole` | `Writfold.Core.Conform.plan_part_whole_implements` |
 | `plan.premise.stale` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.premise_stale_implements` |
 | `plan.round.advance_check` | `Calculus.admit` | `Writfold.Core.Conform.round_advance_check_implements` |
 | `plan.round.again_check` | `Calculus.admit` | `Writfold.Core.Conform.round_again_check_implements` |
@@ -12953,6 +13026,7 @@ kernel that runs, or it goes.
 | `life.Way` | `Calculus.Way` | `lifeWayOf` (onto: `lifeWayOf_onto`) |
 | `native.report.State` | `Calculus.ReportState` | `reportStateOf` (onto: `reportStateOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
+| `plan.part.Whole` | `Calculus.PlanPart.Whole` | `planWholeOf` (onto: `planWholeOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
 | `query.Expect` | `Calculus.Expect` | `expectOf` (onto: `expectOf_onto`) |

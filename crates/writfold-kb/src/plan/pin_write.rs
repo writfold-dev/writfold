@@ -58,18 +58,21 @@ pub(super) fn required(root: &Path, loaded: &Loaded) -> Result<RequiredPin> {
 
 /// The pin op to write before `covers` (the splice files' names), or
 /// `None` when a pin left by an interrupted write is reused.
+/// `heal_set` forces a new `"set"` pin covering only the missing splices of
+/// an interrupted `plan set` (#1812).
 pub(super) fn op(
     root: &Path,
     loaded: &Loaded,
     planned: &[Planned],
     covers: Vec<String>,
     now: i64,
+    heal_set: bool,
 ) -> Result<Option<Op>> {
     let run_dir = runs::dir(&loaded.rec);
     let (pins, _) = pin::read(root, &run_dir, &loaded.rec.id);
     let top = loaded.subject.as_ref().map(|s| s.top.as_path());
     // A leftover of an interrupted write is compared, not counted as earlier.
-    let prior = match pin::leftover(root, &pins) {
+    let prior = match !heal_set && pin::leftover(root, &pins) {
         true => &pins[..pins.len() - 1],
         false => &pins[..],
     };
@@ -89,11 +92,16 @@ pub(super) fn op(
         let now = definition_now(root, top, gate).unwrap_or_else(|| "undefined".into());
         gates.push((gate.clone(), now));
     }
-    let first = prior.is_empty();
+    let first = !heal_set && prior.is_empty();
     let new = Pin {
         path: String::new(),
         seq: 0,
-        kind: if loaded.graph.planned() { "use" } else { "set" }.into(),
+        kind: if heal_set || !loaded.graph.planned() {
+            "set"
+        } else {
+            "use"
+        }
+        .into(),
         covers,
         required: if first {
             Some(required(root, loaded)?)
@@ -107,11 +115,56 @@ pub(super) fn op(
         by: None,
     };
     let taken = pin::max_seq(root, &run_dir);
-    Ok(pin::next(root, &pins, new, taken)?.map(|p| {
+    let chosen = if heal_set {
+        let mut p = new;
+        p.seq = pins.iter().map(|x| x.seq).max().unwrap_or(0).max(taken) + 1;
+        Some(p)
+    } else {
+        pin::next(root, &pins, new, taken)?
+    };
+    Ok(chosen.map(|p| {
         let bytes = pin::bytes(&loaded.rec.id, &p);
         Op::Create {
             path: pin::path(&run_dir, p.seq, &bytes),
             bytes,
         }
     }))
+}
+
+/// Filter `full` (what `plan set` would write) to the missing splices of a
+/// partial `plan set`, refusing if any already-written root splice disagrees
+/// or the missing set does not match `loaded.graph.part.missing` (#1812).
+pub(super) fn heal_splices(loaded: &Loaded, full: Vec<Planned>) -> Result<Vec<Planned>> {
+    let mut missing = Vec::new();
+    let mut missing_names = Vec::new();
+    let roots: Vec<_> = loaded
+        .graph
+        .splices
+        .iter()
+        .filter(|(_, s, _)| s.parent.is_empty())
+        .collect();
+    for p in full {
+        let name = format!("splice-{}.{}.json", p.closure.top.name, p.ordinal);
+        if let Some((_, existing, _)) = roots.iter().find(|(_, s, _)| s.ordinal == p.ordinal) {
+            if existing.template != p.closure.top.name || existing.digest != p.closure.top.digest {
+                return Err(crate::error::KbError::Refused(
+                    loaded.graph.part.refusal(&loaded.rec.id),
+                ));
+            }
+        } else {
+            missing_names.push(name);
+            missing.push(p);
+        }
+    }
+    if missing_names.is_empty()
+        || missing_names.len() != loaded.graph.part.missing.len()
+        || !missing_names
+            .iter()
+            .all(|n| loaded.graph.part.missing.contains(n))
+    {
+        return Err(crate::error::KbError::Refused(
+            loaded.graph.part.refusal(&loaded.rec.id),
+        ));
+    }
+    Ok(missing)
 }

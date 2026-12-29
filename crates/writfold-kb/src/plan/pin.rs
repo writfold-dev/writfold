@@ -245,6 +245,80 @@ pub fn leftover(root: &Path, existing: &[Pin]) -> bool {
     !last.covers.is_empty() && !last.covers.iter().any(written)
 }
 
+/// Plan completeness across every pin's `covers` (#1812).
+#[derive(Clone, Debug, Default)]
+pub struct Part {
+    /// One presence bit per covered splice across all pins.
+    pub covered_present: Vec<bool>,
+    /// Deduplicated missing splice filenames, in pin order.
+    pub missing: Vec<String>,
+    /// The kind (`set` or `use`) of the newest pin with missing splices.
+    pub kind: Option<String>,
+    /// The KB-relative path of that pin.
+    pub pin: Option<String>,
+}
+
+impl Part {
+    /// Completeness judged by the proved kernel (`writfold_core::plan::part::whole`).
+    pub fn whole(&self) -> writfold_core::plan::part::Whole {
+        writfold_core::plan::part::whole(&self.covered_present)
+    }
+
+    /// Whether the plan is a part (at least one covered splice is missing).
+    pub fn is_part(&self) -> bool {
+        !writfold_core::plan::part::admits_work(self.whole())
+    }
+
+    /// The `next:` command that heals this part.
+    pub fn next_command(&self, run: &str) -> String {
+        let arg = crate::emit::run_arg(run);
+        if self.kind.as_deref() == Some("use") {
+            let tmpl = self
+                .missing
+                .first()
+                .and_then(|name| {
+                    let stem = name.strip_prefix("splice-")?.strip_suffix(".json")?;
+                    let tail = stem.rsplit('~').next()?;
+                    tail.split('.').next()
+                })
+                .unwrap_or("<template>");
+            return format!("writfold kb plan use {tmpl} {arg}");
+        }
+        format!("writfold kb plan set <template> {arg}")
+    }
+
+    /// Refusal / notice naming `plan-part`, `"interrupted splice"`, every
+    /// missing splice filename, and `next:`.
+    pub fn refusal(&self, run: &str) -> String {
+        format!(
+            "plan-part: an interrupted splice ({}) left missing splice(s): {}; next: {}",
+            self.pin.as_deref().unwrap_or("policy pin"),
+            self.missing.join(", "),
+            self.next_command(run)
+        )
+    }
+}
+
+/// Check every pin's `covers` against `<run_dir>/plan/` (#1812).
+pub fn part(root: &Path, run_dir: &str, pins: &[Pin]) -> Part {
+    let mut out = Part::default();
+    let plan_dir = root.join(run_dir).join(super::event::DIR);
+    for pin in pins {
+        for name in &pin.covers {
+            let present = plan_dir.join(name).is_file();
+            out.covered_present.push(present);
+            if !present {
+                if !out.missing.contains(name) {
+                    out.missing.push(name.clone());
+                }
+                out.kind = Some(pin.kind.clone());
+                out.pin = Some(pin.path.clone());
+            }
+        }
+    }
+    out
+}
+
 /// The pin to write with these splices, or `None` to reuse a leftover pin
 /// that holds what would be written now. A leftover that holds something
 /// else is refused, naming the file to delete. `prior` are the pins before

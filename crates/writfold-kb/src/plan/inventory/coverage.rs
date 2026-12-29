@@ -60,6 +60,7 @@ impl Inventory {
         let mut steps = BTreeMap::new();
         let mut named = BTreeSet::new();
         let mut modes = BTreeSet::new();
+        let mut covered = BTreeSet::new();
         for pin in pins {
             if pin.kind == "repin" {
                 if !matches(pin, &named, &modes) || !overrides(pin, &steps) {
@@ -70,11 +71,18 @@ impl Inventory {
             let mut introduced = BTreeSet::new();
             let mut deliveries = BTreeSet::new();
             for name in &pin.covers {
-                let Some(group) = splices.remove(name.as_str()) else {
+                let Some(group) = splices.get(name.as_str()) else {
                     return false;
                 };
+                let fresh = covered.insert(name.as_str());
+                if !fresh && !(pin.kind == "set" && pin.seq > 1) {
+                    return false;
+                }
+                if !fresh {
+                    continue;
+                }
                 for step in group {
-                    if steps.insert(step.path.as_str(), step).is_some() {
+                    if steps.insert(step.path.as_str(), *step).is_some() {
                         return false;
                     }
                     for gate in &step.gates {
@@ -92,7 +100,7 @@ impl Inventory {
             }
             modes.extend(deliveries);
         }
-        splices.is_empty()
+        covered.len() == splices.len()
     }
 
     /// Whether the unmatched use can still land in its recorded slot.

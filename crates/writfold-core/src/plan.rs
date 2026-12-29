@@ -262,6 +262,7 @@ pub fn splice(nodes: &[Node], at: usize, count: usize) -> Vec<Node> {
 }
 
 pub mod adopt;
+pub mod part;
 pub mod premise;
 pub mod recheck;
 pub mod round;

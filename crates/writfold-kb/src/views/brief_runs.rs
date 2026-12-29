@@ -15,18 +15,22 @@ use crate::verbs::record_row;
 /// The open runs a brief lists besides the newest run.
 pub const OPEN_LIMIT: usize = 5;
 
-/// The checkpoint section's rows, the date `commits` starts from, and the
-/// note counting the open runs left out (none when every one is listed).
-/// With `passed`, a run of the seat was not taken (#1582): no run's last
-/// entry is shown in its place.
-pub fn section(
-    session: &Session<'_>,
-    scope: Option<&str>,
-    passed: bool,
-) -> Result<(Vec<Row>, Option<String>, Option<String>)> {
+/// The runs section of `brief`: rows, commit boundary, overflow note, and any
+/// plan-part notices (#1812).
+pub struct Section {
+    pub rows: Vec<Row>,
+    pub since: Option<String>,
+    pub left: Option<String>,
+    pub part_notes: Vec<String>,
+}
+
+/// The checkpoint section's rows, the date `commits` starts from, the note
+/// counting open runs left out, and whether any shown run has a plan part (#1812).
+pub fn section(session: &Session<'_>, scope: Option<&str>, passed: bool) -> Result<Section> {
+    let mut part_notes = Vec::new();
     let (mut rows, since, newest) = match passed && scope.is_none() {
         true => (Vec::new(), None, None),
-        false => checkpoint(session, scope)?,
+        false => checkpoint(session, scope, &mut part_notes)?,
     };
     let open: Vec<(Rec, String)> = runs::all(session)?
         .into_iter()
@@ -39,20 +43,42 @@ pub fn section(
     rows.extend(
         open.iter()
             .take(listed)
-            .map(|(rec, _)| open_row(session, rec)),
+            .map(|(rec, _)| open_row(session, rec, &mut part_notes)),
     );
-    let note = (left > 0).then(|| {
+    let left = (left > 0).then(|| {
         let narrowed = scope.map(|s| format!(" --project {s}")).unwrap_or_default();
         format!(
             "{left} more open run(s) left out of the brief (it lists {OPEN_LIMIT}, newest first); `writfold kb runs --open{narrowed}` lists them all"
         )
     });
-    Ok((rows, since, note))
+    Ok(Section {
+        rows,
+        since,
+        left,
+        part_notes,
+    })
+}
+
+fn check_plan_part(session: &Session<'_>, rec: &Rec, row: &mut Row, notes: &mut Vec<String>) {
+    let dir = runs::dir(rec);
+    let (pins, _) = crate::plan::pin::read(&session.ws.root, &dir, &rec.id);
+    let part = crate::plan::pin::part(&session.ws.root, &dir, &pins);
+    if part.is_part() {
+        let text = part.refusal(&rec.id);
+        row.flags.push("plan-part".into());
+        row.more.push(More {
+            label: "plan",
+            text: text.clone(),
+            flags: vec!["plan-part".into()],
+            ..More::default()
+        });
+        notes.push(text);
+    }
 }
 
 /// One open run besides the newest: its task and last checkpoint entry,
 /// without the entry's lines (`resume <run>` shows them).
-fn open_row(session: &Session<'_>, rec: &Rec) -> Row {
+fn open_row(session: &Session<'_>, rec: &Rec, part_notes: &mut Vec<String>) -> Row {
     let mut row = record_row(session, rec);
     row.kind = "run";
     row.status = Some("open".into());
@@ -67,6 +93,7 @@ fn open_row(session: &Session<'_>, rec: &Rec) -> Row {
         row.path = unread.path;
         row.flags.extend(unread.flags);
     }
+    check_plan_part(session, rec, &mut row, part_notes);
     row
 }
 
@@ -75,6 +102,7 @@ fn open_row(session: &Session<'_>, rec: &Rec) -> Row {
 fn checkpoint(
     session: &Session<'_>,
     scope: Option<&str>,
+    part_notes: &mut Vec<String>,
 ) -> Result<(Vec<Row>, Option<String>, Option<String>)> {
     let runs = query::records(
         &session.conn,
@@ -111,6 +139,7 @@ fn checkpoint(
             }
         }
     }
+    check_plan_part(session, &run, &mut row, part_notes);
     let mut rows = vec![row];
     rows.extend(runs::unmerged_row(session, &run));
     Ok((rows, since, Some(run.id)))

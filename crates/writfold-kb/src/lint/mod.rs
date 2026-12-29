@@ -261,7 +261,11 @@ pub fn execute(
         false => repository(kb, &request.cwd, repo)?,
     };
     let mut all = match records {
-        true => crate::defs::records::files(kb),
+        true => {
+            let mut found = crate::defs::records::files(kb);
+            check_plan_parts(kb, &mut found);
+            found
+        }
         false => files(kb, Origin::Kb, ""),
     };
     if !records {
@@ -365,4 +369,24 @@ fn wanted(
         }
     }
     Ok(out)
+}
+
+/// Report any run whose policy pins name missing splice files (`plan-part`, #1812).
+fn check_plan_parts(kb: &Path, all: &mut [File]) {
+    for file in all.iter_mut() {
+        let Some(run_dir) = file.shown.strip_suffix("/manifest.json") else {
+            continue;
+        };
+        let Some(run) = run_dir.strip_prefix("runs/") else {
+            continue;
+        };
+        let (pins, _) = crate::plan::pin::read(kb, run_dir, run);
+        let part = crate::plan::pin::part(kb, run_dir, &pins);
+        if part.is_part() {
+            let mut sink = crate::defs::Sink::new(&file.shown, &file.text);
+            sink.error("plan.part", None, part.refusal(run))
+                .help(part.next_command(run));
+            file.report.extend(sink.report());
+        }
+    }
 }

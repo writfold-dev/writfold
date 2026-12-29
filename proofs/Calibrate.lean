@@ -751,6 +751,9 @@ private def calSpecs_16 : List ClaimSpec := [
   { fn := `writfold_core.native.mode.start, theorems := [`Writfold.Core.Conform.mode_start_implements], total := some `Writfold.Core.Conform.mode_start_implements },
   { fn := `writfold_core.native.mode.resume, theorems := [`Writfold.Core.Conform.mode_resume_implements], total := some `Writfold.Core.Conform.mode_resume_implements },
   { fn := `writfold_core.native.mode.child_mode, theorems := [`Writfold.Core.Conform.mode_child_mode_implements], total := some `Writfold.Core.Conform.mode_child_mode_implements },
+  { fn := `writfold_core.plan.part.whole, theorems := [`Writfold.Core.PlanPart.whole_spec, `Writfold.Core.Conform.plan_part_whole_implements, `Writfold.Core.Conform.planWholeOf_onto], total := some `Writfold.Core.PlanPart.whole_spec },
+  { fn := `writfold_core.plan.part.admits_work, theorems := [`Writfold.Core.PlanPart.admits_work_spec, `Writfold.Core.Conform.plan_part_admits_work_implements], total := some `Writfold.Core.PlanPart.admits_work_spec },
+  { fn := `writfold_core.plan.part.summary_over, theorems := [`Writfold.Core.PlanPart.summary_over_spec, `Writfold.Core.Conform.plan_part_summary_over_implements], total := some `Writfold.Core.PlanPart.summary_over_spec },
 ]
 
 /-- Pure math / stdlib / constructor-disjointness companion lemmas audited by

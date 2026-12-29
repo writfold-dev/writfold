@@ -2771,6 +2771,30 @@ why = "inserts nodes into the plan; the plan's order (splice_spec)"
 function = "plan.splice_check"
 why = "where a splice inserts, or that it already did; the plan's order (splice_check_spec)"
 
+[[word]]
+type = "plan.part.Whole"
+core = "Calculus.PlanPart.Whole"
+abstraction = "planWholeOf"
+onto = "planWholeOf_onto"
+
+[[link]]
+function = "plan.part.whole"
+implements = "Calculus.PlanPart.whole"
+theorem = "Writfold.Core.Conform.plan_part_whole_implements"
+laws = ["Calculus.PlanPart.missing_makes_part", "Calculus.PlanPart.all_present_is_whole"]
+
+[[link]]
+function = "plan.part.admits_work"
+implements = "Calculus.PlanPart.admitsWork"
+theorem = "Writfold.Core.Conform.plan_part_admits_work_implements"
+laws = ["Calculus.PlanPart.part_refuses_work", "Calculus.PlanPart.whole_admits_work"]
+
+[[link]]
+function = "plan.part.summary_over"
+implements = "Calculus.PlanPart.summaryOver"
+theorem = "Writfold.Core.Conform.plan_part_summary_over_implements"
+laws = ["Calculus.PlanPart.part_never_complete", "Calculus.PlanPart.whole_keeps_summary"]
+
 [[out]]
 function = "policy.lines.all_skipped"
 why = "whether every closing line was skipped; a summary label (all_skipped_spec)"

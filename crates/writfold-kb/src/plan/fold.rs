@@ -120,6 +120,8 @@ pub struct Graph {
     pub revisions: Vec<(String, super::revision::Revision, Vec<String>)>,
     /// No route can be derived. This is not an unplanned run.
     pub obstruction: Option<String>,
+    /// Completeness across every pin's covered splices (#1812).
+    pub part: super::pin::Part,
 }
 
 impl Graph {
@@ -136,6 +138,11 @@ impl Graph {
     /// Whether the run has a plan at all.
     pub fn planned(&self) -> bool {
         !self.splices.is_empty()
+    }
+
+    /// Whether every splice covered by the run's pins is present (#1812).
+    pub fn whole(&self) -> writfold_core::plan::part::Whole {
+        self.part.whole()
     }
 
     /// The kernel's view of the list.

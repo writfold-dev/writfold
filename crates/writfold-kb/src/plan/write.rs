@@ -82,6 +82,9 @@ pub(super) fn advance(
     let loaded = Loaded::open(&session, run, repo, &request.cwd)?;
     open_run(&loaded, &session)?;
     let graph = &loaded.graph;
+    if !writfold_core::plan::part::admits_work(graph.whole()) {
+        return Err(KbError::Refused(graph.part.refusal(&loaded.rec.id)));
+    }
     if !graph.planned() {
         return Err(KbError::Refused(format!(
             "run {} has no plan: writfold kb plan set <template>",
@@ -303,6 +306,9 @@ pub(super) fn skip(
     let session = Session::open(ws, Some(tool), false, now)?;
     let loaded = Loaded::open(&session, run.as_deref(), repo.as_deref(), &request.cwd)?;
     open_run(&loaded, &session)?;
+    if !writfold_core::plan::part::admits_work(loaded.graph.whole()) {
+        return Err(KbError::Refused(loaded.graph.part.refusal(&loaded.rec.id)));
+    }
     let at = loaded.graph.current().unwrap_or(loaded.graph.steps.len());
     let locked = loaded.graph.steps.get(at).is_some_and(|s| s.locked);
     match writfold_core::plan::skip_check(&loaded.graph.nodes(), at, locked) {

@@ -107,7 +107,7 @@ pub fn decide(
         repinned: drift.pins.iter().any(|p| p.kind == "repin"),
         stale,
     };
-    let summary = policy::summary(&closes, &facts);
+    let summary = writfold_core::plan::part::summary_over(graph.whole(), &closes, &facts);
     e.word = word(&summary);
     e.steps = graph.steps.len();
     e.unpinned = drift.word == "unpinned";

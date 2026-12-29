@@ -41,7 +41,12 @@ pub(super) fn shaped(
             template::DIR
         ));
     }
-    if graph.tip.is_some() && !graph.pinned {
+    if graph.part.is_part() {
+        answer.partial = true;
+        answer.flagged = true;
+        answer.words.push(("reason", "plan-part".into()));
+        answer.notes.push(graph.part.refusal(&loaded.rec.id));
+    } else if graph.tip.is_some() && !graph.pinned {
         answer.notes.push("an interrupted splice is pending; retry the same plan use or plan again before closing this step".into());
     }
     if judged.is_none() && graph.planned() {

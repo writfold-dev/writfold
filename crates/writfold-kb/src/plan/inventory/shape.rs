@@ -106,6 +106,19 @@ fn roots(pin: &Pin) -> bool {
         })
 }
 
+fn healing_roots(pin: &Pin) -> bool {
+    let mut names = BTreeSet::new();
+    for covered in &pin.covers {
+        let Some((name, _)) = cover(covered).and_then(instance) else {
+            return false;
+        };
+        if !names.insert(name) {
+            return false;
+        }
+    }
+    !names.is_empty() && pin.required.is_none()
+}
+
 fn attribution(value: Option<&str>) -> bool {
     value.is_some_and(|v| crate::gate::statement::check_text("repin", v).is_ok_and(|s| s == v))
 }
@@ -143,7 +156,7 @@ pub(super) fn valid(pin: &Pin) -> bool {
         && pin.by.is_none()
         && pin.reason.is_none()
         && match (pin.kind.as_str(), pin.covers.as_slice()) {
-            ("set", _) => pin.seq == 1 && roots(pin),
+            ("set", _) => (pin.seq == 1 && roots(pin)) || (pin.seq > 1 && healing_roots(pin)),
             ("use", [name]) => pin.seq > 1 && pin.required.is_none() && cover(name).is_some(),
             _ => false,
         }

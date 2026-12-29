@@ -3139,6 +3139,20 @@ def claims : List Name := [
   ``Writfold.Core.Conform.heads_implements,
   ``Writfold.Core.Conform.deciding_implements,
   ``Writfold.Core.Conform.state_heads_implements,
+  -- ---- plan parts (#1812) ----
+  ``Calculus.PlanPart.missing_makes_part,
+  ``Calculus.PlanPart.all_present_is_whole,
+  ``Calculus.PlanPart.part_refuses_work,
+  ``Calculus.PlanPart.whole_admits_work,
+  ``Calculus.PlanPart.part_never_complete,
+  ``Calculus.PlanPart.whole_keeps_summary,
+  ``Writfold.Core.PlanPart.whole_spec,
+  ``Writfold.Core.PlanPart.admits_work_spec,
+  ``Writfold.Core.PlanPart.summary_over_spec,
+  ``Writfold.Core.Conform.planWholeOf_onto,
+  ``Writfold.Core.Conform.plan_part_whole_implements,
+  ``Writfold.Core.Conform.plan_part_admits_work_implements,
+  ``Writfold.Core.Conform.plan_part_summary_over_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

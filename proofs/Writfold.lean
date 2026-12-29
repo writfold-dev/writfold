@@ -29,6 +29,8 @@ import Writfold.Idle
 import Writfold.Order
 import Writfold.Union
 import Writfold.Conform.Union
+import Writfold.PlanPart
+import Writfold.Conform.PlanPart
 import Writfold.Subject
 import Writfold.Home
 import Writfold.Brief

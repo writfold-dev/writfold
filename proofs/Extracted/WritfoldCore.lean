@@ -157,6 +157,8 @@ public import Extracted.WritfoldCore.Passage.Types
 public import Extracted.WritfoldCore.Pin
 public import Extracted.WritfoldCore.Plan
 public import Extracted.WritfoldCore.Plan.Adopt
+public import Extracted.WritfoldCore.Plan.Part
+public import Extracted.WritfoldCore.Plan.Part.Types
 public import Extracted.WritfoldCore.Plan.Premise
 public import Extracted.WritfoldCore.Plan.Recheck
 public import Extracted.WritfoldCore.Plan.Recheck.Types

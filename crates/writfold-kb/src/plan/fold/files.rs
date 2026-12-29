@@ -125,23 +125,33 @@ pub(in crate::plan) fn recorded(
         Read::Under(locks) => Some(locks),
         _ => None,
     };
-    let graph = match inventory::read(root, run_dir, run) {
-        Ok(policy) => history.resolve(run, &snapshots, Some(&policy), locked),
-        Err(why) if history.revised() => Err(why),
-        Err(_) => lenient_locks(root, run_dir, run, matches!(mode, Read::Comparison)).and_then(
-            |lenient| {
-                let mut graph =
-                    history.resolve(run, &snapshots, None, locked.or(lenient.as_deref()))?;
-                if lenient.is_none() {
-                    graph
-                        .invalid
-                        .push((format!("{run_dir}/{}", pin::DIR), "policy-invalid".into()));
-                }
-                Ok(graph)
-            },
-        ),
+    let (graph, pins) = match inventory::read(root, run_dir, run) {
+        Ok(policy) => {
+            let res = history.resolve(run, &snapshots, Some(&policy), locked);
+            (res, policy.pins)
+        }
+        Err(why) if history.revised() => (Err(why), Vec::new()),
+        Err(_) => {
+            let res = lenient_locks(root, run_dir, run, matches!(mode, Read::Comparison)).and_then(
+                |lenient| {
+                    let mut graph =
+                        history.resolve(run, &snapshots, None, locked.or(lenient.as_deref()))?;
+                    if lenient.is_none() {
+                        graph
+                            .invalid
+                            .push((format!("{run_dir}/{}", pin::DIR), "policy-invalid".into()));
+                    }
+                    Ok(graph)
+                },
+            );
+            (res, pin::read(root, run_dir, run).0)
+        }
     };
-    (graph.unwrap_or_else(|why| blocked(&dir, why)), snapshots)
+    let mut graph = graph.unwrap_or_else(|why| blocked(&dir, why));
+    if graph.obstruction.is_none() {
+        graph.part = pin::part(root, run_dir, &pins);
+    }
+    (graph, snapshots)
 }
 
 /// Read and fold under the recorded policy at each revision and at the tip.

@@ -55,9 +55,16 @@ pub fn brief(session: &Session<'_>, home: &Home, budget: usize, all: bool) -> Re
     ));
     // `--all` is the operator's word for everything (#1582).
     let passed = crate::declared::applies::not_taken(session.ws, &session.ws.seat).filter(|_| !all);
-    let (checkpoint, since, left) = super::brief_runs::section(session, scope, passed.is_some())?;
-    sections.push(("checkpoint", checkpoint));
-    answer.notes.extend(left);
+    let runs = super::brief_runs::section(session, scope, passed.is_some())?;
+    let since = runs.since;
+    sections.push(("checkpoint", runs.rows));
+    if !runs.part_notes.is_empty() {
+        answer.partial = true;
+        answer.flagged = true;
+        answer.words.push(("reason", "plan-part".into()));
+        answer.notes.extend(runs.part_notes);
+    }
+    answer.notes.extend(runs.left);
     answer.notes.extend(passed);
     answer
         .notes

@@ -159,7 +159,7 @@ fn write(
     ws: &Workspace,
     probe: crate::write::Probe,
     loaded: &Loaded,
-    (planned, decided): (&[Planned], Decided),
+    (planned, decided, heal_set): (&[Planned], Decided, bool),
     now: i64,
 ) -> Result<Vec<String>> {
     let dir = format!("{}/{}", runs::dir(&loaded.rec), event::DIR);
@@ -219,7 +219,7 @@ fn write(
     }
     // The pin goes first after the guard: a crash leaves a pin without its
     // splices, never splices without their pin.
-    if let Some(pin) = super::pin_write::op(&ws.root, loaded, planned, covers, now)? {
+    if let Some(pin) = super::pin_write::op(&ws.root, loaded, planned, covers, now, heal_set)? {
         if let Op::Create { path, .. } = &pin {
             paths.insert(0, path.clone());
         }
@@ -237,6 +237,16 @@ pub(super) fn checked_write(
     (planned, decided): (&[Planned], Decided),
     now: i64,
 ) -> Result<Vec<String>> {
+    checked_write_mode(ws, probe, loaded, (planned, decided, false), now)
+}
+
+fn checked_write_mode(
+    ws: &Workspace,
+    probe: crate::write::Probe,
+    loaded: &Loaded,
+    (planned, decided, heal_set): (&[Planned], Decided, bool),
+    now: i64,
+) -> Result<Vec<String>> {
     super::write::checkpoint(loaded)?;
     for p in planned {
         if fold::depth(&p.parent) + p.closure.height > writfold_core::plan::MAX_DEPTH {
@@ -244,7 +254,7 @@ pub(super) fn checked_write(
         }
         defined(ws, loaded, &p.closure)?;
     }
-    write(ws, probe, loaded, (planned, decided), now)
+    write(ws, probe, loaded, (planned, decided, heal_set), now)
 }
 
 pub(super) fn recorded(paths: Vec<String>) -> Vec<String> {
@@ -270,6 +280,18 @@ pub(super) fn set(
     let place = ("plan-set", run_id.as_str(), repo.as_deref());
     let t = &closure.top;
     if loaded.graph.planned() {
+        if loaded.graph.part.is_part() {
+            let full = root(ws, &loaded, closure)?;
+            let missing = super::pin_write::heal_splices(&loaded, full)?;
+            let decision = Decided::Splice {
+                parent: String::new(),
+                ordinal: loaded.graph.next_ordinal(""),
+                current: false,
+            };
+            drop(session);
+            let paths = checked_write_mode(ws, probe, &loaded, (&missing, decision, true), now)?;
+            return answer(ws, tool, request, place, recorded(paths), now);
+        }
         let roots = loaded
             .graph
             .splices
@@ -361,6 +383,25 @@ pub(super) fn use_template(
             shown(&one.parent),
             event::prefix(&one.parent, name, one.ordinal)
         ));
+    }
+    if loaded.graph.part.is_part() {
+        let expected: Vec<String> = planned
+            .iter()
+            .map(|p| {
+                let encoded = event::encode(&p.parent);
+                match encoded.is_empty() {
+                    true => format!("splice-{}.{}.json", p.closure.top.name, p.ordinal),
+                    false => format!("splice-{encoded}~{}.{}.json", p.closure.top.name, p.ordinal),
+                }
+            })
+            .collect();
+        let (pins, _) = super::pin::read(&ws.root, &runs::dir(&loaded.rec), &loaded.rec.id);
+        let retry_same = super::pin::leftover(&ws.root, &pins)
+            && loaded.graph.part.kind.as_deref() == Some("use")
+            && loaded.graph.part.missing == expected;
+        if !retry_same {
+            return Err(KbError::Refused(loaded.graph.part.refusal(&run_id)));
+        }
     }
     drop(session);
     let paths = checked_write(ws, probe, &loaded, (&planned, decision), now)?;

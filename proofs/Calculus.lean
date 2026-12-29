@@ -86,6 +86,7 @@ import Calculus.AssetFields
 import Calculus.Route
 import Calculus.Receipt
 import Calculus.Union
+import Calculus.PlanPart
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

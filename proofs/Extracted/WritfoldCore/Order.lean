@@ -204,7 +204,7 @@ def order.saw_edge
   else order.saw_edge_loop edges r q 0#usize
 
 /-- [writfold_core::order::is_head]: loop body 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 114:4-129:1
+    Source: 'crates/writfold-core/src/order.rs', lines 108:4-123:1
     Visibility: public -/
 @[rust_loop_body]
 def order.is_head_loop.body
@@ -234,7 +234,7 @@ def order.is_head_loop.body
   else ok (done true)
 
 /-- [writfold_core::order::is_head]: loop 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 114:4-129:1
+    Source: 'crates/writfold-core/src/order.rs', lines 108:4-123:1
     Visibility: public -/
 @[rust_loop]
 def order.is_head_loop
@@ -247,7 +247,7 @@ def order.is_head_loop
     r
 
 /-- [writfold_core::order::is_head]:
-    Source: 'crates/writfold-core/src/order.rs', lines 103:0-129:1
+    Source: 'crates/writfold-core/src/order.rs', lines 103:0-123:1
     Visibility: public -/
 def order.is_head
   (seqs : Slice Std.U64) (has_saw : Slice Bool) (edges : Slice order.Seen)
@@ -260,7 +260,7 @@ def order.is_head
   else order.is_head_loop seqs has_saw edges any_unread q 0#usize
 
 /-- [writfold_core::order::heads]: loop body 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 135:4-138:5
+    Source: 'crates/writfold-core/src/order.rs', lines 129:4-132:5
     Visibility: public -/
 @[rust_loop_body]
 def order.heads_loop.body
@@ -278,7 +278,7 @@ def order.heads_loop.body
   else ok (done out)
 
 /-- [writfold_core::order::heads]: loop 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 135:4-138:5
+    Source: 'crates/writfold-core/src/order.rs', lines 129:4-132:5
     Visibility: public -/
 @[rust_loop]
 def order.heads_loop
@@ -292,7 +292,7 @@ def order.heads_loop
     (out, q)
 
 /-- [writfold_core::order::heads]:
-    Source: 'crates/writfold-core/src/order.rs', lines 132:0-140:1
+    Source: 'crates/writfold-core/src/order.rs', lines 126:0-134:1
     Visibility: public -/
 @[reducible]
 def order.heads
@@ -304,7 +304,7 @@ def order.heads
     0#usize
 
 /-- [writfold_core::order::deciding]: loop body 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 150:4-166:5
+    Source: 'crates/writfold-core/src/order.rs', lines 144:4-160:5
     Visibility: public -/
 @[rust_loop_body]
 def order.deciding_loop.body
@@ -348,7 +348,7 @@ def order.deciding_loop.body
   else ok (done best)
 
 /-- [writfold_core::order::deciding]: loop 0:
-    Source: 'crates/writfold-core/src/order.rs', lines 150:4-166:5
+    Source: 'crates/writfold-core/src/order.rs', lines 144:4-160:5
     Visibility: public -/
 @[rust_loop]
 def order.deciding_loop
@@ -362,7 +362,7 @@ def order.deciding_loop
     (best, best_rank, i)
 
 /-- [writfold_core::order::deciding]:
-    Source: 'crates/writfold-core/src/order.rs', lines 146:0-168:1
+    Source: 'crates/writfold-core/src/order.rs', lines 140:0-162:1
     Visibility: public -/
 @[reducible]
 def order.deciding
