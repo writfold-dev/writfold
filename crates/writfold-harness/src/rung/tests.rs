@@ -46,7 +46,8 @@ fn the_row_names_what_would_do_and_is_empty_where_nothing_is_known() {
         ("find ~ -name x", r#"{"outside":true,"read":["~"]}"#, ""),
         ("ls", r#"{"outside":true,"read":["/a","/b"]}"#, ""),
         ("docker compose up", plain, ""),
-        ("git push origin main", plain, ""),
+        ("git push origin main", plain, "use the push tool"),
+        ("git stash", plain, ""),
         ("git -C ../docs log", plain, ""),
         ("git worktree list", plain, ""),
     ] {

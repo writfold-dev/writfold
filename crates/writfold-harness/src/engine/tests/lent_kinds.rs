@@ -15,7 +15,7 @@ const MAIN: AgentId = AgentId::MAIN;
 #[test]
 fn the_kind_of_a_call_lends_nothing() {
     let write = super::modes::wanted("run", Kind::Shell, "cargo fmt", r#"{"write":true}"#);
-    let push = super::modes::wanted("run", Kind::Shell, "git push origin x", "{}");
+    let push = super::modes::wanted("run", Kind::Shell, "git $sub origin x", "{}");
     let cases = [(network(), "network"), (write, "write"), (push, "publish")];
     for (call, right) in cases {
         let mut engine = engine(Standing::Held);

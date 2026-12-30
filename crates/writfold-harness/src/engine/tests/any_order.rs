@@ -11,7 +11,7 @@ fn an_answer_takes_the_request_it_names_wherever_it_stands() {
     let mut engine = started();
     let out = asked_shell(
         &mut engine,
-        &["git push origin main", "npm publish --access public"],
+        &["docker compose up", "npm publish --access public"],
     );
     assert_eq!(shown(&out), [(RequestId(1), 1)], "the front is named");
     assert_eq!(engine.waiting(), [RequestId(1), RequestId(2)]);
@@ -40,7 +40,10 @@ fn any_order_of_answers_decides_each_call_once() {
     ];
     for order in orders {
         let mut engine = started();
-        asked_shell(&mut engine, &["git push a", "git push b", "git push c"]);
+        asked_shell(
+            &mut engine,
+            &["docker build a", "docker build b", "docker build c"],
+        );
         let mut left = vec![1, 2, 3];
         for request in order {
             let mut wrong = answer(&engine, request, Answer::Once);

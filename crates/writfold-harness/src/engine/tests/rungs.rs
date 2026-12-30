@@ -144,7 +144,7 @@ fn a_call_runs_unasked_only_when_all_it_reaches_for_is_held() {
             args.push(r#""read":["/x"]"#);
         }
         let args = format!("{{{}}}", args.join(","));
-        let subject = if has(4) { "git push" } else { "make" };
+        let subject = if has(4) { "git $sub" } else { "make" };
         for (network, folders, publish) in each
             .iter()
             .flat_map(|n| each.iter().map(move |f| (n, f)))
@@ -187,8 +187,8 @@ fn a_session_approval_for_the_network_does_not_cover_a_folder_too() {
 fn a_session_approval_with_no_sandbox_covers_that_command_alone() {
     let outside = r#"{"outside":true}"#;
     let to = |first, second| covered(first, outside, second, outside);
-    assert!(to("git push origin main", "git push origin main"));
-    assert!(!to("git push origin", "git push origin main"));
+    assert!(to("docker compose up", "docker compose up"));
+    assert!(!to("docker compose", "docker compose up"));
     assert!(!to("git -C sub log", "git -C sub status"));
     let both = r#"{"outside":true,"read":["/x"]}"#;
     assert!(!covered("make check", outside, "make check", both));
@@ -201,7 +201,7 @@ fn a_guarded_push_has_no_session_yes() {
     use crate::wants::{Want, Wants};
     let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
     let push = || {
-        let mut call = run("git push origin main", r#"{"outside":true}"#);
+        let mut call = run("git $sub origin main", r#"{"outside":true}"#);
         call.wants = Some(Ok(Box::new(Wants::must(vec![
             Want::new(Act::Run, At::Guarded, Vec::new()),
             Want::new(Act::Push, At::Guarded, Vec::new()),
@@ -243,9 +243,13 @@ fn a_session_form_by_words_is_for_the_network_or_no_sandbox() {
         ("gh api user", r#"{"network":true,"write":true}"#, true),
         ("make all", r#"{"outside":true}"#, true),
         ("gh api user", r#"{"network":true,"read":["/x"]}"#, true),
-        ("git push origin", r#"{"outside":true}"#, true),
-        ("git push origin", "{}", false),
-        ("git push origin", r#"{"outside":true,"read":["/x"]}"#, true),
+        ("docker compose up", r#"{"outside":true}"#, true),
+        ("git $sub origin", "{}", false),
+        (
+            "docker compose up",
+            r#"{"outside":true,"read":["/x"]}"#,
+            true,
+        ),
         ("make all", r#"{"read":["/x"]}"#, false),
     ] {
         let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
@@ -262,7 +266,7 @@ fn a_session_form_by_words_is_for_the_network_or_no_sandbox() {
 #[test]
 fn a_push_outside_the_sandbox_is_judged_at_publish() {
     let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
-    let (site, out) = judged(&mut engine, run("git push", r#"{"outside":true}"#));
+    let (site, out) = judged(&mut engine, run("git $sub", r#"{"outside":true}"#));
     assert_eq!(site, Some(Site::Publish));
     assert!(asked(&out));
 }

@@ -29,10 +29,10 @@ fn the_approvals_are_listed_with_their_digests_and_a_revoke_says_what_it_did() {
         notices(&engine.step(Event::ListApprovals)),
         ["no approvals this session"]
     );
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     engine.step(answer(&engine, 1, Answer::Session));
     let listed = notices(&engine.step(Event::ListApprovals)).join("\n");
-    assert!(listed.contains("git push"), "{listed}");
+    assert!(listed.contains("docker compose"), "{listed}");
     assert!(
         listed.contains("session") && listed.contains("no sandbox"),
         "{listed}"
@@ -45,7 +45,7 @@ fn the_approvals_are_listed_with_their_digests_and_a_revoke_says_what_it_did() {
         agent: MAIN,
         tool: "shell".into(),
         kind: Kind::Shell,
-        subject: "git push origin main".into(),
+        subject: "docker compose up".into(),
         args: r#"{"outside":true,"why":"test"}"#.into(),
     });
     assert!(listed.contains(&digest), "{listed} lacks {digest}");
@@ -105,7 +105,7 @@ fn owed_shell(engine: &mut Engine, command: &str) -> Vec<Command> {
 #[test]
 fn an_owed_step_is_a_request_of_its_own_kind_with_no_session_form() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     engine.step(answer(&engine, 1, Answer::Session));
     assert_eq!(engine.approvals().len(), 1, "a session approval is held");
     let back = engine.step(Event::ToolReturned {
@@ -116,7 +116,7 @@ fn an_owed_step_is_a_request_of_its_own_kind_with_no_session_form() {
         engine.step(super::children::pass(agent, site, consult, call));
     }
     // The same command, now owed: the approval does not cover it.
-    let out = owed_shell(&mut engine, "git push origin main");
+    let out = owed_shell(&mut engine, "docker compose up");
     let asked: Vec<_> = out
         .iter()
         .filter_map(|command| match command {

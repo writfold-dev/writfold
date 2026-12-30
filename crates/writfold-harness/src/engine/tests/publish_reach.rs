@@ -46,11 +46,9 @@ fn judged_at(engine: &mut Engine, command: &str) -> Vec<Site> {
 
 #[test]
 fn a_commit_or_push_typed_into_run_is_judged_at_publish_and_asks_the_operator() {
-    for command in [
-        "git push origin main",
-        "cd sub && git -C x push",
-        "git $sub origin",
-    ] {
+    // Plain `git push` is judged at Publish and then refused before any box
+    // naming the dedicated `push` tool (#858).
+    for command in ["git push origin main", "cd sub && git -C x push"] {
         let mut engine = publishing_engine();
         let all = engine.step(Event::ModelCalls {
             agent: MAIN,
@@ -65,9 +63,27 @@ fn a_commit_or_push_typed_into_run_is_judged_at_publish_and_asks_the_operator() 
             call,
             verdict: Verdict::pass(),
         });
-        assert_eq!(shown(&out).len(), 1, "{command}: the box was not raised");
+        assert!(shown(&out).is_empty(), "{command}: refused before box");
         assert!(dispatched(&out).is_empty(), "{command}: ran unasked");
+        assert!(format!("{out:?}").contains("use the push tool"), "{out:?}");
     }
+    // Dynamic git subcommand is judged at Publish and asks the operator.
+    let mut engine = publishing_engine();
+    let all = engine.step(Event::ModelCalls {
+        agent: MAIN,
+        calls: vec![want("run", Kind::Shell, "git $sub origin")],
+    });
+    let (agent, site, consult, call) = waits(&all)[0];
+    assert_eq!(site, Site::Publish);
+    let out = engine.step(Event::Verdict {
+        agent,
+        site,
+        consult,
+        call,
+        verdict: Verdict::pass(),
+    });
+    assert_eq!(shown(&out).len(), 1, "the box was not raised");
+    assert!(dispatched(&out).is_empty(), "ran unasked");
 }
 
 #[test]

@@ -102,7 +102,7 @@ pub(super) fn closed(commands: &[Command]) -> Vec<(RequestId, Closure)> {
 #[test]
 fn a_call_that_asks_raises_one_request_and_shows_it() {
     let mut engine = started();
-    let out = asked_shell(&mut engine, &["git push origin main"]);
+    let out = asked_shell(&mut engine, &["docker compose up"]);
     assert_eq!(shown(&out), [(RequestId(1), 1)]);
     assert_eq!(engine.waiting(), [RequestId(1)]);
     assert!(dispatched(&out).is_empty(), "nothing runs before an answer");
@@ -122,7 +122,7 @@ fn asking_wait(engine: &Engine) -> crate::id::Consult {
 #[test]
 fn an_approval_dispatches_the_call_once_and_a_second_answer_changes_nothing() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     let first = engine.step(answer(&engine, 1, Answer::Once));
     assert_eq!(dispatched(&first), [CallId(1)]);
     assert_eq!(closed(&first), [(RequestId(1), Closure::Answered)]);
@@ -135,7 +135,7 @@ fn an_approval_dispatches_the_call_once_and_a_second_answer_changes_nothing() {
 #[test]
 fn an_approved_calls_result_is_what_the_model_is_given() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     engine.step(answer(&engine, 1, Answer::Once));
     let mut out = engine.step(Event::ToolReturned {
         call: CallId(1),
@@ -190,7 +190,7 @@ fn a_covered_calls_result_is_given_and_a_waiting_call_is_not_refused() {
     let refused =
         |out: &[Command]| (out.iter()).any(|c| matches!(c, Command::Show(View::Refused { .. })));
     let mut engine = started();
-    let asked = asked_shell(&mut engine, &["git push origin main"]);
+    let asked = asked_shell(&mut engine, &["docker compose up"]);
     assert!(!refused(&asked), "{asked:?}");
     engine.step(answer(&engine, 1, Answer::Session));
     let mut out = engine.step(Event::ToolReturned {
@@ -198,7 +198,7 @@ fn a_covered_calls_result_is_given_and_a_waiting_call_is_not_refused() {
         outcome: super::batch::ok("pushed"),
     });
     pass_all(&mut engine, &mut out);
-    let covered = asked_shell(&mut engine, &["git push origin main"]);
+    let covered = asked_shell(&mut engine, &["docker compose up"]);
     assert_eq!(shown(&covered), [], "the session approval covers it");
     assert_eq!(dispatched(&covered), [CallId(2)]);
     let mut out = engine.step(Event::ToolReturned {
@@ -217,7 +217,7 @@ fn a_covered_calls_result_is_given_and_a_waiting_call_is_not_refused() {
 #[test]
 fn a_refusal_gives_the_model_a_refusal_and_runs_nothing() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     let out = engine.step(answer(&engine, 1, Answer::Refuse));
     assert!(dispatched(&out).is_empty());
     let refused = out.iter().any(|command| {
@@ -233,7 +233,7 @@ fn a_request_raised_later_never_takes_the_front() {
     let mut engine = started();
     let out = asked_shell(
         &mut engine,
-        &["git push origin main", "npm publish --access public"],
+        &["docker compose up", "npm publish --access public"],
     );
     assert_eq!(shown(&out).len(), 1, "one box at a time: {out:?}");
     assert_eq!(engine.waiting().first(), Some(&RequestId(1)));
@@ -243,7 +243,7 @@ fn a_request_raised_later_never_takes_the_front() {
 fn an_agents_end_withdraws_its_request_and_a_late_answer_does_nothing() {
     // KeepOnStop, and the late answer of the model.
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     let out = engine.step(Event::Interrupt { agent: MAIN });
     assert_eq!(closed(&out), [(RequestId(1), Closure::Withdrawn)]);
     assert!(engine.waiting().is_empty());
@@ -254,10 +254,10 @@ fn an_agents_end_withdraws_its_request_and_a_late_answer_does_nothing() {
 #[test]
 fn a_session_answer_with_no_sandbox_covers_that_command_and_no_other() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     engine.step(answer(&engine, 1, Answer::Session));
     assert_eq!(engine.approvals().len(), 1);
-    assert_eq!(engine.approvals()[0].1, "git push origin main");
+    assert_eq!(engine.approvals()[0].1, "docker compose up");
     // Finish the first call so the next step can begin.
     let back = engine.step(Event::ToolReturned {
         call: CallId(1),
@@ -268,7 +268,7 @@ fn a_session_answer_with_no_sandbox_covers_that_command_and_no_other() {
     }
     let mut again = engine.step(Event::ModelCalls {
         agent: MAIN,
-        calls: vec![outside(want("shell", Kind::Shell, "git push origin main"))],
+        calls: vec![outside(want("shell", Kind::Shell, "docker compose up"))],
     });
     let judged = waits(&again);
     again.clear();
@@ -291,14 +291,14 @@ fn a_session_answer_with_no_sandbox_covers_that_command_and_no_other() {
     for (agent, site, consult, call) in waits(&back) {
         engine.step(super::children::pass(agent, site, consult, call));
     }
-    let out = asked_shell(&mut engine, &["git push origin dev"]);
+    let out = asked_shell(&mut engine, &["docker compose down"]);
     assert_eq!(shown(&out).len(), 1, "{out:?}");
 }
 
 #[test]
 fn a_session_answer_never_covers_a_command_that_is_not_one_plain_argv() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main; rm -rf x"]);
+    asked_shell(&mut engine, &["docker compose up; rm -rf x"]);
     engine.step(answer(&engine, 1, Answer::Session));
     assert!(engine.approvals().is_empty(), "{:?}", engine.approvals());
 }
@@ -306,7 +306,7 @@ fn a_session_answer_never_covers_a_command_that_is_not_one_plain_argv() {
 #[test]
 fn a_revoked_approval_covers_nothing() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     engine.step(answer(&engine, 1, Answer::Session));
     let id = engine.approvals()[0].0;
     engine.step(Event::Revoke { approval: id });
@@ -319,7 +319,7 @@ fn a_resume_closes_the_open_request_and_holds_no_approval() {
     let mut engine = started();
     asked_shell(
         &mut engine,
-        &["git push origin main", "npm publish --access public"],
+        &["docker compose up", "npm publish --access public"],
     );
     engine.step(answer(&engine, 1, Answer::Session));
     assert_eq!(engine.approvals().len(), 1);
@@ -337,7 +337,7 @@ fn a_resume_closes_the_open_request_and_holds_no_approval() {
 #[test]
 fn a_replayed_journal_with_an_open_request_shows_nothing_new_after_close() {
     let mut engine = started();
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     let events = vec![Event::Prompt {
         agent: MAIN,
         text: "go".into(),
@@ -361,7 +361,7 @@ fn a_wait_ends_at_its_deadline_when_one_is_set() {
         super::must(opening, "the prompt was not judged"),
         None,
     ));
-    asked_shell(&mut engine, &["git push origin main"]);
+    asked_shell(&mut engine, &["docker compose up"]);
     let early = engine.step(Event::Tick { now_ms: 4_999 });
     assert!(closed(&early).is_empty());
     let late = engine.step(Event::Tick { now_ms: 5_000 });
@@ -380,7 +380,7 @@ fn with_no_operator_a_call_that_asks_is_refused_and_no_request_is_raised() {
         super::must(opening, "the prompt was not judged"),
         None,
     ));
-    let out = asked_shell(&mut engine, &["git push origin main"]);
+    let out = asked_shell(&mut engine, &["docker compose up"]);
     assert!(shown(&out).is_empty());
     assert!(engine.waiting().is_empty());
     let said = out.iter().any(|command| {
@@ -397,7 +397,7 @@ fn only_the_asking_call_waits_and_the_others_of_its_step_run() {
         agent: MAIN,
         calls: vec![
             want("read", Kind::Read, "a.rs"),
-            want("shell", Kind::Shell, "git push origin main"),
+            want("shell", Kind::Shell, "docker compose up"),
         ],
     });
     let judged = waits(&out);

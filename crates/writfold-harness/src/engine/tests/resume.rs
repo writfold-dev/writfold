@@ -48,7 +48,7 @@ fn session() -> Live {
     live.pass_all(&opened);
     let asked = live.feed(Event::ModelCalls {
         agent: MAIN,
-        calls: vec![outside("git push origin main")],
+        calls: vec![outside("docker compose up")],
     });
     live.pass_all(&asked);
     live.feed(super::ask::answer(&live.engine, 1, Answer::Session));
@@ -98,7 +98,7 @@ fn a_resumed_session_is_the_engine_that_was_and_decides_alike() {
         let out = engine.step(Event::ModelCalls {
             agent: MAIN,
             calls: vec![
-                outside("git push origin other"),
+                outside("docker compose down"),
                 Wanted {
                     net: true,
                     shows: Vec::new(),
