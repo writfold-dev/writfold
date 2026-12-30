@@ -58,15 +58,6 @@ inductive guard.require.Digest where
 | Same : guard.require.Digest
 | Differs : guard.require.Digest
 
-/-- [writfold_core::guard::require::Entry]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 164:0-171:1
-    Visibility: public -/
-@[discriminant isize]
-inductive guard.require.Entry where
-| Load : guard.require.Digest → guard.require.Entry
-| Read : guard.require.Digest → Bool → guard.require.Entry
-| Elsewhere : guard.require.Entry
-
 /-- [writfold_core::guard::require::Upstream]
     Source: 'crates/writfold-core/src/guard/require.rs', lines 201:0-208:1
     Visibility: public -/

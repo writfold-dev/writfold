@@ -17,10 +17,29 @@ use writfold_kb::hook::prompt::{self, Looked};
 pub const SOURCE: &str = "prompt-lookup";
 
 impl CorePolicy {
-    /// The prompt site: Core's session start on the first prompt, then the
-    /// lookup, when it is on.
+    /// The prompt site: Core's session start on the first prompt, flow entry
+    /// resolution (#1883), then the lookup when it is on.
     pub(super) fn prompt_site(&mut self, prompt: Option<&str>) -> Verdict {
         let mut verdict = self.start();
+        if let Some(text) = prompt.filter(|_| verdict.decision == Decision::Pass) {
+            let has_flows = !writfold_kb::guard::flow_text::flows(&self.ws, &self.cwd).is_empty();
+            if (has_flows || text.trim().to_ascii_lowercase().starts_with("flow: none"))
+                && let Ok(res) = writfold_kb::guard::followed::on_prompt(
+                    &self.ws,
+                    &self.cwd,
+                    &self.session,
+                    text,
+                    None,
+                    writfold_core::followed::Actor::Operator,
+                )
+            {
+                verdict.injected.push(Injection {
+                    source: "flow".into(),
+                    text: format!("{}\n{}", res.notice, res.status_line),
+                    required: false,
+                });
+            }
+        }
         let Some(text) = prompt.filter(|_| self.lookup > 0 && verdict.decision == Decision::Pass)
         else {
             return verdict;

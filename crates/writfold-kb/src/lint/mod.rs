@@ -316,6 +316,9 @@ pub fn execute(
     report.sort();
     if !records && paths.is_empty() {
         extend_kb_checks(kb, &mut report);
+        if let Some(top) = &repo {
+            report.extend(flow::guideline_coverage(kb, top));
+        }
     }
     let label = if records { "record" } else { "definition" };
     let read = out::Read {

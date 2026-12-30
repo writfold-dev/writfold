@@ -211,3 +211,5 @@ import Writfold.Conform.Acyclic
 import Writfold.Conform.UnionFold
 import Writfold.Conform.Picture
 import Writfold.Conform.Wait
+import Writfold.Conform.FollowedFlow
+import Writfold.Conform.SealedGate

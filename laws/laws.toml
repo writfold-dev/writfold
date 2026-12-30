@@ -1617,6 +1617,127 @@ why = "why a wait call is refused before waiting, not a KB sort; waitRefusalOf m
 type = "native.wait.Answer"
 why = "what wait(handles, deadline) answers, not a KB sort; waitAnswerOf maps all six"
 
+[[link]]
+function = "followed.entry_way"
+implements = "Calculus.FollowedFlow.entryWay"
+theorem = "Writfold.Core.Conform.followed_entry_way_implements"
+laws = [
+  "Calculus.FollowedFlow.explicit_none_wins",
+  "Calculus.FollowedFlow.named_entry_precedence",
+]
+
+[[link]]
+function = "followed.change_flow"
+implements = "Calculus.FollowedFlow.changeFlow"
+theorem = "Writfold.Core.Conform.followed_change_flow_implements"
+laws = [
+  "Calculus.FollowedFlow.model_can_enter",
+  "Calculus.FollowedFlow.model_cannot_leave",
+  "Calculus.FollowedFlow.only_operator_leaves",
+]
+
+[[link]]
+function = "followed.step_holds"
+implements = "Calculus.FollowedFlow.stepHolds"
+theorem = "Writfold.Core.Conform.followed_step_holds_implements"
+laws = [
+  "Calculus.FollowedFlow.moved_clears_live",
+  "Calculus.FollowedFlow.cut_clears_live",
+]
+
+[[link]]
+function = "followed.step_stands"
+implements = "Calculus.FollowedFlow.stepStands"
+theorem = "Writfold.Core.Conform.followed_step_stands_implements"
+laws = [
+  "Calculus.FollowedFlow.moved_clears_durable",
+  "Calculus.FollowedFlow.cut_keeps_durable",
+]
+
+[[link]]
+function = "followed.all_hold"
+implements = "Calculus.FollowedFlow.allHold"
+theorem = "Writfold.Core.Conform.followed_all_hold_implements"
+laws = ["Calculus.FollowedFlow.all_hold_iff"]
+
+[[link]]
+function = "followed.admit_with_flow"
+implements = "Calculus.FollowedFlow.admitWithFlow"
+theorem = "Writfold.Core.Conform.followed_admit_with_flow_implements"
+laws = ["Calculus.FollowedFlow.flow_monotone_tightening"]
+
+[[link]]
+function = "followed.step_mark"
+implements = "Calculus.FollowedFlow.stepMark"
+theorem = "Writfold.Core.Conform.followed_step_mark_implements"
+laws = ["Calculus.FollowedFlow.moved_loses_met_mark"]
+
+[[link]]
+function = "followed.check_similar"
+implements = "Calculus.FollowedFlow.checkSimilar"
+theorem = "Writfold.Core.Conform.followed_check_similar_implements"
+laws = [
+  "Calculus.FollowedFlow.cited_requires_all_conditions",
+  "Calculus.FollowedFlow.cited_distinguishes_causes",
+  "Calculus.FollowedFlow.none_similar_needs_reason",
+  "Calculus.FollowedFlow.none_found_cut_is_partial",
+]
+
+[[link]]
+function = "followed.guideline_met"
+implements = "Calculus.FollowedFlow.guidelineMet"
+theorem = "Writfold.Core.Conform.followed_guideline_met_implements"
+laws = ["Calculus.FollowedFlow.guideline_met_iff"]
+
+[[link]]
+function = "followed.all_guidelines_met"
+implements = "Calculus.FollowedFlow.allGuidelinesMet"
+theorem = "Writfold.Core.Conform.followed_all_guidelines_met_implements"
+laws = ["Calculus.FollowedFlow.all_guidelines_met_iff"]
+
+[[local]]
+type = "followed.Entry"
+why = "how a session entered a flow (#1883), not a KB sort; followedEntryOf maps all five"
+
+[[link]]
+function = "gate.sealed.seal_verdict"
+implements = "Calculus.SealedGate.sealVerdict"
+theorem = "Writfold.Core.Conform.gate_seal_verdict_implements"
+laws = [
+  "Calculus.SealedGate.seal_intact_iff",
+  "Calculus.SealedGate.seal_voided_on_edit",
+]
+
+[[link]]
+function = "gate.sealed.sealed_pass"
+implements = "Calculus.SealedGate.sealedPass"
+theorem = "Writfold.Core.Conform.gate_sealed_pass_implements"
+laws = [
+  "Calculus.SealedGate.voided_seal_never_passes",
+  "Calculus.SealedGate.voided_seal_keeps_fail",
+]
+
+[[link]]
+function = "gate.sealed.catch_floor"
+implements = "Calculus.SealedGate.catchFloor"
+theorem = "Writfold.Core.Conform.gate_catch_floor_implements"
+laws = [
+  "Calculus.SealedGate.catch_floor_unmeasured_iff",
+  "Calculus.SealedGate.catch_floor_weak_iff",
+]
+
+[[link]]
+function = "gate.sealed.retry_note"
+implements = "Calculus.SealedGate.retryNote"
+theorem = "Writfold.Core.Conform.gate_retry_note_implements"
+laws = ["Calculus.SealedGate.retry_discloses_prior_failures"]
+
+[[link]]
+function = "gate.sealed.show_details"
+implements = "Calculus.SealedGate.showDetails"
+theorem = "Writfold.Core.Conform.gate_show_details_implements"
+laws = ["Calculus.SealedGate.held_out_hides_from_agent"]
+
 [[local]]
 type = "native.task.Kind"
 why = "what kind of started work a handle tracks (#1745); the harness's and not a KB word, mapped by taskKindOf"
@@ -5025,7 +5146,7 @@ prov = "prov:Entity, wasAttributedTo the name given with --by"
 
 [[sort]]
 sort = "Calculus.Thing.event"
-schema = ["writfold-session-event/1", "writfold-event/1", "writfold-guard-log/1", "writfold-tree/1", "writfold-usage/1"]
+schema = ["writfold-session-event/1", "writfold-event/1", "writfold-guard-log/1", "writfold-tree/1", "writfold-usage/1", "writfold-session-flow/1", "writfold-seal/1"]
 prov = "prov:Activity reported by the harness (wasAssociatedWith); class reported"
 note = "local to the machine; a harness event is input only"
 

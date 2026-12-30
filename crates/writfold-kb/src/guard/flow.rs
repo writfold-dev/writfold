@@ -20,7 +20,14 @@ pub const DIR: &str = ".writfold/flows";
 /// The schema of a flow file.
 pub const SCHEMA: &str = "writfold-flow/1";
 
-const TOP: [&str; 3] = ["schema", "id", "title"];
+const TOP: [&str; 6] = [
+    "schema",
+    "id",
+    "title",
+    "words",
+    "steps",
+    "no_guideline_for",
+];
 const BEFORE: [&str; 16] = [
     "id",
     "say",
@@ -74,6 +81,12 @@ pub struct Flow {
     pub id: String,
     pub title: String,
     pub path: String,
+    /// Declared trigger words for host-side matching (no model call, #1883).
+    pub words: Vec<String>,
+    /// Ordered step IDs for the status-line pipeline (#1883).
+    pub steps: Vec<String>,
+    /// File path globs exempt from the uncovered-guideline lint (#1885).
+    pub no_guideline_for: Vec<String>,
     pub rows: Vec<Row>,
 }
 
@@ -208,6 +221,9 @@ pub fn read(text: &str, stem: &str, path: &str) -> Result<Flow, Report> {
         Field::Absent => Some(None),
         Field::Bad => None,
     };
+    let words = optional_list(&mut c, "words");
+    let steps = optional_list(&mut c, "steps");
+    let no_guideline_for = optional_list(&mut c, "no_guideline_for");
     let mut rows: Vec<Row> = Vec::new();
     let places: Vec<(usize, bool)> = c
         .doc
@@ -242,13 +258,29 @@ pub fn read(text: &str, stem: &str, path: &str) -> Result<Flow, Report> {
             }
         }
     }
-    let built = id.zip(title).map(|(id, title)| Flow {
-        id: id.str().to_owned(),
-        title: title.map_or_else(String::new, |t| t.str().to_owned()),
-        path: path.to_owned(),
-        rows,
-    });
+    let built = id
+        .zip(title)
+        .zip(words)
+        .zip(steps)
+        .zip(no_guideline_for)
+        .map(|((((id, title), words), steps), no_guideline_for)| Flow {
+            id: id.str().to_owned(),
+            title: title.map_or_else(String::new, |t| t.str().to_owned()),
+            path: path.to_owned(),
+            words,
+            steps,
+            no_guideline_for,
+            rows,
+        });
     c.finish(built)
+}
+
+fn optional_list(c: &mut Check<'_>, key: &str) -> Option<Vec<String>> {
+    match c.list(key) {
+        Field::Absent => Some(Vec::new()),
+        Field::Bad => None,
+        Field::Got(v) => Some(v.value.into_iter().map(|t| t.value.text).collect()),
+    }
 }
 
 /// Every flow's rules of a flows directory, and every file that does not

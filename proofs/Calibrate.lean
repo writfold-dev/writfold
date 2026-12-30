@@ -1057,7 +1057,25 @@ def calSpecs_26 : List ClaimSpec := [
   { fn := `writfold_core.native.goal.has_open_work, theorems := [`Writfold.Core.Conform.goal_has_open_work_implements], total := some `Writfold.Core.Conform.goal_has_open_work_implements },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25, calSpecs_26]
+def calSpecs_27 : List ClaimSpec := [
+  { fn := `writfold_core.followed.entry_way, theorems := [`Writfold.Core.Conform.followed_entry_way_implements], total := some `Writfold.Core.Conform.followed_entry_way_implements },
+  { fn := `writfold_core.followed.change_flow, theorems := [`Writfold.Core.Conform.followed_change_flow_implements], total := some `Writfold.Core.Conform.followed_change_flow_implements },
+  { fn := `writfold_core.followed.step_holds, theorems := [`Writfold.Core.Conform.followed_step_holds_loop_spec, `Writfold.Core.Conform.followed_step_holds_implements], total := some `Writfold.Core.Conform.followed_step_holds_implements },
+  { fn := `writfold_core.followed.step_stands, theorems := [`Writfold.Core.Conform.followed_step_stands_loop_spec, `Writfold.Core.Conform.followed_step_stands_implements], total := some `Writfold.Core.Conform.followed_step_stands_implements },
+  { fn := `writfold_core.followed.all_hold, theorems := [`Writfold.Core.Conform.followed_all_hold_loop_spec, `Writfold.Core.Conform.followed_all_hold_implements], total := some `Writfold.Core.Conform.followed_all_hold_implements },
+  { fn := `writfold_core.followed.admit_with_flow, theorems := [`Writfold.Core.Conform.followed_admit_with_flow_implements], total := some `Writfold.Core.Conform.followed_admit_with_flow_implements },
+  { fn := `writfold_core.followed.step_mark, theorems := [`Writfold.Core.Conform.followed_step_mark_implements], total := some `Writfold.Core.Conform.followed_step_mark_implements },
+  { fn := `writfold_core.followed.check_similar, theorems := [`Writfold.Core.Conform.followed_check_similar_implements], total := some `Writfold.Core.Conform.followed_check_similar_implements },
+  { fn := `writfold_core.followed.guideline_met, theorems := [`Writfold.Core.Conform.followed_guideline_met_implements], total := some `Writfold.Core.Conform.followed_guideline_met_implements },
+  { fn := `writfold_core.followed.all_guidelines_met, theorems := [`Writfold.Core.Conform.followed_all_guidelines_met_loop_spec, `Writfold.Core.Conform.followed_all_guidelines_met_implements], total := some `Writfold.Core.Conform.followed_all_guidelines_met_implements },
+  { fn := `writfold_core.gate.sealed.seal_verdict, theorems := [`Writfold.Core.Conform.seal_verdict_loop_spec, `Writfold.Core.Conform.gate_seal_verdict_implements], total := some `Writfold.Core.Conform.gate_seal_verdict_implements },
+  { fn := `writfold_core.gate.sealed.sealed_pass, theorems := [`Writfold.Core.Conform.gate_sealed_pass_implements], total := some `Writfold.Core.Conform.gate_sealed_pass_implements },
+  { fn := `writfold_core.gate.sealed.catch_floor, theorems := [`Writfold.Core.Conform.gate_catch_floor_implements], total := some `Writfold.Core.Conform.gate_catch_floor_implements },
+  { fn := `writfold_core.gate.sealed.retry_note, theorems := [`Writfold.Core.Conform.gate_retry_note_implements], total := some `Writfold.Core.Conform.gate_retry_note_implements },
+  { fn := `writfold_core.gate.sealed.show_details, theorems := [`Writfold.Core.Conform.gate_show_details_implements], total := some `Writfold.Core.Conform.gate_show_details_implements },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25, calSpecs_26, calSpecs_27]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

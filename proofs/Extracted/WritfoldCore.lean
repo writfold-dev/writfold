@@ -46,12 +46,16 @@ public import Extracted.WritfoldCore.Extent.Types
 public import Extracted.WritfoldCore.Find
 public import Extracted.WritfoldCore.Flow
 public import Extracted.WritfoldCore.Flow.Types
+public import Extracted.WritfoldCore.Followed
+public import Extracted.WritfoldCore.Followed.Types
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Gate.Base
 public import Extracted.WritfoldCore.Gate.Heads
 public import Extracted.WritfoldCore.Gate.Input
 public import Extracted.WritfoldCore.Gate.Premise
 public import Extracted.WritfoldCore.Gate.RunAbout
+public import Extracted.WritfoldCore.Gate.Sealed
+public import Extracted.WritfoldCore.Gate.Sealed.Types
 public import Extracted.WritfoldCore.Gate.Types
 public import Extracted.WritfoldCore.Graph
 public import Extracted.WritfoldCore.Ground

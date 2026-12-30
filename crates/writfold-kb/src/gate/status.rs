@@ -325,7 +325,7 @@ pub fn rows(
     for judged in &report.gates {
         let mut row = match &judged.checklist {
             Some(view) => super::checklist::row(subject, judged, view),
-            None => gate_row(git, subject, report, judged, &filings.run)?,
+            None => gate_row(git, subject, report, judged, filings)?,
         };
         row.gate_met = judged.met();
         out.push(row);
@@ -368,8 +368,9 @@ fn gate_row(
     subject: &Subject,
     report: &GateReport<'_>,
     judged: &Judged<'_>,
-    run: &str,
+    filings: &Filings,
 ) -> Result<Row> {
+    let run = filings.run.as_str();
     let d = &judged.definition;
     let mut row = Row {
         kind: "gate",
@@ -383,6 +384,7 @@ fn gate_row(
     if let Some(more) = read_line(d, &subject.name) {
         row.more.push(more);
     }
+    super::seal::append_row_notes(&mut row, judged, filings, &subject.name);
     super::policy::json_keys(&mut row, judged);
     let shown = match judged.standing {
         Standing::Attested => judged.statements.attested,

@@ -65,6 +65,7 @@ pub mod exits;
 pub mod extent;
 pub mod find;
 pub mod flow;
+pub mod followed;
 pub mod gate;
 pub mod graph;
 pub mod ground;

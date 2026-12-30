@@ -2040,3 +2040,197 @@ package = "writfold-harness"
 target = "lib"
 test = "engine::tests::push_forward::worktree_refuses_when_new_path_would_cover_repository"
 why = "bypassing approval::worktree_covers allows a worktree path that covers the shown repository"
+
+[[site]]
+id = "followed-entry-way"
+kernel = "writfold_core.followed.entry_way"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed.rs"
+find = """    let way = entry_way(
+        explicit_none,
+        named.is_some(),
+        open.is_some(),
+        matched.is_some(),
+        false,
+    );"""
+replace = "    let way = Entry::None;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "ways_into_flow_explicit_none_and_leaving_rules"
+why = "bypassing followed::entry_way stops entering flows by name, open run, or matched words"
+
+[[site]]
+id = "followed-change-flow"
+kernel = "writfold_core.followed.change_flow"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed.rs"
+find = "    let tr = change_flow(active, want_active, actor);"
+replace = "    let tr = Transition::Leave;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "ways_into_flow_explicit_none_and_leaving_rules"
+why = "bypassing followed::change_flow allows the model to leave an active flow"
+
+[[site]]
+id = "followed-step-holds"
+kernel = "writfold_core.followed.step_holds"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed_view.rs"
+find = "        let live = step_holds(num, &trace);"
+replace = "        let live = false;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "pipeline_loses_mark_on_moved_subject_monotone_tightening_and_end_account"
+why = "bypassing followed::step_holds breaks derived live step status"
+
+[[site]]
+id = "followed-step-stands"
+kernel = "writfold_core.followed.step_stands"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed_view.rs"
+find = "        let stands = step_stands(num, &trace);"
+replace = "        let stands = false;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "pipeline_loses_mark_on_moved_subject_monotone_tightening_and_end_account"
+why = "bypassing followed::step_stands breaks derived durable step standing"
+
+[[site]]
+id = "followed-all-hold"
+kernel = "writfold_core.followed.all_hold"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed_view.rs"
+find = "    let flow_ok = all_hold(&owes, &trace);"
+replace = "    let flow_ok = true;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "pipeline_loses_mark_on_moved_subject_monotone_tightening_and_end_account"
+why = "bypassing followed::all_hold hides missing owed steps when a subject moves"
+
+[[site]]
+id = "followed-admit-with-flow"
+kernel = "writfold_core.followed.admit_with_flow"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed_view.rs"
+find = "    let passed = admit_with_flow(base_admit, &owes, &trace);"
+replace = "    let passed = true;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "pipeline_loses_mark_on_moved_subject_monotone_tightening_and_end_account"
+why = "bypassing followed::admit_with_flow allows a flow to weaken base admission"
+
+[[site]]
+id = "followed-step-mark"
+kernel = "writfold_core.followed.step_mark"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/followed_view.rs"
+find = "        let mark = step_mark(num, prior_all_met, &trace);"
+replace = "        let mark = StepMark::Met;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "pipeline_loses_mark_on_moved_subject_monotone_tightening_and_end_account"
+why = "bypassing followed::step_mark keeps met marks on moved or pending steps"
+
+[[site]]
+id = "followed-check-similar"
+kernel = "writfold_core.followed.check_similar"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/similar.rs"
+find = """    let verdict = check_similar(
+        SimilarKind::Cited,
+        exists,
+        in_hits,
+        was_read,
+        bytes_match,
+        false,
+        false,
+    );"""
+replace = "    let verdict = SimilarVerdict::Accepted;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "similar_places_checks_exists_hits_and_present_bytes_and_marks_partial"
+why = "bypassing followed::check_similar accepts missing, unsearched, unread, or stale references"
+
+[[site]]
+id = "followed-guideline-met"
+kernel = "writfold_core.followed.guideline_met"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/guidelines.rs"
+find = "            if !guideline_met(st) {"
+replace = "            if false {"
+package = "writfold-kb"
+target = "followed_flows"
+test = "guidelines_applies_to_per_file_reowed_on_change_and_lint_coverage"
+why = "bypassing followed::guideline_met stops reporting which guideline is owed or changed"
+
+[[site]]
+id = "followed-all-guidelines-met"
+kernel = "writfold_core.followed.all_guidelines_met"
+boundary = "followed"
+file = "crates/writfold-kb/src/guard/guidelines.rs"
+find = "    let admitted = all_guidelines_met(&statuses);"
+replace = "    let admitted = true;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "guidelines_applies_to_per_file_reowed_on_change_and_lint_coverage"
+why = "bypassing followed::all_guidelines_met admits guarded writes without their matching live guidelines"
+
+[[site]]
+id = "sealed-seal-verdict"
+kernel = "writfold_core.gate.sealed.seal_verdict"
+boundary = "sealed"
+file = "crates/writfold-kb/src/gate/seal.rs"
+find = "    let verdict = seal_verdict(entry.files.len(), &intact);"
+replace = "    let verdict = SealVerdict::Intact;"
+package = "writfold-kb"
+target = "followed_flows"
+test = "sealed_gate_write_protection_void_on_edit_caught_floor_and_retry_disclosure"
+why = "bypassing gate::sealed::seal_verdict treats modified sealed checks as intact"
+
+[[site]]
+id = "sealed-sealed-pass"
+kernel = "writfold_core.gate.sealed.sealed_pass"
+boundary = "sealed"
+file = "crates/writfold-kb/src/gate/seal.rs"
+find = "    sealed_pass(outcome, verdict)"
+replace = "    outcome"
+package = "writfold-kb"
+target = "followed_flows"
+test = "sealed_gate_write_protection_void_on_edit_caught_floor_and_retry_disclosure"
+why = "bypassing gate::sealed::sealed_pass lets a pass stand after a sealed check was edited"
+
+[[site]]
+id = "sealed-catch-floor"
+kernel = "writfold_core.gate.sealed.catch_floor"
+boundary = "sealed"
+file = "crates/writfold-kb/src/gate/seal_view.rs"
+find = "    match catch_floor(caught, planted) {"
+replace = "    match CatchFloor::Unmeasured {"
+package = "writfold-kb"
+target = "followed_flows"
+test = "sealed_gate_write_protection_void_on_edit_caught_floor_and_retry_disclosure"
+why = "bypassing gate::sealed::catch_floor drops the weak-gate floor warning"
+
+[[site]]
+id = "sealed-retry-note"
+kernel = "writfold_core.gate.sealed.retry_note"
+boundary = "sealed"
+file = "crates/writfold-kb/src/gate/seal_view.rs"
+find = "    match retry_note(passed, count) {"
+replace = "    match RetryNote::Clean {"
+package = "writfold-kb"
+target = "followed_flows"
+test = "sealed_gate_write_protection_void_on_edit_caught_floor_and_retry_disclosure"
+why = "bypassing gate::sealed::retry_note hides prior failed attempts beside a pass"
+
+[[site]]
+id = "sealed-show-details"
+kernel = "writfold_core.gate.sealed.show_details"
+boundary = "sealed"
+file = "crates/writfold-kb/src/gate/seal_view.rs"
+find = "    if !show_details(held_out, is_operator) {"
+replace = "    if false {"
+package = "writfold-kb"
+target = "followed_flows"
+test = "sealed_gate_write_protection_void_on_edit_caught_floor_and_retry_disclosure"
+why = "bypassing gate::sealed::show_details exposes held-out check details to the agent"

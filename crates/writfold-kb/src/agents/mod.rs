@@ -151,6 +151,8 @@ pub struct Def {
     /// The effects a profile's child may ask the operator for (#552);
     /// `None` leaves it to the spawn's own list.
     pub askable: Option<Vec<String>>,
+    /// File path globs this skill/guideline applies to (#1885).
+    pub applies_to: Vec<String>,
     pub instructions: Instructions,
     /// As rows show it.
     pub shown: String,

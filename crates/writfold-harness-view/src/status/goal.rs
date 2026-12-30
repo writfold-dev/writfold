@@ -61,8 +61,15 @@ pub(super) fn row(
             share.draw(&mut line, columns, room);
         }
     } else if let Some(step) = &fields.step {
-        line.push(Tone::Accent, "PLAN  ");
-        let mut said = format!("{}   {}", shown(&step.template), shown(&step.place));
+        let is_flow = step.place.starts_with('✓')
+            || step.place.starts_with('▸')
+            || step.place.starts_with('○');
+        line.push(Tone::Accent, if is_flow { "FLOW  " } else { "PLAN  " });
+        let mut said = if is_flow {
+            format!("{}  {}", shown(&step.template), shown(&step.place))
+        } else {
+            format!("{}   {}", shown(&step.template), shown(&step.place))
+        };
         if !step.owes.is_empty() {
             said.push_str("   ");
             said.push_str(&step.owes);
@@ -115,5 +122,21 @@ mod tests {
         );
         assert!(!top(&fields, 70).contains("step 4"));
         assert!(!top(&fields, 50).contains("goal"));
+    }
+
+    #[test]
+    fn a_followed_flow_pipeline_renders_its_marks_on_the_status_line() {
+        let fields = Fields {
+            step: Some(Stepped {
+                template: "task".into(),
+                place: "✓ research  ▸ change 2/4: tests  ○ deliver".into(),
+                owes: String::new(),
+            }),
+            ..Fields::default()
+        };
+        assert_eq!(
+            top(&fields, 110).trim_end(),
+            "  FLOW  task  ✓ research  ▸ change 2/4: tests  ○ deliver"
+        );
     }
 }

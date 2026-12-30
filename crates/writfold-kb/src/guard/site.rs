@@ -230,6 +230,7 @@ pub fn decide_staged(
     if out.delivery {
         return out;
     }
+    super::flow_site::enforce(ws, input, site.cwd, &mut out);
     if let Err(why) = admitted(ws, input, at, now, out.decision) {
         out.stderr.push_str(&format!("writfold kb hook: {why}\n"));
         out.causes.insert(usize::from(site.broken.is_some()), why);

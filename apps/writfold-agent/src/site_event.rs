@@ -189,15 +189,25 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
 }
 
 /// The ledger line for a returned call, stamped with what every scoped stop
-/// rule says of it, as the hook's line is (#754).
+/// rule says of it, as the hook's line is (#754), and carrying search hits
+/// and truncation status for similar-places verification (#1884).
 pub fn ledger_line(
     policy: &CorePolicy,
     agent: u32,
     event: &SiteEvent,
     skill: Option<String>,
+    outcome: Option<&Outcome>,
 ) -> serde_json::Value {
     let (cwd, now) = (policy.cwd_of(agent), policy.now());
-    let mut line = writfold_kb::guard::ledger::line_with(event, (now, VIA, &cwd), skill);
+    let (hits, cut) = match outcome.filter(|_| event.tool == "search") {
+        Some(done) => (
+            writfold_kb::guard::similar::extract_search_hits(&done.text),
+            !matches!(done.receipt.coverage, Coverage::Whole),
+        ),
+        None => (Vec::new(), false),
+    };
+    let mut line =
+        writfold_kb::guard::ledger::line_with_search(event, (now, VIA, &cwd), skill, &hits, cut);
     writfold_kb::guard::stop_scope::stamp(&policy.ws, &mut line, event, (&cwd, now));
     line
 }

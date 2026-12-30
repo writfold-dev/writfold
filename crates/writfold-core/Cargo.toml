@@ -572,6 +572,22 @@ start_from = [
     "writfold_core::instance::interpret_to",
     "writfold_core::rule::acyclic::acyclic",
     "writfold_core::rule::acyclic::acyclic_write_admits",
+    # Followed flows (#1883, #1884, #1885) and sealed gates (#1889)
+    "writfold_core::followed::entry_way",
+    "writfold_core::followed::change_flow",
+    "writfold_core::followed::step_holds",
+    "writfold_core::followed::step_stands",
+    "writfold_core::followed::all_hold",
+    "writfold_core::followed::admit_with_flow",
+    "writfold_core::followed::step_mark",
+    "writfold_core::followed::check_similar",
+    "writfold_core::followed::guideline_met",
+    "writfold_core::followed::all_guidelines_met",
+    "writfold_core::gate::sealed::seal_verdict",
+    "writfold_core::gate::sealed::sealed_pass",
+    "writfold_core::gate::sealed::catch_floor",
+    "writfold_core::gate::sealed::retry_note",
+    "writfold_core::gate::sealed::show_details",
 ]
 
 

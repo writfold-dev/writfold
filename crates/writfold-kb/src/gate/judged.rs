@@ -74,10 +74,12 @@ pub fn judge_gate_for<'a>(
         })
         .copied()
         .collect();
+    let (seal_verdict, _) =
+        super::seal::verify_at_root(&filings.root, &filings.run, &definition.id);
     let recorded: Vec<Recorded> = mine
         .iter()
         .map(|(_, r)| Recorded {
-            outcome: r.outcome,
+            outcome: super::seal::judge_outcome(r.outcome, seal_verdict),
             definition: r.definition.as_bytes().to_vec(),
             content: r.scope.as_bytes().to_vec(),
             bound: true,

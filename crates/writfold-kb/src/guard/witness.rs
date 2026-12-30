@@ -204,6 +204,8 @@ mod tests {
             subject_cut: false,
             tree: false,
             lines: None,
+            search_hits: Vec::new(),
+            search_cut: false,
         }
     }
 

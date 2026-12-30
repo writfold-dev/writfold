@@ -21,6 +21,7 @@ pub mod base;
 pub mod heads;
 pub mod premise;
 pub mod run_about;
+pub mod sealed;
 pub use heads::{outcome_rank, state_heads};
 
 /// How one evaluation ended.

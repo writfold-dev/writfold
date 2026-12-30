@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=569 declared_out=427 remainder=0 of 996`
+`LAW_COVERAGE judged=584 declared_out=427 remainder=0 of 1011`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -18456,6 +18456,300 @@ left_weighs_nothing (text : Nat) (ps : List Pic) (h : ∀ p, p ∈ ps → p.held
 - Proved, not yet run (#1593): `native.picture.size`
 - Caught by: `picture-law-weight-counts-left`, `picture-law-weight-forgets-held`
 
+## Followed flows: ways into a flow, flow: none, monotonic tightening, derived pipeline marks, similar-places verification, and guideline applies_to coverage (#1883, #1884, #1885)
+
+From `proofs/Calculus/FollowedFlow.lean`.
+
+### `Calculus.FollowedFlow.explicit_none_wins`
+
+Explicit `flow: none` overrides every automatic flow entry.
+
+```lean
+explicit_none_wins (named openRun matched effect : Bool) : entryWay true named openRun matched effect = .none
+```
+
+- Implemented by: `followed.entry_way`
+- Caught by: `followed-law-explicit-none-ignored`
+
+### `Calculus.FollowedFlow.named_entry_precedence`
+
+Without explicit `flow: none`, a named `/flow` entry wins over open-run, matched, and effect.
+
+```lean
+named_entry_precedence (openRun matched effect : Bool) : entryWay false true openRun matched effect = .named
+```
+
+- Implemented by: `followed.entry_way`
+- Caught by: `followed-law-named-not-first`
+
+### `Calculus.FollowedFlow.model_can_enter`
+
+A model can enter a flow when none is active.
+
+```lean
+model_can_enter : changeFlow false true .model = .enter
+```
+
+- Implemented by: `followed.change_flow`
+- Caught by: `followed-law-model-cannot-enter`
+
+### `Calculus.FollowedFlow.model_cannot_leave`
+
+A model cannot leave an active flow.
+
+```lean
+model_cannot_leave : changeFlow true false .model = .refused
+```
+
+- Implemented by: `followed.change_flow`
+- Caught by: `followed-law-model-can-leave`
+
+### `Calculus.FollowedFlow.only_operator_leaves`
+
+Only the operator can leave an active flow.
+
+```lean
+only_operator_leaves (active wantActive : Bool) (actor : Actor) : changeFlow active wantActive actor = .leave ↔ active = true ∧ wantActive = false ∧ actor = .operator
+```
+
+- Implemented by: `followed.change_flow`
+- Caught by: `followed-law-model-can-leave`
+
+### `Calculus.FollowedFlow.moved_clears_live`
+
+Moving a step's subject clears its live standing immediately.
+
+```lean
+moved_clears_live (step : Nat) (trace : List StepEvent) : stepHolds step (.moved step :: trace) = false
+```
+
+- Implemented by: `followed.step_holds`
+- Caught by: `followed-law-moved-keeps-live`
+
+### `Calculus.FollowedFlow.cut_clears_live`
+
+A context cut clears live obligations from before the cut.
+
+```lean
+cut_clears_live (step : Nat) (trace : List StepEvent) : stepHolds step (.cut :: trace) = false
+```
+
+- Implemented by: `followed.step_holds`
+- Caught by: `followed-law-cut-keeps-live`
+
+### `Calculus.FollowedFlow.moved_clears_durable`
+
+Moving a step's subject clears its durable standing immediately.
+
+```lean
+moved_clears_durable (step : Nat) (trace : List StepEvent) : stepStands step (.moved step :: trace) = false
+```
+
+- Implemented by: `followed.step_stands`
+- Caught by: `followed-law-moved-keeps-durable`
+
+### `Calculus.FollowedFlow.cut_keeps_durable`
+
+A context cut preserves durable standing.
+
+```lean
+cut_keeps_durable (step : Nat) (trace : List StepEvent) : stepStands step (.cut :: trace) = stepStands step trace
+```
+
+- Implemented by: `followed.step_stands`
+- Caught by: `followed-law-cut-clears-durable`
+
+### `Calculus.FollowedFlow.all_hold_iff`
+
+`allHold` passes iff every owed step holds live in `trace`.
+
+```lean
+all_hold_iff (owes : List Nat) (trace : List StepEvent) : allHold owes trace = true ↔ ∀ s ∈ owes, stepHolds s trace = true
+```
+
+- Implemented by: `followed.all_hold`
+- Caught by: `followed-law-all-hold-ignores-head`
+
+### `Calculus.FollowedFlow.flow_monotone_tightening`
+
+Entering a flow never lets more through than before.
+
+```lean
+flow_monotone_tightening (baseAdmit : Bool) (flowOwes : List Nat) (trace : List StepEvent) : admitWithFlow baseAdmit flowOwes trace = true → baseAdmit = true
+```
+
+- Implemented by: `followed.admit_with_flow`
+- Caught by: `followed-law-flow-weakens-base`
+
+### `Calculus.FollowedFlow.moved_loses_met_mark`
+
+A step whose subject moved loses its `✓` (`met`) mark immediately.
+
+```lean
+moved_loses_met_mark (step : Nat) (priorAllMet : Bool) (trace : List StepEvent) : stepMark step priorAllMet (.moved step :: trace) ≠ .met
+```
+
+- Implemented by: `followed.step_mark`
+- Caught by: `followed-law-moved-keeps-met-mark`
+
+### `Calculus.FollowedFlow.cited_requires_all_conditions`
+
+A cited similar place is accepted iff it exists, was in search hits, was read, and its bytes still match.
+
+```lean
+cited_requires_all_conditions (existsPlace inHits read bytesMatch reasonNonempty searchCut : Bool) : checkSimilar .cited existsPlace inHits read bytesMatch reasonNonempty searchCut = .accepted ↔ existsPlace = true ∧ inHits = true ∧ read = true ∧ bytesMatch = true
+```
+
+- Implemented by: `followed.check_similar`
+- Caught by: `followed-law-cited-accepts-missing`
+
+### `Calculus.FollowedFlow.cited_distinguishes_causes`
+
+Refusal of a cited place distinguishes missing place, not in search hits, not read, and stale bytes.
+
+```lean
+cited_distinguishes_causes (inHits read bytesMatch reasonNonempty searchCut : Bool) : checkSimilar .cited false inHits read bytesMatch reasonNonempty searchCut = .missingPlace ∧ checkSimilar .cited true false read bytesMatch reasonNonempty searchCut = .notInHits ∧ checkSimilar .cited true true false bytesMatch reasonNonempty searchCut = .notRead ∧ checkSimilar .cited true true true false reasonNonempty searchCut = .staleRead
+```
+
+- Implemented by: `followed.check_similar`
+- Caught by: `followed-law-cited-accepts-missing`
+
+### `Calculus.FollowedFlow.none_similar_needs_reason`
+
+`none similar` is accepted iff a non-empty reason is given.
+
+```lean
+none_similar_needs_reason (e h r b reasonNonempty cut : Bool) : checkSimilar .noneSimilar e h r b reasonNonempty cut = .accepted ↔ reasonNonempty = true
+```
+
+- Implemented by: `followed.check_similar`
+- Caught by: `followed-law-none-similar-empty-reason`
+
+### `Calculus.FollowedFlow.none_found_cut_is_partial`
+
+`none found` after a cut/truncated search is marked partial.
+
+```lean
+none_found_cut_is_partial (e h r b reasonNonempty : Bool) : checkSimilar .noneFound e h r b reasonNonempty true = .partialResult
+```
+
+- Implemented by: `followed.check_similar`
+- Caught by: `followed-law-none-found-cut-not-partial`
+
+### `Calculus.FollowedFlow.guideline_met_iff`
+
+A guideline is met iff it does not apply to the file or is live at its present digest.
+
+```lean
+guideline_met_iff (g : GuidelineStatus) : guidelineMet g = true ↔ g.matchesFile = false ∨ (g.live = true ∧ g.digestMatches = true)
+```
+
+- Implemented by: `followed.guideline_met`
+- Caught by: `followed-law-guideline-ignores-digest`
+
+### `Calculus.FollowedFlow.all_guidelines_met_iff`
+
+A guarded write passes iff every matching guideline is live and at its present digest.
+
+```lean
+all_guidelines_met_iff (items : List GuidelineStatus) : allGuidelinesMet items = true ↔ ∀ g ∈ items, g.matchesFile = true → g.live = true ∧ g.digestMatches = true
+```
+
+- Implemented by: `followed.all_guidelines_met`
+- Caught by: `followed-law-all-guidelines-ignores-head`
+
+## Sealed gates: check integrity voiding modified passes, honest local caught-share weak-gate floor, retry disclosure, and held-out verdict hiding (#1889)
+
+From `proofs/Calculus/SealedGate.lean`.
+
+### `Calculus.SealedGate.seal_intact_iff`
+
+Sealed checks are intact iff at least one check was sealed, the count matches, and every check is intact.
+
+```lean
+seal_intact_iff (sealedCount : Nat) (intact : List Bool) : sealVerdict sealedCount intact = .intact ↔ sealedCount ≠ 0 ∧ intact.length = sealedCount ∧ ∀ b ∈ intact, b = true
+```
+
+- Implemented by: `gate.sealed.seal_verdict`
+- Caught by: `sealed-law-edit-not-voided`
+
+### `Calculus.SealedGate.seal_voided_on_edit`
+
+Any modification of a sealed check voids the seal.
+
+```lean
+seal_voided_on_edit (sealedCount : Nat) (intact : List Bool) (h0 : sealedCount ≠ 0) (hfalse : false ∈ intact) : sealVerdict sealedCount intact = .voided
+```
+
+- Implemented by: `gate.sealed.seal_verdict`
+- Caught by: `sealed-law-edit-not-voided`
+
+### `Calculus.SealedGate.voided_seal_never_passes`
+
+A voided seal never lets a passing outcome through.
+
+```lean
+voided_seal_never_passes (outcome : Tri) : sealedPass outcome .voided ≠ .yes
+```
+
+- Implemented by: `gate.sealed.sealed_pass`
+- Caught by: `sealed-law-voided-passes`
+
+### `Calculus.SealedGate.voided_seal_keeps_fail`
+
+A voided seal never softens a failing check.
+
+```lean
+voided_seal_keeps_fail : sealedPass .no .voided = .no
+```
+
+- Implemented by: `gate.sealed.sealed_pass`
+- Caught by: `sealed-law-voided-softens-fail`
+
+### `Calculus.SealedGate.catch_floor_unmeasured_iff`
+
+Zero planted mistakes or `caught > planted` is unmeasured.
+
+```lean
+catch_floor_unmeasured_iff (caught planted : Nat) : catchFloor caught planted = .unmeasured ↔ planted = 0 ∨ caught > planted
+```
+
+- Implemented by: `gate.sealed.catch_floor`
+- Caught by: `sealed-law-catch-allows-overcount`, `sealed-law-catch-wrong-threshold`
+
+### `Calculus.SealedGate.catch_floor_weak_iff`
+
+A valid measurement is flagged `weakFloor` iff caught share is strictly below 25%.
+
+```lean
+catch_floor_weak_iff (caught planted : Nat) (hp : planted > 0) (hle : caught ≤ planted) : catchFloor caught planted = .weakFloor ↔ 4 * caught < planted
+```
+
+- Implemented by: `gate.sealed.catch_floor`
+- Caught by: `sealed-law-catch-allows-overcount`, `sealed-law-catch-wrong-threshold`
+
+### `Calculus.SealedGate.retry_discloses_prior_failures`
+
+Passing after `n > 0` prior failed attempts discloses the exact failure count.
+
+```lean
+retry_discloses_prior_failures (n : Nat) (hn : n > 0) : retryNote true n = .afterFailures n
+```
+
+- Implemented by: `gate.sealed.retry_note`
+- Caught by: `sealed-law-retry-hides-failures`
+
+### `Calculus.SealedGate.held_out_hides_from_agent`
+
+A held-out check never exposes details to a non-operator agent.
+
+```lean
+held_out_hides_from_agent : showDetails true false = false
+```
+
+- Implemented by: `gate.sealed.show_details`
+- Caught by: `sealed-law-held-out-leaks-details`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -18577,6 +18871,16 @@ kernel that runs, or it goes.
 | `extent.read_witness` | `Calculus.witnessed` | `Writfold.Core.Conform.read_witness_implements` |
 | `extent.told` | `Calculus.lineWitness` | `Writfold.Core.Conform.told_implements` |
 | `flow.row_rule` | `Calculus.Flow.rowRule` | `Writfold.Core.Conform.row_rule_implements` |
+| `followed.admit_with_flow` | `Calculus.FollowedFlow.admitWithFlow` | `Writfold.Core.Conform.followed_admit_with_flow_implements` |
+| `followed.all_guidelines_met` | `Calculus.FollowedFlow.allGuidelinesMet` | `Writfold.Core.Conform.followed_all_guidelines_met_implements` |
+| `followed.all_hold` | `Calculus.FollowedFlow.allHold` | `Writfold.Core.Conform.followed_all_hold_implements` |
+| `followed.change_flow` | `Calculus.FollowedFlow.changeFlow` | `Writfold.Core.Conform.followed_change_flow_implements` |
+| `followed.check_similar` | `Calculus.FollowedFlow.checkSimilar` | `Writfold.Core.Conform.followed_check_similar_implements` |
+| `followed.entry_way` | `Calculus.FollowedFlow.entryWay` | `Writfold.Core.Conform.followed_entry_way_implements` |
+| `followed.guideline_met` | `Calculus.FollowedFlow.guidelineMet` | `Writfold.Core.Conform.followed_guideline_met_implements` |
+| `followed.step_holds` | `Calculus.FollowedFlow.stepHolds` | `Writfold.Core.Conform.followed_step_holds_implements` |
+| `followed.step_mark` | `Calculus.FollowedFlow.stepMark` | `Writfold.Core.Conform.followed_step_mark_implements` |
+| `followed.step_stands` | `Calculus.FollowedFlow.stepStands` | `Writfold.Core.Conform.followed_step_stands_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
 | `gate.base.evidence` | `Calculus.premised` | `Writfold.Core.Conform.gate_base_evidence_implements` |
 | `gate.base.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_base_outcome_implements` |
@@ -18597,6 +18901,11 @@ kernel that runs, or it goes.
 | `gate.run_about.fresh` | `Calculus.GateAbout.fresh` | `Writfold.Core.Conform.gate_about_fresh_implements` |
 | `gate.run_about.same` | `Calculus.GateAbout.same` | `Writfold.Core.Conform.gate_about_same_implements` |
 | `gate.run_about.withdrawn` | `Calculus.GateAbout.withdrawn` | `Writfold.Core.Conform.gate_about_withdrawn_implements` |
+| `gate.sealed.catch_floor` | `Calculus.SealedGate.catchFloor` | `Writfold.Core.Conform.gate_catch_floor_implements` |
+| `gate.sealed.retry_note` | `Calculus.SealedGate.retryNote` | `Writfold.Core.Conform.gate_retry_note_implements` |
+| `gate.sealed.seal_verdict` | `Calculus.SealedGate.sealVerdict` | `Writfold.Core.Conform.gate_seal_verdict_implements` |
+| `gate.sealed.sealed_pass` | `Calculus.SealedGate.sealedPass` | `Writfold.Core.Conform.gate_sealed_pass_implements` |
+| `gate.sealed.show_details` | `Calculus.SealedGate.showDetails` | `Writfold.Core.Conform.gate_show_details_implements` |
 | `gate.standing` | `Calculus.stand` | `Writfold.Core.Conform.gate_standing_implements` |
 | `gate.state` | `Calculus.deciding` | `Writfold.Core.Conform.gate_state_implements` |
 | `graph.plan` | `Calculus.search` | `Writfold.Core.Conform.graph_plan_implements` |

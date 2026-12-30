@@ -192,8 +192,8 @@ pub fn lookup_within(
     })
 }
 
-/// `kb hook user-prompt-submit`: the lookup's context, or nothing when the
-/// lookup is off (`limit` 0) or the prompt names nothing worth looking up.
+/// `kb hook user-prompt-submit`: flow entry (when flows exist, #1883) plus
+/// the lookup's context (when `limit > 0`).
 pub fn user_prompt_submit(
     ws: &Workspace,
     input: &Map<String, Value>,
@@ -201,19 +201,39 @@ pub fn user_prompt_submit(
     now: i64,
     limit: usize,
 ) -> Result<HookOutput, String> {
-    if limit == 0 {
-        return Ok(HookOutput::default());
-    }
     let prompt = input
         .get("prompt")
         .and_then(Value::as_str)
         .ok_or("no prompt in the event")?;
-    let Some(Looked { context, .. }) = lookup(ws, cwd, now, prompt, limit) else {
+    let mut parts = Vec::new();
+    let has_flows = !crate::guard::flow_text::flows(ws, cwd).is_empty();
+    if has_flows || prompt.trim().to_ascii_lowercase().starts_with("flow: none") {
+        let session = input
+            .get("session_id")
+            .and_then(Value::as_str)
+            .unwrap_or("hook");
+        if let Ok(res) = crate::guard::followed::on_prompt(
+            ws,
+            cwd,
+            session,
+            prompt,
+            None,
+            writfold_core::followed::Actor::Operator,
+        ) {
+            parts.push(format!("{}\n{}", res.notice, res.status_line));
+        }
+    }
+    if limit > 0
+        && let Some(Looked { context, .. }) = lookup(ws, cwd, now, prompt, limit)
+    {
+        parts.push(context);
+    }
+    if parts.is_empty() {
         return Ok(HookOutput::default());
-    };
+    }
     let out = json!({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit",
-        "additionalContext": context,
+        "additionalContext": parts.join("\n"),
     }});
     Ok(HookOutput {
         stdout: format!("{out}\n"),

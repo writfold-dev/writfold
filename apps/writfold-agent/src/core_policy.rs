@@ -249,7 +249,7 @@ impl CorePolicy {
             );
         };
         let skill = site_event::skill_digest(call, outcome);
-        let line = site_event::ledger_line(self, agent, &event, skill.clone());
+        let line = site_event::ledger_line(self, agent, &event, skill.clone(), outcome);
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);

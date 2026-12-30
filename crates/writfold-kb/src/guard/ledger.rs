@@ -54,15 +54,19 @@ pub fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
     })
 }
 
-/// Whether a rule that applies at `cwd` requires `saw:`, or is a stop rule
-/// scoped by what was done (#754): only rule files are read; with no rule
-/// directory nothing is.
+/// Whether a rule that applies at `cwd` requires `saw:`, is a scoped stop
+/// rule (#754), or a followed flow / `applies_to` guideline is declared
+/// (#1883, #1884, #1885).
 pub fn wanted(ws: &Workspace, cwd: &Path) -> bool {
     let (found, _) = rules::all(&ws.root, cwd);
-    found.iter().any(|r| {
+    if found.iter().any(|r| {
         r.scoped()
             || (r.require.iter()).any(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh))
-    })
+    }) {
+        return true;
+    }
+    !super::flow_text::flows(ws, cwd).is_empty()
+        || !super::guidelines::declared_guidelines(&ws.root, cwd).is_empty()
 }
 
 /// One event's line, as `via` reported it, with the working directory a
@@ -81,6 +85,18 @@ pub fn line_with(
     event: &SiteEvent,
     (at, via, cwd): (i64, &str, &Path),
     skill: Option<String>,
+) -> Value {
+    line_with_search(event, (at, via, cwd), skill, &[], false)
+}
+
+/// [`line_with`] carrying search hits and cut status for similar-places
+/// verification (#1884).
+pub fn line_with_search(
+    event: &SiteEvent,
+    (at, via, cwd): (i64, &str, &Path),
+    skill: Option<String>,
+    search_hits: &[String],
+    search_cut: bool,
 ) -> Value {
     let is_read = event.kind == Kind::FileRead;
     let file_path = (is_read || (event.kind == Kind::Tool && event.looked))
@@ -119,6 +135,12 @@ pub fn line_with(
         if let (true, Some(_), Some(l)) = (is_read, &file_path, event.lines) {
             let lines = json!({"first": l.first, "returned": l.returned, "total": l.total});
             map.insert("lines".into(), lines);
+        }
+        if !search_hits.is_empty() {
+            map.insert("search_hits".into(), json!(search_hits));
+        }
+        if search_cut {
+            map.insert("search_cut".into(), Value::Bool(true));
         }
     }
     out
@@ -209,6 +231,10 @@ pub fn after_call(
         .get("tool_use_id")
         .and_then(Value::as_str)
         .map(str::to_owned);
+    if matches!(event.tool.as_str(), "Grep" | "search") {
+        let (hits, cut) = super::similar::hook_search_meta(input);
+        return super::similar::record_search(ws, &event, cwd, now, HOOK, &hits, cut).err();
+    }
     record(ws, &event, cwd, now, HOOK).err()
 }
 
@@ -261,6 +287,10 @@ pub struct Line {
     pub tree: bool,
     /// What a read returned of its file, when the harness reported it.
     pub lines: Option<Lines>,
+    /// File paths returned by a search tool call (#1884).
+    pub search_hits: Vec<String>,
+    /// Whether the search call was cut/truncated (#1884).
+    pub search_cut: bool,
 }
 
 impl Line {
@@ -277,6 +307,8 @@ impl Line {
             subject_cut: false,
             tree: false,
             lines: None,
+            search_hits: Vec::new(),
+            search_cut: false,
         }
     }
 }
@@ -318,6 +350,15 @@ fn parse(v: &Value) -> Option<Line> {
             subject_cut: v["subject_cut"].as_bool().unwrap_or(false),
             tree: v["found"] == "tree",
             lines: lines(&v["lines"]),
+            search_hits: v["search_hits"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            search_cut: v["search_cut"].as_bool().unwrap_or(false),
         }),
         _ => None,
     }

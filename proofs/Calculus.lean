@@ -102,6 +102,8 @@ import Calculus.Records
 import Calculus.KindGraph
 import Calculus.Term
 import Calculus.Picture
+import Calculus.FollowedFlow
+import Calculus.SealedGate
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

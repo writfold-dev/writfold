@@ -121,3 +121,25 @@ pub fn restated(f: &File) -> Option<Report> {
     d.help = Some("keep it in the flow, where its text is generated, or give the rule a reason of its own (an actor it names, an action the row cannot say)".into());
     Some(sink.report())
 }
+
+/// Report files in `repo` matching no `applies_to` guideline and not listed
+/// in any flow's `no_guideline_for` (#1885).
+pub fn guideline_coverage(kb: &Path, repo: &Path) -> Report {
+    let uncovered = crate::guard::guidelines::uncovered_in_repo(kb, repo);
+    if uncovered.is_empty() {
+        return Report::default();
+    }
+    let mut sink = writfold_sources::defs::Sink::new(flow::DIR, "");
+    for path in uncovered {
+        let d = sink.push(
+            Severity::Warning,
+            "guideline.uncovered",
+            None,
+            format!("file {path} matches no guideline `applies_to` pattern"),
+        );
+        d.help = Some(format!(
+            "cover {path} with a skill's `applies_to`, or list it in `no_guideline_for`"
+        ));
+    }
+    sink.report()
+}

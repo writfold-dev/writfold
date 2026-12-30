@@ -10,7 +10,7 @@ use std::path::Path;
 use writfold_sources::diag::Report;
 
 const TOOL_KEYS: [&str; 5] = ["schema", "id", "description", "contract", "called_by"];
-const SKILL_KEYS: [&str; 9] = [
+const SKILL_KEYS: [&str; 10] = [
     "called_by",
     "schema",
     "id",
@@ -18,6 +18,7 @@ const SKILL_KEYS: [&str; 9] = [
     "tools",
     "plan",
     "needs",
+    "applies_to",
     "instructions",
     "instructions_file",
 ];
@@ -255,6 +256,63 @@ fn contract(c: &mut Check<'_>, stem: &str) -> Option<super::contract::Contract> 
     None
 }
 
+fn applies_to(c: &mut Check<'_>) -> Option<Vec<String>> {
+    match c.list("applies_to") {
+        Field::Absent => Some(Vec::new()),
+        Field::Bad => None,
+        Field::Got(v) => crate::gate::def_check::globs(c, &v.value, "applies_to")
+            .then(|| v.value.into_iter().map(|p| p.value.text).collect()),
+    }
+}
+
+struct KindFields {
+    tools: Option<Vec<String>>,
+    skills: Option<Vec<String>>,
+    plan: Option<Option<String>>,
+    packet: Option<bool>,
+    model: Option<Option<String>>,
+    effort: Option<Option<String>>,
+    fuel: Option<Option<u64>>,
+    tree: Option<Option<String>>,
+    askable: Option<Option<Vec<String>>>,
+    instructions: Option<Instructions>,
+}
+
+fn kind_fields(c: &mut Check, kind: DefKind, top: &Path) -> KindFields {
+    let mut f = KindFields {
+        tools: Some(Vec::new()),
+        skills: Some(Vec::new()),
+        plan: Some(None),
+        packet: Some(false),
+        model: Some(None),
+        effort: Some(None),
+        fuel: Some(None),
+        tree: Some(None),
+        askable: Some(None),
+        instructions: Some(Instructions::None),
+    };
+    match kind {
+        DefKind::Tool => {}
+        DefKind::Skill => {
+            f.tools = ids(c, "tools", DefKind::Tool);
+            f.plan = optional(c, "plan");
+            f.instructions = instructions(c, top);
+        }
+        DefKind::Agent => {
+            f.skills = ids(c, "skills", DefKind::Skill);
+            f.tools = ids(c, "tools", DefKind::Tool);
+            f.packet = packet(c);
+            f.model = optional(c, "model");
+            f.effort = optional(c, "effort");
+            f.fuel = fuel(c);
+            f.tree = tree(c);
+            f.askable = askable(c);
+            f.instructions = instructions(c, top);
+        }
+    }
+    f
+}
+
 /// Parse and check one definition of `kind` from `text` (shown as
 /// `shown`), held under `top`.
 pub fn check(
@@ -265,77 +323,41 @@ pub fn check(
     top: &Path,
 ) -> Result<Def, Report> {
     let mut c = Check::read(shown, text, kind.what());
-    let keys = keys(kind);
-    c.unknown_keys(keys, &AGENT_KEYS, kind.not_a_key());
+    c.unknown_keys(keys(kind), &AGENT_KEYS, kind.not_a_key());
     schema(&mut c, kind.schema());
     crate::defs::called_by::check(&mut c);
     let id = id(&mut c, kind, stem);
     let description = description(&mut c);
-    let contract = match kind {
-        DefKind::Tool => contract(&mut c, stem),
-        _ => None,
-    };
+    let contract = matches!(kind, DefKind::Tool)
+        .then(|| contract(&mut c, stem))
+        .flatten();
     let wants = match kind {
         DefKind::Tool => Some(Vec::new()),
         DefKind::Skill | DefKind::Agent => needs(&mut c),
     };
-    let (mut budget, mut place, mut asks) = (Some(None), Some(None), Some(None));
-    let (tools, skills, plan, packet, asked, instructions) = match kind {
-        DefKind::Tool => (
-            Some(Vec::new()),
-            Some(Vec::new()),
-            Some(None),
-            Some(false),
-            (Some(None), Some(None)),
-            Some(Instructions::None),
-        ),
-        DefKind::Skill => {
-            let tools = ids(&mut c, "tools", DefKind::Tool);
-            let plan = optional(&mut c, "plan");
-            (
-                tools,
-                Some(Vec::new()),
-                plan,
-                Some(false),
-                (Some(None), Some(None)),
-                instructions(&mut c, top),
-            )
-        }
-        DefKind::Agent => {
-            let skills = ids(&mut c, "skills", DefKind::Skill);
-            let tools = ids(&mut c, "tools", DefKind::Tool);
-            let packet = packet(&mut c);
-            let asked = (optional(&mut c, "model"), optional(&mut c, "effort"));
-            budget = fuel(&mut c);
-            place = tree(&mut c);
-            asks = askable(&mut c);
-            (
-                tools,
-                skills,
-                Some(None),
-                packet,
-                asked,
-                instructions(&mut c, top),
-            )
-        }
+    let applies = match kind {
+        DefKind::Skill => applies_to(&mut c),
+        DefKind::Tool | DefKind::Agent => Some(Vec::new()),
     };
+    let f = kind_fields(&mut c, kind, top);
     let built = (|| {
         Some(Def {
             kind,
             id: id?,
             description: description?,
             contract,
-            tools: tools?,
-            skills: skills?,
-            plan: plan?,
-            packet: packet?,
-            model: asked.0?,
-            effort: asked.1?,
+            tools: f.tools?,
+            skills: f.skills?,
+            plan: f.plan?,
+            packet: f.packet?,
+            model: f.model?,
+            effort: f.effort?,
             needs: wants?,
-            fuel: budget?,
-            tree: place?,
-            askable: asks?,
-            instructions: instructions?,
+            fuel: f.fuel?,
+            tree: f.tree?,
+            askable: f.askable?,
+            applies_to: applies?,
+            instructions: f.instructions?,
             shown: shown.to_owned(),
             top: top.to_path_buf(),
         })

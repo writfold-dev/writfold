@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Guard.Require.Types
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Handoff.Types
 public import Extracted.WritfoldCore.Native.Authority.Binds.Types
@@ -240,8 +241,19 @@ inductive flow.Act where
 | Ask : flow.Act
 | Block : flow.Act
 
+/-- [writfold_core::followed::Entry]
+    Source: 'crates/writfold-core/src/followed.rs', lines 20:0-31:1
+    Visibility: public -/
+@[discriminant isize]
+inductive followed.Entry where
+| Named : followed.Entry
+| Matched : followed.Entry
+| Effect : followed.Entry
+| OpenRun : followed.Entry
+| None : followed.Entry
+
 /-- [writfold_core::gate::Outcome]
-    Source: 'crates/writfold-core/src/gate.rs', lines 41:0-46:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 42:0-47:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Outcome where
@@ -265,7 +277,7 @@ inductive crawl.Outcome where
 | Error : crawl.Outcome
 
 /-- [writfold_core::gate::Kept]
-    Source: 'crates/writfold-core/src/gate.rs', lines 104:0-112:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 105:0-113:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Kept where
@@ -274,7 +286,7 @@ inductive gate.Kept where
 | Missing : gate.Kept
 
 /-- [writfold_core::gate::State]
-    Source: 'crates/writfold-core/src/gate.rs', lines 131:0-143:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 132:0-144:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.State where
@@ -302,7 +314,7 @@ inductive decision.State where
 | Other : decision.State
 
 /-- [writfold_core::gate::Standing]
-    Source: 'crates/writfold-core/src/gate.rs', lines 291:0-297:1
+    Source: 'crates/writfold-core/src/gate.rs', lines 292:0-298:1
     Visibility: public -/
 @[discriminant isize]
 inductive gate.Standing where
@@ -352,6 +364,15 @@ inductive guard.Action where
 inductive guard.Mode where
 | Enforce : guard.Mode
 | Audit : guard.Mode
+
+/-- [writfold_core::guard::require::Entry]
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 164:0-171:1
+    Visibility: public -/
+@[discriminant isize]
+inductive guard.require.Entry where
+| Load : guard.require.Digest → guard.require.Entry
+| Read : guard.require.Digest → Bool → guard.require.Entry
+| Elsewhere : guard.require.Entry
 
 /-- [writfold_core::guard::require::Origin]
     Source: 'crates/writfold-core/src/guard/require.rs', lines 235:0-241:1

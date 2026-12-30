@@ -246,32 +246,48 @@ impl Watch {
         came
     }
 
-    /// The plan's row over the status line; none without a plan.
+    /// The plan's row over the status line, or the active followed-flow
+    /// pipeline when no plan is open (#1883).
     pub(in super::super) fn stepped(&self) -> Option<Stepped> {
-        let view = self.view.as_ref()?;
-        let facts::Shape::Plan(plan) = &view.shape else {
-            return None;
-        };
-        let template = plan.templates.join(", ");
-        let Some((at, of)) = plan.place() else {
-            let place = plan.word.replace('-', " ");
-            return (!place.is_empty()).then_some(Stepped {
+        if let Some(view) = self.view.as_ref()
+            && let facts::Shape::Plan(plan) = &view.shape
+        {
+            let template = plan.templates.join(", ");
+            let Some((at, of)) = plan.place() else {
+                let place = plan.word.replace('-', " ");
+                return (!place.is_empty()).then_some(Stepped {
+                    template,
+                    place,
+                    owes: String::new(),
+                });
+            };
+            let step = plan.steps.get(at.saturating_sub(1))?;
+            let owed = step.gates.iter().filter(|g| !g.met).count();
+            let owes = match (plan.judged, owed) {
+                (false, _) | (_, 0) => String::new(),
+                (true, 1) => "owes 1 gate".into(),
+                (true, many) => format!("owes {many} gates"),
+            };
+            return Some(Stepped {
                 template,
-                place,
-                owes: String::new(),
+                place: format!("step {at} of {of} · {}", step.name),
+                owes,
             });
-        };
-        let step = plan.steps.get(at.saturating_sub(1))?;
-        let owed = step.gates.iter().filter(|g| !g.met).count();
-        let owes = match (plan.judged, owed) {
-            (false, _) | (_, 0) => String::new(),
-            (true, 1) => "owes 1 gate".into(),
-            (true, many) => format!("owes {many} gates"),
+        }
+        let ws = writfold_kb::workspace::discover(Some(&self.source.kb), &self.source.cwd).ok()?;
+        let line =
+            writfold_kb::guard::followed::status_line(&ws, &self.source.cwd, &self.source.session);
+        if line == "flow: none" {
+            return None;
+        }
+        let (template, place) = match line.split_once("  ") {
+            Some((head, rest)) => (head.to_owned(), rest.to_owned()),
+            None => (line, String::new()),
         };
         Some(Stepped {
             template,
-            place: format!("step {at} of {of} · {}", step.name),
-            owes,
+            place,
+            owes: String::new(),
         })
     }
 }

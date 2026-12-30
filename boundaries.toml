@@ -105,7 +105,7 @@ against = [
 [crate.writfold-core]
 order = [
   "account", "brief", "bytes", "author", "catalog", "command", "decision", "diag", "exit_inputs",
-  "extent", "find", "graph", "grounding", "guard", "census", "conflict", "flow", "home",
+  "extent", "find", "graph", "grounding", "guard", "census", "conflict", "flow", "followed", "home",
   "invariant", "investigation", "miss", "observe", "order", "packet", "passage", "life",
   "planfresh", "pointer", "publish", "receiver", "records", "route", "rulescope", "runs", "scope", "site",
   "stopactor", "subject", "target", "verdict", "crawl", "idle", "pin", "gate", "checklist",

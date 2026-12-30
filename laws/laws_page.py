@@ -135,6 +135,8 @@ SECTIONS = {
     "KindGraph.lean": "Multi-parent kind graphs, field meet, single lifecycle, built-in kind extension narrowing, abstract kind fit, and relation acyclicity (#1814, #1763, #1756, #1755)",
     "Term.lean": "The harness calculus: terms, the driver, cells, compare-and-swap, rules, knowledge, tools, and runs beside others (#1735)",
     "Picture.lean": "Pictures as content: carry, admit, failure blame, resume, shedding, and token weight (#1576)",
+    "FollowedFlow.lean": "Followed flows: ways into a flow, flow: none, monotonic tightening, derived pipeline marks, similar-places verification, and guideline applies_to coverage (#1883, #1884, #1885)",
+    "SealedGate.lean": "Sealed gates: check integrity voiding modified passes, honest local caught-share weak-gate floor, retry disclosure, and held-out verdict hiding (#1889)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs
