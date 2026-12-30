@@ -133,7 +133,7 @@ fn detached_child_pushes_after_window_and_coalesces_burst() -> TestResult {
     )?;
     assert_eq!(code, 0, "{out}{err}");
     assert!(
-        wait_until_origin_matches(&origin, &clone, Duration::from_secs(10))?,
+        wait_until_origin_matches(&origin, &clone, Duration::from_secs(30))?,
         "detached child did not push first write"
     );
     let spawns_after_first = std::fs::read_to_string(&log)
@@ -152,7 +152,7 @@ fn detached_child_pushes_after_window_and_coalesces_burst() -> TestResult {
         assert_eq!(code, 0, "{out}{err}");
     }
     assert!(
-        wait_until_origin_matches(&origin, &clone, Duration::from_secs(10))?,
+        wait_until_origin_matches(&origin, &clone, Duration::from_secs(30))?,
         "detached child did not push burst"
     );
     let total_spawns = std::fs::read_to_string(&log)

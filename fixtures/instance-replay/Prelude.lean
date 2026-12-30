@@ -166,7 +166,8 @@ def refuses (v : Vocabulary) (kb : KB) (rel src dst : String) : Bool :=
           differ (es ++ [t])
       | some _, none => false
     | _, _ => false
-  !(admitted (linkFit v kb l)) || excess
+  let existsTriple := kb.links.any (fun x => x.rel == rel && x.src == src && x.dst == dst)
+  existsTriple || !(admitted (linkFit v kb l)) || excess
 
 /-- One generated KB: its case number, vocabulary, records, and the record
 ID of each link, in order; the query atoms put to it, whether the scan's

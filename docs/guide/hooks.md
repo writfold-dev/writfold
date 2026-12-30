@@ -345,7 +345,7 @@ A refusal names what is owed. Each way past leaves a record. The ways, as `writf
 | a done plan step that no longer holds | person | adopt | `writfold kb plan repin --step S --premise ID --revision R --reason TEXT --by WHO` | `runs/<run>/plan/adoptions/adopt-*.json` |
 | a delivery check that is not met | person | waive | `writfold kb deliver waive --check NAME --reason TEXT --by WHO` | `runs/<run>/deliveries/<candidate>/statements/<check>-*.json` |
 | a delivery candidate that is not meant | person | withdraw | `writfold kb deliver withdraw --reason TEXT --by WHO` | `runs/<run>/deliveries/<candidate>/statements/withdrawn-*.json` |
-| a run's close_requires that is unmet | person | close-incomplete | `writfold kb status <run> --set closed --incomplete --note TEXT` | `runs/<run>/writfold-run.json` |
+| a run's close_requires that is unmet | person | close-incomplete | `writfold kb status <run> --set closed --incomplete --note TEXT` | `runs/<run>/state/*.json` |
 | a saw: requirement for a call another harness ran | person | record | `writfold kb guard record --session ID (the call's flags)` | `<git dir>/writfold/sessions/<session>.jsonl` |
 | a rule that matches what it should not | person | edit | `edit .writfold/guards/<id>.toml` | `.writfold/guards/<id>.toml` |
 | a gate whose definition asks too much | person | edit | `edit .writfold/gates/<id>.toml` | `.writfold/gates/<id>.toml` |

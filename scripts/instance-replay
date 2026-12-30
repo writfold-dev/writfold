@@ -162,12 +162,13 @@ def run(args: argparse.Namespace) -> int:
     return against_known(args, cases[len(repro):], diffs[len(repro):])
 
 
-ABOUT = ("The differences the replay finds today, each by KB (#1670): 38 `partial` KBs where "
+ABOUT = ("The differences the replay finds today, each by KB (#1670): `partial` KBs where "
          "the program knows the filename stem of an unread vocabulary file while Calculus tracks "
-         "per-directory `whole` (#1660) or where `takes = unknown` leaves `counted` untyped "
-         "(`binary:out-vs-count`), and 5 `malformed` KBs where the program uses `endTold` on an "
-         "unread asset file (#1789) while `Calculus.Instance` still uses `endOf`. Written by "
-         "`instance-replay run --known PATH --record`; never edited by hand.")
+         "per-directory `whole` (#1660), where `is_a_graph` (#1814) withholds `no` under partial "
+         "kinds, or where `takes = unknown` leaves `counted` untyped (`binary:out-vs-count`), and "
+         "`malformed` KBs where the program uses `endTold` (#1789) and bounded link doubt (#1757) "
+         "on an unread asset file while `Calculus.Instance` still uses a single `whole`. Written "
+         "by `instance-replay run --known PATH --record`; never edited by hand.")
 
 
 def against_known(args: argparse.Namespace, cases: list[dict], diffs: list) -> int:

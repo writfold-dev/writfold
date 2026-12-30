@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from .gen import BUILTIN
-from .kbfiles import asset_files
+from .kbfiles import asset_files, link_stem
 
 MODEL_PLANTS = ("count-ignores-status", "present-empty-array", "fit-without-count",
                 "alias-end", "ambiguous-target-none", "invalid-is-free",
@@ -110,15 +110,19 @@ def gather(state: dict, plant: str = "none") -> dict:
             # model judges (untyped): it keeps the universe partial and is
             # counted once, as its row (v0.6.0-dev.67, #383).
             invalid += 1
-    links = []
+    # Match files_of(): one file per canonical relationship stem (last wins).
+    disk_links: dict[str, dict] = {}
     for link in state["links"]:
+        disk_links[link_stem(link)] = link
+    links = []
+    for stem, link in sorted(disk_links.items()):
         if "body" not in link:
             remainder += 1
         elif invalid_word(link["body"]):
             remainder += 1
-            rem_links[f"rel:{link['file']}"] = "free" if plant == "invalid-is-free" else "untyped"
+            rem_links[f"rel:{stem}"] = "free" if plant == "invalid-is-free" else "untyped"
         else:
-            links.append(link)
+            links.append(dict(link, file=stem))
     remainder += sum(e["reads"] == "asset" for e in state.get("extra", []))
     whole = (remainder == 0 and invalid == 0) or plant == "whole-ignores-unread"
     if plant == "invalid-is-free":
