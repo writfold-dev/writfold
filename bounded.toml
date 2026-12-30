@@ -958,7 +958,7 @@ tests = [
 name = "KbUnion"
 pass = ["KbUnion.cfg"]
 slow = ["KbUnion.cfg"]
-no_code = "design-level model over two machines, a remote, and all four union folds (steps, run state, gate receipts, claims); the pure fold kernels are proved unbounded in proofs/Writfold/Conform/Union.lean and proofs/Writfold/Conform/UnionFold.lean"
+no_code = "design-level model over two machines, a remote, and all four union folds (steps, run state, gate receipts, claims); the pure fold kernels have unbounded Lean theorems in proofs/Writfold/Conform/Union.lean and proofs/Writfold/Conform/UnionFold.lean"
 [model.violates]
 "KbUnion.mutant-CloseIgnoresLater.cfg" = "CloseCovers"
 "KbUnion.mutant-CountDoneFiles.cfg" = "StepCountsOnce"

@@ -27,7 +27,6 @@ struct Ctx<'a> {
     state_dir: &'a Path,
     git: &'a GitExecutable<'a>,
     repo: SyncRepo<'a>,
-    branch: &'a str,
     upstream: &'a SyncUpstream,
     cid: String,
     prev: Option<SyncState>,
@@ -38,7 +37,7 @@ struct Ctx<'a> {
 
 enum Step {
     Continue,
-    Done(usize),
+    Done(usize, Option<String>),
     Stop(Box<Outcome>),
 }
 
@@ -92,7 +91,6 @@ pub(super) fn run_locked(
         state_dir,
         git,
         repo: sync_repo,
-        branch: &branch,
         upstream: &upstream,
         cid: clone_id(state_dir)?,
         prev,
@@ -107,6 +105,7 @@ impl Ctx<'_> {
     fn run(&self) -> Result<Outcome> {
         let mut total_pulled = 0usize;
         let mut total_pushed = 0usize;
+        let mut remote_tip = None;
         let mut policy_changed = Vec::new();
         let mut remote_held = Vec::new();
         for attempt in 0..MAX_TRIES {
@@ -117,15 +116,23 @@ impl Ctx<'_> {
                 &mut remote_held,
             )? {
                 Step::Continue => continue,
-                Step::Done(pushed) => {
+                Step::Done(pushed, tip) => {
                     total_pushed = pushed;
+                    remote_tip = tip;
                     break;
                 }
                 Step::Stop(outcome) => return Ok(*outcome),
             }
         }
         let fb = self.fallback("");
-        finish_ok(&fb, total_pulled, total_pushed, policy_changed, remote_held)
+        finish_ok(
+            &fb,
+            total_pulled,
+            total_pushed,
+            remote_tip,
+            policy_changed,
+            remote_held,
+        )
     }
 
     fn one_attempt(
@@ -280,17 +287,13 @@ impl Ctx<'_> {
         tracking: Option<&str>,
         remote_held: &[HeldBranch],
     ) -> Result<Step> {
-        let outgoing = match tracking {
-            Some(tip) => kb_sync_rev_list(
-                self.git,
-                self.repo,
-                &format!("{tip}..HEAD"),
-                &self.cancelled,
-            )?,
-            None => kb_sync_rev_list(self.git, self.repo, "HEAD", &self.cancelled)?,
+        let Some(tip) = kb_sync_rev_parse(self.git, self.repo, "HEAD", &self.cancelled)? else {
+            return Ok(Step::Done(0, tracking.map(str::to_owned)));
         };
+        let range = tracking.map_or_else(|| tip.clone(), |base| format!("{base}..{tip}"));
+        let outgoing = kb_sync_rev_list(self.git, self.repo, &range, &self.cancelled)?;
         if outgoing.is_empty() {
-            return Ok(Step::Done(0));
+            return Ok(Step::Done(0, tracking.map(str::to_owned).or(Some(tip))));
         }
         if let Some(reason) = check_push(
             self.git,
@@ -311,10 +314,7 @@ impl Ctx<'_> {
             return Ok(Step::Stop(Box::new(outcome)));
         }
         (self.opts.probe)(SyncStep::BeforePush);
-        let refspec = format!(
-            "refs/heads/{}:refs/heads/{}",
-            self.branch, self.upstream.remote_branch
-        );
+        let refspec = format!("{tip}:refs/heads/{}", self.upstream.remote_branch);
         match kb_sync_push(
             self.git,
             self.repo,
@@ -322,17 +322,17 @@ impl Ctx<'_> {
             &refspec,
             &self.cancelled,
         ) {
-            PushOutcome::Ok => Ok(Step::Done(outgoing.len())),
+            PushOutcome::Ok => Ok(Step::Done(outgoing.len(), Some(tip))),
             PushOutcome::Rejected(_) if attempt + 1 < MAX_TRIES => Ok(Step::Continue),
-            PushOutcome::Rejected(why) => Ok(Step::Stop(Box::new(self.stop(
-                "failed:rejected",
-                Some(format!(
-                    "push rejected after {MAX_TRIES} tries: {}",
-                    why.trim()
-                )),
-                outgoing.len(),
-                remote_held.to_vec(),
-            )?))),
+            PushOutcome::Rejected(why) => {
+                let msg = format!("push rejected after {MAX_TRIES} tries: {}", why.trim());
+                Ok(Step::Stop(Box::new(self.stop(
+                    "failed:rejected",
+                    Some(msg),
+                    outgoing.len(),
+                    remote_held.to_vec(),
+                )?)))
+            }
             PushOutcome::Timeout => Ok(Step::Stop(Box::new(self.stop(
                 "failed:timeout",
                 Some("git push timed out".into()),

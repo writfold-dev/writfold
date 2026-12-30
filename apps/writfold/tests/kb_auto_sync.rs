@@ -151,10 +151,17 @@ fn detached_child_pushes_after_window_and_coalesces_burst() -> TestResult {
         )?;
         assert_eq!(code, 0, "{out}{err}");
     }
-    assert!(
-        wait_until_origin_matches(&origin, &clone, Duration::from_secs(30))?,
-        "detached child did not push burst"
-    );
+    if !wait_until_origin_matches(&origin, &clone, Duration::from_secs(10))? {
+        let sync_json = std::fs::read_to_string(clone.join(".git/writfold/sync.json"))
+            .unwrap_or_else(|e| format!("<missing: {e}>"));
+        let spawns = std::fs::read_to_string(&log).unwrap_or_default();
+        let origin_tip = git(&origin, &["rev-parse", "main"]).unwrap_or_default();
+        let clone_tip = git(&clone, &["rev-parse", "HEAD"]).unwrap_or_default();
+        return Err(format!(
+            "detached child did not push burst\norigin={origin_tip}\nclone={clone_tip}\nspawns={spawns:?}\nsync.json={sync_json}"
+        )
+        .into());
+    }
     let total_spawns = std::fs::read_to_string(&log)
         .unwrap_or_default()
         .lines()

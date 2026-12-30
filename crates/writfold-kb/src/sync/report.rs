@@ -250,12 +250,12 @@ pub(super) fn finish_ok(
     fb: &HeldFallback<'_>,
     pulled: usize,
     pushed: usize,
+    remote_tip: Option<String>,
     policy_changed: Vec<String>,
     mut remote_held: Vec<HeldBranch>,
 ) -> Result<Outcome> {
     super::held::cleanup_own_held(fb.git, fb.repo, fb.upstream, fb.cid, fb.cancelled);
-    let head = writfold_runtime::git::kb_sync_rev_parse(fb.git, fb.repo, "HEAD", fb.cancelled)?;
-    if let Some(ref h) = head {
+    if let Some(ref h) = remote_tip {
         let wf_ref = crate::workspace::sync_config::pushed_ref(
             &fb.upstream.remote,
             &fb.upstream.remote_branch,
@@ -297,7 +297,7 @@ pub(super) fn finish_ok(
         held_branch: None,
         held_status: None,
         remote_held: remote_held.clone(),
-        last_remote_tip: head,
+        last_remote_tip: remote_tip,
         updated: fb.now,
         hook_notified_failed: false,
         hook_notify_recovered: was_notified,

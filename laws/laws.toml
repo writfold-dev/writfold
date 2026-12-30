@@ -6206,16 +6206,12 @@ function = "rule.not_t"
 implements = "Calculus.Tri.not"
 theorem = "Writfold.Core.Conform.rule_not_t_implements"
 laws = ["Calculus.Rule.not_yes", "Calculus.Rule.not_no"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.and_t"
 implements = "Calculus.Tri.and"
 theorem = "Writfold.Core.Conform.rule_and_t_implements"
 laws = ["Calculus.Rule.and_yes_iff", "Calculus.Rule.and_no_iff"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.some_t"
@@ -6479,8 +6475,6 @@ function = "rule.view.alias_t"
 implements = "Calculus.Rule.aliasT"
 theorem = "Writfold.Core.Conform.rule_view_alias_t_implements"
 laws = ["Calculus.Rule.aliasT_le"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.view.res_t"

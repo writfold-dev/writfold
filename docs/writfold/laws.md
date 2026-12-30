@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=46 laws_only_of_them=123`
+`NOT_RUN kernels=43 laws_only_of_them=118`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -15134,7 +15134,7 @@ Negation is `yes` exactly when the input is `no`.
 not_yes {t : Tri} : t.not = .yes ↔ t = .no
 ```
 
-- Proved, not yet run (#1759): `rule.not_t`
+- Implemented by: `rule.not_t`
 - Derived: decided over Tri.not
 
 ### `Calculus.Rule.not_no`
@@ -15145,7 +15145,7 @@ Negation is `no` exactly when the input is `yes`.
 not_no {t : Tri} : t.not = .no ↔ t = .yes
 ```
 
-- Proved, not yet run (#1759): `rule.not_t`
+- Implemented by: `rule.not_t`
 - Derived: decided over Tri.not
 
 ### `Calculus.Rule.and_yes_iff`
@@ -15156,7 +15156,7 @@ Conjunction is `yes` exactly when both operands are `yes`.
 and_yes_iff {a b : Tri} : a.and b = .yes ↔ a = .yes ∧ b = .yes
 ```
 
-- Proved, not yet run (#1759): `rule.and_t`
+- Implemented by: `rule.and_t`
 - Derived: decided over Tri.and
 
 ### `Calculus.Rule.and_no_iff`
@@ -15167,7 +15167,7 @@ Conjunction is `no` exactly when either operand is `no`.
 and_no_iff {a b : Tri} : a.and b = .no ↔ a = .no ∨ b = .no
 ```
 
-- Proved, not yet run (#1759): `rule.and_t`
+- Implemented by: `rule.and_t`
 - Derived: decided over Tri.and
 
 ### `Calculus.Rule.someT_yes`
@@ -15667,7 +15667,7 @@ same_recs {f g : Files} (hS : Settled f) (hF : Fills f g) (hs : f.settled = true
 aliasT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : aliasT al f t a ≤ ofBool (al g.slot t a)
 ```
 
-- Proved, not yet run (#1759): `rule.view.alias_t`
+- Implemented by: `rule.view.alias_t`
 - Caught by: `rule-alias-told-while-file-unread`
 
 ### `Calculus.Rule.resT_le`
@@ -16179,19 +16179,16 @@ kernel that runs, or it goes.
 | `rule.acyclic.acyclic_write_admits` | #1815 | `Calculus.KindGraph.acyclic_refuses_at_write`, `Calculus.KindGraph.acyclic_write_never_refuses_doubt` | — |
 | `rule.acyclic.cell_fact` | #1815 | `Calculus.KindGraph.cellFact_oob_unknown` | — |
 | `rule.acyclic.self_reach` | #1815 | `Calculus.KindGraph.cycle_is_witness`, `Calculus.KindGraph.acyclic_needs_whole` | — |
-| `rule.and_t` | #1759 | `Calculus.Rule.and_yes_iff`, `Calculus.Rule.and_no_iff` | — |
 | `rule.bin_val` | #1759 | — | — |
 | `rule.cost.cost` | #1759 | `Calculus.Rule.cost_bounds` | — |
 | `rule.eval.eval` | #1759 | `Calculus.Rule.eval_sound`, `Calculus.Rule.hiding_never_flips`, `Calculus.Rule.eval_whole`, `Calculus.Rule.all_no_witness`, `Calculus.Rule.all_yes_whole`, `Calculus.Rule.cycle_is_witness`, `Calculus.Rule.acyclic_needs_whole`, `Calculus.Rule.lost_certain`, `Calculus.Rule.guarded_some_candidates`, `Calculus.Rule.someR_yes`, `Calculus.Rule.reachR_yes`, `Calculus.Rule.rule_atom_is_where_atom`, `Calculus.Rule.out_is_some_bin`, `Calculus.Rule.told_holds` | — |
 | `rule.eval.witness` | #1759 | `Calculus.Rule.witness_breaks` | — |
 | `rule.lone_t` | #1759 | `Calculus.Rule.lone_is_counted` | — |
-| `rule.not_t` | #1759 | `Calculus.Rule.not_yes`, `Calculus.Rule.not_no` | — |
 | `rule.plan.plan` | #1759 | `Calculus.Rule.plan_refines` | — |
 | `rule.reach.reach` | #1759 | `Calculus.Rule.reachT_yes`, `Calculus.Rule.reachT_no`, `Calculus.Rule.reachT_yes_intro`, `Calculus.Rule.reachT_no_intro`, `Calculus.Rule.reach_computes` | — |
 | `rule.reach.reach_back` | #1759 | `Calculus.Rule.reach_back_computes` | — |
 | `rule.some_t` | #1759 | `Calculus.Rule.someT_yes`, `Calculus.Rule.someT_no`, `Calculus.Rule.someT_no_intro`, `Calculus.Rule.someT_no_iff`, `Calculus.Rule.someT_whole`, `Calculus.Rule.hoist_refines` | — |
 | `rule.un_val` | #1759 | — | — |
-| `rule.view.alias_t` | #1759 | `Calculus.Rule.aliasT_le` | — |
 | `rule.view.field_bin_t` | #1759 | `Calculus.Rule.fieldBinT_le` | — |
 | `rule.view.un_t` | #1759 | `Calculus.Rule.unT_le` | — |
 | `vocab.graph.abstract_fit` | #1815 | `Calculus.KindGraph.abstract_own_is_misfit`, `Calculus.KindGraph.abstract_subkind_fits`, `Calculus.KindGraph.abstract_needs_whole` | — |
