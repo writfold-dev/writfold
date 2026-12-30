@@ -169,5 +169,5 @@ order = ["engine", "language", "words", "rules", "tables", "crate"]
 against = []
 
 [crate.writfold-cells]
-order = ["cut", "row", "crate"]
+order = ["cut", "row", "sticky", "crate"]
 against = []

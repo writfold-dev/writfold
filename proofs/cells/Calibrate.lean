@@ -31,6 +31,11 @@ private def calSpecs : List ClaimSpec := [
   { fn := `writfold_cells.row.emit_spans, theorems := [`Cells.Row.emit_spans_spec], total := some `Cells.Row.emit_spans_spec },
   { fn := `writfold_cells.row.fallback_stays, theorems := [`Cells.Row.fallback_stays_spec], total := some `Cells.Row.fallback_stays_spec },
   { fn := `writfold_cells.row.place, theorems := [`Cells.Row.place_spec, `Cells.Row.place_loop_spec, `Cells.Row.place_total, `Cells.Row.place_within, `Cells.Row.place_apart, `Cells.Row.place_stays, `Cells.Row.place_order, `Cells.Row.place_still], total := some `Cells.Row.place_total },
+  { fn := `writfold_cells.sticky.latest_above, theorems := [`Cells.Sticky.latest_above_spec, `Cells.Sticky.latest_above_loop_spec], total := some `Cells.Sticky.latest_above_spec },
+  { fn := `writfold_cells.sticky.resolve, theorems := [`Cells.Sticky.resolve_spec, `Cells.Sticky.resolve_total, `Cells.Sticky.height_conserved, `Cells.Sticky.body_floor, `Cells.Sticky.pinned_is_strictly_above, `Cells.Sticky.no_duplicate_with_visible_prompt, `Cells.Sticky.never_occludes_any_prompt, `Cells.Sticky.nearest_above_maximality, `Cells.Sticky.monotone_in_scroll, `Cells.Sticky.zero_jitter_stability, `Cells.Sticky.empty_and_top_unpinned], total := some `Cells.Sticky.resolve_total },
+  { fn := `writfold_cells.sticky.prev_prompt, theorems := [`Cells.Sticky.prev_prompt_spec, `Cells.Sticky.prev_prompt_loop_spec, `Cells.Sticky.jump_lands_unpinned], total := some `Cells.Sticky.prev_prompt_spec },
+  { fn := `writfold_cells.sticky.next_prompt, theorems := [`Cells.Sticky.next_prompt_spec, `Cells.Sticky.next_prompt_loop_spec, `Cells.Sticky.jump_lands_unpinned], total := some `Cells.Sticky.next_prompt_spec },
+  { fn := `writfold_cells.sticky.is_pre_cut, theorems := [`Cells.Sticky.pre_cut_iff], total := some `Cells.Sticky.pre_cut_iff },
 ]
 
 run_cmd runCalibrationChunks `Extracted [`Cells] [calSpecs]

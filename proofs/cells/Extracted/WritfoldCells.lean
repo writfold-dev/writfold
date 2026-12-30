@@ -798,4 +798,249 @@ def row.place
     let s := alloc.vec.Vec.deref widths1
     row.emit_spans width parts s used
 
+/-- [writfold_cells::sticky::MIN_VIEWPORT]
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 25:0-25:34
+    Visibility: public -/
+@[global_simps, irreducible] def sticky.MIN_VIEWPORT : Std.Usize := 8#usize
+
+/-- [writfold_cells::sticky::STICKY_HEIGHT]
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 28:0-28:35
+    Visibility: public -/
+@[global_simps, irreducible] def sticky.STICKY_HEIGHT : Std.Usize := 2#usize
+
+/-- [writfold_cells::sticky::Span]
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 32:0-35:1
+    Visibility: public -/
+structure sticky.Span where
+  start : Std.Usize
+  «end» : Std.Usize
+
+/-- [writfold_cells::sticky::Layout]
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 39:0-45:1
+    Visibility: public -/
+structure sticky.Layout where
+  pinned : Option Std.Usize
+  sticky_rows : Std.Usize
+  body_start : Std.Usize
+  body_rows : Std.Usize
+  scrolled_past : Std.Usize
+
+/-- [writfold_cells::sticky::latest_above]: loop body 0:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 51:4-56:5
+    Visibility: public -/
+@[rust_loop_body]
+def sticky.latest_above_loop.body
+  (spans : Slice sticky.Span) (top : Std.Usize) (best : Option Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Option Std.Usize) × Std.Usize) (Option Std.Usize))
+  := do
+  let i1 := Slice.len spans
+  if i < i1
+  then
+    let s ← Slice.index_usize spans i
+    let best1 ← if s.end <= top
+                  then ok (some i)
+                  else ok best
+    let i2 ← i + 1#usize
+    ok (cont (best1, i2))
+  else ok (done best)
+
+/-- [writfold_cells::sticky::latest_above]: loop 0:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 51:4-56:5
+    Visibility: public -/
+@[rust_loop]
+def sticky.latest_above_loop
+  (spans : Slice sticky.Span) (top : Std.Usize) (best : Option Std.Usize)
+  (i : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun (best1, i1) => sticky.latest_above_loop.body spans top best1 i1)
+    (best, i)
+
+/-- [writfold_cells::sticky::latest_above]:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 48:0-58:1
+    Visibility: public -/
+@[reducible]
+def sticky.latest_above
+  (spans : Slice sticky.Span) (top : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  sticky.latest_above_loop spans top none 0#usize
+
+/-- [writfold_cells::sticky::resolve]:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 61:0-93:1
+    Visibility: public -/
+def sticky.resolve
+  (spans : Slice sticky.Span) (top : Std.Usize) (viewport_rows : Std.Usize) :
+  Result sticky.Layout
+  := do
+  if viewport_rows < sticky.MIN_VIEWPORT
+  then
+    ok
+      {
+        pinned := none,
+        sticky_rows := 0#usize,
+        body_start := top,
+        body_rows := viewport_rows,
+        scrolled_past := 0#usize
+      }
+  else
+    if top = 0#usize
+    then
+      ok
+        {
+          pinned := none,
+          sticky_rows := 0#usize,
+          body_start := top,
+          body_rows := viewport_rows,
+          scrolled_past := 0#usize
+        }
+    else
+      let o ← sticky.latest_above spans top
+      match o with
+      | none =>
+        ok
+          {
+            pinned := none,
+            sticky_rows := 0#usize,
+            body_start := top,
+            body_rows := viewport_rows,
+            scrolled_past := 0#usize
+          }
+      | some i =>
+        let body_start ← top + sticky.STICKY_HEIGHT
+        let next_idx ← i + 1#usize
+        let i1 := Slice.len spans
+        let blocked ←
+          if next_idx < i1
+          then
+            do
+            let s ← Slice.index_usize spans next_idx
+            ok (s.start < body_start)
+          else ok false
+        if blocked
+        then
+          ok
+            {
+              pinned := none,
+              sticky_rows := 0#usize,
+              body_start := top,
+              body_rows := viewport_rows,
+              scrolled_past := 0#usize
+            }
+        else
+          let i2 ← viewport_rows - sticky.STICKY_HEIGHT
+          let s ← Slice.index_usize spans i
+          let i3 ← lift (core.num.Usize.saturating_sub top s.start)
+          ok
+            {
+              pinned := o,
+              sticky_rows := sticky.STICKY_HEIGHT,
+              body_start,
+              body_rows := i2,
+              scrolled_past := i3
+            }
+
+/-- [writfold_cells::sticky::prev_prompt]: loop body 0:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 99:4-104:5
+    Visibility: public -/
+@[rust_loop_body]
+def sticky.prev_prompt_loop.body
+  (spans : Slice sticky.Span) (top : Std.Usize) (best : Option Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Option Std.Usize) × Std.Usize) (Option Std.Usize))
+  := do
+  let i1 := Slice.len spans
+  if i < i1
+  then
+    let s ← Slice.index_usize spans i
+    let best1 ← if s.start < top
+                  then ok (some s.start)
+                  else ok best
+    let i2 ← i + 1#usize
+    ok (cont (best1, i2))
+  else ok (done best)
+
+/-- [writfold_cells::sticky::prev_prompt]: loop 0:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 99:4-104:5
+    Visibility: public -/
+@[rust_loop]
+def sticky.prev_prompt_loop
+  (spans : Slice sticky.Span) (top : Std.Usize) (best : Option Std.Usize)
+  (i : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun (best1, i1) => sticky.prev_prompt_loop.body spans top best1 i1)
+    (best, i)
+
+/-- [writfold_cells::sticky::prev_prompt]:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 96:0-106:1
+    Visibility: public -/
+@[reducible]
+def sticky.prev_prompt
+  (spans : Slice sticky.Span) (top : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  sticky.prev_prompt_loop spans top none 0#usize
+
+/-- [writfold_cells::sticky::next_prompt]: loop body 0:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 113:4-119:5
+    Visibility: public -/
+@[rust_loop_body]
+def sticky.next_prompt_loop.body
+  (spans : Slice sticky.Span) (top : Std.Usize) (found : Option Std.Usize)
+  (go : Bool) (i : Std.Usize) :
+  Result (ControlFlow ((Option Std.Usize) × Bool × Std.Usize) (Option
+    Std.Usize))
+  := do
+  if go
+  then
+    let i1 := Slice.len spans
+    if i < i1
+    then
+      let s ← Slice.index_usize spans i
+      let (found1, go1) ←
+        if s.start > top
+        then ok (some s.start, false)
+        else ok (found, go)
+      let i2 ← i + 1#usize
+      ok (cont (found1, go1, i2))
+    else ok (done found)
+  else ok (done found)
+
+/-- [writfold_cells::sticky::next_prompt]: loop 0:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 113:4-119:5
+    Visibility: public -/
+@[rust_loop]
+def sticky.next_prompt_loop
+  (spans : Slice sticky.Span) (top : Std.Usize) (found : Option Std.Usize)
+  (go : Bool) (i : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun (found1, go1, i1) => sticky.next_prompt_loop.body spans top found1 go1
+      i1)
+    (found, go, i)
+
+/-- [writfold_cells::sticky::next_prompt]:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 109:0-121:1
+    Visibility: public -/
+@[reducible]
+def sticky.next_prompt
+  (spans : Slice sticky.Span) (top : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  sticky.next_prompt_loop spans top none true 0#usize
+
+/-- [writfold_cells::sticky::is_pre_cut]:
+    Source: 'crates/writfold-cells/src/sticky.rs', lines 124:0-129:1
+    Visibility: public -/
+def sticky.is_pre_cut
+  (span : sticky.Span) (latest_cut : Option Std.Usize) : Result Bool := do
+  match latest_cut with
+  | none => ok false
+  | some cut => ok (span.end <= cut)
+
 end writfold_cells

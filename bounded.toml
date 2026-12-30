@@ -58,12 +58,19 @@ planned = [
 
 [[kani]]
 package = "writfold-cells"
-harnesses = ["cut_keep_bounded", "row_step_bounded", "row_place_one_bounded"]
-bound = "cut::keep up to 4 chars and width 16; row measure/pick_victim/step_victim up to 4 parts and width 16; row::place end-to-end for 1 part and width 16 (unbounded Lean proofs in proofs/cells/)"
+harnesses = [
+  "cut_keep_bounded",
+  "row_step_bounded",
+  "row_place_one_bounded",
+  "sticky_resolve_bounded",
+  "sticky_jumps_bounded",
+]
+bound = "cut::keep up to 4 chars and width 16; row measure/pick_victim/step_victim up to 4 parts and width 16; row::place end-to-end for 1 part and width 16; sticky resolve/prev_prompt/next_prompt/is_pre_cut up to 4 spans and row coordinates up to 32 (unbounded Lean proofs in proofs/cells/)"
 sources = [
   "crates/writfold-cells/src/lib.rs",
   "crates/writfold-cells/src/cut.rs",
   "crates/writfold-cells/src/row.rs",
+  "crates/writfold-cells/src/sticky.rs",
   "crates/writfold-cells/src/bounded.rs",
 ]
 

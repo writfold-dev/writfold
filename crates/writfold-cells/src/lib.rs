@@ -1,8 +1,9 @@
 //! Proved terminal-cell layout kernel (#1400, RFC 2026-12-24-layout-kernel).
 //!
 //! No IO, no strings, no dependencies, `no_std` plus `alloc`. Every decision
-//! in `cut` and `row` is translated to Lean 4 by Charon/Aeneas and proved in
-//! `proofs/cells/` (a Lake project of its own, separate from Core's `proofs/`).
+//! in `cut`, `row`, and `sticky` is translated to Lean 4 by Charon/Aeneas and
+//! proved in `proofs/cells/` (a Lake project of its own, separate from Core's
+//! `proofs/`).
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(
@@ -19,3 +20,4 @@ extern crate alloc;
 pub mod bounded;
 pub mod cut;
 pub mod row;
+pub mod sticky;

@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "image": "ghcr.io/tauten-dev/tauten-lean:v2.1.0",
-  "inputs_sha256": "6075c144c389dc71eedc14122475f6f3fb70b0d95b3108dc17c4ee8c55c39a3b",
-  "input_files": 16,
-  "claims": 15,
-  "perturbations": 23,
+  "inputs_sha256": "5a2036fe42e8240176075aef418d8dd7bfbc3aa9fb866e7598bee61c7988f806",
+  "input_files": 18,
+  "claims": 20,
+  "perturbations": 34,
   "failures": 0,
-  "theorems": 59,
-  "required_claims": 30,
-  "elapsed_seconds": 62.51,
-  "recorded_at": "2026-12-29T20:24:23Z"
+  "theorems": 80,
+  "required_claims": 49,
+  "elapsed_seconds": 34.17,
+  "recorded_at": "2026-12-30T04:48:04Z"
 }

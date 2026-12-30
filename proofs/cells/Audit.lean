@@ -45,6 +45,26 @@ def claims : List Name := [
   ``Cells.Row.place_stays,
   ``Cells.Row.place_order,
   ``Cells.Row.place_still,
+  -- Sticky prompt laws (`writfold_cells::sticky`)
+  ``Cells.Sticky.latest_above_loop_spec,
+  ``Cells.Sticky.latest_above_spec,
+  ``Cells.Sticky.resolve_spec,
+  ``Cells.Sticky.resolve_total,
+  ``Cells.Sticky.height_conserved,
+  ``Cells.Sticky.body_floor,
+  ``Cells.Sticky.pinned_is_strictly_above,
+  ``Cells.Sticky.no_duplicate_with_visible_prompt,
+  ``Cells.Sticky.never_occludes_any_prompt,
+  ``Cells.Sticky.nearest_above_maximality,
+  ``Cells.Sticky.monotone_in_scroll,
+  ``Cells.Sticky.zero_jitter_stability,
+  ``Cells.Sticky.empty_and_top_unpinned,
+  ``Cells.Sticky.prev_prompt_loop_spec,
+  ``Cells.Sticky.prev_prompt_spec,
+  ``Cells.Sticky.next_prompt_loop_spec,
+  ``Cells.Sticky.next_prompt_spec,
+  ``Cells.Sticky.jump_lands_unpinned,
+  ``Cells.Sticky.pre_cut_iff,
 ]
 
 def cellsTheorems (env : Environment) : Array Name :=

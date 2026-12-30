@@ -26,6 +26,11 @@ start_from = [
     "writfold_cells::row::emit_spans",
     "writfold_cells::row::fallback_stays",
     "writfold_cells::row::place",
+    "writfold_cells::sticky::latest_above",
+    "writfold_cells::sticky::resolve",
+    "writfold_cells::sticky::prev_prompt",
+    "writfold_cells::sticky::next_prompt",
+    "writfold_cells::sticky::is_pre_cut",
 ]
 
 # Stated locally, not inherited: proofs/cells/ translates this crate in a
