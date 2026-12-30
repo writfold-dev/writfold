@@ -111,7 +111,12 @@ fn the_example_says_what_it_declares() -> TestResult {
             .filter_map(|e| e["name"].as_str().map(str::to_owned))
             .collect()
     };
-    assert_eq!(names("kinds"), ["cluster", "database", "service"]);
+    let declared_kinds: Vec<String> = (doc["kinds"].as_array().into_iter().flatten())
+        .filter(|k| k["builtin"] != true)
+        .filter_map(|e| e["name"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(declared_kinds, ["cluster", "database", "service"]);
+    assert!(names("kinds").contains(&"decision".to_owned()));
     assert_eq!(names("lifecycles"), ["service"]);
     let declared: Vec<&Value> = (doc["relations"].as_array().into_iter().flatten())
         .filter(|r| r["builtin"] == false)
@@ -119,7 +124,9 @@ fn the_example_says_what_it_declares() -> TestResult {
     assert_eq!(declared.len(), 2);
     assert!(names("relations").contains(&"owned-by".to_owned()));
     assert_eq!(doc["identity"].as_str().map(str::len), Some(64));
-    let service = &doc["kinds"][2];
+    let service = (doc["kinds"].as_array().into_iter().flatten())
+        .find(|k| k["name"] == "service")
+        .ok_or("no service")?;
     assert_eq!(service["lifecycle"]["name"], "service");
     assert_eq!(service["lifecycle"]["from"], "service");
     assert_eq!(service["required"][1]["key"], "locator");
@@ -152,7 +159,16 @@ fn inherited_keys_name_the_kind_and_def_moves_with_the_chain() -> TestResult {
         &[("kinds/thing.toml", &base), ("kinds/part.toml", &sub)],
     )?;
     let doc = document_of(&at)?;
-    let part = &doc["kinds"][0];
+    let by = |d: &Value, name: &str| -> Value {
+        d["kinds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|k| k["name"] == name)
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    let part = by(&doc, "part");
     assert_eq!(part["name"], "part");
     assert_eq!(part["ancestors"], serde_json::json!(["thing"]));
     assert_eq!(part["chain"], "whole");
@@ -180,8 +196,8 @@ fn inherited_keys_name_the_kind_and_def_moves_with_the_chain() -> TestResult {
     );
     tree(&at, &[("kinds/thing.toml", &moved)])?;
     let after = document_of(&at)?;
-    assert_ne!(after["kinds"][0]["def"], part["def"]);
-    assert_ne!(after["kinds"][1]["def"], doc["kinds"][1]["def"]);
+    assert_ne!(by(&after, "part")["def"], part["def"]);
+    assert_ne!(by(&after, "thing")["def"], by(&doc, "thing")["def"]);
     assert_ne!(after["identity"], doc["identity"]);
     Ok(())
 }
@@ -339,13 +355,19 @@ fn a_vocabulary_without_format_or_nullable_keeps_its_digests() -> TestResult {
         before["identity"],
         "ddea88f939aef50acac1fe0eed8258588b6c43b1a4f1e6948406220cea06dd10"
     );
+    let thing = |d: &Value| -> Value {
+        d["kinds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|k| k["name"] == "thing")
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
     let off = kind("thing", &format!("{field}nullable = false\n"));
     tree(&at, &[("kinds/thing.toml", &off)])?;
     // The identity is of the files' bytes; the `def` is of what they declare.
-    assert_eq!(
-        document_of(&at)?["kinds"][0]["def"],
-        before["kinds"][0]["def"]
-    );
+    assert_eq!(thing(&document_of(&at)?)["def"], thing(&before)["def"]);
     for (line, key) in [
         ("nullable = true", "nullable"),
         ("format = \"date\"", "format"),
@@ -353,9 +375,9 @@ fn a_vocabulary_without_format_or_nullable_keeps_its_digests() -> TestResult {
         let on = kind("thing", &format!("{field}{line}\n"));
         tree(&at, &[("kinds/thing.toml", &on)])?;
         let after = document_of(&at)?;
-        assert!(after["kinds"][0]["fields"][0].get(key).is_some(), "{key}");
-        assert_ne!(after["kinds"][0]["def"], before["kinds"][0]["def"], "{key}");
+        assert!(thing(&after)["fields"][0].get(key).is_some(), "{key}");
+        assert_ne!(thing(&after)["def"], thing(&before)["def"], "{key}");
     }
-    assert!(before["kinds"][0]["fields"][0].get("format").is_none());
+    assert!(thing(&before)["fields"][0].get("format").is_none());
     Ok(())
 }

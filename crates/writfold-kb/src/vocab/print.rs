@@ -56,8 +56,14 @@ fn tree(v: &Vocabulary) -> Vec<usize> {
     }
     let parent = |at: usize| {
         let file = files.get(at)?;
-        let p = file.value.as_ref().ok()?.is_a.as_ref()?;
-        named.get(&qualified(&v.kinds, &file.ns, &p.value)).copied()
+        let kind = file.value.as_ref().ok()?;
+        let mut qs: Vec<String> = kind
+            .is_a
+            .iter()
+            .map(|p| qualified(&v.kinds, &file.ns, &p.value))
+            .collect();
+        qs.sort();
+        named.get(qs.first()?).copied()
     };
     let mut below: BTreeMap<Option<usize>, Vec<usize>> = BTreeMap::new();
     for &at in &order {
@@ -108,8 +114,14 @@ fn refs(v: &Vocabulary, ns: &str, k: &Kind) -> Refs {
         let to = f.to.as_ref()?;
         Some((f.key.value.clone(), kinds_of(v, ns, to)))
     });
+    let mut parents: Vec<String> = k
+        .is_a
+        .iter()
+        .map(|p| qualified(&v.kinds, ns, &p.value))
+        .collect();
+    parents.sort();
     Refs {
-        parent: k.is_a.as_ref().map(|p| qualified(&v.kinds, ns, &p.value)),
+        parents,
         lifecycle: (k.lifecycle.as_ref()).map(|l| qualified(&v.lifecycles, ns, l)),
         to: to.collect(),
     }

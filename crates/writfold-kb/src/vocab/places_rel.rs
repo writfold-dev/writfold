@@ -10,7 +10,7 @@ use crate::index::query::Rec;
 use rusqlite::Connection;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
-use writfold_core::vocab::{Fit, is_a, paired, placed};
+use writfold_core::vocab::{Fit, paired, placed};
 
 /// The list a state word is judged against.
 pub enum Table<'a> {
@@ -214,7 +214,7 @@ pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &[String], kind: &str)
         Found::Missing | Found::Unlisted => return by_name(),
         Found::Many(_) => return Fact::Unknown,
     };
-    let mut flags = vec![false; v.up().len()];
+    let mut flags = vec![false; v.kinds.files.len()];
     let mut unsure = false;
     for word in words {
         match v.kinds.find(ns, word) {
@@ -227,7 +227,7 @@ pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &[String], kind: &str)
             Found::Missing => {}
         }
     }
-    match (is_a(v.up(), &flags, at), unsure) {
+    match (v.is_a_graph(&flags, at), unsure) {
         (Fact::Unmet, true) => Fact::Unknown,
         (fact, _) => fact,
     }

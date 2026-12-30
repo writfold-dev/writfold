@@ -342,4 +342,173 @@ theorem interpret_absence_needs_whole (links : Slice instance.Link) (maybe : Sli
           Core.Vocab.notF, Core.Vocab.bothF] at hc
       · rfl
 
+/-- One incoming link's step in `ends_to` (`#1756`, exact dual of `endsStep`). -/
+def endsStepTo (maybe : List Usize) (s rel : Usize) (lc : Bool)
+    (acc : List Usize × Bool) (link : instance.Link) : List Usize × Bool :=
+  if link.rel = rel then
+    let alive := Core.Vocab.liveOf link.closed lc link.last
+    match fromIsF maybe s link.to with
+    | .Met =>
+      match alive with
+      | .Met =>
+        match link.from with
+        | .One f => (acc.1 ++ [f], acc.2)
+        | .Ambiguous _ _ | .Missing => (acc.1, false)
+      | .Unmet => acc
+      | .Unknown => (acc.1, false)
+    | .Unmet => acc
+    | .Unknown =>
+      match alive with
+      | .Unmet => acc
+      | .Met | .Unknown => (acc.1, false)
+  else acc
+
+def endsFTo (links : List instance.Link) (maybe : List Usize) (s rel : Usize)
+    (t : instance.Told) : List Usize × Bool :=
+  links.foldl (endsStepTo maybe s rel t.lifecycle) ([], t.whole)
+
+private theorem endsStepTo_length (maybe : List Usize) (s rel : Usize) (lc : Bool)
+    (acc : List Usize × Bool) (link : instance.Link) :
+    (endsStepTo maybe s rel lc acc link).1.length ≤ acc.1.length + 1 := by
+  unfold endsStepTo
+  split
+  · cases fromIsF maybe s link.to <;> cases Core.Vocab.liveOf link.closed lc link.last <;> try simp
+    cases link.from <;> simp
+  · simp
+
+theorem ends_to_loop_spec (links : Slice instance.Link) (maybe : Slice Usize)
+    (s rel : Usize) (lc : Bool) (ends : alloc.vec.Vec Usize) (whole : Bool) (i : Usize)
+    (init : List Usize × Bool)
+    (hi : i.val ≤ links.val.length) (hlen : ends.val.length ≤ i.val + init.1.length)
+    (hinit : init.1.length = 0)
+    (hacc : (ends.val, whole) = (links.val.take i.val).foldl (endsStepTo maybe.val s rel lc) init) :
+    instance.ends_to_loop links maybe s rel lc ends whole i ⦃ r =>
+      (r.1.val, r.2) = links.val.foldl (endsStepTo maybe.val s rel lc) init ⦄ := by
+  unfold instance.ends_to_loop
+  apply loop.spec_decr_nat
+    (fun q : alloc.vec.Vec Usize × Bool × Usize => links.val.length - q.2.2.val)
+    (fun q : alloc.vec.Vec Usize × Bool × Usize => q.2.2.val ≤ links.val.length ∧
+      q.1.val.length ≤ q.2.2.val ∧
+      (q.1.val, q.2.1) = (links.val.take q.2.2.val).foldl (endsStepTo maybe.val s rel lc) init)
+  · rintro ⟨ends, whole, i⟩ ⟨hi, hlen, hacc⟩
+    unfold instance.ends_to_loop.body
+    dsimp only at hi hlen hacc ⊢
+    split
+    · rename_i hlt
+      have hil : i.val < links.val.length := by scalar_tac
+      have htake : links.val.take (i.val + 1) = links.val.take i.val ++ [links.val[i.val]] := by
+        rw [List.take_succ, List.getElem?_eq_getElem hil]; rfl
+      step as ⟨ link, hlink ⟩
+      have hpush : ends.val.length < Usize.max := by scalar_tac
+      have hnext : ∀ (e : alloc.vec.Vec Usize) (w : Bool) (i2 : Usize), i2.val = i.val + 1 →
+          (e.val, w) = endsStepTo maybe.val s rel lc (ends.val, whole) link →
+          i2.val ≤ links.val.length ∧ e.val.length ≤ i2.val ∧
+            (e.val, w) = (links.val.take i2.val).foldl (endsStepTo maybe.val s rel lc) init ∧
+          links.val.length - i2.val < links.val.length - i.val := by
+        intro e w i2 hi2 he
+        have hl := endsStepTo_length maybe.val s rel lc (ends.val, whole) link
+        rw [← he] at hl
+        refine ⟨by omega, by simp at hl; omega, ?_, by omega⟩
+        rw [hi2, htake, List.foldl_append, ← hacc, ← hlink]
+        simpa using he
+      split
+      · rename_i hrel
+        step with Core.Vocab.live_spec as ⟨ alive, halive ⟩
+        step with from_is_spec as ⟨ f, hf ⟩
+        cases f <;> cases alive
+        · cases hfr : link.from with
+          | One t =>
+            dsimp only
+            step with alloc.vec.Vec.push_spec as ⟨ e2, he2 ⟩
+            step as ⟨ i2, hi2 ⟩
+            refine hnext _ _ _ (by scalar_tac) ?_
+            unfold endsStepTo; rw [if_pos hrel, ← hf, ← halive]; simp [hfr, he2]
+          | Ambiguous _ _ =>
+            dsimp only
+            step as ⟨ i2, hi2 ⟩
+            refine hnext _ _ _ (by scalar_tac) ?_
+            unfold endsStepTo; rw [if_pos hrel, ← hf, ← halive]; simp [hfr]
+          | Missing =>
+            dsimp only
+            step as ⟨ i2, hi2 ⟩
+            refine hnext _ _ _ (by scalar_tac) ?_
+            unfold endsStepTo; rw [if_pos hrel, ← hf, ← halive]; simp [hfr]
+        all_goals
+          dsimp only
+          step as ⟨ i2, hi2 ⟩
+          refine hnext _ _ _ (by scalar_tac) ?_
+          unfold endsStepTo; rw [if_pos hrel, ← hf, ← halive]
+      · rename_i hrel
+        step as ⟨ i2, hi2 ⟩
+        exact hnext _ _ _ (by scalar_tac) (by unfold endsStepTo; rw [if_neg hrel])
+    · rename_i hge
+      simp only [WP.spec_ok]
+      rw [List.take_of_length_le (by scalar_tac)] at hacc
+      exact hacc
+  · exact ⟨hi, by simpa [hinit] using hlen, hacc⟩
+
+/-- `instance.ends_to` computes `endsFTo` (`each_to_is_counted`, #1756). -/
+theorem ends_to_spec (links : Slice instance.Link) (maybe : Slice Usize) (s rel : Usize)
+    (t : instance.Told) :
+    instance.ends_to links maybe s rel t ⦃ r =>
+      (r.ends.val, r.whole) = endsFTo links.val maybe.val s rel t ⦄ := by
+  unfold instance.ends_to
+  apply WP.spec_bind (ends_to_loop_spec links maybe s rel t.lifecycle (alloc.vec.Vec.new Usize)
+    t.whole 0#usize ([], t.whole) (by simp) (by simp) rfl (by simp))
+  rintro ⟨e, w⟩ h
+  simpa [endsFTo] using h
+
+/-- `instance.interpret_to` computes incoming ends once; `in:R` and the `each_to`
+counted place are both read from them (`each_to_is_counted`, #1756). -/
+theorem interpret_to_spec (links : Slice instance.Link) (maybe : Slice Usize) (s rel : Usize)
+    (ask : Option vocab.Ask) (t : instance.Told) :
+    instance.interpret_to links maybe s rel ask t ⦃ r =>
+      (r.ends.ends.val, r.ends.whole) = endsFTo links.val maybe.val s rel t ∧
+      r.out = Core.Account.searchF r.ends.whole (!r.ends.ends.val.isEmpty) ∧
+      (ask = none → r.count = .Free) ∧
+      ∀ k, ask = some k → ∀ d : Bool,
+        (d = true ↔ ∃ x ∈ r.ends.ends.val, ∃ y ∈ r.ends.ends.val, x ≠ y) →
+          r.count = Core.Vocab.placedOf .Met
+            (Core.Vocab.countedOf k r.ends.whole (!r.ends.ends.val.isEmpty) d) ⦄ := by
+  unfold instance.interpret_to
+  step with ends_to_spec as ⟨ e, he ⟩
+  step with out_atom_spec as ⟨ o, ho ⟩
+  cases ask with
+  | none =>
+    simp only [WP.spec_ok]
+    refine ⟨he, ho, ?_⟩
+    simp
+  | some k =>
+    dsimp only
+    step with count_place_spec as ⟨ c, hc ⟩
+    refine ⟨he, ho, by simp, ?_⟩
+    intro k' hk d hd
+    cases hk
+    exact hc d hd
+
+/-- Law U on `interpret_to`: `in:R` says "no", or `each_to` calls a missing
+end a misfit, only when the incoming ends are whole. -/
+theorem interpret_to_absence_needs_whole (links : Slice instance.Link) (maybe : Slice Usize)
+    (s rel : Usize) (ask : Option vocab.Ask) (t : instance.Told) :
+    instance.interpret_to links maybe s rel ask t ⦃ r =>
+      (r.out = .Unmet ∨ (r.count = .Misfit ∧ r.ends.ends.val = [])) → r.ends.whole = true ⦄ := by
+  apply WP.spec_mono (interpret_to_spec links maybe s rel ask t)
+  rintro r ⟨_, ho, hnone, hsome⟩ h
+  rcases h with h | ⟨hm, he⟩
+  · rw [ho] at h
+    cases hw : r.ends.whole
+    · rw [hw] at h
+      cases hn : r.ends.ends.val.isEmpty <;> rw [hn] at h <;> simp [Core.Account.searchF] at h
+    · rfl
+  · cases ask with
+    | none => rw [hnone rfl] at hm; cases hm
+    | some k =>
+      have hc := hsome k rfl false (by simp [he])
+      rw [hm, he] at hc
+      cases hw : r.ends.whole
+      · rw [hw] at hc
+        cases k <;> simp [Core.Vocab.placedOf, Core.Vocab.countedOf, Core.Account.searchF,
+          Core.Vocab.notF, Core.Vocab.bothF] at hc
+      · rfl
+
 end Writfold.Core.Instance

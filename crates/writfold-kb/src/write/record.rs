@@ -22,6 +22,7 @@ pub const TICKET_STATES: [&str; 6] = [
 pub use crate::vocab::LINK_TYPES;
 pub const LINK_STATES: [&str; 5] = ["confirmed", "disputed", "explicit", "inferred", "retired"];
 pub use super::link::{Link, link};
+pub const ORIGIN_FIELD: &str = "origin";
 pub const ORIGINS: [&str; 7] = [
     "consolidation",
     "other",

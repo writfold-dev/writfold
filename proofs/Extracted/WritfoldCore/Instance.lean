@@ -228,4 +228,93 @@ def instance.interpret
   | some k => let count ← instance.count_place k ends
               ok { ends, out, count }
 
+/-- [writfold_core::instance::ends_to]: loop body 0:
+    Source: 'crates/writfold-core/src/instance.rs', lines 191:4-212:5
+    Visibility: public -/
+@[rust_loop_body]
+def instance.ends_to_loop.body
+  (links : Slice instance.Link) (maybe : Slice Std.Usize) (subject : Std.Usize)
+  (rel : Std.Usize) (b : Bool) (ends : alloc.vec.Vec Std.Usize) (whole : Bool)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Bool × Std.Usize)
+    ((alloc.vec.Vec Std.Usize) × Bool))
+  := do
+  let i1 := Slice.len links
+  if i < i1
+  then
+    let link ← Slice.index_usize links i
+    let (ends1, whole1) ←
+      if link.rel = rel
+      then
+        do
+        let alive ← vocab.live link.closed b link.last
+        let f ← instance.from_is link.to maybe subject
+        match f with
+        | guard.Fact.Met =>
+          match alive with
+          | guard.Fact.Met =>
+            match link.from with
+            | instance.Endpoint.One «from» =>
+              let ends2 ← alloc.vec.Vec.push ends «from»
+              ok (ends2, whole)
+            | instance.Endpoint.Ambiguous _ _ => ok (ends, false)
+            | instance.Endpoint.Missing => ok (ends, false)
+          | guard.Fact.Unmet => ok (ends, whole)
+          | guard.Fact.Unknown => ok (ends, false)
+        | guard.Fact.Unmet => ok (ends, whole)
+        | guard.Fact.Unknown =>
+          let b1 ←
+            match alive with
+            | guard.Fact.Met => ok false
+            | guard.Fact.Unmet => ok whole
+            | guard.Fact.Unknown => ok false
+          ok (ends, b1)
+      else ok (ends, whole)
+    let i2 ← i + 1#usize
+    ok (cont (ends1, whole1, i2))
+  else ok (done (ends, whole))
+
+/-- [writfold_core::instance::ends_to]: loop 0:
+    Source: 'crates/writfold-core/src/instance.rs', lines 191:4-212:5
+    Visibility: public -/
+@[rust_loop]
+def instance.ends_to_loop
+  (links : Slice instance.Link) (maybe : Slice Std.Usize) (subject : Std.Usize)
+  (rel : Std.Usize) (b : Bool) (ends : alloc.vec.Vec Std.Usize) (whole : Bool)
+  (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.Usize) × Bool)
+  := do
+  loop
+    (fun (ends1, whole1, i1) => instance.ends_to_loop.body links maybe subject
+      rel b ends1 whole1 i1)
+    (ends, whole, i)
+
+/-- [writfold_core::instance::ends_to]:
+    Source: 'crates/writfold-core/src/instance.rs', lines 187:0-214:1
+    Visibility: public -/
+def instance.ends_to
+  (links : Slice instance.Link) (maybe : Slice Std.Usize) (subject : Std.Usize)
+  (rel : Std.Usize) (told : instance.Told) :
+  Result instance.Ends
+  := do
+  let (ends, whole) ←
+    instance.ends_to_loop links maybe subject rel told.lifecycle
+      (alloc.vec.Vec.new Std.Usize) told.whole 0#usize
+  ok { ends, whole }
+
+/-- [writfold_core::instance::interpret_to]:
+    Source: 'crates/writfold-core/src/instance.rs', lines 217:0-232:1
+    Visibility: public -/
+def instance.interpret_to
+  (links : Slice instance.Link) (maybe : Slice Std.Usize) (subject : Std.Usize)
+  (rel : Std.Usize) (ask : Option vocab.Ask) (told : instance.Told) :
+  Result instance.Interpreted
+  := do
+  let ends ← instance.ends_to links maybe subject rel told
+  let out ← instance.out_atom ends
+  match ask with
+  | none => ok { ends, out, count := vocab.Fit.Free }
+  | some k => let count ← instance.count_place k ends
+              ok { ends, out, count }
+
 end writfold_core

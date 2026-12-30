@@ -4481,6 +4481,8 @@ why = "which namespace a short name resolved in; read from the two resolutions b
 
 [[link]]
 function = "vocab.is_a"
+runs = false
+issue = 1814
 implements = "Calculus.isA"
 theorem = "Writfold.Core.Conform.is_a_implements"
 laws = ["Calculus.isA_flat", "Calculus.isA_witness", "Calculus.isA_no_needs_whole", "Calculus.isA_complete", "Calculus.cycle_never_no", "Calculus.unread_never_no"]
@@ -6626,3 +6628,160 @@ function = "records.has_case_defect"
 implements = "Calculus.Records.hasCaseDefect"
 theorem = "Writfold.Core.Conform.records_has_case_defect_implements"
 laws = ["Calculus.Records.case_is_a_defect"]
+
+# Multi-parent kind graphs, built-in extensions, abstract/each_to, and relation acyclicity (#1814, #1763, #1756, #1755)
+[[out]]
+function = "vocab.graph.idx_mul"
+why = "saturating matrix index multiply helper for vocab.graph; kg_idx_mul_spec proves it"
+
+[[out]]
+function = "vocab.graph.parent_edge"
+why = "adjacency matrix read-edge lookup helper; kg_parent_edge_spec proves it"
+
+[[out]]
+function = "vocab.graph.step_scan"
+why = "inner source scan helper for vocab.graph.step_one; kg_step_scan_loop_spec proves it"
+
+[[out]]
+function = "vocab.graph.step_one"
+why = "single-node relaxation helper for vocab.graph.step_graph; kg_step_one_spec proves it"
+
+[[out]]
+function = "vocab.graph.step_graph"
+why = "one relaxation round helper for vocab.graph.reach_from; kg_step_graph_spec proves it"
+
+[[out]]
+function = "vocab.graph.reach_from"
+why = "fixed-point ancestor set helper for is_a_graph and kind_has_cycle; kg_reach_from_loop_spec proves it"
+
+[[out]]
+function = "vocab.graph.singleton"
+why = "singleton frontier constructor for vocab.graph.is_a_graph; kg_singleton_loop_spec proves it"
+
+[[out]]
+function = "vocab.graph.parents_of"
+why = "1-hop parent frontier constructor for vocab.graph.kind_has_cycle; kg_parents_of_loop_spec proves it"
+
+[[out]]
+function = "vocab.graph.graph_whole"
+why = "reached-nodes-read whole check helper for vocab.graph.is_a_graph; kg_graph_whole_spec proves it"
+
+[[out]]
+function = "vocab.graph.any_listed"
+why = "listed-ancestor check helper for vocab.graph.is_a_graph; kg_any_listed_loop_spec proves it"
+
+[[link]]
+function = "vocab.graph.is_a_graph"
+implements = "Calculus.KindGraph.isAGraph"
+theorem = "Writfold.Core.Conform.kg_is_a_graph_spec"
+laws = ["Calculus.KindGraph.isAGraph_witness", "Calculus.KindGraph.isAGraph_no_needs_whole", "Calculus.KindGraph.parents_any_order"]
+
+[[out]]
+function = "vocab.graph.kind_has_cycle"
+why = "single-kind self-reachability check helper for kinds_acyclic; kg_kind_has_cycle_spec proves it"
+
+[[link]]
+function = "vocab.graph.kinds_acyclic"
+implements = "Calculus.KindGraph.kindsAcyclic"
+theorem = "Writfold.Core.Conform.kg_kinds_acyclic_spec"
+laws = ["Calculus.KindGraph.kindsAcyclic_false_witness", "Calculus.KindGraph.parents_any_order"]
+
+[[out]]
+function = "vocab.graph.lo_narrows"
+why = "lower integer bound narrowing helper for vocab.graph.shape_narrows; kg_lo_narrows_spec proves it"
+
+[[out]]
+function = "vocab.graph.hi_narrows"
+why = "upper integer bound narrowing helper for vocab.graph.shape_narrows; kg_hi_narrows_spec proves it"
+
+[[link]]
+function = "vocab.graph.shape_narrows"
+implements = "Calculus.KindGraph.shapeNarrows"
+theorem = "Writfold.Core.Conform.kg_shape_narrows_spec"
+laws = ["Calculus.KindGraph.shapeNarrows_sound"]
+
+[[out]]
+function = "vocab.graph.narrows_all"
+why = "row-universal narrowing check helper for vocab.graph.field_meet; kg_narrows_all_loop_spec proves it"
+
+[[link]]
+function = "vocab.graph.field_meet"
+implements = "Calculus.KindGraph.fieldMeet"
+theorem = "Writfold.Core.Conform.kg_field_meet_spec"
+laws = ["Calculus.KindGraph.fieldMeet_some", "Calculus.KindGraph.fieldMeet_none"]
+
+[[link]]
+function = "vocab.graph.one_lifecycle"
+implements = "Calculus.KindGraph.oneLifecycle"
+theorem = "Writfold.Core.Conform.kg_one_lifecycle_spec"
+laws = ["Calculus.KindGraph.oneLifecycle_none_iff", "Calculus.KindGraph.oneLifecycle_conflict_ordered"]
+
+[[link]]
+function = "vocab.graph.extension_valid"
+implements = "Calculus.KindGraph.extensionValid"
+theorem = "Writfold.Core.Conform.kg_extension_valid_spec"
+laws = ["Calculus.KindGraph.extension_only_narrows"]
+
+[[link]]
+function = "vocab.graph.abstract_fit"
+implements = "Calculus.KindGraph.abstractFit"
+theorem = "Writfold.Core.Conform.kg_abstract_fit_spec"
+laws = ["Calculus.KindGraph.abstract_own_is_misfit", "Calculus.KindGraph.abstract_subkind_fits", "Calculus.KindGraph.abstract_needs_whole"]
+runs = false
+issue = 1815
+
+[[link]]
+function = "instance.ends_to"
+implements = "Calculus.search"
+theorem = "Writfold.Core.Conform.ends_to_implements"
+laws = ["Calculus.absence_needs_whole", "Calculus.search_yes_iff"]
+runs = false
+issue = 1815
+
+[[link]]
+function = "instance.interpret_to"
+implements = "Calculus.counted"
+theorem = "Writfold.Core.Conform.interpret_to_implements"
+laws = ["Calculus.excess_is_witness", "Calculus.missing_needs_whole", "Calculus.single_needs_whole", "Calculus.repeat_counts_once"]
+runs = false
+issue = 1815
+
+[[link]]
+function = "rule.acyclic.cell_fact"
+implements = "Calculus.KindGraph.cellFact"
+theorem = "Writfold.Core.Conform.ac_cell_fact_implements"
+laws = ["Calculus.KindGraph.cellFact_oob_unknown"]
+runs = false
+issue = 1815
+
+[[out]]
+function = "rule.acyclic.row_facts"
+why = "row slice extraction helper for rule.acyclic.self_reach; ac_row_facts_loop_spec proves it"
+
+[[out]]
+function = "rule.acyclic.col_facts"
+why = "column slice extraction helper for rule.acyclic.self_reach; ac_col_facts_loop_spec proves it"
+
+[[link]]
+function = "rule.acyclic.self_reach"
+implements = "Calculus.KindGraph.selfReach"
+theorem = "Writfold.Core.Conform.ac_self_reach_spec"
+laws = ["Calculus.KindGraph.cycle_is_witness", "Calculus.KindGraph.acyclic_needs_whole"]
+runs = false
+issue = 1815
+
+[[link]]
+function = "rule.acyclic.acyclic"
+implements = "Calculus.KindGraph.acyclicSpec"
+theorem = "Writfold.Core.Conform.ac_acyclic_spec"
+laws = ["Calculus.KindGraph.cycle_is_witness", "Calculus.KindGraph.acyclic_needs_whole"]
+runs = false
+issue = 1815
+
+[[link]]
+function = "rule.acyclic.acyclic_write_admits"
+implements = "Calculus.KindGraph.acyclicWriteAdmits"
+theorem = "Writfold.Core.Conform.ac_acyclic_write_admits_spec"
+laws = ["Calculus.KindGraph.acyclic_refuses_at_write", "Calculus.KindGraph.acyclic_write_never_refuses_doubt"]
+runs = false
+issue = 1815

@@ -94,6 +94,7 @@ import Calculus.Which
 import Calculus.GateAbout
 import Calculus.Rule
 import Calculus.Records
+import Calculus.KindGraph
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

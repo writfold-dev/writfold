@@ -202,3 +202,5 @@ import Writfold.Conform.RuleEval
 import Writfold.Conform.RulePlan
 import Writfold.Conform.RuleView
 import Writfold.Conform.Records
+import Writfold.Conform.KindGraph
+import Writfold.Conform.Acyclic

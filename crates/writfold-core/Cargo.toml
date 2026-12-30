@@ -515,6 +515,18 @@ start_from = [
     "writfold_core::records::valid_record",
     "writfold_core::records::holder",
     "writfold_core::records::has_case_defect",
+    # Slice C ontology kernels (#1814, #1763, #1756, #1755)
+    "writfold_core::vocab::graph::is_a_graph",
+    "writfold_core::vocab::graph::kinds_acyclic",
+    "writfold_core::vocab::graph::shape_narrows",
+    "writfold_core::vocab::graph::field_meet",
+    "writfold_core::vocab::graph::one_lifecycle",
+    "writfold_core::vocab::graph::extension_valid",
+    "writfold_core::vocab::graph::abstract_fit",
+    "writfold_core::instance::ends_to",
+    "writfold_core::instance::interpret_to",
+    "writfold_core::rule::acyclic::acyclic",
+    "writfold_core::rule::acyclic::acyclic_write_admits",
 ]
 
 

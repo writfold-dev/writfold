@@ -258,5 +258,8 @@ fn whole(v: &super::Vocabulary) -> bool {
 /// found none; otherwise unknown. A vocabulary that did not read is never
 /// a well-formed empty one.
 pub fn well_formed(v: &super::Vocabulary) -> Fact {
-    writfold_core::ontology::well_formed(whole(v), !faults(v).is_empty())
+    let input = input_of(v);
+    let has_fault = !super::wf::faults(&super::wf::normal(&input, whole_dirs(v))).is_empty()
+        || super::sema_graph::has_extra_fault(&input);
+    writfold_core::ontology::well_formed(whole(v), has_fault)
 }

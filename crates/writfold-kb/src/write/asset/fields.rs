@@ -223,7 +223,7 @@ impl<'a> Chain<'a> {
             Ok(kind) => kind,
             Err(problem) => return problem.why(),
         };
-        if let Some(parent) = &kind.is_a {
+        if let Some(parent) = kind.is_a.first() {
             let at = Sink::new(&last.shown, &last.text).at(parent.span);
             return format!(
                 "is_a {} does not lead to a root ({}:{})",

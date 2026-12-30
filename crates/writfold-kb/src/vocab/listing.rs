@@ -4,11 +4,26 @@
 //! (`no-vocabulary`, exit 2). A definition that does not read is an
 //! `invalid` row with its diagnostics. Tested IO.
 use super::LINK_TYPES;
+use super::builtin::{BUILTIN_KINDS, BuiltinKind};
 use super::{FieldType, Kind, Lifecycle, Relation, Vocabulary};
 use crate::emit::{Answer, Row};
 use crate::error::Result;
 use crate::session::Session;
 use std::collections::BTreeMap;
+
+/// Instances by record kind, for built-in kinds (`decision`, `ticket`, …).
+fn count_records(session: &Session<'_>) -> Result<BTreeMap<String, usize>> {
+    let mut statement = session
+        .conn
+        .prepare_cached("SELECT kind, COUNT(*) FROM records GROUP BY kind")?;
+    let rows = statement.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut out = BTreeMap::new();
+    for row in rows {
+        let (kind, n) = row?;
+        out.insert(kind, usize::try_from(n).unwrap_or(0));
+    }
+    Ok(out)
+}
 
 /// Instances by the word a JSON key carries, for one record kind.
 fn count(session: &Session<'_>, kind: &str, key: &str) -> Result<BTreeMap<String, usize>> {
@@ -44,8 +59,12 @@ fn row(kind: &'static str, (id, status): (&str, &str), text: String, at: (&str, 
 fn inherited(v: &Vocabulary, at: usize, own: &Kind) -> String {
     let mut text = String::new();
     let (chain, whole) = v.chain(at);
-    if let Some(p) = &own.is_a {
-        text.push_str(&format!(" is_a={}", p.value));
+    if !own.is_a.is_empty() {
+        let mut names: Vec<&str> = own.is_a.iter().map(|p| p.value.as_str()).collect();
+        if names.len() > 1 {
+            names.sort_unstable();
+        }
+        text.push_str(&format!(" is_a={}", names.join(",")));
         if !whole {
             text.push_str(" (chain not read to a root)");
         }
@@ -156,19 +175,57 @@ pub fn invalid_rows(v: &Vocabulary) -> Vec<Row> {
     out
 }
 
+fn builtin_kind_row(b: &BuiltinKind, records: usize) -> Row {
+    let mut text = format!("{} records={records}", b.description);
+    if !b.states.is_empty() {
+        text.push_str(&format!(" states={}", b.states.join(",")));
+    }
+    let fields: Vec<String> = b
+        .fields
+        .iter()
+        .map(|f| {
+            let form = f
+                .format
+                .map_or_else(String::new, |form| format!("({})", form.word()));
+            format!("{}:{}{form}", f.key, f.ty.word())
+        })
+        .collect();
+    if !fields.is_empty() {
+        text.push_str(&format!(" fields={}", fields.join(",")));
+    }
+    if !b.relations.is_empty() {
+        text.push_str(&format!(" relations={}", b.relations.join(",")));
+    }
+    Row {
+        kind: "kind",
+        id: b.name.to_owned(),
+        status: Some("built-in".into()),
+        text,
+        ..Row::default()
+    }
+}
+
 /// The `kb vocab` answer.
 pub fn answer(session: &Session<'_>) -> Result<Answer> {
     let Some(v) = session.vocabulary() else {
         return Ok(super::check::none());
     };
-    let (assets, links) = (
+    let (assets, links, records) = (
         count(session, "asset", "kind")?,
         count(session, "relationship", "type")?,
+        count_records(session)?,
     );
     let mut answer = Answer::default();
     for (at, file) in v.kinds.files.iter().enumerate() {
         let n = assets.get(&file.qname()).copied().unwrap_or(0);
         answer.rows.extend(kind_row(v, at, n));
+    }
+    for b in BUILTIN_KINDS
+        .iter()
+        .filter(|b| v.kinds.get(b.name).is_none())
+    {
+        let n = records.get(b.name).copied().unwrap_or(0);
+        answer.rows.push(builtin_kind_row(b, n));
     }
     for file in &v.relations.files {
         let Ok(r) = &file.value else { continue };
@@ -192,14 +249,15 @@ pub fn answer(session: &Session<'_>) -> Result<Answer> {
         answer.rows.push(lifecycle_row(&file.qname(), l));
     }
     answer.rows.extend(invalid_rows(v));
-    answer.counts = vec![
-        ("kinds", v.kinds.read().count()),
-        ("lifecycles", v.lifecycles.read().count()),
-    ];
-    let declared = v.relations.read().count();
+    answer.counts = vec![("lifecycles", v.lifecycles.read().count())];
+    let declared_kinds = v.kinds.read().count();
+    let declared_rels = v.relations.read().count();
     answer
         .words
-        .push(("relations", format!("{declared}+{}", LINK_TYPES.len())));
+        .push(("kinds", format!("{declared_kinds}+{}", BUILTIN_KINDS.len())));
+    answer
+        .words
+        .push(("relations", format!("{declared_rels}+{}", LINK_TYPES.len())));
     answer
         .words
         .push(("identity", super::check::short(&v.identity())));

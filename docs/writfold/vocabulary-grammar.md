@@ -196,7 +196,7 @@ KindFile      ::= KindKey* FieldTable*
 KindKey       ::= "schema" "=" S("writfold-asset-kind/1")
                 | "kind" "=" S(Slug)                       /* the short name, = the file's stem */
                 | "description" "=" S(Line)
-                | "is_a" "=" S(QName)
+                | "is_a" "=" ( S(QName) | "[" S(QName)+ "]" )
                 | "lifecycle" "=" S(QName)
                 | "required" "=" "[" S(FieldKey)* "]"
 FieldTable    ::= "[" "field" "." FieldKey "]" FieldLine+
@@ -360,11 +360,14 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
         "name": {"type": "string"},
         "short": {"type": "string"},
         "namespace": {"type": "string"},
+        "builtin": {"type": "boolean"},
         "description": {"type": "string"},
-        "is_a": {"type": ["string", "null"]},
+        "is_a": {"type": ["string", "array", "null"], "items": {"type": "string"}},
         "chain": {"enum": ["whole", "cycle", "unread"]},
         "ancestors": {"type": ["array", "null"], "items": {"type": "string"}},
-        "lifecycle": {"type": ["object", "null"], "properties": {"name": {"type": "string"}, "from": {"type": "string"}}},
+        "lifecycle": {"type": ["object", "null"], "properties": {"name": {"type": "string"}, "from": {"type": "string"}, "stated_by": {"type": "array", "items": {"type": "string"}}}},
+        "states": {"type": "array", "items": {"type": "string"}},
+        "relations": {"type": "array", "items": {"type": "string"}},
         "required": {"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string"}, "from": {"type": "string"}}}},
         "fields": {"type": "array", "items": {"type": "object", "properties": {
           "key": {"type": "string"},

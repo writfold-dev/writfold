@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::vocab::Fit]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 16:0-24:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 17:0-25:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Fit where
@@ -31,7 +31,7 @@ inductive vocab.Fit where
 | Untyped : vocab.Fit
 
 /-- [writfold_core::vocab::Up]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 101:0-108:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 102:0-109:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Up where
@@ -40,7 +40,7 @@ inductive vocab.Up where
 | Unread : vocab.Up
 
 /-- [writfold_core::vocab::Shape]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 140:0-146:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 141:0-147:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Shape where
@@ -50,7 +50,7 @@ inductive vocab.Shape where
 | OneOf : vocab.Shape
 
 /-- [writfold_core::vocab::Seen]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 151:0-159:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 152:0-160:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Seen where
@@ -62,7 +62,7 @@ inductive vocab.Seen where
 | Unread : vocab.Seen
 
 /-- [writfold_core::vocab::Scope]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 211:0-220:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 212:0-221:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Scope where
@@ -72,7 +72,7 @@ inductive vocab.Scope where
 | Missing : vocab.Scope
 
 /-- [writfold_core::vocab::Ask]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 286:0-293:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 287:0-294:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Ask where

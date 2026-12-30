@@ -192,7 +192,7 @@ fn kind(
     (kinds, lives): (Known<'_>, Known<'_>),
 ) -> ontology::Kind {
     let k: &Kind = e.decl;
-    let parent = (k.is_a.as_ref()).map(|p| n.resolve((e.ns(), &p.value), kinds));
+    let parent = (k.is_a.first()).map(|p| n.resolve((e.ns(), &p.value), kinds));
     let lifecycle = (k.lifecycle.as_ref()).map(|l| n.resolve((e.ns(), l), lives));
     let fields = k.fields.iter().map(|f| field(n, f)).collect();
     ontology::Kind {

@@ -8,6 +8,7 @@
 use crate::account::search;
 use crate::guard::Fact;
 
+pub mod graph;
 mod value;
 pub use value::{each, paired, valued};
 

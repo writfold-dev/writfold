@@ -21,6 +21,71 @@
     {
       "ancestors": [],
       "at": {
+        "line": 0,
+        "path": "<built-in>"
+      },
+      "builtin": true,
+      "chain": "whole",
+      "def": "ffefce47c6e12c5d",
+      "description": "A recorded correction to earlier knowledge",
+      "fields": [
+        {
+          "enum": null,
+          "from": "correction",
+          "key": "id",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "correction",
+          "key": "title",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "correction",
+          "key": "status",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "correction",
+          "key": "summary",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        }
+      ],
+      "is_a": null,
+      "lifecycle": null,
+      "name": "correction",
+      "namespace": "",
+      "relations": [
+        "concerns",
+        "documents"
+      ],
+      "required": [
+        {
+          "from": "correction",
+          "key": "id"
+        },
+        {
+          "from": "correction",
+          "key": "title"
+        }
+      ],
+      "short": "correction",
+      "states": []
+    },
+    {
+      "ancestors": [],
+      "at": {
         "line": 2,
         "path": ".writfold/vocabulary/kinds/database.toml"
       },
@@ -39,6 +104,301 @@
         }
       ],
       "short": "database"
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 0,
+        "path": "<built-in>"
+      },
+      "builtin": true,
+      "chain": "whole",
+      "def": "91fe77e3fd178a92",
+      "description": "An architectural or project decision",
+      "fields": [
+        {
+          "enum": null,
+          "from": "decision",
+          "key": "id",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "decision",
+          "key": "title",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": [
+            "draft",
+            "proposed",
+            "accepted",
+            "deferred",
+            "rejected",
+            "landing",
+            "applied",
+            "verified",
+            "regressed",
+            "superseded"
+          ],
+          "from": "decision",
+          "key": "status",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "format": "date",
+          "from": "decision",
+          "key": "created",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "format": "date",
+          "from": "decision",
+          "key": "updated",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": [
+            "consolidation",
+            "other",
+            "review-finding",
+            "steward",
+            "suggest-skills",
+            "unk",
+            "user-request"
+          ],
+          "from": "decision",
+          "key": "origin",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "decision",
+          "key": "summary",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        }
+      ],
+      "is_a": null,
+      "lifecycle": {
+        "from": "decision",
+        "name": "decision"
+      },
+      "name": "decision",
+      "namespace": "",
+      "relations": [
+        "supersedes",
+        "concerns",
+        "implements",
+        "documents"
+      ],
+      "required": [
+        {
+          "from": "decision",
+          "key": "id"
+        },
+        {
+          "from": "decision",
+          "key": "title"
+        },
+        {
+          "from": "decision",
+          "key": "status"
+        }
+      ],
+      "short": "decision",
+      "states": [
+        "draft",
+        "proposed",
+        "accepted",
+        "deferred",
+        "rejected",
+        "landing",
+        "applied",
+        "verified",
+        "regressed",
+        "superseded"
+      ]
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 0,
+        "path": "<built-in>"
+      },
+      "builtin": true,
+      "chain": "whole",
+      "def": "4e5c06ba5e93985d",
+      "description": "An inquiry with hypotheses and evidence",
+      "fields": [
+        {
+          "enum": null,
+          "from": "investigation",
+          "key": "id",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "investigation",
+          "key": "title",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": [
+            "open",
+            "monitoring",
+            "concluded",
+            "abandoned"
+          ],
+          "from": "investigation",
+          "key": "status",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "format": "date",
+          "from": "investigation",
+          "key": "created",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "format": "date",
+          "from": "investigation",
+          "key": "updated",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "investigation",
+          "key": "summary",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        }
+      ],
+      "is_a": null,
+      "lifecycle": {
+        "from": "investigation",
+        "name": "investigation"
+      },
+      "name": "investigation",
+      "namespace": "",
+      "relations": [
+        "concerns",
+        "documents"
+      ],
+      "required": [
+        {
+          "from": "investigation",
+          "key": "id"
+        },
+        {
+          "from": "investigation",
+          "key": "title"
+        },
+        {
+          "from": "investigation",
+          "key": "status"
+        }
+      ],
+      "short": "investigation",
+      "states": [
+        "open",
+        "monitoring",
+        "concluded",
+        "abandoned"
+      ]
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 0,
+        "path": "<built-in>"
+      },
+      "builtin": true,
+      "chain": "whole",
+      "def": "7f2366971425a1b0",
+      "description": "An operational procedure",
+      "fields": [
+        {
+          "enum": null,
+          "from": "runbook",
+          "key": "id",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "runbook",
+          "key": "title",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "runbook",
+          "key": "status",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "runbook",
+          "key": "summary",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        }
+      ],
+      "is_a": null,
+      "lifecycle": null,
+      "name": "runbook",
+      "namespace": "",
+      "relations": [
+        "concerns",
+        "documents"
+      ],
+      "required": [
+        {
+          "from": "runbook",
+          "key": "id"
+        },
+        {
+          "from": "runbook",
+          "key": "title"
+        }
+      ],
+      "short": "runbook",
+      "states": []
     },
     {
       "ancestors": [],
@@ -68,6 +428,185 @@
         }
       ],
       "short": "service"
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 0,
+        "path": "<built-in>"
+      },
+      "builtin": true,
+      "chain": "whole",
+      "def": "e9be8ee777bcde30",
+      "description": "A known failure or signal pattern",
+      "fields": [
+        {
+          "enum": null,
+          "from": "signature",
+          "key": "id",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "signature",
+          "key": "title",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "signature",
+          "key": "status",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "signature",
+          "key": "summary",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        }
+      ],
+      "is_a": null,
+      "lifecycle": null,
+      "name": "signature",
+      "namespace": "",
+      "relations": [
+        "alerts-on",
+        "concerns",
+        "documents"
+      ],
+      "required": [
+        {
+          "from": "signature",
+          "key": "id"
+        },
+        {
+          "from": "signature",
+          "key": "title"
+        }
+      ],
+      "short": "signature",
+      "states": []
+    },
+    {
+      "ancestors": [],
+      "at": {
+        "line": 0,
+        "path": "<built-in>"
+      },
+      "builtin": true,
+      "chain": "whole",
+      "def": "1001c0bd51b39df3",
+      "description": "A tracked work item",
+      "fields": [
+        {
+          "enum": null,
+          "from": "ticket",
+          "key": "id",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "ticket",
+          "key": "title",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": [
+            "todo",
+            "in-progress",
+            "investigating",
+            "blocked",
+            "done",
+            "n/a"
+          ],
+          "from": "ticket",
+          "key": "status",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "ticket",
+          "key": "project",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "format": "date",
+          "from": "ticket",
+          "key": "created",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "format": "date",
+          "from": "ticket",
+          "key": "updated",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        },
+        {
+          "enum": null,
+          "from": "ticket",
+          "key": "summary",
+          "maximum": null,
+          "minimum": null,
+          "type": "string"
+        }
+      ],
+      "is_a": null,
+      "lifecycle": {
+        "from": "ticket",
+        "name": "ticket"
+      },
+      "name": "ticket",
+      "namespace": "",
+      "relations": [
+        "concerns",
+        "implements",
+        "documents"
+      ],
+      "required": [
+        {
+          "from": "ticket",
+          "key": "id"
+        },
+        {
+          "from": "ticket",
+          "key": "title"
+        },
+        {
+          "from": "ticket",
+          "key": "status"
+        }
+      ],
+      "short": "ticket",
+      "states": [
+        "todo",
+        "in-progress",
+        "investigating",
+        "blocked",
+        "done",
+        "n/a"
+      ]
     }
   ],
   "lifecycles": [

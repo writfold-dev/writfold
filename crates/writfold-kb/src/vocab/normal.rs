@@ -7,13 +7,13 @@
 //! depends on the declarations alone (no instance counts), is never read
 //! back as a source, and makes no decision. Tested IO.
 use super::LINK_TYPES;
+use super::builtin::{BUILTIN_KINDS, BuiltinKind};
 use super::load::{Group, Parsed, Vocabulary};
 use super::names::Found;
 use super::normal_life::lifecycle;
 use super::{Allowed, FieldDecl, Kind, Relation, Words};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use writfold_core::vocab::Up;
 
 /// The schema name of the document.
 pub const SCHEMA: &str = "writfold-vocabulary/1";
@@ -28,13 +28,21 @@ pub fn document(v: &Vocabulary) -> Value {
     spaces.sort_unstable();
     spaces.dedup();
     let whole = v.kinds.whole() && v.relations.whole() && v.lifecycles.whole();
-    let kinds = (0..v.kinds.files.len()).filter_map(|at| kind(v, at));
+    let mut kinds: Vec<Value> = (0..v.kinds.files.len())
+        .filter_map(|at| kind(v, at))
+        .collect();
+    for b in BUILTIN_KINDS
+        .iter()
+        .filter(|b| v.kinds.get(b.name).is_none())
+    {
+        kinds.push(builtin_kind(b));
+    }
     json!({
         "schema": SCHEMA,
         "identity": v.identity(),
         "whole": whole,
         "namespaces": spaces,
-        "kinds": by_name(kinds.collect()),
+        "kinds": by_name(kinds),
         "relations": by_name(relations(v)),
         "lifecycles": by_name(v.lifecycles.files.iter().filter_map(lifecycle).collect()),
         "unread": unread(v),
@@ -141,14 +149,14 @@ fn field(f: &FieldDecl, from: &str, (kinds, ns): (&Group<Kind>, &str)) -> Value 
     out
 }
 
-/// How a kind's chain ends: `whole`, `cycle` (it returns to a kind it
-/// passed) or `unread` (a parent that is missing, ambiguous or unread).
-fn chain_word(v: &Vocabulary, chain: &[usize], whole: bool) -> &'static str {
-    let last = chain.last().and_then(|at| v.up().get(*at));
-    match (whole, last) {
+/// How a kind's ancestor graph ends: `whole`, `cycle` (some reached kind
+/// leads back to itself) or `unread` (a parent that is missing, ambiguous or
+/// unread).
+fn chain_word(v: &Vocabulary, at: usize, whole: bool) -> &'static str {
+    match (whole, v.has_cycle_at(at)) {
         (true, _) => "whole",
-        (false, Some(Up::Parent(_))) => "cycle",
-        (false, _) => "unread",
+        (false, true) => "cycle",
+        (false, false) => "unread",
     }
 }
 
@@ -156,7 +164,8 @@ fn kind(v: &Vocabulary, at: usize) -> Option<Value> {
     let file = v.kinds.files.get(at)?;
     let own: &Kind = file.value.as_ref().ok()?;
     let (chain, whole) = v.chain(at);
-    let (mut required, mut fields, mut life) = (Vec::new(), Vec::new(), None);
+    let (mut required, mut fields) = (Vec::new(), Vec::new());
+    let mut life_froms: Vec<(String, String)> = Vec::new();
     for above in chain.iter().filter_map(|i| v.kinds.files.get(*i)) {
         let Ok(k) = &above.value else { continue };
         let from = above.qname();
@@ -166,25 +175,83 @@ fn kind(v: &Vocabulary, at: usize) -> Option<Value> {
                 .map(|key| json!({"key": key, "from": from})),
         );
         fields.extend((k.fields.iter()).map(|f| field(f, &from, (&v.kinds, &above.ns))));
-        if let (None, Some(name)) = (&life, &k.lifecycle) {
-            let name = qualified(&v.lifecycles, &above.ns, name);
-            life = Some(json!({"name": name, "from": from}));
+        if let Some(name) = &k.lifecycle {
+            let qname = qualified(&v.lifecycles, &above.ns, name);
+            life_froms.push((qname, from));
         }
     }
+    let life = life_froms.first().map(|(name, first_from)| {
+        if life_froms.len() == 1 {
+            json!({"name": name, "from": first_from})
+        } else {
+            let stated_by: Vec<&str> = life_froms.iter().map(|(_, f)| f.as_str()).collect();
+            json!({"name": name, "from": first_from, "stated_by": stated_by})
+        }
+    });
     let ancestors = whole.then(|| {
         let names = chain.iter().skip(1).filter_map(|i| v.kinds.files.get(*i));
         names.map(Parsed::qname).collect::<Vec<_>>()
     });
-    let is_a = (own.is_a.as_ref()).map(|p| qualified(&v.kinds, &file.ns, &p.value));
+    let mut parents: Vec<String> = own
+        .is_a
+        .iter()
+        .map(|p| qualified(&v.kinds, &file.ns, &p.value))
+        .collect();
+    parents.sort();
+    let is_a = match parents.len() {
+        0 => Value::Null,
+        1 => json!(parents[0]),
+        _ => json!(parents),
+    };
     let mut entry = json!({
         "name": file.qname(), "short": file.stem, "namespace": file.ns,
         "description": own.description, "is_a": is_a,
-        "chain": chain_word(v, &chain, whole), "ancestors": ancestors,
+        "chain": chain_word(v, at, whole), "ancestors": ancestors,
         "lifecycle": life, "required": required, "fields": fields,
     });
     entry["def"] = json!(def(&entry));
     entry["at"] = json!({"path": own.at.path, "line": own.at.line});
     Some(entry)
+}
+
+fn builtin_kind(b: &BuiltinKind) -> Value {
+    let required: Vec<Value> = b
+        .fields
+        .iter()
+        .filter(|f| f.required)
+        .map(|f| json!({"key": f.key, "from": b.name}))
+        .collect();
+    let fields: Vec<Value> = b
+        .fields
+        .iter()
+        .map(|f| {
+            let allowed = (!f.allowed.is_empty())
+                .then(|| f.allowed.iter().map(|w| json!(w)).collect::<Vec<_>>());
+            let mut out = json!({
+                "key": f.key, "type": f.ty.word(),
+                "minimum": Value::Null, "maximum": Value::Null,
+                "enum": allowed, "from": b.name,
+            });
+            if let Some(form) = f.format {
+                out["format"] = json!(form.word());
+            }
+            out
+        })
+        .collect();
+    let life = b
+        .lifecycle
+        .map(|name| json!({"name": name, "from": b.name}));
+    let mut entry = json!({
+        "name": b.name, "short": b.name, "namespace": "",
+        "builtin": true,
+        "description": b.description, "is_a": Value::Null,
+        "chain": "whole", "ancestors": [],
+        "lifecycle": life, "states": b.states, "relations": b.relations,
+        "required": required, "fields": fields,
+    });
+    entry["def"] = json!(def(&entry));
+    entry["at"] = json!({"path": "<built-in>", "line": 0});
+    entry
 }
 
 fn ends(kinds: &Group<Kind>, ns: &str, side: &Option<Words>) -> Value {

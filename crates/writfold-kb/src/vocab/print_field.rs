@@ -16,7 +16,7 @@ pub struct Above {
 
 /// The references of one kind, qualified.
 pub struct Refs {
-    pub parent: Option<String>,
+    pub parents: Vec<String>,
     pub lifecycle: Option<String>,
     /// The kinds each field's `to` names, by key.
     pub to: BTreeMap<String, Vec<String>>,
@@ -154,7 +154,13 @@ pub fn kind(qname: &str, kind: &Kind, refs: &Refs, above: &Above) -> String {
         out.push(missing(&format!("a kind named `{short}`, which is a type")));
     }
     let described = text(&kind.description);
-    let is = (refs.parent.as_ref()).map_or_else(String::new, |p| format!(" is {}", name(p)));
+    let is = match refs.parents.is_empty() {
+        true => String::new(),
+        false => {
+            let listed: Vec<String> = refs.parents.iter().map(|p| name(p)).collect();
+            format!(" is {}", listed.join(", "))
+        }
+    };
     let mut body: Vec<String> = Vec::new();
     body.extend(
         refs.lifecycle

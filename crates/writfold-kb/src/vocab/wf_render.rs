@@ -75,18 +75,33 @@ pub fn kind(s: &mut Sink<'_>, cx: &Cx<'_, '_, '_>, at: usize, e: &Ent<'_, Kind>)
         let what = ("lifecycle", name.as_str(), super::LIFECYCLES);
         reference(s, cx, (l, e.decl.lifecycle_at), what, (e.ns(), &lives));
     }
-    if let (Some(p), Some(parent)) = (k.parent, &e.decl.is_a)
+    let known: Vec<&str> = (cx.input.names.kind_choices().into_iter())
+        .filter(|q| *q != e.qname)
+        .collect();
+    if let (Some(p), Some(parent)) = (k.parent, e.decl.is_a.first())
         && cx.has(Fault::ParentUndeclared(k.name, p))
     {
-        let known: Vec<&str> = (cx.input.names.kind_choices().into_iter())
-            .filter(|q| *q != e.qname)
-            .collect();
         let what = ("kind", parent.value.as_str(), super::KINDS);
         reference(s, cx, (p, Some(parent.span)), what, (e.ns(), &known));
     }
-    if cx.has(Fault::ChainBroken(k.name)) {
-        super::sema_kind::looped(s, e, cx.input);
+    for parent in e.decl.is_a.iter().skip(1) {
+        match cx.input.names.kind(e.ns(), &parent.value) {
+            super::names::Found::One(_) | super::names::Found::Unlisted => {}
+            super::names::Found::Missing => {
+                let what = ("kind", parent.value.as_str(), super::KINDS);
+                undefined(s, Some(parent.span), what, (e.ns(), &known));
+            }
+            super::names::Found::Many(all) => {
+                let all_names = cx.input.names.kind_choices();
+                let listed: Vec<&str> = all
+                    .iter()
+                    .filter_map(|i| all_names.get(*i).copied())
+                    .collect();
+                ambiguous(s, Some(parent.span), ("kind", &parent.value), &listed);
+            }
+        }
     }
+    super::sema_graph::check_cycle(s, e, cx.input);
     for (f, g) in e.decl.fields.iter().zip(&k.fields) {
         if cx.has(Fault::BoundsInverted(k.name, g.key)) {
             inverted(s, f);

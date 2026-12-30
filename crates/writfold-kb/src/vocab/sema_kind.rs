@@ -3,7 +3,6 @@
 //! a field a parent also declares keeps its type and takes only the
 //! parent's `enum` values; `required` names a declared field. Faults are
 //! errors, but for `required`, which is a warning.
-use super::names::Found;
 use super::sema::{Ent, Input, whence};
 use super::wf_render::Cx;
 use super::{Allowed, FieldDecl, FieldType, Format, Kind};
@@ -12,116 +11,20 @@ use writfold_core::diag::{Severity, Span};
 
 pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
     let (k, input) = (e.decl, cx.input);
-    lifecycle_conflict(s, e, cx);
+    super::sema_graph::check_lifecycle(s, e, cx);
+    super::sema_builtin::check_builtin_extension(s, e);
     for f in &k.fields {
         own(s, f);
         super::sema_field::own(s, f, (e, input));
         inherited(s, f, (e, input));
     }
+    super::sema_meet::check_field_meet(s, e, input);
     required(s, e, input);
 }
 
-/// The kinds `e` is a subkind of, nearest first; it stops at a name that
-/// is not declared, or that it has seen.
+/// The kinds `e` is a subkind of, ordered by `(distance, qname)` (`parents_any_order`).
 pub(super) fn ancestors<'i, 'a>(e: &Ent<'a, Kind>, input: &'i Input<'a>) -> Vec<&'i Ent<'a, Kind>> {
-    let mut out: Vec<&Ent<'_, Kind>> = Vec::new();
-    let mut at = e.ns().to_owned();
-    let mut next = e.decl.is_a.as_ref().map(|p| p.value.as_str());
-    while let Some(name) = next {
-        let found = input.kind(&at, name);
-        let Some(parent) = found.filter(|p| p.qname != e.qname) else {
-            break;
-        };
-        if out.iter().any(|o| o.qname == parent.qname) {
-            break;
-        }
-        out.push(parent);
-        at = parent.ns().to_owned();
-        next = parent.decl.is_a.as_ref().map(|p| p.value.as_str());
-    }
-    out
-}
-
-/// A kind that names a lifecycle other than one a kind above it names
-/// (a subkind takes its parent's, owner question 3 of #320), as the
-/// checker found it: said once, against the nearest such kind.
-fn lifecycle_conflict(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
-    let (Some(mine), Some(at)) = (&e.decl.lifecycle, e.decl.lifecycle_at) else {
-        return;
-    };
-    let Some(me) = cx.n.get(&e.qname) else {
-        return;
-    };
-    let conflicts = cx.conflicts(me);
-    if conflicts.is_empty() {
-        return;
-    }
-    let all = cx.input.names.lifecycle_choices();
-    let qualified = |ns: &str, name: &str| match cx.input.names.lifecycle(ns, name) {
-        Found::One(i) => all.get(i).map(|q| (*q).to_owned()),
-        _ => None,
-    };
-    let Some(mine_q) = qualified(e.ns(), mine) else {
-        return;
-    };
-    for parent in ancestors(e, cx.input) {
-        let Some(theirs) = &parent.decl.lifecycle else {
-            continue;
-        };
-        let named = cx.n.get(&parent.qname);
-        let Some(theirs_q) = qualified(parent.ns(), theirs) else {
-            continue;
-        };
-        if theirs_q == mine_q || !named.is_some_and(|a| conflicts.contains(&a)) {
-            continue;
-        }
-        let why = format!(
-            "kind {:?} names lifecycle {mine_q:?}, and kind {:?} above it names {theirs_q:?}",
-            e.qname, parent.qname
-        );
-        let d = s.push(Severity::Error, "value.conflict", Some(at), why);
-        d.label = "a subkind takes its parent's lifecycle".into();
-        d.help = Some(format!(
-            "remove `lifecycle`, or write lifecycle = \"{theirs}\""
-        ));
-        return;
-    }
-}
-
-/// An `is_a` that leads back to the kind: reported once, in the file of
-/// the loop's first name, naming the whole loop.
-pub(super) fn looped(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
-    let Some(first) = &e.decl.is_a else { return };
-    let mut path = vec![e.qname.clone()];
-    let mut at = e.ns().to_owned();
-    let mut next = first.value.clone();
-    loop {
-        let Some(parent) = input.kind(&at, &next) else {
-            return;
-        };
-        if parent.qname == e.qname {
-            break;
-        }
-        if path.contains(&parent.qname) {
-            return;
-        }
-        path.push(parent.qname.clone());
-        at = parent.ns().to_owned();
-        match &parent.decl.is_a {
-            Some(p) => next = p.value.clone(),
-            None => return,
-        }
-    }
-    if path.iter().any(|n| *n < e.qname) {
-        return;
-    }
-    let mut shown = path.join(" -> ");
-    shown.push_str(" -> ");
-    shown.push_str(&e.qname);
-    let why = format!("`is_a` makes a loop: {shown}");
-    let d = s.push(Severity::Error, "ref.cycle", Some(first.span), why);
-    d.label = "closes a loop".into();
-    d.help = Some("remove the `is_a` line of one kind in the loop".into());
+    super::sema_graph::ancestors(e, input)
 }
 
 fn word(ty: FieldType) -> String {

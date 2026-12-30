@@ -588,7 +588,7 @@ def records.names
   else ok none
 
 /-- [writfold_core::records::fold_byte]:
-    Source: 'crates/writfold-core/src/records.rs', lines 253:0-259:1
+    Source: 'crates/writfold-core/src/records.rs', lines 253:0-255:1
     Visibility: public -/
 def records.fold_byte (b : Std.U8) : Result Std.U8 := do
   if b >= 65#u8
@@ -598,7 +598,7 @@ def records.fold_byte (b : Std.U8) : Result Std.U8 := do
   else ok b
 
 /-- [writfold_core::records::fold_ascii]: loop body 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 265:4-268:5
+    Source: 'crates/writfold-core/src/records.rs', lines 261:4-264:5
     Visibility: public -/
 @[rust_loop_body]
 def records.fold_ascii_loop.body
@@ -617,7 +617,7 @@ def records.fold_ascii_loop.body
   else ok (done out)
 
 /-- [writfold_core::records::fold_ascii]: loop 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 265:4-268:5
+    Source: 'crates/writfold-core/src/records.rs', lines 261:4-264:5
     Visibility: public -/
 @[rust_loop]
 def records.fold_ascii_loop
@@ -629,7 +629,7 @@ def records.fold_ascii_loop
     (out, i)
 
 /-- [writfold_core::records::fold_ascii]:
-    Source: 'crates/writfold-core/src/records.rs', lines 262:0-270:1
+    Source: 'crates/writfold-core/src/records.rs', lines 258:0-266:1
     Visibility: public -/
 @[reducible]
 def records.fold_ascii
@@ -637,7 +637,7 @@ def records.fold_ascii
   records.fold_ascii_loop raw (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [writfold_core::records::same_folded]: loop body 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 278:4-285:1
+    Source: 'crates/writfold-core/src/records.rs', lines 274:4-281:1
     Visibility: public -/
 @[rust_loop_body]
 def records.same_folded_loop.body
@@ -658,7 +658,7 @@ def records.same_folded_loop.body
   else ok (done true)
 
 /-- [writfold_core::records::same_folded]: loop 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 278:4-285:1
+    Source: 'crates/writfold-core/src/records.rs', lines 274:4-281:1
     Visibility: public -/
 @[rust_loop]
 def records.same_folded_loop
@@ -668,7 +668,7 @@ def records.same_folded_loop
     i
 
 /-- [writfold_core::records::same_folded]:
-    Source: 'crates/writfold-core/src/records.rs', lines 273:0-285:1
+    Source: 'crates/writfold-core/src/records.rs', lines 269:0-281:1
     Visibility: public -/
 def records.same_folded
   (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
@@ -679,7 +679,7 @@ def records.same_folded
   else records.same_folded_loop a b 0#usize
 
 /-- [writfold_core::records::bytes_lt]: loop body 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 290:4-297:1
+    Source: 'crates/writfold-core/src/records.rs', lines 286:4-293:1
     Visibility: public -/
 @[rust_loop_body]
 def records.bytes_lt_loop.body
@@ -706,7 +706,7 @@ def records.bytes_lt_loop.body
        ok (done (i2 < i3))
 
 /-- [writfold_core::records::bytes_lt]: loop 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 290:4-297:1
+    Source: 'crates/writfold-core/src/records.rs', lines 286:4-293:1
     Visibility: public -/
 @[rust_loop]
 def records.bytes_lt_loop
@@ -716,21 +716,21 @@ def records.bytes_lt_loop
     i
 
 /-- [writfold_core::records::bytes_lt]:
-    Source: 'crates/writfold-core/src/records.rs', lines 288:0-297:1
+    Source: 'crates/writfold-core/src/records.rs', lines 284:0-293:1
     Visibility: public -/
 @[reducible]
 def records.bytes_lt (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   records.bytes_lt_loop a b 0#usize
 
 /-- [writfold_core::records::agrees]:
-    Source: 'crates/writfold-core/src/records.rs', lines 301:0-303:1
+    Source: 'crates/writfold-core/src/records.rs', lines 297:0-299:1
     Visibility: public -/
 def records.agrees
   (path_id : Slice Std.U8) (content_id : Slice Std.U8) : Result Bool := do
   records.bytes_eq path_id content_id
 
 /-- [writfold_core::records::valid_record]:
-    Source: 'crates/writfold-core/src/records.rs', lines 307:0-309:1
+    Source: 'crates/writfold-core/src/records.rs', lines 303:0-305:1
     Visibility: public -/
 def records.valid_record
   (path_has_id : Bool) (content_agrees : Bool) (is_holder : Bool) :
@@ -743,7 +743,7 @@ def records.valid_record
   else ok false
 
 /-- [writfold_core::records::holder]: loop body 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 319:4-324:5
+    Source: 'crates/writfold-core/src/records.rs', lines 315:4-320:5
     Visibility: public -/
 @[rust_loop_body]
 def records.holder_loop.body
@@ -766,7 +766,7 @@ def records.holder_loop.body
   else ok (done best)
 
 /-- [writfold_core::records::holder]: loop 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 319:4-324:5
+    Source: 'crates/writfold-core/src/records.rs', lines 315:4-320:5
     Visibility: public -/
 @[rust_loop]
 def records.holder_loop
@@ -778,7 +778,7 @@ def records.holder_loop
     (best, i)
 
 /-- [writfold_core::records::holder]:
-    Source: 'crates/writfold-core/src/records.rs', lines 313:0-326:1
+    Source: 'crates/writfold-core/src/records.rs', lines 309:0-322:1
     Visibility: public -/
 def records.holder
   (paths : Slice (alloc.vec.Vec Std.U8)) : Result (Option Std.Usize) := do
@@ -789,7 +789,7 @@ def records.holder
        ok (some best)
 
 /-- [writfold_core::records::has_case_partner]: loop body 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 331:4-338:1
+    Source: 'crates/writfold-core/src/records.rs', lines 327:4-334:1
     Visibility: public -/
 @[rust_loop_body]
 def records.has_case_partner_loop.body
@@ -818,7 +818,7 @@ def records.has_case_partner_loop.body
   else ok (done false)
 
 /-- [writfold_core::records::has_case_partner]: loop 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 331:4-338:1
+    Source: 'crates/writfold-core/src/records.rs', lines 327:4-334:1
     Visibility: public -/
 @[rust_loop]
 def records.has_case_partner_loop
@@ -830,7 +830,7 @@ def records.has_case_partner_loop
     j
 
 /-- [writfold_core::records::has_case_partner]:
-    Source: 'crates/writfold-core/src/records.rs', lines 329:0-338:1
+    Source: 'crates/writfold-core/src/records.rs', lines 325:0-334:1
     Visibility: public -/
 def records.has_case_partner
   (ids : Slice (alloc.vec.Vec Std.U8)) (i : Std.Usize) : Result Bool := do
@@ -838,7 +838,7 @@ def records.has_case_partner
   records.has_case_partner_loop ids i j
 
 /-- [writfold_core::records::has_case_defect]: loop body 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 344:4-351:1
+    Source: 'crates/writfold-core/src/records.rs', lines 340:4-347:1
     Visibility: public -/
 @[rust_loop_body]
 def records.has_case_defect_loop.body
@@ -856,7 +856,7 @@ def records.has_case_defect_loop.body
   else ok (done false)
 
 /-- [writfold_core::records::has_case_defect]: loop 0:
-    Source: 'crates/writfold-core/src/records.rs', lines 344:4-351:1
+    Source: 'crates/writfold-core/src/records.rs', lines 340:4-347:1
     Visibility: public -/
 @[rust_loop]
 def records.has_case_defect_loop
@@ -866,7 +866,7 @@ def records.has_case_defect_loop
     i
 
 /-- [writfold_core::records::has_case_defect]:
-    Source: 'crates/writfold-core/src/records.rs', lines 342:0-351:1
+    Source: 'crates/writfold-core/src/records.rs', lines 338:0-347:1
     Visibility: public -/
 @[reducible]
 def records.has_case_defect

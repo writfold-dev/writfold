@@ -7,6 +7,7 @@
 use crate::guard::Fact;
 use alloc::vec::Vec;
 
+pub mod acyclic;
 pub mod cost;
 pub mod eval;
 pub mod plan;

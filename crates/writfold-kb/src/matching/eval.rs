@@ -31,7 +31,7 @@ use std::collections::BTreeMap;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
 use writfold_core::query::{Lit, holds, matched, negate};
-use writfold_core::vocab::{Fit, Seen, fit_is, is_a};
+use writfold_core::vocab::{Fit, Seen, fit_is};
 
 /// What a clause needs resolved once, before any record is judged.
 enum Prep {
@@ -78,7 +78,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         for clause in clauses {
             prep.push(match (&clause.atom, vocab) {
                 (Atom::Is(name), Some(v)) => {
-                    let mut flags = vec![false; v.up().len()];
+                    let mut flags = vec![false; v.kinds.files.len()];
                     if let Found::One(at) = v.kinds.find("", name)
                         && let Some(flag) = flags.get_mut(at)
                     {
@@ -177,7 +177,7 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         };
         match owner(&v.kinds, "", &authored) {
             Owner::Read(hit) => {
-                let fact = is_a(v.up(), flags, hit.index);
+                let fact = v.is_a_graph(flags, hit.index);
                 let text = match authored == name {
                     true => format!("kind {name}"),
                     false => format!("{authored} is a {name}"),

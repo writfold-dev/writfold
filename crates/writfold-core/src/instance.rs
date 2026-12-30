@@ -180,6 +180,57 @@ pub fn interpret(
     Interpreted { ends, out, count }
 }
 
+/// The incoming ends of `subject` over relation `rel` (`Calculus.Instance.endsTo`, #1756):
+/// the live resolved `from` ends of links whose `to` is `subject`, and whole when
+/// the universe is, every such link's liveness was told, every live one resolved,
+/// and no link whose `to` may be `subject` is live or untold.
+pub fn ends_to(links: &[Link], maybe: &[usize], subject: usize, rel: usize, told: Told) -> Ends {
+    let mut ends: Vec<usize> = Vec::new();
+    let mut whole = told.whole;
+    let mut i = 0;
+    while i < links.len() {
+        let link = links[i];
+        if link.rel == rel {
+            let alive = live(link.closed, told.lifecycle, link.last);
+            match from_is(&link.to, maybe, subject) {
+                Fact::Met => match alive {
+                    Fact::Met => match link.from {
+                        Endpoint::One(from) => ends.push(from),
+                        Endpoint::Ambiguous { .. } | Endpoint::Missing => whole = false,
+                    },
+                    Fact::Unknown => whole = false,
+                    Fact::Unmet => {}
+                },
+                Fact::Unknown => match alive {
+                    Fact::Unmet => {}
+                    Fact::Met | Fact::Unknown => whole = false,
+                },
+                Fact::Unmet => {}
+            }
+        }
+        i += 1;
+    }
+    Ends { ends, whole }
+}
+
+/// `each_to` interpreted once: incoming ends, `in:R`, and the `each_to` counted place (#1756).
+pub fn interpret_to(
+    links: &[Link],
+    maybe: &[usize],
+    subject: usize,
+    rel: usize,
+    ask: Option<Ask>,
+    told: Told,
+) -> Interpreted {
+    let ends = ends_to(links, maybe, subject, rel, told);
+    let out = out_atom(&ends);
+    let count = match ask {
+        Some(k) => count_place(k, &ends),
+        None => Fit::Free,
+    };
+    Interpreted { ends, out, count }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

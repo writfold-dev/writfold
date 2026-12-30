@@ -194,6 +194,8 @@ pub struct Vocabulary {
     pub lifecycles: Group<Lifecycle>,
     /// The kinds' `is_a` as the kernel reads it ([`Vocabulary::up`]).
     pub(super) up: std::cell::OnceCell<Vec<writfold_core::vocab::Up>>,
+    /// The kinds' multi-parent `is_a` graph ([`Vocabulary::is_a_graph`], #1814).
+    pub(super) graph: std::cell::OnceCell<super::chain::KindGraph>,
 }
 
 impl Vocabulary {
@@ -363,6 +365,7 @@ pub fn load_with(root: &Path, lister: Lister) -> Option<Vocabulary> {
             lister,
         ),
         up: std::cell::OnceCell::new(),
+        graph: std::cell::OnceCell::new(),
     };
     let declared = found.kinds.found()
         || found.relations.found()

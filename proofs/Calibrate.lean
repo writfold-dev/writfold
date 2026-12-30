@@ -814,6 +814,7 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Author.counted_met_was_met,
   `Writfold.Core.Author.unsupported_cover_always_counts,
   `Writfold.Core.Conform.ruleFactOf_onto,
+  `Writfold.Core.Conform.lifeCheckOf_onto,
   `Writfold.Core.Conform.astOf_extend,
   `Writfold.Core.Conform.usize_sat_add_val,
   `Writfold.Core.Conform.cost_pos,
@@ -951,7 +952,39 @@ def calSpecs_22 : List ClaimSpec := [
   { fn := `writfold_core.records.has_case_defect, theorems := [`Writfold.Core.Conform.records_has_case_defect_loop_spec, `Writfold.Core.Conform.records_has_case_defect_implements], total := some `Writfold.Core.Conform.records_has_case_defect_implements },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22]
+def calSpecs_23 : List ClaimSpec := [
+  { fn := `writfold_core.vocab.graph.idx_mul, theorems := [`Writfold.Core.Conform.kg_idx_mul_spec], total := some `Writfold.Core.Conform.kg_idx_mul_spec },
+  { fn := `writfold_core.vocab.graph.parent_edge, theorems := [`Writfold.Core.Conform.kg_parent_edge_spec], total := some `Writfold.Core.Conform.kg_parent_edge_spec },
+  { fn := `writfold_core.vocab.graph.step_scan, theorems := [`Writfold.Core.Conform.kg_step_scan_loop_spec], total := some `Writfold.Core.Conform.kg_step_scan_loop_spec },
+  { fn := `writfold_core.vocab.graph.step_one, theorems := [`Writfold.Core.Conform.kg_step_one_spec], total := some `Writfold.Core.Conform.kg_step_one_spec },
+  { fn := `writfold_core.vocab.graph.step_graph, theorems := [`Writfold.Core.Conform.kg_step_graph_loop_spec, `Writfold.Core.Conform.kg_step_graph_spec], total := some `Writfold.Core.Conform.kg_step_graph_spec },
+  { fn := `writfold_core.vocab.graph.reach_from, theorems := [`Writfold.Core.Conform.kg_reach_from_loop_spec], total := some `Writfold.Core.Conform.kg_reach_from_loop_spec },
+  { fn := `writfold_core.vocab.graph.singleton, theorems := [`Writfold.Core.Conform.kg_singleton_loop_spec], total := some `Writfold.Core.Conform.kg_singleton_loop_spec },
+  { fn := `writfold_core.vocab.graph.parents_of, theorems := [`Writfold.Core.Conform.kg_parents_of_loop_spec], total := some `Writfold.Core.Conform.kg_parents_of_loop_spec },
+  { fn := `writfold_core.vocab.graph.graph_whole, theorems := [`Writfold.Core.Conform.kg_graph_whole_loop_spec, `Writfold.Core.Conform.kg_graph_whole_spec], total := some `Writfold.Core.Conform.kg_graph_whole_spec },
+  { fn := `writfold_core.vocab.graph.any_listed, theorems := [`Writfold.Core.Conform.kg_any_listed_loop_spec], total := some `Writfold.Core.Conform.kg_any_listed_loop_spec },
+  { fn := `writfold_core.vocab.graph.is_a_graph, theorems := [`Writfold.Core.Conform.kg_is_a_graph_spec], total := some `Writfold.Core.Conform.kg_is_a_graph_spec },
+  { fn := `writfold_core.vocab.graph.kind_has_cycle, theorems := [`Writfold.Core.Conform.kg_kind_has_cycle_spec], total := some `Writfold.Core.Conform.kg_kind_has_cycle_spec },
+  { fn := `writfold_core.vocab.graph.kinds_acyclic, theorems := [`Writfold.Core.Conform.kg_kinds_acyclic_loop_spec, `Writfold.Core.Conform.kg_kinds_acyclic_spec], total := some `Writfold.Core.Conform.kg_kinds_acyclic_spec },
+  { fn := `writfold_core.vocab.graph.lo_narrows, theorems := [`Writfold.Core.Conform.kg_lo_narrows_spec], total := some `Writfold.Core.Conform.kg_lo_narrows_spec },
+  { fn := `writfold_core.vocab.graph.hi_narrows, theorems := [`Writfold.Core.Conform.kg_hi_narrows_spec], total := some `Writfold.Core.Conform.kg_hi_narrows_spec },
+  { fn := `writfold_core.vocab.graph.shape_narrows, theorems := [`Writfold.Core.Conform.kg_shape_narrows_spec], total := some `Writfold.Core.Conform.kg_shape_narrows_spec },
+  { fn := `writfold_core.vocab.graph.narrows_all, theorems := [`Writfold.Core.Conform.kg_narrows_all_loop_spec], total := some `Writfold.Core.Conform.kg_narrows_all_loop_spec },
+  { fn := `writfold_core.vocab.graph.field_meet, theorems := [`Writfold.Core.Conform.kg_field_meet_loop_spec, `Writfold.Core.Conform.kg_field_meet_spec], total := some `Writfold.Core.Conform.kg_field_meet_spec },
+  { fn := `writfold_core.vocab.graph.one_lifecycle, theorems := [`Writfold.Core.Conform.kg_one_lifecycle_spec], total := some `Writfold.Core.Conform.kg_one_lifecycle_spec },
+  { fn := `writfold_core.vocab.graph.extension_valid, theorems := [`Writfold.Core.Conform.kg_extension_valid_spec], total := some `Writfold.Core.Conform.kg_extension_valid_spec },
+  { fn := `writfold_core.vocab.graph.abstract_fit, theorems := [`Writfold.Core.Conform.kg_abstract_fit_spec], total := some `Writfold.Core.Conform.kg_abstract_fit_spec },
+  { fn := `writfold_core.instance.ends_to, theorems := [`Writfold.Core.Instance.ends_to_loop_spec, `Writfold.Core.Instance.ends_to_spec, `Writfold.Core.Conform.ends_to_implements], total := some `Writfold.Core.Instance.ends_to_spec },
+  { fn := `writfold_core.instance.interpret_to, theorems := [`Writfold.Core.Instance.interpret_to_spec, `Writfold.Core.Instance.interpret_to_absence_needs_whole, `Writfold.Core.Conform.interpret_to_implements], total := some `Writfold.Core.Instance.interpret_to_spec },
+  { fn := `writfold_core.rule.acyclic.cell_fact, theorems := [`Writfold.Core.Conform.ac_cell_fact_spec, `Writfold.Core.Conform.ac_cell_fact_implements], total := some `Writfold.Core.Conform.ac_cell_fact_spec },
+  { fn := `writfold_core.rule.acyclic.row_facts, theorems := [`Writfold.Core.Conform.ac_row_facts_loop_spec], total := some `Writfold.Core.Conform.ac_row_facts_loop_spec },
+  { fn := `writfold_core.rule.acyclic.col_facts, theorems := [`Writfold.Core.Conform.ac_col_facts_loop_spec], total := some `Writfold.Core.Conform.ac_col_facts_loop_spec },
+  { fn := `writfold_core.rule.acyclic.self_reach, theorems := [`Writfold.Core.Conform.ac_self_reach_spec], total := some `Writfold.Core.Conform.ac_self_reach_spec },
+  { fn := `writfold_core.rule.acyclic.acyclic, theorems := [`Writfold.Core.Conform.ac_acyclic_loop_spec, `Writfold.Core.Conform.ac_acyclic_spec], total := some `Writfold.Core.Conform.ac_acyclic_spec },
+  { fn := `writfold_core.rule.acyclic.acyclic_write_admits, theorems := [`Writfold.Core.Conform.ac_acyclic_write_admits_spec], total := some `Writfold.Core.Conform.ac_acyclic_write_admits_spec },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

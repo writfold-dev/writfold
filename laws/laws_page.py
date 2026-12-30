@@ -127,6 +127,7 @@ SECTIONS = {
     "GateAbout.lean": "Gate about: a receipt counts only for its subject, files are state, and an unnamed reader needs every non-withdrawn subject met (#1214)",
     "Rule.lean": "Rules over records (law Q): three-valued relational logic with closure, reachability, hoisting, witnesses, cost and the file reader (#1758)",
     "Records.lean": "Path identity and canonical relationship file names: round-trip, uniqueness, case-folded distinctness, lowest-path holder, and case defects (#1757)",
+    "KindGraph.lean": "Multi-parent kind graphs, field meet, single lifecycle, built-in kind extension narrowing, abstract kind fit, and relation acyclicity (#1814, #1763, #1756, #1755)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

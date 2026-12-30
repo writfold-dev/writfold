@@ -85,7 +85,7 @@ pub fn of_vocabulary(v: &Vocabulary) -> Core {
         });
         core.kinds.push(KindCore {
             name: file.qname(),
-            parent: (k.is_a.as_ref()).map(|p| q(&v.kinds, &file.ns, &p.value)),
+            parent: (k.is_a.first()).map(|p| q(&v.kinds, &file.ns, &p.value)),
             lifecycle: (k.lifecycle.as_ref()).map(|l| q(&v.lifecycles, &file.ns, l)),
             required: k.required.clone(),
             fields: fields.collect(),
@@ -228,11 +228,15 @@ fn life(l: &Value) -> LifeCore {
 /// What the printed document says: a reader of the JSON alone.
 pub fn of_json(doc: &Value) -> Core {
     let list = |key: &str| doc[key].as_array().cloned().unwrap_or_default();
+    let kinds: Vec<Value> = list("kinds")
+        .into_iter()
+        .filter(|k| k["builtin"] != true)
+        .collect();
     let relations = list("relations")
         .into_iter()
         .filter(|r| r["builtin"] == false);
     sorted(Core {
-        kinds: list("kinds").iter().map(kind).collect(),
+        kinds: kinds.iter().map(kind).collect(),
         relations: relations
             .map(|r| RelationCore {
                 name: text(&r["name"]),

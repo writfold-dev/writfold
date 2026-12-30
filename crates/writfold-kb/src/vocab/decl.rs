@@ -136,24 +136,40 @@ pub(super) fn words(
     }))
 }
 
-/// `is_a`: the name of another kind (a slug); `Some(None)` when absent.
-/// Whether it is declared is [`super::sema`]'s.
-fn is_a(c: &mut Check<'_>) -> Option<Option<Spanned<String>>> {
-    let v = match c.text("is_a") {
-        Field::Absent => return Some(None),
-        Field::Bad => return None,
-        Field::Got(v) => v,
-    };
-    if !is_qname(v.str()) {
-        let why = format!("`is_a` {:?} is not a slug", v.str());
-        c.error("value.form", Some(v.span), why)
-            .label("not a kind name");
-        return None;
+/// `is_a`: one kind name (a string) or several (`["a", "b"]`, #1814).
+/// Whether each is declared is [`super::sema`]'s.
+fn is_a(c: &mut Check<'_>) -> Option<Vec<Spanned<String>>> {
+    match c.doc.get("is_a").map(|e| &e.value) {
+        None => Some(Vec::new()),
+        Some(crate::defs::Slot::Broken) => None,
+        Some(crate::defs::Slot::Value(v)) if matches!(v.value, crate::defs::Value::List(_)) => {
+            let w = words(c, "is_a", (is_qname, "a kind name"), false)??;
+            Some(
+                w.words
+                    .into_iter()
+                    .zip(w.spans)
+                    .map(|(value, span)| Spanned { value, span })
+                    .collect(),
+            )
+        }
+        Some(_) => {
+            let v = match c.text("is_a") {
+                Field::Absent => return Some(Vec::new()),
+                Field::Bad => return None,
+                Field::Got(v) => v,
+            };
+            if !is_qname(v.str()) {
+                let why = format!("`is_a` {:?} is not a slug", v.str());
+                c.error("value.form", Some(v.span), why)
+                    .label("not a kind name");
+                return None;
+            }
+            Some(vec![Spanned {
+                value: v.value.text,
+                span: v.span,
+            }])
+        }
     }
-    Some(Some(Spanned {
-        value: v.value.text,
-        span: v.span,
-    }))
 }
 
 /// Every fault of one kind declaration, or the declaration.

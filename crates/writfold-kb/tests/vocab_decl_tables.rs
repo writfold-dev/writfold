@@ -15,7 +15,7 @@ const LIFE: &str = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstat
 #[test]
 fn the_new_keys_are_read_into_the_declarations() -> TestResult {
     let k = decl::kind(KIND, "service", "kinds/service.toml").map_err(|r| format!("{r:?}"))?;
-    assert_eq!(k.is_a.as_ref().map(|p| p.value.as_str()), Some("workload"));
+    assert_eq!(k.is_a.first().map(|p| p.value.as_str()), Some("workload"));
     let keys: Vec<&str> = k.fields.iter().map(|f| f.key.value.as_str()).collect();
     assert_eq!(keys, ["latency_budget_ms", "criticality"]);
     let (latency, level) = (&k.fields[0], &k.fields[1]);

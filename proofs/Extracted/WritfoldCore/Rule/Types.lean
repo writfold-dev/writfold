@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::rule::Node]
-    Source: 'crates/writfold-core/src/rule.rs', lines 55:0-86:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 56:0-87:1
     Visibility: public -/
 @[discriminant isize]
 inductive rule.Node where

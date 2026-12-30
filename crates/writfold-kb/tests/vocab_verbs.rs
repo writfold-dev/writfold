@@ -130,7 +130,7 @@ fn the_listing_counts_instances_and_has_an_identity() -> TestResult {
         "{text}"
     );
     assert!(
-        trailer(&text).contains("kinds=1 lifecycles=1 relations=1+10 identity="),
+        trailer(&text).contains("lifecycles=1 kinds=1+6 relations=1+10 identity="),
         "{text}"
     );
     // Editing a declaration moves the identity.

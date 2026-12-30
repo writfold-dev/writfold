@@ -197,6 +197,7 @@ public import Extracted.WritfoldCore.Revision
 public import Extracted.WritfoldCore.Revision.Types
 public import Extracted.WritfoldCore.Route
 public import Extracted.WritfoldCore.Rule
+public import Extracted.WritfoldCore.Rule.Acyclic
 public import Extracted.WritfoldCore.Rule.Cost
 public import Extracted.WritfoldCore.Rule.Eval
 public import Extracted.WritfoldCore.Rule.Plan
@@ -230,6 +231,8 @@ public import Extracted.WritfoldCore.Verdict.Locate.Types
 public import Extracted.WritfoldCore.Verdict.Recorded
 public import Extracted.WritfoldCore.Verdict.Types
 public import Extracted.WritfoldCore.Vocab
+public import Extracted.WritfoldCore.Vocab.Graph
+public import Extracted.WritfoldCore.Vocab.Graph.Types
 public import Extracted.WritfoldCore.Vocab.Types
 public import Extracted.WritfoldCore.Vocab.Value
 public import Extracted.WritfoldCore.Walk

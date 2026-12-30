@@ -145,7 +145,10 @@ fn not_keeps_a_doubt_a_doubt() -> TestResult {
     let w = declared()?;
     asset(&w, "pg-db", "postgres-database", "")?;
     asset(&w, "api", "service", "")?;
-    // A kind whose definition does not read: whether it is a database is not told.
+    // A kind whose definition does not read: under `is_is_reach` (#1814), "no"
+    // requires every kind file read, so `!is:database` leaves both `api` and
+    // `mystery` undecided and names the unread file, while `is:database` still
+    // matches `pg-db` via its read path.
     put(
         &w,
         ".writfold/vocabulary/kinds/broken.toml",
@@ -153,9 +156,11 @@ fn not_keeps_a_doubt_a_doubt() -> TestResult {
     )?;
     asset(&w, "mystery", "broken", "")?;
     let (body, exit) = run(&w, "!is:database")?;
-    assert_eq!(ids(&body), ["api"]);
-    assert_eq!(body["trailer"]["counts"]["undecided"], 1);
+    assert_eq!(ids(&body), Vec::<String>::new());
+    assert_eq!(body["trailer"]["counts"]["undecided"], 2);
     assert_eq!(exit, 2, "an undecided record makes the listing partial");
+    let notes = body["notes"].to_string();
+    assert!(notes.contains("kinds/broken.toml"), "{notes}");
     assert_eq!(found(&w, "is:database")?, ["pg-db"]);
     // Only the unknown record is left: unknown, never none.
     let (body, exit) = run(&w, "!is:service !is:postgres-database")?;

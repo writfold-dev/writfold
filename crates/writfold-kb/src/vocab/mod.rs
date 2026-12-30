@@ -9,6 +9,7 @@
 //! it is tested IO: no decision is made outside the kernel.
 
 pub mod admit;
+pub mod builtin;
 pub mod chain;
 pub mod check;
 pub mod cited;
@@ -38,10 +39,13 @@ pub mod print_words;
 pub mod render;
 pub mod row;
 pub mod sema;
+mod sema_builtin;
 pub mod sema_field;
+mod sema_graph;
 pub mod sema_invariant;
 mod sema_kind;
 pub mod sema_life;
+mod sema_meet;
 pub mod snapshot;
 pub use crate::parse::vref;
 pub mod walk;
@@ -288,8 +292,9 @@ pub struct Kind {
     /// The lifecycle whose states the kind's state word takes.
     pub lifecycle: Option<String>,
     pub lifecycle_at: Option<Span>,
-    /// The kind this one is a subkind of (`is_a`, #283).
-    pub is_a: Option<Spanned<String>>,
+    /// The kinds this one is a subkind of (`is_a`, #283, #1814): a single
+    /// string or a list of kind names.
+    pub is_a: Vec<Spanned<String>>,
     pub required: Vec<String>,
     pub required_at: Vec<Span>,
     pub fields: Vec<FieldDecl>,

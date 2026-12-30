@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=504 declared_out=398 remainder=0 of 902`
+`LAW_COVERAGE judged=517 declared_out=414 remainder=0 of 931`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=38 laws_only_of_them=109`
+`NOT_RUN kernels=46 laws_only_of_them=123`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -534,6 +534,7 @@ search_yes_iff (w f : Bool) : search w f = .yes ↔ f = true
 ```
 
 - Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
+- Proved, not yet run (#1815): `instance.ends_to`
 - Derived: the first branch of search
 
 ### `Calculus.absence_needs_whole`
@@ -545,6 +546,7 @@ absence_needs_whole (w f : Bool) (h : search w f = .no) : w = true
 ```
 
 - Implemented by: `account.search`, `delivery.guard_any`, `graph.plan`, `guard.require.saw_fact`, `pin.nothing_found`
+- Proved, not yet run (#1815): `instance.ends_to`
 - Caught by: `search-partial-says-no`
 
 ### `Calculus.every_no_iff`
@@ -10418,6 +10420,7 @@ excess_is_witness (ask : Ask) (hask : ask ≠ .some) (w : Bool) {es : List ρ} {
 ```
 
 - Implemented by: `instance.count_place`, `vocab.counted`
+- Proved, not yet run (#1815): `instance.interpret_to`
 - Caught by: `atmost-tail-only`, `excess-needs-whole`, `one-is-some`
 
 ### `Calculus.missing_needs_whole`
@@ -10429,6 +10432,7 @@ missing_needs_whole (w : Bool) (es : List ρ) (h : counted .some w es = .no) : w
 ```
 
 - Implemented by: `instance.count_place`, `vocab.counted`
+- Proved, not yet run (#1815): `instance.interpret_to`
 - Caught by: `atleast-partial-none`
 
 ### `Calculus.single_needs_whole`
@@ -10440,6 +10444,7 @@ single_needs_whole (ask : Ask) (hask : ask ≠ .some) (w : Bool) (es : List ρ) 
 ```
 
 - Implemented by: `instance.count_place`, `vocab.counted`
+- Proved, not yet run (#1815): `instance.interpret_to`
 - Caught by: `atmost-tail-only`, `atmost-partial-yes`, `one-is-some`
 
 ### `Calculus.repeat_counts_once`
@@ -10451,6 +10456,7 @@ repeat_counts_once (w : Bool) {es : List ρ} {a : ρ} (h : ∀ x ∈ es, x = a) 
 ```
 
 - Implemented by: `instance.count_place`, `vocab.counted`
+- Proved, not yet run (#1815): `instance.interpret_to`
 - Caught by: `atmost-tail-only`, `atmost-partial-yes`
 
 ### `Calculus.differ_perm`
@@ -10865,7 +10871,7 @@ With no `is_a` above it, dev.42 is unchanged: a search of the kind alone.
 isA_flat (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : up k = .root) : isA up (n + 1) listed k = search true (listed k)
 ```
 
-- Implemented by: `vocab.is_a`
+- Proved, not yet run (#1814): `vocab.is_a`
 - Caught by: `isA-skips-kind`
 
 ### `Calculus.isA_witness`
@@ -10876,7 +10882,7 @@ A listed ancestor is a witness: `yes` names a kind the chain reaches that is lis
 isA_witness (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : isA up n listed k = .yes) : ∃ a, Reaches up k a ∧ listed a = true
 ```
 
-- Implemented by: `vocab.is_a`
+- Proved, not yet run (#1814): `vocab.is_a`
 - Caught by: `isA-skips-kind`
 
 ### `Calculus.isA_no_needs_whole`
@@ -10887,7 +10893,7 @@ isA_witness (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : isA u
 isA_no_needs_whole (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (h : isA up n listed k = .no) : (climb up n k).2 = true
 ```
 
-- Implemented by: `vocab.is_a`
+- Proved, not yet run (#1814): `vocab.is_a`
 - Derived: absence_needs_whole at the chain's search
 
 ### `Calculus.isA_complete`
@@ -10898,7 +10904,7 @@ A chain read whole that reaches a listed kind gives yes.
 isA_complete (up : K → Up K) (n : Nat) (listed : K → Bool) (k a : K) (hw : (climb up n k).2 = true) (hr : Reaches up k a) (hl : listed a = true) : isA up n listed k = .yes
 ```
 
-- Implemented by: `vocab.is_a`
+- Proved, not yet run (#1814): `vocab.is_a`
 - Caught by: `isA-skips-kind`
 
 ### `Calculus.cycle_never_no`
@@ -10909,7 +10915,7 @@ A chain that never reaches a root (a cycle) is never told no, whatever the fuel.
 cycle_never_no (up : K → Up K) (n : Nat) (listed : K → Bool) (k : K) (hc : ∀ a, Reaches up k a → up a ≠ .root) : isA up n listed k ≠ .no
 ```
 
-- Implemented by: `vocab.is_a`
+- Proved, not yet run (#1814): `vocab.is_a`
 - Derived: climb_whole_root with climb_reaches: a whole chain ends at a root
 
 ### `Calculus.unread_never_no`
@@ -10920,7 +10926,7 @@ An unread declaration at the kind is never told no.
 unread_never_no (up : K → Up K) (listed : K → Bool) (k : K) (h : up k = .unread) : ∀ n, isA up n listed k ≠ .no
 ```
 
-- Implemented by: `vocab.is_a`
+- Proved, not yet run (#1814): `vocab.is_a`
 - Caught by: `climb-fuel-out-whole`
 
 ### `Calculus.typed_no_coercion`
@@ -15822,6 +15828,238 @@ case_is_a_defect (ids : List (List Nat)) : hasCaseDefect ids = true ↔ ∃ i j,
 - Implemented by: `records.fold_ascii`, `records.has_case_defect`
 - Caught by: `records-case-defect-allows-equal`
 
+## Multi-parent kind graphs, field meet, single lifecycle, built-in kind extension narrowing, abstract kind fit, and relation acyclicity (#1814, #1763, #1756, #1755)
+
+From `proofs/Calculus/KindGraph.lean`.
+
+### `Calculus.KindGraph.isAGraph_witness`
+
+Witness law for `isAGraph` (`is_is_reach` positive direction): `yes` names a listed kind reachable along read parent edges.
+
+```lean
+isAGraph_witness (n : Nat) (read : Nat → Bool) (edge : Nat → Nat → Bool) (listed : Nat → Bool) (kind : Nat) (kindsWhole : Bool) (h : isAGraph n read edge listed kind kindsWhole = .yes) : ∃ a, GraphReaches n read edge kind a ∧ listed a = true
+```
+
+- Implemented by: `vocab.graph.is_a_graph`
+- Caught by: `kindgraph-isagraph-drops-any-listed`
+
+### `Calculus.KindGraph.isAGraph_no_needs_whole`
+
+Absence law for `isAGraph` (`is_is_reach` negative direction): `no` requires `kindsWhole = true` and every reached kind read.
+
+```lean
+isAGraph_no_needs_whole (n : Nat) (read : Nat → Bool) (edge : Nat → Nat → Bool) (listed : Nat → Bool) (kind : Nat) (kindsWhole : Bool) (h : isAGraph n read edge listed kind kindsWhole = .no) : kindsWhole = true ∧ kind < n
+```
+
+- Implemented by: `vocab.graph.is_a_graph`
+- Caught by: `kindgraph-isagraph-ignores-whole`
+
+### `Calculus.KindGraph.parents_any_order`
+
+Order independence (`parents_any_order`): two parent relations with the same edges produce the same `isAGraph` and `kindsAcyclic` answers.
+
+```lean
+parents_any_order (n : Nat) (read : Nat → Bool) (edge₁ edge₂ : Nat → Nat → Bool) (heq : ∀ s d, edge₁ s d = edge₂ s d) (listed : Nat → Bool) (kind : Nat) (kindsWhole : Bool) : isAGraph n read edge₁ listed kind kindsWhole = isAGraph n read edge₂ listed kind kindsWhole ∧ kindsAcyclic n read edge₁ = kindsAcyclic n read edge₂
+```
+
+- Implemented by: `vocab.graph.is_a_graph`, `vocab.graph.kinds_acyclic`
+- Derived: funext on pointwise-equal edge relations over isAGraph and kindsAcyclic
+
+### `Calculus.KindGraph.kindHasCycle_sound`
+
+`kindHasCycle` is a sound witness of a proper cycle.
+
+```lean
+kindHasCycle_sound (n : Nat) (read : Nat → Bool) (edge : Nat → Nat → Bool) (k : Nat) (h : kindHasCycle n read edge k = true) : ProperReaches n read edge k k
+```
+
+- Caught by: `kindgraph-cycle-skips-check`
+
+### `Calculus.KindGraph.kindsAcyclic_false_witness`
+
+If `kindsAcyclic` says false, some kind `k < n` is its own proper ancestor.
+
+```lean
+kindsAcyclic_false_witness (n : Nat) (read : Nat → Bool) (edge : Nat → Nat → Bool) (h : kindsAcyclic n read edge = false) : ∃ k < n, ProperReaches n read edge k k
+```
+
+- Implemented by: `vocab.graph.kinds_acyclic`
+- Derived: List.all_eq_false + kindHasCycle_sound: kindgraph-cycle-skips-check breaks kindHasCycle_sound
+
+### `Calculus.KindGraph.shapeNarrows_sound`
+
+Narrowing is sound for `typed`: every value accepted by `sub` is accepted by `sup`.
+
+```lean
+shapeNarrows_sound (sub sup : Shape) (wordsSub : Bool) (seen : Seen) (aSub aSup : Bool) (hn : shapeNarrows sub sup wordsSub = true) (hw : wordsSub = true → aSub = true → aSup = true) (ht : typed sub seen aSub = .yes) : typed sup seen aSup = .yes
+```
+
+- Implemented by: `vocab.graph.shape_narrows`
+- Caught by: `kindgraph-shape-allows-int-widen`
+
+### `Calculus.KindGraph.fieldMeet_some`
+
+`field_meet` law: `some i` narrows every declaration; `none` means no declaration does.
+
+```lean
+fieldMeet_some (n : Nat) (matrix : Nat → Nat → Bool) (i : Nat) (h : fieldMeet n matrix = some i) : i < n ∧ ∀ j < n, matrix i j = true
+```
+
+- Implemented by: `vocab.graph.field_meet`
+- Caught by: `kindgraph-fieldmeet-ignores-narrows`
+
+### `Calculus.KindGraph.fieldMeet_none`
+
+`field_meet` conflict law: `none` means no declaration narrows every other.
+
+```lean
+fieldMeet_none (n : Nat) (matrix : Nat → Nat → Bool) (h : fieldMeet n matrix = none) : ∀ i < n, ∃ j < n, matrix i j = false
+```
+
+- Implemented by: `vocab.graph.field_meet`
+- Caught by: `kindgraph-fieldmeet-ignores-narrows`
+
+### `Calculus.KindGraph.oneLifecycleLoop_none_iff`
+
+Loop helper for `one_lifecycle` absence law: `.none` holds iff every remaining entry is `none`.
+
+```lean
+oneLifecycleLoop_none_iff (lives : List (Option Nat)) : oneLifecycleLoop none lives = .none ↔ ∀ x ∈ lives, x = none
+```
+
+- Caught by: `kindgraph-lifecycle-drops-some`
+
+### `Calculus.KindGraph.oneLifecycle_none_iff`
+
+`one_lifecycle` absence law: `.none` holds iff every ancestor leaves its lifecycle unset.
+
+```lean
+oneLifecycle_none_iff (lives : List (Option Nat)) : oneLifecycle lives = .none ↔ ∀ x ∈ lives, x = none
+```
+
+- Implemented by: `vocab.graph.one_lifecycle`
+- Derived: direct call to oneLifecycleLoop_none_iff: kindgraph-lifecycle-drops-some breaks oneLifecycleLoop_none_iff
+
+### `Calculus.KindGraph.oneLifecycleLoop_conflict_lt`
+
+Loop helper for `one_lifecycle` conflict ordering: reported conflicting IDs satisfy `a < b`.
+
+```lean
+oneLifecycleLoop_conflict_lt : ∀ (found : Option Nat) (xs : List (Option Nat)) (a b : Nat), oneLifecycleLoop found xs = .conflict a b → a < b | none, [], _, _, h => by simp [oneLifecycleLoop] at h | some _, [], _, _, h => by simp [oneLifecycleLoop] at h | found, none :: tl, a, b, h => oneLifecycleLoop_conflict_lt found tl a b h | none, some id :: tl, a, b, h => oneLifecycleLoop_conflict_lt (some id) tl a b h | some prev, some id :: tl, a, b, h => by simp only [oneLifecycleLoop] at h split at h · exact oneLifecycleLoop_conflict_lt (some prev) tl a b h · rename_i hn
+```
+
+- Caught by: `kindgraph-lifecycle-flips-conflict`, `kindgraph-lifecycle-drops-some`
+
+### `Calculus.KindGraph.oneLifecycle_conflict_ordered`
+
+`one_lifecycle` conflict ordering: two conflicting lifecycles are reported in ascending order.
+
+```lean
+oneLifecycle_conflict_ordered (lives : List (Option Nat)) (a b : Nat) (h : oneLifecycle lives = .conflict a b) : a < b
+```
+
+- Implemented by: `vocab.graph.one_lifecycle`
+- Derived: direct call to oneLifecycleLoop_conflict_lt: kindgraph-lifecycle-flips-conflict breaks oneLifecycleLoop_conflict_lt
+
+### `Calculus.KindGraph.extension_only_narrows`
+
+`extension_only_narrows` law (#1763).
+
+```lean
+extension_only_narrows (keepsBase allNarrow changesLife : Bool) : extensionValid keepsBase allNarrow changesLife = true ↔ keepsBase = true ∧ allNarrow = true ∧ changesLife = false
+```
+
+- Implemented by: `vocab.graph.extension_valid`
+- Caught by: `kindgraph-extension-ignores-narrow`
+
+### `Calculus.KindGraph.abstract_own_is_misfit`
+
+A record whose own kind is abstract is always a misfit (witness), even when not whole.
+
+```lean
+abstract_own_is_misfit (whole : Bool) : abstractFit true true whole = .misfit
+```
+
+- Proved, not yet run (#1815): `vocab.graph.abstract_fit`
+- Caught by: `kindgraph-abstract-allows-own`
+
+### `Calculus.KindGraph.abstract_subkind_fits`
+
+A record of a subkind of an abstract kind fits when whole.
+
+```lean
+abstract_subkind_fits (isAbstract : Bool) : abstractFit isAbstract false true = .fits
+```
+
+- Proved, not yet run (#1815): `vocab.graph.abstract_fit`
+- Caught by: `kindgraph-abstract-rejects-subkind`
+
+### `Calculus.KindGraph.abstract_needs_whole`
+
+Without `whole`, an abstract kind check never answers `.fits`.
+
+```lean
+abstract_needs_whole (isAbstract isOwnKind : Bool) : abstractFit isAbstract isOwnKind false ≠ .fits
+```
+
+- Proved, not yet run (#1815): `vocab.graph.abstract_fit`
+- Caught by: `kindgraph-abstract-ignores-whole`
+
+### `Calculus.KindGraph.cellFact_oob_unknown`
+
+Out-of-bounds matrix reads default to `.unknown`, never `.no`.
+
+```lean
+cellFact_oob_unknown (n : Nat) (between : List Tri) (r c : Nat) (h : between.length ≤ r * n + c) : cellFact n between r c = .unknown
+```
+
+- Proved, not yet run (#1815): `rule.acyclic.cell_fact`
+- Caught by: `kindgraph-cellfact-oob-is-no`
+
+### `Calculus.KindGraph.cycle_is_witness`
+
+`cycle_is_witness` (#1755): a certain self-reach for any `x < n` makes `acyclicSpec = .no` even when `whole = false`.
+
+```lean
+cycle_is_witness (whole : Bool) (n : Nat) (between : Nat → Nat → Tri) (x : Nat) (hx : x < n) (h : selfReach whole n between x = .yes) : acyclicSpec whole n between = .no
+```
+
+- Proved, not yet run (#1815): `rule.acyclic.acyclic`, `rule.acyclic.self_reach`
+- Caught by: `kindgraph-acyclic-ignores-cycle`
+
+### `Calculus.KindGraph.acyclic_needs_whole`
+
+`acyclic_needs_whole` (#1755): `acyclicSpec = .yes` requires `whole = true` and every `x < n` having `selfReach = .no`.
+
+```lean
+acyclic_needs_whole (whole : Bool) (n : Nat) (between : Nat → Nat → Tri) (h : acyclicSpec whole n between = .yes) : whole = true ∧ ∀ x < n, selfReach whole n between x = .no
+```
+
+- Proved, not yet run (#1815): `rule.acyclic.acyclic`, `rule.acyclic.self_reach`
+- Caught by: `kindgraph-acyclic-ignores-whole`
+
+### `Calculus.KindGraph.acyclic_refuses_at_write`
+
+`acyclic_refuses_at_write` (#1755): refuses iff `sameEnds` or `targetReaches = .yes`; never refuses on `.unknown`.
+
+```lean
+acyclic_refuses_at_write (sameEnds : Bool) (targetReaches : Tri) : acyclicWriteAdmits sameEnds targetReaches = false ↔ sameEnds = true ∨ targetReaches = .yes
+```
+
+- Proved, not yet run (#1815): `rule.acyclic.acyclic_write_admits`
+- Caught by: `kindgraph-acyclic-write-refuses-doubt`
+
+### `Calculus.KindGraph.acyclic_write_never_refuses_doubt`
+
+Writing a link on an acyclic relation never refuses on a doubt (`.unknown`).
+
+```lean
+acyclic_write_never_refuses_doubt : acyclicWriteAdmits false .unknown = true
+```
+
+- Proved, not yet run (#1815): `rule.acyclic.acyclic_write_admits`
+- Caught by: `kindgraph-acyclic-write-refuses-doubt`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -15851,8 +16089,14 @@ kernel that runs, or it goes.
 | `gate.state` | #1901 | — | `Calculus.deciding_is_newest`, `Calculus.uncounted_never_decides`, `Calculus.older_never_outvotes`, `Calculus.deciding_none_iff` |
 | `guard.require.holds` | #1721 | `Calculus.PlanSet.holds_met_iff`, `Calculus.PlanSet.holds_unknown_iff` | — |
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
+| `instance.ends_to` | #1815 | — | `Calculus.absence_needs_whole`, `Calculus.search_yes_iff` |
+| `instance.interpret_to` | #1815 | — | `Calculus.excess_is_witness`, `Calculus.missing_needs_whole`, `Calculus.single_needs_whole`, `Calculus.repeat_counts_once` |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
+| `rule.acyclic.acyclic` | #1815 | `Calculus.KindGraph.cycle_is_witness`, `Calculus.KindGraph.acyclic_needs_whole` | — |
+| `rule.acyclic.acyclic_write_admits` | #1815 | `Calculus.KindGraph.acyclic_refuses_at_write`, `Calculus.KindGraph.acyclic_write_never_refuses_doubt` | — |
+| `rule.acyclic.cell_fact` | #1815 | `Calculus.KindGraph.cellFact_oob_unknown` | — |
+| `rule.acyclic.self_reach` | #1815 | `Calculus.KindGraph.cycle_is_witness`, `Calculus.KindGraph.acyclic_needs_whole` | — |
 | `rule.and_t` | #1759 | `Calculus.Rule.and_yes_iff`, `Calculus.Rule.and_no_iff` | — |
 | `rule.bin_val` | #1759 | — | — |
 | `rule.cost.cost` | #1759 | `Calculus.Rule.cost_bounds` | — |
@@ -15868,6 +16112,8 @@ kernel that runs, or it goes.
 | `rule.view.alias_t` | #1759 | `Calculus.Rule.aliasT_le` | — |
 | `rule.view.field_bin_t` | #1759 | `Calculus.Rule.fieldBinT_le` | — |
 | `rule.view.un_t` | #1759 | `Calculus.Rule.unT_le` | — |
+| `vocab.graph.abstract_fit` | #1815 | `Calculus.KindGraph.abstract_own_is_misfit`, `Calculus.KindGraph.abstract_subkind_fits`, `Calculus.KindGraph.abstract_needs_whole` | — |
+| `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |
 
 ## Links
 
@@ -16031,8 +16277,10 @@ kernel that runs, or it goes.
 | `home.home` | `Calculus.resolve` | `Writfold.Core.Conform.home_implements` |
 | `instance.count_place` | `Calculus.counted` | `Writfold.Core.Conform.count_place_implements` |
 | `instance.ends_of` | `Calculus.Instance.endsOf` | `Writfold.Core.Conform.ends_of_implements` |
+| `instance.ends_to` | `Calculus.search` | `Writfold.Core.Conform.ends_to_implements` |
 | `instance.from_is` | `Calculus.Instance.KB.fromIs` | `Writfold.Core.Conform.from_is_implements` |
 | `instance.interpret` | `Calculus.Instance.outAtom` | `Writfold.Core.Conform.interpret_agrees` |
+| `instance.interpret_to` | `Calculus.counted` | `Writfold.Core.Conform.interpret_to_implements` |
 | `instance.out_atom` | `Calculus.atLeastOne` | `Writfold.Core.Conform.out_atom_implements` |
 | `invariant.can_finish` | `Calculus.Invariant.canFinish` | `Writfold.Core.Conform.can_finish_implements` |
 | `invariant.no_path` | `Calculus.Invariant.noPath` | `Writfold.Core.Conform.no_path_implements` |
@@ -16298,6 +16546,10 @@ kernel that runs, or it goes.
 | `revision.old` | `Calculus.resolve` | `Writfold.Core.Conform.old_implements` |
 | `revision.successor` | `Calculus.universal` | `Writfold.Core.Conform.successor_implements` |
 | `route.permutation` | `Calculus.replan` | `Writfold.Core.Conform.permutation_implements` |
+| `rule.acyclic.acyclic` | `Calculus.KindGraph.acyclicSpec` | `Writfold.Core.Conform.ac_acyclic_spec` |
+| `rule.acyclic.acyclic_write_admits` | `Calculus.KindGraph.acyclicWriteAdmits` | `Writfold.Core.Conform.ac_acyclic_write_admits_spec` |
+| `rule.acyclic.cell_fact` | `Calculus.KindGraph.cellFact` | `Writfold.Core.Conform.ac_cell_fact_implements` |
+| `rule.acyclic.self_reach` | `Calculus.KindGraph.selfReach` | `Writfold.Core.Conform.ac_self_reach_spec` |
 | `rule.and_t` | `Calculus.Tri.and` | `Writfold.Core.Conform.rule_and_t_implements` |
 | `rule.bin_val` | `binLookup` | `Writfold.Core.Conform.rule_bin_val_spec` |
 | `rule.cost.cost` | `Calculus.Rule.cost` | `Writfold.Core.Conform.rule_cost_bounds` |
@@ -16362,6 +16614,13 @@ kernel that runs, or it goes.
 | `vocab.count_fit` | `Calculus.Instance.countFit` | `Writfold.Core.Conform.count_fit_implements` |
 | `vocab.counted` | `Calculus.counted` | `Writfold.Core.Conform.counted_implements` |
 | `vocab.fit_is` | `Calculus.Instance.fitIs` | `Writfold.Core.Conform.fit_is_implements` |
+| `vocab.graph.abstract_fit` | `Calculus.KindGraph.abstractFit` | `Writfold.Core.Conform.kg_abstract_fit_spec` |
+| `vocab.graph.extension_valid` | `Calculus.KindGraph.extensionValid` | `Writfold.Core.Conform.kg_extension_valid_spec` |
+| `vocab.graph.field_meet` | `Calculus.KindGraph.fieldMeet` | `Writfold.Core.Conform.kg_field_meet_spec` |
+| `vocab.graph.is_a_graph` | `Calculus.KindGraph.isAGraph` | `Writfold.Core.Conform.kg_is_a_graph_spec` |
+| `vocab.graph.kinds_acyclic` | `Calculus.KindGraph.kindsAcyclic` | `Writfold.Core.Conform.kg_kinds_acyclic_spec` |
+| `vocab.graph.one_lifecycle` | `Calculus.KindGraph.oneLifecycle` | `Writfold.Core.Conform.kg_one_lifecycle_spec` |
+| `vocab.graph.shape_narrows` | `Calculus.KindGraph.shapeNarrows` | `Writfold.Core.Conform.kg_shape_narrows_spec` |
 | `vocab.is_a` | `Calculus.isA` | `Writfold.Core.Conform.is_a_implements` |
 | `vocab.link_end` | `Calculus.Instance.KB.endOf` | `Writfold.Core.Conform.link_end_implements` |
 | `vocab.link_end_told` | `Calculus.Instance.KB.endTold` | `Writfold.Core.Conform.link_end_told_implements` |
@@ -16768,6 +17027,8 @@ and the theorem that says what the absent key does.
 | `records.slice_bytes` | subslice copy helper for records.names; records_slice_bytes_spec proves it |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
 | `route.listed` | private index membership test (listed_spec); only the complete permutation establishes uniqueness |
+| `rule.acyclic.col_facts` | column slice extraction helper for rule.acyclic.self_reach; ac_col_facts_loop_spec proves it |
+| `rule.acyclic.row_facts` | row slice extraction helper for rule.acyclic.self_reach; ac_row_facts_loop_spec proves it |
 | `rule.cost.at_or` | bounds-checked slice index with fallback for rule.cost.cost_node; rule_at_or_spec proves it |
 | `rule.cost.cost_node` | single-node cost step for rule.cost.cost; rule_cost_node_spec proves it |
 | `rule.env_get` | De Bruijn environment index lookup, used in rule.eval.eval; rule_env_get_spec proves it |
@@ -16856,6 +17117,20 @@ and the theorem that says what the absent key does.
 | `verdict.reply` | reading one checker reply (reply_spec): protocol, not judgment |
 | `vocab.absent` | whether no place has a given fit; the membership all is built from (absent_spec, all_spec) |
 | `vocab.differs` | whether two ends differ; the search counted is built from (differs_spec, counted_spec, Calculus.differ_iff) |
+| `vocab.graph.any_listed` | listed-ancestor check helper for vocab.graph.is_a_graph; kg_any_listed_loop_spec proves it |
+| `vocab.graph.graph_whole` | reached-nodes-read whole check helper for vocab.graph.is_a_graph; kg_graph_whole_spec proves it |
+| `vocab.graph.hi_narrows` | upper integer bound narrowing helper for vocab.graph.shape_narrows; kg_hi_narrows_spec proves it |
+| `vocab.graph.idx_mul` | saturating matrix index multiply helper for vocab.graph; kg_idx_mul_spec proves it |
+| `vocab.graph.kind_has_cycle` | single-kind self-reachability check helper for kinds_acyclic; kg_kind_has_cycle_spec proves it |
+| `vocab.graph.lo_narrows` | lower integer bound narrowing helper for vocab.graph.shape_narrows; kg_lo_narrows_spec proves it |
+| `vocab.graph.narrows_all` | row-universal narrowing check helper for vocab.graph.field_meet; kg_narrows_all_loop_spec proves it |
+| `vocab.graph.parent_edge` | adjacency matrix read-edge lookup helper; kg_parent_edge_spec proves it |
+| `vocab.graph.parents_of` | 1-hop parent frontier constructor for vocab.graph.kind_has_cycle; kg_parents_of_loop_spec proves it |
+| `vocab.graph.reach_from` | fixed-point ancestor set helper for is_a_graph and kind_has_cycle; kg_reach_from_loop_spec proves it |
+| `vocab.graph.singleton` | singleton frontier constructor for vocab.graph.is_a_graph; kg_singleton_loop_spec proves it |
+| `vocab.graph.step_graph` | one relaxation round helper for vocab.graph.reach_from; kg_step_graph_spec proves it |
+| `vocab.graph.step_one` | single-node relaxation helper for vocab.graph.step_graph; kg_step_one_spec proves it |
+| `vocab.graph.step_scan` | inner source scan helper for vocab.graph.step_one; kg_step_scan_loop_spec proves it |
 | `vocab.rank` | a fit's place in the order all reads them; a helper of all (rank_spec, all_spec) |
 | `vocab.within` | whether an integer is within bounds, each open or given; the test typed is built from (within_spec, typed_spec) |
 | `walk.has_edge` | whether an edge is listed; the membership chain is built from (has_edge_spec, chain_spec) |
