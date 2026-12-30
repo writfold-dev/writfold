@@ -266,9 +266,9 @@ fn required_rows_are_injected_again_after_a_cut() -> TestResult {
         Site::PreTool,
         &call(1, "read", Kind::Read, "lib/b.rs"),
     );
-    // What the model had read is credit for an edit; after the cut it is not.
+    // A context cut keeps the edit view (#1584), while still re-injecting required rows.
     let file = at.join("lib/b.rs");
-    policy.seen.wrote(AgentId::MAIN, &file, vec![1], vec![1]);
+    policy.seen.wrote_whole(AgentId::MAIN, &file, vec![1]);
     assert!(policy.seen.read(AgentId::MAIN, &file).is_some());
     let pre = policy.consult(Asked {
         site: Site::PreCompact,
@@ -288,8 +288,8 @@ fn required_rows_are_injected_again_after_a_cut() -> TestResult {
     let sources: Vec<&str> = cut.injected.iter().map(|row| row.source.as_str()).collect();
     assert_eq!(sources, ["session-start", "skill:notes"]);
     assert!(
-        policy.seen.read(AgentId::MAIN, &file).is_none(),
-        "no read stands as credit after a cut"
+        policy.seen.read(AgentId::MAIN, &file).is_some(),
+        "a context cut keeps the edit view (#1584)"
     );
     Ok(())
 }

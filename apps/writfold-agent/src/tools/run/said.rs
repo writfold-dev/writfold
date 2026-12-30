@@ -53,6 +53,56 @@ impl Once {
     }
 }
 
+/// Append the attribution lines and return `(status, extra_did)`.
+fn write_attribution(
+    (open, could_write): (bool, bool),
+    observed: &blame::Observed,
+    known: &inventory::Known,
+    text: &mut String,
+) -> (Option<Status>, Option<Did>) {
+    let (attributed, changed, unseen) = (observed.attributed, &observed.own, &observed.unseen);
+    let listed = first(changed);
+    match attributed {
+        Attribution::Clean if (could_write || open) && !unseen.is_empty() => {
+            text.push_str("changed nothing outside the folders not observed\n");
+            (None, None)
+        }
+        Attribution::Clean => {
+            text.push_str("changed nothing on disk\n");
+            (None, None)
+        }
+        Attribution::Changed(_) => {
+            let files = Did::Changed {
+                files: u64::try_from(changed.len()).unwrap_or(u64::MAX),
+            };
+            let n = changed.len();
+            let noun = if n == 1 { "file" } else { "files" };
+            text.push_str(&format!(
+                "changed while it ran: {n} {noun} (observed by the host)\n"
+            ));
+            observed_lines(&observed.observed_files, observed.omitted_digests, text);
+            (None, Some(files))
+        }
+        Attribution::Beside(_) => {
+            text.push_str(&format!(
+                "changed while it ran, by it or by another program: {listed} (it was not contained)\n"
+            ));
+            (None, Some(Did::Unattributed))
+        }
+        Attribution::Unknown => {
+            text.push_str(&observed.why.lines(&known.told));
+            (None, Some(Did::Unknown))
+        }
+        Attribution::Violation => {
+            let whole = every(changed);
+            text.push_str(&format!(
+                "violation: it changed what it had no right to: {whole}\n"
+            ));
+            (Some(Status::Error), None)
+        }
+    }
+}
+
 /// The result: what the command printed, then one line for each thing it
 /// did, which are also the first words of its receipt (#908).
 pub(super) fn report(
@@ -61,7 +111,6 @@ pub(super) fn report(
     (known, agent): (&inventory::Known, AgentId),
     text: &mut String,
 ) -> Outcome {
-    let (attributed, changed, unseen) = (observed.attributed, &observed.own, &observed.unseen);
     let ended = match ended {
         Ended::Exited(code) => Did::Exit(code),
         Ended::TimedOut => Did::TimedOut {
@@ -77,8 +126,6 @@ pub(super) fn report(
         }
         _ => "\n",
     });
-    // The shell's own word for a program it did not find.
-    // A loader that cannot load exits 127 too, and has its own note.
     if !open && ended == Did::Exit(Some(127)) && barred::unloaded(text).is_none() {
         text.push_str("the shell did not find a program on the sandbox's path\n");
         text.push_str(barred::TOOL_ROOTS);
@@ -89,45 +136,24 @@ pub(super) fn report(
         _ => Status::Ok,
     };
     let mut did = vec![ended];
-    let listed = first(changed);
-    let once = |line: &str| known.once.first(agent, line);
-    match attributed {
-        // A command that could write may have written where no one looked.
-        Attribution::Clean if (could_write || open) && !unseen.is_empty() => {
-            text.push_str("changed nothing outside the folders not observed\n");
-        }
-        Attribution::Clean => text.push_str("changed nothing on disk\n"),
-        Attribution::Changed(_) => {
-            let files = Did::Changed {
-                files: u64::try_from(changed.len()).unwrap_or(u64::MAX),
-            };
-            text.push_str(&format!("{}: {listed}\n", files.words()));
-            did.push(files);
-        }
-        // Not contained: nothing tells its writes from another program's
-        // (#1311), so they are told and nobody is blamed.
-        Attribution::Beside(_) => {
-            text.push_str(&format!(
-                "changed while it ran, by it or by another program: {listed} (it was not contained)\n"
-            ));
-            did.push(Did::Unattributed);
-        }
-        Attribution::Unknown => {
-            text.push_str(&observed.why.lines(&known.told));
-            did.push(Did::Unknown);
-        }
-        Attribution::Violation => {
-            let whole = every(changed);
-            text.push_str(&format!(
-                "violation: it changed what it had no right to: {whole}\n"
-            ));
-            status = Status::Error;
-        }
+    let (override_status, extra) = write_attribution((open, could_write), observed, known, text);
+    if let Some(s) = override_status {
+        status = s;
+    }
+    if let Some(d) = extra {
+        did.push(d);
     }
     if !observed.elsewhere.is_empty() {
         text.push_str(&by_another(&observed.elsewhere, observed.cached));
     }
-    beside(unseen, observed.same, (&once, text));
+    let once = |line: &str| known.once.first(agent, line);
+    beside(&observed.unseen, observed.same, (&once, text));
+    if !open {
+        let note = "what the command read is not recorded\n";
+        if once(note) {
+            text.push_str(note);
+        }
+    }
     if open {
         outside(&once, text);
         did.push(Did::Unobserved);
@@ -142,6 +168,40 @@ pub(super) fn report(
             lines: None,
         },
         did,
+    }
+}
+
+/// Format one 32-byte digest as hex.
+fn hex32(bytes: &[u8; 32]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Format observed changed files with before/after digests (#1740).
+fn observed_lines(files: &[blame::ChangedFile], omitted: bool, text: &mut String) {
+    for file in files {
+        let name = file.path.display();
+        if file.digest_omitted {
+            text.push_str(&format!("  {name}   (digest omitted)\n"));
+            continue;
+        }
+        let before = if file.absent_before {
+            "absent".to_owned()
+        } else if let Some(dig) = &file.before {
+            format!("sha256 {}", hex32(dig))
+        } else {
+            "unknown".to_owned()
+        };
+        let after = if file.absent_after {
+            "absent".to_owned()
+        } else if let Some(dig) = &file.after {
+            format!("sha256 {}", hex32(dig))
+        } else {
+            "unknown".to_owned()
+        };
+        text.push_str(&format!("  {name}   {before} -> {after}\n"));
+    }
+    if omitted {
+        text.push_str("digests omitted beyond 64 files / 16 MiB\n");
     }
 }
 

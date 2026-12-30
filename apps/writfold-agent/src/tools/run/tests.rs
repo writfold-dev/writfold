@@ -105,7 +105,9 @@ fn nothing_is_written_without_a_grant_and_never_to_git_or_writfold() -> TestResu
     );
     assert!(run.tree.join("src/new.rs").exists(), "{}", wrote.text);
     assert!(
-        wrote.text.contains("changed 1 file: src/new.rs"),
+        wrote.text.contains("changed while it ran: 1 file")
+            && wrote.text.contains("src/new.rs")
+            && wrote.text.contains("sha256 "),
         "{}",
         wrote.text
     );

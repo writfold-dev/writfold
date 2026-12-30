@@ -19,7 +19,7 @@ use writfold_harness::wants::Act;
 
 /// Write `bytes` beside `file`, then link them in under its name: the name
 /// is never replaced, and a crash leaves no file or the whole one.
-fn publish_new(claimed: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(super) fn publish_new(claimed: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), String> {
     claimed.of(Act::Write)?;
     if let Some(folder) = file.parent() {
         std::fs::create_dir_all(folder).map_err(|why| why.to_string())?;
@@ -46,7 +46,7 @@ fn publish_new(claimed: &Claimed, file: &Path, bytes: &[u8]) -> Result<(), Strin
 
 /// [`publish_new`] for a judged path beyond the trees: its folders made and
 /// the file named through folders held open.
-fn publish_beyond(claimed: &Claimed, real: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(super) fn publish_beyond(claimed: &Claimed, real: &Path, bytes: &[u8]) -> Result<(), String> {
     let folder = beyond::folder_of(claimed, real)?;
     let name = real.file_name().ok_or("no file name")?;
     publish_new(claimed, &beyond::through(&folder).join(name), bytes)
@@ -55,7 +55,11 @@ fn publish_beyond(claimed: &Claimed, real: &Path, bytes: &[u8]) -> Result<(), St
 impl Edit {
     /// Where a new file at `subject` goes: inside the work tree, with no
     /// way out through `..` or a link, and not in a reserved place.
-    fn new_place(&self, call: &Call, subject: &str) -> Result<std::path::PathBuf, String> {
+    pub(super) fn new_place(
+        &self,
+        call: &Call,
+        subject: &str,
+    ) -> Result<std::path::PathBuf, String> {
         let root = self.root_of(call, subject)?;
         let relative = Path::new(subject);
         // A work folder's new file is named whole.
@@ -98,7 +102,7 @@ impl Edit {
 
     /// A new file beyond the trees: the judged path, unless no tool may
     /// write there.
-    fn new_beyond(
+    pub(super) fn new_beyond(
         &self,
         call: &Call,
         subject: &str,
@@ -151,9 +155,8 @@ impl Edit {
         }
         let new = digest(&bytes);
         if let Ok(canonical) = std::fs::canonicalize(&target) {
-            // The session wrote every byte: it knows them all.
-            self.seen
-                .wrote(call.agent, &canonical, new.clone(), vec![1; bytes.len()]);
+            // The session wrote every byte: it holds a whole-file view.
+            self.seen.wrote_whole(call.agent, &canonical, new.clone());
         }
         let rows = bytes.iter().filter(|byte| **byte == b'\n').count();
         let made = Did::Created {

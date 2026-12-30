@@ -3,7 +3,7 @@
 //!   a cut between a passing `until` run and the stop leaves the goal reached
 //!   (even when a loaded skill is put back at `post-compact`).
 //! - An `edit` after a mid-turn cut behaves identically to after a post-turn
-//!   cut (refused naming the read before #1584).
+//!   cut (keeps the view and applies under #1584).
 //! - At the second mark with a cut making no room: `pre-compact` is not asked
 //!   again before the gap passes, no new ledger cut line is written, and a
 //!   `saw:` requirement met in one request stays met in the next.
@@ -289,7 +289,7 @@ fn edit_after_mid_turn_cut_matches_edit_after_post_turn_cut() -> TestResult {
         ModelStep::Done,
     ];
     let step3 = vec![
-        ModelStep::Text("refused as expected".into()),
+        ModelStep::Text("applied as expected".into()),
         ModelStep::Done,
     ];
     let weight = Weight {
@@ -306,14 +306,19 @@ fn edit_after_mid_turn_cut_matches_edit_after_post_turn_cut() -> TestResult {
             .any(|v| matches!(v, View::Compacted { cut, .. } if cut.inside))
     );
     let edit_result = model.inner.seen.iter().find_map(|(_, row)| match row {
-        Released::Result { outcome, .. } if outcome.status != Status::Ok => Some(&outcome.text),
+        Released::Result { outcome, .. } if outcome.text.contains("edited docs/rust.md") => {
+            Some((outcome.status, &outcome.text))
+        }
         _ => None,
     });
     assert!(
-        edit_result.is_some_and(|text| text.contains("read")),
-        "edit after mid-turn cut must refuse naming the read: {edit_result:?}"
+        edit_result.is_some_and(|(status, _)| status == Status::Ok),
+        "edit after mid-turn cut must keep the view and apply (#1584): {edit_result:?}"
     );
-    assert_eq!(std::fs::read_to_string(at.join("docs/rust.md"))?, "rules\n");
+    assert_eq!(
+        std::fs::read_to_string(at.join("docs/rust.md"))?,
+        "changed\n"
+    );
     Ok(())
 }
 

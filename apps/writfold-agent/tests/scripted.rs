@@ -314,9 +314,10 @@ fn an_edit_is_refused_until_the_file_is_read_then_applied_and_recorded() -> Test
     in_order(
         &said,
         &[
-            // Refused by the kernel: the session had not read the file.
+            // Refused at pre-tool (#1584): first-look edit of src/config.rs is
+            // judged as a read, which requires docs/rust.md first.
             "Edit(src/config.rs)",
-            "nothing written",
+            "refused at pre-tool by rule guidelines-first",
             "Read(src/config.rs)",
             "Edit(src/config.rs)",
             "edited · L1",

@@ -25,6 +25,13 @@ fn examples() -> Vec<(&'static str, Value)> {
             json!({"path": "a.rs", "edits": [{"before": "a", "after": "b"}]}),
         ),
         ("edit", json!({"path": "b.rs", "create": "text"})),
+        ("edit", json!({"path": "b.rs", "write": "whole text"})),
+        ("edit", json!({"path": "b.rs", "delete": true})),
+        ("edit", json!({"path": "a.rs", "move": "c.rs"})),
+        (
+            "edit",
+            json!({"changes": [{"path": "a.rs", "before": "a", "after": "b"}, {"path": "c.rs", "create": "new"}]}),
+        ),
         (
             "run",
             json!({"command": "ls", "write": ["/tmp"], "read": ["/etc"], "network": true,
@@ -86,6 +93,24 @@ fn every_declared_tool_has_examples_and_every_example_a_declared_tool() {
         .collect();
     let exampled: BTreeSet<String> = examples().iter().map(|(n, _)| (*n).to_owned()).collect();
     assert_eq!(declared_names, exampled);
+}
+
+#[test]
+fn write_kind_tools_are_only_edit_and_adopt_1584() {
+    let mut write_tools: BTreeSet<String> = BTreeSet::new();
+    for (tool, args) in examples() {
+        if let Ok(decoded) = decode(tool, &args.to_string())
+            && decoded.kind == Kind::Write
+        {
+            write_tools.insert(decoded.tool.to_owned());
+        }
+    }
+    let write_tools: Vec<String> = write_tools.into_iter().collect();
+    assert_eq!(
+        write_tools,
+        vec!["adopt".to_owned(), "edit".to_owned()],
+        "a new Kind::Write tool requires revisiting #1584's splice-only view guarantee"
+    );
 }
 
 #[test]

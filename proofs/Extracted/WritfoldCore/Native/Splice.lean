@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::splice::occurs]: loop body 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 50:4-57:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 59:4-66:1
     Visibility: public -/
 @[rust_loop_body]
 def native.splice.occurs_loop.body
@@ -44,7 +44,7 @@ def native.splice.occurs_loop.body
   else ok (done true)
 
 /-- [writfold_core::native::splice::occurs]: loop 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 50:4-57:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 59:4-66:1
     Visibility: public -/
 @[rust_loop]
 def native.splice.occurs_loop
@@ -57,7 +57,7 @@ def native.splice.occurs_loop
     i
 
 /-- [writfold_core::native::splice::occurs]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 45:0-57:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 54:0-66:1
     Visibility: public -/
 def native.splice.occurs
   (text : Slice Std.U8) (before : Slice Std.U8) («at» : Std.Usize) :
@@ -75,7 +75,7 @@ def native.splice.occurs
     else native.splice.occurs_loop text before «at» 0#usize
 
 /-- [writfold_core::native::splice::locate]: loop body 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 63:4-73:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 72:4-82:1
     Visibility: public -/
 @[rust_loop_body]
 def native.splice.locate_loop.body
@@ -100,7 +100,7 @@ def native.splice.locate_loop.body
   else ok (done first)
 
 /-- [writfold_core::native::splice::locate]: loop 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 63:4-73:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 72:4-82:1
     Visibility: public -/
 @[rust_loop]
 def native.splice.locate_loop
@@ -114,7 +114,7 @@ def native.splice.locate_loop
     (first, «at»)
 
 /-- [writfold_core::native::splice::locate]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 60:0-73:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 69:0-82:1
     Visibility: public -/
 @[reducible]
 def native.splice.locate
@@ -124,7 +124,7 @@ def native.splice.locate
   native.splice.locate_loop text before native.splice.Hits.Absent 0#usize
 
 /-- [writfold_core::native::splice::copy]: loop body 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 80:4-83:5
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 90:4-93:5
     Visibility: public -/
 @[rust_loop_body]
 def native.splice.copy_loop.body
@@ -150,7 +150,7 @@ def native.splice.copy_loop.body
   else ok (done out)
 
 /-- [writfold_core::native::splice::copy]: loop 0:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 80:4-83:5
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 90:4-93:5
     Visibility: public -/
 @[rust_loop]
 def native.splice.copy_loop
@@ -163,7 +163,7 @@ def native.splice.copy_loop
     (out, i)
 
 /-- [writfold_core::native::splice::copy]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 77:0-85:1
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 87:0-95:1
     Visibility: public -/
 @[reducible]
 def native.splice.copy
@@ -173,31 +173,27 @@ def native.splice.copy
   := do
   native.splice.copy_loop src «to» out «from»
 
-/-- [writfold_core::native::splice::fresh]:
-    Source: 'crates/writfold-core/src/native/splice.rs', lines 89:0-106:1
+/-- [writfold_core::native::splice::current]:
+    Source: 'crates/writfold-core/src/native/splice.rs', lines 102:0-120:1
     Visibility: public -/
-def native.splice.fresh
-  (seen : Option (Slice Std.U8)) (seen_generation : Std.U64)
-  (now : Slice Std.U8) (generation : Std.U64) :
+def native.splice.current
+  (view : native.splice.View) (now : Slice Std.U8) (generation : Std.U64) :
   Result (Option native.splice.Balk)
   := do
-  match seen with
-  | none => ok (some native.splice.Balk.Unread)
-  | some digest =>
-    let b ← core.slice.Slice.is_empty digest
-    if b
-    then ok (some native.splice.Balk.Stale)
-    else
-      let b1 ← core.slice.Slice.is_empty now
+  let b ← core.slice.Slice.is_empty now
+  if b
+  then ok (some native.splice.Balk.Stale)
+  else
+    match view with
+    | native.splice.View.None => ok none
+    | native.splice.View.Lost => ok (some native.splice.Balk.Lost)
+    | native.splice.View.Had digest seen_generation =>
+      let b1 ← bytes.same digest now
       if b1
-      then ok (some native.splice.Balk.Stale)
-      else
-        let b2 ← bytes.same digest now
-        if b2
-        then
-          if seen_generation != generation
-          then ok (some native.splice.Balk.Stale)
-          else ok none
-        else ok (some native.splice.Balk.Stale)
+      then
+        if seen_generation != generation
+        then ok (some native.splice.Balk.Stale)
+        else ok none
+      else ok (some native.splice.Balk.Stale)
 
 end writfold_core

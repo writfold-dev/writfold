@@ -9,13 +9,15 @@ const SETTLE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"settle\"\nevent
 
 fn ruled(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
     let (dir, at) = kb(name)?;
+    std::fs::write(at.join("notes.md"), "note\n")?;
     std::fs::write(at.join(".writfold/guards/settle.toml"), SETTLE)?;
     Ok((dir, at))
 }
 
-/// The file the turn touches: a read outside the fixture's `src/**` rule.
+/// The file the turn touches: outside the fixture's `src/**` read rule so
+/// first-look edit consults (#1584) test `settle` rather than `guidelines-first`.
 fn file(edit: bool) -> &'static str {
-    if edit { "src/a.rs" } else { "README.md" }
+    if edit { "notes.md" } else { "README.md" }
 }
 
 /// The main agent's stop under the native harness, after a turn that read

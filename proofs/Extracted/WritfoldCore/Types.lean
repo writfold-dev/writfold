@@ -480,6 +480,49 @@ inductive native.budget.Verdict where
 | Overflow : native.budget.Verdict
 | NoRequests : native.budget.Verdict
 
+/-- [writfold_core::native::change::Held]
+    Source: 'crates/writfold-core/src/native/change.rs', lines 24:0-36:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.change.Held where
+| None : native.change.Held
+| Lost : native.change.Held
+| Named : Std.U64 → native.change.Held
+| Whole : Std.U64 → native.change.Held
+
+/-- [writfold_core::native::change::Standing]
+    Source: 'crates/writfold-core/src/native/change.rs', lines 95:0-107:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.change.Standing where
+| Absent : native.change.Standing
+| Stands : native.change.Held → Std.U64 → native.change.Standing
+| Moved : native.change.Standing
+| Unknown : native.change.Standing
+
+/-- [writfold_core::native::change::Refusal]
+    Source: 'crates/writfold-core/src/native/change.rs', lines 159:0-176:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.change.Refusal where
+| Empty : native.change.Refusal
+| Duplicate : native.change.Refusal
+| Unknown : native.change.Refusal
+| Exists : native.change.Refusal
+| Missing : native.change.Refusal
+| Lost : native.change.Refusal
+| Stale : native.change.Refusal
+| NotWhole : native.change.Refusal
+
+/-- [writfold_core::native::change::Found]
+    Source: 'crates/writfold-core/src/native/change.rs', lines 262:0-269:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.change.Found where
+| New : native.change.Found
+| Old : native.change.Found
+| Other : native.change.Found
+
 /-- [writfold_core::native::commit::Act]
     Source: 'crates/writfold-core/src/native/commit.rs', lines 30:0-37:1
     Visibility: public -/

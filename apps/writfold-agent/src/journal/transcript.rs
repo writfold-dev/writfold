@@ -56,7 +56,9 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             | Line::OutOfRequests(_)
             | Line::Goal(_)
             | Line::Stood(_)
-            | Line::Given(_) => None,
+            | Line::Given(_)
+            | Line::ChangeOpen(_)
+            | Line::ChangeClosed { .. } => None,
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
@@ -238,7 +240,9 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
         | Line::OutOfRequests(_)
         | Line::Goal(_)
         | Line::Stood(_)
-        | Line::Given(_) => {}
+        | Line::Given(_)
+        | Line::ChangeOpen(_)
+        | Line::ChangeClosed { .. } => {}
     }
 }
 

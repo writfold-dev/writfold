@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=540 declared_out=421 remainder=0 of 961`
+`LAW_COVERAGE judged=548 declared_out=422 remainder=0 of 970`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3620,7 +3620,7 @@ kind_scope_unscoped (listed : List Kind) (r : Option Kind) : inKindScope false l
 - Implemented by: `rulescope.kind.in_kind_scope`
 - Caught by: `kindscope-law-unkeyed-skips`
 
-## One exact edit: a unique occurrence, nothing else moves, a stale read refuses
+## One exact edit: a unique occurrence names every removed byte, nothing else moves, a held view must be current, a lost view or missing digest refuses, and no view is as current (#1584)
 
 From `proofs/Calculus/Splice.lean`.
 
@@ -3633,22 +3633,99 @@ mem_hits {text before : List α} {i : Nat} : i ∈ hits text before ↔ OccursAt
 ```
 
 
-### `Calculus.Splice.stepOne_done`
+### `Calculus.Splice.view_is_current`
 
-A replacement that is done is a unique, flagged occurrence replaced.
+An edit that applied for an agent with a view was of the file of that view: the same digest, not empty, and the same write generation.
 
 ```lean
-stepOne_done (bound : Nat) (text : List α) (known : List Bool) (before after : List α) (t' : List α) (k' : List Bool) (h : stepOne bound text known before after = .done t' k') : ∃ i, before ≠ [] ∧ hits text before = [i] ∧ AllKnown known i before.length ∧ t' = text.take i ++ after ++ text.drop (i + before.length) ∧ k' = knownAfter known i before.length after.length
+view_is_current (bound : Nat) (text : List α) (edits : List (List α × List α)) (d : List β) (vg : Nat) (now : List β) (g : Nat) (r : List α) (h : applyAll bound text edits (.had d vg) now g = .applied r) : d ≠ [] ∧ d = now ∧ vg = g
 ```
 
-- Caught by: `splice-law-ignore-read`
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-stale-as-none`, `splice-law-no-digest-applies`
+
+### `Calculus.Splice.stale_never_applies`
+
+A file that is not the one of the agent's view is refused, whatever the replacements: a `before` that occurs once does not help. Bytes another writer changed since the view are never edited.
+
+```lean
+stale_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α)) (d : List β) (vg : Nat) (now : List β) (g : Nat) (h : d ≠ now ∨ vg ≠ g) : applyAll bound text edits (.had d vg) now g = .refused .stale 0
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-stale-as-none`, `splice-law-no-digest-applies`
+
+### `Calculus.Splice.lost_never_applies`
+
+A lost view never applies, whatever the file and the replacements.
+
+```lean
+lost_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α)) (now : List β) (g : Nat) (r : List α) : applyAll bound text edits (.lost : View β) now g ≠ .applied r
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-lost-is-none`
+
+### `Calculus.Splice.lost_says_lost`
+
+A lost view is told as lost, and not as a file that changed: nothing says that it did.
+
+```lean
+lost_says_lost (bound : Nat) (text : List α) (edits : List (List α × List α)) (now : List β) (g : Nat) (hn : now ≠ []) : applyAll bound text edits (.lost : View β) now g = .refused .lost 0
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-lost-is-none`, `splice-law-lost-says-stale`
+
+### `Calculus.Splice.no_digest_never_applies`
+
+A file whose present digest could not be taken is refused whatever the view, with no view too: the answer that permits needs a file that was read.
+
+```lean
+no_digest_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α)) (view : View β) (g : Nat) : applyAll bound text edits view ([] : List β) g = .refused .stale 0
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-no-digest-applies`
+
+### `Calculus.Splice.no_view_as_current`
+
+An agent with no view is answered exactly as one whose view is current: a read is no ticket, and adds nothing to what an edit may do. No premise: with no digest both are refused.
+
+```lean
+no_view_as_current (bound : Nat) (text : List α) (edits : List (List α × List α)) (now : List β) (g : Nat) : applyAll bound text edits (.none : View β) now g = applyAll bound text edits (.had now g) now g
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-unread-refused`
+
+### `Calculus.Splice.empty_batch_refused`
+
+An edit with no replacement in it is refused.
+
+```lean
+empty_batch_refused (bound : Nat) (text : List α) (view : View β) (now : List β) (g : Nat) (hc : current view now g = none) : applyAll bound text ([] : List (List α × List α)) view now g = .refused .nothing 0
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-empty-batch-applies`
+
+### `Calculus.Splice.stepOne_done`
+
+A replacement that is done is the one occurrence replaced.
+
+```lean
+stepOne_done (bound : Nat) (text before after t' : List α) (h : stepOne bound text before after = .done t') : ∃ i, before ≠ [] ∧ hits text before = [i] ∧ t' = text.take i ++ after ++ text.drop (i + before.length)
+```
+
+- Caught by: `splice-law-first-of-many`
 
 ### `Calculus.Splice.run_applied`
 
 The run's answer is a chain: if it applies, every step was one.
 
 ```lean
-run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) (text : List α) (known : List Bool) (r : List α) (rk : List Bool) (h : run bound edits n text known = .applied r rk) : Chain edits text known r rk
+run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) (text r : List α) (h : run bound edits n text = .applied r) : Chain edits text r
 ```
 
 - Caught by: `splice-law-batch-skips`
@@ -3658,90 +3735,38 @@ run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) (text : 
 A batch changes the file only if every replacement applied, in order; otherwise the file's bytes are as they were.
 
 ```lean
-all_or_nothing (bound : Nat) (text : List α) (known : List Bool) (edits : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) : (∀ r rk, applyAll bound text known edits seen sg now g = .applied r rk → Chain edits text known r rk) ∧ (∀ why n, applyAll bound text known edits seen sg now g = .refused why n → writtenAll text (applyAll bound text known edits seen sg now g) = text)
+all_or_nothing (bound : Nat) (text : List α) (edits : List (List α × List α)) (view : View β) (now : List β) (g : Nat) : (∀ r, applyAll bound text edits view now g = .applied r → Chain edits text r) ∧ (∀ why n, applyAll bound text edits view now g = .refused why n → writtenAll text (applyAll bound text edits view now g) = text)
 ```
 
 - Implemented by: `native.splice.batch.apply_all`
-- Derived: run_applied and stepOne_done: a refusal is the only other result of run, so splice-law-batch-skips and splice-law-ignore-read break the steps it is read from
+- Caught by: `splice-law-empty-batch-applies`
 
 ### `Calculus.Splice.chain_unique_exact`
 
 Each `before` occurs exactly once, and is non-empty, in the bytes it is applied to (the bytes the earlier replacements left).
 
 ```lean
-chain_unique_exact (edits : List (List α × List α)) (t : List α) (k : List Bool) (r : List α) (rk : List Bool) (h : Chain edits t k r rk) : ∀ n e, edits[n]? = some e → ∃ t' k', Chain (edits.drop n) t' k' r rk ∧ e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i]
+chain_unique_exact (edits : List (List α × List α)) (t r : List α) (h : Chain edits t r) : ∀ n e, edits[n]? = some e → ∃ t', Chain (edits.drop n) t' r ∧ e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i]
 ```
 
-- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-ignore-read breaks stepOne_done
+- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-first-of-many breaks stepOne_done
 
 ### `Calculus.Splice.chain_complement`
 
 A replacement changes only its occurrence: the bytes before it, then `after`, then the bytes after it.
 
 ```lean
-chain_complement (b a : List α) (es : List (List α × List α)) (t : List α) (k : List Bool) (r : List α) (rk : List Bool) (h : Chain ((b, a) :: es) t k r rk) : ∃ i, OccursAt t b i ∧ t = t.take i ++ b ++ t.drop (i + b.length) ∧ Chain es (t.take i ++ a ++ t.drop (i + b.length)) (knownAfter k i b.length a.length) r rk
+chain_complement (b a : List α) (es : List (List α × List α)) (t r : List α) (h : Chain ((b, a) :: es) t r) : ∃ i, hits t b = [i] ∧ t = t.take i ++ b ++ t.drop (i + b.length) ∧ Chain es (t.take i ++ a ++ t.drop (i + b.length)) r
 ```
 
-- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-ignore-read breaks stepOne_done
-
-### `Calculus.Splice.chain_within_read`
-
-An occurrence is replaced only if every byte of it was returned to the session: a partial read licenses the lines it returned and no others.
-
-```lean
-chain_within_read (b a : List α) (es : List (List α × List α)) (t : List α) (k : List Bool) (r : List α) (rk : List Bool) (h : Chain ((b, a) :: es) t k r rk) : ∃ i, hits t b = [i] ∧ AllKnown k i b.length ∧ ∀ j, j < b.length → k[i + j]? = some true
-```
-
-- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-ignore-read breaks stepOne_done
-
-### `Calculus.Splice.outside_refused_step`
-
-A unique occurrence that is not wholly within the returned bytes is refused, and the file is unchanged.
-
-```lean
-outside_refused_step (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (i : Nat) (hb : b ≠ []) (hs : ¬ a.length > bound - t.length) (hi : hits t b = [i]) (hk : ¬ AllKnown k i b.length) : stepOne bound t k b a = .balked .outside
-```
-
-- Caught by: `splice-law-ignore-read`
-
-### `Calculus.Splice.known_aligned`
-
-The flags stay aligned with the bytes.
-
-```lean
-known_aligned (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (t' : List α) (k' : List Bool) (hl : k.length = t.length) (h : stepOne bound t k b a = .done t' k') : k'.length = t'.length
-```
-
-- Derived: knownAfter's definition at the replaced span, by induction on the edits
-
-### `Calculus.Splice.order_is_written`
-
-Replacements are applied in the order written: the second is judged against the bytes the first left, so a first replacement that makes the second's `before` occur twice refuses the whole edit at the second.
-
-```lean
-order_is_written (bound : Nat) (t : List α) (k : List Bool) (b1 a1 b2 a2 : List α) (t1 : List α) (k1 : List Bool) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (hf : fresh seen sg now g = none) (hl : k.length = t.length) (h1 : stepOne bound t k b1 a1 = .done t1 k1) (hb2 : b2 ≠ []) (hs : ¬ a2.length > bound - t1.length) (x y : Nat) (rest : List Nat) (hm : hits t1 b2 = x :: y :: rest) : applyAll bound t k [(b1, a1), (b2, a2)] seen sg now g = .refused .ambiguous 1
-```
-
-- Implemented by: `native.splice.batch.apply_all`
-- Caught by: `splice-law-batch-skips`
-
-### `Calculus.Splice.outside_refused`
-
-A unique occurrence that is not wholly within the returned bytes is refused by the whole edit.
-
-```lean
-outside_refused (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (i : Nat) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (hf : fresh seen sg now g = none) (hl : k.length = t.length) (hb : b ≠ []) (hs : ¬ a.length > bound - t.length) (hi : hits t b = [i]) (hk : ¬ AllKnown k i b.length) : applyAll bound t k [(b, a)] seen sg now g = .refused .outside 0
-```
-
-- Implemented by: `native.splice.batch.apply_all`
-- Caught by: `splice-law-batch-skips`
+- Derived: stepOne_done at each step of the chain, by induction on the edits: splice-law-first-of-many breaks stepOne_done
 
 ### `Calculus.Splice.each_unique_exact`
 
-Each `before` occurs exactly once, and is non-empty, in the bytes it is applied to (the bytes the earlier replacements left).
+Each `before` occurs exactly once, and is non-empty, in the bytes it is applied to.
 
 ```lean
-each_unique_exact (bound : Nat) (text : List α) (known : List Bool) (edits : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (rk : List Bool) (h : applyAll bound text known edits seen sg now g = .applied r rk) : ∀ n e, edits[n]? = some e → ∃ t' k', Chain (edits.drop n) t' k' r rk ∧ e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i]
+each_unique_exact (bound : Nat) (text : List α) (edits : List (List α × List α)) (view : View β) (now : List β) (g : Nat) (r : List α) (h : applyAll bound text edits view now g = .applied r) : ∀ n e, edits[n]? = some e → ∃ t', Chain (edits.drop n) t' r ∧ e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i]
 ```
 
 - Implemented by: `native.splice.batch.apply_all`
@@ -3749,25 +3774,36 @@ each_unique_exact (bound : Nat) (text : List α) (known : List Bool) (edits : Li
 
 ### `Calculus.Splice.complement_unchanged_all`
 
-A replacement changes only its occurrence: the bytes before it, then `after`, then the bytes after it.
+A replacement changes only its occurrence.
 
 ```lean
-complement_unchanged_all (bound : Nat) (text : List α) (known : List Bool) (b a : List α) (es : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (rk : List Bool) (h : applyAll bound text known ((b, a) :: es) seen sg now g = .applied r rk) : ∃ i, OccursAt text b i ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧ Chain es (text.take i ++ a ++ text.drop (i + b.length)) (knownAfter known i b.length a.length) r rk
+complement_unchanged_all (bound : Nat) (text : List α) (b a : List α) (es : List (List α × List α)) (view : View β) (now : List β) (g : Nat) (r : List α) (h : applyAll bound text ((b, a) :: es) view now g = .applied r) : ∃ i, hits text b = [i] ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧ Chain es (text.take i ++ a ++ text.drop (i + b.length)) r
 ```
 
 - Implemented by: `native.splice.batch.apply_all`
 - Derived: chain_complement over run_applied: applyAll is the chain run produces
 
-### `Calculus.Splice.within_read`
+### `Calculus.Splice.removed_is_named`
 
-An occurrence is replaced only if every byte of it was returned to the session: a partial read licenses the lines it returned and no others.
+What an edit of one replacement proves, read or not: the bytes it removed are the bytes the call named, they stood at the one place where they occur in the file, and every other byte is as it was.
 
 ```lean
-within_read (bound : Nat) (text : List α) (known : List Bool) (b a : List α) (es : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) (r : List α) (rk : List Bool) (h : applyAll bound text known ((b, a) :: es) seen sg now g = .applied r rk) : ∃ i, hits text b = [i] ∧ AllKnown known i b.length ∧ ∀ j, j < b.length → known[i + j]? = some true
+removed_is_named (bound : Nat) (text b a : List α) (view : View β) (now : List β) (g : Nat) (r : List α) (h : applyAll bound text [(b, a)] view now g = .applied r) : b ≠ [] ∧ ∃ i, hits text b = [i] ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧ r = text.take i ++ a ++ text.drop (i + b.length)
 ```
 
 - Implemented by: `native.splice.batch.apply_all`
-- Derived: chain_within_read over run_applied: applyAll is the chain run produces
+- Caught by: `splice-law-batch-skips`
+
+### `Calculus.Splice.order_is_written`
+
+Replacements are applied in the order written: the second is judged against the bytes the first left, so a first replacement that makes the second's `before` occur twice refuses the whole edit at the second.
+
+```lean
+order_is_written (bound : Nat) (t b1 a1 b2 a2 t1 : List α) (view : View β) (now : List β) (g : Nat) (hf : current view now g = none) (h1 : stepOne bound t b1 a1 = .done t1) (hb2 : b2 ≠ []) (hs : ¬ a2.length > bound - t1.length) (x y : Nat) (rest : List Nat) (hm : hits t1 b2 = x :: y :: rest) : applyAll bound t [(b1, a1), (b2, a2)] view now g = .refused .ambiguous 1
+```
+
+- Implemented by: `native.splice.batch.apply_all`
+- Caught by: `splice-law-batch-skips`, `splice-law-first-of-many`
 
 ### `Calculus.Splice.create_needs_absent`
 
@@ -3790,6 +3826,162 @@ create_exact (present : Bool) (after r : List α) (h : create present after = .c
 
 - Implemented by: `native.splice.batch.create`
 - Caught by: `splice-law-create-overwrites`
+
+## Multi-file change admission, recovery report, and observed view renewal (#1736, #1740): whole-file writes need a whole view, moves name two distinct cells (target first), unknown never admits, startup recovery writes nothing, and observed command digests renew named views only
+
+From `proofs/Calculus/Change.lean`.
+
+### `Calculus.Change.observed_renews_named`
+
+A digest observed after a command renews the view for a named splice.
+
+```lean
+observed_renews_named (gen : Nat) : admitsNamed (observed gen) gen = true
+```
+
+- Implemented by: `native.change.admits_named`, `native.change.observed`
+- Caught by: `change-law-observed-is-lost`
+
+### `Calculus.Change.observed_never_whole`
+
+A digest observed after a command never grants a whole-file view.
+
+```lean
+observed_never_whole (gen now : Nat) : admitsWhole (observed gen) now = false
+```
+
+- Implemented by: `native.change.admits_whole`, `native.change.observed`
+- Caught by: `change-law-observed-is-whole`, `change-law-partial-admits-whole`
+
+### `Calculus.Change.observed_never_witnesses`
+
+An observed change from a command never witnesses a `saw:` requirement.
+
+```lean
+observed_never_witnesses (h : Held) (recorded whole : Bool) : observedSaw h recorded whole = false
+```
+
+- Implemented by: `native.change.observed_saw`
+- Caught by: `change-law-observed-witnesses`
+
+### `Calculus.Change.whole_needs_whole_view`
+
+A `write` over an existing file or a `delete` is admitted only with a current view of the whole file.
+
+```lean
+whole_needs_whole_view (h : Held) (now : Nat) (a : admitsWhole h now = true) : h = .whole now
+```
+
+- Implemented by: `native.change.admits_whole`
+- Caught by: `change-law-partial-admits-whole`
+
+### `Calculus.Change.renew_never_mends_lost`
+
+A command never mends a lost view.
+
+```lean
+renew_never_mends_lost (fileGen : Nat) (matchedBefore : Bool) (newGen : Nat) : renewObserved .lost fileGen matchedBefore newGen = .lost
+```
+
+- Implemented by: `native.change.renew_observed`
+- Caught by: `change-law-renew-mends-lost`
+
+### `Calculus.Change.renew_never_mends_stale`
+
+A command never mends a stale view (wrong generation or mismatched before-inventory metadata).
+
+```lean
+renew_never_mends_stale (g fileGen : Nat) (matchedBefore : Bool) (newGen : Nat) (h : g ≠ fileGen ∨ matchedBefore = false) : renewObserved (.named g) fileGen matchedBefore newGen = .named g ∧ renewObserved (.whole g) fileGen matchedBefore newGen = .whole g
+```
+
+- Implemented by: `native.change.renew_observed`
+- Caught by: `change-law-renew-mends-stale`
+
+### `Calculus.Change.checkOne_unknown`
+
+Checking any entry whose standing is unknown always refuses.
+
+```lean
+checkOne_unknown (want : Want) : checkOne want .unknown = some .unknown
+```
+
+- Caught by: `change-law-unknown-as-absent`
+
+### `Calculus.Change.admitFrom_ok_mem`
+
+Helper: when `admitFrom entries k = .yes`, every entry from `k` onward is distinct and valid.
+
+```lean
+admitFrom_ok_mem (entries : List Entry) (k : Nat) (h : admitFrom entries k = .yes) : ∀ i, k ≤ i → (hi : i < entries.length) → seenBefore entries i entries[i].cell = false ∧ checkOne entries[i].want entries[i].standing = none
+```
+
+- Caught by: `change-law-skip-duplicate`
+
+### `Calculus.Change.unknown_never_admits`
+
+A cell whose standing could not be taken is refused, whatever is wanted.
+
+```lean
+unknown_never_admits (entries : List Entry) (i : Nat) (e : Entry) (he : entries[i]? = some e) (hu : e.standing = .unknown) : admit entries ≠ .yes
+```
+
+- Implemented by: `native.change.admit`
+- Derived: corollary of checkOne_unknown over admitFrom_ok_mem: change-law-unknown-as-absent breaks checkOne_unknown
+
+### `Calculus.Change.admit_distinct_cells`
+
+An admitted change has no duplicate cell.
+
+```lean
+admit_distinct_cells (entries : List Entry) (h : admit entries = .yes) (i j : Nat) (hij : i < j) (hj : j < entries.length) : entries[i].cell ≠ entries[j].cell
+```
+
+- Implemented by: `native.change.admit`
+- Derived: corollary of admitFrom_ok_mem: change-law-skip-duplicate breaks admitFrom_ok_mem
+
+### `Calculus.Change.move_two_cells`
+
+A move names two distinct cells: target absent and source standing with a named-admitting view.
+
+```lean
+move_two_cells (src dst : Nat) (srcS dstS : Standing) (h : admit [(moveCells src dst srcS dstS).first, (moveCells src dst srcS dstS).second] = .yes) : dst ≠ src ∧ dstS = .absent ∧ ∃ held gen, srcS = .stands held gen ∧ admitsNamed held gen = true
+```
+
+- Implemented by: `native.change.admit`, `native.change.move_cells`
+- Caught by: `change-law-unknown-as-absent`, `change-law-move-deletes-first`
+
+### `Calculus.Change.move_keeps_bytes`
+
+However far an admitted move got when it was cut off (0, 1, or 2 steps), the bytes stand at its source or at its target: writing target first never leaves the bytes at neither name.
+
+```lean
+move_keeps_bytes {ν : Type} (absent bytes : ν) (w : Nat → ν) (src dst : Nat) (srcS dstS : Standing) (h : admit [(moveCells src dst srcS dstS).first, (moveCells src dst srcS dstS).second] = .yes) (hw : w src = bytes) (n : Nat) : (([(moveCells src dst srcS dstS).first, (moveCells src dst srcS dstS).second].take n).foldl (applyMoveStep absent bytes) w src = bytes) ∨ (([(moveCells src dst srcS dstS).first, (moveCells src dst srcS dstS).second].take n).foldl (applyMoveStep absent bytes) w dst = bytes)
+```
+
+- Implemented by: `native.change.admit`, `native.change.move_cells`
+- Caught by: `change-law-move-deletes-first`
+
+### `Calculus.Change.stands_writes_nothing`
+
+Startup recovery from an open journal line yields no write.
+
+```lean
+stands_writes_nothing (found : List Found) : recoveryWrites (stands found) = []
+```
+
+- Implemented by: `native.change.stands`
+- Caught by: `change-law-stands-writes`
+
+### `Calculus.Change.stands_names_what_holds`
+
+Startup recovery names exactly the cells that hold the new value: `all` iff non-empty and every cell is `new`, `some n` iff `0 < n < len` and `n` is the exact count of `new` cells, and `none` iff no cell is `new`.
+
+```lean
+stands_names_what_holds (found : List Found) : (stands found = .all ↔ found ≠ [] ∧ ∀ f ∈ found, f = .new) ∧ (∀ n, stands found = .some n ↔ n = (found.filter (fun f => decide (f = .new))).length ∧ 0 < n ∧ n < found.length) ∧ (stands found = .none ↔ ∀ f ∈ found, f ≠ .new)
+```
+
+- Implemented by: `native.change.stands`
+- Caught by: `change-law-stands-counts-all`
 
 ## Closed when done: a finished plan on a run that is still open is asked to close
 
@@ -17972,6 +18164,14 @@ kernel that runs, or it goes.
 | `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
 | `native.budget.share` | `Calculus.Budget.share` | `Writfold.Core.Conform.budget_share_spec` |
 | `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
+| `native.change.admit` | `Calculus.Change.admit` | `Writfold.Core.Conform.change_admit_implements` |
+| `native.change.admits_named` | `Calculus.Change.admitsNamed` | `Writfold.Core.Conform.change_admits_named_implements` |
+| `native.change.admits_whole` | `Calculus.Change.admitsWhole` | `Writfold.Core.Conform.change_admits_whole_implements` |
+| `native.change.move_cells` | `Calculus.Change.moveCells` | `Writfold.Core.Conform.change_move_cells_implements` |
+| `native.change.observed` | `Calculus.Change.observed` | `Writfold.Core.Conform.change_observed_implements` |
+| `native.change.observed_saw` | `Calculus.Change.observedSaw` | `Writfold.Core.Conform.change_observed_saw_implements` |
+| `native.change.renew_observed` | `Calculus.Change.renewObserved` | `Writfold.Core.Conform.change_renew_observed_implements` |
+| `native.change.stands` | `Calculus.Change.stands` | `Writfold.Core.Conform.change_stands_implements` |
 | `native.commit.admit` | `Calculus.Commit.admit` | `Writfold.Core.Conform.commit_admit_implements` |
 | `native.commit.branch_flaw` | `Calculus.Commit.branchFlaw` | `Writfold.Core.Conform.commit_branch_implements` |
 | `native.commit.covers` | `Calculus.Commit.covers` | `Writfold.Core.Conform.commit_covers_implements` |
@@ -18518,6 +18718,8 @@ and the theorem that says what the absent key does.
 | `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
 | `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
+| `native.change.check_one` | one entry's standing check, a helper of change::admit; proved inside change_admit_implements (change_check_one_spec) |
+| `native.change.seen_before` | duplicate-cell scan over earlier entries, a helper of change::admit; proved inside change_admit_implements (change_seen_before_spec) |
 | `native.commit.answered` | whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements |
 | `native.commit.judged` | what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements |
 | `native.goal.by_host` | closed Who predicate helper inside native.goal.step (goal_by_host_implements, #1601) |
@@ -18550,10 +18752,9 @@ and the theorem that says what the absent key does.
 | `native.provider.holds` | membership in a list, used inside attach; provider_holds_spec proves it is list membership |
 | `native.provider.rest` | a copy of a text from a place, used to build answers; provider_rest_spec proves it |
 | `native.provider.slash` | the place of the first slash, used inside split and short; provider_slash_spec proves it |
-| `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
-| `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
+| `native.splice.batch.step` | one replacement of the single occurrence, a step of batch::apply_all; proved inside apply_all_implements (batch_step_spec) |
 | `native.splice.copy` | appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec) |
-| `native.splice.fresh` | whether the session's read is of the present file, batch::apply_all's first refusal; proved inside apply_all_implements (splice_fresh_spec) |
+| `native.splice.current` | whether the agent's view is of the present file (None, Lost, or Had at digest and generation), batch::apply_all's first refusal; proved inside apply_all_implements (splice_current_spec) |
 | `native.splice.locate` | the first occurrence and whether there is another, batch::apply_all's search; proved inside apply_all_implements (splice_locate_spec) |
 | `native.splice.occurs` | whether the needle occurs at one position, a step of batch::apply_all's search; proved inside apply_all_implements (splice_occurs_spec) |
 | `native.turn.CallId` | a host-assigned call identity, a u64 the kernel compares and never interprets |

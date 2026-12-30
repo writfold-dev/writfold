@@ -3,13 +3,14 @@ import Extracted.WritfoldCore.Native.Splice
 import Writfold.Bytes
 
 /-!
-# One exact edit (#455)
+# One exact edit (#455, #1584)
 
-The helpers of `native::splice::batch::apply_all` (#455, #535): the occurrence search (`occurs`, `locate`), the freshness of
-the read (`fresh`) and the three copies that build the result (`copy`) are
-each specified here and used by `apply_all_implements`. Reading the file,
-hashing it, keeping the write generation and writing the result are the
-host's (tested).
+The helpers of `native::splice::batch::apply_all` (#455, #535, #1584): the
+occurrence search (`occurs`, `locate`), the view check (`current`) and the
+three copies that build the result (`copy`) are each specified here and
+used by `apply_all_implements`. Reading the file, hashing it, keeping the
+agent's view and write generation, and writing the result are the host's
+(tested).
 -/
 open Aeneas Aeneas.Std Result
 open writfold_core
@@ -256,51 +257,50 @@ theorem splice_copy_total (out : alloc.vec.Vec U8) (src : Slice U8) (fr upto : U
   · trivial
 
 def balkOf : native.splice.Balk → Calculus.Splice.Balk
-  | .Unread => .unread
   | .Stale => .stale
+  | .Lost => .lost
   | .Empty => .empty
   | .Size => .size
   | .Absent => .absent
   | .Ambiguous => .ambiguous
-  | .Outside => .outside
   | .Nothing => .nothing
 
-theorem splice_fresh_spec (seen : Option (Slice U8)) (sg : U64) (now : Slice U8) (g : U64) :
-    native.splice.fresh seen sg now g ⦃ r =>
-      r.map balkOf = Calculus.Splice.fresh (seen.map (·.val)) sg.val now.val g.val ⦄ := by
-  unfold native.splice.fresh
-  cases seen with
-  | none => simp [Calculus.Splice.fresh, balkOf]
-  | some d =>
-    simp only [Calculus.Splice.fresh, Option.map_some]
-    step with core.slice.Slice.is_empty_spec as ⟨e, he⟩
-    split
-    · rename_i h
-      have : d.val = [] := by simpa [h, Slice.length] using he.symm
-      simp [WP.spec_ok, balkOf, this]
-    · rename_i h
-      have hd : d.val ≠ [] := by intro h'; apply h; simpa [Slice.length, h'] using he
-      step with core.slice.Slice.is_empty_spec as ⟨e', he'⟩
+def viewOf : native.splice.View → Calculus.Splice.View U8
+  | .None => .none
+  | .Lost => .lost
+  | .Had d g => .had d.val g.val
+
+theorem splice_current_spec (view : native.splice.View) (now : Slice U8) (g : U64) :
+    native.splice.current view now g ⦃ r =>
+      r.map balkOf = Calculus.Splice.current (viewOf view) now.val g.val ⦄ := by
+  unfold native.splice.current Calculus.Splice.current
+  step with core.slice.Slice.is_empty_spec as ⟨e, he⟩
+  split
+  · rename_i h
+    have : now.val = [] := by simpa [h, Slice.length] using he.symm
+    simp [WP.spec_ok, balkOf, this]
+  · rename_i h
+    have hn : now.val ≠ [] := by intro h'; apply h; simpa [Slice.length, h'] using he
+    simp only [hn, ite_false]
+    cases view with
+    | None => simp [WP.spec_ok, viewOf]
+    | Lost => simp [WP.spec_ok, viewOf, balkOf]
+    | Had d sg =>
+      simp only [viewOf]
+      step with same_spec as ⟨s, hs⟩
       split
-      · rename_i h2
-        have : now.val = [] := by simpa [h2, Slice.length] using he'.symm
-        simp [WP.spec_ok, balkOf, this]
-      · rename_i h2
-        have hn : now.val ≠ [] := by intro h'; apply h2; simpa [Slice.length, h'] using he'
-        step with same_spec as ⟨s, hs⟩
+      · rename_i hst
+        have hdn : d.val = now.val := hs.mp hst
         split
-        · rename_i hst
-          have hdn : d.val = now.val := hs.mp hst
-          split
-          · rename_i hg
-            rw [bne_iff_ne] at hg
-            have : sg.val ≠ g.val := fun h => hg (UScalar.eq_of_val_eq h)
-            simp [WP.spec_ok, balkOf, this]
-          · rename_i hg
-            rw [bne_iff_ne, not_not] at hg
-            simp [WP.spec_ok, hd, hn, hdn, hg]
-        · rename_i hst
-          have : d.val ≠ now.val := fun h => hst (hs.mpr h)
+        · rename_i hg
+          rw [bne_iff_ne] at hg
+          have : sg.val ≠ g.val := fun h => hg (UScalar.eq_of_val_eq h)
           simp [WP.spec_ok, balkOf, this]
+        · rename_i hg
+          rw [bne_iff_ne, not_not] at hg
+          simp [WP.spec_ok, hdn, hg]
+      · rename_i hst
+        have : d.val ≠ now.val := fun h => hst (hs.mpr h)
+        simp [WP.spec_ok, balkOf, this]
 
 end Writfold.Core.Conform

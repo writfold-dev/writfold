@@ -458,6 +458,7 @@ mod attempts_site;
 mod author_site;
 mod bind_site;
 mod deliver_site;
+pub(crate) mod edit_read;
 mod goal_site;
 mod holdings;
 mod instructions_site;

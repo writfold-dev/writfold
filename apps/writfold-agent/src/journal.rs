@@ -14,6 +14,7 @@
 //! a line a crash cut short is cut off before anything is appended, or the
 //! next line would run on from it and damage the journal.
 mod appended;
+pub mod change;
 mod children;
 mod codec;
 mod compaction;
@@ -195,6 +196,11 @@ impl FileJournal {
         self.write(&reporting::encode(id, digest), true)
     }
 
+    /// Close an open multi-file change line in the journal (#1736).
+    pub fn close_change(&mut self, call: CallId) -> Result<(), String> {
+        self.write(&change::encode_closed(call), true)
+    }
+
     /// Where the journal first failed to be written, once.
     pub fn broke(&mut self) -> Option<&'static Location<'static>> {
         self.log.broke()
@@ -342,7 +348,9 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             | Line::Stood(_)
             | Line::Given(_)
             | Line::OutOfRequests(_)
-            | Line::Goal(_) => {}
+            | Line::Goal(_)
+            | Line::ChangeOpen(_)
+            | Line::ChangeClosed { .. } => {}
             Line::Intent {
                 call,
                 tool,

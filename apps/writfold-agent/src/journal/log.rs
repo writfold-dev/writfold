@@ -84,6 +84,18 @@ impl Log {
         self.write(&encode(happened), true)
     }
 
+    /// Write an opening line for a multi-file change, synced before the first write (#1736).
+    #[track_caller]
+    pub(crate) fn open_change(&self, open: &super::change::OpenChange) -> Result<(), String> {
+        self.write(&super::change::encode_open(open), true)
+    }
+
+    /// Write a closing line for a multi-file change, synced after the last write (#1736).
+    #[track_caller]
+    pub(crate) fn close_change(&self, call: writfold_harness::id::CallId) -> Result<(), String> {
+        self.write(&super::change::encode_closed(call), true)
+    }
+
     /// Another handle on the open file, to prove who holds its lock.
     #[cfg(test)]
     pub(super) fn file(&self) -> std::io::Result<File> {

@@ -162,7 +162,8 @@ impl CorePolicy {
     /// those bytes) is written after the cut line. A skill that cannot be
     /// loaded any more is dropped: its old text is not put back.
     pub(super) fn compacted(&mut self) -> Verdict {
-        self.seen.forget();
+        // A context cut changes no edit view (#1584); the ledger's cut line
+        // still ends what `saw:` rules count.
         self.held.clear();
         // The instructions stay in front of the conversation through a cut,
         // so the agent still has them: said again after the cut line.
@@ -402,6 +403,8 @@ pub(super) fn rewind_ledger(
     agent: writfold_harness::id::AgentId,
     keep: usize,
 ) {
+    // Every view of the rewound agent is lost (#1584).
+    policy.seen.rewound(agent);
     if agent == writfold_harness::id::AgentId::MAIN {
         #[expect(
             clippy::let_underscore_must_use,
@@ -414,7 +417,6 @@ pub(super) fn rewind_ledger(
             "rewind",
             super::VIA,
         );
-        policy.seen.forget();
         policy.satisfied.clear();
         policy.saw(&[View::Rewound { agent, keep }]);
         policy.credit_given(0);

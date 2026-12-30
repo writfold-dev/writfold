@@ -67,7 +67,14 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
             }
             None => with("pattern"),
         },
-        "edit" => with("path"),
+        "edit" => {
+            let map = object(args);
+            if map.contains_key("changes") {
+                Value::Object(map)
+            } else {
+                with("path")
+            }
+        }
         "run" => with("command"),
         "web" => json!({"url": subject}),
         "kb" => json!({"line": subject}),

@@ -1,9 +1,14 @@
-//! Whose each observed change is (#954): what the command could have made,
-//! judged as its own, and what its containment rules out, told apart. The
-//! decision is the proved `native::run::could`; what was bound writable is
-//! the host's, and said here.
+//! Whose each observed change is (#954, #1584, #1740): what the command
+//! could have made, judged as its own, and what its containment rules out,
+//! told apart. The decision is the proved `native::run::could`; view
+//! renewal uses the proved `native::change::renew_observed`; what was bound
+//! writable is the host's, and said here.
+mod digest;
+
 use super::*;
 use crate::{roots::Roots, work::Session};
+pub(super) use digest::ChangedFile;
+use digest::HashBudget;
 use std::path::Path;
 use writfold_runtime::contain::sandbox::Folders;
 
@@ -13,6 +18,10 @@ pub(super) struct Observed {
     pub attributed: Attribution,
     /// The paths it could have changed.
     pub own: Vec<PathBuf>,
+    /// Observed digests for `own` files (#1740).
+    pub observed_files: Vec<ChangedFile>,
+    /// True when changed files exceeded 64 files or 16 MiB (#1740).
+    pub omitted_digests: bool,
     /// Those it could not.
     pub elsewhere: Vec<PathBuf>,
     /// The ignored folders that were not looked at.
@@ -35,7 +44,6 @@ fn worse(one: Attribution, other: Attribution) -> Attribution {
     match (one, other) {
         (Violation, _) | (_, Violation) => Violation,
         (Unknown, _) | (_, Unknown) => Unknown,
-        // Under a command that was not contained nothing is its own.
         (Beside(a), Beside(b) | Changed(b)) | (Changed(a), Beside(b)) => {
             Beside(a.saturating_add(b))
         }
@@ -53,12 +61,8 @@ pub(super) struct Mounts<'a> {
     pub kb: &'a Path,
     pub contained: bool,
     pub write: bool,
-    /// The folders it asked to write by name.
     pub folders: &'a [PathBuf],
-    /// What it found read-only in the tree and the work folders: the
-    /// repositories nested in them.
     pub kept: &'a [PathBuf],
-    /// The repositories under ignored folders, which it could write.
     pub watched: &'a repos::Watched,
 }
 
@@ -71,9 +75,6 @@ impl Mounts<'_> {
     }
 }
 
-/// Whether the reserved `path` was bound read-only: the sandbox binds only
-/// what exists when the command starts, so not the `.git` of a repository it
-/// makes, and a folder above the KB can be renamed away.
 fn guarded(
     path: &Path,
     at: &Mounts<'_>,
@@ -96,7 +97,6 @@ fn guarded(
     {
         return true;
     }
-    // The KB is bound over the whole tree from above it.
     if at.tree.starts_with(at.kb) {
         return at.tree != at.kb;
     }
@@ -120,8 +120,6 @@ pub(super) fn place(
     let named = (at.folders.iter()).any(|folder| at.tree.join(path).starts_with(folder));
     match landed(path, at.tree, at.kb) {
         Landed::Reserved if (at.write || named) && !guarded(path, at, seen) => Landed::Unguarded,
-        // Asked for by name without a write of the tree: writable, and not
-        // its to change.
         Landed::Granted if !at.write && named => Landed::Unguarded,
         place => place,
     }
@@ -134,7 +132,7 @@ impl Run {
         (tree, kb): (&Path, &Path),
         (open, write): (bool, bool),
         (more, looked): (&Folders, super::Looked),
-        (cut, call): (bool, CallId),
+        (cut, call, agent): (bool, CallId, AgentId),
     ) -> Observed {
         let mounts = Mounts {
             tree,
@@ -146,32 +144,23 @@ impl Run {
             watched: &looked.watched,
         };
         let before = (&looked.before, looked.cached);
-        self.attributed(mounts, before, looked.beside, cut, call)
+        self.attributed(mounts, before, looked.beside, (cut, call, agent))
     }
 
-    /// What the command changed in the tree, taken after the kill: never
-    /// claimed complete for a stopped command, and against a cached
-    /// inventory never attributed when someone else may have made a change
-    /// it could have made.
+    /// What the command changed in the tree, taken after the kill.
     pub(super) fn attributed(
         &self,
         at: Mounts<'_>,
         (before, cached): (&Arc<inventory::Inventory>, bool),
         beside: Vec<Before>,
-        cut: bool,
-        call: CallId,
+        (cut, call, agent): (bool, CallId, AgentId),
     ) -> Observed {
         let after = Arc::new(inventory::take_after(at.tree, at.kb, before));
         let mut changed = inventory::changed(before, &after);
         let digests = &self.known.digests;
         let same = digests.unchanged(at.tree, (before, &after), &mut changed);
-        // In folders the walk leaves out (#1337).
         changed.extend(at.watched.changed());
         let unseen = inventory::unseen(before, &after);
-        for path in &changed {
-            self.seen.moved(&at.tree.join(path));
-        }
-        self.known.keep(Arc::clone(&after), self.seen.writes());
         let places: Vec<Landed> = (changed.iter())
             .map(|path| place(path, &at, (before, &after)))
             .collect();
@@ -179,7 +168,12 @@ impl Run {
             .partition(|(_, place)| could(at.contained, at.write, **place));
         let paths =
             |half: Vec<(PathBuf, &Landed)>| half.into_iter().map(|(path, _)| path).collect();
-        let (own, elsewhere): (Vec<PathBuf>, Vec<PathBuf>) = (paths(own), paths(elsewhere));
+        let (mut own, mut elsewhere): (Vec<PathBuf>, Vec<PathBuf>) = (paths(own), paths(elsewhere));
+        for path in &elsewhere {
+            let abs = at.tree.join(path);
+            let canon = std::fs::canonicalize(&abs).unwrap_or(abs);
+            self.seen.moved(&canon);
+        }
         let unowned = cached && !own.is_empty();
         let mut exact = before.complete && after.complete && !cut && !unowned;
         let ran = at.ran();
@@ -189,22 +183,34 @@ impl Run {
             false => judged(&places, exact),
         }
         .own;
-        let mut own: Vec<PathBuf> = own;
-        let (mut elsewhere, mut absolute) = (elsewhere, Vec::new());
-        absolute.extend(own.iter().map(|path| at.tree.join(path)));
+        let renew = matches!(attributed, Attribution::Changed(_) | Attribution::Beside(_));
+        let mut budget = HashBudget::new();
+        let mut observed_files = self.digest_and_renew(
+            agent,
+            at.tree,
+            (before, &after),
+            &own,
+            (renew, false),
+            &mut budget,
+        );
+        self.known.keep(Arc::clone(&after), self.seen.writes());
+        let mut absolute: Vec<PathBuf> = own.iter().map(|path| at.tree.join(path)).collect();
         for folder in beside {
-            let found = self.beside(at, folder, cut);
+            let found = self.beside(at, folder, cut, agent, &mut budget);
             exact &= found.exact;
             attributed = worse(attributed, found.attributed);
             absolute.extend(found.own.iter().cloned());
             own.extend(found.own);
             elsewhere.extend(found.elsewhere);
+            observed_files.extend(found.observed_files);
         }
         (self.seen).shell_changed(call, (at.tree, &absolute), exact);
         Observed {
             why: unknown::Why::of(before, &after, cut),
             attributed,
             own,
+            observed_files,
+            omitted_digests: budget.omitted,
             elsewhere,
             unseen,
             same,
@@ -212,8 +218,6 @@ impl Run {
         }
     }
 
-    /// The work folders this command is given: one that is gone or may no
-    /// longer be one is lost, and the command still runs (#1293).
     pub(super) fn work_now(&self, home: Option<&Path>, roots: &Roots) -> Vec<PathBuf> {
         let session = Session {
             tree: &self.tree,
@@ -229,9 +233,6 @@ impl Run {
         self.work.list()
     }
 
-    /// What each work folder holds before a command that may write, and in
-    /// `more.keep` the repositories in them, which stay read-only. A folder
-    /// too big to look through is lost, and not bound.
     pub(super) fn folders_before(
         &self,
         more: &mut sandbox::Folders,
@@ -254,15 +255,20 @@ impl Run {
         held
     }
 
-    /// Say in a result which work folders were lost before the command.
     pub(super) fn lost_note(&self, text: &mut String) {
         for folder in self.work.pending() {
             text.push_str(&format!("\nno longer a work folder: {folder}"));
         }
     }
 
-    /// The same over one work folder, its paths told whole.
-    fn beside(&self, at: Mounts<'_>, (folder, before): Before, cut: bool) -> Beside {
+    fn beside(
+        &self,
+        at: Mounts<'_>,
+        (folder, before): Before,
+        cut: bool,
+        agent: AgentId,
+        budget: &mut HashBudget,
+    ) -> Beside {
         let at = Mounts {
             tree: &folder,
             ..at
@@ -270,24 +276,37 @@ impl Run {
         let after = inventory::take_after(&folder, at.kb, &before);
         let mut changed = inventory::changed(&before, &after);
         (self.known.digests).unchanged(&folder, (&before, &after), &mut changed);
-        for path in &changed {
-            self.seen.moved(&folder.join(path));
-        }
         let places: Vec<Landed> = (changed.iter())
             .map(|path| place(path, &at, (&before, &after)))
             .collect();
         let exact = before.complete && after.complete && !cut;
-        let mut own = Vec::new();
+        let attributed = attribute(&places, exact, at.write, at.ran()).own;
+        let mut own_rel = Vec::new();
         let mut elsewhere = Vec::new();
         for (path, landed) in changed.iter().zip(&places) {
             match could(at.contained, at.write, *landed) {
-                true => own.push(folder.join(path)),
-                false => elsewhere.push(folder.join(path)),
+                true => own_rel.push(path.clone()),
+                false => {
+                    let abs = folder.join(path);
+                    self.seen.moved(&std::fs::canonicalize(&abs).unwrap_or(abs));
+                    elsewhere.push(folder.join(path));
+                }
             }
         }
+        let renew = matches!(attributed, Attribution::Changed(_) | Attribution::Beside(_));
+        let observed_files = self.digest_and_renew(
+            agent,
+            &folder,
+            (&before, &after),
+            &own_rel,
+            (renew, true),
+            budget,
+        );
+        let own = own_rel.into_iter().map(|p| folder.join(p)).collect();
         Beside {
-            attributed: attribute(&places, exact, at.write, at.ran()).own,
+            attributed,
             own,
+            observed_files,
             elsewhere,
             exact,
         }
@@ -297,6 +316,7 @@ impl Run {
 struct Beside {
     attributed: Attribution,
     own: Vec<PathBuf>,
+    observed_files: Vec<ChangedFile>,
     elsewhere: Vec<PathBuf>,
     exact: bool,
 }

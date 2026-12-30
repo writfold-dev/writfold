@@ -59,6 +59,14 @@ fn read(path: &Path, entry: &Entry) -> Option<Held> {
 }
 
 impl Digests {
+    /// Retrieve the held before-digest for `path` if it matches `entry` (#1740).
+    pub fn before_digest(&self, path: &Path, entry: &Entry) -> Option<[u8; 32]> {
+        let held = self.0.lock().ok()?;
+        held.get(path)
+            .filter(|old| old.entry == *entry)
+            .map(|old| old.digest)
+    }
+
     /// Before a command that could write: digest what `tree` holds that has
     /// no digest yet, up to [`AHEAD`] bytes.
     pub fn before(&self, tree: &Path, inventory: &Inventory) {

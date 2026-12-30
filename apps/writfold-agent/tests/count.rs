@@ -168,8 +168,9 @@ fn a_scripted_run_is_counted_as_its_tools_said_it_and_nothing_written_is_printed
     let calls = |tool: &str| tools[tool]["calls"].as_u64();
     let all = ["edit", "read", "run", "spawn", "other"].map(calls);
     assert_eq!(all, [3, 6, 4, 1, 1].map(Some), "{told}");
-    let edits = json!({"edit: more than one match": 1, "edit: no match": 1,
-                       "edit: not read first": 1});
+    // #1584: edit("alpha") with no prior view applies directly; only the
+    // absent and ambiguous edits fail.
+    let edits = json!({"edit: more than one match": 1, "edit: no match": 1});
     assert_eq!(tools["edit"]["failures"], edits, "{told}");
     assert_eq!(tools["read"]["failures"], json!({"not there": 1}), "{told}");
     let (runs, non_zero, all_failed) = of_commands();

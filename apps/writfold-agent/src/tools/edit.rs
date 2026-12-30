@@ -18,6 +18,7 @@
 //! checked once more. That check narrows the window for a writer outside
 //! the harness and cannot close it (`spec/HarnessEdit.tla`, `WindowLoss`),
 //! so the work tree must have one writer: this session.
+mod change;
 mod create;
 mod many;
 
@@ -102,10 +103,29 @@ impl Edit {
     /// What `subject` is judged in: the work folder it names a path in,
     /// else the agent's tree.
     fn root_of(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
+        self.root_of_agent(call.agent, subject)
+    }
+
+    fn root_of_agent(&self, agent: AgentId, subject: &str) -> Result<PathBuf, String> {
         match self.work.named(subject) {
             Some(folder) => Ok(folder),
-            None => self.trees.root(call.agent, &self.tree),
+            None => self.trees.root(agent, &self.tree),
         }
+    }
+
+    /// Whether editing `subject` is `agent`'s first look at the file (#1584).
+    fn needs_first_look(&self, agent: AgentId, subject: &str) -> bool {
+        let Ok(root) = self.root_of_agent(agent, subject) else {
+            return true;
+        };
+        let raw = Path::new(subject);
+        let joined = if raw.is_absolute() {
+            raw.to_path_buf()
+        } else {
+            root.join(raw)
+        };
+        let resolved = std::fs::canonicalize(&joined).unwrap_or(joined);
+        self.seen.needs_first_look(agent, &resolved)
     }
 
     /// In a work folder a reserved place is judged over the whole path
@@ -220,7 +240,9 @@ impl Tool for Edit {
     }
 
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-        crate::tools::effects::edit(agent, want, places)
+        crate::tools::effects::edit_with(agent, want, places, &|subject| {
+            self.needs_first_look(agent, subject)
+        })
     }
 
     fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
@@ -291,6 +313,9 @@ fn numbered(before: &str, after: &str, line: usize) -> Vec<String> {
 impl Edit {
     fn apply(&self, call: &Call, claims: &Claims<'_>) -> Outcome {
         let args: serde_json::Value = serde_json::from_str(&call.args).unwrap_or_default();
+        if change::is_change_form(&args) {
+            return self.apply_change(call, claims, &args);
+        }
         if let Some(text) = args.get("create") {
             let others = ["before", "after", "edits"]
                 .iter()

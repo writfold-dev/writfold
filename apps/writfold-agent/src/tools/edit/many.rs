@@ -1,12 +1,13 @@
-//! Replacements (#455, #535): `{"before": …, "after": …}` is one, and
-//! `{"edits": [{"before": …, "after": …}, …]}` is several applied as one
-//! all-or-nothing edit, in the order written, each to the bytes the earlier
-//! ones left. Whether they apply is the proved
+//! Replacements (#455, #535, #1584): `{"before": …, "after": …}` is one,
+//! and `{"edits": [{"before": …, "after": …}, …]}` is several applied as
+//! one all-or-nothing edit, in the order written, each to the bytes the
+//! earlier ones left. Whether they apply is the proved
 //! `native::splice::batch::apply_all`: every `before` occurs exactly once,
-//! wholly within bytes this session read, and the file changes only if
-//! every one applied. Tested here: the arguments, the refusal text and the
-//! report.
+//! any held view of the agent must be current, a lost view is refused, and
+//! no view is answered as current. Tested here: the arguments, the refusal
+//! text and the report.
 use super::{Edit, digest, hex, publish};
+use crate::seen::{AgentView, LostWhy};
 use crate::tools::{failed, read, read::bound::guttered};
 use writfold_core::native::splice::Balk;
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
@@ -24,7 +25,7 @@ pub(super) fn replacements(args: &serde_json::Value) -> Result<Vec<Replace>, Str
             after: after.as_bytes().to_vec(),
         })
     };
-    let shape = "edit needs {\"before\": …, \"after\": …}, {\"edits\": [{\"before\": …, \"after\": …}, …]} or {\"create\": …}";
+    let shape = "edit needs {\"before\": …, \"after\": …}, {\"edits\": [{\"before\": …, \"after\": …}, …]}, {\"create\": …}, {\"write\": …}, {\"delete\": true}, {\"move\": …} or {\"changes\": […]}";
     match (args.get("edits"), args.get("before")) {
         (Some(list), None) => {
             let list = list.as_array().ok_or(shape)?;
@@ -44,20 +45,28 @@ pub(super) fn lines_of(text: &[u8], needle: &[u8]) -> Vec<usize> {
         return Vec::new();
     }
     let mut out = Vec::new();
-    for at in 0..text.len() {
+    let mut line: usize = 1;
+    for (at, byte) in text.iter().enumerate() {
         if text.get(at..).is_some_and(|rest| rest.starts_with(needle)) {
-            let line = text
-                .get(..at)
-                .map_or(0, |head| head.iter().filter(|b| **b == b'\n').count());
-            out.push(line.saturating_add(1));
+            out.push(line);
+        }
+        if *byte == b'\n' {
+            line = line.saturating_add(1);
         }
     }
     out
 }
 
-/// Why the kernel refused, with the step that would meet it. `at` is the
-/// replacement it stopped at, of `list`.
-fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> String {
+/// Why the kernel refused, with the step that would meet it (#1584). `at`
+/// is the replacement it stopped at, of `list`.
+pub(super) fn refusal(
+    balk: Balk,
+    lost: Option<LostWhy>,
+    path: &str,
+    text: &[u8],
+    list: &[Replace],
+    at: usize,
+) -> String {
     let before = list.get(at).map_or(&[][..], |edit| &edit.before);
     let which = if list.len() > 1 {
         format!("edit {} of {}: ", at.saturating_add(1), list.len())
@@ -65,10 +74,10 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
         String::new()
     };
     match balk {
-        Balk::Unread => format!("refused: this session has not read {path}; next: read {path}"),
-        Balk::Stale => {
-            format!("refused: {path} changed since this session read it; next: read {path}")
-        }
+        Balk::Stale => format!(
+            "refused: {path} changed since you last read or wrote it, and not by a call of yours; nothing was changed; next: read {path}"
+        ),
+        Balk::Lost => lost.unwrap_or(LostWhy::Unreadable).refusal(path),
         Balk::Nothing => "error: `edits` is empty; list the replacements".into(),
         Balk::Empty => {
             format!("error: {which}`before` is empty; quote the exact text to replace")
@@ -82,8 +91,6 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
         Balk::Absent => format!(
             "error: {which}`before` occurs 0 times in {path}; nothing was changed; next: read {path} and quote it exactly"
         ),
-        // Past the first, the bytes it was judged against are the ones the
-        // earlier replacements left, which the kernel does not return.
         Balk::Ambiguous if at > 0 => format!(
             "error: {which}`before` occurs more than once in {path} as the edits before it leave it; nothing was changed; quote more of it so it occurs once"
         ),
@@ -96,20 +103,6 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
                 "error: {which}`before` occurs {} times in {path} (lines {}); nothing was changed; quote more of it so it occurs once",
                 found.len(),
                 found.join(", ")
-            )
-        }
-        Balk::Outside => {
-            let first = lines_of(text, before).first().copied();
-            let last = first.map(|line| {
-                let rows = before.iter().filter(|b| **b == b'\n').count();
-                line.saturating_add(rows)
-            });
-            let next = match (first, last) {
-                (Some(a), Some(b)) => format!("read {path} L{a}-L{b}"),
-                _ => format!("read {path}"),
-            };
-            format!(
-                "refused: {which}`before` is not wholly within lines this session read of {path}; nothing was changed; next: {next}"
             )
         }
     }
@@ -135,15 +128,14 @@ fn position(text: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 /// What an applied `list` did.
-fn places(list: &[Replace]) -> Did {
+pub(super) fn places(list: &[Replace]) -> Did {
     Did::Edited {
         places: u64::try_from(list.len()).unwrap_or(u64::MAX),
     }
 }
 
 /// The result the model gets: where, what changed and the digests before
-/// and after. The replacements are replayed on the old bytes to name each
-/// one's line; the kernel has already said each occurs once.
+/// and after.
 fn report(subject: &str, text: &[u8], list: &[Replace], was: &[u8], now: &[u8]) -> (String, usize) {
     let mut current = text.to_vec();
     let mut body = String::new();
@@ -195,33 +187,26 @@ impl Edit {
             Ok(text) => text,
             Err(why) => return failed(format!("{}: {why}", call.subject)),
         };
-        let now = digest(&text);
-        let known = self.seen.read(call.agent, &file);
-        let generation = self.seen.generation(&file);
-        let unread = vec![0; text.len()];
-        let (flags, seen, seen_generation) = match &known {
-            Some(known) => (
-                &known.flags,
-                Some(known.digest.as_slice()),
-                known.generation,
-            ),
-            None => (&unread, None, 0),
+        let most = match target._held {
+            Some(_) => read::BEYOND_MOST,
+            None => read::MOST,
         };
-        let (bytes, flags) =
-            match apply_all(&text, flags, list, seen, seen_generation, &now, generation) {
-                Edited::Applied(bytes, flags) => (bytes, flags),
-                Edited::Refused(balk, at) => {
-                    let most = match target._held {
-                        Some(_) => read::BEYOND_MOST,
-                        None => read::MOST,
-                    };
-                    let unsighted = matches!(balk, Balk::Unread | Balk::Stale);
-                    return failed(match unsighted && text.len() as u64 > most {
-                        true => too_long(&call.subject, most),
-                        false => refusal(balk, &call.subject, &text, list, at),
-                    });
-                }
-            };
+        if text.len() as u64 > most {
+            return failed(too_long(&call.subject, most));
+        }
+        let now = digest(&text);
+        let view = self.seen.view(call.agent, &file);
+        let lost = match &view {
+            AgentView::Lost(why) => Some(*why),
+            _ => None,
+        };
+        let generation = self.seen.generation(&file);
+        let bytes = match apply_all(&text, list, view.to_splice_view(), &now, generation) {
+            Edited::Applied(bytes) => bytes,
+            Edited::Refused(balk, at) => {
+                return failed(refusal(balk, lost, &call.subject, &text, list, at));
+            }
+        };
         let claimed = match claims.path(Act::Write, &lands) {
             Ok(claimed) => claimed,
             Err(why) => return failed(why),
@@ -230,7 +215,7 @@ impl Edit {
             return failed(format!("{}: not edited: {why}", call.subject));
         }
         let new = digest(&bytes);
-        self.seen.wrote(call.agent, &file, new.clone(), flags);
+        self.seen.wrote_splice(call.agent, &file, new.clone());
         let (diff, line) = report(&call.subject, &text, list, &now, &new);
         Outcome {
             did: vec![places(list)],

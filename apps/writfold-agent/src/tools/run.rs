@@ -245,7 +245,12 @@ impl Tool for Run {
         let cut = matches!(ended, Ended::Cancelled);
         let ran_in = (tree.as_path(), kb.as_path());
         let watched_cut = looked.watched.cut;
-        let observed = self.observed(ran_in, (open, write), (&more, looked), (cut, call.id));
+        let observed = self.observed(
+            ran_in,
+            (open, write),
+            (&more, looked),
+            (cut, call.id, call.agent),
+        );
         let failed = matches!(ended, Ended::Exited(Some(code)) if code != 0);
         let ran = (words.as_deref(), &roots);
         self.under(

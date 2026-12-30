@@ -106,6 +106,8 @@ public import Extracted.WritfoldCore.Native.Authority.Free
 public import Extracted.WritfoldCore.Native.Authority.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
+public import Extracted.WritfoldCore.Native.Change
+public import Extracted.WritfoldCore.Native.Change.Types
 public import Extracted.WritfoldCore.Native.Commit
 public import Extracted.WritfoldCore.Native.Commit.Types
 public import Extracted.WritfoldCore.Native.Compact

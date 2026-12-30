@@ -9,7 +9,7 @@ read       | kept session output (agent:N / output)           | look           |
 search     | text or path glob under path                     | look           | files                      | -
 web        | http/https URL                                   | tell           | external origin            | at most 5 redirects to other origins; one GET request per hop
 skill      | declared skill id                                | look           | declared skills            | -
-edit       | replace or create path                           | change         | files                      | -
+edit       | replace, create, write, delete, move, or multi-file changes | change         | files                      | -
 commit     | named paths, optional branch                     | look + change  | files, refs                | one commit on named paths; never pushes
 worktree   | create worktree at path                          | change         | refs, tree                 | -
 adopt      | child worktree changes                           | change         | files                      | -

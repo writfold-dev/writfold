@@ -49,7 +49,6 @@ planned = [
     "AgentInvocation.tla",
     "ChangeCrash.tla",
     "ExchangeWindow.tla",
-    "HarnessChange.tla",
     "JudgeStamp.tla",
     "NativeEffect.tla",
 ]
@@ -377,21 +376,69 @@ pass = ["HarnessCutInTurn.cfg", "HarnessCutInTurn.live.cfg"]
 ]
 
 [[model]]
-name = "HarnessEdit"
-pass = ["HarnessEdit.cfg", "HarnessEdit.outside.cfg", "HarnessEdit.two.cfg"]
+name = "HarnessChange"
+pass = ["HarnessChange.cfg", "HarnessChange.atomic.cfg"]
 [model.violates]
+"HarnessChange.mutant-FinishForward.cfg" = "NeverLate"
+"HarnessChange.mutant-InPlace.cfg" = "NoThird"
+"HarnessChange.mutant-NoIntent.cfg" = "LoggedFirst"
+"HarnessChange.mutant-NoLook.cfg" = "ToldTrue"
+"HarnessChange.mutant-NoRecheck.cfg" = "NeverOver"
+"HarnessChange.mutant-Redecide.cfg" = "ToldTrue"
+"HarnessChange.mutant-TipOnly.cfg" = "ToldTrue"
+"HarnessChange.probe-Happened.cfg" = "AbsentIsUnwritten"
+"HarnessChange.probe-Torn.cfg" = "Whole"
+[model.idle]
+"HarnessChange.cfg" = { actions = ["CloseAll", "CommitAll", "FinishHalf"], because = "Atomic is FALSE (CloseAll and CommitAll are for atomic stores, taken by HarnessChange.atomic.cfg); Mutant is \"none\" (FinishHalf is only the InPlace mutant)" }
+"HarnessChange.atomic.cfg" = { actions = ["Close", "FinishHalf", "WriteOne"], because = "Atomic is TRUE (Close and WriteOne are for non-atomic stores, taken by HarnessChange.cfg); Mutant is \"none\" (FinishHalf is only the InPlace mutant)" }
+[model.unreached]
+"only the mutant FinishForward resumes writing cells after a crash; Mutant is \"none\" in both passing configurations, and HarnessChange.mutant-FinishForward.cfg has it" = [
+  "Look: UNCHANGED <<intent, told, toldSet>>",
+  "Look: next' = 1",
+  "Look: pc' = \"mending\"",
+  "WriteOne: UNCHANGED <<disk, wrote, over, late, intent, pc, told, toldSet>>",
+]
+"only the mutant NoLook reports stands without inspecting the cells; Mutant is \"none\" in both passing configurations, and HarnessChange.mutant-NoLook.cfg has it" = [
+  "Look: told' = \"stands\"",
+  "Look: toldSet' = Cells",
+]
+"only the mutant Redecide reports absent cells as refused after a stop; Mutant is \"none\" in both passing configurations, and HarnessChange.mutant-Redecide.cfg has it" = [
+  "Look: told' = IF Found = Cells THEN \"stands\" ELSE IF Found # {} THEN \"torn\" ELSE \"refused\"",
+]
+
+[[model]]
+name = "HarnessEdit"
+pass = ["HarnessEdit.cfg", "HarnessEdit.design-outside.cfg", "HarnessEdit.design-two.cfg"]
+slow = ["HarnessEdit.design-outside.cfg"]
+[model.violates]
+"HarnessEdit.mutant-CommandMendsLost.cfg" = "ViewTrue"
+"HarnessEdit.mutant-CommandMendsStale.cfg" = "ViewTrue"
+"HarnessEdit.mutant-CutForgets.cfg" = "ViewTrue"
+"HarnessEdit.mutant-FirstOfMany.cfg" = "NamedOnly"
+"HarnessEdit.mutant-ForgetOnResume.cfg" = "ViewTrue"
 "HarnessEdit.mutant-InPlace.cfg" = "NeverTorn"
 "HarnessEdit.mutant-InPlaceCreate.cfg" = "CreateNeverTorn"
+"HarnessEdit.mutant-Interleave.cfg" = "ReplacedWhatItRead"
 "HarnessEdit.mutant-NoRecheck.cfg" = "ReplacedWhatItRead"
 "HarnessEdit.mutant-Rename.cfg" = "CreateNeverOverwrites"
-"HarnessEdit.mutant-SecondRead.cfg" = "SpliceOnSeen"
-"HarnessEdit.mutant-SharedSeen.cfg" = "OwnRead"
+"HarnessEdit.mutant-RewindForgets.cfg" = "ViewTrue"
+"HarnessEdit.mutant-RewindKeeps.cfg" = "ViewTrue"
+"HarnessEdit.mutant-SecondRead.cfg" = "NamedOnly"
+"HarnessEdit.mutant-SharedSeen.cfg" = "ViewTrue"
+"HarnessEdit.mutant-StaleAsNone.cfg" = "ViewTrue"
+"HarnessEdit.probe-BesideEdit.cfg" = "NoBesideEdit"
+"HarnessEdit.probe-NoRead.cfg" = "AlwaysRead"
 "HarnessEdit.probe-WindowLoss.cfg" = "NoLostEdit"
 [model.idle]
-"HarnessEdit.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE here: nothing but the tool writes; HarnessEdit.outside.cfg takes both" }
-"HarnessEdit.two.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE here: nothing but the tool writes; HarnessEdit.outside.cfg takes both" }
+"HarnessEdit.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE: outside writers are modelled in HarnessEdit.design-outside.cfg" }
+"HarnessEdit.design-two.cfg" = { actions = ["OutsideCreate", "OutsideEdit"], because = "Outside is FALSE: outside writers are modelled in HarnessEdit.design-outside.cfg" }
 [model.unreached]
-"only the mutants InPlaceCreate and Rename put a file where one is; both are FALSE in every configuration that must pass" = [
+"only the mutant SecondRead replaces the position from the first read into the bytes found at the second check; SecondRead is FALSE in every passing configuration, and HarnessEdit.mutant-SecondRead.cfg has it" = [
+  "Check: UNCHANGED <<named, newval, at, had, hadc>>",
+  "Check: base' = [base EXCEPT ![a] = file]",
+  "Check: baseText' = [baseText EXCEPT ![a] = text]",
+]
+"only the mutant Rename overwrites an existing target on create; Rename is FALSE in every passing configuration, and HarnessEdit.mutant-Rename.cfg has it" = [
   "CreateLink: clobbered' = TRUE",
 ]
 

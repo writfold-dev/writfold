@@ -53,6 +53,12 @@ pub enum Line {
     Cleared {
         call: CallId,
     },
+    /// A multi-file change journaled before its first write (#1736).
+    ChangeOpen(super::change::OpenChange),
+    /// The closing line of a multi-file change (#1736).
+    ChangeClosed {
+        call: CallId,
+    },
 }
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -352,6 +358,12 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(given) = value.get("given") {
         return super::given::decode(given).map(Line::Given);
+    }
+    if let Some(open) = value.get("change_open") {
+        return super::change::decode_open(open).map(Line::ChangeOpen);
+    }
+    if let Some(closed) = value.get("change_closed") {
+        return super::change::decode_closed(closed).map(|call| Line::ChangeClosed { call });
     }
     event(&value["applied"]).map(Line::Applied)
 }

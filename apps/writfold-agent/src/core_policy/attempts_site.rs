@@ -128,6 +128,7 @@ impl CorePolicy {
             Err(refused) => return refused,
         };
         let verdict = self.pre_sited(agent, call);
+        let verdict = super::edit_read::edit_first_look(self, agent, call, verdict);
         if verdict.decision == Decision::Deny {
             return verdict;
         }

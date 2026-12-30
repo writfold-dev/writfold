@@ -1,21 +1,27 @@
 import Calculus.Word
 /-!
-# An edit within what was read (#455, #535, docs/rfcs/2026-12-18-harness-effect-kernels.md)
+# An edit of the bytes it names (#455, #535, #1584,
+docs/rfcs/2026-12-18-harness-effect-kernels.md, amendment of 26 December 2026)
 
-An edit replaces the single occurrence of `before` in a file's present
-bytes by `after`, and only when the session's read is of exactly these
-bytes at this write generation. Nothing outside the occurrence moves.
-Overlapping occurrences count, so `aa` in `aaa` is ambiguous. `bound` is
-the largest length the host can hold: an edit whose result could exceed it
-is refused rather than attempted.
+An edit replaces the single occurrence of `before` in the file's present
+bytes by `after`: the bytes it removes are the bytes the call names, at the
+only place they stand, and no other byte moves. Overlapping occurrences
+count, so `aa` in `aaa` is ambiguous. `bound` is the largest length the
+host can hold: an edit whose result could exceed it is refused rather than
+attempted.
 
-Several replacements are one edit (#535): `applyAll` applies them in the
-order written, each to the bytes the earlier ones left, and the file
-changes only if every one applies. The session's read is a mask of which
-bytes it returned (`known`, one flag a byte): an occurrence must lie wholly
-within them, so a partial read licenses only the lines it returned. Bytes
-an edit writes are known to the session. `create` makes a file that is not
-there and never overwrites one.
+An agent that holds a view of the file (it read it, wrote it, or its own
+command was reported to have changed it) edits only the file of that view:
+the same digest and the same write generation. An agent with no view is
+answered exactly as one whose view is current (`no_view_as_current`): a
+read is no longer a ticket.
+
+What the harness holds of a view has three values: `none` (it has told this
+agent nothing about the file), `lost` (it is not sure what the agent holds:
+after a resume, after a rewind, when its record cannot be read), and `had`
+(digest and write generation). A lost view is never current, and a file
+whose present digest could not be taken is refused whatever the view.
+`create` makes a file that is not there and never overwrites one.
 -/
 namespace Calculus.Splice
 
@@ -34,16 +40,30 @@ def hits (text before : List α) : List Nat :=
 
 /-- Why an edit was refused, in the order the kernel checks. -/
 inductive Balk where
-  | unread | stale | empty | size | absent | ambiguous | outside | nothing
+  | stale | lost | empty | size | absent | ambiguous | nothing
   deriving DecidableEq
 
-/-- The session's read is of the present file: equal non-empty digests and
-the same write generation. -/
-def fresh {β : Type} [DecidableEq β] (seen : Option (List β)) (seenGen : Nat) (now : List β)
-    (gen : Nat) : Option Balk :=
-  match seen with
-  | none => some .unread
-  | some d => if d = [] ∨ now = [] ∨ d ≠ now ∨ seenGen ≠ gen then some .stale else none
+/-- What the harness holds of an agent's view of a file. -/
+inductive View (β : Type) where
+  /-- The harness has told this agent nothing about the file. -/
+  | none
+  /-- The harness is not sure what the agent holds. -/
+  | lost
+  /-- The file the agent was told about: its digest and write generation. -/
+  | had (digest : List β) (generation : Nat)
+  deriving DecidableEq
+
+/-- Whether the edit may go on: `now` is the file's present digest (empty
+when it could not be taken) and `gen` its write generation. A file with no
+digest is refused whatever the view. A lost view is refused. A view that
+is held must be of the present file. No view is no refusal. -/
+def current {β : Type} [DecidableEq β] (view : View β) (now : List β) (gen : Nat) :
+    Option Balk :=
+  if now = [] then some .stale
+  else match view with
+    | .none => none
+    | .lost => some .lost
+    | .had d g => if d ≠ now ∨ g ≠ gen then some .stale else none
 
 variable {β : Type} [DecidableEq β]
 
@@ -62,87 +82,135 @@ theorem mem_hits {text before : List α} {i : Nat} :
       omega
     · exact h3
 
-
-/-! ## Several replacements, within what was read (#535) -/
-
-/-- Every byte of `known[i, i+n)` was returned to the session. -/
-def AllKnown (known : List Bool) (i n : Nat) : Prop :=
-  i + n ≤ known.length ∧ ∀ k, k < n → known[i + k]? = some true
-
-instance (known : List Bool) (i n : Nat) : Decidable (AllKnown known i n) := by
-  unfold AllKnown; infer_instance
-
-/-- The flags after a replacement: those of the bytes around it, and the
-replacement's own bytes known (the session wrote them). -/
-def knownAfter (known : List Bool) (i n m : Nat) : List Bool :=
-  known.take i ++ List.replicate m true ++ known.drop (i + n)
-
-/-- One replacement of one occurrence, with the flags that go with it. -/
+/-- One replacement's answer. -/
 inductive Stepped (α : Type) where
-  | done (text : List α) (known : List Bool)
+  | done (text : List α)
   | balked (why : Balk)
 
-/-- One replacement: the checks of an edit, then the occurrence must lie
-within the bytes the session returned. -/
-def stepOne (bound : Nat) (text : List α) (known : List Bool) (before after : List α) :
-    Stepped α :=
+/-- One replacement of the one occurrence. -/
+def stepOne (bound : Nat) (text before after : List α) : Stepped α :=
   if before = [] then .balked .empty
   else if after.length > bound - text.length then .balked .size
   else match hits text before with
     | [] => .balked .absent
-    | [i] =>
-      if AllKnown known i before.length then
-        .done (text.take i ++ after ++ text.drop (i + before.length))
-          (knownAfter known i before.length after.length)
-      else .balked .outside
+    | [i] => .done (text.take i ++ after ++ text.drop (i + before.length))
     | _ :: _ :: _ => .balked .ambiguous
 
-/-- A batch's answer: the new bytes and flags, or why not and at which
-replacement (0-based; 0 for a refusal before any). -/
+/-- A batch's answer: the new bytes, or why not and at which replacement
+(0-based; 0 for a refusal before any). -/
 inductive Batch (α : Type) where
-  | applied (text : List α) (known : List Bool)
+  | applied (text : List α)
   | refused (why : Balk) (at_ : Nat)
+  deriving DecidableEq
 
 /-- The replacements in the order written, each to what the earlier left. -/
-def run (bound : Nat) : List (List α × List α) → Nat → List α → List Bool → Batch α
-  | [], _, text, known => .applied text known
-  | (b, a) :: es, n, text, known =>
-    match stepOne bound text known b a with
-    | .done text' known' => run bound es (n + 1) text' known'
+def run (bound : Nat) : List (List α × List α) → Nat → List α → Batch α
+  | [], _, text => .applied text
+  | (b, a) :: es, n, text =>
+    match stepOne bound text b a with
+    | .done text' => run bound es (n + 1) text'
     | .balked why => .refused why n
 
 /-- Several replacements as one edit. -/
-def applyAll {β : Type} [DecidableEq β] (bound : Nat) (text : List α) (known : List Bool)
-    (edits : List (List α × List α)) (seen : Option (List β)) (seenGen : Nat) (now : List β)
-    (gen : Nat) : Batch α :=
-  match fresh seen seenGen now gen with
+def applyAll (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (view : View β) (now : List β) (gen : Nat) : Batch α :=
+  match current view now gen with
   | some why => .refused why 0
-  | none =>
-    if known.length ≠ text.length then .refused .stale 0
-    else if edits = [] then .refused .nothing 0
-    else run bound edits 0 text known
+  | none => if edits = [] then .refused .nothing 0 else run bound edits 0 text
 
 /-- What the file holds after the host acts on a batch's answer. -/
 def writtenAll (text : List α) : Batch α → List α
-  | .applied b _ => b
+  | .applied b => b
   | .refused _ _ => text
 
-/-- The replacements as they applied: each `before` occurred once, wholly
-within the flagged bytes, and the next replacement starts from the result. -/
-inductive Chain : List (List α × List α) → List α → List Bool → List α → List Bool → Prop where
-  | nil (t : List α) (k : List Bool) : Chain [] t k t k
-  | cons (b a : List α) (es : List (List α × List α)) (t : List α) (k : List Bool)
-      (r : List α) (rk : List Bool) (i : Nat) :
-      b ≠ [] → hits t b = [i] → AllKnown k i b.length →
-      Chain es (t.take i ++ a ++ t.drop (i + b.length)) (knownAfter k i b.length a.length) r rk →
-      Chain ((b, a) :: es) t k r rk
+/-- The replacements as they applied: each `before` occurred once, and the
+next replacement starts from the result. -/
+inductive Chain : List (List α × List α) → List α → List α → Prop where
+  | nil (t : List α) : Chain [] t t
+  | cons (b a : List α) (es : List (List α × List α)) (t r : List α) (i : Nat) :
+      b ≠ [] → hits t b = [i] →
+      Chain es (t.take i ++ a ++ t.drop (i + b.length)) r →
+      Chain ((b, a) :: es) t r
 
-/-- A replacement that is done is a unique, flagged occurrence replaced. -/
-theorem stepOne_done (bound : Nat) (text : List α) (known : List Bool) (before after : List α)
-    (t' : List α) (k' : List Bool) (h : stepOne bound text known before after = .done t' k') :
-    ∃ i, before ≠ [] ∧ hits text before = [i] ∧ AllKnown known i before.length ∧
-      t' = text.take i ++ after ++ text.drop (i + before.length) ∧
-      k' = knownAfter known i before.length after.length := by
+/-! ## The view -/
+
+/-- An edit that applied for an agent with a view was of the file of that
+view: the same digest, not empty, and the same write generation. -/
+theorem view_is_current (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (d : List β) (vg : Nat) (now : List β) (g : Nat) (r : List α)
+    (h : applyAll bound text edits (.had d vg) now g = .applied r) :
+    d ≠ [] ∧ d = now ∧ vg = g := by
+  unfold applyAll current at h
+  by_cases hn : now = []
+  · simp [hn] at h
+  · by_cases hs : d ≠ now ∨ vg ≠ g
+    · simp [hn, hs] at h
+    · simp only [not_or, ne_eq, Decidable.not_not] at hs
+      exact ⟨by rw [hs.1]; exact hn, hs.1, hs.2⟩
+
+/-- A file that is not the one of the agent's view is refused, whatever the
+replacements: a `before` that occurs once does not help. Bytes another
+writer changed since the view are never edited. -/
+theorem stale_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (d : List β) (vg : Nat) (now : List β) (g : Nat) (h : d ≠ now ∨ vg ≠ g) :
+    applyAll bound text edits (.had d vg) now g = .refused .stale 0 := by
+  unfold applyAll current
+  by_cases hn : now = []
+  · simp [hn]
+  · simp [hn, h]
+
+/-- A lost view never applies, whatever the file and the replacements. -/
+theorem lost_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (now : List β) (g : Nat) (r : List α) :
+    applyAll bound text edits (.lost : View β) now g ≠ .applied r := by
+  unfold applyAll current
+  by_cases hn : now = []
+  · simp [hn]
+  · simp [hn]
+
+/-- A lost view is told as lost, and not as a file that changed: nothing
+says that it did. -/
+theorem lost_says_lost (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (now : List β) (g : Nat) (hn : now ≠ []) :
+    applyAll bound text edits (.lost : View β) now g = .refused .lost 0 := by
+  unfold applyAll current
+  simp [hn]
+
+/-- A file whose present digest could not be taken is refused whatever the
+view, with no view too: the answer that permits needs a file that was
+read. -/
+theorem no_digest_never_applies (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (view : View β) (g : Nat) :
+    applyAll bound text edits view ([] : List β) g = .refused .stale 0 := by
+  unfold applyAll current
+  simp
+
+/-- An agent with no view is answered exactly as one whose view is current:
+a read is no ticket, and adds nothing to what an edit may do. No premise:
+with no digest both are refused. -/
+theorem no_view_as_current (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (now : List β) (g : Nat) :
+    applyAll bound text edits (.none : View β) now g
+      = applyAll bound text edits (.had now g) now g := by
+  unfold applyAll current
+  by_cases hn : now = []
+  · simp [hn]
+  · simp [hn]
+
+/-- An edit with no replacement in it is refused. -/
+theorem empty_batch_refused (bound : Nat) (text : List α) (view : View β) (now : List β) (g : Nat)
+    (hc : current view now g = none) :
+    applyAll bound text ([] : List (List α × List α)) view now g = .refused .nothing 0 := by
+  unfold applyAll
+  simp [hc]
+
+/-! ## The bytes -/
+
+/-- A replacement that is done is the one occurrence replaced. -/
+theorem stepOne_done (bound : Nat) (text before after t' : List α)
+    (h : stepOne bound text before after = .done t') :
+    ∃ i, before ≠ [] ∧ hits text before = [i] ∧
+      t' = text.take i ++ after ++ text.drop (i + before.length) := by
   unfold stepOne at h
   split at h
   · cases h
@@ -152,76 +220,69 @@ theorem stepOne_done (bound : Nat) (text : List α) (known : List Bool) (before 
       split at h
       · cases h
       · rename_i i hi
-        split at h
-        · rename_i hk
-          cases h
-          exact ⟨i, hb, hi, hk, rfl, rfl⟩
-        · cases h
+        cases h
+        exact ⟨i, hb, hi, rfl⟩
       · cases h
 
 /-- The run's answer is a chain: if it applies, every step was one. -/
-theorem run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) (text : List α)
-    (known : List Bool) (r : List α) (rk : List Bool)
-    (h : run bound edits n text known = .applied r rk) : Chain edits text known r rk := by
-  induction edits generalizing n text known with
-  | nil => simp only [run, Batch.applied.injEq] at h; obtain ⟨rfl, rfl⟩ := h; exact .nil _ _
+theorem run_applied (bound : Nat) (edits : List (List α × List α)) (n : Nat) (text r : List α)
+    (h : run bound edits n text = .applied r) : Chain edits text r := by
+  induction edits generalizing n text with
+  | nil => simp only [run, Batch.applied.injEq] at h; subst h; exact .nil _
   | cons e es ih =>
     obtain ⟨b, a⟩ := e
     simp only [run] at h
     split at h
-    · rename_i t' k' hs
-      obtain ⟨i, hb, hi, hk, rfl, rfl⟩ := stepOne_done _ _ _ _ _ _ _ hs
-      exact .cons b a es _ _ r rk i hb hi hk (ih _ _ _ h)
+    · rename_i t' hs
+      obtain ⟨i, hb, hi, rfl⟩ := stepOne_done _ _ _ _ _ hs
+      exact .cons b a es _ r i hb hi (ih _ _ h)
     · cases h
 
 /-- A batch changes the file only if every replacement applied, in order;
 otherwise the file's bytes are as they were. -/
-theorem all_or_nothing (bound : Nat) (text : List α) (known : List Bool)
-    (edits : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat) :
-    (∀ r rk, applyAll bound text known edits seen sg now g = .applied r rk →
-      Chain edits text known r rk) ∧
-    (∀ why n, applyAll bound text known edits seen sg now g = .refused why n →
-      writtenAll text (applyAll bound text known edits seen sg now g) = text) := by
-  refine ⟨fun r rk h => ?_, fun why n h => by rw [h]; rfl⟩
+theorem all_or_nothing (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (view : View β) (now : List β) (g : Nat) :
+    (∀ r, applyAll bound text edits view now g = .applied r → Chain edits text r) ∧
+    (∀ why n, applyAll bound text edits view now g = .refused why n →
+      writtenAll text (applyAll bound text edits view now g) = text) := by
+  refine ⟨fun r h => ?_, fun why n h => by rw [h]; rfl⟩
   unfold applyAll at h
   split at h
   · cases h
   · split at h
     · cases h
-    · split at h
-      · cases h
-      · exact run_applied _ _ _ _ _ _ _ h
+    · exact run_applied _ _ _ _ _ h
 
 /-- Each `before` occurs exactly once, and is non-empty, in the bytes it is
 applied to (the bytes the earlier replacements left). -/
-theorem chain_unique_exact (edits : List (List α × List α)) (t : List α) (k : List Bool)
-    (r : List α) (rk : List Bool) (h : Chain edits t k r rk) :
-    ∀ n e, edits[n]? = some e → ∃ t' k', Chain (edits.drop n) t' k' r rk ∧
+theorem chain_unique_exact (edits : List (List α × List α)) (t r : List α)
+    (h : Chain edits t r) :
+    ∀ n e, edits[n]? = some e → ∃ t', Chain (edits.drop n) t' r ∧
       e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i] := by
   induction h with
   | nil => intro n e he; simp at he
-  | cons b a es t k r rk i hb hi hk _ ih =>
+  | cons b a es t r i hb hi _ ih =>
     intro n e he
     cases n with
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at he
       subst he
-      exact ⟨t, k, .cons b a es t k r rk i hb hi hk ‹_›, hb, i, hi⟩
+      exact ⟨t, .cons b a es t r i hb hi ‹_›, hb, i, hi⟩
     | succ n =>
       simp only [List.getElem?_cons_succ] at he
       exact ih n e he
 
 /-- A replacement changes only its occurrence: the bytes before it, then
 `after`, then the bytes after it. -/
-theorem chain_complement (b a : List α) (es : List (List α × List α)) (t : List α)
-    (k : List Bool) (r : List α) (rk : List Bool) (h : Chain ((b, a) :: es) t k r rk) :
-    ∃ i, OccursAt t b i ∧ t = t.take i ++ b ++ t.drop (i + b.length) ∧
-      Chain es (t.take i ++ a ++ t.drop (i + b.length)) (knownAfter k i b.length a.length) r rk := by
+theorem chain_complement (b a : List α) (es : List (List α × List α)) (t r : List α)
+    (h : Chain ((b, a) :: es) t r) :
+    ∃ i, hits t b = [i] ∧ t = t.take i ++ b ++ t.drop (i + b.length) ∧
+      Chain es (t.take i ++ a ++ t.drop (i + b.length)) r := by
   cases h with
-  | cons _ _ _ _ _ _ _ i hb hi hk hc =>
+  | cons _ _ _ _ _ i hb hi hc =>
     have hm : i ∈ hits t b := by rw [hi]; simp
     have ⟨⟨hl, hkk⟩, _⟩ := mem_hits.mp hm
-    refine ⟨i, ⟨hl, hkk⟩, ?_, hc⟩
+    refine ⟨i, hi, ?_, hc⟩
     have hmid : (t.drop i).take b.length = b := by
       apply List.ext_getElem?
       intro j
@@ -235,95 +296,61 @@ theorem chain_complement (b a : List α) (es : List (List α × List α)) (t : L
     conv => lhs; rw [← List.take_append_drop i t]
     rw [hd, List.append_assoc]
 
-/-- An occurrence is replaced only if every byte of it was returned to the
-session: a partial read licenses the lines it returned and no others. -/
-theorem chain_within_read (b a : List α) (es : List (List α × List α)) (t : List α) (k : List Bool)
-    (r : List α) (rk : List Bool) (h : Chain ((b, a) :: es) t k r rk) :
-    ∃ i, hits t b = [i] ∧ AllKnown k i b.length ∧
-      ∀ j, j < b.length → k[i + j]? = some true := by
-  cases h with
-  | cons _ _ _ _ _ _ _ i _ hi hk _ => exact ⟨i, hi, hk, hk.2⟩
+/-- Each `before` occurs exactly once, and is non-empty, in the bytes it is
+applied to. -/
+theorem each_unique_exact (bound : Nat) (text : List α) (edits : List (List α × List α))
+    (view : View β) (now : List β) (g : Nat) (r : List α)
+    (h : applyAll bound text edits view now g = .applied r) :
+    ∀ n e, edits[n]? = some e → ∃ t', Chain (edits.drop n) t' r ∧
+      e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i] :=
+  chain_unique_exact edits text r ((all_or_nothing bound text edits view now g).1 r h)
 
-/-- A unique occurrence that is not wholly within the returned bytes is
-refused, and the file is unchanged. -/
-theorem outside_refused_step (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (i : Nat)
-    (hb : b ≠ []) (hs : ¬ a.length > bound - t.length) (hi : hits t b = [i])
-    (hk : ¬ AllKnown k i b.length) :
-    stepOne bound t k b a = .balked .outside := by
-  unfold stepOne
-  simp [hb, hs, hi, hk]
+/-- A replacement changes only its occurrence. -/
+theorem complement_unchanged_all (bound : Nat) (text : List α) (b a : List α)
+    (es : List (List α × List α)) (view : View β) (now : List β) (g : Nat)
+    (r : List α) (h : applyAll bound text ((b, a) :: es) view now g = .applied r) :
+    ∃ i, hits text b = [i] ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧
+      Chain es (text.take i ++ a ++ text.drop (i + b.length)) r :=
+  chain_complement b a es text r
+    ((all_or_nothing bound text ((b, a) :: es) view now g).1 r h)
 
-/-- The flags stay aligned with the bytes. -/
-theorem known_aligned (bound : Nat) (t : List α) (k : List Bool) (b a : List α)
-    (t' : List α) (k' : List Bool) (hl : k.length = t.length)
-    (h : stepOne bound t k b a = .done t' k') : k'.length = t'.length := by
-  obtain ⟨i, hb, hi, hk, rfl, rfl⟩ := stepOne_done _ _ _ _ _ _ _ h
-  have hm : i ∈ hits t b := by rw [hi]; simp
-  have ⟨⟨hle, _⟩, _⟩ := mem_hits.mp hm
-  simp only [knownAfter, List.length_append, List.length_take, List.length_replicate,
-    List.length_drop]
-  omega
+/-- What an edit of one replacement proves, read or not: the bytes it
+removed are the bytes the call named, they stood at the one place where
+they occur in the file, and every other byte is as it was. -/
+theorem removed_is_named (bound : Nat) (text b a : List α) (view : View β)
+    (now : List β) (g : Nat) (r : List α)
+    (h : applyAll bound text [(b, a)] view now g = .applied r) :
+    b ≠ [] ∧ ∃ i, hits text b = [i] ∧
+      text = text.take i ++ b ++ text.drop (i + b.length) ∧
+      r = text.take i ++ a ++ text.drop (i + b.length) := by
+  unfold applyAll at h
+  split at h
+  · cases h
+  · simp only [List.cons_ne_nil, ↓reduceIte, run] at h
+    split at h
+    · rename_i t' hs
+      obtain ⟨i, hb, hi, rfl⟩ := stepOne_done _ _ _ _ _ hs
+      simp only [Batch.applied.injEq] at h
+      obtain ⟨j, hj, ht, _⟩ := chain_complement b a [] text _ (.cons b a [] text _ i hb hi (.nil _))
+      have : j = i := by rw [hi] at hj; simpa using hj.symm
+      subst this
+      exact ⟨hb, j, hi, ht, h.symm⟩
+    · cases h
 
 /-- Replacements are applied in the order written: the second is judged
 against the bytes the first left, so a first replacement that makes the
 second's `before` occur twice refuses the whole edit at the second. -/
-theorem order_is_written (bound : Nat) (t : List α) (k : List Bool) (b1 a1 b2 a2 : List α)
-    (t1 : List α) (k1 : List Bool) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat)
-    (hf : fresh seen sg now g = none) (hl : k.length = t.length)
-    (h1 : stepOne bound t k b1 a1 = .done t1 k1)
+theorem order_is_written (bound : Nat) (t b1 a1 b2 a2 t1 : List α)
+    (view : View β) (now : List β) (g : Nat)
+    (hf : current view now g = none)
+    (h1 : stepOne bound t b1 a1 = .done t1)
     (hb2 : b2 ≠ []) (hs : ¬ a2.length > bound - t1.length)
     (x y : Nat) (rest : List Nat) (hm : hits t1 b2 = x :: y :: rest) :
-    applyAll bound t k [(b1, a1), (b2, a2)] seen sg now g = .refused .ambiguous 1 := by
+    applyAll bound t [(b1, a1), (b2, a2)] view now g = .refused .ambiguous 1 := by
   unfold applyAll
-  simp only [hf, hl, ne_eq, not_true_eq_false, ↓reduceIte, List.cons_ne_nil, run, h1]
+  simp only [hf, List.cons_ne_nil, ↓reduceIte, run, h1]
   unfold stepOne
   simp [hb2, hs, hm]
-
-/-- A unique occurrence that is not wholly within the returned bytes is
-refused by the whole edit. -/
-theorem outside_refused (bound : Nat) (t : List α) (k : List Bool) (b a : List α) (i : Nat)
-    (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat)
-    (hf : fresh seen sg now g = none) (hl : k.length = t.length)
-    (hb : b ≠ []) (hs : ¬ a.length > bound - t.length) (hi : hits t b = [i])
-    (hk : ¬ AllKnown k i b.length) :
-    applyAll bound t k [(b, a)] seen sg now g = .refused .outside 0 := by
-  unfold applyAll
-  simp only [hf, hl, ne_eq, not_true_eq_false, ↓reduceIte, List.cons_ne_nil, run,
-    outside_refused_step bound t k b a i hb hs hi hk]
-
-/-- Each `before` occurs exactly once, and is non-empty, in the bytes it is
-applied to (the bytes the earlier replacements left). -/
-theorem each_unique_exact (bound : Nat) (text : List α) (known : List Bool)
-    (edits : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat)
-    (r : List α) (rk : List Bool)
-    (h : applyAll bound text known edits seen sg now g = .applied r rk) :
-    ∀ n e, edits[n]? = some e → ∃ t' k', Chain (edits.drop n) t' k' r rk ∧
-      e.1 ≠ [] ∧ ∃ i, hits t' e.1 = [i] :=
-  chain_unique_exact edits text known r rk ((all_or_nothing bound text known edits seen sg now g).1
-    r rk h)
-
-/-- A replacement changes only its occurrence: the bytes before it, then
-`after`, then the bytes after it. -/
-theorem complement_unchanged_all (bound : Nat) (text : List α) (known : List Bool)
-    (b a : List α) (es : List (List α × List α)) (seen : Option (List β)) (sg : Nat)
-    (now : List β) (g : Nat) (r : List α) (rk : List Bool)
-    (h : applyAll bound text known ((b, a) :: es) seen sg now g = .applied r rk) :
-    ∃ i, OccursAt text b i ∧ text = text.take i ++ b ++ text.drop (i + b.length) ∧
-      Chain es (text.take i ++ a ++ text.drop (i + b.length))
-        (knownAfter known i b.length a.length) r rk :=
-  chain_complement b a es text known r rk
-    ((all_or_nothing bound text known ((b, a) :: es) seen sg now g).1 r rk h)
-
-/-- An occurrence is replaced only if every byte of it was returned to the
-session: a partial read licenses the lines it returned and no others. -/
-theorem within_read (bound : Nat) (text : List α) (known : List Bool) (b a : List α)
-    (es : List (List α × List α)) (seen : Option (List β)) (sg : Nat) (now : List β) (g : Nat)
-    (r : List α) (rk : List Bool)
-    (h : applyAll bound text known ((b, a) :: es) seen sg now g = .applied r rk) :
-    ∃ i, hits text b = [i] ∧ AllKnown known i b.length ∧
-      ∀ j, j < b.length → known[i + j]? = some true :=
-  chain_within_read b a es text known r rk
-    ((all_or_nothing bound text known ((b, a) :: es) seen sg now g).1 r rk h)
 
 /-! ## A new file -/
 
@@ -353,6 +380,5 @@ theorem create_exact (present : Bool) (after r : List α)
   split at h
   · cases h
   · cases h; rfl
-
 
 end Calculus.Splice

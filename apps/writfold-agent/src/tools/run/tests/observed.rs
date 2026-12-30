@@ -52,7 +52,12 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
         "{by_folder}"
     );
     let edit = ask("echo b >> src/lib.rs", serde_json::json!({"write": true}));
-    assert!(edit.contains("changed 1 file: src/lib.rs"), "{edit}");
+    assert!(
+        edit.contains("changed while it ran: 1 file")
+            && edit.contains("src/lib.rs")
+            && edit.contains("sha256 "),
+        "{edit}"
+    );
     // A build folder a command makes is left out as soon as Git ignores it,
     // and one the command newly ignores, having been walked, is not.
     let made = ask(
@@ -89,7 +94,10 @@ fn a_rewrite_with_the_same_bytes_is_counted_apart() -> TestResult {
         "{alone}"
     );
     let beside = ask(&format!("{moved} && echo b > src/more.rs"));
-    assert!(beside.contains("changed 1 file: src/more.rs"), "{beside}");
+    assert!(
+        beside.contains("changed while it ran: 1 file") && beside.contains("src/more.rs"),
+        "{beside}"
+    );
     assert!(
         beside.contains("1 file rewritten with the same bytes\n"),
         "{beside}"
@@ -232,9 +240,11 @@ fn what_another_program_writes_is_never_the_contained_commands() -> TestResult {
     let wrote = beside(&run, "echo x > src/new.rs", write, ".git/marker");
     assert_eq!(wrote.status, Status::Ok, "{}", wrote.text);
     assert!(
-        wrote.text.contains(
-            "\nchanged 1 file: src/new.rs\nmeanwhile 1 path changed that this command could not write: 1 of Git's own files\n"
-        ),
+        wrote.text.contains("changed while it ran: 1 file")
+            && wrote.text.contains("src/new.rs")
+            && wrote.text.contains(
+                "\nmeanwhile 1 path changed that this command could not write: 1 of Git's own files\n"
+            ),
         "{}",
         wrote.text
     );
@@ -319,6 +329,36 @@ fn a_kb_below_a_folder_that_was_moved_is_not_guarded() -> TestResult {
     assert_eq!(
         blame::place(record, &at, (&before, &after)),
         Landed::Unguarded
+    );
+    Ok(())
+}
+
+#[test]
+fn more_than_64_changed_files_names_overflow_without_digests_1740() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("overflow-1740")?;
+    let cmd = "i=1; while [ $i -le 66 ]; do echo $i > src/f_$i.txt; i=$((i+1)); done";
+    let out = run.run_given(&call(cmd, serde_json::json!({"write": true})), &mut |_| {});
+    assert_eq!(out.status, Status::Ok, "{}", out.text);
+    assert!(
+        out.text.contains("changed while it ran: 66 files"),
+        "{}",
+        out.text
+    );
+    assert!(out.text.contains("(digest omitted)"), "{}", out.text);
+    assert!(
+        out.text
+            .contains("digests omitted beyond 64 files / 16 MiB"),
+        "{}",
+        out.text
+    );
+    assert_eq!(
+        out.text.matches("(digest omitted)").count(),
+        2,
+        "{}",
+        out.text
     );
     Ok(())
 }

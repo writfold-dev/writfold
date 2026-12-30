@@ -905,12 +905,16 @@ function = "native.splice.copy"
 why = "appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec)"
 
 [[out]]
-function = "native.splice.fresh"
-why = "whether the session's read is of the present file, batch::apply_all's first refusal; proved inside apply_all_implements (splice_fresh_spec)"
+function = "native.splice.current"
+why = "whether the agent's view is of the present file (None, Lost, or Had at digest and generation), batch::apply_all's first refusal; proved inside apply_all_implements (splice_current_spec)"
 
 [[local]]
 type = "native.splice.Balk"
-why = "why one edit was refused, shown with the refusal and never stored as a KB word; balkOf preserves all six"
+why = "why one edit was refused, shown with the refusal and never stored as a KB word; balkOf preserves all seven"
+
+[[local]]
+type = "native.splice.View"
+why = "what the harness holds of an agent's view of a file (None, Lost, or Had), not a stored word; viewOf preserves all three"
 
 [[local]]
 type = "native.splice.Hits"
@@ -921,9 +925,12 @@ function = "native.splice.batch.apply_all"
 implements = "Calculus.Splice.applyAll"
 theorem = "Writfold.Core.Conform.apply_all_implements"
 laws = [
-  "Calculus.Splice.all_or_nothing", "Calculus.Splice.each_unique_exact",
-  "Calculus.Splice.complement_unchanged_all", "Calculus.Splice.order_is_written",
-  "Calculus.Splice.within_read", "Calculus.Splice.outside_refused",
+  "Calculus.Splice.view_is_current", "Calculus.Splice.stale_never_applies",
+  "Calculus.Splice.lost_never_applies", "Calculus.Splice.lost_says_lost",
+  "Calculus.Splice.no_digest_never_applies", "Calculus.Splice.no_view_as_current",
+  "Calculus.Splice.empty_batch_refused", "Calculus.Splice.all_or_nothing",
+  "Calculus.Splice.each_unique_exact", "Calculus.Splice.complement_unchanged_all",
+  "Calculus.Splice.removed_is_named", "Calculus.Splice.order_is_written",
 ]
 
 [[link]]
@@ -933,20 +940,16 @@ theorem = "Writfold.Core.Conform.create_implements"
 laws = ["Calculus.Splice.create_needs_absent", "Calculus.Splice.create_exact"]
 
 [[out]]
-function = "native.splice.batch.all_known"
-why = "whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec)"
-
-[[out]]
 function = "native.splice.batch.step"
-why = "one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec)"
+why = "one replacement of the single occurrence, a step of batch::apply_all; proved inside apply_all_implements (batch_step_spec)"
 
 [[local]]
 type = "native.splice.batch.Replace"
-why = "one replacement as the host hands it over, not a stored word; pairsOf keeps both byte strings"
+why = "one replacement as the host hands it over, not a stored word; replacePairsOf keeps both byte strings"
 
 [[local]]
 type = "native.splice.batch.Edited"
-why = "a batch's answer: the new bytes and flags or a refusal with the replacement it stopped at, not a stored word; editedOf keeps all of it"
+why = "a batch's answer: the new bytes or a refusal with the replacement it stopped at, not a stored word; editedOf keeps all of it"
 
 [[local]]
 type = "native.splice.batch.Stepped"
@@ -955,6 +958,103 @@ why = "one replacement's answer, an intermediate of batch::apply_all; steppedOf 
 [[local]]
 type = "native.splice.batch.Made"
 why = "a create's answer: the file's bytes or that one is there, not a stored word; madeOf keeps both"
+
+# Multi-file change admission, recovery report, and observed view renewal (#1736, #1740)
+
+[[local]]
+type = "native.change.Held"
+why = "what an agent holds of one file (None, Lost, Named, Whole), not a stored word; changeHeldOf preserves all four"
+
+[[local]]
+type = "native.change.Standing"
+why = "what the store's reader found for a cell at decision time, not a stored word; changeStandingOf preserves all four"
+
+[[local]]
+type = "native.change.Want"
+why = "preimage requirement of one cell write, not a stored word; changeWantOf preserves all four"
+
+[[local]]
+type = "native.change.Entry"
+why = "one cell write in a change, not a stored word; changeEntryOf preserves all fields"
+
+[[local]]
+type = "native.change.MoveCells"
+why = "the two ordered cell writes of a move (target first, source second), not a stored word; changeMoveCellsOf preserves both"
+
+[[local]]
+type = "native.change.Refusal"
+why = "why a multi-file change was refused before any write, not a stored word; changeRefusalOf preserves all eight"
+
+[[local]]
+type = "native.change.Admitted"
+why = "admission verdict for a change, not a stored word; changeAdmittedOf preserves both variants"
+
+[[local]]
+type = "native.change.Found"
+why = "what startup recovery found at one cell of an open change, not a stored word; changeFoundOf preserves all three"
+
+[[local]]
+type = "native.change.Stands"
+why = "what stands after a stop (a report with no write), not a stored word; changeStandsOf preserves all three"
+
+[[out]]
+function = "native.change.check_one"
+why = "one entry's standing check, a helper of change::admit; proved inside change_admit_implements (change_check_one_spec)"
+
+[[out]]
+function = "native.change.seen_before"
+why = "duplicate-cell scan over earlier entries, a helper of change::admit; proved inside change_admit_implements (change_seen_before_spec)"
+
+[[link]]
+function = "native.change.observed"
+implements = "Calculus.Change.observed"
+theorem = "Writfold.Core.Conform.change_observed_implements"
+laws = ["Calculus.Change.observed_renews_named", "Calculus.Change.observed_never_whole"]
+
+[[link]]
+function = "native.change.admits_named"
+implements = "Calculus.Change.admitsNamed"
+theorem = "Writfold.Core.Conform.change_admits_named_implements"
+laws = ["Calculus.Change.observed_renews_named"]
+
+[[link]]
+function = "native.change.admits_whole"
+implements = "Calculus.Change.admitsWhole"
+theorem = "Writfold.Core.Conform.change_admits_whole_implements"
+laws = ["Calculus.Change.whole_needs_whole_view", "Calculus.Change.observed_never_whole"]
+
+[[link]]
+function = "native.change.renew_observed"
+implements = "Calculus.Change.renewObserved"
+theorem = "Writfold.Core.Conform.change_renew_observed_implements"
+laws = ["Calculus.Change.renew_never_mends_lost", "Calculus.Change.renew_never_mends_stale"]
+
+[[link]]
+function = "native.change.observed_saw"
+implements = "Calculus.Change.observedSaw"
+theorem = "Writfold.Core.Conform.change_observed_saw_implements"
+laws = ["Calculus.Change.observed_never_witnesses"]
+
+[[link]]
+function = "native.change.move_cells"
+implements = "Calculus.Change.moveCells"
+theorem = "Writfold.Core.Conform.change_move_cells_implements"
+laws = ["Calculus.Change.move_two_cells", "Calculus.Change.move_keeps_bytes"]
+
+[[link]]
+function = "native.change.admit"
+implements = "Calculus.Change.admit"
+theorem = "Writfold.Core.Conform.change_admit_implements"
+laws = [
+  "Calculus.Change.unknown_never_admits", "Calculus.Change.admit_distinct_cells",
+  "Calculus.Change.move_two_cells", "Calculus.Change.move_keeps_bytes",
+]
+
+[[link]]
+function = "native.change.stands"
+implements = "Calculus.Change.stands"
+theorem = "Writfold.Core.Conform.change_stands_implements"
+laws = ["Calculus.Change.stands_writes_nothing", "Calculus.Change.stands_names_what_holds"]
 
 [[link]]
 function = "guard.require.load_counts"

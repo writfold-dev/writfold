@@ -22,28 +22,22 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::splice::batch::Edited]
-    Source: 'crates/writfold-core/src/native/splice/batch.rs', lines 37:0-40:1
+    Source: 'crates/writfold-core/src/native/splice/batch.rs', lines 31:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.splice.batch.Edited where
-| Applied :
-  alloc.vec.Vec Std.U8 →
-  alloc.vec.Vec Std.U8 →
-  native.splice.batch.Edited
+| Applied : alloc.vec.Vec Std.U8 → native.splice.batch.Edited
 | Refused : native.splice.Balk → Std.Usize → native.splice.batch.Edited
 
 /-- [writfold_core::native::splice::batch::Stepped]
-    Source: 'crates/writfold-core/src/native/splice/batch.rs', lines 43:0-46:1 -/
+    Source: 'crates/writfold-core/src/native/splice/batch.rs', lines 37:0-40:1 -/
 @[discriminant isize]
 inductive native.splice.batch.Stepped where
-| Done :
-  alloc.vec.Vec Std.U8 →
-  alloc.vec.Vec Std.U8 →
-  native.splice.batch.Stepped
+| Done : alloc.vec.Vec Std.U8 → native.splice.batch.Stepped
 | Balked : native.splice.Balk → native.splice.batch.Stepped
 
 /-- [writfold_core::native::splice::batch::Made]
-    Source: 'crates/writfold-core/src/native/splice/batch.rs', lines 50:0-53:1
+    Source: 'crates/writfold-core/src/native/splice/batch.rs', lines 44:0-47:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.splice.batch.Made where

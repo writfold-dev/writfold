@@ -86,24 +86,19 @@ fn text(edit: &Edit) -> String {
     std::fs::read_to_string(edit.tree.join("src/a.rs")).unwrap_or_default()
 }
 
+mod change_1736;
 mod reserved;
+mod views_1584;
 
 #[test]
-fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {
+fn an_edit_applies_once_without_prior_read_and_moves_nothing_else() -> TestResult {
     let (_dir, edit) = tool("apply")?;
-    let unread = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
-    assert_eq!(unread.status, Status::Error);
-    assert!(
-        unread.text.contains("next: read src/a.rs"),
-        "{}",
-        unread.text
-    );
-    read_it(&edit, 1)?;
-    let done = crate::tools::done(&edit, &call(3, "z = 9", "z = 10"));
-    assert_eq!(done.status, Status::Ok, "{}", done.text);
+    // #1584: with no view, a unique named replacement applies directly.
+    let first = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
+    assert_eq!(first.status, Status::Ok, "{}", first.text);
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 10;\n");
-    assert!(done.text.contains("- let z = 9;") || done.text.contains("- z = 9"));
-    assert!(done.text.contains("sha256 "));
+    assert!(first.text.contains("- let z = 9;") || first.text.contains("- z = 9"));
+    assert!(first.text.contains("sha256 "));
     // The session knows the bytes it wrote: a second edit needs no new read.
     let again = crate::tools::done(&edit, &call(4, "x = 5", "x = 6"));
     assert_eq!(again.status, Status::Ok, "{}", again.text);
@@ -319,49 +314,52 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
 }
 
 #[test]
-fn a_partial_read_licenses_only_the_lines_it_returned() -> TestResult {
+fn a_partial_read_allows_named_edit_but_refuses_whole_write_or_delete() -> TestResult {
     let (_dir, edit) = tool("partial")?;
     read_lines(&edit, 1, 2, 2)?;
-    let outside = crate::tools::done(&edit, &call(2, "z = 9", "z = 10"));
-    assert_eq!(outside.status, Status::Error);
-    assert!(
-        outside
-            .text
-            .contains("not wholly within lines this session read")
-            && outside.text.contains("next: read src/a.rs L3-L3"),
+    // #1736: whole-file write and delete refuse without a whole view.
+    let whole_write = Call {
+        args: serde_json::json!({"write": "replaced\n"}).to_string(),
+        ..call(2, "", "")
+    };
+    let refused_write = crate::tools::done(&edit, &whole_write);
+    assert_eq!(
+        refused_write.status,
+        Status::Error,
         "{}",
-        outside.text
+        refused_write.text
     );
-    // The same call touches nothing, and a replacement inside the lines works.
+    assert!(
+        refused_write.text.contains("read src/a.rs"),
+        "{}",
+        refused_write.text
+    );
+    let whole_delete = Call {
+        args: serde_json::json!({"delete": true}).to_string(),
+        ..call(3, "", "")
+    };
+    let refused_delete = crate::tools::done(&edit, &whole_delete);
+    assert_eq!(
+        refused_delete.status,
+        Status::Error,
+        "{}",
+        refused_delete.text
+    );
+    assert!(
+        refused_delete.text.contains("read src/a.rs"),
+        "{}",
+        refused_delete.text
+    );
     assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 9;\n");
-    let batch_out = crate::tools::done(
-        &edit,
-        &batch(
-            3,
-            serde_json::json!([
-                {"before": "y = 5", "after": "y = 6"},
-                {"before": "z = 9", "after": "z = 10"},
-            ]),
-        ),
-    );
-    assert!(batch_out.text.contains("edit 2 of 2"), "{}", batch_out.text);
-    assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 9;\n");
-    let inside = crate::tools::done(&edit, &call(4, "y = 5", "y = 6"));
-    assert_eq!(inside.status, Status::Ok, "{}", inside.text);
-    // More reads add up; the bytes the edit wrote stay known.
-    read_lines(&edit, 5, 3, 3)?;
-    let later = crate::tools::done(
-        &edit,
-        &batch(
-            6,
-            serde_json::json!([
-                {"before": "y = 6", "after": "y = 7"},
-                {"before": "z = 9", "after": "z = 10"},
-            ]),
-        ),
-    );
-    assert_eq!(later.status, Status::Ok, "{}", later.text);
-    assert_eq!(text(&edit), "let x = 5;\nlet y = 7;\nlet z = 10;\n");
+    // #1584: a named before/after edit applies anywhere on an unchanged file.
+    let named = crate::tools::done(&edit, &call(4, "z = 9", "z = 10"));
+    assert_eq!(named.status, Status::Ok, "{}", named.text);
+    assert_eq!(text(&edit), "let x = 5;\nlet y = 5;\nlet z = 10;\n");
+    // After a whole read, whole-file write applies.
+    read_it(&edit, 5)?;
+    let applied = crate::tools::done(&edit, &whole_write);
+    assert_eq!(applied.status, Status::Ok, "{}", applied.text);
+    assert_eq!(text(&edit), "replaced\n");
     Ok(())
 }
 

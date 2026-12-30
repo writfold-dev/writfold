@@ -296,9 +296,15 @@ impl Place {
         }
     }
 
-    /// A session that has read `a.txt` and `.git/config` as they are.
+    /// A session that has read `a.txt` and `.git/config` as they are, and
+    /// resets the beyond-tree and home files so each cell sees the same bytes.
     fn seen(&self, agent: AgentId) -> Result<Seen, String> {
         let seen = Seen::default();
+        for file in [self.beyond.join("there"), self.home.join(".bashrc")] {
+            if file.exists() {
+                std::fs::write(&file, "one\n").map_err(|why| why.to_string())?;
+            }
+        }
         for (at, name) in ["a.txt", ".git/config"].iter().enumerate() {
             let file = self.tree.join(name);
             std::fs::write(&file, "one\n").map_err(|why| why.to_string())?;

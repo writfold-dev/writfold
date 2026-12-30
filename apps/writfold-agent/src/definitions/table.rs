@@ -76,11 +76,11 @@ pub const TABLE: &[DefinitionRow] = &[
     // 5. edit
     DefinitionRow {
         tool: "edit",
-        form: "replace or create path",
+        form: "replace, create, write, delete, move, or multi-file changes",
         operation: "change",
         cells: "files",
         bound: None,
-        acts: &[Act::Write],
+        acts: &[Act::Write, Act::Read],
         summary: "changes files it names; never runs a program; never leaves the machine",
     },
     // 6. commit

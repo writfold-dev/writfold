@@ -193,10 +193,55 @@ fn open_to(agent: AgentId, path: &str, places: &dyn Places) -> Result<(), String
     places.barred(agent, path).map_or(Ok(()), Err)
 }
 
+#[cfg(test)]
 pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-    open_to(agent, &want.subject, places)?;
-    places.unwritten(agent, &want.subject).map_or(Ok(()), Err)?;
-    Ok(on_path(Act::Write, places.path(agent, &want.subject)))
+    edit_with(agent, want, places, &|_| false)
+}
+
+/// What `edit` asks of the authority (#1584, #1736): Write on every named
+/// path (including a move's target and every entry in `changes`), plus Read
+/// beside Write when the agent has no view from its own `read` or `edit`.
+pub(crate) fn edit_with(
+    agent: AgentId,
+    want: &Call,
+    places: &dyn Places,
+    needs_read: &dyn Fn(&str) -> bool,
+) -> Result<Wants, String> {
+    let args: serde_json::Value = serde_json::from_str(&want.args).unwrap_or_default();
+    let mut must = Vec::new();
+    let mut add = |path: &str, creates_only: bool, move_dst: Option<&str>| -> Result<(), String> {
+        open_to(agent, path, places)?;
+        places.unwritten(agent, path).map_or(Ok(()), Err)?;
+        let (wat, wname) = places.path(agent, path);
+        must.push(Want::new(Act::Write, wat, wname));
+        if let Some(dst) = move_dst {
+            open_to(agent, dst, places)?;
+            places.unwritten(agent, dst).map_or(Ok(()), Err)?;
+            let (dat, dname) = places.path(agent, dst);
+            must.push(Want::new(Act::Write, dat, dname));
+        }
+        if !creates_only && needs_read(path) {
+            let (rat, rname) = places.reading(agent, path);
+            must.push(Want::new(Act::Read, rat, rname));
+        }
+        Ok(())
+    };
+    if let Some(list) = args.get("changes").and_then(serde_json::Value::as_array) {
+        for item in list {
+            let path = item["path"].as_str().unwrap_or("");
+            let creates_only = item.get("create").is_some();
+            let move_dst = item.get("move").and_then(serde_json::Value::as_str);
+            add(path, creates_only, move_dst)?;
+        }
+        if must.is_empty() {
+            must.push(Want::tree(Act::Write));
+        }
+        return Ok(Wants::must(must));
+    }
+    let creates_only = args.get("create").is_some();
+    let move_dst = args.get("move").and_then(serde_json::Value::as_str);
+    add(&want.subject, creates_only, move_dst)?;
+    Ok(Wants::must(must))
 }
 
 pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {

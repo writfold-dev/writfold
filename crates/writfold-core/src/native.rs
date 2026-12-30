@@ -8,6 +8,7 @@ pub mod attempt;
 pub mod authority;
 pub mod batch;
 pub mod budget;
+pub mod change;
 pub mod commit;
 pub mod compact;
 pub mod fleet;

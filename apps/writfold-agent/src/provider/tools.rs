@@ -18,6 +18,7 @@ pub struct Decoded {
 
 pub mod again;
 mod ask;
+mod edit;
 mod fleet;
 mod grants;
 mod tasks;
@@ -131,21 +132,10 @@ fn session_tools() -> Vec<Value> {
             &["id"],
         ),
         fleet::mail_definition(),
-        function(
-            "edit",
-            "Change a file in one of three ways. `before` and `after`: replace one exact occurrence, which must lie within lines you have read. `edits`: several such replacements as one all-or-nothing edit, applied in order, each to the text the earlier ones left. `create`: write a new file with that text; it never overwrites.",
-            &json!({"path": text("path relative to the work tree, or the full path of a file in a work folder"),
-                    "before": text("the exact text to replace"),
-                    "after": text("the replacement"),
-                    "edits": {"type": "array", "description": "replacements applied together, in order",
-                              "items": {"type": "object",
-                                        "properties": {"before": text("the exact text to replace"),
-                                                       "after": text("the replacement")},
-                                        "required": ["before", "after"],
-                                        "additionalProperties": false}},
-                    "create": text("the text of a new file at `path`")}),
-            &["path"],
-        ),
+        {
+            let (about, props) = edit::schema();
+            function("edit", about, &props, &[])
+        },
         function(
             "run",
             "Run one shell command in the work tree, read by `sh`, not Bash (no `{a,b}`, `[[ ]]` or arrays; `bash -c` where installed). It is contained: namespaces, a read-only file system, a system-call filter. Inside, `~` and `$HOME` are an empty scratch folder, so use full paths. Ask for the least that does the job: folders in `read` or `write` (the operator can make one a work folder), the `commit` and `worktree` tools. `outside` is only for what no sandbox can give: a service, a container engine, a desktop, a program of another system. A command's exit is not a gate result: gates run with `kb gate run`.",
@@ -198,36 +188,6 @@ fn read_args(value: &Value) -> Result<String, String> {
         ("", true) => "plain".to_owned(),
         (range, true) => format!("{range} plain"),
     })
-}
-
-/// The `edit` forms, exactly one: `before` and `after`, `edits`, or `create`.
-fn edit_args(value: &Value) -> Result<String, String> {
-    let has = |key: &str| value.get(key).is_some();
-    match (has("before") || has("after"), has("edits"), has("create")) {
-        (true, false, false) => Ok(json!({"before": string(value, "before")?,
-                                          "after": string(value, "after")?})
-        .to_string()),
-        (false, true, false) => {
-            let list = value["edits"]
-                .as_array()
-                .ok_or("edit: \"edits\" is not a list")?;
-            let mut out = Vec::new();
-            for item in list {
-                let known = item
-                    .as_object()
-                    .is_some_and(|map| map.keys().all(|key| key == "before" || key == "after"));
-                if !known {
-                    return Err("edit: each of \"edits\" is {\"before\", \"after\"}".into());
-                }
-                out.push(
-                    json!({"before": string(item, "before")?, "after": string(item, "after")?}),
-                );
-            }
-            Ok(json!({ "edits": out }).to_string())
-        }
-        (false, false, true) => Ok(json!({"create": string(value, "create")?}).to_string()),
-        _ => Err("edit: give `before` and `after`, or `edits`, or `create`, and only one".into()),
-    }
 }
 
 /// What the model is told of `kb` (#1713): the verbs by what they are for.
@@ -379,7 +339,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     let (subject, args) = match tool {
         "read" => (string(&value, "path")?, read_args(&value)?),
         "search" => search_args(&value)?,
-        "edit" => (string(&value, "path")?, edit_args(&value)?),
+        "edit" => edit::call(&value)?,
         "run" => {
             let mut flags = serde_json::Map::new();
             for (key, item) in given.iter().filter(|(key, _)| key.as_str() != "command") {

@@ -14,6 +14,36 @@ use writfold_harness::{
 use writfold_harness_view::scene::Scene;
 use writfold_kb::guard::ledger;
 
+/// Report cut-off multi-file changes read-only on startup without writing (#1736).
+fn recover_open_changes(
+    open_changes: Vec<journal::change::OpenChange>,
+    policy: &CorePolicy,
+    file: &mut journal::FileJournal,
+    out: &mut impl Write,
+) -> io::Result<Vec<Command>> {
+    let mut notices = Vec::new();
+    for open in open_changes {
+        let (text, recovered) = journal::change::recover(&open);
+        for cell in recovered {
+            match cell.digest {
+                Some(bytes) => {
+                    policy
+                        .seen
+                        .recovered_new(cell.agent, &cell.canonical, bytes, cell.whole);
+                }
+                None => policy.seen.deleted(cell.agent, &cell.canonical),
+            }
+        }
+        crate::theme::write_line(out, &Theme::detect(), &text)?;
+        notices.push(Command::Show(View::Notice {
+            agent: writfold_harness::id::AgentId::MAIN,
+            text,
+        }));
+        file.close_change(open.call).map_err(io::Error::other)?;
+    }
+    Ok(notices)
+}
+
 /// The session's journal, opened and locked, and its engine resumed from
 /// it. What moved while the session was closed is said, and the journal
 /// says where it stands now.
@@ -78,15 +108,21 @@ pub(crate) fn journaled(
     let then = read.as_ref().and_then(|read| read.stood().cloned());
     let (mut engine, first) = match read {
         Some(read) => {
+            let open_changes = journal::change::open_changes(&read.rows);
             let (engine, first) = resume((&at, read), (&policy.ws, session), driver, (model, out))?;
             policy.recall(&first);
-            (engine, first)
+            // After a resume every agent's view of every file is lost (#1584).
+            policy.seen.resumed(&engine.agents());
+            let mut notices = recover_open_changes(open_changes, policy, &mut file, out)?;
+            notices.extend(first);
+            (engine, notices)
         }
         None => {
             let (engine, first) = Engine::new();
             (engine.with_digest(crate::digest::of), first)
         }
     };
+    policy.seen.attach_journal(file.log());
     if let Some((stated, left)) = resumed_goal {
         let check = crate::goal::check_id(&stated);
         engine.restore_goal(check, stated.granted(), stated.stop_bound(), left);
