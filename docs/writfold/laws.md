@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=21 laws_only_of_them=87`
+`NOT_RUN kernels=20 laws_only_of_them=81`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -6165,7 +6165,7 @@ An inbox line is taken only when the session is driven and no sitting of it ran 
 takes_only_its_own (fits : Bool) (found : LineFound) (h : takes fits found = .take) : found.own = true
 ```
 
-- Proved, not yet run (#1082): `native.absent.takes`
+- Implemented by: `native.absent.takes`
 - Caught by: `absent-law-takes-any-owner`
 
 ### `Calculus.Absent.outside_never_taken`
@@ -6176,7 +6176,7 @@ An inbox line outside the running sitting's open..close window is never taken.
 outside_never_taken (fits : Bool) (found : LineFound) (h : takes fits found = .take) : found.inside = true
 ```
 
-- Proved, not yet run (#1082): `native.absent.takes`
+- Implemented by: `native.absent.takes`
 - Caught by: `absent-law-takes-outside`
 
 ### `Calculus.Absent.seen_never_again`
@@ -6187,7 +6187,7 @@ An inbox line whose ID is already in the journal is never taken again.
 seen_never_again (fits : Bool) (found : LineFound) (h : takes fits found = .take) : found.seen = false
 ```
 
-- Proved, not yet run (#1082): `native.absent.takes`
+- Implemented by: `native.absent.takes`
 - Caught by: `absent-law-takes-seen`
 
 ### `Calculus.Absent.unfit_never_taken`
@@ -6198,7 +6198,7 @@ An inbox line that does not fit or parse is never taken.
 unfit_never_taken (fits : Bool) (found : LineFound) (h : takes fits found = .take) : fits = true
 ```
 
-- Proved, not yet run (#1082): `native.absent.takes`
+- Implemented by: `native.absent.takes`
 - Caught by: `absent-law-takes-unfit`
 
 ### `Calculus.Absent.fit_line_taken`
@@ -6209,7 +6209,7 @@ A fitting, unseen line inside its own driven sitting is taken.
 fit_line_taken : takes true ⟨true, true, false⟩ = .take
 ```
 
-- Proved, not yet run (#1082): `native.absent.takes`
+- Implemented by: `native.absent.takes`
 - Caught by: `absent-law-takes-always-skip`
 
 ### `Calculus.Absent.first_skip_stable`
@@ -6220,7 +6220,7 @@ Each skip reason is returned exactly when it holds and none before it does.
 first_skip_stable (fits : Bool) (found : LineFound) : (takes fits found = .skip .notOwn ↔ found.own = false) ∧ (takes fits found = .skip .outside ↔ found.own = true ∧ found.inside = false) ∧ (takes fits found = .skip .seen ↔ found.own = true ∧ found.inside = true ∧ found.seen = true) ∧ (takes fits found = .skip .unfit ↔ found.own = true ∧ found.inside = true ∧ found.seen = false ∧ fits = false)
 ```
 
-- Proved, not yet run (#1082): `native.absent.takes`
+- Implemented by: `native.absent.takes`
 - Caught by: `absent-law-takes-any-owner`, `absent-law-takes-outside`, `absent-law-takes-seen`, `absent-law-takes-unfit`, `absent-law-takes-swapped-why`, `absent-law-takes-always-skip`
 
 ### `Calculus.Absent.unset_never_waits`
@@ -18039,7 +18039,6 @@ kernel that runs, or it goes.
 | `guard.require.holds` | #1721 | `Calculus.PlanSet.holds_met_iff`, `Calculus.PlanSet.holds_unknown_iff` | — |
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
-| `native.absent.takes` | #1082 | `Calculus.Absent.takes_only_its_own`, `Calculus.Absent.outside_never_taken`, `Calculus.Absent.seen_never_again`, `Calculus.Absent.unfit_never_taken`, `Calculus.Absent.fit_line_taken`, `Calculus.Absent.first_skip_stable` | — |
 | `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
 | `native.picture.admit` | #1593 | `Calculus.Picture.stored_within`, `Calculus.Picture.unstated_stores_nothing`, `Calculus.Picture.other_kind_path_only`, `Calculus.Picture.unread_never_stored`, `Calculus.Picture.barred_never_stored`, `Calculus.Picture.crowded_never_stored` | — |
 | `native.picture.after` | #1593 | `Calculus.Picture.accepted_stays`, `Calculus.Picture.unjudged_stays`, `Calculus.Picture.unaccepted_leaves`, `Calculus.Picture.leave_iff` | — |

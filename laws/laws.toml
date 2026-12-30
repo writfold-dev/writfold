@@ -293,11 +293,9 @@ implements = "Calculus.Absent.question"
 theorem = "Writfold.Core.Conform.absent_question_implements"
 laws = ["Calculus.Absent.operator_is_asked", "Calculus.Absent.hand_needs_absence", "Calculus.Absent.hand_raises_nothing", "Calculus.Absent.handed_is_never_taken"]
 
-# Sitting-mail inbox line admission (#1081, unwired until #1082) and request wait bound (#1084, unwired until #1085).
+# Sitting-mail inbox line admission (#1081, wired in #1082) and request wait bound (#1084, unwired until #1085).
 [[link]]
 function = "native.absent.takes"
-runs = false
-issue = 1082
 implements = "Calculus.Absent.takes"
 theorem = "Writfold.Core.Conform.absent_takes_implements"
 laws = ["Calculus.Absent.takes_only_its_own", "Calculus.Absent.outside_never_taken", "Calculus.Absent.seen_never_again", "Calculus.Absent.unfit_never_taken", "Calculus.Absent.fit_line_taken", "Calculus.Absent.first_skip_stable"]

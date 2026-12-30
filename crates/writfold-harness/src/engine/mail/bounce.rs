@@ -7,7 +7,7 @@ use crate::{
     bus::{Envelope, MailFate, Refused, Sender},
     event::{Command, Released, View},
     id::{AgentId, Consult},
-    site::Site,
+    site::{Site, Verdict},
     turn::Ended,
 };
 use writfold_core::native::mail::{self, Route};
@@ -190,6 +190,37 @@ impl Engine {
                 source: "mail".to_owned(),
                 text: format!("mail to {address} was returned: {reason}: {text}"),
             });
+        }
+    }
+
+    /// A hold whose deadline passed: what has not been answered is refused.
+    pub(crate) fn expire_hold(&mut self, agent: AgentId, out: &mut Vec<Command>) -> bool {
+        let Some(hold) = self
+            .agents
+            .get_mut(&agent)
+            .and_then(|state| state.hold.as_mut())
+        else {
+            return false;
+        };
+        for slot in &mut hold.slots {
+            slot.answer
+                .get_or_insert_with(|| Err(Verdict::expired(site_of(&slot.envelope)).reason));
+        }
+        self.finish_hold(agent, out);
+        true
+    }
+
+    /// An operator send whose deadline passed was not judged: refused.
+    pub(crate) fn expire_sends(&mut self, out: &mut Vec<Command>) {
+        let now = self.now_ms();
+        let late: Vec<Consult> = (self.sends.iter())
+            .filter(|(_, send)| send.deadline_ms <= now)
+            .map(|(id, _)| *id)
+            .collect();
+        for consult in late {
+            if let Some(send) = self.sends.remove(&consult) {
+                self.sent(send, &Verdict::expired(Site::MailSend), out);
+            }
         }
     }
 }
