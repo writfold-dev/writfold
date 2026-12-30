@@ -175,9 +175,7 @@ fn an_answer_does_not_outlive_a_switch_to_open() {
     engine.step(Event::Mode(Mode::Open));
     let start = dispatched.map(|permit| engine.at_start(permit.call()));
     assert!(
-        start.as_ref().is_some_and(|start| start
-            .as_ref()
-            .is_err_and(|why| why.contains("in open nothing is asked"))),
+        matches!(start, Some(crate::engine::AtStart::Refuse(ref why)) if why.contains("in open nothing is asked")),
         "{out:?} {start:?}"
     );
 }
@@ -266,7 +264,10 @@ fn a_free_run_refused_at_its_start_says_why() {
         state.drop_act(Act::Reach);
         state.drop_act(Act::Fetch);
     }
-    let why = dispatched.and_then(|permit| engine.at_start(permit.call()).err());
+    let why = dispatched.and_then(|permit| match engine.at_start(permit.call()) {
+        crate::engine::AtStart::Refuse(why) => Some(why),
+        _ => None,
+    });
     assert!(
         why.as_ref().is_some_and(|why| why
             .contains("was not given the network, so it has no command outside the sandbox")),

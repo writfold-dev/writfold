@@ -70,8 +70,11 @@ fn load(w: &World, agent: Option<&str>) {
 
 fn read(w: &World, window: Option<(u64, u64, u64)>, agent: Option<&str>) {
     let file = w.kb.join("docs/rust.md").display().to_string();
-    let response = window.map(|(first, n, total)| {
-        json!({"file": {"startLine": first, "numLines": n, "totalLines": total}})
+    let response = Some(match window {
+        Some((first, n, total)) => {
+            json!({"type": "text", "file": {"startLine": first, "numLines": n, "totalLines": total}})
+        }
+        None => json!({"type": "text"}),
     });
     ran(w, "Read", json!({"file_path": file}), response, agent);
 }

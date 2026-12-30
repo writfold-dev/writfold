@@ -4,7 +4,10 @@
 use crate::core_policy::{CorePolicy, VIA};
 use writfold_core::native::receipt::{Cover, Found, saw, search_saw};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Status};
-use writfold_kb::guard::event::{Kind as EventKind, SiteEvent};
+use writfold_kb::guard::{
+    binding::Binding,
+    event::{Kind as EventKind, SiteEvent},
+};
 
 /// Whether a returned read may stand as a read of its file in the ledger
 /// (`native::receipt::saw`: a failed read, or one whose coverage is
@@ -55,20 +58,67 @@ fn worktree_command(args: &str) -> String {
     )
 }
 
+/// The native `read` post-tool event, fed through `Binding::native()` so
+/// both built-in hosts share the same `file_read_text` rule (#1591): a text
+/// reply carries `type = "text"` and records as `file.read`; any other reply
+/// is a plain tool call keeping its path.
+pub fn native_read_event(
+    policy: &CorePolicy,
+    agent: u32,
+    call: &Call,
+    outcome: &Outcome,
+) -> serde_json::Map<String, serde_json::Value> {
+    let mut raw = serde_json::Map::new();
+    raw.insert("session_id".into(), policy.session.clone().into());
+    raw.insert(
+        "cwd".into(),
+        policy.cwd_of(agent).display().to_string().into(),
+    );
+    if agent != 0 {
+        raw.insert("agent_id".into(), format!("agent-{agent}").into());
+        raw.insert("agent_type".into(), "worker".into());
+    }
+    raw.insert("tool_name".into(), call.tool.clone().into());
+    raw.insert(
+        "tool_input".into(),
+        serde_json::json!({ "subject": call.subject }),
+    );
+    let reply_type = if witnesses(outcome) { "text" } else { "other" };
+    let mut response = serde_json::json!({ "type": reply_type });
+    if let (Some(l), Some(obj)) = (outcome.receipt.lines, response.as_object_mut()) {
+        obj.insert(
+            "lines".into(),
+            serde_json::json!({ "first": l.first, "returned": l.returned, "total": l.total }),
+        );
+    }
+    raw.insert("tool_response".into(), response);
+    raw
+}
+
 /// The event for `call` by `agent`, with the lines a read returned.
 pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome>) -> SiteEvent {
-    let mut kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
-    // A read that cannot witness is recorded as a plain tool call.
-    // A search is never a read of any file (`native::receipt::search_saw`).
     let searched = call.tool == "search";
-    let witness = |done: &Outcome| {
-        if searched {
-            search_saw(Found::Partial, true, false)
-        } else {
-            witnesses(done)
+    if call.kind == Kind::Read
+        && !searched
+        && let Some(done) = outcome
+    {
+        let raw = native_read_event(policy, agent, call, done);
+        let mut event = Binding::native().read_result(&raw, VIA);
+        event.event = "post-tool";
+        event.call = Some(call.id.0.to_string());
+        // A failed read (missing file, error) was not a look.
+        if done.status != Status::Ok {
+            event.looked = false;
         }
-    };
-    if kind == EventKind::FileRead && outcome.is_some_and(|done| !witness(done)) {
+        return event;
+    }
+    let mut kind = EventKind::parse(call.kind.event_kind()).unwrap_or(EventKind::Tool);
+    // A search is never a read of any file (`native::receipt::search_saw`).
+    if kind == EventKind::FileRead
+        && outcome.is_some()
+        && searched
+        && !search_saw(Found::Partial, true, false)
+    {
         kind = EventKind::Tool;
     }
     // A skill call that did not succeed is no load (#723).

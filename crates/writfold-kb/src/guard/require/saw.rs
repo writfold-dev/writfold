@@ -239,6 +239,9 @@ pub(super) fn fact(
         (Fact::Unmet, _, Witness::Untold(path)) => format!(
             "the harness reported a read of {path} {at} without saying how much it returned; next: {next}"
         ),
+        (Fact::Unmet, _, Witness::Looked(path)) => format!(
+            "saw:file.read:{pattern} is not met: {path} was looked at, and a look is not a read. Nothing the agent can do meets this for a picture: narrow the rule's glob, or set the rule to mode = \"audit\"."
+        ),
         (Fact::Unmet, _, _) => format!("the harness has not reported {what} {at}; next: {next}"),
         (_, (true, _), _) => format!(
             "cannot tell whether the harness reported {what}: the session ledger is partial ({why}); next: {next}"

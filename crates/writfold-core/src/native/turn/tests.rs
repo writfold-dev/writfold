@@ -35,6 +35,7 @@ fn inputs() -> Vec<Input> {
         }
         for call in [A, B] {
             all.push(Input::Wants(call, wait));
+            all.push(Input::Reask(call, wait));
             all.push(Input::Returned(call, wait));
         }
     }
@@ -67,6 +68,7 @@ fn answers(input: Input) -> Option<Consult> {
         | Input::Expired(wait) => Some(wait),
         Input::Prompt(_)
         | Input::Wants(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -336,12 +338,38 @@ fn only_an_ask_enters_asking() {
         ] {
             let (next, _) = step(at(phase), input, LIMIT);
             let entered = matches!(next.phase, Phase::Asking(..));
-            assert_eq!(
-                entered,
-                phase == Phase::Judging(A, K) && input == Input::Judged(K, Decision::Ask)
-            );
+            let expected = (phase == Phase::Judging(A, K)
+                && input == Input::Judged(K, Decision::Ask))
+                || (phase == Phase::Running(A) && matches!(input, Input::Reask(A, _)));
+            assert_eq!(entered, expected, "{phase:?} + {input:?}");
         }
     }
+}
+
+#[test]
+fn reask_leaves_running_and_asking_rejects_returns() {
+    let running = at(Phase::Running(A));
+    let (asking, out) = step(running, Input::Reask(A, L), LIMIT);
+    assert_eq!(
+        (asking, out),
+        (at(Phase::Asking(A, L)), Output::AskOperator(A, L))
+    );
+    assert_eq!(
+        step(running, Input::Reask(B, L), LIMIT),
+        (running, Output::Reject)
+    );
+    assert_eq!(
+        step(asking, Input::Returned(A, K), LIMIT),
+        (asking, Output::Reject)
+    );
+    assert_eq!(
+        step(asking, Input::Answered(L, true), LIMIT),
+        (running, Output::Dispatch(A))
+    );
+    assert_eq!(
+        step(asking, Input::Answered(L, false), LIMIT),
+        (at(Phase::Model), Output::Refuse(A))
+    );
 }
 
 /// #916: a stop refused only for what the last turn ended owing.

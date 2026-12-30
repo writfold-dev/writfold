@@ -19,7 +19,7 @@ set_option linter.unusedSectionVars false
 variable {α κ : Type} [DecidableEq α] [DecidableEq κ]
 
 /-- The most calls one model step may hold, whatever the limit says. -/
-def maxCalls : Nat := 8
+def maxCalls : Nat := 32
 
 /-- One position of a batch: not asked for yet, a call in one of its
 phases, or an answered call whose result waits for its turn. -/

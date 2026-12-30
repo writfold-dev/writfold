@@ -1135,6 +1135,19 @@ CORE_MUTANTS = (
                "if ok then (⟨.running c, t.blocked⟩, .dispatch c)",
                "if ok then (⟨.asking c k, t.blocked⟩, .dispatch c)",
                ("Calculus.Turn.approval_spent", "Calculus.Turn.dispatch_needs_pass", "Calculus.Turn.reach_inv")),
+    # a call needing an answer as it starts goes back to asking (#1429)
+    CoreMutant("turn-law-reask-keeps-running", "Turn.lean",
+               "if a = c then (⟨.asking c k, t.blocked⟩, .askOperator c k)",
+               "if a = c then (⟨.running c, t.blocked⟩, .askOperator c k)",
+               ("Calculus.Turn.reask_leaves_running", "Calculus.Turn.reach_inv")),
+    CoreMutant("turn-law-asking-returns", "Turn.lean",
+               "  | .asking c k, .expired a => if a = k then (⟨.model, t.blocked⟩, .refuse c) else (t, .reject)",
+               "  | .asking c k, .expired a => if a = k then (⟨.model, t.blocked⟩, .refuse c) else (t, .reject)\n  | .asking c _, .returned a k' => if a = c then (⟨.settling c k', t.blocked⟩, .record c k') else (t, .reject)",
+               ("Calculus.Turn.asking_never_returns", "Calculus.Turn.reask_leaves_running", "Calculus.Turn.reach_inv")),
+    CoreMutant("turn-law-reask-other-call", "Turn.lean",
+               "| .running c, .reask a k =>\n      if a = c then (⟨.asking c k, t.blocked⟩, .askOperator c k) else (t, .reject)",
+               "| .running c, .reask _ k =>\n      (⟨.asking c k, t.blocked⟩, .askOperator c k)",
+               ("Calculus.Turn.asking_needs_ask",)),
 
     # what proceeds, what asks, what an answer can do (#544)
     CoreMutant("approval-law-effective-project-wins", "Approval.lean",

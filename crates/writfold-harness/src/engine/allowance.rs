@@ -42,20 +42,25 @@ pub(super) fn unmet(
     granted: (budget::Verdict, u64),
     named: Option<u64>,
     left: u64,
+    live: u8,
 ) -> Option<String> {
     if let Some(short) = named.and_then(|asked| cut(granted, asked, left)) {
         return Some(short);
     }
     let why = match granted.0 {
         budget::Verdict::Granted => return None,
-        budget::Verdict::NoDepth => "no deeper level of children is allowed",
-        budget::Verdict::Full => "the most live children is reached",
-        budget::Verdict::Overflow => "the request account is full",
+        budget::Verdict::NoDepth => "no deeper level of children is allowed".to_owned(),
+        budget::Verdict::Full => match live {
+            8 => "eight children work; wait for one".to_owned(),
+            other => format!("{other} children work; wait for one"),
+        },
+        budget::Verdict::Overflow => "the request account is full".to_owned(),
         budget::Verdict::NoRequests => {
             "no model request is left to give it; next: do this task yourself, or ask for fewer children at once"
+                .to_owned()
         }
     };
-    Some(why.to_owned())
+    Some(why)
 }
 
 impl Engine {

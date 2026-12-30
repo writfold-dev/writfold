@@ -9,7 +9,8 @@ use crate::{
     id::AgentId,
     tool::Status,
 };
-use writfold_core::native::batch;
+/// At most eight picked paths attach to one prompt (#1043).
+const MAX_ATTACH: usize = 8;
 
 /// Why a path is not read once its prompt's bytes are used.
 const USED: &str = "the 256 KiB of this prompt are used";
@@ -23,7 +24,7 @@ impl Engine {
     /// What the prompt that follows brings: it is bound to that prompt when
     /// it arrives, by place and not by its words.
     pub(super) fn told_attach(&mut self, mut attach: Attach) {
-        attach.reads.truncate(batch::MAX_CALLS);
+        attach.reads.truncate(MAX_ATTACH);
         self.told = Some(Box::new(attach));
     }
 

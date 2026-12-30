@@ -5,7 +5,7 @@
 //! when a rule that applies here requires `saw:`; `--event cut` records
 //! that the context was cut. It judges nothing. Exit 0 recorded or
 //! nothing to record, 1 usage or a line that could not be written.
-use super::check::{Args, Checked, from_flags, from_harness, usage};
+use super::check::{Args, Checked, from_flags, from_harness_result, usage};
 use super::ledger;
 use crate::hook::HookEnv;
 use crate::workspace::discover_hooked;
@@ -58,7 +58,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         };
     }
     let event = match &args.from_event {
-        Some(text) => from_harness(args, text, Some(&ws)),
+        Some(text) => from_harness_result(args, text, Some(&ws)),
         None => from_flags(args),
     };
     let mut event = match event {

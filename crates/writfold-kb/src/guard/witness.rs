@@ -46,6 +46,9 @@ pub enum Witness {
     /// The whole was asked: reads of the present bytes of this file carry
     /// no line counts.
     Untold(String),
+    /// A path matching a `saw:file.read:<glob>` was only looked at (non-text
+    /// reply recorded as a plain tool call keeping its path, #1591).
+    Looked(String),
     None,
 }
 
@@ -151,8 +154,33 @@ pub fn find(lines: &[Line], ask: &Ask<'_>, now: &dyn Fn(&Path) -> Option<String>
             total: f.counted.first().map_or(0, |l| l.total),
             path: f.shown,
         },
-        None => stale.map_or(Witness::None, Witness::Stale),
+        None => match stale {
+            Some(path) => Witness::Stale(path),
+            None if ask.kind == Kind::FileRead && !ask.whole => {
+                looked_path(lines, ask).map_or(Witness::None, Witness::Looked)
+            }
+            None => Witness::None,
+        },
     }
+}
+
+/// A path matching `ask.pattern` that was only looked at (a plain tool call
+/// keeping its path, not a `file.read`, #1591).
+fn looked_path(lines: &[Line], ask: &Ask<'_>) -> Option<String> {
+    let start = match ask.since {
+        Since::Cut => lines.iter().rposition(|l| l.cut).map_or(0, |i| i + 1),
+        Since::Session => 0,
+    };
+    lines[start..].iter().find_map(|l| {
+        if l.cut || l.tree || l.kind != Some(Kind::Tool) {
+            return None;
+        }
+        if ask.by == By::Actor && l.actor != ask.actor {
+            return None;
+        }
+        let path = l.path.as_deref()?;
+        in_scope(&[ask.pattern], path).then(|| path.to_owned())
+    })
 }
 
 /// A file's present digest, `None` when it cannot be read.

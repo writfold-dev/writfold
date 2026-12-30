@@ -64,6 +64,7 @@ impl Held {
             owed: None,
             owed_step: false,
             answered: false,
+            started_shown: false,
             ruled: false,
             asked: Vec::new(),
             answers: Vec::new(),
@@ -200,34 +201,37 @@ impl Engine {
     }
 
     /// What a session approval gave `id` is dropped and read again from the
-    /// approvals in force. One that ended takes its yes with it.
-    pub(super) fn starting(&mut self, agent: AgentId, id: CallId) {
-        let held = self.agents.get(&agent).and_then(|state| {
-            let pos = state.calls.iter().position(|held| held.call.id == id)?;
-            Some((pos, state.calls.get(pos)?.call.clone()))
-        });
-        let Some((pos, call)) = held else {
+    /// approvals in force. One that ended takes its yes with it. If the
+    /// call now needs the operator's answer before starting, move it back
+    /// from `Running` to `Asking` and raise its box (#1429).
+    pub(super) fn starting(&mut self, agent: AgentId, id: CallId, out: &mut Vec<Command>) {
+        let Some((pos, call)) = self.agents.get(&agent).and_then(|s| {
+            let pos = s.calls.iter().position(|h| h.call.id == id)?;
+            Some((pos, s.calls.get(pos)?.call.clone()))
+        }) else {
             return;
         };
-        let ended = self
-            .record(&call)
-            .is_some_and(|held| self.ended_since(&held.yes));
-        let Some(record) = self.record_at(agent, pos) else {
-            return;
-        };
-        if ended {
-            record.answers.clear();
-            record.answered = false;
-            record.yes = approvals::Yes::ended();
-        }
-        let had_session = !std::mem::take(&mut record.session).is_empty();
-        let had_again = record.again.take().is_some();
-        if !had_session && !had_again {
-            return;
-        }
-        let kept = self.covered(&call) && self.answered_by_words(agent, pos, &call);
+        let ended = self.record(&call).is_some_and(|h| self.ended_since(&h.yes));
         if let Some(record) = self.record_at(agent, pos) {
-            record.yes.lapsed |= !kept;
+            if ended {
+                record.answers.clear();
+                record.answered = false;
+                record.yes = approvals::Yes::ended();
+            }
+            let had =
+                !std::mem::take(&mut record.session).is_empty() | record.again.take().is_some();
+            if had
+                && !(self.covered(&call) && self.answered_by_words(agent, pos, &call))
+                && let Some(record) = self.record_at(agent, pos)
+            {
+                record.yes.lapsed = true;
+            }
+        }
+        if matches!(self.at_start(&call), super::AtStart::Ask)
+            && let Some((agent, pos)) = self.running_at(agent, id)
+        {
+            let wait = self.fresh();
+            self.call_step(agent, pos, crate::turn::Input::Reask(id, wait), out);
         }
     }
 

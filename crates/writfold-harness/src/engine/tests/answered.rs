@@ -62,13 +62,13 @@ fn answers(outs: &[&[Command]]) -> Vec<u64> {
 
 #[test]
 fn a_step_over_the_limit_answers_each_of_its_calls() {
-    for count in [9, 20] {
+    for count in [33, 40] {
         let mut engine = started();
         let out = reads(&mut engine, count);
         let expected: Vec<u64> = (1..=count as u64).collect();
         assert_eq!(answers(&[&out]), expected, "{out:?}");
         let said = format!("{out:?}");
-        assert!(said.contains("at most 8 are allowed and none was run"));
+        assert!(said.contains("at most 32 are allowed and none was run"));
     }
 }
 
@@ -133,7 +133,7 @@ fn a_held_request_that_is_dropped_keeps_its_answers() {
 /// they left open. A step over the limit in an old journal is answered too.
 #[test]
 fn a_resumed_session_holds_each_answer_once() {
-    for count in [2, 9] {
+    for count in [2, 33] {
         let mut engine = started();
         let mut outs = vec![reads(&mut engine, count)];
         if count == 2 {
@@ -143,7 +143,7 @@ fn a_resumed_session_holds_each_answer_once() {
         for event in crate::replay::close(&engine) {
             outs.push(engine.step(event));
         }
-        if count > 8 {
+        if count > 32 {
             outs.push(engine.step(Event::Interrupt { agent: MAIN }));
         }
         outs.push(next_prompt(&mut engine));

@@ -1376,7 +1376,11 @@ One prompt's files bring at most 256 KiB together, each no more than a
 `read` returns. The file that passes the total gives its first whole lines,
 says `partial` and ends with the `read` that goes on. A file after that is
 named and not read: `the 256 KiB of this prompt are used`. A picture or a
-file that is not text sends no byte of itself, only what it is and its size.
+file that is not text sends no byte of itself, only what it is and its size
+in bytes, `KiB` or `MiB` (`path only`, `coverage=unknown`, nothing recorded
+as seen); a model's own `read` of a file that is not text answers the same
+`path only` line and records a plain tool call keeping the path rather than
+`file.read` ([#1591](https://github.com/writfold-dev/writfold/issues/1591)).
 A file that has gone by the time the prompt is sent is said to be. The
 prompt is sent in every case.
 

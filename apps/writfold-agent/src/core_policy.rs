@@ -12,7 +12,7 @@ use crate::{pin::Pin, refusal, site_event, tools};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{path::Path, path::PathBuf, time::Instant};
-use stop_input::stop_input;
+use stop_input::{event_input, stop_input};
 use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
@@ -389,23 +389,6 @@ impl CorePolicy {
     }
 }
 
-/// A hook input for `event` with these string fields.
-fn event_input(
-    event: &str,
-    session: &str,
-    cwd: &Path,
-    fields: &[(&str, &str)],
-) -> Map<String, Value> {
-    let mut input = Map::new();
-    input.insert("hook_event_name".into(), Value::from(event));
-    input.insert("session_id".into(), Value::from(session));
-    input.insert("cwd".into(), Value::from(cwd.display().to_string()));
-    for (key, value) in fields {
-        input.insert((*key).into(), Value::from(*value));
-    }
-    input
-}
-
 impl Policy for CorePolicy {
     /// What the stop rules find unmet now, as the stop site would say it
     /// (its next step), read only: no block is spent, no draft written.
@@ -417,30 +400,27 @@ impl Policy for CorePolicy {
         self.call_met(agent, call)
     }
 
-    // In `open` the policy says what holds (#1542).
     fn mode(&mut self, shown: &writfold_harness::event::ModeShown) {
         self.attempts.open = shown.mode == writfold_harness::event::Mode::Open;
     }
-
+    fn rewound(&mut self, agent: AgentId, keep: usize) {
+        skill_sites::rewind_ledger(self, agent, keep);
+    }
     fn started(&mut self, agent: AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
         self.names.started(agent, kind);
         self.credit_given(agent.0);
         self.leave_site("subagent-start");
     }
-
     fn way_out(&mut self, _agent: AgentId, call: &Call) -> Option<Question> {
         self.attempts_way_out(call)
     }
-
     fn after(&mut self, _agent: AgentId, call: &Call) -> Option<Question> {
         self.roots.ask_about(call.id)
     }
-
     fn settle(&mut self, about: &str, label: &str) -> String {
         (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(about, label))
     }
-
     fn loaded(&mut self, agent: AgentId, skill: &str) -> Result<(), String> {
         self.record_load(agent.0, skill)
     }

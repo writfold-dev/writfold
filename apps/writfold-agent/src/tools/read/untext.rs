@@ -23,11 +23,11 @@ fn size(bytes: usize) -> String {
     let over = |unit: usize| bytes.checked_div(unit).unwrap_or(0);
     match bytes {
         0..1024 => format!("{bytes} bytes"),
-        1024..1_048_576 => format!("{} KB", over(1024)),
+        1024..1_048_576 => format!("{} KiB", over(1024)),
         _ => {
             let tenths = over(104_857);
             let (whole, rest) = (tenths.checked_div(10), tenths.checked_rem(10));
-            format!("{}.{} MB", whole.unwrap_or(0), rest.unwrap_or(0))
+            format!("{}.{} MiB", whole.unwrap_or(0), rest.unwrap_or(0))
         }
     }
 }

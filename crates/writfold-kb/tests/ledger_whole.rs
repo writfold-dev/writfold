@@ -45,12 +45,12 @@ fn setup(lines: usize) -> TestResult<(World, String)> {
 }
 
 /// Claude Code reported a `Read` of `file` in session `s`; `counts` are
-/// its `tool_response.file` line counts, `None` for an image's result.
+/// its `tool_response.file` line counts, `None` for a text reply without counts.
 fn read(w: &World, s: &str, file: &str, counts: Option<(u64, u64, u64)>) {
     let response = match counts {
         Some((first, returned, total)) => json!({"type": "text", "file": {"filePath": file,
             "content": "…", "startLine": first, "numLines": returned, "totalLines": total}}),
-        None => json!({"type": "image", "file": {"type": "image/png", "originalSize": 1}}),
+        None => json!({"type": "text", "file": {"filePath": file, "content": "…"}}),
     };
     let e = json!({"session_id": s, "cwd": w.code.display().to_string(),
         "hook_event_name": "PostToolUse", "tool_name": "Read",

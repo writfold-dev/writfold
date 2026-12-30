@@ -33,7 +33,10 @@ fn a_run_passed_by_an_earlier_yes_names_the_approval() {
         Command::Dispatch { permit } => Some(permit.call().clone()),
         _ => None,
     });
-    let named = call.and_then(|call| engine.at_start(&call).ok()?.answered_by());
+    let named = call.and_then(|call| match engine.at_start(&call) {
+        crate::engine::AtStart::Start(allowed) => allowed.answered_by(),
+        _ => None,
+    });
     assert_eq!(named, Some(id), "{out:?}");
 }
 

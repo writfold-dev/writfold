@@ -2,9 +2,9 @@
 //! event, or, with nothing to apply, a wait for what is out (#1837).
 use super::{Aside, Driver, Ports, aside};
 use crate::{
-    engine::Engine,
+    engine::{AtStart, Engine},
     event::{Event, View},
-    tool::failed,
+    tool::{Call, failed},
 };
 
 impl Driver {
@@ -39,23 +39,7 @@ impl Driver {
             return Some(shown);
         }
         if !first && let Some(call) = self.runs.pop_front() {
-            if engine.passed_by_session(&call) {
-                let starting = Event::Starting {
-                    agent: call.agent,
-                    call: call.id,
-                };
-                self.note(&starting, ports.journal.as_deref_mut(), &mut shown);
-                for command in engine.step(starting) {
-                    self.carry_out(command, engine, ports, &mut shown);
-                }
-            }
-            match engine.at_start(&call) {
-                Ok(allowed) => self.run((&call, &allowed), engine, ports, (aside, &mut shown)),
-                Err(why) => self.push(Event::ToolReturned {
-                    call: call.id,
-                    outcome: failed(why),
-                }),
-            }
+            start_run(self, call, engine, ports, (aside, &mut shown));
             return Some(shown);
         }
         let Some(event) = self.queue.pop_front() else {
@@ -115,5 +99,45 @@ impl Driver {
             }
         }
         true
+    }
+}
+
+fn apply_starting(
+    driver: &mut Driver,
+    call: &Call,
+    engine: &mut Engine,
+    ports: &mut Ports<'_>,
+    shown: &mut Vec<View>,
+) {
+    let starting = Event::Starting {
+        agent: call.agent,
+        call: call.id,
+    };
+    driver.note(&starting, ports.journal.as_deref_mut(), shown);
+    for command in engine.step(starting) {
+        driver.carry_out(command, engine, ports, shown);
+    }
+}
+
+fn start_run(
+    driver: &mut Driver,
+    call: Call,
+    engine: &mut Engine,
+    ports: &mut Ports<'_>,
+    (aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
+) {
+    if engine.passed_by_session(&call) {
+        apply_starting(driver, &call, engine, ports, shown);
+        if !engine.is_running(call.agent, call.id) {
+            return;
+        }
+    }
+    match engine.at_start(&call) {
+        AtStart::Start(allowed) => driver.run((&call, &allowed), engine, ports, (aside, shown)),
+        AtStart::Ask => apply_starting(driver, &call, engine, ports, shown),
+        AtStart::Refuse(why) => driver.push(Event::ToolReturned {
+            call: call.id,
+            outcome: failed(why),
+        }),
     }
 }

@@ -160,6 +160,24 @@ pub(super) fn from_harness(
     text: &str,
     kb: Option<&Workspace>,
 ) -> Result<SiteEvent, String> {
+    from_harness_with(args, text, kb, false)
+}
+
+/// The completed-call event a harness reported for `guard record` (#1591).
+pub(super) fn from_harness_result(
+    args: &Args,
+    text: &str,
+    kb: Option<&Workspace>,
+) -> Result<SiteEvent, String> {
+    from_harness_with(args, text, kb, true)
+}
+
+fn from_harness_with(
+    args: &Args,
+    text: &str,
+    kb: Option<&Workspace>,
+    result: bool,
+) -> Result<SiteEvent, String> {
     let Ok(Value::Object(raw)) = serde_json::from_str::<Value>(text) else {
         return Err("the event is not a JSON object".into());
     };
@@ -170,7 +188,11 @@ pub(super) fn from_harness(
         (_, Some(ws)) => Binding::named(&ws.root, id)?,
         (_, None) => return Err(format!("no KB to read the binding {id:?} from")),
     };
-    let mut event = binding.read(&raw, "check");
+    let mut event = if result {
+        binding.read_result(&raw, "check")
+    } else {
+        binding.read(&raw, "check")
+    };
     if let Some(cwd) = &args.cwd {
         event.cwd = Some(cwd.clone());
     }

@@ -215,7 +215,7 @@ fn a_ninth_path_is_refused() {
     typed(&mut r, "@READ");
     assert!(key(&mut r, KeyCode::Tab).contains(&emit(Said::Full)));
     assert_eq!(r.reader.draft.paths().len(), paths::MOST);
-    assert_eq!(paths::MOST, writfold_core::native::batch::MAX_CALLS);
+    const { assert!(paths::MOST <= writfold_core::native::batch::MAX_CALLS) };
 }
 
 #[test]

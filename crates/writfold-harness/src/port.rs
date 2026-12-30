@@ -241,6 +241,10 @@ pub trait Policy {
     /// holds by it.
     fn mode(&mut self, _shown: &crate::event::ModeShown) {}
 
+    /// The conversation was rewound to before prompt `keep` (#1193):
+    /// anything taken out is no longer credit.
+    fn rewound(&mut self, _agent: AgentId, _keep: usize) {}
+
     /// A child was added (#725), named by the profile it was spawned with:
     /// a stop rule that names agent types judges its stop by this name.
     fn started(&mut self, _agent: AgentId, _kind: &str) {}

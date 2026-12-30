@@ -299,7 +299,9 @@ impl Tool for Read {
         } else {
             call.args.as_str()
         };
-        if let Some(why) = left.and_then(|_| untext::why(&bytes)) {
+        if file.is_some()
+            && let Some(why) = untext::why(&bytes)
+        {
             return untext::outcome(why);
         }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);

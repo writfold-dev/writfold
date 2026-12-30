@@ -2266,14 +2266,36 @@ interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) : step t 
 
 ### `Calculus.Turn.asking_needs_ask`
 
-The phase `asking c k` is entered only by the pre-tool site's `ask` while `c` is judged under `k`, and only that answer asks the operator.
+The phase `asking c k` is entered only by the pre-tool site's `ask` while `c` is judged under `k`, or by `reask c k` while `c` is dispatched and has not started (#1429).
 
 ```lean
-asking_needs_ask (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (k : κ) (h : (step t i limit).1.phase = .asking c k) : (t.phase = .judging c k ∧ i = .judged k .ask) ∨ t.phase = .asking c k
+asking_needs_ask (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (k : κ) (h : (step t i limit).1.phase = .asking c k) : (t.phase = .judging c k ∧ i = .judged k .ask) ∨ (t.phase = .running c ∧ i = .reask c k) ∨ t.phase = .asking c k
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-other-verdict`, `turn-law-expired-asks`
+- Caught by: `turn-law-other-verdict`, `turn-law-expired-asks`, `turn-law-reask-other-call`
+
+### `Calculus.Turn.reask_leaves_running`
+
+Asking the operator about a dispatched call that has not started leaves `running` for `asking c k` under the fresh token `k`, and while its box is open any return is rejected: a call is never both asked about and running (#1429).
+
+```lean
+reask_leaves_running (t : State α κ) (c : α) (k : κ) (limit : Nat) (h : (step t (.reask c k) limit).2 = .askOperator c k) : t.phase = .running c ∧ (step t (.reask c k) limit).1.phase = .asking c k ∧ ∀ a k', step (step t (.reask c k) limit).1 (.returned a k') limit = ((step t (.reask c k) limit).1, .reject)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-reask-keeps-running`, `turn-law-asking-returns`
+
+### `Calculus.Turn.asking_never_returns`
+
+While a call's box is open, no return is accepted: a call is never both asked about and running (#1429).
+
+```lean
+asking_never_returns (b : Nat) (c a : α) (k k' : κ) (limit : Nat) : step ⟨.asking c k, b⟩ (.returned a k') limit = (⟨.asking c k, b⟩, .reject)
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-asking-returns`
 
 ### `Calculus.Turn.approval_names_its_call`
 
@@ -2327,7 +2349,7 @@ Every reachable turn keeps its invariant: the stop count is the resumes since th
 reach_inv {limit : Nat} {t : State α κ} {h : List (Output α κ)} (r : Reach limit t h) : Inv limit t h
 ```
 
-- Caught by: `turn-law-count-from-zero`, `turn-law-expired-asks`, `turn-law-approval-kept`
+- Caught by: `turn-law-count-from-zero`, `turn-law-expired-asks`, `turn-law-approval-kept`, `turn-law-reask-keeps-running`, `turn-law-asking-returns`
 
 ### `Calculus.Turn.release_needs_record`
 

@@ -51,7 +51,7 @@ theorem getD_open (n j : Nat) :
   split <;> simp
 
 theorem batchOf_fresh (n : Usize) :
-    batchOf ⟨n, 0#usize, Array.repeat 8#usize native.batch.Slot.Open⟩ =
+    batchOf ⟨n, 0#usize, Array.repeat 32#usize native.batch.Slot.Open⟩ =
       ⟨n.val, 0, fun _ => .vacant⟩ := by
   simp only [batchOf, Array.repeat_val, List.getD_eq_getElem?_getD, getD_open, slotOf]
   rfl
@@ -62,10 +62,10 @@ theorem batch_empty_spec : native.batch.empty ⦃ b => batchOf b = Calculus.Batc
   exact batchOf_fresh 0#usize
 
 theorem batch_put_spec (b : native.batch.Batch) (pos : Usize) (s : native.batch.Slot)
-    (h : pos.val < 8) :
+    (h : pos.val < 32) :
     native.batch.put b pos s ⦃ r => batchOf r = (batchOf b).put pos.val (slotOf s) ⦄ := by
   unfold native.batch.put
-  have hm : native.batch.MAX_CALLS = 8#usize := by simp [native.batch.MAX_CALLS]
+  have hm : native.batch.MAX_CALLS = 32#usize := by simp [native.batch.MAX_CALLS]
   have hp : pos < native.batch.MAX_CALLS := by rw [hm]; scalar_tac
   simp only [hp, ite_true]
   step as ⟨a, ha⟩
@@ -82,10 +82,10 @@ theorem batch_put_spec (b : native.batch.Batch) (pos : Usize) (s : native.batch.
 /-- Setting a position never fails, whatever the position. -/
 theorem batch_put_total (b : native.batch.Batch) (pos : Usize) (s : native.batch.Slot) :
     native.batch.put b pos s ⦃ _ => True ⦄ := by
-  by_cases h : pos.val < 8
+  by_cases h : pos.val < 32
   · exact WP.spec_mono (batch_put_spec b pos s h) (fun _ _ => trivial)
   · unfold native.batch.put
-    have hm : native.batch.MAX_CALLS = 8#usize := by simp [native.batch.MAX_CALLS]
+    have hm : native.batch.MAX_CALLS = 32#usize := by simp [native.batch.MAX_CALLS]
     have hp : ¬pos < native.batch.MAX_CALLS := by rw [hm]; scalar_tac
     simp [hp, WP.spec_ok]
 
@@ -93,17 +93,17 @@ theorem batch_open_spec (b : native.batch.Batch) (n limit : Usize) :
     native.batch.open b n limit ⦃ r =>
       (batchOf r.1, batchOutputOf r.2) = Calculus.Batch.begin (batchOf b) n.val limit.val ⦄ := by
   unfold native.batch.open
-  have hm : native.batch.MAX_CALLS = 8#usize := by simp [native.batch.MAX_CALLS]
+  have hm : native.batch.MAX_CALLS = 32#usize := by simp [native.batch.MAX_CALLS]
   simp only [hm, Calculus.Batch.begin, Calculus.Batch.maxCalls, batchOf]
   repeat' split
   all_goals simp only [WP.spec_ok, batchOutputOf]
   all_goals
-    by_cases c1 : b.size.val ≠ 0 ∨ n.val = 0 <;> by_cases c2 : limit.val < n.val ∨ 8 < n.val <;>
+    by_cases c1 : b.size.val ≠ 0 ∨ n.val = 0 <;> by_cases c2 : limit.val < n.val ∨ 32 < n.val <;>
     simp only [c1, c2, ite_true, ite_false] <;> (try (exfalso; scalar_tac))
   exact Prod.ext (batchOf_fresh n) rfl
 
 theorem batch_delegate_spec (b : native.batch.Batch) (pos : Usize) (phase : native.turn.Phase)
-    (input : native.turn.Input) (h : pos.val < 8) :
+    (input : native.turn.Input) (h : pos.val < 32) :
     native.batch.delegate b pos phase input ⦃ r =>
       (batchOf r.1, batchOutputOf r.2) =
         Calculus.Batch.delegate (batchOf b) pos.val (phaseOf phase) (inputOf input) ⦄ := by
@@ -126,7 +126,7 @@ theorem batch_delegate_spec (b : native.batch.Batch) (pos : Usize) (phase : nati
     | (step with batch_empty_spec as ⟨b', hb'⟩
        simp [hb', batchOutputOf, endedOf])
 
-theorem batch_slot_get (b : native.batch.Batch) (pos : Usize) (h : pos.val < 8) :
+theorem batch_slot_get (b : native.batch.Batch) (pos : Usize) (h : pos.val < 32) :
     (batchOf b).slots pos.val = slotOf (b.slots.val[pos.val]'(by simp [Array.property]; omega)) := by
   simp [batchOf, List.getD_eq_getElem?_getD, h]
 
@@ -135,9 +135,9 @@ theorem batch_call_spec (b : native.batch.Batch) (pos : Usize) (input : native.t
       (batchOf r.1, batchOutputOf r.2) =
         Calculus.Batch.call (batchOf b) pos.val (inputOf input) ⦄ := by
   unfold native.batch.call
-  have hm : native.batch.MAX_CALLS = 8#usize := by simp [native.batch.MAX_CALLS]
+  have hm : native.batch.MAX_CALLS = 32#usize := by simp [native.batch.MAX_CALLS]
   simp only [hm]
-  by_cases c : b.size.val = 0 ∨ 8 < b.size.val ∨ b.size.val ≤ pos.val
+  by_cases c : b.size.val = 0 ∨ 32 < b.size.val ∨ b.size.val ≤ pos.val
   · have hc : (batchOf b).size = 0 ∨ Calculus.Batch.maxCalls < (batchOf b).size ∨
         (batchOf b).size ≤ pos.val := c
     have e : Calculus.Batch.call (batchOf b) pos.val (inputOf input) = (batchOf b, .reject) := by
@@ -147,7 +147,7 @@ theorem batch_call_spec (b : native.batch.Batch) (pos : Usize) (input : native.t
     all_goals first | (simp [WP.spec_ok, batchOutputOf]; done) | (exfalso; scalar_tac)
   · have hc : ¬((batchOf b).size = 0 ∨ Calculus.Batch.maxCalls < (batchOf b).size ∨
         (batchOf b).size ≤ pos.val) := c
-    have hp : pos.val < 8 := by omega
+    have hp : pos.val < 32 := by omega
     repeat' split
     all_goals try (exfalso; scalar_tac)
     all_goals
@@ -163,9 +163,9 @@ theorem batch_next_spec (b : native.batch.Batch) :
     native.batch.next b ⦃ r =>
       (batchOf r.1, batchOutputOf r.2) = Calculus.Batch.next (batchOf b) ⦄ := by
   unfold native.batch.next
-  have hm : native.batch.MAX_CALLS = 8#usize := by simp [native.batch.MAX_CALLS]
+  have hm : native.batch.MAX_CALLS = 32#usize := by simp [native.batch.MAX_CALLS]
   simp only [hm]
-  by_cases c : b.size.val = 0 ∨ 8 < b.size.val ∨ b.size.val < b.released.val
+  by_cases c : b.size.val = 0 ∨ 32 < b.size.val ∨ b.size.val < b.released.val
   · have hc : (batchOf b).size = 0 ∨ Calculus.Batch.maxCalls < (batchOf b).size ∨
         (batchOf b).size < (batchOf b).released := c
     have e : Calculus.Batch.next (batchOf b) = (batchOf b, .reject) := by
@@ -187,7 +187,7 @@ theorem batch_next_spec (b : native.batch.Batch) :
     · have hr : ¬(batchOf b).released = (batchOf b).size := by
         show ¬b.released.val = b.size.val
         scalar_tac
-      have hp : b.released.val < 8 := by scalar_tac
+      have hp : b.released.val < 32 := by scalar_tac
       step as ⟨slot, hs⟩
       have hb0 := batch_slot_get b b.released hp
       simp only [← hs] at hb0

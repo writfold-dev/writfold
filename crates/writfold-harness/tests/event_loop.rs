@@ -276,7 +276,7 @@ fn a_quick_child_is_not_held_by_a_slow_siblings_answer() {
 /// answered with no site and no tool.
 fn beside_a_command() -> Ran {
     let command = answered(vec![call("run", Kind::Shell, "make", "")]);
-    let too_many: Vec<ModelStep> = (0..9)
+    let too_many: Vec<ModelStep> = (0..=writfold_core::native::batch::MAX_CALLS)
         .map(|at| call("read", Kind::Read, &at.to_string(), ""))
         .collect();
     session(

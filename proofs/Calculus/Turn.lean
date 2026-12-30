@@ -43,6 +43,7 @@ inductive Input (α κ : Type) where
   | wants (c : α) (k : κ)
   | judged (k : κ) (d : Decision)
   | answered (k : κ) (approved : Bool)
+  | reask (c : α) (k : κ)
   | returned (c : α) (k : κ)
   | recorded (c : α)
   | done (k : κ)
@@ -117,6 +118,8 @@ def step (t : State α κ) (i : Input α κ) (limit : Nat) : State α κ × Outp
   | .asking c k, .expired a => if a = k then (⟨.model, t.blocked⟩, .refuse c) else (t, .reject)
   | .running c, .returned a k =>
       if a = c then (⟨.settling c k, t.blocked⟩, .record c k) else (t, .reject)
+  | .running c, .reask a k =>
+      if a = c then (⟨.asking c k, t.blocked⟩, .askOperator c k) else (t, .reject)
   | .settling c _, .recorded a => if a = c then (⟨.model, t.blocked⟩, .release c) else (t, .reject)
   | .settling _ k, .expired a => if a = k then (idle, .ended .held) else (t, .reject)
   | .stopping k, .stopJudged a d => if a = k then stop t d limit else (t, .reject)
@@ -182,6 +185,7 @@ def Undecided : Input α κ → Prop
   | .prompted _ .ask => True
   | .stopJudged _ .ask => True
   | .stopCarried _ => True
+  | .reask _ _ => True
   | _ => False
 
 /-- An undecided answer never dispatches, releases, requests the model or
@@ -260,12 +264,34 @@ theorem interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) :
 /-! ## The operator's question -/
 
 /-- The phase `asking c k` is entered only by the pre-tool site's `ask`
-while `c` is judged under `k`, and only that answer asks the operator. -/
+while `c` is judged under `k`, or by `reask c k` while `c` is dispatched
+and has not started (#1429). -/
 theorem asking_needs_ask (t : State α κ) (i : Input α κ) (limit : Nat) (c : α) (k : κ)
     (h : (step t i limit).1.phase = .asking c k) :
-    (t.phase = .judging c k ∧ i = .judged k .ask) ∨ t.phase = .asking c k := by
+    (t.phase = .judging c k ∧ i = .judged k .ask) ∨
+    (t.phase = .running c ∧ i = .reask c k) ∨
+    t.phase = .asking c k := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
+
+/-- Asking the operator about a dispatched call that has not started
+leaves `running` for `asking c k` under the fresh token `k`, and while
+its box is open any return is rejected: a call is never both asked about
+and running (#1429). -/
+theorem reask_leaves_running (t : State α κ) (c : α) (k : κ) (limit : Nat)
+    (h : (step t (.reask c k) limit).2 = .askOperator c k) :
+    t.phase = .running c ∧
+    (step t (.reask c k) limit).1.phase = .asking c k ∧
+    ∀ a k', step (step t (.reask c k) limit).1 (.returned a k') limit =
+      ((step t (.reask c k) limit).1, .reject) := by
+  rcases t with ⟨p, b⟩
+  cases p <;> simp only [step] at h ⊢ <;> (repeat' split at h) <;> simp_all
+
+/-- While a call's box is open, no return is accepted: a call is never
+both asked about and running (#1429). -/
+theorem asking_never_returns (b : Nat) (c a : α) (k k' : κ) (limit : Nat) :
+    step ⟨.asking c k, b⟩ (.returned a k') limit = (⟨.asking c k, b⟩, .reject) := by
+  simp [step]
 
 /-- An answer for another token, or in any phase but `asking _ k`, changes
 nothing. -/

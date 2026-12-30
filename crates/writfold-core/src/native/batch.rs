@@ -26,7 +26,7 @@
 use super::turn::{self, CallId, Ended, Phase, Turn};
 
 /// The most calls one model step may hold, whatever the limit says.
-pub const MAX_CALLS: usize = 8;
+pub const MAX_CALLS: usize = 32;
 
 /// One position of a batch.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -150,6 +150,7 @@ fn call(batch: Batch, pos: usize, input: turn::Input) -> (Batch, Output) {
             | turn::Input::Prompted(..)
             | turn::Input::Judged(..)
             | turn::Input::Answered(..)
+            | turn::Input::Reask(..)
             | turn::Input::Returned(..)
             | turn::Input::Recorded(..)
             | turn::Input::Done(..)

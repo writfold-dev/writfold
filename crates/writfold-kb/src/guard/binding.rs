@@ -29,6 +29,7 @@ use std::path::Path;
 use writfold_core::extent::Lines;
 use writfold_domain::diag::Report;
 
+mod fields;
 mod marker;
 pub use marker::markers;
 
@@ -36,7 +37,7 @@ pub const SCHEMA: &str = "writfold-harness/1";
 pub const DIR: &str = ".writfold/harness";
 /// Where a call's result is, unless a binding says otherwise.
 const OUTPUT: &str = "tool_response";
-const KEYS: [&str; 17] = [
+const KEYS: [&str; 18] = [
     "schema",
     "id",
     "session",
@@ -53,6 +54,7 @@ const KEYS: [&str; 17] = [
     "reports",
     "output",
     "file_read_lines",
+    "file_read_text",
     "shell_marker",
 ];
 const LISTS: [(&str, Kind); 5] = [
@@ -82,6 +84,10 @@ pub struct Binding {
     /// Each read tool whose result reports its extent, with the field
     /// paths of the first line, the lines returned and the file's lines.
     lines: Vec<(String, [String; 3])>,
+    /// Each read tool whose result says whether the reply is text (#1591):
+    /// the tool name, the field path in `output`, and the value that means
+    /// text. Without an entry, any reply of that read tool counts as a read.
+    text: Vec<(String, String, String)>,
     /// The environment variable the host sets in the shells it spawns for
     /// its shell tool (#745); `None`: none can be relied on.
     pub shell_marker: Option<String>,
@@ -140,6 +146,7 @@ impl Binding {
                     "file.totalLines".into(),
                 ],
             )],
+            text: vec![("Read".into(), "type".into(), "text".into())],
             shell_marker: Some("CLAUDECODE".into()),
         }
     }
@@ -185,6 +192,7 @@ impl Binding {
                     "lines.total".into(),
                 ],
             )],
+            text: vec![("read".into(), "type".into(), "text".into())],
             shell_marker: None,
         }
     }
@@ -210,8 +218,23 @@ impl Binding {
         check(&text, id, &path).map_err(|r| crate::defs::why(&r))
     }
 
-    /// One event of this harness, as `via`.
+    /// One event of this harness, as `via`. When the event carries a reply
+    /// (or is `PostToolUse`), a read tool listed in `file_read_text` counts
+    /// as `file.read` only when its reply says it is text (#1591).
     pub fn read(&self, event: &Map<String, Value>, via: &str) -> SiteEvent {
+        let post = event.contains_key(&self.output)
+            || event.get("hook_event_name").and_then(Value::as_str) == Some("PostToolUse");
+        self.read_with(event, via, post)
+    }
+
+    /// One completed call's event, as `via`: always checks `file_read_text`
+    /// so a reply that does not say it is text is recorded as a plain tool
+    /// call keeping its path (#1591).
+    pub fn read_result(&self, event: &Map<String, Value>, via: &str) -> SiteEvent {
+        self.read_with(event, via, true)
+    }
+
+    fn read_with(&self, event: &Map<String, Value>, via: &str, post: bool) -> SiteEvent {
         let text = |key: &str| event.get(key).and_then(Value::as_str).map(str::to_owned);
         let tool = text(&self.tool).unwrap_or_default();
         let input = event
@@ -220,7 +243,12 @@ impl Binding {
             .cloned()
             .unwrap_or_default();
         let found = self.tools.iter().find(|(t, _, _)| *t == tool);
-        let kind = found.map(|(_, k, _)| *k).unwrap_or(Kind::Tool);
+        let mut kind = found.map(|(_, k, _)| *k).unwrap_or(Kind::Tool);
+        let mut looked = false;
+        if post && kind == Kind::FileRead && self.not_text(&tool, event) {
+            kind = Kind::Tool;
+            looked = true;
+        }
         let mut out = SiteEvent::new(kind, via);
         out.subject =
             found.and_then(|(_, _, f)| input.get(f).and_then(Value::as_str).map(str::to_owned));
@@ -234,10 +262,24 @@ impl Binding {
         out.actor_type = self.actor_type.as_deref().and_then(text);
         out.reports = Some(self.reports.clone());
         out.read_lines = self.reports_extent();
+        out.looked = looked;
         if kind == Kind::FileRead {
             out.lines = self.extent(&out.tool, event);
         }
         out
+    }
+
+    /// True when `tool` is governed by `file_read_text` and this reply does
+    /// not carry the field/value that says it is text (#1591).
+    fn not_text(&self, tool: &str, event: &Map<String, Value>) -> bool {
+        let Some((_, field, want)) = self.text.iter().find(|(t, _, _)| t == tool) else {
+            return false;
+        };
+        let got = event
+            .get(&self.output)
+            .and_then(|result| field.split('.').try_fold(result, |v, key| v.get(key)))
+            .and_then(Value::as_str);
+        got != Some(want.as_str())
     }
 
     /// The line counts a read's result reports, when all three are whole
@@ -289,57 +331,6 @@ pub fn silent(kb: &Path) -> Vec<String> {
         .collect();
     out.sort();
     out
-}
-
-/// `file_read_lines`: each entry `tool: first returned total`, for a tool
-/// bound under `file_read`.
-fn extents(
-    c: &mut Check<'_>,
-    tools: &[(String, Kind, String)],
-) -> Option<Vec<(String, [String; 3])>> {
-    let empty = Spanned {
-        value: Vec::new(),
-        span: Default::default(),
-    };
-    let items = c.list("file_read_lines").or(empty)?;
-    let mut out = Vec::new();
-    let mut ok = true;
-    for item in items.value {
-        let parsed = item.str().split_once(':').and_then(|(t, f)| {
-            let fields: Vec<String> = f.split_whitespace().map(str::to_owned).collect();
-            let fields: [String; 3] = fields.try_into().ok()?;
-            Some((t.trim().to_owned(), fields))
-        });
-        match parsed {
-            Some((tool, fields)) if !tool.is_empty() => {
-                if !tools
-                    .iter()
-                    .any(|(t, k, _)| *t == tool && *k == Kind::FileRead)
-                {
-                    let why = format!("tool {tool:?} is not bound under file_read");
-                    c.error("value.unknown", Some(item.span), why)
-                        .label("not a read tool");
-                    ok = false;
-                } else if out.iter().any(|(t, _): &(String, [String; 3])| *t == tool) {
-                    let why = format!("tool {tool:?} is given line counts twice");
-                    c.error("value.twice", Some(item.span), why)
-                        .label("given again");
-                    ok = false;
-                } else {
-                    out.push((tool, fields));
-                }
-            }
-            _ => {
-                let why = format!("{:?} is not `tool: first returned total`", item.str());
-                c.error("value.form", Some(item.span), why).help(
-                    "write it as file_read_lines = [\"view: file.startLine file.numLines file.totalLines\"]"
-                        .into(),
-                );
-                ok = false;
-            }
-        }
-    }
-    ok.then_some(out)
 }
 
 fn pairs(c: &mut Check<'_>, key: &str, kind: Kind, out: &mut Vec<(String, Kind, String)>) -> bool {
@@ -433,7 +424,8 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
     for (key, kind) in LISTS {
         ok &= pairs(&mut c, key, kind, &mut tools);
     }
-    let lines = extents(&mut c, &tools);
+    let lines = fields::extents(&mut c, &tools);
+    let text = fields::texts(&mut c, &tools);
     let marker = marker::read(&mut c);
     let reports = reports(&mut c);
     let binding = (|| {
@@ -450,6 +442,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
             reports: reports?,
             output: output?,
             lines: lines?,
+            text: text?,
             shell_marker: marker?,
         })
     })();

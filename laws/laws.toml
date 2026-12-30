@@ -140,6 +140,7 @@ laws = [
   "Calculus.Turn.verdict_needs_token", "Calculus.Turn.asking_needs_ask",
   "Calculus.Turn.approval_names_its_call", "Calculus.Turn.approval_spent",
   "Calculus.Turn.refused_answer_refuses", "Calculus.Turn.approval_meets_nothing",
+  "Calculus.Turn.reask_leaves_running", "Calculus.Turn.asking_never_returns",
   "Calculus.Turn.carried_ends_unsettled", "Calculus.Turn.carried_never_settles",
   "Calculus.Turn.fresh_keeps_its_bound",
 ]

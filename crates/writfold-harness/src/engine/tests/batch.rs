@@ -10,6 +10,8 @@ use crate::tool::{Coverage, Kind, Outcome, Receipt, Status};
 use crate::turn::Phase;
 use writfold_core::native::budget::{DEFAULT_FUEL, DEFAULT_LIVE};
 
+mod scale;
+
 pub(super) fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
     Wanted {
         wants: None,
@@ -119,7 +121,7 @@ fn calls_are_released_in_the_order_written_whatever_order_they_return() {
 #[test]
 fn a_step_of_more_calls_than_the_limit_is_refused_whole() {
     let mut engine = started();
-    let calls = (0..9)
+    let calls = (0..33)
         .map(|n| want("read", Kind::Read, &format!("{n}.rs")))
         .collect();
     let out = engine.step(Event::ModelCalls {
@@ -128,11 +130,11 @@ fn a_step_of_more_calls_than_the_limit_is_refused_whole() {
     });
     assert!(waits(&out).is_empty(), "no call was judged: {out:?}");
     let rows = released(&out).map(Vec::as_slice).unwrap_or_default();
-    assert_eq!(rows.len(), 9, "{out:?}");
+    assert_eq!(rows.len(), 33, "{out:?}");
     assert!(
         rows.iter()
             .all(|row| matches!(row, Released::Refusal { reason, .. }
-                if reason.contains("9 calls") && reason.contains("none was run"))),
+                if reason.contains("33 calls") && reason.contains("none was run"))),
         "{out:?}"
     );
     // Each rejected item has a call id and a refused released line.
@@ -142,7 +144,7 @@ fn a_step_of_more_calls_than_the_limit_is_refused_whole() {
             _ => None,
         })
         .collect();
-    assert_eq!(lines.len(), 9, "{out:?}");
+    assert_eq!(lines.len(), 33, "{out:?}");
     assert!(
         lines
             .iter()
@@ -150,7 +152,7 @@ fn a_step_of_more_calls_than_the_limit_is_refused_whole() {
     );
     let mut ids: Vec<_> = lines.iter().map(|(id, _)| *id).collect();
     ids.dedup();
-    assert_eq!(ids.len(), 9);
+    assert_eq!(ids.len(), 33);
 }
 
 /// One call of `agent`, passed at both sites and recorded: the next
@@ -278,7 +280,11 @@ fn a_parent_may_have_only_so_many_children_live() {
             .any(|c| matches!(c, Command::Show(View::AgentAdded { .. })))
     );
     let refused = out.iter().any(|command| {
-        matches!(command, Command::Consult { outcome: Some(o), .. } if o.text.contains("most live children"))
+        matches!(
+            command,
+            Command::Consult { outcome: Some(o), .. }
+                if o.text == "not started: eight children work; wait for one"
+        )
     });
     assert!(refused, "{out:?}");
 }

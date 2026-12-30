@@ -23,9 +23,9 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::batch::MAX_CALLS]
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 29:0-29:31
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 29:0-29:32
     Visibility: public -/
-@[global_simps, irreducible] def native.batch.MAX_CALLS : Std.Usize := 8#usize
+@[global_simps, irreducible] def native.batch.MAX_CALLS : Std.Usize := 32#usize
 
 /-- [writfold_core::native::batch::Slot]
     Source: 'crates/writfold-core/src/native/batch.rs', lines 33:0-40:1
@@ -57,7 +57,7 @@ def native.batch.Slot.Insts.CoreCloneClone : core.clone.Clone native.batch.Slot
 structure native.batch.Batch where
   size : Std.Usize
   released : Std.Usize
-  slots : Array native.batch.Slot 8#usize
+  slots : Array native.batch.Slot 32#usize
 
 /-- [writfold_core::native::batch::Input]
     Source: 'crates/writfold-core/src/native/batch.rs', lines 52:0-60:1
@@ -88,7 +88,7 @@ inductive native.batch.Output where
     Source: 'crates/writfold-core/src/native/batch.rs', lines 85:0-91:1
     Visibility: public -/
 def native.batch.empty : Result native.batch.Batch := do
-  let a := Array.repeat 8#usize native.batch.Slot.Open
+  let a := Array.repeat 32#usize native.batch.Slot.Open
   ok { size := 0#usize, released := 0#usize, slots := a }
 
 /-- [writfold_core::native::batch::open]:
@@ -109,7 +109,7 @@ def native.batch.open
         if n > native.batch.MAX_CALLS
         then ok (batch, native.batch.Output.Oversized)
         else
-          let a := Array.repeat 8#usize native.batch.Slot.Open
+          let a := Array.repeat 32#usize native.batch.Slot.Open
           ok ({ size := n, released := 0#usize, slots := a },
             native.batch.Output.Opened)
 
@@ -161,7 +161,7 @@ def native.batch.delegate
     ok (b, native.batch.Output.End how)
 
 /-- [writfold_core::native::batch::call]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 140:0-163:1 -/
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 140:0-164:1 -/
 def native.batch.call
   (batch : native.batch.Batch) (pos : Std.Usize) (input : native.turn.Input) :
   Result (native.batch.Batch × native.batch.Output)
@@ -189,6 +189,8 @@ def native.batch.call
             ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Answered _ _ =>
             ok (batch, native.batch.Output.Reject)
+          | native.turn.Input.Reask _ _ =>
+            ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Returned _ _ =>
             ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Recorded _ =>
@@ -208,7 +210,7 @@ def native.batch.call
           ok (batch, native.batch.Output.Reject)
 
 /-- [writfold_core::native::batch::next]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 167:0-185:1 -/
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 168:0-186:1 -/
 def native.batch.next
   (batch : native.batch.Batch) :
   Result (native.batch.Batch × native.batch.Output)
@@ -236,7 +238,7 @@ def native.batch.next
               answered)
 
 /-- [writfold_core::native::batch::interrupt]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 188:0-194:1 -/
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 189:0-195:1 -/
 def native.batch.interrupt
   (batch : native.batch.Batch) :
   Result (native.batch.Batch × native.batch.Output)
@@ -248,7 +250,7 @@ def native.batch.interrupt
     ok (b, native.batch.Output.End native.turn.Ended.Interrupted)
 
 /-- [writfold_core::native::batch::step]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 197:0-204:1
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 198:0-205:1
     Visibility: public -/
 def native.batch.step
   (batch : native.batch.Batch) (input : native.batch.Input) (limit : Std.Usize)

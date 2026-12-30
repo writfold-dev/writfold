@@ -123,6 +123,7 @@ impl CorePolicy {
                 skill.is_none_or(|id| holdings.holds(id))
             });
             self.held.retain(|id, _| holdings.holds(id));
+            self.satisfied.clear();
         }
     }
 
@@ -388,6 +389,35 @@ impl CorePolicy {
     pub(super) fn keep_row(&mut self, row: Injection) {
         self.required.retain(|kept| kept.source != row.source);
         self.required.push(row);
+    }
+}
+
+/// A live rewind cut the conversation back to before prompt `keep` (#1193):
+/// write a ledger `cut` line so reads and skill loads taken out of the
+/// conversation are no longer credit, forget edit views, clear `satisfied`
+/// so owed skills are loaded again when needed, and re-credit the project
+/// instruction files that remain at the front of the conversation.
+pub(super) fn rewind_ledger(
+    policy: &mut CorePolicy,
+    agent: writfold_harness::id::AgentId,
+    keep: usize,
+) {
+    if agent == writfold_harness::id::AgentId::MAIN {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best effort; must not block rewind"
+        )]
+        let _ = ledger::cut_session(
+            &policy.ws,
+            &policy.session,
+            policy.now(),
+            "rewind",
+            super::VIA,
+        );
+        policy.seen.forget();
+        policy.satisfied.clear();
+        policy.saw(&[View::Rewound { agent, keep }]);
+        policy.credit_given(0);
     }
 }
 

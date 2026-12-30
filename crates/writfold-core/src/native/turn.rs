@@ -13,7 +13,11 @@
 //!   while `c` is being judged under consult `k`, or `Answered(k, true)`
 //!   while the operator is asked about `c` under the same `k`.
 //! - `asking_needs_ask`: the phase `Asking(c, k)` is entered only by
-//!   `Judged(k, Ask)` while `c` is judged under `k`.
+//!   `Judged(k, Ask)` while `c` is judged under `k`, or by `Reask(c, k)`
+//!   while `c` is dispatched and has not started (#1429).
+//! - `reask_leaves_running`, `asking_never_returns`: re-asking a dispatched
+//!   call leaves `Running` for `Asking(c, k)`, and while a call's box is
+//!   open no return is accepted: a call is never both asked about and running.
 //! - `approval_names_its_call`: an `Answered(k', _)` for another token, or
 //!   in any phase but `Asking(_, k')`, changes nothing.
 //! - `approval_spent`: an approval dispatches once; the call is then
@@ -95,6 +99,9 @@ pub enum Input {
     /// The operator answered the question the wait named: true allows
     /// the call, false refuses it.
     Answered(Consult, bool),
+    /// A dispatched call that has not started now needs the operator's
+    /// answer under a fresh wait token (#1429).
+    Reask(CallId, Consult),
     Returned(CallId, Consult),
     Recorded(CallId),
     Done(Consult),
@@ -228,6 +235,7 @@ fn idle(turn: Turn, input: Input) -> (Turn, Output) {
         | Input::Wants(..)
         | Input::Judged(..)
         | Input::Answered(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -260,6 +268,7 @@ fn opening(turn: Turn, wait: Consult, input: Input) -> (Turn, Output) {
         | Input::Wants(..)
         | Input::Judged(..)
         | Input::Answered(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -281,6 +290,7 @@ fn model(turn: Turn, input: Input) -> (Turn, Output) {
         | Input::Prompted(..)
         | Input::Judged(..)
         | Input::Answered(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::StopJudged(..)
@@ -312,6 +322,7 @@ fn judging(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Outp
         | Input::Prompted(..)
         | Input::Wants(..)
         | Input::Answered(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -346,6 +357,7 @@ fn asking(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Outpu
         | Input::Prompted(..)
         | Input::Wants(..)
         | Input::Judged(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
@@ -354,7 +366,8 @@ fn asking(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Outpu
     }
 }
 
-/// `call` was dispatched: only its own return moves it on.
+/// `call` was dispatched: its own return moves it to settling, or a
+/// re-check before start moves it back to asking (#1429).
 fn running(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
     match input {
         Input::Returned(done, wait) => {
@@ -362,6 +375,16 @@ fn running(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
                 (
                     at(turn, Phase::Settling(call, wait)),
                     Output::Record(call, wait),
+                )
+            } else {
+                (turn, Output::Reject)
+            }
+        }
+        Input::Reask(who, wait) => {
+            if who.0 == call.0 {
+                (
+                    at(turn, Phase::Asking(call, wait)),
+                    Output::AskOperator(call, wait),
                 )
             } else {
                 (turn, Output::Reject)
@@ -405,6 +428,7 @@ fn settling(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Out
         | Input::Wants(..)
         | Input::Judged(..)
         | Input::Answered(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Done(_)
         | Input::StopJudged(..)
@@ -443,6 +467,7 @@ fn stopping(turn: Turn, wait: Consult, input: Input, limit: u8) -> (Turn, Output
         | Input::Wants(..)
         | Input::Judged(..)
         | Input::Answered(..)
+        | Input::Reask(..)
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_) => (turn, Output::Reject),

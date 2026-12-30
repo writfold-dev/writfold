@@ -5,16 +5,15 @@
 pub(super) use super::spawn_args::child_status;
 use super::spawn_args::{askable_for, asked, child_held, refusal, reported};
 use super::{Agent, Engine, Tree};
-use crate::profile::{ALL_ACTS, Rows, lacks_from};
+use crate::profile::{ALL_ACTS, Rows};
 use crate::{
-    event::{Command, Released, Spent, View},
+    event::{Command, Released, View},
     id::{AgentId, CallId},
     tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
     turn::{Ended, Phase},
 };
 use writfold_core::native::{
     authority::Act,
-    batch,
     budget::{self, Budget},
     fleet::{self, Admit, Holder},
     grants,
@@ -67,59 +66,13 @@ impl Engine {
             Some(_) => super::spawn_args::plain(name),
             None => name.to_owned(),
         };
-        let address = self.address_for(above, &called);
-        let former = self.former_address(above, name);
+        let (address, former) = (
+            self.address_for(above, &called),
+            self.former_address(above, name),
+        );
         self.agents.insert(
             agent,
-            Agent {
-                address,
-                former,
-                lacks: lacks_from(&held),
-                askable: held,
-                finished: false,
-                sealing: None,
-                sealed: None,
-                unchecked: None,
-                hold: None,
-                parent,
-                turn: crate::turn::IDLE,
-                batch: batch::empty(),
-                calls: Vec::new(),
-                budget,
-                sharing: (0, 0),
-                lent_plan: false,
-                tree: Tree::Shared,
-                spent: false,
-                warned: false,
-                asked: None,
-                unwritten: 0,
-                released: Vec::new(),
-                resume_note: None,
-                reads: Default::default(),
-                reading: None,
-                paid: false,
-                cut_tried: false,
-                left: 0,
-                prompt_brings: None,
-                deadline: None,
-                last_text: String::new(),
-                tail: String::new(),
-                said_before: String::new(),
-                tally: Default::default(),
-                cut: String::new(),
-                used: Spent {
-                    granted: parent.is_some().then_some(budget.granted),
-                    ..Spent::default()
-                },
-                context: None,
-                prompt: None,
-                prompts: Vec::new(),
-                stopped: Vec::new(),
-                owed: None,
-                brought: Vec::new(),
-                carried: Vec::new(),
-                passed_owed: Vec::new(),
-            },
+            super::spawn_args::new_agent(address, former, parent, budget, held),
         );
         self.mail.open(agent);
         let show = Command::Show(View::AgentAdded {
@@ -132,20 +85,25 @@ impl Engine {
 
     /// The call at `pos` of the agent's step passed its site. Run it.
     pub(crate) fn dispatch(&mut self, agent: AgentId, pos: usize, out: &mut Vec<Command>) {
-        let Some(call) = self
+        let Some(held) = self
             .agents
-            .get(&agent)
-            .and_then(|s| s.calls.get(pos))
-            .map(|held| held.call.clone())
+            .get_mut(&agent)
+            .and_then(|s| s.calls.get_mut(pos))
         else {
             return;
         };
-        out.push(Command::Show(View::CallStarted {
-            agent,
-            call: call.id,
-            tool: call.tool.clone(),
-            subject: call.subject.clone(),
-        }));
+        let (call, show) = (
+            held.call.clone(),
+            !std::mem::replace(&mut held.started_shown, true),
+        );
+        if show {
+            out.push(Command::Show(View::CallStarted {
+                agent,
+                call: call.id,
+                tool: call.tool.clone(),
+                subject: call.subject.clone(),
+            }));
+        }
         match call.kind {
             Kind::Spawn => self.spawn(&call, out),
             Kind::Mail => self.post(&call, out),
@@ -197,6 +155,7 @@ impl Engine {
             (verdict, kid.fuel),
             options.requests.map(|_| fuel),
             parent.budget.fuel,
+            self.limits.live,
         );
         let asks = asked(&mut options, profile.as_ref());
         let (parent_held, parent_spawn, parent_plan, parent_write) = (

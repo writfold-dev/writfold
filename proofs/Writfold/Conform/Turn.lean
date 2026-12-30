@@ -47,6 +47,7 @@ def inputOf : native.turn.Input → Calculus.Turn.Input U64 U64
   | .Wants c k => .wants c k
   | .Judged k d => .judged k (decisionOf d)
   | .Answered k ok => .answered k ok
+  | .Reask c k => .reask c k
   | .Returned c k => .returned c k
   | .Recorded c => .recorded c
   | .Done k => .done k

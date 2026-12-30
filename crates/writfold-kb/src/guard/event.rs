@@ -53,6 +53,9 @@ pub struct SiteEvent {
     pub lines: Option<writfold_core::extent::Lines>,
     /// The host's ID for the call, where it gives one (#765).
     pub call: Option<String>,
+    /// A read tool whose reply was not text (#1591): recorded as a plain
+    /// tool call that keeps its path, never as `file.read`.
+    pub looked: bool,
 }
 
 impl SiteEvent {
@@ -73,6 +76,7 @@ impl SiteEvent {
             agent_shell: None,
             lines: None,
             call: None,
+            looked: false,
         }
     }
 

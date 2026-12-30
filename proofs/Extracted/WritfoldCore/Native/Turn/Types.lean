@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::turn::Ended]
-    Source: 'crates/writfold-core/src/native/turn.rs', lines 112:0-122:1
+    Source: 'crates/writfold-core/src/native/turn.rs', lines 119:0-129:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.turn.Ended where

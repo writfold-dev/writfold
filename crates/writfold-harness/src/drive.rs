@@ -430,6 +430,9 @@ fn show_view(view: View, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
     if let View::Mode(mode) = &view {
         ports.policy.mode(mode);
     }
+    if let View::Rewound { agent, keep } = &view {
+        ports.policy.rewound(*agent, *keep);
+    }
     hosted(&view, ports.tools);
     journal_end(&view, ports);
     shown.push(view);

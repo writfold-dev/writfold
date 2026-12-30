@@ -1,7 +1,23 @@
-//! The hook input of a stop site.
-use super::event_input;
+//! The hook input of a stop or lifecycle site.
 use serde_json::{Map, Value};
 use std::path::Path;
+
+/// A hook input for `event` with these string fields.
+pub(super) fn event_input(
+    event: &str,
+    session: &str,
+    cwd: &Path,
+    fields: &[(&str, &str)],
+) -> Map<String, Value> {
+    let mut input = Map::new();
+    input.insert("hook_event_name".into(), Value::from(event));
+    input.insert("session_id".into(), Value::from(session));
+    input.insert("cwd".into(), Value::from(cwd.display().to_string()));
+    for (key, value) in fields {
+        input.insert((*key).into(), Value::from(*value));
+    }
+    input
+}
 
 /// The stop hook's input: never `stop_hook_active`, so Core blocks while
 /// a rule is unmet and the engine alone bounds the turn.

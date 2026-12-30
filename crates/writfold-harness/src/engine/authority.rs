@@ -15,6 +15,15 @@ use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Act, By, Effect, Said};
 use writfold_core::native::fleet;
 
+/// What a dispatched call does as it starts (#1429): start with its
+/// permit, ask the operator again, or refuse with why.
+#[derive(Debug)]
+pub(crate) enum AtStart {
+    Start(Allowed),
+    Ask,
+    Refuse(String),
+}
+
 fn effect(reach: Reach) -> Effect {
     let (act, at) = done(reach);
     Effect {
@@ -258,22 +267,21 @@ impl Engine {
 
     /// What a dispatched call holds as it starts: it is judged again in the
     /// mode it starts in, by the approvals in force then. One that now needs
-    /// the operator's answer, or is refused, does not start.
-    pub(crate) fn at_start(&self, call: &Call) -> Result<Allowed, String> {
+    /// the operator's answer asks instead of refusing (#1429); one that is
+    /// refused does not start.
+    pub(crate) fn at_start(&self, call: &Call) -> AtStart {
         let Some(held) = self.record(call) else {
-            return Err("not run: the call is no longer held".into());
+            return AtStart::Refuse("not run: the call is no longer held".into());
         };
-        let wants = self.wants(call)?;
+        let wants = match self.wants(call) {
+            Ok(wants) => wants,
+            Err(why) => return AtStart::Refuse(why),
+        };
         let (musts, permitted) = self.permitted(call, &wants);
         match permitted.word {
-            Decision::Pass => Ok(self.allowed_for(call, held.answered)),
-            Decision::Ask if held.yes.lapsed => Err(
-                "not run: the session approval that passed it ended before it started; ask for it again".into(),
-            ),
-            Decision::Ask => Err(
-                "not run: the mode changed before it started and it now needs the operator's approval; ask for it again".into(),
-            ),
-            Decision::Deny => Err(self.start_refusal(call, &musts, &permitted)),
+            Decision::Pass => AtStart::Start(self.allowed_for(call, held.answered)),
+            Decision::Ask => AtStart::Ask,
+            Decision::Deny => AtStart::Refuse(self.start_refusal(call, &musts, &permitted)),
         }
     }
 

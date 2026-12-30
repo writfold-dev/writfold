@@ -114,7 +114,7 @@ fn a_call_that_waits_starts_only_by_an_approval_still_in_force() {
                             call: call.id,
                         });
                     }
-                    engine.at_start(&call).is_ok()
+                    matches!(engine.at_start(&call), crate::engine::AtStart::Start(_))
                 });
                 let in_force = !engine.approvals().is_empty();
                 let at = format!("{args} revoke {revoke} {when}: {started:?} {out:?}");
@@ -393,8 +393,10 @@ fn the_driver_applies_a_revoke_before_it_starts_a_waiting_call() {
         };
         let shown = driver.settle(&mut engine, &mut ports, 100);
         let told = format!("{shown:?} {:?}", model.seen);
+        // #1429: instead of failing with "ask for it again", the call asks.
+        let asked_again = shown.iter().any(|v| matches!(v, View::Asked { .. }));
         assert!(
-            told.contains("the session approval") && !told.contains("no tool named"),
+            asked_again && !told.contains("no tool named"),
             "{by_its_own_box}: {told}"
         );
     }

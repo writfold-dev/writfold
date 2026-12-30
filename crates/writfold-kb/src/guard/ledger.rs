@@ -82,27 +82,32 @@ pub fn line_with(
     (at, via, cwd): (i64, &str, &Path),
     skill: Option<String>,
 ) -> Value {
-    let read = (event.kind == Kind::FileRead)
+    let is_read = event.kind == Kind::FileRead;
+    let file_path = (is_read || (event.kind == Kind::Tool && event.looked))
         .then_some(event.subject.as_deref())
         .flatten()
         .map(|named| super::paths::absolute(cwd, Path::new(named)));
-    let subject: Option<String> = match &read {
+    let subject: Option<String> = match &file_path {
         Some(file) => Some(file.display().to_string()),
         None => event
             .subject
             .as_deref()
             .map(|s| s.chars().take(SUBJECT).collect()),
     };
-    let cut = read.is_none()
+    let cut = file_path.is_none()
         && event
             .subject
             .as_deref()
             .is_some_and(|s| s.chars().nth(SUBJECT).is_some());
-    let path = read.as_deref().and_then(super::paths::in_repo);
-    let digest = read
-        .as_deref()
-        .and_then(|f| crate::gate::places::digest_file(f).ok())
-        .or(skill);
+    let path = file_path.as_deref().and_then(super::paths::in_repo);
+    let digest = if is_read {
+        file_path
+            .as_deref()
+            .and_then(|f| crate::gate::places::digest_file(f).ok())
+            .or(skill)
+    } else {
+        skill
+    };
     let mut out = json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": event.session,
         "actor": event.actor, "actor_type": event.actor_type, "event": "post-tool",
         "kind": event.kind.name(), "tool": event.tool, "subject": subject, "path": path,
@@ -111,7 +116,7 @@ pub fn line_with(
         if cut {
             map.insert("subject_cut".into(), Value::Bool(true));
         }
-        if let (Some(_), Some(l)) = (&read, event.lines) {
+        if let (true, Some(_), Some(l)) = (is_read, &file_path, event.lines) {
             let lines = json!({"first": l.first, "returned": l.returned, "total": l.total});
             map.insert("lines".into(), lines);
         }
@@ -119,7 +124,7 @@ pub fn line_with(
     out
 }
 
-/// A cut line: the context was cut (`compact`, `clear`).
+/// A cut line: the context was cut (`compact`, `clear`, `rewind`).
 pub fn cut(session: &str, at: i64, why: &str, via: &str) -> Value {
     json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": session,
         "event": "cut", "why": why, "via": via})
@@ -199,7 +204,7 @@ pub fn after_call(
     cwd: &Path,
     now: i64,
 ) -> Option<String> {
-    let mut event = Binding::claude_code().read(input, "hook");
+    let mut event = Binding::claude_code().read_result(input, "hook");
     event.call = input
         .get("tool_use_id")
         .and_then(Value::as_str)

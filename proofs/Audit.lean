@@ -268,6 +268,8 @@ def claims : List Name := [
   ``Calculus.Turn.approval_spent,
   ``Calculus.Turn.refused_answer_refuses,
   ``Calculus.Turn.approval_meets_nothing,
+  ``Calculus.Turn.reask_leaves_running,
+  ``Calculus.Turn.asking_never_returns,
   ``Calculus.Approval.work_never_holds,
   ``Calculus.Approval.work_never_kept,
   ``Calculus.Approval.work_never_secret,

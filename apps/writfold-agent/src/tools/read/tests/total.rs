@@ -56,33 +56,69 @@ fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
 }
 
 #[test]
-fn a_prompts_read_sends_no_byte_of_a_file_that_is_not_text() -> Result<(), String> {
+fn a_prompts_and_models_read_send_no_byte_of_a_file_that_is_not_text() -> Result<(), String> {
     let (_guard, tree) = dir("untext")?;
+    let seen = crate::seen::Seen::default();
     let read = Read {
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
-        seen: crate::seen::Seen::default(),
+        seen: seen.clone(),
         retained: Retained::default(),
         pins: Pins::default(),
     };
-    let files: [(&str, &[u8], &str); 3] = [
+    let png = b"\x89PNG\r\n\x1a\nSENTINEL".to_vec();
+    let jpg = b"\xff\xd8\xff\xe0SENTINEL".to_vec();
+    let gif = b"GIF89aSENTINEL\xff".to_vec();
+    let mut kib_png = b"\x89PNG\r\n\x1a\n".to_vec();
+    kib_png.resize(2048, b'X');
+    let mut mib_bin = vec![0xff_u8; 1_258_291];
+    mib_bin[0..8].copy_from_slice(b"SENTINEL");
+    let files: [(&str, &[u8], &str); 7] = [
         (
             "a.png",
-            b"\x89PNG\r\n\x1a\nSENTINEL",
+            &png,
             "path only: an image, 16 bytes: pictures are not sent to the model yet\n",
         ),
+        (
+            "b.jpg",
+            &jpg,
+            "path only: an image, 12 bytes: pictures are not sent to the model yet\n",
+        ),
+        (
+            "c.gif",
+            &gif,
+            "path only: an image, 15 bytes: pictures are not sent to the model yet\n",
+        ),
+        (
+            "big.png",
+            &kib_png,
+            "path only: an image, 2 KiB: pictures are not sent to the model yet\n",
+        ),
+        ("big.bin", &mib_bin, "path only: not text, 1.2 MiB\n"),
         ("a.bin", b"SENTINEL\xff", "path only: not text, 9 bytes\n"),
         ("nul", b"SENTINEL\0", "path only: not text, 9 bytes\n"),
     ];
     for (name, bytes, said) in files {
         std::fs::write(tree.join(name), bytes).map_err(|e| e.to_string())?;
-        let out = crate::tools::done(&read, &call(name, &within(PROMPT_BYTES)));
-        assert_eq!((out.text.as_str(), out.status), (said, Status::Ok));
-        assert_eq!(out.receipt.coverage, Coverage::Unknown);
-        // A model's own read is as it was.
+        let prompt_out = crate::tools::done(&read, &call(name, &within(PROMPT_BYTES)));
+        assert_eq!(
+            (prompt_out.text.as_str(), prompt_out.status),
+            (said, Status::Ok)
+        );
+        assert_eq!(prompt_out.receipt.coverage, Coverage::Unknown);
+        // #1591: a model's own read also answers `path only`, sends no bytes,
+        // reports `coverage=unknown`, and records nothing as seen.
         let own = crate::tools::done(&read, &call(name, ""));
-        assert!(own.text.contains("SENTINEL"), "{}", own.text);
+        assert_eq!((own.text.as_str(), own.status), (said, Status::Ok));
+        assert!(!own.text.contains("SENTINEL"), "{}", own.text);
+        assert_eq!(own.receipt.coverage, Coverage::Unknown);
+        seen.recorded(CallId(9));
+        let canon = std::fs::canonicalize(tree.join(name)).map_err(|e| e.to_string())?;
+        assert!(
+            seen.read(AgentId::MAIN, &canon).is_none(),
+            "{name} was marked seen"
+        );
     }
     Ok(())
 }

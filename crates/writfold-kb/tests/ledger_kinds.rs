@@ -70,11 +70,12 @@ fn ask(w: &World, tool: &str, input: Value, by: By<'_>) -> Option<String> {
 }
 
 fn ran(w: &World, tool: &str, input: Value, by: By<'_>) {
-    run(
-        "post-tool-use",
-        &event(w, "PostToolUse", tool, &input, by),
-        &env(w),
-    );
+    let mut e: Value =
+        serde_json::from_str(&event(w, "PostToolUse", tool, &input, by)).unwrap_or(Value::Null);
+    if tool == "Read" {
+        e["tool_response"] = json!({"type": "text"});
+    }
+    run("post-tool-use", &e.to_string(), &env(w));
 }
 
 fn edit(w: &World) -> Value {

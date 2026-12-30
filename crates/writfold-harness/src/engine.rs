@@ -63,6 +63,7 @@ mod slots;
 pub mod spawn_args;
 mod spent;
 pub use agents::Permit;
+pub(crate) use authority::AtStart;
 pub use compact::COMPACT_GAP;
 pub use resumed::RESUMED_SOURCE;
 pub use session::reason as ended_word;
@@ -233,6 +234,8 @@ pub(crate) struct Held {
     pub owed_step: bool,
     /// The operator said yes to this very call, in a box.
     pub answered: bool,
+    /// `View::CallStarted` was already emitted for this call (#1429).
+    pub started_shown: bool,
     /// A rule asked about this call.
     pub ruled: bool,
     /// What a box about this call asks, and what the operator answered yes
@@ -450,7 +453,7 @@ impl Engine {
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
-            Event::Starting { agent, call } => self.starting(agent, call),
+            Event::Starting { agent, call } => self.starting(agent, call, &mut out),
             Event::ShowModes => self.show_modes(&mut out),
             Event::Model(choice) => self.use_model(choice, &mut out),
             Event::AuthChanged { .. } => {}

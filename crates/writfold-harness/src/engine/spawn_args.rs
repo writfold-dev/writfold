@@ -276,6 +276,65 @@ pub(super) fn refusal(
     }
 }
 
+/// Fresh initial state for a newly added agent.
+pub(super) fn new_agent(
+    address: String,
+    former: String,
+    parent: Option<(AgentId, crate::id::CallId)>,
+    budget: writfold_core::native::budget::Budget,
+    held: Vec<Act>,
+) -> super::Agent {
+    super::Agent {
+        address,
+        former,
+        lacks: crate::profile::lacks_from(&held),
+        askable: held,
+        finished: false,
+        sealing: None,
+        sealed: None,
+        unchecked: None,
+        hold: None,
+        parent,
+        turn: crate::turn::IDLE,
+        batch: writfold_core::native::batch::empty(),
+        calls: Vec::new(),
+        budget,
+        sharing: (0, 0),
+        lent_plan: false,
+        tree: super::Tree::Shared,
+        spent: false,
+        warned: false,
+        asked: None,
+        unwritten: 0,
+        released: Vec::new(),
+        resume_note: None,
+        reads: Default::default(),
+        reading: None,
+        paid: false,
+        cut_tried: false,
+        left: 0,
+        prompt_brings: None,
+        deadline: None,
+        last_text: String::new(),
+        tail: String::new(),
+        said_before: String::new(),
+        tally: Default::default(),
+        cut: String::new(),
+        used: crate::event::Spent {
+            granted: parent.is_some().then_some(budget.granted),
+            ..crate::event::Spent::default()
+        },
+        context: None,
+        prompt: None,
+        prompts: Vec::new(),
+        stopped: Vec::new(),
+        owed: None,
+        brought: Vec::new(),
+        carried: Vec::new(),
+        passed_owed: Vec::new(),
+    }
+}
+
 /// The longest name a child is given for one that was not plain.
 const NAME: usize = 32;
 
