@@ -85,7 +85,7 @@ fn a_text_has_its_form_or_is_a_misfit() -> TestResult {
         lines[0].contains("takes a duration (<N>d or <N>h), and this asset has \"ninety days\""),
         "{lines:?}"
     );
-    assert!(lines[0].contains("kinds/service.toml:"), "{lines:?}");
+    assert!(lines[0].contains("kind-service.vocab:"), "{lines:?}");
     Ok(())
 }
 

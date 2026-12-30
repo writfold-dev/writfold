@@ -7,7 +7,7 @@
 //! A case marked `lean-only` is one the files cannot say (a name is one
 //! file). Tested parity, not a proof about the Rust.
 use std::path::{Path, PathBuf};
-use writfold_kb::vocab::{load, sema};
+use writfold_kb::vocab::sema;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -39,7 +39,7 @@ fn codes(case: &Path, scratch: &Path) -> TestResult<Vec<String>> {
         }
     }
     std::fs::create_dir_all(&vocabulary)?;
-    let Some(v) = load(&root) else {
+    let Some(v) = writfold_kb::vocab::load::load_toml(&root) else {
         return Ok(Vec::new());
     };
     let mut report = v.report();

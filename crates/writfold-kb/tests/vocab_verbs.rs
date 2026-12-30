@@ -9,7 +9,7 @@ use writfold_kb::Verb;
 use writfold_kb::verbs::find::Filter;
 
 fn vocab(check: bool) -> Verb {
-    Verb::Vocab { check }
+    Verb::Vocab { check, rule: None }
 }
 
 /// Every kind the fixture uses, declared: the fixture then conforms.
@@ -101,7 +101,7 @@ fn a_definition_that_does_not_read_is_exit_3_naming_the_file() -> TestResult {
     let (text, exit) = verb(&w, vocab(true))?;
     assert_eq!(exit, 3, "{text}");
     assert!(
-        text.contains("kind odd [invalid]") && text.contains("kinds/odd.toml"),
+        text.contains("kind-odd [invalid]") && text.contains("kind-odd.vocab"),
         "{text}"
     );
     Ok(())
@@ -116,7 +116,7 @@ fn the_listing_counts_instances_and_has_an_identity() -> TestResult {
     link(&w, "hosts", "harbor-api", "harbor-db")?;
     let (text, exit) = verb(&w, vocab(false))?;
     assert_eq!(exit, 0, "{text}");
-    assert!(text.contains("kind service [declared] A service assets=2 required=owner @.writfold/vocabulary/kinds/service.toml:2"), "{text}");
+    assert!(text.contains("kind service [declared] A service assets=2 required=owner @.writfold/vocabulary/kind-service.vocab:1"), "{text}");
     assert!(
         text.contains("relation hosts [declared] The hosts service -> any links=1"),
         "{text}"

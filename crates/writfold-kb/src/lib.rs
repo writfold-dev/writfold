@@ -285,7 +285,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
         | Verb::PolicyUse
         | Verb::PolicyPaths { .. }
         | Verb::Vocab { .. }
-        | Verb::VocabFmt
+        | Verb::VocabFmt { .. }
         | Verb::VocabSince { .. } => route::policy_or_vocab(session, request)?,
         Verb::Handoff {
             policy,

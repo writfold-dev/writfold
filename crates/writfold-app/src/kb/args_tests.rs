@@ -59,12 +59,72 @@ fn verbs_and_flags() -> Result<(), String> {
         }
     )));
     assert!(req("index verify").is_ok_and(|r| matches!(r.verb, Verb::IndexVerify)));
-    assert!(req("vocab fmt --stdout").is_ok_and(|r| matches!(r.verb, Verb::VocabFmt)));
-    for line in ["vocab fmt", "vocab --stdout", "vocab check --stdout"] {
+    Ok(())
+}
+
+#[test]
+fn vocab_verbs_and_flags() -> Result<(), String> {
+    assert!(req("vocab fmt --stdout").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::VocabFmt {
+            stdout: true,
+            check: false,
+            toml: false,
+        }
+    )));
+    assert!(req("vocab fmt").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::VocabFmt {
+            stdout: false,
+            check: false,
+            toml: false,
+        }
+    )));
+    assert!(req("vocab fmt --check").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::VocabFmt {
+            stdout: false,
+            check: true,
+            toml: false,
+        }
+    )));
+    assert!(req("vocab fmt --toml").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::VocabFmt {
+            stdout: false,
+            check: false,
+            toml: true,
+        }
+    )));
+    for line in [
+        "vocab --stdout",
+        "vocab check --stdout",
+        "vocab fmt --stdout --check",
+        "vocab check --since HEAD --rule same-env",
+    ] {
         assert!(req(line).is_err(), "{line}");
     }
-    assert!(req("vocab").is_ok_and(|r| matches!(r.verb, Verb::Vocab { check: false })));
-    assert!(req("vocab check").is_ok_and(|r| matches!(r.verb, Verb::Vocab { check: true })));
+    assert!(req("vocab").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::Vocab {
+            check: false,
+            rule: None,
+        }
+    )));
+    assert!(req("vocab check").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        }
+    )));
+    assert!(req("vocab check --rule same-env").is_ok_and(|r| matches!(
+        r.verb,
+        Verb::Vocab {
+            check: true,
+            rule: Some(ref name),
+        } if name == "same-env"
+    )));
     assert!(
         req("vocab check --since HEAD~1")
             .is_ok_and(|r| matches!(r.verb, Verb::VocabSince { since } if since == "HEAD~1"))

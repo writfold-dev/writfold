@@ -274,6 +274,7 @@ pub fn execute(
         all.extend(site::file(kb));
         all.extend(runs::file(kb));
         all.extend(links::file(kb));
+        all.extend(vocab::vocab_files(kb, ""));
         all.extend(flow::texts(kb, &request.cwd, repo.as_deref()));
     }
     if let Some(top) = &repo {
@@ -283,17 +284,16 @@ pub fn execute(
         all.extend(files(top, Origin::Repo, &format!("{name}:")));
     }
     let mut note = None;
-    let (mut report, texts) = match records {
-        true => (Report::default(), text_lint::Found::none()),
-        false => {
-            let g = graph::build(&all, &Handoff::Absent);
-            let found = text_lint::check(&all, &g, repo.is_some());
-            let mut report = refs::check_with(&all, repo.is_some(), &g);
-            let un = unreferenced::check(&all, &g);
-            report.extend(un.report);
-            note = un.note;
-            (report, found)
-        }
+    let (mut report, texts) = if records {
+        (Report::default(), text_lint::Found::none())
+    } else {
+        let g = graph::build(&all, &Handoff::Absent);
+        let found = text_lint::check(&all, &g, repo.is_some());
+        let mut report = refs::check_with(&all, repo.is_some(), &g);
+        let un = unreferenced::check(&all, &g);
+        report.extend(un.report);
+        note = un.note;
+        (report, found)
     };
     let wanted = wanted(kb, repo.as_deref(), &request.cwd, paths, &all)?;
     let all: Vec<File> = all
@@ -318,21 +318,13 @@ pub fn execute(
         extend_kb_checks(kb, &mut report);
     }
     let label = if records { "record" } else { "definition" };
-    Ok(out::output(
-        &all,
-        report,
-        request.json,
-        (
-            deny,
-            label,
-            out::Read {
-                texts: texts.texts,
-                refs: texts.refs,
-                note,
-                standing,
-            },
-        ),
-    ))
+    let read = out::Read {
+        texts: texts.texts,
+        refs: texts.refs,
+        note,
+        standing,
+    };
+    Ok(out::output(&all, report, request.json, (deny, label, read)))
 }
 
 /// The shown names of the files `paths` select (every file without).
@@ -375,6 +367,7 @@ fn extend_kb_checks(kb: &Path, report: &mut Report) {
     report.extend(looks::check(kb));
     report.extend(covers::check(kb));
     report.extend(crate::proposal::lint::check(kb));
+    report.extend(vocab::check_kb(kb));
 }
 
 /// Report any run whose policy pins name missing splice files (`plan-part`, #1812).

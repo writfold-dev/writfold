@@ -109,15 +109,12 @@ show writfold kb lint
 rm .writfold/gates/typo.toml
 
 say "a lifecycle edge that needs gates: one never sees its record, one does not exist"
-cat > .writfold/vocabulary/lifecycles/guarded.toml <<'TOML'
-schema = "writfold-lifecycle/1"
-lifecycle = "guarded"
-states = ["active", "retired"]
-edges = ["active -> retired"]
-final = ["retired"]
-
-[needs]
-"active -> retired" = ["gate:hosted", "gate:decomission"]
-TOML
+cat > .writfold/vocabulary/guarded.vocab <<'VOCAB'
+lifecycle guarded {
+  starts active
+  active -> retired needs gate hosted, decomission
+  final retired
+}
+VOCAB
 show writfold kb lint
-rm .writfold/vocabulary/lifecycles/guarded.toml
+rm .writfold/vocabulary/guarded.vocab

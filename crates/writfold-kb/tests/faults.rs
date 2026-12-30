@@ -164,12 +164,12 @@ fn leftovers(dir: &Path, found: &mut Vec<String>) -> TestResult {
 /// whose `active -> retired` is taken only on the record.
 fn declare_lifecycle(kb: &Path) -> TestResult {
     let dir = kb.join(".writfold/vocabulary");
-    std::fs::create_dir_all(dir.join("kinds"))?;
-    std::fs::create_dir_all(dir.join("lifecycles"))?;
-    let kind = "schema = \"writfold-asset-kind/1\"\nkind = \"service\"\ndescription = \"A service\"\nlifecycle = \"svc\"\n";
-    let life = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"planned\", \"active\", \"retired\"]\nedges = [\"planned -> active\"]\npast = [\"active -> retired\"]\nfinal = [\"retired\"]\n";
-    std::fs::write(dir.join("kinds/service.toml"), kind)?;
-    std::fs::write(dir.join("lifecycles/svc.toml"), life)?;
+    std::fs::create_dir_all(&dir)?;
+    let vocab = concat!(
+        "kind service \"A service\" {\n  lifecycle svc\n}\n\n",
+        "lifecycle svc {\n  starts planned\n  planned -> active\n  active -> retired after the fact\n  final retired\n}\n",
+    );
+    std::fs::write(dir.join("service.vocab"), vocab)?;
     Ok(())
 }
 

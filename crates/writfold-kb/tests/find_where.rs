@@ -133,7 +133,7 @@ fn a_subkind_matches_through_is_a_and_says_why() -> TestResult {
     assert_eq!(line["text"], "postgres-database is a database");
     assert_eq!(
         line["path"],
-        ".writfold/vocabulary/kinds/postgres-database.toml"
+        ".writfold/vocabulary/kind-postgres-database.vocab"
     );
     assert_eq!(via(&body, "plain-db")["text"], "kind database");
     assert_eq!(body["trailer"]["counts"]["matched"], 2);
@@ -160,7 +160,7 @@ fn not_keeps_a_doubt_a_doubt() -> TestResult {
     assert_eq!(body["trailer"]["counts"]["undecided"], 2);
     assert_eq!(exit, 2, "an undecided record makes the listing partial");
     let notes = body["notes"].to_string();
-    assert!(notes.contains("kinds/broken.toml"), "{notes}");
+    assert!(notes.contains("kind-broken.vocab"), "{notes}");
     assert_eq!(found(&w, "is:database")?, ["pg-db"]);
     // Only the unknown record is left: unknown, never none.
     let (body, exit) = run(&w, "!is:service !is:postgres-database")?;

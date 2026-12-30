@@ -139,6 +139,9 @@ fn member(key: &str, kind: &Kind, refs: &Refs, above: &Above) -> Vec<String> {
     let (ty, lost) = field_type(f, refs.to.get(key).map_or(&[], Vec::as_slice));
     let mut out: Vec<String> = lost.iter().map(|l| format!("  {}", missing(l))).collect();
     let mut line = format!("  {}{optional}: {ty}", name(key));
+    if let Some(via) = &f.via {
+        line.push_str(&format!(" via {}", name(&via.value)));
+    }
     if !required && let Some(from) = above.required.get(key) {
         line.push_str(&format!(" -- required by {from}"));
     }
@@ -153,7 +156,11 @@ pub fn kind(qname: &str, kind: &Kind, refs: &Refs, above: &Above) -> String {
     if type_word(short) {
         out.push(missing(&format!("a kind named `{short}`, which is a type")));
     }
-    let described = text(&kind.description);
+    let described = if kind.description.is_empty() {
+        String::new()
+    } else {
+        format!(" {}", text(&kind.description))
+    };
     let is = match refs.parents.is_empty() {
         true => String::new(),
         false => {
@@ -173,7 +180,14 @@ pub fn kind(qname: &str, kind: &Kind, refs: &Refs, above: &Above) -> String {
     for key in required.iter().chain(&optional) {
         body.extend(member(key, kind, refs, above));
     }
-    let head = format!("kind {}{is} {described} {{", name(qname));
+    let prefix = if kind.is_extend {
+        "extend kind"
+    } else if kind.is_abstract {
+        "abstract kind"
+    } else {
+        "kind"
+    };
+    let head = format!("{prefix} {}{is}{described} {{", name(qname));
     match body.is_empty() {
         true => out.push(format!("{head} }}")),
         false => {

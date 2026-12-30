@@ -170,7 +170,7 @@ fn parse_fields(text: &str) -> Result<(Vec<Span>, usize, usize), CodecError> {
             )));
         };
         let key = slice::to(line, colon).trim_end_matches([' ', '\t']);
-        if !crate::frontmatter::is_frontmatter_key(key) {
+        if !is_frontmatter_key(key) {
             return Err(CodecError::malformed(format!(
                 "invalid frontmatter key {:?} on line {line_no}",
                 slice::to(line, colon).trim()
@@ -183,7 +183,7 @@ fn parse_fields(text: &str) -> Result<(Vec<Span>, usize, usize), CodecError> {
         }
         let value = slice::from(line, colon.saturating_add(1));
         let val_trimmed = unicode::trim(value);
-        if !crate::frontmatter::is_list_closed(val_trimmed) {
+        if !is_list_closed(val_trimmed) {
             return Err(CodecError::malformed(format!(
                 "unclosed frontmatter list in {key:?} on line {line_no}"
             )));
@@ -201,6 +201,22 @@ fn parse_fields(text: &str) -> Result<(Vec<Span>, usize, usize), CodecError> {
     Err(CodecError::malformed(
         "document file frontmatter never closes",
     ))
+}
+
+pub(crate) fn is_frontmatter_key(key: &str) -> bool {
+    let mut bytes = key.bytes();
+    let Some(first) = bytes.next() else {
+        return false;
+    };
+    (first.is_ascii_alphanumeric() || first == b'_')
+        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+pub(crate) fn is_list_closed(raw_trimmed: &str) -> bool {
+    if !raw_trimmed.starts_with('[') {
+        return true;
+    }
+    raw_trimmed.len() >= 2 && raw_trimmed.ends_with(']')
 }
 
 fn parse_sections(text: &str, body_start: usize) -> Result<Vec<Span>, CodecError> {

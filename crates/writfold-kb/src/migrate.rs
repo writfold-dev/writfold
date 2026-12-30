@@ -91,6 +91,7 @@ fn plan(session: &Session<'_>) -> Result<Plan> {
     plan_setting(ws, has_marker, &mut ops, &mut rows)?;
     plan_worktrees(ws, &mut ops, &mut worktrees, &mut rows)?;
     plan_keeping(session, &mut ops, &mut rows)?;
+    crate::vocab::fmt_cmd::plan_migrate(ws, &mut ops, &mut rows)?;
     if has_marker {
         let old = crate::files::whole(ws.root.join(TRACKED_MARKER))?;
         ops.push(Op::Remove {

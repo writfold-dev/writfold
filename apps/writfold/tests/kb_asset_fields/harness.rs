@@ -85,6 +85,55 @@ impl Kb {
     }
 
     pub fn declare(&self, path: &str, text: &str) -> Result {
+        if let Some((group, sub)) = path.split_once('/')
+            && matches!(group, "kinds" | "relations" | "lifecycles")
+            && sub.ends_with(".toml")
+        {
+            let without_ext = sub.trim_end_matches(".toml");
+            let (ns, stem) = match without_ext.rsplit_once('/') {
+                Some((ns, s)) => (ns, s),
+                None => ("", without_ext),
+            };
+            let prefix = match group {
+                "kinds" => "kind",
+                "relations" => "rel",
+                _ => "life",
+            };
+            let dest = if ns.is_empty() {
+                format!("{prefix}-{stem}.vocab")
+            } else {
+                format!("{ns}/{prefix}-{stem}.vocab")
+            };
+            let tmp = self.root.join(format!("xlate-{prefix}-{stem}"));
+            let _ = fs::remove_dir_all(&tmp);
+            fs::create_dir_all(tmp.join("inventory/assets"))?;
+            let tmp_file = tmp.join(".writfold/vocabulary").join(path);
+            fs::create_dir_all(tmp_file.parent().ok_or("no parent")?)?;
+            fs::write(&tmp_file, text)?;
+            let out = self
+                .command(env!("CARGO_BIN_EXE_writfold"))?
+                .env("WRITFOLD_KB", &tmp)
+                .args(["kb", "vocab", "fmt", "--stdout"])
+                .output()?;
+            let body = if out.status.success() {
+                let rendered = String::from_utf8(out.stdout)?;
+                if ns.is_empty() {
+                    rendered
+                } else {
+                    rendered
+                        .replace(&format!("kind {ns}/"), "kind ")
+                        .replace(&format!("relation {ns}/"), "relation ")
+                        .replace(&format!("lifecycle {ns}/"), "lifecycle ")
+                }
+            } else {
+                format!("-- invalid fixture\nkind {stem} {{\n")
+            };
+            let _ = fs::remove_dir_all(&tmp);
+            let file = self.repo.join(".writfold/vocabulary").join(dest);
+            fs::create_dir_all(file.parent().ok_or("no declaration directory")?)?;
+            fs::write(file, body)?;
+            return Ok(());
+        }
         let file = self.repo.join(".writfold/vocabulary").join(path);
         fs::create_dir_all(file.parent().ok_or("no declaration directory")?)?;
         fs::write(file, text)?;

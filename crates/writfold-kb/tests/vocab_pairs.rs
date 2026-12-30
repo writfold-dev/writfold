@@ -37,7 +37,13 @@ fn declared(relation: &str) -> TestResult<World> {
 /// lines, from a link written by hand.
 fn judged(w: &World, from: &str, to: &str) -> TestResult<(Option<String>, Vec<String>)> {
     link(w, "depends-on", from, to)?;
-    let (all, _) = verb(w, Verb::Vocab { check: true })?;
+    let (all, _) = verb(
+        w,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        },
+    )?;
     let mut lines = all.lines().skip_while(|l| !l.starts_with("relationship "));
     let row = lines.next().unwrap_or("");
     let flag = row.split(' ').find(|word| word.starts_with("!vocab="));
@@ -68,7 +74,7 @@ fn a_link_no_pair_takes_is_a_misfit_and_is_not_written() -> TestResult {
     let words = "depends-on takes repo -> repo or service -> service, and svc-a -> repo-a is service -> repo";
     let refused = written(&w, "svc-a", "repo-a")?;
     assert!(refused.contains(words), "{refused}");
-    assert!(refused.contains("relations/depends-on.toml:4"), "{refused}");
+    assert!(refused.contains("rel-depends-on.vocab:1"), "{refused}");
     let (flag, said) = judged(&w, "svc-a", "repo-a")?;
     assert_eq!(flag.as_deref(), Some("!vocab=misfit"));
     assert_eq!(said.len(), 1, "{said:?}");
@@ -103,7 +109,10 @@ fn a_link_no_pair_takes_is_a_misfit_and_is_not_written() -> TestResult {
 /// The `vocab=` flag of every relationship that does not fit, by the file
 /// of its record.
 fn flags(w: &World) -> TestResult<BTreeSet<(String, String)>> {
-    let mut request = w.request(Verb::Vocab { check: true });
+    let mut request = w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    });
     request.budget = writfold_kb::MAX_BUDGET;
     let all = writfold_kb::run(&request)?.text;
     assert!(all.contains("omitted=0"), "{all}");
@@ -158,7 +167,13 @@ fn pairs_of_every_two_are_from_and_to() -> TestResult {
 #[test]
 fn each_from_asks_the_left_kinds() -> TestResult {
     let w = declared("pairs = [\"repo -> service\"]\neach_from = \"one\"\n")?;
-    let (all, _) = verb(&w, Verb::Vocab { check: true })?;
+    let (all, _) = verb(
+        &w,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        },
+    )?;
     let asked = |id: &str| {
         let row = all.lines().find(|l| l.starts_with(&format!("asset {id} ")));
         row.is_some_and(|row| row.contains("!vocab=misfit"))
@@ -171,7 +186,13 @@ fn each_from_asks_the_left_kinds() -> TestResult {
 #[test]
 fn a_relation_with_pairs_is_listed_and_has_no_from() -> TestResult {
     let w = declared(PAIRS)?;
-    let (text, _) = verb(&w, Verb::Vocab { check: false })?;
+    let (text, _) = verb(
+        &w,
+        Verb::Vocab {
+            check: false,
+            rule: None,
+        },
+    )?;
     assert!(text.contains("repo -> repo, service -> service"), "{text}");
     let vocabulary = load(&w.kb).ok_or("no vocabulary")?;
     let body = normal::document(&vocabulary);
@@ -236,7 +257,13 @@ fn one_pair_judges_and_counts_as_from_and_to() -> TestResult {
         assert_eq!(took(&ends)?, took(&pair)?, "{from} -> {to}");
     }
     let summary = |w| -> TestResult<String> {
-        let (text, _) = verb(w, Verb::Vocab { check: true })?;
+        let (text, _) = verb(
+            w,
+            Verb::Vocab {
+                check: true,
+                rule: None,
+            },
+        )?;
         let trailer = text.lines().last().unwrap_or_default();
         let counts = trailer.split(' ').filter(|word| {
             ["vocabulary=", "judged=", "fits=", "misfit=", "untyped="]

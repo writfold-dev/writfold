@@ -1,3 +1,0 @@
-schema = "writfold-asset-kind/1"
-kind = "cluster"
-description = "Where services and databases run"

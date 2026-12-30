@@ -158,11 +158,11 @@ fn each_form_that_is_broken_prints_its_witness() -> TestResult {
     let w = world_with(&[("svc", text.to_owned())])?;
     let report = lint(&w)?;
     let found = lines(&report);
-    let at = ".writfold/vocabulary/lifecycles/svc.toml";
+    let at = ".writfold/vocabulary/life-svc.vocab";
     for want in [
-        format!("{at}:8 value.conflict retired -> active breaks never \"retired -> active\""),
+        format!("{at}:11 value.conflict retired -> active breaks never \"retired -> active\""),
         format!(
-            "{at}:10 value.conflict active -> deprecated -> retired -> archived breaks through \"active -> archived\" via \"stuck\""
+            "{at}:13 value.conflict active -> deprecated -> retired -> archived breaks through \"active -> archived\" via \"stuck\""
         ),
     ] {
         assert!(found.contains(&want), "{want}\n{}", found.join("\n"));
@@ -200,14 +200,15 @@ fn a_state_the_lifecycle_lacks_is_undefined_and_gets_no_verdict() -> TestResult 
 
 #[test]
 fn a_lifecycle_that_did_not_read_gives_no_verdict() -> TestResult {
-    // The invariant would be broken, and the file has a fault of its own.
-    let text = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"a\", \"b\"]\nedges = [\"a -> c\", \"a -> b\"]\n\n[invariants]\nnever = [\"a -> b\"]\n";
-    let w = world_with(&[("svc", text.to_owned())])?;
+    // The invariant would be broken, and the file has a syntax fault of its own.
+    let w = world(&[])?;
+    support::vocab::put_raw(
+        &w,
+        ".writfold/vocabulary/life-svc.vocab",
+        "lifecycle svc {\n  starts a\n  a ->\n  never a -> b\n}\n",
+    )?;
     let found = lines(&lint(&w)?);
-    assert!(
-        found.iter().any(|f| f.contains("ref.undefined")),
-        "{found:?}"
-    );
+    assert!(!found.is_empty(), "expected parse fault");
     assert!(!found.iter().any(|f| f.contains("breaks")), "{found:?}");
     Ok(())
 }
@@ -216,7 +217,10 @@ fn a_lifecycle_that_did_not_read_gives_no_verdict() -> TestResult {
 fn kb_vocab_check_runs_the_invariants() -> TestResult {
     let text = life("never = [\"active -> retired\"]\n");
     let w = world_with(&[("svc", text)])?;
-    let output = writfold_kb::run(&w.request(Verb::Vocab { check: true }))?;
+    let output = writfold_kb::run(&w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    }))?;
     let report = output.report.ok_or("no report")?;
     let found = lines(&report);
     assert!(

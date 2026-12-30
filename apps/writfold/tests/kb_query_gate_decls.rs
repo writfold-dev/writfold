@@ -24,11 +24,11 @@ use std::process::Output;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
 
-const SERVICE_KIND: &str =
-    "schema = \"writfold-asset-kind/1\"\nkind = \"service\"\ndescription = \"A service\"\n";
-const TEAM_KIND: &str =
-    "schema = \"writfold-asset-kind/1\"\nkind = \"team\"\ndescription = \"A team\"\n";
-const OWNED_BY: &str = "schema = \"writfold-relation/1\"\nrelation = \"owned-by\"\ndescription = \"Owner\"\nfrom = [\"service\"]\nto = [\"team\"]\n";
+const SERVICE_KIND: &str = "kind service \"A service\" { }\n";
+const TEAM_KIND: &str = "kind team \"A team\" { }\n";
+const OWNED_BY: &str = "relation owned-by: service -> team \"Owner\"\n";
+const OWNED_BY_ONE: &str =
+    "relation owned-by: service -> team \"Owner\" {\n  one target per source\n}\n";
 
 fn git(dir: &Path, args: &[&str]) -> Result {
     let out = own_home::command("git")
@@ -83,11 +83,10 @@ fn setup_kb(dir: &Path, bin_dir: &Path, gate_toml: &str) -> Result<String> {
     let init = wf(dir, bin_dir, dir, &["kb", "init"])?;
     assert!(init.status.success(), "{}", text(&init));
     let vocab = dir.join(".writfold/vocabulary");
-    fs::create_dir_all(vocab.join("kinds"))?;
-    fs::create_dir_all(vocab.join("relations"))?;
-    fs::write(vocab.join("kinds/service.toml"), SERVICE_KIND)?;
-    fs::write(vocab.join("kinds/team.toml"), TEAM_KIND)?;
-    fs::write(vocab.join("relations/owned-by.toml"), OWNED_BY)?;
+    fs::create_dir_all(&vocab)?;
+    fs::write(vocab.join("service.vocab"), SERVICE_KIND)?;
+    fs::write(vocab.join("team.vocab"), TEAM_KIND)?;
+    fs::write(vocab.join("owned-by.vocab"), OWNED_BY)?;
     fs::create_dir_all(dir.join(".writfold/gates"))?;
     fs::write(dir.join(".writfold/gates/fit.toml"), gate_toml)?;
     let add = wf(
@@ -201,26 +200,26 @@ fn query_gate_goes_stale_when_vocabulary_changes_in_one_repo() -> Result {
     assert!(before.status.success(), "{}", text(&before));
     assert!(text(&before).contains("[satisfied]"), "{}", text(&before));
 
-    // Add each_from = "one" to relations/owned-by.toml without touching inventory/**.
-    let rel = kb.join(".writfold/vocabulary/relations/owned-by.toml");
-    fs::write(&rel, format!("{OWNED_BY}each_from = \"one\"\n"))?;
+    // Add one target per source to owned-by.vocab without touching inventory/**.
+    let rel = kb.join(".writfold/vocabulary/owned-by.vocab");
+    fs::write(&rel, OWNED_BY_ONE)?;
     let after = wf(&kb, &bin, &kb, &["kb", "gate", "status", "--run", &run])?;
     let shown = text(&after);
     assert!(!after.status.success(), "expected stale status:\n{shown}");
     assert!(shown.contains("[stale]"), "{shown}");
     assert!(
-        shown.contains("why: vocabulary changed: relations/owned-by.toml"),
+        shown.contains("why: vocabulary changed: owned-by.vocab"),
         "{shown}"
     );
 
     // Corrupting the declaration file makes the pin unreadable (never held).
-    fs::write(&rel, "schema = = [\n")?;
+    fs::write(&rel, "relation = = [\n")?;
     let unread = wf(&kb, &bin, &kb, &["kb", "gate", "status", "--run", &run])?;
     let shown_unread = text(&unread);
     assert!(!unread.status.success(), "{shown_unread}");
     assert!(shown_unread.contains("[stale]"), "{shown_unread}");
     assert!(
-        shown_unread.contains("why: vocabulary unreadable: relations/owned-by.toml"),
+        shown_unread.contains("why: vocabulary unreadable: owned-by.vocab"),
         "{shown_unread}"
     );
     Ok(())
@@ -266,8 +265,8 @@ fn query_gate_goes_stale_when_vocabulary_changes_across_two_repos() -> Result {
     assert!(text(&before).contains("[satisfied]"), "{}", text(&before));
 
     // Edit KB vocabulary; subject repo `svc` is completely untouched.
-    let rel = kb.join(".writfold/vocabulary/relations/owned-by.toml");
-    fs::write(&rel, format!("{OWNED_BY}each_from = \"one\"\n"))?;
+    let rel = kb.join(".writfold/vocabulary/owned-by.vocab");
+    fs::write(&rel, OWNED_BY_ONE)?;
     let after = wf(
         &kb,
         &bin,
@@ -278,7 +277,7 @@ fn query_gate_goes_stale_when_vocabulary_changes_across_two_repos() -> Result {
     assert!(!after.status.success(), "expected stale status:\n{shown}");
     assert!(shown.contains("[stale]"), "{shown}");
     assert!(
-        shown.contains("why: vocabulary changed: relations/owned-by.toml"),
+        shown.contains("why: vocabulary changed: owned-by.vocab"),
         "{shown}"
     );
     Ok(())

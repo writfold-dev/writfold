@@ -234,6 +234,7 @@ pub fn of_vocabulary(v: &super::Vocabulary) -> Report {
         d.code != "ref.undefined"
             || (unlisted.iter()).all(|(hidden, what)| !hidden || !d.message.starts_with(what))
     });
+    report.extend(super::rule_check::check_all(v));
     report
 }
 

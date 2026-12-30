@@ -1,11 +1,11 @@
 {
-  "identity": "ea18292db0d809cb52eb351a60566acc6c53cfb7b6468c3cd0ea22d0fac7520f",
+  "identity": "617ec1f378492ddf549e75895611fe04278f696685946ca73f37ed76b46380f6",
   "kinds": [
     {
       "ancestors": [],
       "at": {
-        "line": 2,
-        "path": ".writfold/vocabulary/kinds/cluster.toml"
+        "line": 1,
+        "path": ".writfold/vocabulary/vocabulary.vocab"
       },
       "chain": "whole",
       "def": "e6107d43484322d4",
@@ -86,8 +86,8 @@
     {
       "ancestors": [],
       "at": {
-        "line": 2,
-        "path": ".writfold/vocabulary/kinds/database.toml"
+        "line": 3,
+        "path": ".writfold/vocabulary/vocabulary.vocab"
       },
       "chain": "whole",
       "def": "4fb227959415f570",
@@ -403,8 +403,8 @@
     {
       "ancestors": [],
       "at": {
-        "line": 2,
-        "path": ".writfold/vocabulary/kinds/service.toml"
+        "line": 7,
+        "path": ".writfold/vocabulary/vocabulary.vocab"
       },
       "chain": "whole",
       "def": "f0d94879887ead69",

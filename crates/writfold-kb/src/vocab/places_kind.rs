@@ -23,6 +23,18 @@ pub fn of((v, conn): (&Vocabulary, &Connection), rec: &Rec, at: usize) -> Vec<Pl
     let typed_keys = keys(&files);
     let mut out = Vec::new();
     let own = files.first().map(|f| f.qname()).unwrap_or_default();
+    if let Some(Ok(own_kind)) = files.first().map(|f| &f.value) {
+        let af = writfold_core::vocab::graph::abstract_fit(own_kind.is_abstract, true, whole);
+        if af == writfold_core::vocab::Fit::Misfit {
+            out.push(Place {
+                name: "kind",
+                word: own.clone(),
+                fit: af,
+                why: format!("kind {own} is abstract and cannot be a record's own kind"),
+                at: own_kind.at.clone(),
+            });
+        }
+    }
     for file in &files {
         let Ok(kind) = &file.value else { continue };
         let from = (own.as_str(), file.qname());

@@ -8,6 +8,7 @@
 //! and `kb vocab check` ([`check`]) and their rows ([`render`]). All of
 //! it is tested IO: no decision is made outside the kernel.
 
+pub mod acyclic;
 pub mod admit;
 pub mod builtin;
 pub mod chain;
@@ -20,10 +21,16 @@ pub mod decl_invariants;
 pub mod decl_life;
 pub mod decl_needs;
 mod decl_pairs;
+pub mod fmt_cmd;
+mod fmt_migrate;
 pub mod link_end;
 pub mod listing;
 pub mod live;
 pub mod load;
+pub mod load_vocab;
+mod lower_vocab;
+mod lower_vocab_field;
+mod lower_vocab_life;
 pub mod names;
 pub mod normal;
 pub mod normal_life;
@@ -38,6 +45,12 @@ mod print_life;
 pub mod print_words;
 pub mod render;
 pub mod row;
+pub mod rule_check;
+mod rule_check_lookup;
+pub mod rule_compile;
+mod rule_compile_set;
+pub mod rule_eval;
+pub mod rule_view;
 pub mod sema;
 mod sema_builtin;
 pub mod sema_field;
@@ -47,6 +60,7 @@ mod sema_kind;
 pub mod sema_life;
 mod sema_meet;
 pub mod snapshot;
+mod snapshot_in;
 pub use crate::parse::vref;
 pub mod walk;
 pub mod wf;
@@ -232,6 +246,8 @@ pub struct FieldDecl {
     pub items: Option<Spanned<FieldType>>,
     /// `to`: the kinds a `ref` may name; `None` is any asset.
     pub to: Option<Words>,
+    /// `via`: relation name a single-valued `ref` field produces (#1815, #1759).
+    pub via: Option<Spanned<String>>,
 }
 
 impl FieldDecl {
@@ -284,11 +300,15 @@ pub struct Need {
     pub gates: Vec<String>,
 }
 
-/// An asset kind (`writfold-asset-kind/1`).
+/// An asset kind (`writfold-asset-kind/1` or `.vocab`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Kind {
     pub name: String,
     pub description: String,
+    /// `abstract kind`: never a record's own kind (#1756, #1815).
+    pub is_abstract: bool,
+    /// `extend kind <builtin>`: narrows a built-in record kind (#1763, #1815).
+    pub is_extend: bool,
     /// The lifecycle whose states the kind's state word takes.
     pub lifecycle: Option<String>,
     pub lifecycle_at: Option<Span>,
@@ -327,7 +347,7 @@ impl Relation {
     }
 }
 
-/// A relation (`writfold-relation/1`): `None` for an end is "any kind".
+/// A relation (`writfold-relation/1` or `.vocab`): `None` for an end is "any kind".
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Relation {
     pub name: String,
@@ -339,7 +359,21 @@ pub struct Relation {
     pub lifecycle: Option<String>,
     pub lifecycle_at: Option<Span>,
     pub each_from: Option<Spanned<EachFrom>>,
+    /// `source per target` cardinality (#1756, #1815).
+    pub each_to: Option<Spanned<EachFrom>>,
+    /// `acyclic` relation constraint (#1755, #1815).
+    pub acyclic: Option<Span>,
     pub at: Decl,
+}
+
+/// A rule declared in `.vocab` (`rule NAME "desc" { Formula }`, #1759, #1815).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleDecl {
+    pub name: String,
+    pub description: String,
+    pub formula: writfold_records::vocab::ast::Formula,
+    pub at: Decl,
+    pub span: Span,
 }
 
 /// A lifecycle (`writfold-lifecycle/1`): its states and the changes it

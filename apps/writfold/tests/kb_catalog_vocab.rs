@@ -9,11 +9,9 @@ mod support;
 
 use support::*;
 
-const KIND_OK: &str =
-    "schema = \"writfold-asset-kind/1\"\nkind = \"fermenter\"\ndescription = \"A fermenter\"\n";
-const KIND_COOLER: &str =
-    "schema = \"writfold-asset-kind/1\"\nkind = \"cooler\"\ndescription = \"A cooler\"\n";
-const LIFE: &str = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"gear\"\nstates = [\"planned\", \"active\"]\nedges = [\"planned -> active\"]\n";
+const KIND_OK: &str = "kind fermenter \"A fermenter\" { }\n";
+const KIND_COOLER: &str = "kind cooler \"A cooler\" { }\n";
+const LIFE: &str = "lifecycle gear {\n  starts planned\n  planned -> active\n}\n";
 
 fn with(files: &[(&'static str, &str)]) -> Vec<(&'static str, String)> {
     let mut all: Vec<(&'static str, String)> =
@@ -33,10 +31,10 @@ fn rows_that_fit_the_vocabulary_make_a_patch() -> Result {
     let k = make(
         "vocab-fits",
         &[
-            (".writfold/vocabulary/kinds/fermenter.toml", KIND_OK),
-            (".writfold/vocabulary/kinds/cooler.toml", KIND_COOLER),
+            (".writfold/vocabulary/fermenter.vocab", KIND_OK),
+            (".writfold/vocabulary/cooler.vocab", KIND_COOLER),
             (
-                ".writfold/vocabulary/kinds/service.toml",
+                ".writfold/vocabulary/service.vocab",
                 &KIND_OK.replace("fermenter", "service"),
             ),
         ],
@@ -58,7 +56,7 @@ fn rows_that_fit_the_vocabulary_make_a_patch() -> Result {
 fn an_undeclared_kind_prints_no_patch_at_all() -> Result {
     let k = make(
         "vocab-kind",
-        &[(".writfold/vocabulary/kinds/fermenter.toml", KIND_OK)],
+        &[(".writfold/vocabulary/fermenter.vocab", KIND_OK)],
     )?;
     let (shown, err, exit) = kb_run(&k.0, &["catalog", "diff", "brewery"])?;
     assert_eq!(exit, 3, "{shown}{err}");
@@ -87,16 +85,13 @@ fn an_undeclared_kind_prints_no_patch_at_all() -> Result {
 #[test]
 fn a_missing_required_key_and_a_state_outside_the_list_do_the_same() -> Result {
     let kinds = [
-        (".writfold/vocabulary/kinds/fermenter.toml", KIND_OK),
-        (".writfold/vocabulary/kinds/cooler.toml", KIND_COOLER),
+        (".writfold/vocabulary/fermenter.vocab", KIND_OK),
+        (".writfold/vocabulary/cooler.vocab", KIND_COOLER),
     ];
-    let required = KIND_OK.to_owned() + "required = [\"owner\"]\n";
+    let required = "kind fermenter \"A fermenter\" {\n  owner: any\n}\n";
     let k = make(
         "vocab-required",
-        &[
-            (".writfold/vocabulary/kinds/fermenter.toml", &required),
-            kinds[1],
-        ],
+        &[(".writfold/vocabulary/fermenter.vocab", required), kinds[1]],
     )?;
     let (shown, err, exit) = kb_run(&k.0, &["catalog", "diff", "brewery"])?;
     assert_eq!(exit, 3, "{shown}{err}");
@@ -106,7 +101,7 @@ fn a_missing_required_key_and_a_state_outside_the_list_do_the_same() -> Result {
     );
 
     // A state word the row carries, outside the lifecycle the kind names.
-    let named = KIND_OK.to_owned() + "lifecycle = \"gear\"\n";
+    let named = "kind fermenter \"A fermenter\" {\n  lifecycle gear\n}\n";
     let decl = DECL.to_owned() + "lifecycle = \"/state\"\n";
     let input = INPUT.replace("\"label\"", "\"state\":\"dormant\",\"label\"");
     let k = kb(
@@ -114,9 +109,9 @@ fn a_missing_required_key_and_a_state_outside_the_list_do_the_same() -> Result {
         &[
             (".writfold/catalogs/brewery.toml", decl.as_str()),
             (".writfold/catalog-inputs/equipment.json", input.as_str()),
-            (".writfold/vocabulary/kinds/fermenter.toml", named.as_str()),
-            (".writfold/vocabulary/kinds/cooler.toml", KIND_COOLER),
-            (".writfold/vocabulary/lifecycles/gear.toml", LIFE),
+            (".writfold/vocabulary/fermenter.vocab", named),
+            (".writfold/vocabulary/cooler.vocab", KIND_COOLER),
+            (".writfold/vocabulary/gear.vocab", LIFE),
         ],
     )?;
     let (shown, err, exit) = kb_run(&k.0, &["catalog", "diff", "brewery"])?;

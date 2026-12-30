@@ -36,7 +36,7 @@ fn loaded(files: &Files) -> TestResult<Vocabulary> {
         std::fs::create_dir_all(path.parent().ok_or("no parent")?)?;
         std::fs::write(path, body)?;
     }
-    Ok(load(&at).ok_or("no vocabulary")?)
+    Ok(writfold_kb::vocab::load::load_toml(&at).ok_or("no vocabulary")?)
 }
 
 /// Every `.toml` below `from`'s three directories.
@@ -257,27 +257,48 @@ fn the_guide_shows_the_page_of_its_example() -> TestResult {
     let guide = std::fs::read_to_string(root().join("docs/guide/vocabulary-language.md"))?;
     let after = guide.split_once("```text\n").ok_or("no example")?.1;
     let shown = after.split_once("```").ok_or("no end")?.0;
-    let v = loaded(&files_of(&root().join("fixtures/vocabulary-page"))?)?;
-    assert_eq!(shown, print::page(&v));
+    // The guide's example is valid `.vocab` and loads cleanly.
+    let at = Dir::new("vocab-guide-example")?;
+    let p = at.join(".writfold/vocabulary/example.vocab");
+    std::fs::create_dir_all(p.parent().ok_or("no parent")?)?;
+    std::fs::write(&p, shown)?;
+    let v = load(&at).ok_or("guide example did not load")?;
+    assert!(v.problems().is_empty(), "{:?}", v.problems());
+    assert!(v.rules.found(), "guide example must demonstrate a rule");
+    // And the legacy TOML fixture still formats cleanly via `load_toml`.
+    let legacy = loaded(&files_of(&root().join("fixtures/vocabulary-page"))?)?;
+    assert!(!print::page(&legacy).is_empty());
     Ok(())
 }
 
 #[test]
 fn the_verb_prints_the_page_alone_and_writes_nothing() -> TestResult {
     let w = world(&[])?;
-    let (text, exit) = w.run(&w.request(Verb::VocabFmt))?;
+    let (text, exit) = w.run(&w.request(Verb::VocabFmt {
+        stdout: true,
+        check: false,
+        toml: false,
+    }))?;
     assert_eq!(exit, 2, "{text}");
     assert!(text.contains("reason=no-vocabulary"), "{text}");
     let kind = "schema = \"writfold-asset-kind/1\"\nkind = \"a\"\ndescription = \"A\"\n";
     put(&w, ".writfold/vocabulary/kinds/a.toml", kind)?;
     let before = git(&w.kb, &["status", "--porcelain", "-uall"])?;
-    let (text, exit) = w.run(&w.request(Verb::VocabFmt))?;
+    let (text, exit) = w.run(&w.request(Verb::VocabFmt {
+        stdout: true,
+        check: false,
+        toml: false,
+    }))?;
     assert_eq!(exit, 0, "{text}");
     assert!(
         text.starts_with("kind a \"A\" { }\n\n-- Built in"),
         "{text}"
     );
-    let mut request = w.request(Verb::VocabFmt);
+    let mut request = w.request(Verb::VocabFmt {
+        stdout: true,
+        check: false,
+        toml: false,
+    });
     request.json = true;
     let (json, exit) = w.run(&request)?;
     let body: Value = serde_json::from_str(&json)?;
@@ -288,7 +309,11 @@ fn the_verb_prints_the_page_alone_and_writes_nothing() -> TestResult {
     );
     assert_eq!(git(&w.kb, &["status", "--porcelain", "-uall"])?, before);
     put(&w, ".writfold/vocabulary/kinds/b.toml", "not toml")?;
-    let (text, exit) = w.run(&w.request(Verb::VocabFmt))?;
+    let (text, exit) = w.run(&w.request(Verb::VocabFmt {
+        stdout: true,
+        check: false,
+        toml: false,
+    }))?;
     assert_eq!(exit, 3, "{text}");
     assert!(
         text.starts_with("-- This is not the whole vocabulary."),

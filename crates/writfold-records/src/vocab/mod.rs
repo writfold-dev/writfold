@@ -10,13 +10,17 @@
 
 pub mod ast;
 pub mod fmt;
+mod fmt_formula;
 pub mod lex;
 pub mod meaning;
 mod parse;
 mod parse_decls;
 mod parse_formula;
+mod parse_type;
 pub mod shaped;
+mod tiles;
 pub mod unparse;
+mod unparse_formula;
 pub mod words;
 
 use ast::{Diag, Module, TokVal, Token};

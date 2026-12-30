@@ -63,9 +63,9 @@ fn a_definition_that_did_not_read_never_frees_or_condemns() -> TestResult {
     let w = world(&[])?;
     put_kind(&w, "service", "")?;
     put(&w, ".writfold/vocabulary/kinds/store.toml", "kind = \n")?;
-    // The kind whose file read still fits; the broken one's and every
-    // other word is untyped: not free, not a misfit.
-    assert_eq!(flag(&w, "harbor-api")?, "clear");
+    // A broken `.vocab` file drops `whole` across kinds and relations alike
+    // (law U: it may declare a counted relation), so no asset is called clear.
+    assert_eq!(flag(&w, "harbor-api")?, "untyped");
     assert_eq!(flag(&w, "harbor-db")?, "untyped");
     assert_eq!(flag(&w, "quay-worker")?, "untyped");
     let said = why(&w, "quay-worker")?;
@@ -85,7 +85,7 @@ fn a_required_key_is_present_or_the_asset_is_a_misfit() -> TestResult {
     assert_eq!(flag(&w, "lantern-ui")?, "misfit");
     let said = why(&w, "lantern-ui")?;
     assert!(said.contains("kind service requires locator"), "{said}");
-    assert!(said.contains("kinds/service.toml:2"), "{said}");
+    assert!(said.contains("kind-service.vocab:"), "{said}");
     Ok(())
 }
 
@@ -131,7 +131,7 @@ fn the_kind_at_each_end_is_judged_and_named() -> TestResult {
         said.contains("from harbor-db is a store; the relation takes from = service"),
         "{said}"
     );
-    assert!(said.ends_with("relations/hosts.toml:4"), "{said}");
+    assert!(said.ends_with("rel-hosts.vocab:1"), "{said}");
     // An end that is not an asset here, or has no kind: untyped, named.
     assert_eq!(flag(&w, "rel:hosts__harbor-api__team-quay")?, "untyped");
     assert!(

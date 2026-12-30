@@ -20,41 +20,41 @@ use std::collections::{HashMap, HashSet};
 use writfold_core::account::{Member, whole};
 use writfold_core::guard::Fact;
 use writfold_core::instance::{self, Endpoint, Told};
-use writfold_core::rule::view::{FileLinkTerm, ViewSlot, file_bin_t, live_t, of_bool, or_t, res_t};
+use writfold_core::rule::view::{FileLinkTerm, ViewSlot, file_bin_t, live_t, of_bool, or_t};
 use writfold_core::vocab::{Ask, Fit};
 use writfold_records::layout::parse_link_filename;
 
 /// One relationship record, its ends resolved.
-struct Raw {
-    from: Endpoint,
-    to: Endpoint,
-    status: String,
-    path: String,
-    line: u32,
-    unread: bool,
+pub(super) struct Raw {
+    pub(super) from: Endpoint,
+    pub(super) to: Endpoint,
+    pub(super) status: String,
+    pub(super) path: String,
+    pub(super) line: u32,
+    pub(super) unread: bool,
 }
 
 /// One unread canonical relationship file, bounding its doubt to its path's triple (#1757).
-struct UnreadLink {
-    rel: String,
-    from: From,
-    to: From,
+pub(super) struct UnreadLink {
+    pub(super) rel: String,
+    pub(super) from: From,
+    pub(super) to: From,
 }
 
 /// The snapshot: positions for every node a link names (assets first), the
 /// links, and the coverage.
 #[derive(Default)]
 pub struct Snapshot {
-    nodes: Vec<String>,
-    at: HashMap<String, usize>,
-    links: Vec<Raw>,
+    pub(super) nodes: Vec<String>,
+    pub(super) at: HashMap<String, usize>,
+    pub(super) links: Vec<Raw>,
     /// The links of a type whose `from` may name a node, by `(type, node)`.
-    by: HashMap<(String, usize), Vec<usize>>,
+    pub(super) by: HashMap<(String, usize), Vec<usize>>,
     /// The links of a type whose `from` cannot be told (may name any node).
     untold: HashMap<String, Vec<usize>>,
     /// Unread canonical relationship files for bounded `out:`/`in:` doubt (#1757).
-    unread_links: Vec<UnreadLink>,
-    maybe: Vec<usize>,
+    pub(super) unread_links: Vec<UnreadLink>,
+    pub(super) maybe: Vec<usize>,
     members: Vec<Member>,
     asset_members: Vec<Member>,
     link_members: Vec<Member>,
@@ -64,7 +64,7 @@ pub struct Snapshot {
     invalid: HashSet<String>,
     whole: bool,
     assets_whole: bool,
-    links_whole: bool,
+    pub(super) links_whole: bool,
 }
 
 /// What every reader takes of one subject over one relation.
@@ -271,6 +271,11 @@ impl Snapshot {
         }
     }
 
+    /// All interned node IDs in the snapshot (assets first).
+    pub fn all_nodes(&self) -> &[String] {
+        &self.nodes
+    }
+
     /// Nothing of the family is left over (law U): "none" may be said.
     pub fn whole(&self) -> bool {
         self.whole
@@ -285,39 +290,6 @@ impl Snapshot {
     /// bounded to its own triple, and the index is current (#1757).
     pub fn links_whole(&self) -> bool {
         self.links_whole
-    }
-
-    /// Whether an unread canonical relationship file of `rel` may match
-    /// `(subject, end)` in direction `out` (#1757, `rule::view::file_bin_t`).
-    pub fn has_unread_link(&self, out: bool, rel: &str, subject: &str, end: Option<&str>) -> bool {
-        let terms: Vec<FileLinkTerm> = self
-            .unread_links
-            .iter()
-            .map(|u| {
-                let (src_match, dst_match) = if out {
-                    let sm = from_match(&u.from, subject);
-                    let dm = match end {
-                        Some(target) => from_match(&u.to, target),
-                        None => of_bool(true),
-                    };
-                    (sm, dm)
-                } else {
-                    let dm = from_match(&u.to, subject);
-                    let sm = match end {
-                        Some(source) => from_match(&u.from, source),
-                        None => of_bool(true),
-                    };
-                    (sm, dm)
-                };
-                FileLinkTerm {
-                    same_rel: u.rel == rel,
-                    live: live_t(ViewSlot::Unread, false, self.links_whole),
-                    src_match,
-                    dst_match,
-                }
-            })
-            .collect();
-        file_bin_t(true, &terms) != Fact::Unmet
     }
 
     /// The asset and relationship files that did not read.
@@ -413,20 +385,5 @@ impl Snapshot {
             }
         }
         seen
-    }
-}
-
-/// Match a resolved link token against `target` through `rule::view::res_t` (#1757).
-fn from_match(from: &From, target: &str) -> Fact {
-    match from {
-        From::One(id) | From::Missing(id) => res_t(ViewSlot::Read, true, id == target, true, false),
-        From::Ambiguous(ids) => {
-            if ids.iter().any(|x| x == target) {
-                res_t(ViewSlot::Unread, false, false, false, false)
-            } else {
-                res_t(ViewSlot::Read, true, false, true, false)
-            }
-        }
-        From::Untold => res_t(ViewSlot::Unread, false, false, false, false),
     }
 }

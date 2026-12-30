@@ -152,7 +152,7 @@ fn ordinary_asset_create_is_not_a_link_or_a_certificate() -> Result {
 #[test]
 fn extra_fields_do_not_bypass_required_keys_types_ranges_or_states() -> Result {
     let kb = harbor("admission")?;
-    kb.reject(LEDGER, 3, &["pg_version", "kinds/postgres-database.toml:2"])?;
+    kb.reject(LEDGER, 3, &["pg_version", "kind-postgres-database.vocab:"])?;
     for field in [
         "pg_version:string=15",
         "pg_version:boolean=true",
@@ -161,12 +161,12 @@ fn extra_fields_do_not_bypass_required_keys_types_ranges_or_states() -> Result {
     ] {
         let mut args = LEDGER.to_vec();
         args.extend(["--field", field]);
-        kb.reject(&args, 3, &["pg_version", "kinds/postgres-database.toml:6"])?;
+        kb.reject(&args, 3, &["pg_version", "kind-postgres-database.vocab:"])?;
     }
     kb.reject(
         &asset(POSTGRES, &["--field", VERSION]),
         3,
-        &["owner", "kinds/workload.toml:2"],
+        &["owner", "kind-workload.vocab:"],
     )?;
     let bad_state = [
         "--owner",
@@ -179,7 +179,7 @@ fn extra_fields_do_not_bypass_required_keys_types_ranges_or_states() -> Result {
     kb.reject(
         &asset(POSTGRES, &bad_state),
         3,
-        &["bogus", "lifecycles/workload.toml:"],
+        &["bogus", "life-workload.vocab:"],
     )?;
     for (id, n) in [("lower", 12), ("upper", 17)] {
         let field = format!("pg_version:integer={n}");

@@ -203,30 +203,42 @@ fn catalog(positional: &[String]) -> Result<Verb, String> {
     }))
 }
 
-/// `vocab` and `vocab check` (#276).
+/// `vocab`, `vocab fmt`, `vocab check` and `vocab next` (#276, #1759, #1815).
 fn vocab(common: &Common, positional: &[String]) -> Result<Verb, String> {
     let since = super::writes::get(common, "since");
+    let rule = super::writes::get(common, "rule");
     let given = ["run", "repo"]
         .iter()
         .any(|k| common.values.contains_key(*k));
     let stdout = common.switches.iter().any(|s| s == "stdout");
-    match (positional, since) {
-        ([f], None) if f == "fmt" && !given => match stdout {
-            true => Ok(Verb::VocabFmt),
-            false => Err("vocab fmt writes no file yet: give --stdout".into()),
-        },
-        _ if stdout => Err("--stdout goes with vocab fmt".into()),
-        ([n, id], None) if n == "next" => Ok(Verb::VocabNext {
+    let check = common.switches.iter().any(|s| s == "check");
+    let toml = common.switches.iter().any(|s| s == "toml");
+    let fmt_flags = stdout || check || toml;
+    match (positional, since, rule) {
+        ([f], None, None) if f == "fmt" && !given => {
+            if usize::from(stdout) + usize::from(check) + usize::from(toml) > 1 {
+                return Err("vocab fmt takes at most one of --stdout, --check, --toml".into());
+            }
+            Ok(Verb::VocabFmt { stdout, check, toml })
+        }
+        _ if fmt_flags => Err("--stdout, --check and --toml go with vocab fmt".into()),
+        ([n, id], None, None) if n == "next" => Ok(Verb::VocabNext {
             id: id.clone(),
             run: super::writes::get(common, "run"),
             repo: super::writes::get(common, "repo").map(std::path::PathBuf::from),
         }),
         _ if given => Err("--run and --repo go with vocab next".into()),
-        ([], None) => Ok(Verb::Vocab { check: false }),
-        ([c], None) if c == "check" => Ok(Verb::Vocab { check: true }),
-        ([c], Some(since)) if c == "check" => Ok(Verb::VocabSince { since }),
+        ([], None, None) => Ok(Verb::Vocab {
+            check: false,
+            rule: None,
+        }),
+        ([c], None, rule) if c == "check" => Ok(Verb::Vocab { check: true, rule }),
+        ([c], Some(since), None) if c == "check" => Ok(Verb::VocabSince { since }),
+        ([c], Some(_), Some(_)) if c == "check" => {
+            Err("vocab check takes --since or --rule, not both".into())
+        }
         _ => Err(
-            "usage: vocab | vocab fmt --stdout | vocab help | vocab check [--since REV] | \
+            "usage: vocab | vocab fmt [--stdout|--check|--toml] | vocab help | vocab check [--since REV | --rule NAME] | \
              vocab next ID [--run ID] [--repo DIR]"
                 .into(),
         ),

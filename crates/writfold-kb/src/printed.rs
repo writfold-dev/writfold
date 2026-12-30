@@ -21,7 +21,7 @@ pub(crate) fn raw(session: &Session<'_>, request: &Request) -> Result<Option<Out
             shown: None,
             drawn: None,
         }),
-        Verb::VocabFmt if !request.json => vocab::print::raw(session),
+        Verb::VocabFmt { stdout: true, .. } if !request.json => vocab::fmt_cmd::raw_stdout(session),
         _ => None,
     })
 }
@@ -39,7 +39,7 @@ pub(crate) fn vocab(
             words(&["check", "--since", since]),
         ),
         _ => (
-            vocab::print::answer(session),
+            vocab::fmt_cmd::answer_stdout(session),
             "vocab",
             words(&["fmt", "--stdout"]),
         ),

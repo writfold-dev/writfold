@@ -42,21 +42,24 @@ fn word_span(text: &str, from: u32, word: &str) -> Option<Span> {
     Some(Span::new(at, at + word.len()))
 }
 
-fn lifecycle(sink: &mut Sink<'_>, f: &File, n: &Names<'_>, all: &[File]) {
-    let short = crate::vocab::names::split(&f.stem).1;
-    let Ok(l) = decl_life::lifecycle(&f.text, short, &f.shown) else {
-        return;
-    };
-    let owner = format!("lifecycle `{}`", f.stem);
+fn check_lifecycle_needs(
+    sink: &mut Sink<'_>,
+    f: &File,
+    l: &crate::vocab::Lifecycle,
+    owner: &str,
+    n: &Names<'_>,
+    all: &[File],
+) {
     for need in &l.needs {
         for word in &need.gates {
             let Some(id) = word.strip_prefix("gate:") else {
                 continue;
             };
-            let span = word_span(&f.text, need.key.span.start, word);
+            let span = word_span(&f.text, need.key.span.start, word)
+                .or_else(|| word_span(&f.text, need.key.span.start, id));
             // A lifecycle's gate is always judged for a record, so an undefined
             // one is an error even with no repository in view.
-            gate_ref(sink, f, n, (&owner, id), span, true);
+            gate_ref(sink, f, n, (owner, id), span, true);
             let found = all
                 .iter()
                 .find(|g| g.kind == Kind::Gate && g.stem == id && clean(g));
@@ -80,6 +83,15 @@ fn lifecycle(sink: &mut Sink<'_>, f: &File, n: &Names<'_>, all: &[File]) {
             }
         }
     }
+}
+
+fn lifecycle(sink: &mut Sink<'_>, f: &File, n: &Names<'_>, all: &[File]) {
+    let short = crate::vocab::names::split(&f.stem).1;
+    let Ok(l) = decl_life::lifecycle(&f.text, short, &f.shown) else {
+        return;
+    };
+    let owner = format!("lifecycle `{}`", f.stem);
+    check_lifecycle_needs(sink, f, &l, &owner, n, all);
 }
 
 /// The expressions a gate's argv gives `--where`, each with the item that
@@ -135,13 +147,34 @@ pub(super) fn check(all: &[File], n: &Names<'_>) -> Report {
     let mut report = Report::default();
     let root = all
         .iter()
-        .find(|f| f.kind == Kind::Gate && f.origin == crate::gate::def::Origin::Kb)
-        .and_then(|f| f.dir.parent()?.parent());
+        .find(|f| {
+            f.origin == crate::gate::def::Origin::Kb
+                && (f.kind == Kind::Gate || f.shown.ends_with(".vocab"))
+        })
+        .and_then(|f| {
+            if f.shown.ends_with(".vocab") {
+                f.dir.ancestors().find(|a| a.join(".writfold").is_dir())
+            } else {
+                f.dir.parent()?.parent()
+            }
+        });
     let vocabulary = root.and_then(crate::vocab::load::load);
     for f in all.iter().filter(|f| clean(f)) {
         let mut sink = Sink::new(&f.shown, &f.text);
         match (f.kind, f.origin) {
             (Kind::VocabLifecycle, _) => lifecycle(&mut sink, f, n, all),
+            (Kind::VocabKind, _) if f.shown.ends_with(".vocab") => {
+                if let Some(v) = &vocabulary {
+                    for lf in &v.lifecycles.files {
+                        if lf.shown == f.shown
+                            && let Ok(l) = &lf.value
+                        {
+                            let owner = format!("lifecycle `{}`", lf.qname());
+                            check_lifecycle_needs(&mut sink, f, l, &owner, n, all);
+                        }
+                    }
+                }
+            }
             (Kind::Gate, crate::gate::def::Origin::Kb) => query(&mut sink, f, vocabulary.as_ref()),
             _ => {}
         }

@@ -130,9 +130,10 @@ fn end_text(v: &Vocabulary, conn: &Connection, judged: &Judged, end: &Place) -> 
 pub fn link_types(session: &Session<'_>) -> Vec<String> {
     let mut types: Vec<String> = LINK_TYPES.iter().map(|t| (*t).to_owned()).collect();
     if let Some(v) = session.vocabulary() {
-        // A file that did not read still names its type: the kernel then
-        // says it cannot be told, rather than the list refusing it.
         for file in &v.relations.files {
+            if file.value.is_err() {
+                continue;
+            }
             let name = file.qname();
             if !types.contains(&name) {
                 types.push(name);

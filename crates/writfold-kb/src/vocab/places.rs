@@ -148,7 +148,7 @@ pub fn owner<'a, T>(group: &'a Group<T>, from: &str, name: &str) -> Owner<'a, T>
             }
         }
         Found::Many(_) | Found::Unlisted => Owner::Unread,
-        Found::Missing if group.unlisted.is_some() => Owner::Unread,
+        Found::Missing if !group.whole() => Owner::Unread,
         Found::Missing => Owner::Absent,
     }
 }

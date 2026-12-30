@@ -99,7 +99,9 @@ fn shape(verb: &str, flag: &str) -> Shape {
         || writes::SWITCHES.contains(&flag)
         || proposals::SWITCHES.contains(&flag)
         // `record|propose investigation --signatures a,b` takes a value.
-        || (flag == "signatures" && !matches!(verb, "record" | "propose"));
+        || (flag == "signatures" && !matches!(verb, "record" | "propose"))
+        // `vocab fmt --check` is a switch; elsewhere `--check` takes a value (deliver).
+        || (verb == "vocab" && flag == "check");
     match () {
         () if switch => Shape::Switch,
         () if matches!(flag, "field" | "step") => Shape::Repeat,

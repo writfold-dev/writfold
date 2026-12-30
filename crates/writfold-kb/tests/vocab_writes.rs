@@ -119,12 +119,12 @@ fn an_end_of_the_wrong_kind_is_refused_and_nothing_is_written() -> TestResult {
     let said = refused(&w, link("hosts", "harbor-db", "harbor-api", None))?;
     assert_eq!(
         said,
-        "refused: hosts takes from = service, and harbor-db is a store (.writfold/vocabulary/relations/hosts.toml:4)"
+        "refused: hosts takes from = service, and harbor-db is a store (.writfold/vocabulary/rel-hosts.vocab:1)"
     );
     let said = refused(&w, link("hosts", "harbor-api", "lantern-ui", None))?;
     assert!(
         said.contains("hosts takes to = store, and lantern-ui is a service")
-            && said.ends_with("hosts.toml:5)"),
+            && said.ends_with("rel-hosts.vocab:1)"),
         "{said}"
     );
     assert!(!exists(
@@ -146,7 +146,7 @@ fn an_end_with_no_kind_cannot_be_told_and_is_refused() -> TestResult {
     let said = refused(&w, link("hosts", "harbor-api", "nameless", None))?;
     assert!(
         said.contains("to nameless has no kind, so its kind cannot be told")
-            && said.ends_with("hosts.toml:5)"),
+            && said.ends_with("rel-hosts.vocab:1)"),
         "{said}"
     );
     assert!(!exists(
@@ -335,7 +335,7 @@ fn asset_fields_keep_exact_names_and_every_occurrence_before_admission() -> Test
     new.fields = vec!["size:integer=1".parse()?];
     let said = refused(&w, attempt(&new))?;
     assert!(
-        said.contains("one of 0, 2") && said.contains("storage.toml:4"),
+        said.contains("one of 0, 2") && said.contains("kind-storage.vocab:"),
         "{said}"
     );
     assert!(!exists(&w, path));
@@ -351,30 +351,32 @@ fn asset_fields_keep_exact_names_and_every_occurrence_before_admission() -> Test
 
 #[test]
 fn asset_field_diagnostics_follow_the_loaded_path_not_a_rebuilt_kind_name() -> TestResult {
-    use support::vocab::kind;
     let w = world(&[])?;
     // The root and zone namespace share a short name. Only the latter
-    // contributes; its actual file has two suffixes, not one.
-    let path = ".writfold/vocabulary/kinds/zone/base.toml.toml";
-    let invalid = "[field.flag]\ntype = \"boolean\"\nminimum = 0\n";
-    put_kind(&w, "base", invalid)?;
-    put(&w, path, &kind("base", invalid))?;
-    put_kind(&w, "switch", "is_a = \"zone/base\"\n")?;
+    // contributes; its file name differs from the kind name it declares.
+    let path = ".writfold/vocabulary/zone/custom-base.vocab";
+    support::vocab::put_raw(
+        &w,
+        ".writfold/vocabulary/root-base.vocab",
+        "kind base \"Root\" {\n  count?: int 10..5\n}\n",
+    )?;
+    support::vocab::put_raw(&w, path, "kind base \"Zone\" {\n  count?: int 10..5\n}\n")?;
+    support::vocab::put_raw(
+        &w,
+        ".writfold/vocabulary/switch.vocab",
+        "kind switch is zone/base \"Switch\" { }\n",
+    )?;
     let new = Write::Asset(Asset {
-        fields: vec!["flag:boolean=false".parse()?],
+        fields: vec!["count:integer=3".parse()?],
         ..asset("test-switch", "switch")
     });
     let said = refused(&w, new.clone())?;
     assert!(
-        said.contains(&format!("{path}:6:")) && said.contains("flag"),
+        said.contains(&format!("{path}:2:")) && said.contains("count"),
         "{said}"
     );
     assert!(!exists(&w, "inventory/assets/test-switch.json"));
-    put(
-        &w,
-        path,
-        &kind("base", "[field.flag]\ntype = \"boolean\"\n"),
-    )?;
+    support::vocab::put_raw(&w, path, "kind base \"Zone\" {\n  count?: int 0..5\n}\n")?;
     assert_eq!(write(&w, new)?.1, 0);
     Ok(())
 }

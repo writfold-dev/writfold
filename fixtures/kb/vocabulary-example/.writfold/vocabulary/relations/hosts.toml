@@ -1,5 +1,0 @@
-schema = "writfold-relation/1"
-relation = "hosts"
-description = "The cluster a service or a database runs on"
-from = ["cluster"]
-to = ["service", "database"]

@@ -4,16 +4,77 @@
 use super::{TestResult, World, git};
 use writfold_kb::Verb;
 
-/// Write one file of the KB (and its directories), then commit.
-pub fn put(w: &World, path: &str, text: &str) -> TestResult {
+/// Write one file of the KB verbatim (and its directories), then commit.
+pub fn put_raw(w: &World, path: &str, text: &str) -> TestResult {
     let full = w.kb.join(path);
     if let Some(parent) = full.parent() {
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(full, text)?;
     git(&w.kb, &["add", "-A"])?;
-    git(&w.kb, &["commit", "-q", "-m", "change"])?;
+    git(&w.kb, &["commit", "-q", "--allow-empty", "-m", "change"])?;
     Ok(())
+}
+
+/// Write one file of the KB (and its directories), then commit.
+/// Legacy `.writfold/vocabulary/{kinds,relations,lifecycles}/**/*.toml` test
+/// fixtures are translated to `.vocab` files in the same namespace (#1815).
+pub fn put(w: &World, path: &str, text: &str) -> TestResult {
+    if let Some((dest, body)) = translate_legacy_vocab(path, text) {
+        return put_raw(w, &dest, &body);
+    }
+    put_raw(w, path, text)
+}
+
+fn translate_legacy_vocab(path: &str, text: &str) -> Option<(String, String)> {
+    let rest = path.strip_prefix(".writfold/vocabulary/")?;
+    let (group, sub) = rest.split_once('/')?;
+    if !matches!(group, "kinds" | "relations" | "lifecycles") || !sub.ends_with(".toml") {
+        return None;
+    }
+    let without_ext = sub.trim_end_matches(".toml");
+    let (ns, stem) = match without_ext.rsplit_once('/') {
+        Some((ns, s)) => (ns, s),
+        None => ("", without_ext),
+    };
+    let prefix = match group {
+        "kinds" => "kind",
+        "relations" => "rel",
+        _ => "life",
+    };
+    let dest = if ns.is_empty() {
+        format!(".writfold/vocabulary/{prefix}-{stem}.vocab")
+    } else {
+        format!(".writfold/vocabulary/{ns}/{prefix}-{stem}.vocab")
+    };
+    let dir = writfold_runtime::testdir::Dir::new("vocab-xlate").ok()?;
+    let tmp_file = dir.join(path);
+    if let Some(parent) = tmp_file.parent() {
+        std::fs::create_dir_all(parent).ok()?;
+    }
+    std::fs::write(&tmp_file, text).ok()?;
+    let body = match writfold_kb::vocab::load::load_toml(&dir) {
+        Some(v) if v.problems().is_empty() => {
+            let rendered = writfold_kb::vocab::print::page(&v);
+            // Strip namespace prefix from declaration header since `.vocab` sits in `ns/`.
+            let unqual = if ns.is_empty() {
+                rendered
+            } else {
+                rendered
+                    .replace(&format!("kind {ns}/"), "kind ")
+                    .replace(&format!("abstract kind {ns}/"), "abstract kind ")
+                    .replace(&format!("relation {ns}/"), "relation ")
+                    .replace(&format!("lifecycle {ns}/"), "lifecycle ")
+            };
+            if writfold_records::vocab::read(&unqual).is_ok() {
+                unqual
+            } else {
+                format!("-- invalid converted vocab\nkind {stem} {{\n")
+            }
+        }
+        _ => format!("-- invalid vocab fixture\nkind {stem} {{\n"),
+    };
+    Some((dest, body))
 }
 
 pub fn kind(name: &str, extra: &str) -> String {

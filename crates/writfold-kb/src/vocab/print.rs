@@ -161,6 +161,17 @@ fn relation(v: &Vocabulary, file: &Parsed<Relation>, r: &Relation) -> String {
         };
         body.push(format!("  {count} target per source"));
     }
+    if let Some(each) = &r.each_to {
+        let count = match each.value {
+            EachFrom::One => "one",
+            EachFrom::Some => "some",
+            EachFrom::AtMostOne => "at most one",
+        };
+        body.push(format!("  {count} source per target"));
+    }
+    if r.acyclic.is_some() {
+        body.push("  acyclic".to_owned());
+    }
     let head = format!(
         "relation {}: {} {described}",
         name(&file.qname()),
@@ -208,14 +219,20 @@ fn built_in(v: &Vocabulary) -> Option<String> {
     (!left.is_empty()).then_some(out)
 }
 
-/// The page: the same bytes for the same declarations.
-pub fn page(v: &Vocabulary) -> String {
-    let mut blocks: Vec<String> = unread(v).into_iter().collect();
-    let same: Vec<String> = twice(&v.kinds)
-        .chain(twice(&v.lifecycles))
-        .chain(twice(&v.relations))
-        .collect();
-    blocks.extend((!same.is_empty()).then(|| same.join("\n")));
+/// Render declarations without the trailing built-in relations comment (for `kb vocab fmt`).
+pub(super) fn document_only(v: &Vocabulary) -> String {
+    let mut blocks = render_decls(v);
+    if blocks.is_empty() {
+        return String::new();
+    }
+    let mut out = blocks.join("\n\n");
+    out.push('\n');
+    blocks.clear();
+    out
+}
+
+fn render_decls(v: &Vocabulary) -> Vec<String> {
+    let mut blocks: Vec<String> = Vec::new();
     for at in tree(v) {
         let Some(file) = v.kinds.files.get(at) else {
             continue;
@@ -235,6 +252,27 @@ pub fn page(v: &Vocabulary) -> String {
     for (_, file, r) in declared(&v.relations) {
         blocks.push(relation(v, file, r));
     }
+    for (_, file, rule) in declared(&v.rules) {
+        let desc = if rule.description.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", text(&rule.description))
+        };
+        let f = writfold_records::vocab::fmt::fmt_formula(&rule.formula, 0, false);
+        blocks.push(format!("rule {}{desc} {{\n  {f}\n}}", name(&file.qname())));
+    }
+    blocks
+}
+
+/// The page: the same bytes for the same declarations.
+pub fn page(v: &Vocabulary) -> String {
+    let mut blocks: Vec<String> = unread(v).into_iter().collect();
+    let same: Vec<String> = twice(&v.kinds)
+        .chain(twice(&v.lifecycles))
+        .chain(twice(&v.relations))
+        .collect();
+    blocks.extend((!same.is_empty()).then(|| same.join("\n")));
+    blocks.extend(render_decls(v));
     blocks.extend(built_in(v));
     let mut out = blocks.join("\n\n");
     out.push('\n');

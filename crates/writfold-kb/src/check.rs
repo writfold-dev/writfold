@@ -139,7 +139,10 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     // The vocabulary (#276), only where one is declared: a KB without
     // one reads as before.
     if crate::vocab::load(&ws.root).is_some() {
-        let verb = Verb::Vocab { check: true };
+        let verb = Verb::Vocab {
+            check: true,
+            rule: None,
+        };
         let command = "writfold kb vocab check".into();
         parts.push(sub((request, &ws.look), "vocabulary", command, verb));
     }

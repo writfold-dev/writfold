@@ -53,9 +53,13 @@ policy | never | index | no | policy
 policy --paths | never | index | no | policy --paths unit
 policy --use | never | index | no | policy --use
 vocab | never | index | no | vocab
+vocab --check | never | index | no | vocab --check
 vocab check | never | index | no | vocab check
 vocab check --since | never | index | no | vocab check --since HEAD
 vocab next | never | index | no | vocab next harbor-api
+vocab fmt | always | no | no | - a write by design: formats .writfold/vocabulary/*.vocab
+vocab fmt --check | never | no | no | vocab fmt --check
+vocab fmt --stdout | never | no | no | vocab fmt --stdout
 lint | never | no | no | lint
 agent inspect | never | index | no | agent inspect reviewer
 agent prepare | always | index | no | - a write by design: an invocation record and the package

@@ -6221,32 +6221,24 @@ laws = [
   "Calculus.Rule.someT_yes", "Calculus.Rule.someT_no", "Calculus.Rule.someT_no_intro",
   "Calculus.Rule.someT_no_iff", "Calculus.Rule.someT_whole", "Calculus.Rule.hoist_refines",
 ]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.lone_t"
 implements = "Calculus.Rule.loneT"
 theorem = "Writfold.Core.Conform.rule_lone_t_implements"
 laws = ["Calculus.Rule.lone_is_counted"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.un_val"
 implements = "unLookup"
 theorem = "Writfold.Core.Conform.rule_un_val_spec"
 laws = []
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.bin_val"
 implements = "binLookup"
 theorem = "Writfold.Core.Conform.rule_bin_val_spec"
 laws = []
-runs = false
-issue = 1759
 
 [[out]]
 function = "rule.reach.edge_ok"
@@ -6285,8 +6277,6 @@ laws = [
   "Calculus.Rule.reachT_yes_intro", "Calculus.Rule.reachT_no_intro",
   "Calculus.Rule.reach_computes",
 ]
-runs = false
-issue = 1759
 
 [[out]]
 function = "rule.reach.any_target_row"
@@ -6321,8 +6311,6 @@ function = "rule.reach.reach_back"
 implements = "Calculus.Rule.reachT"
 theorem = "Writfold.Core.Conform.rule_reach_back_computes"
 laws = ["Calculus.Rule.reach_back_computes"]
-runs = false
-issue = 1759
 
 [[out]]
 function = "rule.eval.copy_u32"
@@ -6389,16 +6377,12 @@ laws = [
   "Calculus.Rule.reachR_yes", "Calculus.Rule.rule_atom_is_where_atom",
   "Calculus.Rule.out_is_some_bin", "Calculus.Rule.told_holds",
 ]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.eval.witness"
 implements = "Calculus.Rule.witness"
 theorem = "Writfold.Core.Conform.rule_witness_breaks"
 laws = ["Calculus.Rule.witness_breaks"]
-runs = false
-issue = 1759
 
 [[out]]
 function = "rule.var.take_var_tasks"
@@ -6453,16 +6437,12 @@ function = "rule.cost.cost"
 implements = "Calculus.Rule.cost"
 theorem = "Writfold.Core.Conform.rule_cost_bounds"
 laws = ["Calculus.Rule.cost_bounds"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.plan.plan"
 implements = "Calculus.Rule.eval"
 theorem = "Writfold.Core.Conform.rule_plan_refines"
 laws = ["Calculus.Rule.plan_refines"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.view.of_bool"
@@ -6505,16 +6485,12 @@ function = "rule.view.field_bin_t"
 implements = "Calculus.Rule.fieldBinT"
 theorem = "Writfold.Core.Conform.rule_view_field_bin_t_implements"
 laws = ["Calculus.Rule.fieldBinT_le"]
-runs = false
-issue = 1759
 
 [[link]]
 function = "rule.view.un_t"
 implements = "Calculus.Rule.unT"
 theorem = "Writfold.Core.Conform.rule_view_un_t_implements"
 laws = ["Calculus.Rule.unT_le"]
-runs = false
-issue = 1759
 
 [[out]]
 function = "records.is_escaped_char"
@@ -6726,32 +6702,24 @@ function = "vocab.graph.abstract_fit"
 implements = "Calculus.KindGraph.abstractFit"
 theorem = "Writfold.Core.Conform.kg_abstract_fit_spec"
 laws = ["Calculus.KindGraph.abstract_own_is_misfit", "Calculus.KindGraph.abstract_subkind_fits", "Calculus.KindGraph.abstract_needs_whole"]
-runs = false
-issue = 1815
 
 [[link]]
 function = "instance.ends_to"
 implements = "Calculus.search"
 theorem = "Writfold.Core.Conform.ends_to_implements"
 laws = ["Calculus.absence_needs_whole", "Calculus.search_yes_iff"]
-runs = false
-issue = 1815
 
 [[link]]
 function = "instance.interpret_to"
 implements = "Calculus.counted"
 theorem = "Writfold.Core.Conform.interpret_to_implements"
 laws = ["Calculus.excess_is_witness", "Calculus.missing_needs_whole", "Calculus.single_needs_whole", "Calculus.repeat_counts_once"]
-runs = false
-issue = 1815
 
 [[link]]
 function = "rule.acyclic.cell_fact"
 implements = "Calculus.KindGraph.cellFact"
 theorem = "Writfold.Core.Conform.ac_cell_fact_implements"
 laws = ["Calculus.KindGraph.cellFact_oob_unknown"]
-runs = false
-issue = 1815
 
 [[out]]
 function = "rule.acyclic.row_facts"
@@ -6766,24 +6734,18 @@ function = "rule.acyclic.self_reach"
 implements = "Calculus.KindGraph.selfReach"
 theorem = "Writfold.Core.Conform.ac_self_reach_spec"
 laws = ["Calculus.KindGraph.cycle_is_witness", "Calculus.KindGraph.acyclic_needs_whole"]
-runs = false
-issue = 1815
 
 [[link]]
 function = "rule.acyclic.acyclic"
 implements = "Calculus.KindGraph.acyclicSpec"
 theorem = "Writfold.Core.Conform.ac_acyclic_spec"
 laws = ["Calculus.KindGraph.cycle_is_witness", "Calculus.KindGraph.acyclic_needs_whole"]
-runs = false
-issue = 1815
 
 [[link]]
 function = "rule.acyclic.acyclic_write_admits"
 implements = "Calculus.KindGraph.acyclicWriteAdmits"
 theorem = "Writfold.Core.Conform.ac_acyclic_write_admits_spec"
 laws = ["Calculus.KindGraph.acyclic_refuses_at_write", "Calculus.KindGraph.acyclic_write_never_refuses_doubt"]
-runs = false
-issue = 1815
 
 # Slice D multi-writer plan & run-state fold kernels (#1775, #1776)
 

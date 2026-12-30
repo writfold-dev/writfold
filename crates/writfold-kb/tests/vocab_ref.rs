@@ -114,7 +114,13 @@ fn a_ref_is_read_as_an_end_is() -> TestResult {
     let (lines, untyped) = said(&w, "\"steward\": \"team-nope\"")?;
     assert!(untyped, "{lines:?}");
     assert!(lines[0].contains("is not an asset in this KB"), "{lines:?}");
-    let (text, code) = verb(&w, Verb::Vocab { check: true })?;
+    let (text, code) = verb(
+        &w,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        },
+    )?;
     assert_eq!(code, 2, "{text}");
     assert!(text.contains("vocabulary=unknown"), "{text}");
     for values in [
@@ -169,7 +175,13 @@ fn a_ref_and_a_relationship_end_agree() -> TestResult {
         for target in targets {
             let (field, _) = said(&w, &format!("\"steward\": \"{target}\""))?;
             link(&w, "serves", "a", target)?;
-            let (all, _) = verb(&w, Verb::Vocab { check: true })?;
+            let (all, _) = verb(
+                &w,
+                Verb::Vocab {
+                    check: true,
+                    rule: None,
+                },
+            )?;
             let flag = |starts: &str| {
                 let row = all.lines().find(|l| l.starts_with(starts));
                 row.and_then(|l| l.split(' ').find(|word| word.starts_with("!vocab=")))

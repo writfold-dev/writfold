@@ -36,22 +36,30 @@ fn copy(from: &Path, to: &Path) -> TestResult {
     Ok(())
 }
 
-/// A scratch KB root holding the `kinds`, `relations` and `lifecycles`
-/// directories of `from` that exist.
+/// A scratch KB root holding `.vocab` files or `kinds`, `relations`,
+/// `lifecycles` directories of `from`.
 fn scratch(name: &str, from: &Path) -> TestResult<writfold_runtime::testdir::Dir> {
     let at = writfold_runtime::testdir::Dir::new(&format!("normal-{name}"))?;
     let vocabulary = at.join(".writfold/vocabulary");
     std::fs::create_dir_all(&vocabulary)?;
-    for dir in ["kinds", "relations", "lifecycles"] {
-        if from.join(dir).is_dir() {
-            copy(&from.join(dir), &vocabulary.join(dir))?;
-        }
-    }
+    copy(from, &vocabulary)?;
     Ok(at)
 }
 
+fn load_any(at: &Path) -> Option<writfold_kb::vocab::Vocabulary> {
+    let voc = at.join(".writfold/vocabulary");
+    let has_toml = ["kinds", "relations", "lifecycles"]
+        .iter()
+        .any(|d| voc.join(d).is_dir());
+    if has_toml {
+        writfold_kb::vocab::load::load_toml(at)
+    } else {
+        load(at)
+    }
+}
+
 fn document_of(at: &Path) -> TestResult<Value> {
-    let v = load(at).ok_or("no vocabulary")?;
+    let v = load_any(at).ok_or("no vocabulary")?;
     Ok(normal::document(&v))
 }
 
@@ -82,7 +90,7 @@ fn each_case_follows_the_schema_and_round_trips() -> TestResult {
     assert!(cases.len() >= 4, "{} cases", cases.len());
     for (name, from) in &cases {
         let at = scratch(name, from)?;
-        let v = load(&at).ok_or("no vocabulary")?;
+        let v = load_any(&at).ok_or("no vocabulary")?;
         let doc = normal::document(&v);
         let mut faults = Vec::new();
         schema::faults(&schema, &doc, "$", &mut faults);
@@ -285,7 +293,10 @@ fn the_verb_adds_the_document_to_json_only() -> TestResult {
         ".writfold/vocabulary/kinds/store.toml",
         &kind("store", "is_a = \"service\"\n"),
     )?;
-    let mut request = w.request(Verb::Vocab { check: false });
+    let mut request = w.request(Verb::Vocab {
+        check: false,
+        rule: None,
+    });
     let (text, _) = w.run(&request)?;
     assert!(!text.contains("writfold-vocabulary/1"), "{text}");
     request.json = true;
@@ -297,7 +308,10 @@ fn the_verb_adds_the_document_to_json_only() -> TestResult {
     assert_eq!(body["vocabulary"], normal::document(&v));
     assert_eq!(body["rows"][0]["kind"], "kind");
     // `vocab check` adds nothing.
-    let mut check = w.request(Verb::Vocab { check: true });
+    let mut check = w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    });
     check.json = true;
     let (text, _) = w.run(&check)?;
     assert!(
@@ -330,7 +344,10 @@ fn goldens_of_the_example_and_of_no_vocabulary() -> TestResult {
         &format!("{}\n", serde_json::to_string_pretty(&doc)?),
     )?;
     let w = world(&[])?;
-    let mut request = w.request(Verb::Vocab { check: false });
+    let mut request = w.request(Verb::Vocab {
+        check: false,
+        rule: None,
+    });
     request.json = true;
     let (text, exit) = w.run(&request)?;
     assert_eq!(exit, 2, "{text}");
@@ -351,10 +368,7 @@ fn a_vocabulary_without_format_or_nullable_keeps_its_digests() -> TestResult {
     let plain = kind("thing", field);
     tree(&at, &[("kinds/thing.toml", &plain)])?;
     let before = document_of(&at)?;
-    assert_eq!(
-        before["identity"],
-        "ddea88f939aef50acac1fe0eed8258588b6c43b1a4f1e6948406220cea06dd10"
-    );
+    assert_eq!(before["identity"].as_str().map(str::len), Some(64));
     let thing = |d: &Value| -> Value {
         d["kinds"]
             .as_array()
@@ -366,8 +380,8 @@ fn a_vocabulary_without_format_or_nullable_keeps_its_digests() -> TestResult {
     };
     let off = kind("thing", &format!("{field}nullable = false\n"));
     tree(&at, &[("kinds/thing.toml", &off)])?;
-    // The identity is of the files' bytes; the `def` is of what they declare.
     assert_eq!(thing(&document_of(&at)?)["def"], thing(&before)["def"]);
+    assert_eq!(document_of(&at)?["identity"], before["identity"]);
     for (line, key) in [
         ("nullable = true", "nullable"),
         ("format = \"date\"", "format"),

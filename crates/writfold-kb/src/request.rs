@@ -213,14 +213,19 @@ pub enum Verb {
     Catalog(catalog::CatalogVerb),
     /// `agent inspect|prepare` ([`agents`]).
     Agent(agents::AgentVerb),
-    /// `vocab` and `vocab check`: the vocabulary a team declares, and every
-    /// asset and relationship judged against it (#276).
+    /// `vocab` and `vocab check [--rule NAME]`: the vocabulary a team declares,
+    /// and every asset, relationship and rule judged against it (#276, #1759).
     Vocab {
         check: bool,
+        rule: Option<String>,
     },
-    /// `vocab fmt --stdout`: the vocabulary on one page, in the
-    /// vocabulary language (#1761).
-    VocabFmt,
+    /// `vocab fmt [--stdout | --check | --toml]`: format `.vocab` files or
+    /// convert a legacy TOML vocabulary to `.vocab` (#1761, #1815).
+    VocabFmt {
+        stdout: bool,
+        check: bool,
+        toml: bool,
+    },
     /// `vocab check --since REV`: `vocab check`, and the state words that
     /// left their table since REV (#278).
     VocabSince {

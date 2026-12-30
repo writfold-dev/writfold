@@ -216,9 +216,8 @@ fn a_past_edge_with_a_note_goes_on_the_record_without_receipts() -> TestResult {
     );
     let (text, exit) = change(&w, set("svc-3", "retired", Some("the vendor shut it down")))?;
     assert_eq!(exit, 0, "{text}");
-    // The key was written `active->retired`; it is matched by its edge.
     assert!(
-        text.contains("is matched by its edge, active -> retired"),
+        text.contains("lifecycle: active -> retired on the record: the vendor shut it down"),
         "{text}"
     );
     let record: serde_json::Value = serde_json::from_str(&file(&w, "svc-3")?)?;

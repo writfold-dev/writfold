@@ -106,8 +106,8 @@ fn a_citation_reads_each_verdict_as_the_vocabulary_moves() -> TestResult {
     );
     // The relation is renamed with the same body: renamed, naming where.
     std::fs::rename(
-        w.kb.join(".writfold/vocabulary/relations/guards.toml"),
-        w.kb.join(".writfold/vocabulary/relations/kept-by.toml"),
+        w.kb.join(".writfold/vocabulary/rel-guards.vocab"),
+        w.kb.join(".writfold/vocabulary/rel-kept-by.vocab"),
     )?;
     let held = relation("kept-by", "");
     put(&w, ".writfold/vocabulary/relations/kept-by.toml", &held)?;
@@ -130,7 +130,7 @@ fn a_file_that_does_not_read_is_never_gone() -> TestResult {
         &w,
         &[make(&w, "kind:service")?, make(&w, "kind:infra/queue")?],
     )?;
-    std::fs::remove_file(w.kb.join(".writfold/vocabulary/kinds/service.toml"))?;
+    std::fs::remove_file(w.kb.join(".writfold/vocabulary/kind-service.vocab"))?;
     put(
         &w,
         ".writfold/vocabulary/kinds/broken.toml",
@@ -140,7 +140,7 @@ fn a_file_that_does_not_read_is_never_gone() -> TestResult {
     assert!(!text.contains("!gone"), "{text}");
     assert!(text.contains("!unverifiable"), "{text}");
     // Read whole again, the name is gone.
-    std::fs::remove_file(w.kb.join(".writfold/vocabulary/kinds/broken.toml"))?;
+    std::fs::remove_file(w.kb.join(".writfold/vocabulary/kind-broken.vocab"))?;
     put(
         &w,
         ".writfold/vocabulary/kinds/other.toml",
@@ -155,7 +155,7 @@ fn a_file_that_does_not_read_is_never_gone() -> TestResult {
         "schema = \"nope\"\n",
     )?;
     let (text, _) = stale(&w)?;
-    assert!(text.contains("does not read"), "{text}");
+    assert!(text.contains("did not read"), "{text}");
     Ok(())
 }
 
@@ -377,7 +377,7 @@ fn a_declared_relation_named_like_a_link_type_is_never_the_built_in() -> TestRes
     note(&w, &[token])?;
     let (text, _) = stale(&w)?;
     assert_eq!(rows(&text).len(), 0, "{text}");
-    std::fs::remove_file(w.kb.join(path))?;
+    std::fs::remove_file(w.kb.join(".writfold/vocabulary/rel-owned-by.vocab"))?;
     let (text, _) = stale(&w)?;
     assert!(text.contains("!gone"), "{text}");
     assert!(!text.contains("!changed"), "{text}");
@@ -391,7 +391,7 @@ fn a_part_of_a_renamed_declaration_reads_renamed() -> TestResult {
     let state = make(&w, "lifecycle:svc#state:deprecated")?;
     let edge = make(&w, "lifecycle:svc#edge:deprecated->retired")?;
     note(&w, &[state, edge])?;
-    std::fs::remove_file(w.kb.join(".writfold/vocabulary/lifecycles/svc.toml"))?;
+    std::fs::remove_file(w.kb.join(".writfold/vocabulary/life-svc.vocab"))?;
     let body = SVC.replace("lifecycle = \"svc\"", "lifecycle = \"svc2\"");
     put(&w, ".writfold/vocabulary/lifecycles/svc2.toml", &body)?;
     let (text, _) = stale(&w)?;

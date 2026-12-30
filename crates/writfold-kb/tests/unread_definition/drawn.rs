@@ -112,6 +112,9 @@ pub(super) fn build(seed: u64) -> TestResult<(World, Vec<String>)> {
     for (path, text) in &definitions {
         put(&w, path, text)?;
     }
+    let mut actual_paths = Vec::new();
+    collect_vocab(&w.kb, ".writfold/vocabulary", &mut actual_paths)?;
+    actual_paths.sort();
     for n in 0..9 {
         let kind = d.one(&[
             "service",
@@ -149,7 +152,25 @@ pub(super) fn build(seed: u64) -> TestResult<(World, Vec<String>)> {
         );
         put(&w, &format!("inventory/relationships/r{n}.json"), &text)?;
     }
-    Ok((w, definitions.into_iter().map(|(path, _)| path).collect()))
+    Ok((w, actual_paths))
+}
+
+fn collect_vocab(kb: &std::path::Path, rel: &str, out: &mut Vec<String>) -> TestResult {
+    let dir = kb.join(rel);
+    if !dir.is_dir() {
+        return Ok(());
+    }
+    for entry in std::fs::read_dir(&dir)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let child = format!("{rel}/{name}");
+        if entry.path().is_dir() {
+            collect_vocab(kb, &child, out)?;
+        } else if name.ends_with(".vocab") {
+            out.push(child);
+        }
+    }
+    Ok(())
 }
 
 /// One `find --where`, or `None` when the expression is refused.
@@ -197,7 +218,10 @@ pub(super) fn said(w: &World) -> TestResult<Said> {
             out.expect.insert(atom.to_owned(), word.to_owned());
         }
     }
-    let mut request = w.request(Verb::Vocab { check: true });
+    let mut request = w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    });
     request.budget = writfold_kb::MAX_BUDGET;
     let (text, _) = w.run(&request)?;
     for line in text.lines().filter(|l| l.contains(" !vocab=")) {

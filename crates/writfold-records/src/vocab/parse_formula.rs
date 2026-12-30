@@ -182,57 +182,16 @@ fn parse_atom(p: &mut Parser<'_>) -> Result<Formula, Diag> {
     }
     if let Some(kind) = eat_set_quant(p) {
         let set = parse_set(p)?;
-        let end = set.span.end;
-        return Ok(Formula::SetTest {
-            kind,
-            set,
-            span: span_join(start, end),
-        });
+        let span = span_join(start, set.span.end);
+        return Ok(Formula::SetTest { kind, set, span });
     }
     let left = parse_operand(p)?;
-    if p.eat_word("in").is_some() {
+    if let Some((negated, neg_spelling)) = eat_in_op(p)? {
         let right = parse_set(p)?;
         let span = span_join(start, right.span.end);
         return Ok(Formula::In {
-            negated: false,
-            neg_spelling: "",
-            left,
-            right,
-            span,
-        });
-    }
-    if p.is_word(0, "not") && p.is_word(1, "in") {
-        p.expect_word("not")?;
-        p.expect_word("in")?;
-        let right = parse_set(p)?;
-        let span = span_join(start, right.span.end);
-        return Ok(Formula::In {
-            negated: true,
-            neg_spelling: "not",
-            left,
-            right,
-            span,
-        });
-    }
-    if p.eat_sym("!in").is_some() {
-        let right = parse_set(p)?;
-        let span = span_join(start, right.span.end);
-        return Ok(Formula::In {
-            negated: true,
-            neg_spelling: "!in",
-            left,
-            right,
-            span,
-        });
-    }
-    if p.is_sym(0, "!") && p.is_word(1, "in") {
-        p.expect_sym("!")?;
-        p.expect_word("in")?;
-        let right = parse_set(p)?;
-        let span = span_join(start, right.span.end);
-        return Ok(Formula::In {
-            negated: true,
-            neg_spelling: "!",
+            negated,
+            neg_spelling,
             left,
             right,
             span,
@@ -255,6 +214,26 @@ fn parse_atom(p: &mut Parser<'_>) -> Result<Formula, Diag> {
         right,
         span,
     })
+}
+
+fn eat_in_op(p: &mut Parser<'_>) -> Result<Option<(bool, &'static str)>, Diag> {
+    if p.eat_word("in").is_some() {
+        return Ok(Some((false, "")));
+    }
+    if p.is_word(0, "not") && p.is_word(1, "in") {
+        p.expect_word("not")?;
+        p.expect_word("in")?;
+        return Ok(Some((true, "not")));
+    }
+    if p.eat_sym("!in").is_some() {
+        return Ok(Some((true, "!in")));
+    }
+    if p.is_sym(0, "!") && p.is_word(1, "in") {
+        p.expect_sym("!")?;
+        p.expect_word("in")?;
+        return Ok(Some((true, "!")));
+    }
+    Ok(None)
 }
 
 fn parse_operand(p: &mut Parser<'_>) -> Result<Operand, Diag> {
@@ -356,58 +335,32 @@ fn parse_step(p: &mut Parser<'_>) -> Result<Step, Diag> {
     })
 }
 
+fn eat_word_or_sym(p: &mut Parser<'_>, w: &'static str, s: &'static str) -> Option<&'static str> {
+    p.eat_word(w).map(|_| w).or_else(|| p.eat_sym(s).map(|_| s))
+}
 fn eat_or(p: &mut Parser<'_>) -> Option<&'static str> {
-    if p.eat_word("or").is_some() {
-        Some("or")
-    } else if p.eat_sym("||").is_some() {
-        Some("||")
-    } else {
-        None
-    }
+    eat_word_or_sym(p, "or", "||")
 }
-
 fn eat_iff(p: &mut Parser<'_>) -> Option<&'static str> {
-    if p.eat_word("iff").is_some() {
-        Some("iff")
-    } else if p.eat_sym("<=>").is_some() {
-        Some("<=>")
-    } else {
-        None
-    }
+    eat_word_or_sym(p, "iff", "<=>")
 }
-
 fn eat_imp(p: &mut Parser<'_>) -> Option<&'static str> {
-    if p.eat_word("implies").is_some() {
-        Some("implies")
-    } else if p.eat_sym("=>").is_some() {
-        Some("=>")
-    } else {
-        None
-    }
+    eat_word_or_sym(p, "implies", "=>")
 }
-
 fn eat_and(p: &mut Parser<'_>) -> Option<&'static str> {
-    if p.eat_word("and").is_some() {
-        Some("and")
-    } else if p.eat_sym("&&").is_some() {
-        Some("&&")
-    } else {
-        None
-    }
+    eat_word_or_sym(p, "and", "&&")
 }
 
 fn eat_set_quant(p: &mut Parser<'_>) -> Option<SetQuant> {
-    if p.eat_word("some").is_some() {
-        Some(SetQuant::Some)
-    } else if p.eat_word("no").is_some() {
-        Some(SetQuant::No)
-    } else if p.eat_word("lone").is_some() {
-        Some(SetQuant::Lone)
-    } else if p.eat_word("one").is_some() {
-        Some(SetQuant::One)
-    } else {
-        None
-    }
+    const TABLE: [(&str, SetQuant); 4] = [
+        ("some", SetQuant::Some),
+        ("no", SetQuant::No),
+        ("lone", SetQuant::Lone),
+        ("one", SetQuant::One),
+    ];
+    TABLE
+        .into_iter()
+        .find_map(|(w, q)| p.eat_word(w).map(|_| q))
 }
 
 fn eat_cmp(p: &mut Parser<'_>) -> Option<(CmpOp, &'static str)> {

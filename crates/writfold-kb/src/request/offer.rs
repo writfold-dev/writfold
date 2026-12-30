@@ -156,7 +156,19 @@ impl Verb {
                 ..
             } => lint_rename(paths, *write),
             Verb::Lint { paths, .. } => naming(Hold::Reads, paths.iter().map(|p| p.as_path())),
-            Verb::Brief { .. }
+            other => other.offer_tail(),
+        }
+    }
+
+    fn offer_tail(&self) -> Offer<'_> {
+        match self {
+            Verb::VocabFmt {
+                stdout,
+                check,
+                toml,
+            } if !(*stdout || *check || *toml) => row(Hold::Writes),
+            Verb::VocabFmt { .. }
+            | Verb::Brief { .. }
             | Verb::Context { .. }
             | Verb::Path { .. }
             | Verb::VocabNext { .. }
@@ -177,7 +189,6 @@ impl Verb {
             | Verb::PolicyUse
             | Verb::PolicyPaths { .. }
             | Verb::Vocab { .. }
-            | Verb::VocabFmt
             | Verb::VocabSince { .. } => row(Hold::Reads),
             Verb::Stale {
                 offline: false,
@@ -194,11 +205,7 @@ impl Verb {
             | Verb::IndexRebuild
             | Verb::IndexVerify => row(kept(OPERATOR, SHELL)),
             Verb::Report(_) => row(REPORTS),
-            Verb::FindEval { .. }
-            | Verb::IndexCheck
-            | Verb::Repos { .. }
-            | Verb::Handoff { .. }
-            | Verb::Catalog(_) => row(UNDECIDED),
+            _ => row(UNDECIDED),
         }
     }
 
@@ -254,7 +261,7 @@ impl Verb {
             | Verb::HandoffReceive(_)
             | Verb::Catalog(_)
             | Verb::Vocab { .. }
-            | Verb::VocabFmt
+            | Verb::VocabFmt { .. }
             | Verb::VocabSince { .. } => None,
         }
     }

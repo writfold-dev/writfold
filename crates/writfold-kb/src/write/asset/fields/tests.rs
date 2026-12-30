@@ -16,18 +16,16 @@ fn partial(dir: &Path) -> io::Result<Vec<io::Result<String>>> {
 #[test]
 fn a_visible_kind_needs_a_full_listing_and_a_completed_pass_on_every_file() -> TestResult {
     let root = writfold_runtime::testdir::Dir::new("asset-fields")?;
-    let kinds = root.join(vocab::KINDS);
-    fs::create_dir_all(&kinds)?;
-    for (name, body) in [
-        ("parent", "[field.level]\ntype = \"integer\""),
-        ("child", "is_a = \"parent\""),
-    ] {
-        let text = format!(
-            "schema = \"{}\"\nkind = \"{name}\"\ndescription = \"test\"\n{body}\n",
-            vocab::KIND_SCHEMA
-        );
-        fs::write(kinds.join(format!("{name}.toml")), text)?;
-    }
+    let vocab_dir = root.join(vocab::DIR);
+    fs::create_dir_all(&vocab_dir)?;
+    fs::write(
+        vocab_dir.join("parent.vocab"),
+        "kind parent \"test\" {\n  level?: int\n}\n",
+    )?;
+    fs::write(
+        vocab_dir.join("child.vocab"),
+        "kind child is parent \"test\" { }\n",
+    )?;
     let mut full = vocab::load(&root).ok_or("no vocabulary")?;
     let part = load_with(&root, partial).ok_or("no partial vocabulary")?;
     fs::remove_dir_all(&root)?;

@@ -44,7 +44,13 @@ fn json(w: &World, verb: Verb) -> TestResult<(Value, u8)> {
 
 /// `vocab check`: each listed record's fit, and the totals.
 fn check(w: &World) -> TestResult<(Vec<(String, String)>, Value)> {
-    let (body, _) = json(w, Verb::Vocab { check: true })?;
+    let (body, _) = json(
+        w,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        },
+    )?;
     let rows = body["rows"].as_array().cloned().unwrap_or_default();
     let mut fits = Vec::new();
     for row in rows {

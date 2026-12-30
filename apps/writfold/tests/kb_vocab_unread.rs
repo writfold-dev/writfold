@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
-const KIND: &str = "schema = \"writfold-asset-kind/1\"\nkind = \"service\"\ndescription = \"A service\"\nlifecycle = \"svc\"\n";
-const LIFE: &str = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"planned\", \"active\", \"retired\"]\nedges = [\"planned -> active\", \"active -> retired\"]\nfinal = [\"retired\"]\n";
+const KIND: &str = "kind service \"A service\" {\n  lifecycle svc\n}\n";
+const LIFE: &str = "lifecycle svc {\n  starts planned\n  planned -> active\n  active -> retired\n  final retired\n}\n";
 
 struct Kb(PathBuf);
 
@@ -59,13 +59,10 @@ fn check(kb: &Path) -> Result<(i32, String)> {
 
 #[test]
 fn a_clean_vocabulary_is_well_formed_and_a_fault_is_not() -> Result {
-    let clean = kb(
-        "clean",
-        &[("kinds/service.toml", KIND), ("lifecycles/svc.toml", LIFE)],
-    )?;
+    let clean = kb("clean", &[("service.vocab", KIND), ("svc.vocab", LIFE)])?;
     assert_eq!(check(&clean.0)?.1, "yes");
-    let orphan = KIND.replace("lifecycle = \"svc\"", "is_a = \"workload\"");
-    let faulty = kb("faulty", &[("kinds/service.toml", &orphan)])?;
+    let orphan = "kind service is workload \"A service\" { }\n";
+    let faulty = kb("faulty", &[("service.vocab", orphan)])?;
     assert_eq!(check(&faulty.0)?.1, "no");
     Ok(())
 }
@@ -74,15 +71,15 @@ fn a_clean_vocabulary_is_well_formed_and_a_fault_is_not() -> Result {
 fn a_vocabulary_that_did_not_read_is_never_well_formed() -> Result {
     let queue = KIND.replace("service", "queue");
     let cut = &queue[..queue.len() / 2];
-    let base = [("kinds/service.toml", KIND), ("lifecycles/svc.toml", LIFE)];
+    let base = [("service.vocab", KIND), ("svc.vocab", LIFE)];
     let cases = [
         ("cut", cut),
-        ("malformed", "schema = = [\n"),
+        ("malformed", "kind = = [\n"),
         ("binary", "\u{0}\u{1}\u{2}"),
     ];
     for (name, text) in cases {
         let mut files = base.to_vec();
-        files.push(("kinds/queue.toml", text));
+        files.push(("queue.vocab", text));
         let k = kb(name, &files)?;
         let (exit, word) = check(&k.0)?;
         assert_eq!(word, "unknown", "{name}: nothing found, and not read whole");
@@ -92,10 +89,7 @@ fn a_vocabulary_that_did_not_read_is_never_well_formed() -> Result {
     // and hiding that file never flips well_formed to "no" (#1660).
     let k = kb(
         "named",
-        &[
-            ("kinds/service.toml", KIND),
-            ("lifecycles/svc.toml", "x = [\n"),
-        ],
+        &[("service.vocab", KIND), ("svc.vocab", "lifecycle = [\n")],
     )?;
     let (exit, word) = check(&k.0)?;
     assert_eq!((exit, word.as_str()), (3, "unknown"));
@@ -104,10 +98,22 @@ fn a_vocabulary_that_did_not_read_is_never_well_formed() -> Result {
 
 #[test]
 fn a_directory_that_cannot_be_listed_is_never_well_formed() -> Result {
-    let k = kb("unlisted", &[("lifecycles/svc.toml", LIFE)])?;
-    // `kinds` is a file, not a directory: it cannot be listed.
-    fs::write(k.0.join(".writfold/vocabulary/kinds"), "not a directory")?;
-    let (exit, word) = check(&k.0)?;
+    let k = kb("unlisted", &[("svc.vocab", LIFE)])?;
+    // A namespace subdirectory that cannot be listed (chmod 000).
+    let bad_dir = k.0.join(".writfold/vocabulary/sub");
+    fs::create_dir_all(&bad_dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&bad_dir, fs::Permissions::from_mode(0o000))?;
+    }
+    let res = check(&k.0);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&bad_dir, fs::Permissions::from_mode(0o755));
+    }
+    let (exit, word) = res?;
     assert_ne!(word, "yes");
     assert_ne!(exit, 0);
     Ok(())

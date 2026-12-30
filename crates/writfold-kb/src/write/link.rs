@@ -53,7 +53,16 @@ fn evidence_ok(item: &str) -> bool {
 fn words(session: &Session<'_>, l: &Link) -> Result<(String, String)> {
     let types = admit::link_types(session);
     let types: Vec<&str> = types.iter().map(String::as_str).collect();
-    let rel = choose("type", Some(l.rel.as_str()), "", &types)?;
+    // When a vocabulary file did not read, an unlisted relation name may live
+    // in that file; hand it to `admit::admit` so law V refuses (exit 3) on doubt.
+    let rel = if !types.contains(&l.rel.as_str())
+        && !l.rel.trim().is_empty()
+        && session.vocabulary().is_some_and(|v| !v.relations.whole())
+    {
+        l.rel.trim().to_owned()
+    } else {
+        choose("type", Some(l.rel.as_str()), "", &types)?
+    };
     let states = admit::link_states(session, &rel);
     let (allowed, default): (Vec<&str>, &str) = match &states {
         Some(own) => (
@@ -107,6 +116,9 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
         ),
     )?;
     if let Some(why) = counted::refusal(session, &rel, (&l.from, &l.to), &status) {
+        return Err(KbError::Refused(why));
+    }
+    if let Some(why) = crate::vocab::acyclic::refusal(session, &rel, (&l.from, &l.to), &status) {
         return Err(KbError::Refused(why));
     }
     Ok(Plan {

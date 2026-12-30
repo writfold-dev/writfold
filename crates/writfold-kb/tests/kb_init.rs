@@ -194,18 +194,11 @@ fn init_writes_the_vocabulary_example_and_it_lints_clean() -> TestResult {
     let (text, exit) = init(&dir, Some("vocabulary"), false)?;
     assert_eq!(exit, 0, "{text}");
     assert!(
-        text.contains("wrote .writfold/vocabulary/lifecycles/service.toml"),
+        text.contains("wrote .writfold/vocabulary/vocabulary.vocab"),
         "{text}"
     );
     let fixture = support::fixture("vocabulary-example");
-    for file in [
-        ".writfold/vocabulary/kinds/service.toml",
-        ".writfold/vocabulary/kinds/database.toml",
-        ".writfold/vocabulary/kinds/cluster.toml",
-        ".writfold/vocabulary/relations/hosts.toml",
-        ".writfold/vocabulary/relations/depends-on.toml",
-        ".writfold/vocabulary/lifecycles/service.toml",
-    ] {
+    for file in [".writfold/vocabulary/vocabulary.vocab", ".gitattributes"] {
         assert_eq!(
             std::fs::read(dir.join(file))?,
             std::fs::read(fixture.join(file))?,

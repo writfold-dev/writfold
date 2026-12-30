@@ -65,19 +65,24 @@ fn the_references_between_vocabulary_files_are_checked() -> TestResult {
 #[test]
 fn an_edge_out_of_a_final_state_and_a_misnamed_file_are_refused() -> TestResult {
     let w = world(&[])?;
-    let edges = "edges = [\"planned -> active\", \"retired -> active\"]";
-    let life = LIFE.replace("edges = [\"planned -> active\"]", edges);
-    put(&w, ".writfold/vocabulary/lifecycles/svc.toml", &life)?;
-    put(
+    support::vocab::put_raw(
         &w,
-        ".writfold/vocabulary/kinds/service.toml",
-        &kind("other", ""),
+        ".writfold/vocabulary/svc.vocab",
+        "lifecycle svc {\n  starts planned\n  planned -> active\n  retired -> active\n  final retired\n}\n",
     )?;
     let (found, exit) = lint(&w)?;
-    assert_eq!(exit, 2);
+    assert_eq!(exit, 2, "{found:?}");
     let codes: Vec<&str> = found.iter().map(|(c, _)| c.as_str()).collect();
     assert!(codes.contains(&"value.conflict"), "{found:?}");
-    assert!(codes.contains(&"file.name"), "{found:?}");
+    // Legacy TOML file.name check still holds on the TOML kind reader directly.
+    let err = writfold_kb::vocab::decl::kind(
+        &kind("other", ""),
+        "service",
+        ".writfold/vocabulary/kinds/service.toml",
+    )
+    .err()
+    .ok_or("expected file.name")?;
+    assert!(err.diagnostics.iter().any(|d| d.code == "file.name"));
     Ok(())
 }
 

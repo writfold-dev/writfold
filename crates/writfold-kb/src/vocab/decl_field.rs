@@ -120,6 +120,7 @@ fn field(c: &mut Check<'_>, key: Spanned<String>, header: Span) -> Option<FieldD
         nullable: nullable?,
         items: items?,
         to: to?,
+        via: None,
     })
 }
 

@@ -37,15 +37,10 @@ fn a_local_field_hit_does_not_excuse_an_unresolved_chain() -> Result {
 fn two_files_at_the_deciding_scope_are_not_one_kind() -> Result {
     let kb = Kb::new("ambiguous")?;
     kb.kind("widget", COUNT)?;
-    // The loader strips all trailing `.toml` suffixes to obtain the stem.
-    let second = format!(
-        r#"schema = "writfold-asset-kind/1"
-kind = "widget"
-description = "Second"
-{COUNT}
-"#
-    );
-    kb.declare("kinds/widget.toml.toml", &second)?;
+    kb.declare(
+        "widget-second.vocab",
+        "kind widget \"Second\" {\n  count?: int\n}\n",
+    )?;
     kb.reject(&asset("widget", INPUT), 3, &["widget"])?;
     Ok(())
 }
@@ -53,24 +48,19 @@ description = "Second"
 #[test]
 fn a_qualified_child_uses_its_own_parent_and_every_constraint() -> Result {
     let kb = Kb::new("qualified")?;
-    kb.kind("base", "[field.count]\ntype = \"string\"")?;
-    kb.kind(
-        "lab/base",
-        &format!(
-            r#"required = ["mode"]
-{COUNT}
-minimum = 0
-enum = [-1, 0, 2, 3]
-[field.mode]
-type = "string"
-enum = ["A", "B"]"#
-        ),
+    kb.declare("base.vocab", "kind base \"Root\" {\n  count?: text\n}\n")?;
+    kb.declare(
+        "lab/base.vocab",
+        "kind base \"Lab base\" {\n  mode: \"A\" | \"B\"\n  count?: 0 | 2 | 3\n}\n",
     )?;
-    kb.kind(
-        "lab/widget",
-        &format!("is_a = \"base\"\n{COUNT}\nmaximum = 2"),
+    kb.declare(
+        "lab/widget.vocab",
+        "kind widget is base \"Lab widget\" {\n  count?: int ..2\n}\n",
     )?;
-    kb.kind("other/widget", COUNT)?;
+    kb.declare(
+        "other/widget.vocab",
+        "kind widget \"Other\" {\n  count?: int\n}\n",
+    )?;
     kb.reject(&asset("widget", INPUT), 3, &["widget"])?;
     for (field, source) in [
         ("count:integer=-1", "base"),
@@ -78,13 +68,13 @@ enum = ["A", "B"]"#
         ("count:integer=3", "widget"),
     ] {
         let args = asset("lab/widget", &["--field=mode:string=A", "--field", field]);
-        kb.reject(&args, 3, &["count", &format!("kinds/lab/{source}.toml:")])?;
+        kb.reject(&args, 3, &["count", &format!("lab/{source}.vocab:")])?;
     }
     let bad = asset(
         "lab/widget",
         &["--field=mode:string=C", "--field=count:integer=2"],
     );
-    kb.reject(&bad, 3, &["mode", "kinds/lab/base.toml:"])?;
+    kb.reject(&bad, 3, &["mode", "lab/base.vocab:"])?;
     let args = [
         "record",
         "--field=mode:string=A",
@@ -107,21 +97,26 @@ enum = ["A", "B"]"#
 #[test]
 fn a_whole_document_and_a_matching_boolean_do_not_erase_semantic_errors() -> Result {
     let kb = Kb::new("diagnostics")?;
-    let invalid = "[field.live]\ntype = \"boolean\"\nminimum = 12\nmaximum = 17";
-    kb.kind("base", invalid)?;
-    kb.kind("widget", &format!("is_a = \"base\"\n{COUNT}"))?;
+    kb.declare(
+        "base.vocab",
+        "kind base \"Base\" {\n  live?: int 17..12\n}\n",
+    )?;
+    kb.declare(
+        "widget.vocab",
+        "kind widget is base \"Widget\" {\n  count?: int\n}\n",
+    )?;
     let doc: Value = serde_json::from_str(&kb.run(&["vocab", "--json"], 0)?)?;
     assert_eq!(doc["vocabulary"]["whole"], true);
-    let args = asset("base", &["--field=live:boolean=true"]);
-    kb.reject(&args, 3, &["kinds/base.toml:"])?;
+    let args = asset("base", &["--field=live:integer=15"]);
+    kb.reject(&args, 3, &["base.vocab:"])?;
     // Even an error on an omitted field in an ancestor counts.
-    kb.reject(&asset("widget", INPUT), 3, &["kinds/base.toml:"])?;
-    kb.kind("base", "[field.live]\ntype = \"boolean\"")?;
-    kb.kind(
-        "widget",
-        &format!("is_a = \"base\"\n{COUNT}\n[field.live]\ntype = \"string\""),
+    kb.reject(&asset("widget", INPUT), 3, &["base.vocab:"])?;
+    kb.declare("base.vocab", "kind base \"Base\" {\n  live?: bool\n}\n")?;
+    kb.declare(
+        "widget.vocab",
+        "kind widget is base \"Widget\" {\n  count?: int\n  live?: text\n}\n",
     )?;
-    kb.reject(&asset("widget", INPUT), 3, &["kinds/widget.toml:"])?;
+    kb.reject(&asset("widget", INPUT), 3, &["widget.vocab:"])?;
     // No supplied fields: keep the existing pending-record verdict.
     kb.run(&asset("widget", &[]), 0)?;
     Ok(())

@@ -18,16 +18,70 @@ use sha2::{Digest, Sha256};
 /// The schema name of the document.
 pub const SCHEMA: &str = "writfold-vocabulary/1";
 
+/// Canonical identity of a vocabulary derived from its normal-form meaning
+/// (independent of file split, TOML vs `.vocab` syntax, comments, and order, #1815).
+pub(super) fn meaning_identity(v: &Vocabulary) -> String {
+    let mut kinds: Vec<Value> = (0..v.kinds.files.len())
+        .filter_map(|at| kind_meaning(v, at))
+        .collect();
+    kinds.sort_by_key(|e| e["name"].as_str().unwrap_or("").to_owned());
+    let mut rels: Vec<Value> = v
+        .relations
+        .files
+        .iter()
+        .filter_map(|f| f.value.as_ref().ok().map(|r| relation(v, f, r)))
+        .collect();
+    rels.sort_by_key(|e| e["name"].as_str().unwrap_or("").to_owned());
+    let mut lifes: Vec<Value> = v.lifecycles.files.iter().filter_map(lifecycle).collect();
+    lifes.sort_by_key(|e| e["name"].as_str().unwrap_or("").to_owned());
+    let mut rules: Vec<Value> = v
+        .rules
+        .files
+        .iter()
+        .filter_map(|f| f.value.as_ref().ok().map(|r| rule_entry(f, r)))
+        .collect();
+    rules.sort_by_key(|e| e["name"].as_str().unwrap_or("").to_owned());
+    let payload = json!({
+        "kinds": kinds,
+        "relations": rels,
+        "lifecycles": lifes,
+        "rules": rules,
+        "unread": unread(v),
+    });
+    let mut text = String::new();
+    canonical(&payload, &mut text);
+    crate::hex::hex(&Sha256::digest(text.as_bytes()))
+}
+
+fn kind_meaning(v: &Vocabulary, at: usize) -> Option<Value> {
+    let mut entry = kind(v, at)?;
+    if let Some(map) = entry.as_object_mut() {
+        map.remove("at");
+    }
+    Some(entry)
+}
+
+fn rule_entry(file: &Parsed<super::RuleDecl>, r: &super::RuleDecl) -> Value {
+    let mut entry = json!({
+        "name": file.qname(),
+        "description": r.description,
+        "formula": writfold_records::vocab::meaning::meaning_formula(&r.formula),
+    });
+    entry["def"] = json!(def(&entry));
+    entry
+}
+
 /// The vocabulary as its normal form.
 pub fn document(v: &Vocabulary) -> Value {
     let mut spaces: Vec<&str> = Vec::new();
     spaces.extend(v.kinds.files.iter().map(|f| f.ns.as_str()));
     spaces.extend(v.relations.files.iter().map(|f| f.ns.as_str()));
     spaces.extend(v.lifecycles.files.iter().map(|f| f.ns.as_str()));
+    spaces.extend(v.rules.files.iter().map(|f| f.ns.as_str()));
     spaces.retain(|ns| !ns.is_empty());
     spaces.sort_unstable();
     spaces.dedup();
-    let whole = v.kinds.whole() && v.relations.whole() && v.lifecycles.whole();
+    let whole = v.kinds.whole() && v.relations.whole() && v.lifecycles.whole() && v.rules.whole();
     let mut kinds: Vec<Value> = (0..v.kinds.files.len())
         .filter_map(|at| kind(v, at))
         .collect();
@@ -37,7 +91,7 @@ pub fn document(v: &Vocabulary) -> Value {
     {
         kinds.push(builtin_kind(b));
     }
-    json!({
+    let mut doc = json!({
         "schema": SCHEMA,
         "identity": v.identity(),
         "whole": whole,
@@ -46,7 +100,17 @@ pub fn document(v: &Vocabulary) -> Value {
         "relations": by_name(relations(v)),
         "lifecycles": by_name(v.lifecycles.files.iter().filter_map(lifecycle).collect()),
         "unread": unread(v),
-    })
+    });
+    if v.rules.found() {
+        let rules: Vec<Value> = v
+            .rules
+            .files
+            .iter()
+            .filter_map(|f| f.value.as_ref().ok().map(|r| rule_entry(f, r)))
+            .collect();
+        doc["rules"] = Value::Array(by_name(rules));
+    }
+    doc
 }
 
 /// The lists are sorted by the name of the entry.
@@ -146,6 +210,9 @@ fn field(f: &FieldDecl, from: &str, (kinds, ns): (&Group<Kind>, &str)) -> Value 
     if f.to.is_some() {
         out["to"] = ends(kinds, ns, &f.to);
     }
+    if let Some(via) = &f.via {
+        out["via"] = json!(via.value);
+    }
     out
 }
 
@@ -209,6 +276,9 @@ fn kind(v: &Vocabulary, at: usize) -> Option<Value> {
         "chain": chain_word(v, at, whole), "ancestors": ancestors,
         "lifecycle": life, "required": required, "fields": fields,
     });
+    if own.is_abstract {
+        entry["abstract"] = json!(true);
+    }
     entry["def"] = json!(def(&entry));
     entry["at"] = json!({"path": own.at.path, "line": own.at.line});
     Some(entry)
@@ -274,6 +344,12 @@ fn relation(v: &Vocabulary, file: &Parsed<Relation>, r: &Relation) -> Value {
         "name": file.qname(), "builtin": false,
         "each_from": r.each_from.as_ref().map(|e| e.value.word()), "lifecycle": life,
     });
+    if let Some(each_to) = &r.each_to {
+        entry["each_to"] = json!(each_to.value.word());
+    }
+    if r.acyclic.is_some() {
+        entry["acyclic"] = json!(true);
+    }
     // A relation with `pairs` has no `from` or `to` of its own (#941).
     match &r.pairs {
         Some(pairs) => {

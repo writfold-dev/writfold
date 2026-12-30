@@ -125,7 +125,7 @@ fn a_past_edge_needs_a_note_and_is_a_change_on_the_record() -> TestResult {
     let said = failed(&w, set("harbor-api", "retired", None, None), 3)?;
     assert_eq!(
         said,
-        "refused: active -> retired is taken only on the record: add --note TEXT [--by WHO] (.writfold/vocabulary/lifecycles/svc.toml:2)"
+        "refused: active -> retired is taken only on the record: add --note TEXT [--by WHO] (.writfold/vocabulary/life-svc.vocab:1)"
     );
     let before = file(&w, "inventory/assets/harbor-api.json")?;
     assert_eq!(before, file(&w, "inventory/assets/harbor-api.json")?);
@@ -164,7 +164,7 @@ fn nothing_leaves_a_final_state_and_unlisted_changes_are_refused() -> TestResult
     let said = failed(&w, set("svc-3", "active", Some("back"), None), 3)?;
     assert_eq!(
         said,
-        "refused: retired -> active is not a change lifecycle svc lists; retired is final, so nothing leaves it (.writfold/vocabulary/lifecycles/svc.toml:2)"
+        "refused: retired -> active is not a change lifecycle svc lists; retired is final, so nothing leaves it (.writfold/vocabulary/life-svc.vocab:1)"
     );
     // A file that lists an edge out of a final state does not read (the
     // reader refuses it, as `kb lint` does): the table is then unknown and

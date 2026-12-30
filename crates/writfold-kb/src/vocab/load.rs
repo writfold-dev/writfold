@@ -5,7 +5,7 @@
 //! `.writfold/vocabulary/` is looked at once (one `stat`) and no file is
 //! read. Tested IO.
 use super::names::{self, Found};
-use super::{DIR, KINDS, Kind, LIFECYCLES, Lifecycle, RELATIONS, Relation};
+use super::{DIR, KINDS, Kind, LIFECYCLES, Lifecycle, RELATIONS, Relation, RuleDecl};
 use super::{KIND_SCHEMA, LIFECYCLE_SCHEMA, RELATION_SCHEMA};
 use crate::defs::Problem;
 use crate::defs::discover::{Lister, list, unlisted};
@@ -155,6 +155,9 @@ pub fn declarations_snapshot(
         }
     }
     files.sort();
+    files.dedup();
+    unread.sort();
+    unread.dedup();
     let mut hash = Sha256::new();
     hash.update(b"vocab-declarations-v1\n");
     for d in &dirs {
@@ -186,12 +189,13 @@ fn format_decl_digest(raw: &str) -> String {
     }
 }
 
-/// The three directories.
+/// The four declaration groups (`kinds`, `relations`, `lifecycles`, `rules`).
 #[derive(Clone, Debug)]
 pub struct Vocabulary {
     pub kinds: Group<Kind>,
     pub relations: Group<Relation>,
     pub lifecycles: Group<Lifecycle>,
+    pub rules: Group<RuleDecl>,
     /// The kinds' `is_a` as the kernel reads it ([`Vocabulary::up`]).
     pub(super) up: std::cell::OnceCell<Vec<writfold_core::vocab::Up>>,
     /// The kinds' multi-parent `is_a` graph ([`Vocabulary::is_a_graph`], #1814).
@@ -211,14 +215,27 @@ impl Vocabulary {
         if lifecycles {
             out.extend(self.lifecycles.unread_files(LIFECYCLES));
         }
+        out.sort();
+        out.dedup();
         out
     }
 
-    /// Every problem, kinds first.
+    /// Every problem, deduplicated by file path so a broken `.vocab` file reports once.
     pub fn problems(&self) -> Vec<&Problem> {
-        let mut all = self.kinds.problems();
-        all.extend(self.relations.problems());
-        all.extend(self.lifecycles.problems());
+        let mut seen = std::collections::BTreeSet::new();
+        let mut all = Vec::new();
+        for p in self
+            .kinds
+            .problems()
+            .into_iter()
+            .chain(self.relations.problems())
+            .chain(self.lifecycles.problems())
+            .chain(self.rules.problems())
+        {
+            if seen.insert(p.path.as_str()) {
+                all.push(p);
+            }
+        }
         all
     }
 
@@ -247,15 +264,15 @@ impl Vocabulary {
                 .iter()
                 .map(|f| line(LIFECYCLE_SCHEMA, f)),
         );
+        out.extend(self.rules.files.iter().map(|f| line("rule", f)));
         out.sort();
         out
     }
 
-    /// The identity of the vocabulary: SHA-256 over [`Vocabulary::lines`].
+    /// The identity of the vocabulary: SHA-256 over its canonical normal form
+    /// (independent of TOML vs `.vocab` file layout, comments, and member order, #1815).
     pub fn identity(&self) -> String {
-        let mut material = self.lines().join("\n");
-        material.push('\n');
-        crate::hex::hex(&Sha256::digest(material.as_bytes()))
+        super::normal::meaning_identity(self)
     }
 }
 
@@ -339,14 +356,28 @@ fn present(root: &Path) -> bool {
     }
 }
 
-/// The KB's vocabulary, or `None` when nothing is declared: no
-/// directory, or no file in any of the three.
+/// The KB's vocabulary (`.writfold/vocabulary/**/*.vocab`), or `None` when
+/// nothing is declared. Legacy TOML vocabularies are refused naming `kb vocab fmt` (#1815).
 pub fn load(root: &Path) -> Option<Vocabulary> {
     load_with(root, list)
 }
 
 /// [`load`] with the directory lister given (a test lister fails).
 pub fn load_with(root: &Path, lister: Lister) -> Option<Vocabulary> {
+    if !present(root) {
+        return None;
+    }
+    super::load_vocab::load_vocab_with(root, lister)
+}
+
+/// Load a legacy TOML vocabulary under `.writfold/vocabulary/{kinds,relations,lifecycles}`
+/// (used exclusively by `kb vocab fmt` and `kb migrate` to upgrade to `.vocab`, #1815).
+pub fn load_toml(root: &Path) -> Option<Vocabulary> {
+    load_toml_with(root, list)
+}
+
+/// [`load_toml`] with a custom directory lister.
+pub fn load_toml_with(root: &Path, lister: Lister) -> Option<Vocabulary> {
     if !present(root) {
         return None;
     }
@@ -364,6 +395,13 @@ pub fn load_with(root: &Path, lister: Lister) -> Option<Vocabulary> {
             super::decl_life::lifecycle,
             lister,
         ),
+        rules: Group {
+            dir: DIR,
+            schema: "rule",
+            unlisted: None,
+            unlisted_namespaces: Vec::new(),
+            files: Vec::new(),
+        },
         up: std::cell::OnceCell::new(),
         graph: std::cell::OnceCell::new(),
     };

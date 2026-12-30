@@ -351,10 +351,26 @@ fn write(
         return late(&paths);
     }
     match tx.commit() {
-        Ok(()) => Ok(Outcome::Done(count, Box::new(now))),
+        Ok(()) => {
+            bump_generation(&repo.git_dir);
+            Ok(Outcome::Done(count, Box::new(now)))
+        }
         Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin.clone(), paths.len())),
         Err(error) => Err(error.into()),
     }
+}
+
+/// Increment `<git_dir>/writfold/kb-generation` (best-effort) so concurrent
+/// readers (`RuleSnapshot::load`) detect writes/refreshes across reads (#1759).
+fn bump_generation(git_dir: &std::path::Path) {
+    let dir = git_dir.join("writfold");
+    let path = dir.join("kb-generation");
+    let cur = crate::files::text(&path)
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(&path, format!("{}\n", cur.saturating_add(1)));
 }
 
 /// By how many files the index on `conn` is behind `now`; `None` when the

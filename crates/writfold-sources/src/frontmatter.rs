@@ -1,5 +1,5 @@
 use crate::CodecError;
-use crate::documents::{MarkdownDocument, parse_document};
+use crate::documents::{MarkdownDocument, is_frontmatter_key, is_list_closed, parse_document};
 use crate::slice;
 use crate::unicode;
 use std::collections::HashMap;
@@ -31,22 +31,6 @@ pub struct CheckedFrontmatter {
     pub present: bool,
     pub keys: Vec<String>,
     pub faults: Vec<FrontmatterFault>,
-}
-
-pub(crate) fn is_frontmatter_key(key: &str) -> bool {
-    let mut bytes = key.bytes();
-    let Some(first) = bytes.next() else {
-        return false;
-    };
-    (first.is_ascii_alphanumeric() || first == b'_')
-        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-}
-
-pub(crate) fn is_list_closed(raw_trimmed: &str) -> bool {
-    if !raw_trimmed.starts_with('[') {
-        return true;
-    }
-    raw_trimmed.len() >= 2 && raw_trimmed.ends_with(']')
 }
 
 fn check_line(

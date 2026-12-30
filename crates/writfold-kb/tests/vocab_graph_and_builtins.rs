@@ -146,8 +146,8 @@ fn conflicting_parent_ranges_refused_until_kind_states_meet() -> TestResult {
         .find(|d| d.code == "value.conflict" && d.message.contains("retries"))
         .ok_or("expected field_meet conflict")?;
     let notes = d.notes.join("\n");
-    assert!(notes.contains("kinds/left.toml line"), "{notes}");
-    assert!(notes.contains("kinds/right.toml line"), "{notes}");
+    assert!(notes.contains("kind-left.vocab line"), "{notes}");
+    assert!(notes.contains("kind-right.vocab line"), "{notes}");
 
     // Stating the meet 5..10 on `service` resolves the conflict.
     put_kind(
@@ -238,7 +238,7 @@ fn multi_parent_cycle_and_unread_kind_file() -> TestResult {
         "{neg}"
     );
     assert!(
-        neg["notes"].to_string().contains("kinds/broken.toml"),
+        neg["notes"].to_string().contains("kind-broken.vocab"),
         "{neg}"
     );
 
@@ -273,7 +273,13 @@ fn builtin_kinds_listed_and_valid_extension_keeps_answers() -> TestResult {
             target: "harbor-api".into(),
         },
     )?;
-    let (text, exit) = verb(&w, Verb::Vocab { check: false })?;
+    let (text, exit) = verb(
+        &w,
+        Verb::Vocab {
+            check: false,
+            rule: None,
+        },
+    )?;
     assert_eq!(exit, 0, "{text}");
     for kind in [
         "correction",

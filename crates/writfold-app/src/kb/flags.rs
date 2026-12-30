@@ -79,7 +79,7 @@ pub const VALUES: [&str; 74] = [
 ];
 
 /// Flags without a value.
-pub const SWITCHES: [&str; 24] = [
+pub const SWITCHES: [&str; 25] = [
     "quiet",
     "allow-push",
     "child",
@@ -104,4 +104,5 @@ pub const SWITCHES: [&str; 24] = [
     "ways",
     "use",
     "stdout",
+    "toml",
 ];

@@ -65,9 +65,7 @@ rm inventory/assets/tide-board.json
 
 say "the vocabulary edited after a pass"
 run
-cat > .writfold/vocabulary/kinds/dashboard.toml <<'TOML'
-schema = "writfold-asset-kind/1"
-kind = "dashboard"
-description = "A page people read to see how something is doing"
-TOML
+cat > .writfold/vocabulary/dashboard.vocab <<'VOCAB'
+kind dashboard "A page people read to see how something is doing" { }
+VOCAB
 status

@@ -68,7 +68,10 @@ fn found(w: &World, expr: &str) -> TestResult<Vec<String>> {
 
 /// The ids `kb vocab check` calls a misfit.
 fn misfits(w: &World) -> TestResult<Vec<String>> {
-    let (text, _) = w.run(&w.request(Verb::Vocab { check: true }))?;
+    let (text, _) = w.run(&w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    }))?;
     let rows = text.lines().filter(|l| l.ends_with("!vocab=misfit"));
     Ok(rows
         .filter_map(|l| l.split(' ').nth(1).map(str::to_owned))
@@ -117,7 +120,8 @@ fn a_final_state_ends_a_link_and_an_unread_lifecycle_tells_nothing() -> TestResu
     put(&w, ".writfold/vocabulary/lifecycles/tie.toml", "not toml\n")?;
     let (body, exit) = find(&w, "is:service !out:owned-by", Some(Expect::None))?;
     assert_eq!(ids(&body), Vec::<String>::new(), "{body}");
-    assert_eq!(body["trailer"]["counts"]["undecided"], 2);
+    // A `.vocab` file that does not read drops `whole` across all declarations.
+    assert_eq!(body["trailer"]["counts"]["undecided"], 3);
     assert_eq!(
         (body["trailer"]["expect"].as_str(), exit),
         (Some("unknown"), 2)

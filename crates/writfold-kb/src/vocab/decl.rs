@@ -196,6 +196,8 @@ pub fn kind(text: &str, stem: &str, shown: &str) -> Result<Kind, Report> {
         Some(Kind {
             name: name?,
             description: description?,
+            is_abstract: false,
+            is_extend: false,
             lifecycle_at: lifecycle.as_ref().map(|l| l.span),
             lifecycle: lifecycle.map(|l| l.value),
             is_a: is_a?,
@@ -255,6 +257,8 @@ pub fn relation(text: &str, stem: &str, shown: &str) -> Result<Relation, Report>
             lifecycle_at: lifecycle.as_ref().map(|l| l.span),
             lifecycle: lifecycle.map(|l| l.value),
             each_from: each_from?,
+            each_to: None,
+            acyclic: None,
             at,
         })
     })();

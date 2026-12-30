@@ -10,45 +10,67 @@ def toml_list(items: list[str]) -> str:
     return "[" + ", ".join(json.dumps(i) for i in items) + "]"
 
 
-def kind_toml(k: dict) -> str:
-    lines = ['schema = "writfold-asset-kind/1"', f'kind = "{k["name"]}"',
-             f'description = "A {k["name"]}"']
-    if k["parent"]:
-        lines.append(f'is_a = "{k["parent"]}"')
+def kind_vocab(k: dict) -> str:
+    parent = f" is {k['parent']}" if k["parent"] else ""
+    body: list[str] = []
     if k["lifecycle"]:
-        lines.append(f'lifecycle = "{k["lifecycle"]}"')
-    if k["required"]:
-        lines.append(f"required = {toml_list(k['required'])}")
+        body.append(f"  lifecycle {k['lifecycle']}")
+    typed = {f["key"]: f for f in k["fields"]}
+    req = set(k["required"])
+    for key in k["required"]:
+        if key not in typed:
+            body.append(f"  {key}: any")
     for f in k["fields"]:
-        lines += ["", f"[field.{f['key']}]"]
-        ty = {"text": "string", "oneOf": "string", "int": "integer", "bool": "boolean"}[f["shape"]]
-        lines.append(f'type = "{ty}"')
-        if f["shape"] == "oneOf":
-            lines.append(f"enum = {toml_list(f['words'])}")
-        for bound, name in ((f.get("lo"), "minimum"), (f.get("hi"), "maximum")):
-            if bound is not None:
-                lines.append(f"{name} = {bound}")
-    return "\n".join(lines) + "\n"
+        opt = "" if f["key"] in req else "?"
+        if f["shape"] == "text":
+            ty = "text"
+        elif f["shape"] == "bool":
+            ty = "bool"
+        elif f["shape"] == "oneOf":
+            ty = " | ".join(json.dumps(w) for w in f["words"])
+        else:
+            lo = "" if f.get("lo") is None else str(f["lo"])
+            hi = "" if f.get("hi") is None else str(f["hi"])
+            ty = f"int {lo}..{hi}" if (lo or hi) else "int"
+        body.append(f"  {f['key']}{opt}: {ty}")
+    desc = json.dumps(f"A {k['name']}")
+    if not body:
+        return f"kind {k['name']}{parent} {desc} {{ }}\n"
+    return f"kind {k['name']}{parent} {desc} {{\n" + "\n".join(body) + "\n}\n"
 
 
-def relation_toml(x: dict) -> str:
-    lines = ['schema = "writfold-relation/1"', f'relation = "{x["name"]}"',
-             f'description = "The {x["name"]}"']
-    for key, words in (("from", x["src"]), ("to", x["dst"])):
-        if words is not None:
-            lines.append(f"{key} = {toml_list(words)}")
-    if x["each"]:
-        lines.append(f'each_from = "{x["each"]}"')
+def relation_vocab(x: dict) -> str:
+    src = " | ".join(x["src"]) if x["src"] is not None else "any"
+    dst = " | ".join(x["dst"]) if x["dst"] is not None else "any"
+    desc = json.dumps(f"The {x['name']}")
+    body: list[str] = []
     if x["lifecycle"]:
-        lines.append(f'lifecycle = "{x["lifecycle"]}"')
-    return "\n".join(lines) + "\n"
+        body.append(f"  lifecycle {x['lifecycle']}")
+    if x["each"]:
+        word = {"one": "one", "some": "some", "at-most-one": "at most one"}[x["each"]]
+        body.append(f"  {word} target per source")
+    head = f"relation {x['name']}: {src} -> {dst} {desc}"
+    if not body:
+        return head + "\n"
+    return head + " {\n" + "\n".join(body) + "\n}\n"
 
 
-def life_toml(l: dict) -> str:
-    edges = [f"{a} -> {b}" for a, b in l["edges"]]
-    return (f'schema = "writfold-lifecycle/1"\nlifecycle = "{l["name"]}"\n'
-            f"states = {toml_list(l['states'])}\nedges = {toml_list(edges)}\n"
-            f"final = {toml_list(l['final'])}\n")
+def life_vocab(l: dict) -> str:
+    body: list[str] = []
+    if l["states"]:
+        body.append(f"  starts {l['states'][0]}")
+    mentioned = {l["states"][0]} if l["states"] else set()
+    for a, b in l["edges"]:
+        body.append(f"  {a} -> {b}")
+        mentioned.add(a)
+        mentioned.add(b)
+    if l["final"]:
+        body.append("  final " + ", ".join(l["final"]))
+        mentioned.update(l["final"])
+    extra = [s for s in l["states"] if s not in mentioned]
+    if extra:
+        body.append("  state " + ", ".join(extra))
+    return f"lifecycle {l['name']} {{\n" + "\n".join(body) + "\n}\n"
 
 
 def _encode_part(raw: str, first_part: bool) -> str:
@@ -103,11 +125,11 @@ def files_of(state: dict) -> dict[str, str]:
             d = dict(reversed(list(d.items())))
         return json.dumps(d, indent=1) + "\n"
     for k in state["vocab"]["kinds"]:
-        out[f"{voc}/kinds/{k['name']}.toml"] = kind_toml(k)
+        out[f"{voc}/kind-{k['name']}.vocab"] = kind_vocab(k)
     for x in state["vocab"]["relations"]:
-        out[f"{voc}/relations/{x['name']}.toml"] = relation_toml(x)
+        out[f"{voc}/rel-{x['name']}.vocab"] = relation_vocab(x)
     for l in state["vocab"]["lifecycles"]:
-        out[f"{voc}/lifecycles/{l['name']}.toml"] = life_toml(l)
+        out[f"{voc}/life-{l['name']}.vocab"] = life_vocab(l)
     for a, name in zip(state["assets"], asset_files(state)):
         out[f"inventory/assets/{name}"] = dump_obj(a)
     for link, name in zip(state["links"], link_files(state)):
@@ -120,11 +142,10 @@ def files_of(state: dict) -> dict[str, str]:
 
 def write_tree(kb: Path, files: dict[str, str]) -> None:
     """Make the KB's tree exactly `files` (the Git directory aside)."""
-    for sub in (".writfold/vocabulary/kinds", ".writfold/vocabulary/relations",
-                ".writfold/vocabulary/lifecycles", "inventory/assets", "inventory/relationships"):
+    for sub in (".writfold/vocabulary", "inventory/assets", "inventory/relationships"):
         (kb / sub).mkdir(parents=True, exist_ok=True)
         for old in (kb / sub).iterdir():
-            if f"{sub}/{old.name}" not in files:
+            if old.is_file() and f"{sub}/{old.name}" not in files:
                 old.unlink()
     for path, text in files.items():
         (kb / path).parent.mkdir(parents=True, exist_ok=True)

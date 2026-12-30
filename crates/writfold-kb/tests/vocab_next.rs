@@ -58,7 +58,7 @@ fn a_clean_edge_is_listed_with_the_command_to_take_it() -> TestResult {
     assert_eq!(rows.len(), 1, "{text}");
     assert!(
         rows[0].starts_with(
-            "step s-planned [clean] planned -> active @.writfold/vocabulary/lifecycles/svc.toml:"
+            "step s-planned [clean] planned -> active @.writfold/vocabulary/life-svc.vocab:"
         ),
         "{text}"
     );

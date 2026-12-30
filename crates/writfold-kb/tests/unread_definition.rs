@@ -268,7 +268,7 @@ fn unlisted_beside_the_root() -> TestResult {
     let readable = said(&w)?;
     assert_eq!(readable.listed.get("a0"), Some(&"misfit".to_owned()));
     for mode in [0o000, 0o600] {
-        let folder = Break::Folder(".writfold/vocabulary/lifecycles/infra".into(), mode);
+        let folder = Break::Folder(".writfold/vocabulary/infra".into(), mode);
         let other = turned(&w, &readable, &[&folder])?;
         assert_eq!(other, Vec::<String>::new(), "mode {mode:o}");
     }
@@ -294,7 +294,12 @@ fn a_required_key_typed_by_a_hidden_ancestor() -> TestResult {
         "{\"id\": \"a0\", \"kind\": \"job\", \"name\": \"a0\", \"flag\": false}\n",
     )?;
     let readable = said(&w)?;
-    let hidden = broken(&w, &[&Break::File(file("service"))])?;
+    let hidden = broken(
+        &w,
+        &[&Break::File(
+            ".writfold/vocabulary/kind-service.vocab".into(),
+        )],
+    )?;
     assert_eq!(other_verdicts(&readable, &hidden), Vec::<String>::new());
     Ok(())
 }
@@ -305,25 +310,27 @@ fn a_required_key_typed_by_a_hidden_ancestor() -> TestResult {
 fn a_directory_that_cannot_be_listed_hides_and_never_flips() -> TestResult {
     let (w, definitions) = build(0)?;
     let readable = said(&w)?;
-    for dir in ["kinds", "relations", "lifecycles"] {
-        let at = format!(".writfold/vocabulary/{dir}");
-        std::fs::remove_dir_all(w.kb.join(&at))?;
-        std::fs::write(w.kb.join(&at), "not a directory\n")?;
-        git(&w.kb, &["add", "-A"])?;
-        git(&w.kb, &["commit", "-qm", "unlisted"])?;
-        let hidden = said(&w)?;
-        assert_eq!(
-            other_verdicts(&readable, &hidden),
-            Vec::<String>::new(),
-            "{dir}, of {} definitions",
-            definitions.len()
-        );
-        let undefined: Vec<&String> = (hidden.faults.iter())
-            .filter(|f| f.starts_with("error[ref.undefined]") && !readable.faults.contains(f))
-            .collect();
-        assert!(undefined.is_empty(), "{dir}: {undefined:?}");
-        git(&w.kb, &["reset", "-q", "--hard", "HEAD~1"])?;
-    }
+    // 1. Root `.writfold/vocabulary` replaced by a file (ENOTDIR).
+    let at = ".writfold/vocabulary";
+    std::fs::remove_dir_all(w.kb.join(at))?;
+    std::fs::write(w.kb.join(at), "not a directory\n")?;
+    git(&w.kb, &["add", "-A"])?;
+    git(&w.kb, &["commit", "-qm", "unlisted"])?;
+    let hidden = said(&w)?;
+    assert_eq!(
+        other_verdicts(&readable, &hidden),
+        Vec::<String>::new(),
+        "{at}, of {} definitions",
+        definitions.len()
+    );
+    let undefined: Vec<&String> = (hidden.faults.iter())
+        .filter(|f| f.starts_with("error[ref.undefined]") && !readable.faults.contains(f))
+        .collect();
+    assert!(undefined.is_empty(), "{at}: {undefined:?}");
+    git(&w.kb, &["reset", "-q", "--hard", "HEAD~1"])?;
+    // 2. Namespace folder `.writfold/vocabulary/infra` unreadable (EACCES).
+    let folder = Break::Folder(".writfold/vocabulary/infra".into(), 0o000);
+    assert_eq!(turned(&w, &readable, &[&folder])?, Vec::<String>::new());
     Ok(())
 }
 
@@ -348,7 +355,7 @@ fn a_namespace_word_is_not_the_root_kind_while_kinds_are_unlisted() -> TestResul
         "{\"id\": \"a0\", \"kind\": \"service\", \"name\": \"a0\"}\n",
     )?;
     let readable = said(&w)?;
-    let folder = Break::Folder(".writfold/vocabulary/kinds".into(), 0o000);
+    let folder = Break::Folder(".writfold/vocabulary/infra".into(), 0o000);
     assert_eq!(turned(&w, &readable, &[&folder])?, Vec::<String>::new());
     Ok(())
 }

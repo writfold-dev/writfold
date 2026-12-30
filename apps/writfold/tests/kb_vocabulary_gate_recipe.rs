@@ -52,7 +52,7 @@ fn a_conforming_kb_passes_a_misfit_fails_and_an_edited_vocabulary_makes_it_stale
         ),
         (
             "the vocabulary edited after a pass",
-            "why: changed in scope: .writfold/vocabulary/kinds/dashboard.toml",
+            "why: changed in scope: .writfold/vocabulary/dashboard.vocab",
         ),
     ];
     for (title, want) in cases {

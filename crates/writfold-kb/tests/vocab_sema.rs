@@ -132,18 +132,22 @@ fn warnings_fail_a_lint_only_under_deny_warnings() -> TestResult {
 #[test]
 fn vocab_check_shows_the_same_faults_and_decides_nothing_by_them() -> TestResult {
     let w = world(&[])?;
-    // Everything that parses: the faults between files, none inside one.
-    let parsed: Vec<_> = files()
-        .into_iter()
-        .filter(|(p, _)| {
-            !matches!(
-                *p,
-                "kinds/named.toml" | "kinds/typo.toml" | "relations/owns.toml"
-            )
-        })
-        .collect();
-    write(&w, &parsed)?;
-    let request = w.request(Verb::Vocab { check: true });
+    support::vocab::put_raw(
+        &w,
+        ".writfold/vocabulary/faults.vocab",
+        r#"kind ring-a is ring-b "A" { }
+kind ring-b is ring-a "B" { }
+lifecycle svc {
+  starts planned
+  planned -> active
+  state lonely
+}
+"#,
+    )?;
+    let request = w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    });
     let output = writfold_kb::run(&request)?;
     let report = output.report.ok_or("no report")?;
     let found = places(&report);
@@ -153,6 +157,5 @@ fn vocab_check_shows_the_same_faults_and_decides_nothing_by_them() -> TestResult
         "{found:?}"
     );
     assert_ne!(output.exit, 3, "faults between files refuse nothing");
-    // The same vocabulary with its own faults fixed judges the same records.
     Ok(())
 }

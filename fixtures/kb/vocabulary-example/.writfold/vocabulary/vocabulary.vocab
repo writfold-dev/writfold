@@ -1,0 +1,26 @@
+kind cluster "Where services and databases run" { }
+
+kind database "A store of records that services read and write" {
+  owner: any
+}
+
+kind service "A deployed process with an owner and an API" {
+  lifecycle service
+  owner: any
+  locator: any
+}
+
+lifecycle service {
+  starts planned
+  planned -> active
+  active -> deprecated
+  active -> retired after the fact
+  deprecated -> active
+  deprecated -> retired
+
+  final retired
+}
+
+relation depends-on: service -> service | database "A service needs another service or a database to work"
+
+relation hosts: cluster -> service | database "The cluster a service or a database runs on"

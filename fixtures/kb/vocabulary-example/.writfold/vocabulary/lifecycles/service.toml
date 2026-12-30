@@ -1,6 +1,0 @@
-schema = "writfold-lifecycle/1"
-lifecycle = "service"
-states = ["planned", "active", "deprecated", "retired"]
-edges = ["planned -> active", "active -> deprecated", "deprecated -> active", "deprecated -> retired"]
-past = ["active -> retired"]
-final = ["retired"]

@@ -20,7 +20,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 use writfold_core::ontology::Fault;
-use writfold_kb::vocab::{load, sema};
+use writfold_kb::vocab::sema;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -209,7 +209,9 @@ fn ctor(f: &Fault) -> String {
 }
 
 fn judge(root: &Path, table: &[(String, String)]) -> TestResult<Option<String>> {
-    let Some(v) = load(root) else { return Ok(None) };
+    let Some(v) = writfold_kb::vocab::load::load_toml(root) else {
+        return Ok(None);
+    };
     if !v.problems().is_empty() {
         return Ok(None);
     }
@@ -296,7 +298,9 @@ fn generated_vocabularies_are_reported_as_the_checker_judges_them() -> TestResul
     for i in 0..300 {
         let root = base.join(format!("v{i}"));
         write(&root, &mut r)?;
-        let Some(v) = load(&root) else { continue };
+        let Some(v) = writfold_kb::vocab::load::load_toml(&root) else {
+            continue;
+        };
         judged += 1;
         if sema::faults(&v).is_empty() {
             clean += 1;
@@ -329,7 +333,7 @@ fn a_kind_conflicts_with_a_grandparent_its_parent_agrees_with() -> TestResult {
             std::fs::copy(entry.path(), to.join(entry.file_name()))?;
         }
     }
-    let v = load(&root).ok_or("no vocabulary")?;
+    let v = writfold_kb::vocab::load::load_toml(&root).ok_or("no vocabulary")?;
     let report = sema::of_vocabulary(&v);
     let mut at: Vec<&str> = report
         .diagnostics

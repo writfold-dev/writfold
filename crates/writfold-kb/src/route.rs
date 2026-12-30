@@ -56,6 +56,11 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
         Verb::Sync(opts) => crate::sync::execute(ws, place, opts, now),
         Verb::Catalog(v) => catalog::execute(ws, place, v, now),
         Verb::Check { scope } => check::execute(ws, request, scope.as_deref(), now),
+        Verb::VocabFmt {
+            stdout: false,
+            check,
+            toml,
+        } => crate::vocab::fmt_cmd::execute(ws, place, *check, *toml, now),
         Verb::HandoffReceive(r) => {
             handoff::receive::execute(ws, place, request.probe, &request.contain, r, now)
         }
@@ -98,15 +103,28 @@ pub(crate) fn policy_or_vocab(
         Verb::PolicyPaths { gate } => {
             crate::views::policy_paths::answer(session, &request.cwd, gate)?
         }
-        Verb::Vocab { check: false } => {
+        Verb::Vocab { check: false, .. } => {
             (crate::vocab::listing::answer(session)?, "vocab", Vec::new())
         }
-        Verb::Vocab { check: true } => (
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        } => (
             crate::vocab::check::answer(session)?,
             "vocab",
             vec!["check".to_owned()],
         ),
-        verb @ (Verb::VocabFmt | Verb::VocabSince { .. }) => crate::printed::vocab(session, verb)?,
+        Verb::Vocab {
+            check: true,
+            rule: Some(name),
+        } => (
+            crate::vocab::check::answer_rule(session, Some(name))?,
+            "vocab",
+            vec!["check".to_owned(), "--rule".to_owned(), name.clone()],
+        ),
+        verb @ (Verb::VocabFmt { .. } | Verb::VocabSince { .. }) => {
+            crate::printed::vocab(session, verb)?
+        }
         _ => return Err(KbError::Usage("not a policy or vocab request".into())),
     })
 }

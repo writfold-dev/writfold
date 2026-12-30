@@ -68,11 +68,15 @@ verbs:
   policy --use                     what names each declared skill, gate, agent profile, delivery mode,
                                    tool and guard rule, and which records on this clone name it
                                    (no record on this clone, never unused); always exit 0
-  vocab [fmt --stdout | help]      the kinds, relations and lifecycles .writfold/vocabulary/ declares,
-                                   with instance counts and identity= (fmt: one page; help: how to read it)
-  vocab check [--since REV]        every asset and relationship that does not fit, and
-                                   vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if a file does not read);
-                                   --since: state words that left their lifecycle since REV (!vocab=off-table)
+  vocab [fmt [--stdout|--check|--toml] | help]
+                                   the kinds, relations, lifecycles and rules .writfold/vocabulary/
+                                   declares, with instance counts and identity= (fmt: format or
+                                   convert TOML to .vocab; help: language reference)
+  vocab check [--since REV | --rule NAME]
+                                   every asset, relationship and rule judged against the vocabulary,
+                                   and vocabulary=conforms|misfit|unknown (exit 0, 2; 3 if unread);
+                                   --since: state words that left their lifecycle since REV;
+                                   --rule: evaluate one named rule
   vocab next <id> [--run ID] [--repo DIR]
                                    the changes the record may take now: one step row for each
                                    change its lifecycle lists from its state, the gates it needs

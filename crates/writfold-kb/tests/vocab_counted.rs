@@ -30,7 +30,13 @@ fn setup(each: &str) -> TestResult<World> {
 
 /// The row of `id` in `vocab check`, or "" when it fits.
 fn check_lines(w: &World, id: &str) -> TestResult<String> {
-    let (text, _) = verb(w, Verb::Vocab { check: true })?;
+    let (text, _) = verb(
+        w,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        },
+    )?;
     let lines: Vec<&str> = text.lines().collect();
     let at = lines
         .iter()
@@ -65,7 +71,7 @@ fn one_wants_exactly_one_distinct_end() -> TestResult {
         none.contains("owned-by takes one per service; svc has none"),
         "{none}"
     );
-    assert!(none.contains("relations/owned-by.toml:6"), "{none}");
+    assert!(none.contains("rel-owned-by.vocab:2"), "{none}");
     link(&w, "owned-by", "svc", "team-a")?;
     assert_eq!(check_lines(&w, "svc")?, "");
     link(&w, "owned-by", "svc", "team-b")?;
@@ -188,7 +194,7 @@ fn record_link_refuses_an_excess_and_writes_nothing() -> TestResult {
         said.contains("svc already has team-a, so linking team-b would make 2"),
         "{said}"
     );
-    assert!(said.contains("relations/owned-by.toml:6"), "{said}");
+    assert!(said.contains("rel-owned-by.vocab:2"), "{said}");
     assert!(
         !w.kb
             .join("inventory/relationships/owned-by__svc__team-b.json")
@@ -206,7 +212,13 @@ fn without_each_from_nothing_is_counted() -> TestResult {
     put_asset(&w, "team-a", "team", "active")?;
     put_asset(&w, "svc", "service", "active")?;
     assert_eq!(check_lines(&w, "svc")?, "");
-    let (text, _) = verb(&w, Verb::Vocab { check: true })?;
+    let (text, _) = verb(
+        &w,
+        Verb::Vocab {
+            check: true,
+            rule: None,
+        },
+    )?;
     assert!(!text.contains("owned-by takes"), "{text}");
     assert!(!text.contains("asset svc "), "{text}");
     Ok(())
@@ -250,7 +262,7 @@ fn each_from_without_from_is_a_warning() -> TestResult {
         (d.code.to_string().as_str(), d.is_error()),
         ("value.conflict", false)
     );
-    assert_eq!(d.at.map(|a| a.line), Some(5), "{d:?}");
+    assert_eq!(d.at.map(|a| a.line), Some(2), "{d:?}");
     assert!(
         d.help
             .as_deref()

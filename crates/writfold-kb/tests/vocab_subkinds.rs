@@ -108,7 +108,10 @@ fn naming_another_lifecycle_than_the_parent_is_a_conflict() -> TestResult {
         "service",
         "is_a = \"workload\"\nlifecycle = \"other\"\n",
     )?;
-    let request = w.request(Verb::Vocab { check: true });
+    let request = w.request(Verb::Vocab {
+        check: true,
+        rule: None,
+    });
     let report = writfold_kb::run(&request)?.report.ok_or("no report")?;
     let found: Vec<&str> = (report.diagnostics.iter())
         .filter(|d| d.code == "value.conflict")
@@ -186,7 +189,7 @@ fn a_field_value_has_the_shape_its_table_declares() -> TestResult {
         "{said}"
     );
     // The place cites the field's table in the kind file.
-    assert!(said.contains("kinds/sized.toml"), "{said}");
+    assert!(said.contains("kind-sized.vocab"), "{said}");
     // `false` is a value for a required key a field declares.
     assert_eq!(flag(&w, "edge")?, "clear");
     // A key nobody asked for is not judged, and a missing one is `required`'s.
@@ -354,7 +357,13 @@ fn kb_vocab_lists_namespaced_names_and_inherited_sources() -> TestResult {
         ".writfold/vocabulary/kinds/infra/service.toml",
         &support::vocab::kind("service", "is_a = \"workload\"\n"),
     )?;
-    let (text, _) = verb(&w, Verb::Vocab { check: false })?;
+    let (text, _) = verb(
+        &w,
+        Verb::Vocab {
+            check: false,
+            rule: None,
+        },
+    )?;
     let row = text
         .lines()
         .find(|l| l.contains("infra/service"))

@@ -162,104 +162,89 @@ fn parser_syntax_error_codes_match_rfc() -> TestResult {
     Ok(())
 }
 
+fn bare_set(n: &str) -> SetExpr {
+    let sp = Span::new(0, 1);
+    let head = JoinHead::Name(NameTok {
+        value: n.to_owned(),
+        backtick: false,
+        span: sp,
+    });
+    SetExpr {
+        terms: vec![InterExpr {
+            joins: vec![JoinExpr {
+                head,
+                steps: Vec::new(),
+                span: sp,
+            }],
+            span: sp,
+        }],
+        span: sp,
+    }
+}
+
+fn rule_module(formula: Formula) -> Module {
+    let sp = Span::new(0, 1);
+    Module {
+        decls: vec![Decl::Rule(RuleDecl {
+            name: NameTok {
+                value: "r".into(),
+                backtick: false,
+                span: sp,
+            },
+            description: None,
+            formula,
+            span: sp,
+        })],
+        comments: Vec::new(),
+    }
+}
+
 #[test]
 fn shaped_tiles_unparse_and_meaning_catch_planted_mistakes() -> TestResult {
     let sp = Span::new(0, 1);
     let atom = |n: &str| Formula::SetTest {
         kind: SetQuant::Some,
-        set: SetExpr {
-            terms: vec![InterExpr {
-                joins: vec![JoinExpr {
-                    head: JoinHead::Name(NameTok {
-                        value: n.to_owned(),
-                        backtick: false,
-                        span: sp,
-                    }),
-                    steps: Vec::new(),
-                    span: sp,
-                }],
-                span: sp,
-            }],
-            span: sp,
-        },
+        set: bare_set(n),
         span: sp,
     };
     // Mutant 1: bare `or` standing directly under `and` without parentheses -> `shaped` refuses.
-    let bad_or_under_and = Module {
-        decls: vec![Decl::Rule(RuleDecl {
-            name: NameTok {
-                value: "r".into(),
-                backtick: false,
-                span: sp,
-            },
-            description: None,
-            formula: Formula::Bin {
-                op: BinOp::And,
-                spelling: "and",
-                left: Box::new(Formula::Bin {
-                    op: BinOp::Or,
-                    spelling: "or",
-                    left: Box::new(atom("a")),
-                    right: Box::new(atom("b")),
-                    span: sp,
-                }),
-                right: Box::new(atom("c")),
-                span: sp,
-            },
+    let bad_or_under_and = rule_module(Formula::Bin {
+        op: BinOp::And,
+        spelling: "and",
+        left: Box::new(Formula::Bin {
+            op: BinOp::Or,
+            spelling: "or",
+            left: Box::new(atom("a")),
+            right: Box::new(atom("b")),
             span: sp,
-        })],
-        comments: Vec::new(),
-    };
+        }),
+        right: Box::new(atom("c")),
+        span: sp,
+    });
     assert!(shaped::shaped(&bad_or_under_and).is_err());
 
     // Mutant 2: unbracketed quantifier on left side of `and` -> `shaped` refuses.
-    let bad_quant_left = Module {
-        decls: vec![Decl::Rule(RuleDecl {
-            name: NameTok {
-                value: "r".into(),
-                backtick: false,
-                span: sp,
-            },
-            description: None,
-            formula: Formula::Bin {
-                op: BinOp::And,
-                spelling: "and",
-                left: Box::new(Formula::Quant {
-                    kind: QuantKind::All,
-                    vars: vec![VarDecl {
-                        disj: false,
-                        names: vec![NameTok {
-                            value: "x".into(),
-                            backtick: false,
-                            span: sp,
-                        }],
-                        set: SetExpr {
-                            terms: vec![InterExpr {
-                                joins: vec![JoinExpr {
-                                    head: JoinHead::Name(NameTok {
-                                        value: "svc".into(),
-                                        backtick: false,
-                                        span: sp,
-                                    }),
-                                    steps: Vec::new(),
-                                    span: sp,
-                                }],
-                                span: sp,
-                            }],
-                            span: sp,
-                        },
-                        span: sp,
-                    }],
-                    body: Box::new(atom("a")),
+    let bad_quant_left = rule_module(Formula::Bin {
+        op: BinOp::And,
+        spelling: "and",
+        left: Box::new(Formula::Quant {
+            kind: QuantKind::All,
+            vars: vec![VarDecl {
+                disj: false,
+                names: vec![NameTok {
+                    value: "x".into(),
+                    backtick: false,
                     span: sp,
-                }),
-                right: Box::new(atom("b")),
+                }],
+                set: bare_set("svc"),
                 span: sp,
-            },
+            }],
+            body: Box::new(atom("a")),
             span: sp,
-        })],
-        comments: Vec::new(),
-    };
+        }),
+        right: Box::new(atom("b")),
+        span: sp,
+    });
     assert!(shaped::shaped(&bad_quant_left).is_err());
 
     // Mutant 3: parser drops last declaration -> `verify_tree` catches token count mismatch.

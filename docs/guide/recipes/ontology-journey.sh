@@ -41,80 +41,43 @@ writfold kb init >/dev/null
 # This journey undoes records with `git checkout` and `git clean`, so it keeps
 # them uncommitted until it commits them itself.
 rm .writfold/kb.toml
-mkdir -p $V/kinds/org $V/relations $V/lifecycles .writfold/gates .writfold/plans
-cat > $V/kinds/workload.toml <<'TOML'
-schema = "writfold-asset-kind/1"
-kind = "workload"
-description = "Anything that runs"
-required = ["owner"]
-lifecycle = "workload"
-TOML
-cat > $V/kinds/service.toml <<'TOML'
-schema = "writfold-asset-kind/1"
-kind = "service"
-description = "A deployed process with an API"
-is_a = "workload"
-required = ["locator"]
+mkdir -p $V/org .writfold/gates .writfold/plans
+cat > $V/harbor.vocab <<'VOCAB'
+kind workload "Anything that runs" {
+  lifecycle workload
+  owner: any
+}
 
-[field.locator]
-type = "string"
+kind service is workload "A deployed process with an API" {
+  locator: text
+  criticality?: "low" | "medium" | "high"
+}
 
-[field.criticality]
-type = "string"
-enum = ["low", "medium", "high"]
-TOML
-cat > $V/kinds/database.toml <<'TOML'
-schema = "writfold-asset-kind/1"
-kind = "database"
-description = "A store of records"
-is_a = "workload"
-TOML
-cat > $V/kinds/postgres-database.toml <<'TOML'
-schema = "writfold-asset-kind/1"
-kind = "postgres-database"
-description = "A database that speaks the Postgres protocol"
-is_a = "database"
-required = ["pg_version"]
+kind database is workload "A store of records" { }
 
-[field.pg_version]
-type = "integer"
-minimum = 12
-maximum = 17
-TOML
-cat > $V/kinds/org/team.toml <<'TOML'
-schema = "writfold-asset-kind/1"
-kind = "team"
-description = "A group answerable for workloads"
-TOML
-cat > $V/relations/owned-by.toml <<'TOML'
-schema = "writfold-relation/1"
-relation = "owned-by"
-description = "The team answerable for a workload"
-from = ["workload"]
-to = ["org/team"]
-each_from = "one"
-TOML
-cat > $V/relations/depends-on.toml <<'TOML'
-schema = "writfold-relation/1"
-relation = "depends-on"
-description = "A service needs another service or a database"
-from = ["service"]
-to = ["service", "database"]
-TOML
-cat > $V/lifecycles/workload.toml <<'TOML'
-schema = "writfold-lifecycle/1"
-lifecycle = "workload"
-states = ["planned", "active", "deprecated", "retired"]
-edges = ["planned -> active", "active -> deprecated", "deprecated -> retired"]
-past = ["active -> retired"]
-final = ["retired"]
+kind postgres-database is database "A database that speaks the Postgres protocol" {
+  pg_version: int 12..17
+}
 
-[needs]
-"deprecated -> retired" = ["gate:decommission"]
+lifecycle workload {
+  starts planned
+  planned -> active
+  active -> deprecated
+  active -> retired after the fact
+  deprecated -> retired needs gate decommission
+  final retired
+  never retired -> active
+}
 
-[invariants]
-never = ["retired -> active"]
-TOML
+relation owned-by: workload -> org/team "The team answerable for a workload" {
+  one target per source
+}
+
+relation depends-on: service -> service | database "A service needs another service or a database"
+VOCAB
+cat > $V/org/team.vocab <<'VOCAB'
+kind team "A group answerable for workloads" { }
+VOCAB
 cat > .writfold/gates/vocabulary.toml <<'TOML'
 schema = "writfold-gate/1"
 id = "vocabulary"
@@ -375,7 +338,7 @@ git add -A && git commit -qm "the run's reflection"
 
 say "a reviewed change to a constraint: a branch, its diff, a merge"
 git switch -q -c tighten-pg-version
-sed -i 's/minimum = 12/minimum = 15/' $V/kinds/postgres-database.toml
+sed -i 's/int 12..17/int 15..17/' $V/harbor.vocab
 show writfold kb delta --since main
 show writfold kb vocab check
 git commit -qam "postgres-database: pg_version from 15 (Refs reflection of the retire run)"
@@ -410,7 +373,7 @@ judge() { # what moved, in three lines
 say "drift, none: the baseline"
 judge
 say "drift, vocabulary: the description of kind service is edited"
-sed -i 's/A deployed process with an API/A deployed process with a public API/' $V/kinds/service.toml
+sed -i 's/A deployed process with an API/A deployed process with a public API/' $V/harbor.vocab
 judge
 git checkout -q -- .
 say "drift, source record: harbor-spare is renamed"

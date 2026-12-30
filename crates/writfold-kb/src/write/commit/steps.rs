@@ -189,6 +189,7 @@ impl<'a> Commits<'a> {
         match self.attempt(&note, state) {
             Ok(Some(line)) => {
                 note.remove(self.state);
+                bump_generation(self.state);
                 self.say(line);
             }
             Ok(None) => note.remove(self.state),
@@ -416,4 +417,14 @@ pub(super) enum Built {
     Done(Option<String>),
     /// The branch moved: build again.
     Moved,
+}
+
+fn bump_generation(state: &Path) {
+    let path = state.join("kb-generation");
+    let cur = crate::files::text(&path)
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let _ = std::fs::create_dir_all(state);
+    let _ = std::fs::write(&path, format!("{}\n", cur.saturating_add(1)));
 }

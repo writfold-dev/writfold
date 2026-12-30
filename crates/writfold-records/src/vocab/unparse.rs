@@ -10,11 +10,11 @@ pub fn unparse(module: &Module) -> Vec<TokVal> {
     out
 }
 
-fn push_word(out: &mut Vec<TokVal>, w: &str) {
+pub(super) fn push_word(out: &mut Vec<TokVal>, w: &str) {
     out.push(TokVal::Word(w.to_owned()));
 }
 
-fn push_names(out: &mut Vec<TokVal>, names: &[NameTok], sep: &'static str) {
+pub(super) fn push_names(out: &mut Vec<TokVal>, names: &[NameTok], sep: &'static str) {
     for (i, n) in names.iter().enumerate() {
         if i > 0 {
             out.push(TokVal::Sym(sep));
@@ -295,146 +295,4 @@ fn unparse_life_item(item: &LifeItem, out: &mut Vec<TokVal>) {
     }
 }
 
-fn unparse_formula(f: &Formula, out: &mut Vec<TokVal>) {
-    match f {
-        Formula::Bin {
-            spelling,
-            left,
-            right,
-            ..
-        } => {
-            unparse_formula(left, out);
-            if matches!(*spelling, "or" | "iff" | "implies" | "and") {
-                push_word(out, spelling);
-            } else {
-                out.push(TokVal::Sym(spelling));
-            }
-            unparse_formula(right, out);
-        }
-        Formula::Not {
-            spelling, inner, ..
-        } => {
-            if *spelling == "not" {
-                push_word(out, "not");
-            } else {
-                out.push(TokVal::Sym(spelling));
-            }
-            unparse_formula(inner, out);
-        }
-        Formula::Quant {
-            kind, vars, body, ..
-        } => {
-            let kw = match kind {
-                QuantKind::All => "all",
-                QuantKind::Some => "some",
-                QuantKind::No => "no",
-                QuantKind::Lone => "lone",
-                QuantKind::One => "one",
-            };
-            push_word(out, kw);
-            for (i, v) in vars.iter().enumerate() {
-                if i > 0 {
-                    out.push(TokVal::Sym(","));
-                }
-                if v.disj {
-                    push_word(out, "disj");
-                }
-                push_names(out, &v.names, ",");
-                out.push(TokVal::Sym(":"));
-                unparse_set(&v.set, out);
-            }
-            out.push(TokVal::Sym("|"));
-            unparse_formula(body, out);
-        }
-        Formula::Paren { inner, .. } => {
-            out.push(TokVal::Sym("("));
-            unparse_formula(inner, out);
-            out.push(TokVal::Sym(")"));
-        }
-        Formula::SetTest { kind, set, .. } => {
-            let kw = match kind {
-                SetQuant::Some => "some",
-                SetQuant::No => "no",
-                SetQuant::Lone => "lone",
-                SetQuant::One => "one",
-            };
-            push_word(out, kw);
-            unparse_set(set, out);
-        }
-        Formula::In {
-            negated,
-            neg_spelling,
-            left,
-            right,
-            ..
-        } => {
-            unparse_operand(left, out);
-            if *negated {
-                match *neg_spelling {
-                    "!in" => out.push(TokVal::Sym("!in")),
-                    "!" => {
-                        out.push(TokVal::Sym("!"));
-                        push_word(out, "in");
-                    }
-                    _ => {
-                        push_word(out, "not");
-                        push_word(out, "in");
-                    }
-                }
-            } else {
-                push_word(out, "in");
-            }
-            unparse_set(right, out);
-        }
-        Formula::Cmp {
-            spelling,
-            left,
-            right,
-            ..
-        } => {
-            unparse_operand(left, out);
-            out.push(TokVal::Sym(spelling));
-            unparse_operand(right, out);
-        }
-    }
-}
-
-fn unparse_operand(op: &Operand, out: &mut Vec<TokVal>) {
-    match op {
-        Operand::Set(s) => unparse_set(s, out),
-        Operand::Int(n, _) => out.push(TokVal::Int(*n)),
-        Operand::Bool(b, _) => push_word(out, if *b { "true" } else { "false" }),
-    }
-}
-
-fn unparse_set(s: &SetExpr, out: &mut Vec<TokVal>) {
-    for (i, inter) in s.terms.iter().enumerate() {
-        if i > 0 {
-            out.push(TokVal::Sym("+"));
-        }
-        for (j, join) in inter.joins.iter().enumerate() {
-            if j > 0 {
-                out.push(TokVal::Sym("&"));
-            }
-            match &join.head {
-                JoinHead::Name(n) => out.push(n.tok_val()),
-                JoinHead::Text(t, _) => out.push(TokVal::Text(t.clone())),
-            }
-            for step in &join.steps {
-                out.push(TokVal::Sym("."));
-                if step.closure {
-                    out.push(TokVal::Sym("^"));
-                }
-                if step.inverse {
-                    out.push(TokVal::Sym("~"));
-                }
-                out.push(step.name.tok_val());
-                if let Some(nt) = &step.not_through {
-                    push_word(out, "not");
-                    push_word(out, "through");
-                    out.push(nt.tok_val());
-                }
-            }
-        }
-    }
-}
+use super::unparse_formula::unparse_formula;

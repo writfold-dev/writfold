@@ -67,13 +67,11 @@ def malformed(case: dict, r: random.Random) -> None:
 
 
 def partial(case: dict, r: random.Random) -> None:
-    """A kind, relation or lifecycle file that does not read; a stray file in
-    a vocabulary directory."""
+    """A `.vocab` file that does not read; a stray file in `.writfold/vocabulary/`."""
     v = case["vocab"]
     for what in r.sample(["kind", "relation", "lifecycle", "stray"], r.randint(1, 2)):
         if what == "stray":
-            sub = r.choice(["kinds", "relations", "lifecycles"])
-            case["extra"].append({"path": f".writfold/vocabulary/{sub}/README.md",
+            case["extra"].append({"path": ".writfold/vocabulary/README.md",
                                   "text": "Notes, not a declaration.\n", "reads": "stray"})
             continue
         group = {"kind": "kinds", "relation": "relations", "lifecycle": "lifecycles"}[what]
@@ -81,8 +79,8 @@ def partial(case: dict, r: random.Random) -> None:
             continue
         decl = r.choice(v[group])
         v[group] = [d for d in v[group] if d is not decl]
-        case["extra"].append({"path": f".writfold/vocabulary/{group}/{decl['name']}.toml",
-                              "text": "schema = \"writfold-\n", "reads": "vocab"})
+        case["extra"].append({"path": f".writfold/vocabulary/broken-{what}-{decl['name']}.vocab",
+                              "text": "kind broken {\n", "reads": "vocab"})
 
 
 def alias(case: dict, r: random.Random) -> None:
