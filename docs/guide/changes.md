@@ -8,6 +8,26 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.8
+
+Eighth `0.7.0` development release: pictures as content end-to-end (bounded PNG header reader with Kani harnesses, durable session picture store, conversation/journal/shedding/blame/resume lifecycle, Responses wire, `@` and `read` pictures, transcript rows, tape digest form, and sandbox render-and-look recipe) and automatic withholding of provider-refused text with read-witness and edit-licence revocation.
+
+**In the core, proofs, bounded checks, and wiring (`writfold-core`, `proofs/`, `laws/`, `bounded.json`)**
+
+- **Pictures wiring and Kani bounded header proofs (`native::picture`, `tools/read/header.rs`)** ([#1592](https://github.com/writfold-dev/writfold/issues/1592), [#1593](https://github.com/writfold-dev/writfold/issues/1593)). Wired all 7 Lean-proved `native::picture` kernels (`admit`, `carry`, `size`, `shed`, `after`, `again`, `resumed`), removed `runs = false` from `laws/laws.toml`, killed 7 wiring witnesses in `laws/wiring.toml`, and recorded 2 Kani bounded proofs (`picture_kind_total` up to 12 bytes, `picture_png_size` up to 24 bytes) in `bounded.json` and `docs/guide/assurance.md`.
+- **Refused-text withholding laws (`Calculus.Withhold`, `native::withhold`)** ([#1598](https://github.com/writfold-dev/writfold/issues/1598)). Accepted `docs/rfcs/2026-12-30-withhold-refused-text.md` and proved 12 laws and 4 conformance theorems (`classify_status`, `take`, `retry`, `read_witness_valid`) in Lean (`10,374` theorems, `3,940` required claims) with 9 calibrated core mutants and 5 killed wiring witnesses.
+
+**In pictures as content and render-and-look (`writfold-harness`, `writfold-harness-view`, `writfold-agent`, `docs/`)**
+
+- **Bounded header reader and durable session picture store** ([#1592](https://github.com/writfold-dev/writfold/issues/1592)). Added checked 24-byte PNG header inspection (`kind`, `png_size`), single-lock store at `<git-dir>/writfold/pictures/<session>/<sha256>` with `admit`, session byte and per-agent fresh-4 reservations, atomic temp-sync-rename-dir-sync durability before the result line, and SHA-256 verification on read-back.
+- **Conversation picture lifecycle, shedding, blame, and resume** ([#1593](https://github.com/writfold-dev/writfold/issues/1593)). Extended `Outcome` with picture metadata (never bytes), added fsynced `picture_sent`, `picture_settled`, and `picture_left` journal lines, per-`(digest, model)` acceptance surviving rewind, `size` weight and compaction trigger, room shedding (`<= 8` kept, `> 8` shed down to 4), fault blame, and `[picture taken out: ...]` words.
+- **Responses wire, model table, `read` & `@`, transcript rows, tape, and guide** ([#1577](https://github.com/writfold-dev/writfold/issues/1577)). Enabled inline base64 `input_image` on Responses wire (never URL/file id), added `images`/`image_tokens` model rows, wired `read` and `@` through one door with `bytes`/`KiB`/`MiB` sizing, added transcript golden frames matching `docs/design/picture-input.md`, scrubbed base64 to digest references in tapes, removed `pictures are not sent to the model yet` from `docs/design/paths.md`, and documented limits and token weights in `docs/guide/harness.md`.
+- **Sandbox render-and-look recipe** ([#1578](https://github.com/writfold-dev/writfold/issues/1578)). Added `docs/guide/recipes/look-at-a-page.md` with four empirical `bwrap` sandbox measurements (ignored work-tree output path, isolated loopback one-command form, SVG/PDF/web renderer inventory and sizes) and `look_recipe` rehearsing that a look never satisfies `saw:file.read:` while a mechanical gate passes.
+
+**In provider refusal recovery (`writfold-kb`, `writfold-harness`, `writfold-harness-view`, `writfold-agent`)**
+
+- **Automatic withholding on HTTP 400/413/422 and read-witness revocation** ([#1598](https://github.com/writfold-dev/writfold/issues/1598)). On HTTP 400, 413, or 422 only, replaces unaccepted text results, attachments, and notes on the wire with `[withheld: <reason>; <N> chars]` (preserving originals in the journal, leaving calls and operator prompts untouched), fsyncs `text_withheld` before one automatic retry, displays a `◆` summary row, and revokes both `saw:file.read:` witness credit and edit views for any withheld `read` until re-read.
+
 ## v0.7.0-dev.7
 
 Seventh `0.7.0` development release: line-level provenance (`writfold kb why PATH:LINE`), passing-command witness (`saw:shell.ok:`), project-scoped shared pointer guard, isolated detached-worktree KB gates under `commit = "each-write"`, journal contract v1 with `seq`/`at` and unified `StreamReader`, read-only `writfold agent show SESSION [--calls]`, single-stored command output, closed 12-value result classes, and complete release logging for every tool call.
