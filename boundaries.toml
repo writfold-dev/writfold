@@ -131,7 +131,7 @@ order = ["gitconfig", "contain", "fs", "own_home", "threads", "process", "git", 
 against = []
 
 [crate.writfold-records]
-order = ["repo_url", "hex", "cursor", "layout", "model", "parse", "crate"]
+order = ["repo_url", "hex", "cursor", "layout", "model", "parse", "vocab", "crate"]
 against = []
 
 [crate.writfold-sources]
