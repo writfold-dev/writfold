@@ -3,8 +3,8 @@
   "admitted": true,
   "scope": "Exact executable/image identity admitted for local development qualification. This is not a passed WF01 offline-closure or product proof claim.",
   "image": {
-    "reference": "writfold-tools@sha256:de33b45e2248bb6f0c92829ce99ad15357f52d2aee74a10f0d45a30c640ba726",
-    "id": "sha256:de33b45e2248bb6f0c92829ce99ad15357f52d2aee74a10f0d45a30c640ba726",
+    "reference": "writfold-tools@sha256:9f4728ecb4cbc91503bc3493579fa129bfd684bfcc99952bee6ee2690d84e132",
+    "id": "sha256:9f4728ecb4cbc91503bc3493579fa129bfd684bfcc99952bee6ee2690d84e132",
     "platform": "linux/amd64",
     "base": "ubuntu:24.04@sha256:a61567bd31828687156d735ea8eb01ba4e37636e225dd6a48ba94136a70d9d61",
     "dockerfile_frontend": "docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e",
