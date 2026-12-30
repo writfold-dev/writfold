@@ -47,8 +47,6 @@ private def calSpecs_0 : List ClaimSpec := [
   { fn := `writfold_core.crawl.seen, theorems := [`Writfold.Core.Conform.crawl_seen_implements], total := some `Writfold.Core.Conform.crawl_seen_implements },
   { fn := `writfold_core.crawl.publish, theorems := [`Writfold.Core.Conform.crawl_publish_implements], total := some `Writfold.Core.Conform.crawl_publish_implements },
   { fn := `writfold_core.crawl.stored, theorems := [`Writfold.Core.Conform.crawl_stored_implements, `Writfold.Core.Conform.crawl_cite_resolves_to_fetched], total := some `Writfold.Core.Conform.crawl_stored_implements },
-  { fn := `writfold_core.crawl.worse, theorems := [`Writfold.Core.Conform.crawl_worse_implements], total := some `Writfold.Core.Conform.crawl_worse_implements },
-  { fn := `writfold_core.crawl.exit, theorems := [`Writfold.Core.Conform.crawl_exit_loop_spec, `Writfold.Core.Conform.crawl_exit_implements], total := some `Writfold.Core.Conform.crawl_exit_implements },
   { fn := `writfold_core.crawl.robots, theorems := [`Writfold.Core.Conform.crawl_robots_implements], total := some `Writfold.Core.Conform.crawl_robots_implements },
   { fn := `writfold_core.crawl.follow, theorems := [`Writfold.Core.Conform.crawl_follow_implements], total := some `Writfold.Core.Conform.crawl_follow_implements },
   { fn := `writfold_core.crawl.within, theorems := [`Writfold.Core.Conform.crawl_within_implements], total := some `Writfold.Core.Conform.crawl_within_implements },

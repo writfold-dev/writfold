@@ -56,26 +56,15 @@ fn kept_needs_the_record_and_a_path_that_is_not_other() {
 }
 
 #[test]
-fn exit_is_whole_only_when_every_seed_is_kept_or_reused() {
-    use Outcome::*;
-    assert_eq!(exit(&[]), Exit::Whole);
-    assert_eq!(exit(&[Kept, Reused]), Exit::Whole);
-    for bad in [Unavailable, Denied, Gone, NotExamined] {
-        assert_eq!(exit(&[Kept, bad, Reused]), Exit::Incomplete);
-    }
-    assert_eq!(exit(&[Gone, Error, Kept]), Exit::Error);
-    assert_eq!(exit(&[Error, Gone]), Exit::Error);
-}
-
-#[test]
 fn robots_stops_a_forbidden_or_unreadable_origin_and_never_keeps() {
     assert_eq!(robots(Robots::Allows), None);
     assert_eq!(robots(Robots::Missing), None);
     assert_eq!(robots(Robots::Forbids), Some(Outcome::Denied));
     assert_eq!(robots(Robots::Failed), Some(Outcome::Unavailable));
+    let f = whole_facts();
     for r in [Robots::Forbids, Robots::Failed] {
         let stopped = robots(r).unwrap_or(Outcome::Kept);
-        assert_eq!(exit(&[stopped]), Exit::Incomplete);
+        assert_ne!(derive(&[1], &[ok_item(1, stopped)], &f), Verdict::Whole);
     }
 }
 
@@ -121,9 +110,6 @@ fn whole_facts() -> ReportFacts {
 #[test]
 fn border_gate_and_confirmations_match_ground_cases() {
     use Outcome::*;
-    assert_eq!(exit(&[Kept, Reused, Confirmed]), Exit::Whole);
-    assert_eq!(exit(&[Kept, Withheld]), Exit::Incomplete);
-
     let f = whole_facts();
     assert_eq!(
         gate(

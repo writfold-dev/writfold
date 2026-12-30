@@ -17,8 +17,8 @@
 //!   `seen` and lifetime have not expired (`verdict::expired`).
 //! - `reuse_keeps_seen`: a reused copy reports the time it was fetched.
 //! - `offline_never_fetches`: with `offline`, `action` is never `Fetch`.
-//! - `exit_zero_iff_whole`: exit `Whole` exactly when every item is kept or
-//!   reused.
+//! - `derive_whole_iff` / `pass_iff`: a report reads `Whole` and passes the
+//!   gate only when every owed key is answered by a fresh, sound copy.
 //!
 //! That equal SHA-256 digests mean equal bytes is an assumption (the claims
 //! register), never a theorem: the crawler compares digests and hands in the
@@ -162,42 +162,6 @@ pub fn follow(listed: bool, hops: u32, max: u32) -> bool {
 /// A body is kept only up to the cap: `len` bytes read, at most `cap`.
 pub fn within(len: u64, cap: u64) -> bool {
     len <= cap
-}
-
-/// How a run ended: 0, 2 or 3.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Exit {
-    Whole,
-    Incomplete,
-    Error,
-}
-
-/// One more seed's outcome folded into the run's exit: an error is final, a
-/// seed neither kept, reused nor confirmed makes the run incomplete.
-pub fn worse(acc: Exit, outcome: &Outcome) -> Exit {
-    match acc {
-        Exit::Error => Exit::Error,
-        Exit::Whole | Exit::Incomplete => match outcome {
-            Outcome::Error => Exit::Error,
-            Outcome::Kept | Outcome::Reused | Outcome::Confirmed => acc,
-            Outcome::Withheld
-            | Outcome::Unavailable
-            | Outcome::Denied
-            | Outcome::Gone
-            | Outcome::NotExamined => Exit::Incomplete,
-        },
-    }
-}
-
-/// The run's exit: whole, or the worst seed's.
-pub fn exit(outcomes: &[Outcome]) -> Exit {
-    let mut acc = Exit::Whole;
-    let mut i = 0;
-    while i < outcomes.len() {
-        acc = worse(acc, &outcomes[i]);
-        i += 1;
-    }
-    acc
 }
 
 /// The item was read from its source, or a stored copy stands for it (#1619).

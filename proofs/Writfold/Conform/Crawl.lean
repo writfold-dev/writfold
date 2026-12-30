@@ -6,9 +6,10 @@ import Writfold.Store
 /-!
 # What a crawler does with one seed (#408)
 
-`crawl::{unexpired, action, seen, publish, stored, worse, exit}` implement
-`Calculus.Crawl` for every input, and a kept item's snapshot, when recorded,
-reads fresh at its pin under the real `store::snapshot` and `store::pinned`.
+`crawl::{unexpired, action, seen, publish, stored, robots, follow, within,
+derive, gate, ...}` implement `Calculus.Crawl` for every input, and a kept
+item's snapshot, when recorded, reads fresh at its pin under the real
+`store::snapshot` and `store::pinned`.
 The crawler's clock, store reads, hashing and writes are the application's
 (tested).
 -/
@@ -54,11 +55,6 @@ def crawlRobotsOf : crawl.Robots → Calculus.Crawl.Robots
   | .Forbids => .forbids
   | .Missing => .missing
   | .Failed => .failed
-
-def crawlExitOf : crawl.Exit → Calculus.Crawl.Exit
-  | .Whole => .whole
-  | .Incomplete => .incomplete
-  | .Error => .error
 
 theorem crawl_robots_implements (r : crawl.Robots) :
     crawl.robots r ⦃ o =>
@@ -125,55 +121,6 @@ theorem crawl_stored_implements (recordSame : Bool) (held : crawl.Held) :
     cases held <;> cases p <;>
       simp_all [WP.spec_ok, Calculus.Crawl.stored, Calculus.Crawl.publish, crawlHeldOf,
         crawlPublishOf, crawlOutcomeOf]
-
-theorem crawl_worse_implements (acc : crawl.Exit) (o : crawl.Outcome) :
-    crawl.worse acc o ⦃ r =>
-      crawlExitOf r = Calculus.Crawl.worse (crawlExitOf acc) (crawlOutcomeOf o) ⦄ := by
-  unfold crawl.worse
-  cases acc <;> cases o <;>
-    simp [WP.spec_ok, Calculus.Crawl.worse, crawlExitOf, crawlOutcomeOf]
-
-theorem crawl_exit_loop_spec (l : Slice crawl.Outcome) (acc : crawl.Exit) (i : Usize)
-    (hi : i.val ≤ l.val.length) :
-    crawl.exit_loop l acc i ⦃ r =>
-      crawlExitOf r = ((l.val.drop i.val).map crawlOutcomeOf).foldl
-        Calculus.Crawl.worse (crawlExitOf acc) ⦄ := by
-  unfold crawl.exit_loop
-  apply loop.spec_decr_nat (fun (x : crawl.Exit × Usize) => l.val.length - x.2.val)
-    (fun (x : crawl.Exit × Usize) => x.2.val ≤ l.val.length ∧
-      ((l.val.drop x.2.val).map crawlOutcomeOf).foldl Calculus.Crawl.worse (crawlExitOf x.1) =
-        ((l.val.drop i.val).map crawlOutcomeOf).foldl Calculus.Crawl.worse (crawlExitOf acc))
-  · rintro ⟨acc, i⟩ ⟨hi, hinv⟩
-    dsimp only at hi hinv
-    unfold crawl.exit_loop.body
-    dsimp only
-    split
-    · rename_i hlt
-      have hil : i.val < l.val.length := by scalar_tac
-      step as ⟨ o, ho ⟩
-      step with crawl_worse_implements as ⟨ acc1, hacc ⟩
-      step as ⟨ i2, hi2 ⟩
-      refine ⟨by scalar_tac, ?_, by scalar_tac⟩
-      have hd : l.val.drop i.val = l.val[i.val] :: l.val.drop (i.val + 1) :=
-        List.drop_eq_getElem_cons hil
-      rw [hd] at hinv
-      simp only [List.map_cons, List.foldl_cons] at hinv
-      have hi2' : i2.val = i.val + 1 := by scalar_tac
-      rw [hi2', ← hinv, hacc, ho]
-    · rename_i hge
-      simp only [WP.spec_ok]
-      have : i.val = l.val.length := by scalar_tac
-      simp [this] at hinv ⊢
-      exact hinv
-  · exact ⟨hi, rfl⟩
-
-theorem crawl_exit_implements (l : Slice crawl.Outcome) :
-    crawl.exit l ⦃ r =>
-      crawlExitOf r = Calculus.Crawl.exit (l.val.map crawlOutcomeOf) ⦄ := by
-  unfold crawl.exit
-  apply WP.spec_mono (crawl_exit_loop_spec l crawl.Exit.Whole 0#usize (by simp))
-  intro r hr
-  simpa [Calculus.Crawl.exit, crawlExitOf] using hr
 
 /-- A kept item whose snapshot is recorded: its citation reads fresh at the
 pin under the real rules, and the bytes at the pin are the fetched ones. -/

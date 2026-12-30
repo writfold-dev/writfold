@@ -450,8 +450,6 @@ start_from = [
     "writfold_core::crawl::publish",
     "writfold_core::crawl::seen",
     "writfold_core::crawl::stored",
-    "writfold_core::crawl::worse",
-    "writfold_core::crawl::exit",
     "writfold_core::crawl::robots",
     "writfold_core::crawl::follow",
     "writfold_core::crawl::within",

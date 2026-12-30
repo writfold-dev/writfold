@@ -64,7 +64,7 @@ pub fn exit(outcomes: &[Outcome]) -> Exit;    // Whole = 0, Incomplete = 2, Erro
 | `Calculus.Crawl.reuse_iff_unexpired` | A stored copy is reused exactly when a source citation with its `seen` and lifetime has not expired. It is the same `verdict::expired` (`now - seen > ttl`). | both | proved (#629) |
 | `Calculus.Crawl.reuse_keeps_seen` | A reused copy reports the time it was fetched, never the run's clock. | both | proved (#629) |
 | `Calculus.Crawl.offline_never_fetches` | With `offline`, `action` is never `Fetch`. | crawler | proved (#629) |
-| `Calculus.Crawl.exit_zero_iff_whole` | Exit 0 exactly when every required item reads `kept` or `reused`. Linked to law U. | both (the gate reads the exit) | proved (#629) |
+| `Calculus.Crawl.exit_zero_iff_whole` | Exit 0 exactly when every required item reads `kept` or `reused`. Linked to law U. | both (the gate reads the exit) | replaced on 30 December 2026 (#1627) by `Calculus.Crawl.derive_whole_iff` and `Calculus.Crawl.pass_iff` (#1619, #1620) |
 | `Calculus.Crawl.robots_go_iff`, `robots_stop_unfetched`, `robots_stop_incomplete` | A fetch goes ahead only when robots.txt allows the path or there is none. A seed stopped by robots.txt is denied or unavailable, never kept or reused, and never makes a run whole. | crawler | added by slice 5, proved (#646) |
 | `Calculus.Crawl.follow_iff`, `follow_bounded` | A redirect is followed only to a listed origin inside the hop budget, so a chain of them ends. | crawler | added by slice 5, proved (#646) |
 | `Calculus.Crawl.within_iff` | A body is kept only up to the cap. | crawler | added by slice 5, proved (#646) |

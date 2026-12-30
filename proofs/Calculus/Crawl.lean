@@ -145,77 +145,6 @@ theorem cite_resolves_to_fetched (recordSame : Bool) (held : Held) (anchored atC
   subst h1; subst h2
   exact ⟨rfl, (kept_names_fetched recordSame held).mp hk⟩
 
-/-- How a run ended. -/
-inductive Exit where
-  | whole | incomplete | error
-  deriving DecidableEq
-
-/-- One more seed folded into the run's exit. -/
-def worse (acc : Exit) (o : Outcome) : Exit :=
-  match acc with
-  | .error => .error
-  | _ => match o with
-    | .error => .error
-    | .kept => acc
-    | .reused => acc
-    | .confirmed => acc
-    | _ => .incomplete
-
-/-- The run's exit. -/
-def exit (l : List Outcome) : Exit := l.foldl worse .whole
-
-/-- Folding one outcome stays whole only from whole, on a kept, reused or confirmed one. -/
-theorem worse_whole (acc : Exit) (o : Outcome) :
-    worse acc o = .whole ↔ acc = .whole ∧ (o = .kept ∨ o = .reused ∨ o = .confirmed) := by
-  cases acc <;> cases o <;> simp [worse]
-
-/-- Folding one outcome is an error exactly when either was. -/
-theorem worse_error (acc : Exit) (o : Outcome) :
-    worse acc o = .error ↔ acc = .error ∨ o = .error := by
-  cases acc <;> cases o <;> simp [worse]
-
-/-- Folding a list from any start is whole exactly when the start is and every seed is kept, reused or confirmed. -/
-theorem fold_whole (l : List Outcome) (acc : Exit) :
-    l.foldl worse acc = .whole ↔ acc = .whole ∧ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed := by
-  induction l generalizing acc with
-  | nil => simp
-  | cons x t ih =>
-    rw [List.foldl_cons, ih, worse_whole]
-    simp only [List.mem_cons, forall_eq_or_imp]
-    constructor
-    · rintro ⟨⟨a, b⟩, c⟩; exact ⟨a, b, c⟩
-    · rintro ⟨a, b, c⟩; exact ⟨⟨a, b⟩, c⟩
-
-/-- Folding a list from any start is an error exactly when the start is or some seed is. -/
-theorem fold_error (l : List Outcome) (acc : Exit) :
-    l.foldl worse acc = .error ↔ acc = .error ∨ ∃ o ∈ l, o = .error := by
-  induction l generalizing acc with
-  | nil => simp
-  | cons x t ih =>
-    rw [List.foldl_cons, ih, worse_error]
-    simp only [List.mem_cons, exists_eq_or_imp]
-    constructor
-    · rintro ((a | b) | c)
-      · exact Or.inl a
-      · exact Or.inr (Or.inl b)
-      · exact Or.inr (Or.inr c)
-    · rintro (a | b | c)
-      · exact Or.inl (Or.inl a)
-      · exact Or.inl (Or.inr b)
-      · exact Or.inr c
-
-/-- A run ends whole exactly when every seed was kept, reused or confirmed. -/
-theorem exit_zero_iff_whole (l : List Outcome) :
-    exit l = .whole ↔ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed := by
-  unfold exit
-  rw [fold_whole]; simp
-
-/-- A run ends in error exactly when some seed did. -/
-theorem exit_error_iff (l : List Outcome) :
-    exit l = .error ↔ ∃ o ∈ l, o = .error := by
-  unfold exit
-  rw [fold_error]; simp
-
 /-- What an origin's `robots.txt` said about a seed's path. -/
 inductive Robots where
   | allows | forbids | missing | failed
@@ -238,11 +167,6 @@ theorem robots_go_iff (r : Robots) : robots r = none ↔ r = .allows ∨ r = .mi
 theorem robots_stop_unfetched (r : Robots) (o : Outcome) (h : robots r = some o) :
     o ≠ .kept ∧ o ≠ .reused := by
   cases r <;> simp [robots] at h <;> subst h <;> simp
-
-/-- A seed stopped by robots.txt makes a whole run incomplete, never whole. -/
-theorem robots_stop_incomplete (r : Robots) (o : Outcome) (h : robots r = some o) :
-    worse .whole o = .incomplete := by
-  cases r <;> simp [robots] at h <;> subst h <;> rfl
 
 /-- Follow a redirect only to a listed origin, within the hop budget. -/
 def follow (listed : Bool) (hops max : Nat) : Bool := listed && decide (hops < max)
@@ -532,6 +456,16 @@ theorem unexamined_never_pass (r : Report) (i : Item) (hi : i ∈ r.items)
   have hc := (((derive_whole_iff r).mp ((pass_iff r).mp hp).2).2.2.2.2.2.2.2 i hi).1
   have := ((counts_iff r.may i).mp hc).1
   simp [h] at this
+
+/-- A seed stopped by robots.txt never makes a report whole (#1627). -/
+theorem robots_stop_incomplete (r : Robots) (o : Outcome) (rep : Report) (i : Item)
+    (h : robots r = some o) (hi : i ∈ rep.items) (ho : i.outcome = o) :
+    derive rep ≠ .whole := by
+  intro hw
+  have hc := (((derive_whole_iff rep).mp hw).2.2.2.2.2.2.2 i hi).1
+  have he := ((counts_iff rep.may i).mp hc).1
+  rw [ho] at he
+  cases r <;> simp [robots] at h <;> subst h <;> simp [examined] at he
 
 /-- Reuse only while fresh: a copy past the KB's lifetime at the check's
 clock is never a pass, whatever the row calls it. -/
