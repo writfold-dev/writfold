@@ -1,13 +1,18 @@
-//! A sitting with no operator (#1071,
-//! `docs/rfcs/2026-12-23-driven-by-a-program.md`): whether it starts, which
-//! session it may go on with, what a session approval is worth in it and
-//! where a question goes. Nothing here is wired yet. The host reads the
-//! journal, the environment, the locks and the operator's file; these
-//! kernels decide.
+//! A sitting with no operator (#1071, #1081, #1084,
+//! `docs/rfcs/2026-12-23-driven-by-a-program.md`,
+//! `docs/rfcs/2026-12-23-sitting-mail.md`): whether it starts, which
+//! session it may go on with, what a session approval is worth in it,
+//! where a question goes, which lines it takes from its inbox
+//! (`"writfold-inbox/1"`), and how long a permission request waits.
+//!
+//! `had_operator` reads whether a sitting of this session ran at a terminal.
+//! An answer that came through `approvals` or `answer` does not count as
+//! having had an operator, because `absent_never_session` (`native::relay`)
+//! leaves nothing of it for a later sitting.
 //!
 //! Laws (each a theorem in `Calculus.Absent`, linked by `*_implements`):
 //! - `continues_only_its_own`: a start that goes on with a session finds one
-//!   no person sat at.
+//!   no sitting of which ran at a terminal.
 //! - `never_nested`, `write_needs_alone`, `plan_needs_word`: each finding
 //!   alone refuses.
 //! - `plain_start_passes`: nothing found and nothing asked starts.
@@ -25,6 +30,15 @@
 //! - `operator_is_asked`, `hand_needs_absence`, `hand_raises_nothing`: a
 //!   question is put to an operator who is there, handed only to a calling
 //!   program, and a handed one is never put.
+//! - `takes_only_its_own`, `outside_never_taken`, `seen_never_again`,
+//!   `unfit_never_taken`, `fit_line_taken`, `first_skip_stable`: a driven
+//!   sitting takes an inbox line only when the session is its own, the line
+//!   lies inside the sitting, its ID has not been seen, and it fits; skip
+//!   reasons follow the order of [`SkipWhy`].
+//! - `unset_never_waits`, `absent_wait_bounded`, `present_wait_unchanged`:
+//!   with no operator and no configured wait, nothing waits; any configured
+//!   absent wait is clamped to 1..=3,600 seconds; with an operator present,
+//!   the wait is unchanged.
 
 /// What a journal says of who sat at its session.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -64,7 +78,9 @@ pub fn seat(before: Sat, line: Journaled) -> Sat {
     }
 }
 
-/// Whether the session counts as one a person had.
+/// Whether the session counts as one whose sitting ran at a terminal.
+/// An answer through `approvals` or `answer` does not count, by
+/// `Calculus.Relay.absent_never_session`.
 pub fn had_operator(sat: Sat) -> bool {
     match sat {
         Sat::Program => false,
@@ -168,5 +184,151 @@ pub fn question(operator: bool, driven: bool) -> Goes {
         Goes::Hand
     } else {
         Goes::Unanswered
+    }
+}
+
+/// What the host found about one line of a driven sitting's inbox (#1081).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct LineFound {
+    /// The session is driven and no sitting of it ran at a terminal.
+    pub own: bool,
+    /// The line lies after the running sitting's `opened` line and before its `closed` line.
+    pub inside: bool,
+    /// The line's ID is already in the journal.
+    pub seen: bool,
+}
+
+/// Why an inbox line is skipped, in the order the reasons are looked at (#1081).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SkipWhy {
+    NotOwn,
+    Outside,
+    Seen,
+    Unfit,
+}
+
+/// Whether a driven sitting takes a line from its inbox (#1081).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Taken {
+    Take,
+    Skip(SkipWhy),
+}
+
+/// Whether a driven sitting takes a line from its inbox (`"writfold-inbox/1"`, #1081).
+/// `fits` is whether the line is one whole line within the bound that parses.
+pub fn takes(fits: bool, found: LineFound) -> Taken {
+    if !found.own {
+        Taken::Skip(SkipWhy::NotOwn)
+    } else if !found.inside {
+        Taken::Skip(SkipWhy::Outside)
+    } else if found.seen {
+        Taken::Skip(SkipWhy::Seen)
+    } else if !fits {
+        Taken::Skip(SkipWhy::Unfit)
+    } else {
+        Taken::Take
+    }
+}
+
+/// How long a permission request waits in seconds (#1084).
+/// With an operator present, returns the operator's `[ask] wait_s` unchanged.
+/// With no operator, `None` stays `None` (refused at once) and any configured
+/// wait is clamped to `1..=3_600` seconds.
+#[expect(
+    clippy::manual_clamp,
+    reason = "pure comparison without Ord::clamp panic branch for Aeneas extraction"
+)]
+pub fn waits(present: bool, wait: Option<u64>) -> Option<u64> {
+    if present {
+        wait
+    } else {
+        match wait {
+            None => None,
+            Some(secs) => {
+                let bounded = if secs < 1 {
+                    1
+                } else if secs > 3_600 {
+                    3_600
+                } else {
+                    secs
+                };
+                Some(bounded)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn takes_obeys_order_and_accepts_fit_line() {
+        assert_eq!(
+            takes(
+                true,
+                LineFound {
+                    own: true,
+                    inside: true,
+                    seen: false,
+                }
+            ),
+            Taken::Take
+        );
+        assert_eq!(
+            takes(
+                false,
+                LineFound {
+                    own: false,
+                    inside: false,
+                    seen: true,
+                }
+            ),
+            Taken::Skip(SkipWhy::NotOwn)
+        );
+        assert_eq!(
+            takes(
+                false,
+                LineFound {
+                    own: true,
+                    inside: false,
+                    seen: true,
+                }
+            ),
+            Taken::Skip(SkipWhy::Outside)
+        );
+        assert_eq!(
+            takes(
+                false,
+                LineFound {
+                    own: true,
+                    inside: true,
+                    seen: true,
+                }
+            ),
+            Taken::Skip(SkipWhy::Seen)
+        );
+        assert_eq!(
+            takes(
+                false,
+                LineFound {
+                    own: true,
+                    inside: true,
+                    seen: false,
+                }
+            ),
+            Taken::Skip(SkipWhy::Unfit)
+        );
+    }
+
+    #[test]
+    fn waits_bounds_absent_and_keeps_present() {
+        assert_eq!(waits(false, None), None);
+        assert_eq!(waits(false, Some(0)), Some(1));
+        assert_eq!(waits(false, Some(600)), Some(600));
+        assert_eq!(waits(false, Some(9_999)), Some(3_600));
+        assert_eq!(waits(true, None), None);
+        assert_eq!(waits(true, Some(0)), Some(0));
+        assert_eq!(waits(true, Some(9_999)), Some(9_999));
     }
 }

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::absent::Sat]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 31:0-38:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 45:0-52:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.absent.Sat where
@@ -30,7 +30,7 @@ inductive native.absent.Sat where
 | Person : native.absent.Sat
 
 /-- [writfold_core::native::absent::Journaled]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 42:0-49:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 56:0-63:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.absent.Journaled where
@@ -39,7 +39,7 @@ inductive native.absent.Journaled where
 | Other : native.absent.Journaled
 
 /-- [writfold_core::native::absent::Giver]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 129:0-135:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 145:0-151:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.absent.Giver where
@@ -48,12 +48,30 @@ inductive native.absent.Giver where
 | Unsaid : native.absent.Giver
 
 /-- [writfold_core::native::absent::Goes]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 154:0-161:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 170:0-177:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.absent.Goes where
 | Put : native.absent.Goes
 | Hand : native.absent.Goes
 | Unanswered : native.absent.Goes
+
+/-- [writfold_core::native::absent::SkipWhy]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 203:0-208:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.SkipWhy where
+| NotOwn : native.absent.SkipWhy
+| Outside : native.absent.SkipWhy
+| Seen : native.absent.SkipWhy
+| Unfit : native.absent.SkipWhy
+
+/-- [writfold_core::native::absent::Taken]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 212:0-215:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.Taken where
+| Take : native.absent.Taken
+| Skip : native.absent.SkipWhy → native.absent.Taken
 
 end writfold_core

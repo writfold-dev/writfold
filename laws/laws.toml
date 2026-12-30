@@ -293,6 +293,33 @@ implements = "Calculus.Absent.question"
 theorem = "Writfold.Core.Conform.absent_question_implements"
 laws = ["Calculus.Absent.operator_is_asked", "Calculus.Absent.hand_needs_absence", "Calculus.Absent.hand_raises_nothing", "Calculus.Absent.handed_is_never_taken"]
 
+# Sitting-mail inbox line admission (#1081, unwired until #1082) and request wait bound (#1084, unwired until #1085).
+[[link]]
+function = "native.absent.takes"
+runs = false
+issue = 1082
+implements = "Calculus.Absent.takes"
+theorem = "Writfold.Core.Conform.absent_takes_implements"
+laws = ["Calculus.Absent.takes_only_its_own", "Calculus.Absent.outside_never_taken", "Calculus.Absent.seen_never_again", "Calculus.Absent.unfit_never_taken", "Calculus.Absent.fit_line_taken", "Calculus.Absent.first_skip_stable"]
+
+[[link]]
+function = "native.absent.waits"
+runs = false
+issue = 1085
+implements = "Calculus.Absent.waits"
+theorem = "Writfold.Core.Conform.absent_waits_implements"
+laws = ["Calculus.Absent.unset_never_waits", "Calculus.Absent.absent_wait_bounded", "Calculus.Absent.present_wait_unchanged"]
+
+# Approval relay gate (#1084, unwired until #1085): `through the calling program`
+# and `in a terminal (approvals)` record the path that appended the answer, not a person.
+[[link]]
+function = "native.relay.passes"
+runs = false
+issue = 1085
+implements = "Calculus.Relay.passes"
+theorem = "Writfold.Core.Conform.relay_passes_implements"
+laws = ["Calculus.Relay.no_always_taken", "Calculus.Relay.program_yes_needs_listed", "Calculus.Relay.program_yes_closed", "Calculus.Relay.never_passed_on", "Calculus.Relay.absent_never_session", "Calculus.Relay.terminal_unchanged", "Calculus.Relay.approvals_once"]
+
 [[local]]
 type = "native.absent.Sat"
 why = "what a journal says of who sat at its session: folded from its lines, never a stored word; satOf maps all three"
@@ -324,6 +351,34 @@ why = "who gave a yes the journal holds, classed by the host; giverOf maps all t
 [[local]]
 type = "native.absent.Goes"
 why = "the answer of absent::question; goesOf maps all three"
+
+[[local]]
+type = "native.absent.LineFound"
+why = "what the host found about an inbox line before absent::takes; lineFoundOf keeps every field"
+
+[[local]]
+type = "native.absent.SkipWhy"
+why = "why an inbox line is skipped, printed and journaled by the host and never a KB word; skipWhyOf maps all four"
+
+[[local]]
+type = "native.absent.Taken"
+why = "the answer of absent::takes; takenOf keeps the skip reason"
+
+[[local]]
+type = "native.relay.Kind"
+why = "the kind of approval request judged by relay::passes, mapped from the call's reaches by the host; relayKindOf maps all twelve"
+
+[[local]]
+type = "native.relay.Through"
+why = "the path that appended an answer (`through the calling program` or `in a terminal (approvals)` records a path, not a person); relayThroughOf maps all three"
+
+[[local]]
+type = "native.relay.Why"
+why = "why relay::passes refused an answer; relayWhyOf maps all three"
+
+[[local]]
+type = "native.relay.Passed"
+why = "the answer of relay::passes; relayPassedOf keeps the refusal reason"
 
 [[link]]
 function = "native.model.efforts.both"
@@ -4671,6 +4726,12 @@ prov = "none: work in hand, never a fact"
 note = "a queued record call, its proposing act and its settlement record live in the proposal queue; drafts and marks are local"
 
 [[sort]]
+sort = "Calculus.Thing.inbox"
+schema = ["writfold-inbox/1"]
+prov = "none: local append-only inbox beside a driven session's journal, never a fact (#1081)"
+note = "local to the machine; each line is a message, stop or answer from outside the sitting (`through the calling program` records the path, not a person)"
+
+[[sort]]
 out = ["writfold-check-receipt/2", "writfold-gate/2", "writfold-store/2"]
 why = "test fixtures: versions a reader refuses"
 
@@ -5799,6 +5860,14 @@ laws = ["Calculus.replan_preserves_obligations", "Calculus.historical_events_unc
 [[default_out]]
 theorem = "Calculus.historical_events_unchanged"
 why = "a fixed position in a permutation: a fact of the route, not an absent key"
+
+[[default_out]]
+theorem = "Calculus.Absent.present_wait_unchanged"
+why = "with an operator present, waits keeps the operator's [ask] wait_s unchanged: a property of presence, not an absent permissive key (#1084)"
+
+[[default_out]]
+theorem = "Calculus.Relay.terminal_unchanged"
+why = "through a terminal with an operator present, passes takes every verdict unchanged: a property of path and presence, not an absent policy key (#1084)"
 
 [[link]]
 function = "native.asked.takes"

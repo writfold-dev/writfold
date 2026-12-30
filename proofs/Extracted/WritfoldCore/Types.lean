@@ -379,7 +379,7 @@ inductive miss.Owner where
 | Other : miss.Owner
 
 /-- [writfold_core::native::absent::Why]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 99:0-104:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 115:0-120:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.absent.Why where
@@ -389,7 +389,7 @@ inductive native.absent.Why where
 | PlanNotAllowed : native.absent.Why
 
 /-- [writfold_core::native::absent::Start]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 107:0-110:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 123:0-126:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.absent.Start where
@@ -718,6 +718,33 @@ inductive native.receipt.Standing where
 inductive native.receipt.Kept where
 | Whole : native.receipt.Kept
 | Partial : Std.U64 → native.receipt.Kept
+
+/-- [writfold_core::native::relay::Kind]
+    Source: 'crates/writfold-core/src/native/relay.rs', lines 27:0-40:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.relay.Kind where
+| Change : native.relay.Kind
+| Network : native.relay.Kind
+| Web : native.relay.Kind
+| Folder : native.relay.Kind
+| SignIn : native.relay.Kind
+| Deliver : native.relay.Kind
+| Publish : native.relay.Kind
+| Commit : native.relay.Kind
+| Outside : native.relay.Kind
+| Owed : native.relay.Kind
+| Grant : native.relay.Kind
+| WayOut : native.relay.Kind
+
+/-- [writfold_core::native::relay::Why]
+    Source: 'crates/writfold-core/src/native/relay.rs', lines 52:0-56:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.relay.Why where
+| NotListed : native.relay.Why
+| NeverPassedOn : native.relay.Why
+| NoSessionForm : native.relay.Why
 
 /-- [writfold_core::native::report::State]
     Source: 'crates/writfold-core/src/native/report.rs', lines 17:0-28:1

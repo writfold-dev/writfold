@@ -25,6 +25,7 @@ pub mod names;
 pub mod picture;
 pub mod provider;
 pub mod receipt;
+pub mod relay;
 pub mod report;
 pub mod retry;
 pub mod run;

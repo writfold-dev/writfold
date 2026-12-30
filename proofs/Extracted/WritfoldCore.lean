@@ -136,6 +136,8 @@ public import Extracted.WritfoldCore.Native.Provider.Types
 public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Receipt
 public import Extracted.WritfoldCore.Native.Receipt.Types
+public import Extracted.WritfoldCore.Native.Relay
+public import Extracted.WritfoldCore.Native.Relay.Types
 public import Extracted.WritfoldCore.Native.Report
 public import Extracted.WritfoldCore.Native.Retry
 public import Extracted.WritfoldCore.Native.Retry.Types

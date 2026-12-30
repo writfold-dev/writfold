@@ -23,14 +23,14 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Sat}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:9-30:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:9-44:14
     Visibility: public -/
 def native.absent.Sat.Insts.CoreCloneClone.clone
   (self : native.absent.Sat) : Result native.absent.Sat := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Sat}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:9-30:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:9-44:14 -/
 @[reducible]
 def native.absent.Sat.Insts.CoreCloneClone : core.clone.Clone native.absent.Sat
   := {
@@ -38,7 +38,7 @@ def native.absent.Sat.Insts.CoreCloneClone : core.clone.Clone native.absent.Sat
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Sat}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:16-30:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:16-44:20 -/
 @[reducible]
 def native.absent.Sat.Insts.CoreMarkerCopy : core.marker.Copy native.absent.Sat
   := {
@@ -46,7 +46,7 @@ def native.absent.Sat.Insts.CoreMarkerCopy : core.marker.Copy native.absent.Sat
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Sat}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:22-30:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:22-44:27
     Visibility: public -/
 def native.absent.Sat.Insts.CoreFmtDebug.fmt
   (self : native.absent.Sat) (f : core.fmt.Formatter) :
@@ -59,7 +59,7 @@ def native.absent.Sat.Insts.CoreFmtDebug.fmt
   | native.absent.Sat.Person => core.fmt.Formatter.write_str f (toStr "Person")
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Sat}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:22-30:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:22-44:27 -/
 @[reducible]
 def native.absent.Sat.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Sat
   := {
@@ -67,7 +67,7 @@ def native.absent.Sat.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Sat
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Sat> for writfold_core::native::absent::Sat}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:33-30:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:33-44:42
     Visibility: public -/
 def native.absent.Sat.Insts.CoreCmpPartialEqSat.eq
   (self : native.absent.Sat) (other : native.absent.Sat) : Result Bool := do
@@ -76,7 +76,7 @@ def native.absent.Sat.Insts.CoreCmpPartialEqSat.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Sat> for writfold_core::native::absent::Sat}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:33-30:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:33-44:42 -/
 @[reducible]
 def native.absent.Sat.Insts.CoreCmpPartialEqSat : core.cmp.PartialEq
   native.absent.Sat native.absent.Sat := {
@@ -84,7 +84,7 @@ def native.absent.Sat.Insts.CoreCmpPartialEqSat : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Sat}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:29-30:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:29-44:31 -/
 @[reducible]
 impl_def native.absent.Sat.Insts.CoreCmpEq : core.cmp.Eq native.absent.Sat := {
   partialEqInst := native.absent.Sat.Insts.CoreCmpPartialEqSat
@@ -93,21 +93,21 @@ impl_def native.absent.Sat.Insts.CoreCmpEq : core.cmp.Eq native.absent.Sat := {
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Sat}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 30:33-30:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 44:33-44:42 -/
 @[reducible]
 def native.absent.Sat.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Sat := {
 }
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Journaled}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:9-41:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:9-55:14
     Visibility: public -/
 def native.absent.Journaled.Insts.CoreCloneClone.clone
   (self : native.absent.Journaled) : Result native.absent.Journaled := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Journaled}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:9-41:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:9-55:14 -/
 @[reducible]
 def native.absent.Journaled.Insts.CoreCloneClone : core.clone.Clone
   native.absent.Journaled := {
@@ -115,7 +115,7 @@ def native.absent.Journaled.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Journaled}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:16-41:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:16-55:20 -/
 @[reducible]
 def native.absent.Journaled.Insts.CoreMarkerCopy : core.marker.Copy
   native.absent.Journaled := {
@@ -123,7 +123,7 @@ def native.absent.Journaled.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Journaled}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:22-41:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:22-55:27
     Visibility: public -/
 def native.absent.Journaled.Insts.CoreFmtDebug.fmt
   (self : native.absent.Journaled) (f : core.fmt.Formatter) :
@@ -138,7 +138,7 @@ def native.absent.Journaled.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Other")
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Journaled}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:22-41:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:22-55:27 -/
 @[reducible]
 def native.absent.Journaled.Insts.CoreFmtDebug : core.fmt.Debug
   native.absent.Journaled := {
@@ -146,7 +146,7 @@ def native.absent.Journaled.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Journaled> for writfold_core::native::absent::Journaled}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:33-41:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:33-55:42
     Visibility: public -/
 def native.absent.Journaled.Insts.CoreCmpPartialEqJournaled.eq
   (self : native.absent.Journaled) (other : native.absent.Journaled) :
@@ -157,7 +157,7 @@ def native.absent.Journaled.Insts.CoreCmpPartialEqJournaled.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Journaled> for writfold_core::native::absent::Journaled}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:33-41:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:33-55:42 -/
 @[reducible]
 def native.absent.Journaled.Insts.CoreCmpPartialEqJournaled :
   core.cmp.PartialEq native.absent.Journaled native.absent.Journaled := {
@@ -165,7 +165,7 @@ def native.absent.Journaled.Insts.CoreCmpPartialEqJournaled :
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Journaled}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:29-41:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:29-55:31 -/
 @[reducible]
 impl_def native.absent.Journaled.Insts.CoreCmpEq : core.cmp.Eq
   native.absent.Journaled := {
@@ -175,14 +175,14 @@ impl_def native.absent.Journaled.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Journaled}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 41:33-41:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 55:33-55:42 -/
 @[reducible]
 def native.absent.Journaled.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Journaled := {
 }
 
 /-- [writfold_core::native::absent::seat]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 53:0-65:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 67:0-79:1
     Visibility: public -/
 def native.absent.seat
   (before : native.absent.Sat) (line : native.absent.Journaled) :
@@ -202,7 +202,7 @@ def native.absent.seat
   | native.absent.Sat.Person => ok native.absent.Sat.Person
 
 /-- [writfold_core::native::absent::had_operator]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 68:0-73:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:0-89:1
     Visibility: public -/
 def native.absent.had_operator (sat : native.absent.Sat) : Result Bool := do
   match sat with
@@ -211,21 +211,21 @@ def native.absent.had_operator (sat : native.absent.Sat) : Result Bool := do
   | native.absent.Sat.Person => ok true
 
 /-- [writfold_core::native::absent::Asked]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 77:0-81:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 93:0-97:1
     Visibility: public -/
 structure native.absent.Asked where
   write : Bool
   resume : Bool
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Asked}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:9-76:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:9-92:14
     Visibility: public -/
 def native.absent.Asked.Insts.CoreCloneClone.clone
   (self : native.absent.Asked) : Result native.absent.Asked := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Asked}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:9-76:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:9-92:14 -/
 @[reducible]
 def native.absent.Asked.Insts.CoreCloneClone : core.clone.Clone
   native.absent.Asked := {
@@ -233,7 +233,7 @@ def native.absent.Asked.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Asked}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:16-76:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:16-92:20 -/
 @[reducible]
 def native.absent.Asked.Insts.CoreMarkerCopy : core.marker.Copy
   native.absent.Asked := {
@@ -241,7 +241,7 @@ def native.absent.Asked.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Asked}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:22-76:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:22-92:27
     Visibility: public -/
 def native.absent.Asked.Insts.CoreFmtDebug.fmt
   (self : native.absent.Asked) (f : core.fmt.Formatter) :
@@ -253,7 +253,7 @@ def native.absent.Asked.Insts.CoreFmtDebug.fmt
     "write") dyn (toStr "resume") dyn1
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Asked}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:22-76:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:22-92:27 -/
 @[reducible]
 def native.absent.Asked.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Asked
   := {
@@ -261,7 +261,7 @@ def native.absent.Asked.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Asked
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Asked> for writfold_core::native::absent::Asked}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:33-76:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:33-92:42
     Visibility: public -/
 def native.absent.Asked.Insts.CoreCmpPartialEqAsked.eq
   (self : native.absent.Asked) (other : native.absent.Asked) :
@@ -272,7 +272,7 @@ def native.absent.Asked.Insts.CoreCmpPartialEqAsked.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Asked> for writfold_core::native::absent::Asked}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:33-76:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:33-92:42 -/
 @[reducible]
 def native.absent.Asked.Insts.CoreCmpPartialEqAsked : core.cmp.PartialEq
   native.absent.Asked native.absent.Asked := {
@@ -280,14 +280,14 @@ def native.absent.Asked.Insts.CoreCmpPartialEqAsked : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Asked}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:29-76:31
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:29-92:31
     Visibility: public -/
 def native.absent.Asked.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.absent.Asked) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Asked}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:29-76:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:29-92:31 -/
 @[reducible]
 def native.absent.Asked.Insts.CoreCmpEq : core.cmp.Eq native.absent.Asked := {
   partialEqInst := native.absent.Asked.Insts.CoreCmpPartialEqAsked
@@ -296,14 +296,14 @@ def native.absent.Asked.Insts.CoreCmpEq : core.cmp.Eq native.absent.Asked := {
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Asked}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 76:33-76:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 92:33-92:42 -/
 @[reducible]
 def native.absent.Asked.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Asked := {
 }
 
 /-- [writfold_core::native::absent::Found]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 85:0-95:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 101:0-111:1
     Visibility: public -/
 structure native.absent.Found where
   had_operator : Bool
@@ -313,14 +313,14 @@ structure native.absent.Found where
   plan_allowed : Bool
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Found}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:9-84:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:9-100:14
     Visibility: public -/
 def native.absent.Found.Insts.CoreCloneClone.clone
   (self : native.absent.Found) : Result native.absent.Found := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Found}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:9-84:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:9-100:14 -/
 @[reducible]
 def native.absent.Found.Insts.CoreCloneClone : core.clone.Clone
   native.absent.Found := {
@@ -328,7 +328,7 @@ def native.absent.Found.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Found}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:16-84:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:16-100:20 -/
 @[reducible]
 def native.absent.Found.Insts.CoreMarkerCopy : core.marker.Copy
   native.absent.Found := {
@@ -336,7 +336,7 @@ def native.absent.Found.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Found}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:22-84:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:22-100:27
     Visibility: public -/
 def native.absent.Found.Insts.CoreFmtDebug.fmt
   (self : native.absent.Found) (f : core.fmt.Formatter) :
@@ -353,7 +353,7 @@ def native.absent.Found.Insts.CoreFmtDebug.fmt
     "plan") dyn3 (toStr "plan_allowed") dyn4
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Found}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:22-84:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:22-100:27 -/
 @[reducible]
 def native.absent.Found.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Found
   := {
@@ -361,7 +361,7 @@ def native.absent.Found.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Found
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Found> for writfold_core::native::absent::Found}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:33-84:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:33-100:42
     Visibility: public -/
 def native.absent.Found.Insts.CoreCmpPartialEqFound.eq
   (self : native.absent.Found) (other : native.absent.Found) :
@@ -381,7 +381,7 @@ def native.absent.Found.Insts.CoreCmpPartialEqFound.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Found> for writfold_core::native::absent::Found}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:33-84:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:33-100:42 -/
 @[reducible]
 def native.absent.Found.Insts.CoreCmpPartialEqFound : core.cmp.PartialEq
   native.absent.Found native.absent.Found := {
@@ -389,14 +389,14 @@ def native.absent.Found.Insts.CoreCmpPartialEqFound : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Found}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:29-84:31
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:29-100:31
     Visibility: public -/
 def native.absent.Found.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.absent.Found) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Found}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:29-84:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:29-100:31 -/
 @[reducible]
 def native.absent.Found.Insts.CoreCmpEq : core.cmp.Eq native.absent.Found := {
   partialEqInst := native.absent.Found.Insts.CoreCmpPartialEqFound
@@ -405,21 +405,21 @@ def native.absent.Found.Insts.CoreCmpEq : core.cmp.Eq native.absent.Found := {
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Found}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 84:33-84:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 100:33-100:42 -/
 @[reducible]
 def native.absent.Found.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Found := {
 }
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Why}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:9-98:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:9-114:14
     Visibility: public -/
 def native.absent.Why.Insts.CoreCloneClone.clone
   (self : native.absent.Why) : Result native.absent.Why := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Why}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:9-98:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:9-114:14 -/
 @[reducible]
 def native.absent.Why.Insts.CoreCloneClone : core.clone.Clone native.absent.Why
   := {
@@ -427,7 +427,7 @@ def native.absent.Why.Insts.CoreCloneClone : core.clone.Clone native.absent.Why
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Why}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:16-98:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:16-114:20 -/
 @[reducible]
 def native.absent.Why.Insts.CoreMarkerCopy : core.marker.Copy native.absent.Why
   := {
@@ -435,7 +435,7 @@ def native.absent.Why.Insts.CoreMarkerCopy : core.marker.Copy native.absent.Why
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Why}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:22-98:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:22-114:27
     Visibility: public -/
 def native.absent.Why.Insts.CoreFmtDebug.fmt
   (self : native.absent.Why) (f : core.fmt.Formatter) :
@@ -451,7 +451,7 @@ def native.absent.Why.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "PlanNotAllowed")
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Why}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:22-98:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:22-114:27 -/
 @[reducible]
 def native.absent.Why.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Why
   := {
@@ -459,7 +459,7 @@ def native.absent.Why.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Why
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Why> for writfold_core::native::absent::Why}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:33-98:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:33-114:42
     Visibility: public -/
 def native.absent.Why.Insts.CoreCmpPartialEqWhy.eq
   (self : native.absent.Why) (other : native.absent.Why) : Result Bool := do
@@ -468,7 +468,7 @@ def native.absent.Why.Insts.CoreCmpPartialEqWhy.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Why> for writfold_core::native::absent::Why}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:33-98:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:33-114:42 -/
 @[reducible]
 def native.absent.Why.Insts.CoreCmpPartialEqWhy : core.cmp.PartialEq
   native.absent.Why native.absent.Why := {
@@ -476,7 +476,7 @@ def native.absent.Why.Insts.CoreCmpPartialEqWhy : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Why}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:29-98:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:29-114:31 -/
 @[reducible]
 impl_def native.absent.Why.Insts.CoreCmpEq : core.cmp.Eq native.absent.Why := {
   partialEqInst := native.absent.Why.Insts.CoreCmpPartialEqWhy
@@ -485,21 +485,21 @@ impl_def native.absent.Why.Insts.CoreCmpEq : core.cmp.Eq native.absent.Why := {
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Why}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 98:33-98:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 114:33-114:42 -/
 @[reducible]
 def native.absent.Why.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Why := {
 }
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Start}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:9-106:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:9-122:14
     Visibility: public -/
 def native.absent.Start.Insts.CoreCloneClone.clone
   (self : native.absent.Start) : Result native.absent.Start := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Start}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:9-106:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:9-122:14 -/
 @[reducible]
 def native.absent.Start.Insts.CoreCloneClone : core.clone.Clone
   native.absent.Start := {
@@ -507,7 +507,7 @@ def native.absent.Start.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Start}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:16-106:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:16-122:20 -/
 @[reducible]
 def native.absent.Start.Insts.CoreMarkerCopy : core.marker.Copy
   native.absent.Start := {
@@ -515,7 +515,7 @@ def native.absent.Start.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Start}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:22-106:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:22-122:27
     Visibility: public -/
 def native.absent.Start.Insts.CoreFmtDebug.fmt
   (self : native.absent.Start) (f : core.fmt.Formatter) :
@@ -530,7 +530,7 @@ def native.absent.Start.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Refuse") __self_01
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Start}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:22-106:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:22-122:27 -/
 @[reducible]
 def native.absent.Start.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Start
   := {
@@ -538,7 +538,7 @@ def native.absent.Start.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Start
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Start> for writfold_core::native::absent::Start}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:33-106:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:33-122:42
     Visibility: public -/
 def native.absent.Start.Insts.CoreCmpPartialEqStart.eq
   (self : native.absent.Start) (other : native.absent.Start) :
@@ -558,7 +558,7 @@ def native.absent.Start.Insts.CoreCmpPartialEqStart.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Start> for writfold_core::native::absent::Start}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:33-106:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:33-122:42 -/
 @[reducible]
 def native.absent.Start.Insts.CoreCmpPartialEqStart : core.cmp.PartialEq
   native.absent.Start native.absent.Start := {
@@ -566,14 +566,14 @@ def native.absent.Start.Insts.CoreCmpPartialEqStart : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Start}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:29-106:31
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:29-122:31
     Visibility: public -/
 def native.absent.Start.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.absent.Start) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Start}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:29-106:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:29-122:31 -/
 @[reducible]
 def native.absent.Start.Insts.CoreCmpEq : core.cmp.Eq native.absent.Start := {
   partialEqInst := native.absent.Start.Insts.CoreCmpPartialEqStart
@@ -582,14 +582,14 @@ def native.absent.Start.Insts.CoreCmpEq : core.cmp.Eq native.absent.Start := {
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Start}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 106:33-106:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 122:33-122:42 -/
 @[reducible]
 def native.absent.Start.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Start := {
 }
 
 /-- [writfold_core::native::absent::start]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 113:0-125:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 129:0-141:1
     Visibility: public -/
 def native.absent.start
   (asked : native.absent.Asked) (found : native.absent.Found) :
@@ -649,14 +649,14 @@ def native.absent.start
         else ok native.absent.Start.Go
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Giver}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:9-128:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:9-144:14
     Visibility: public -/
 def native.absent.Giver.Insts.CoreCloneClone.clone
   (self : native.absent.Giver) : Result native.absent.Giver := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Giver}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:9-128:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:9-144:14 -/
 @[reducible]
 def native.absent.Giver.Insts.CoreCloneClone : core.clone.Clone
   native.absent.Giver := {
@@ -664,7 +664,7 @@ def native.absent.Giver.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Giver}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:16-128:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:16-144:20 -/
 @[reducible]
 def native.absent.Giver.Insts.CoreMarkerCopy : core.marker.Copy
   native.absent.Giver := {
@@ -672,7 +672,7 @@ def native.absent.Giver.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Giver}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:22-128:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:22-144:27
     Visibility: public -/
 def native.absent.Giver.Insts.CoreFmtDebug.fmt
   (self : native.absent.Giver) (f : core.fmt.Formatter) :
@@ -687,7 +687,7 @@ def native.absent.Giver.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Unsaid")
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Giver}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:22-128:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:22-144:27 -/
 @[reducible]
 def native.absent.Giver.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Giver
   := {
@@ -695,7 +695,7 @@ def native.absent.Giver.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Giver
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Giver> for writfold_core::native::absent::Giver}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:33-128:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:33-144:42
     Visibility: public -/
 def native.absent.Giver.Insts.CoreCmpPartialEqGiver.eq
   (self : native.absent.Giver) (other : native.absent.Giver) :
@@ -706,7 +706,7 @@ def native.absent.Giver.Insts.CoreCmpPartialEqGiver.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Giver> for writfold_core::native::absent::Giver}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:33-128:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:33-144:42 -/
 @[reducible]
 def native.absent.Giver.Insts.CoreCmpPartialEqGiver : core.cmp.PartialEq
   native.absent.Giver native.absent.Giver := {
@@ -714,7 +714,7 @@ def native.absent.Giver.Insts.CoreCmpPartialEqGiver : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Giver}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:29-128:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:29-144:31 -/
 @[reducible]
 impl_def native.absent.Giver.Insts.CoreCmpEq : core.cmp.Eq native.absent.Giver
   := {
@@ -724,14 +724,14 @@ impl_def native.absent.Giver.Insts.CoreCmpEq : core.cmp.Eq native.absent.Giver
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Giver}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 128:33-128:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 144:33-144:42 -/
 @[reducible]
 def native.absent.Giver.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Giver := {
 }
 
 /-- [writfold_core::native::absent::counts]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 139:0-144:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 155:0-160:1
     Visibility: public -/
 def native.absent.counts
   (operator : Bool) (giver : native.absent.Giver) : Result Bool := do
@@ -741,7 +741,7 @@ def native.absent.counts
   | native.absent.Giver.Unsaid => ok operator
 
 /-- [writfold_core::native::absent::picks]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 148:0-150:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 164:0-166:1
     Visibility: public -/
 def native.absent.picks
   (operator : Bool) (sat : native.absent.Sat) : Result Bool := do
@@ -749,14 +749,14 @@ def native.absent.picks
   ok (operator = b)
 
 /-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Goes}::clone]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:9-153:14
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:9-169:14
     Visibility: public -/
 def native.absent.Goes.Insts.CoreCloneClone.clone
   (self : native.absent.Goes) : Result native.absent.Goes := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Goes}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:9-153:14 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:9-169:14 -/
 @[reducible]
 def native.absent.Goes.Insts.CoreCloneClone : core.clone.Clone
   native.absent.Goes := {
@@ -764,7 +764,7 @@ def native.absent.Goes.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Goes}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:16-153:20 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:16-169:20 -/
 @[reducible]
 def native.absent.Goes.Insts.CoreMarkerCopy : core.marker.Copy
   native.absent.Goes := {
@@ -772,7 +772,7 @@ def native.absent.Goes.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Goes}::fmt]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:22-153:27
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:22-169:27
     Visibility: public -/
 def native.absent.Goes.Insts.CoreFmtDebug.fmt
   (self : native.absent.Goes) (f : core.fmt.Formatter) :
@@ -785,7 +785,7 @@ def native.absent.Goes.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Unanswered")
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Goes}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:22-153:27 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:22-169:27 -/
 @[reducible]
 def native.absent.Goes.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Goes
   := {
@@ -793,7 +793,7 @@ def native.absent.Goes.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Goes
 }
 
 /-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Goes> for writfold_core::native::absent::Goes}::eq]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:33-153:42
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:33-169:42
     Visibility: public -/
 def native.absent.Goes.Insts.CoreCmpPartialEqGoes.eq
   (self : native.absent.Goes) (other : native.absent.Goes) : Result Bool := do
@@ -802,7 +802,7 @@ def native.absent.Goes.Insts.CoreCmpPartialEqGoes.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Goes> for writfold_core::native::absent::Goes}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:33-153:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:33-169:42 -/
 @[reducible]
 def native.absent.Goes.Insts.CoreCmpPartialEqGoes : core.cmp.PartialEq
   native.absent.Goes native.absent.Goes := {
@@ -810,7 +810,7 @@ def native.absent.Goes.Insts.CoreCmpPartialEqGoes : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Goes}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:29-153:31 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:29-169:31 -/
 @[reducible]
 impl_def native.absent.Goes.Insts.CoreCmpEq : core.cmp.Eq native.absent.Goes
   := {
@@ -820,14 +820,14 @@ impl_def native.absent.Goes.Insts.CoreCmpEq : core.cmp.Eq native.absent.Goes
 }
 
 /-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Goes}]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 153:33-153:42 -/
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 169:33-169:42 -/
 @[reducible]
 def native.absent.Goes.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.absent.Goes := {
 }
 
 /-- [writfold_core::native::absent::question]:
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 164:0-172:1
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 180:0-188:1
     Visibility: public -/
 def native.absent.question
   (operator : Bool) (driven : Bool) : Result native.absent.Goes := do
@@ -837,5 +837,321 @@ def native.absent.question
     if driven
     then ok native.absent.Goes.Hand
     else ok native.absent.Goes.Unanswered
+
+/-- [writfold_core::native::absent::LineFound]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 192:0-199:1
+    Visibility: public -/
+structure native.absent.LineFound where
+  own : Bool
+  inside : Bool
+  seen : Bool
+
+/-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::LineFound}::clone]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:9-191:14
+    Visibility: public -/
+def native.absent.LineFound.Insts.CoreCloneClone.clone
+  (self : native.absent.LineFound) : Result native.absent.LineFound := do
+  ok self
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::LineFound}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:9-191:14 -/
+@[reducible]
+def native.absent.LineFound.Insts.CoreCloneClone : core.clone.Clone
+  native.absent.LineFound := {
+  clone := native.absent.LineFound.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::LineFound}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:16-191:20 -/
+@[reducible]
+def native.absent.LineFound.Insts.CoreMarkerCopy : core.marker.Copy
+  native.absent.LineFound := {
+  cloneInst := native.absent.LineFound.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::LineFound}::fmt]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:22-191:27
+    Visibility: public -/
+def native.absent.LineFound.Insts.CoreFmtDebug.fmt
+  (self : native.absent.LineFound) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.own
+  let dyn1 := Dyn.mk _ core.fmt.DebugBool self.inside
+  let dyn2 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.seen
+  core.fmt.Formatter.debug_struct_field3_finish f (toStr "LineFound") (toStr
+    "own") dyn (toStr "inside") dyn1 (toStr "seen") dyn2
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::LineFound}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:22-191:27 -/
+@[reducible]
+def native.absent.LineFound.Insts.CoreFmtDebug : core.fmt.Debug
+  native.absent.LineFound := {
+  fmt := native.absent.LineFound.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::LineFound> for writfold_core::native::absent::LineFound}::eq]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:33-191:42
+    Visibility: public -/
+def native.absent.LineFound.Insts.CoreCmpPartialEqLineFound.eq
+  (self : native.absent.LineFound) (other : native.absent.LineFound) :
+  Result Bool
+  := do
+  if self.own = other.own
+  then
+    if self.inside = other.inside
+    then ok (self.seen = other.seen)
+    else ok false
+  else ok false
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::LineFound> for writfold_core::native::absent::LineFound}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:33-191:42 -/
+@[reducible]
+def native.absent.LineFound.Insts.CoreCmpPartialEqLineFound :
+  core.cmp.PartialEq native.absent.LineFound native.absent.LineFound := {
+  eq := native.absent.LineFound.Insts.CoreCmpPartialEqLineFound.eq
+}
+
+/-- [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::LineFound}::assert_fields_are_eq]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:29-191:31
+    Visibility: public -/
+def native.absent.LineFound.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : native.absent.LineFound) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::LineFound}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:29-191:31 -/
+@[reducible]
+def native.absent.LineFound.Insts.CoreCmpEq : core.cmp.Eq
+  native.absent.LineFound := {
+  partialEqInst := native.absent.LineFound.Insts.CoreCmpPartialEqLineFound
+  assert_fields_are_eq :=
+    native.absent.LineFound.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::LineFound}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 191:33-191:42 -/
+@[reducible]
+def native.absent.LineFound.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq native.absent.LineFound := {
+}
+
+/-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::SkipWhy}::clone]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:9-202:14
+    Visibility: public -/
+def native.absent.SkipWhy.Insts.CoreCloneClone.clone
+  (self : native.absent.SkipWhy) : Result native.absent.SkipWhy := do
+  ok self
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::SkipWhy}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:9-202:14 -/
+@[reducible]
+def native.absent.SkipWhy.Insts.CoreCloneClone : core.clone.Clone
+  native.absent.SkipWhy := {
+  clone := native.absent.SkipWhy.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::SkipWhy}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:16-202:20 -/
+@[reducible]
+def native.absent.SkipWhy.Insts.CoreMarkerCopy : core.marker.Copy
+  native.absent.SkipWhy := {
+  cloneInst := native.absent.SkipWhy.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::SkipWhy}::fmt]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:22-202:27
+    Visibility: public -/
+def native.absent.SkipWhy.Insts.CoreFmtDebug.fmt
+  (self : native.absent.SkipWhy) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | native.absent.SkipWhy.NotOwn =>
+    core.fmt.Formatter.write_str f (toStr "NotOwn")
+  | native.absent.SkipWhy.Outside =>
+    core.fmt.Formatter.write_str f (toStr "Outside")
+  | native.absent.SkipWhy.Seen => core.fmt.Formatter.write_str f (toStr "Seen")
+  | native.absent.SkipWhy.Unfit =>
+    core.fmt.Formatter.write_str f (toStr "Unfit")
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::SkipWhy}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:22-202:27 -/
+@[reducible]
+def native.absent.SkipWhy.Insts.CoreFmtDebug : core.fmt.Debug
+  native.absent.SkipWhy := {
+  fmt := native.absent.SkipWhy.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::SkipWhy> for writfold_core::native::absent::SkipWhy}::eq]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:33-202:42
+    Visibility: public -/
+def native.absent.SkipWhy.Insts.CoreCmpPartialEqSkipWhy.eq
+  (self : native.absent.SkipWhy) (other : native.absent.SkipWhy) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::SkipWhy> for writfold_core::native::absent::SkipWhy}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:33-202:42 -/
+@[reducible]
+def native.absent.SkipWhy.Insts.CoreCmpPartialEqSkipWhy : core.cmp.PartialEq
+  native.absent.SkipWhy native.absent.SkipWhy := {
+  eq := native.absent.SkipWhy.Insts.CoreCmpPartialEqSkipWhy.eq
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::SkipWhy}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:29-202:31 -/
+@[reducible]
+impl_def native.absent.SkipWhy.Insts.CoreCmpEq : core.cmp.Eq
+  native.absent.SkipWhy := {
+  partialEqInst := native.absent.SkipWhy.Insts.CoreCmpPartialEqSkipWhy
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    native.absent.SkipWhy.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::SkipWhy}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 202:33-202:42 -/
+@[reducible]
+def native.absent.SkipWhy.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq native.absent.SkipWhy := {
+}
+
+/-- [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Taken}::clone]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:9-211:14
+    Visibility: public -/
+def native.absent.Taken.Insts.CoreCloneClone.clone
+  (self : native.absent.Taken) : Result native.absent.Taken := do
+  ok self
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::clone::Clone for writfold_core::native::absent::Taken}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:9-211:14 -/
+@[reducible]
+def native.absent.Taken.Insts.CoreCloneClone : core.clone.Clone
+  native.absent.Taken := {
+  clone := native.absent.Taken.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::marker::Copy for writfold_core::native::absent::Taken}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:16-211:20 -/
+@[reducible]
+def native.absent.Taken.Insts.CoreMarkerCopy : core.marker.Copy
+  native.absent.Taken := {
+  cloneInst := native.absent.Taken.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Taken}::fmt]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:22-211:27
+    Visibility: public -/
+def native.absent.Taken.Insts.CoreFmtDebug.fmt
+  (self : native.absent.Taken) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | native.absent.Taken.Take => core.fmt.Formatter.write_str f (toStr "Take")
+  | native.absent.Taken.Skip __self_0 =>
+    let __self_01 :=
+      Dyn.mk _ (core.fmt.DebugShared native.absent.SkipWhy.Insts.CoreFmtDebug)
+        __self_0
+    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Skip") __self_01
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::fmt::Debug for writfold_core::native::absent::Taken}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:22-211:27 -/
+@[reducible]
+def native.absent.Taken.Insts.CoreFmtDebug : core.fmt.Debug native.absent.Taken
+  := {
+  fmt := native.absent.Taken.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Taken> for writfold_core::native::absent::Taken}::eq]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:33-211:42
+    Visibility: public -/
+def native.absent.Taken.Insts.CoreCmpPartialEqTaken.eq
+  (self : native.absent.Taken) (other : native.absent.Taken) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | native.absent.Taken.Take => ok true
+    | native.absent.Taken.Skip __self_0 =>
+      match other with
+      | native.absent.Taken.Take => ok true
+      | native.absent.Taken.Skip __arg1_0 =>
+        native.absent.SkipWhy.Insts.CoreCmpPartialEqSkipWhy.eq __self_0
+          __arg1_0
+  else ok false
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::PartialEq<writfold_core::native::absent::Taken> for writfold_core::native::absent::Taken}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:33-211:42 -/
+@[reducible]
+def native.absent.Taken.Insts.CoreCmpPartialEqTaken : core.cmp.PartialEq
+  native.absent.Taken native.absent.Taken := {
+  eq := native.absent.Taken.Insts.CoreCmpPartialEqTaken.eq
+}
+
+/-- [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Taken}::assert_fields_are_eq]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:29-211:31
+    Visibility: public -/
+def native.absent.Taken.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : native.absent.Taken) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::cmp::Eq for writfold_core::native::absent::Taken}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:29-211:31 -/
+@[reducible]
+def native.absent.Taken.Insts.CoreCmpEq : core.cmp.Eq native.absent.Taken := {
+  partialEqInst := native.absent.Taken.Insts.CoreCmpPartialEqTaken
+  assert_fields_are_eq :=
+    native.absent.Taken.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- Trait implementation: [writfold_core::native::absent::{impl core::marker::StructuralPartialEq for writfold_core::native::absent::Taken}]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 211:33-211:42 -/
+@[reducible]
+def native.absent.Taken.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq native.absent.Taken := {
+}
+
+/-- [writfold_core::native::absent::takes]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 219:0-231:1
+    Visibility: public -/
+def native.absent.takes
+  (fits : Bool) (found : native.absent.LineFound) :
+  Result native.absent.Taken
+  := do
+  if found.own
+  then
+    if found.inside
+    then
+      if found.seen
+      then ok (native.absent.Taken.Skip native.absent.SkipWhy.Seen)
+      else
+        if fits
+        then ok native.absent.Taken.Take
+        else ok (native.absent.Taken.Skip native.absent.SkipWhy.Unfit)
+    else ok (native.absent.Taken.Skip native.absent.SkipWhy.Outside)
+  else ok (native.absent.Taken.Skip native.absent.SkipWhy.NotOwn)
+
+/-- [writfold_core::native::absent::waits]:
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 241:0-259:1
+    Visibility: public -/
+def native.absent.waits
+  (present : Bool) (wait : Option Std.U64) : Result (Option Std.U64) := do
+  if present
+  then ok wait
+  else
+    match wait with
+    | none => ok none
+    | some secs =>
+      if secs < 1#u64
+      then ok (some 1#u64)
+      else if secs > 3600#u64
+           then ok (some 3600#u64)
+           else ok wait
 
 end writfold_core

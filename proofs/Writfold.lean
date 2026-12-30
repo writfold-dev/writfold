@@ -188,6 +188,7 @@ import Writfold.Conform.Mode
 import Writfold.Conform.Work
 import Writfold.Conform.Asked
 import Writfold.Conform.Absent
+import Writfold.Conform.Relay
 import Writfold.Conform.ToolRoot
 import Writfold.Conform.Stopped
 import Writfold.Conform.Receipt

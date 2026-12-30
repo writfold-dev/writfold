@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=537 declared_out=421 remainder=0 of 958`
+`LAW_COVERAGE judged=540 declared_out=421 remainder=0 of 961`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=19 laws_only_of_them=72`
+`NOT_RUN kernels=22 laws_only_of_them=88`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -5721,7 +5721,7 @@ short_round_trip (known : List (List Nat)) (provider session : Nat) (name id : L
 - Implemented by: `native.provider.short`, `native.provider.split`
 - Caught by: `provider-law-short-drops`
 
-## A sitting with no operator: it goes on only with a session no person had, no program's yes is ever kept, and a question is handed on or left unanswered, never put
+## A sitting with no operator: it goes on only with a session no sitting of which ran at a terminal, no program's yes is ever kept, a question is handed on or left unanswered, an inbox line is taken only when own, inside, unseen and fit (#1081), and an absent wait is unset or 1..=3,600 s (#1084)
 
 From `proofs/Calculus/Absent.lean`.
 
@@ -5920,6 +5920,186 @@ handed_is_never_taken (driven : Bool) (ops : List Calculus.Asked.Op) (only : ∀
 
 - Proved, not yet run (#1078): `native.absent.question`
 - Caught by: `absent-law-handed-is-put`
+
+### `Calculus.Absent.takes_only_its_own`
+
+An inbox line is taken only when the session is driven and no sitting of it ran at a terminal.
+
+```lean
+takes_only_its_own (fits : Bool) (found : LineFound) (h : takes fits found = .take) : found.own = true
+```
+
+- Proved, not yet run (#1082): `native.absent.takes`
+- Caught by: `absent-law-takes-any-owner`
+
+### `Calculus.Absent.outside_never_taken`
+
+An inbox line outside the running sitting's open..close window is never taken.
+
+```lean
+outside_never_taken (fits : Bool) (found : LineFound) (h : takes fits found = .take) : found.inside = true
+```
+
+- Proved, not yet run (#1082): `native.absent.takes`
+- Caught by: `absent-law-takes-outside`
+
+### `Calculus.Absent.seen_never_again`
+
+An inbox line whose ID is already in the journal is never taken again.
+
+```lean
+seen_never_again (fits : Bool) (found : LineFound) (h : takes fits found = .take) : found.seen = false
+```
+
+- Proved, not yet run (#1082): `native.absent.takes`
+- Caught by: `absent-law-takes-seen`
+
+### `Calculus.Absent.unfit_never_taken`
+
+An inbox line that does not fit or parse is never taken.
+
+```lean
+unfit_never_taken (fits : Bool) (found : LineFound) (h : takes fits found = .take) : fits = true
+```
+
+- Proved, not yet run (#1082): `native.absent.takes`
+- Caught by: `absent-law-takes-unfit`
+
+### `Calculus.Absent.fit_line_taken`
+
+A fitting, unseen line inside its own driven sitting is taken.
+
+```lean
+fit_line_taken : takes true ⟨true, true, false⟩ = .take
+```
+
+- Proved, not yet run (#1082): `native.absent.takes`
+- Caught by: `absent-law-takes-always-skip`
+
+### `Calculus.Absent.first_skip_stable`
+
+Each skip reason is returned exactly when it holds and none before it does.
+
+```lean
+first_skip_stable (fits : Bool) (found : LineFound) : (takes fits found = .skip .notOwn ↔ found.own = false) ∧ (takes fits found = .skip .outside ↔ found.own = true ∧ found.inside = false) ∧ (takes fits found = .skip .seen ↔ found.own = true ∧ found.inside = true ∧ found.seen = true) ∧ (takes fits found = .skip .unfit ↔ found.own = true ∧ found.inside = true ∧ found.seen = false ∧ fits = false)
+```
+
+- Proved, not yet run (#1082): `native.absent.takes`
+- Caught by: `absent-law-takes-any-owner`, `absent-law-takes-outside`, `absent-law-takes-seen`, `absent-law-takes-unfit`, `absent-law-takes-swapped-why`, `absent-law-takes-always-skip`
+
+### `Calculus.Absent.unset_never_waits`
+
+With no operator and no configured wait, `waits` is `none`, keeping `Approval.no_operator_never_asks`.
+
+```lean
+unset_never_waits (site : Decision) (stands : List Calculus.Approval.Standing) : waits false none = none ∧ Calculus.Approval.need site stands (waits false none).isSome ≠ .ask
+```
+
+- Proved, not yet run (#1085): `native.absent.waits`
+- Caught by: `absent-law-waits-when-unset`
+
+### `Calculus.Absent.absent_wait_bounded`
+
+With no operator, any configured wait is at least 1 and at most 3,600 seconds.
+
+```lean
+absent_wait_bounded (wait : Option Nat) (n : Nat) (h : waits false wait = some n) : 1 ≤ n ∧ n ≤ 3600
+```
+
+- Proved, not yet run (#1085): `native.absent.waits`
+- Caught by: `absent-law-waits-unbounded`, `absent-law-waits-when-unset`
+
+### `Calculus.Absent.present_wait_unchanged`
+
+With an operator present, `waits` keeps the operator's `[ask] wait_s` unchanged.
+
+```lean
+present_wait_unchanged (wait : Option Nat) : waits true wait = wait
+```
+
+- Proved, not yet run (#1085): `native.absent.waits`
+- Caught by: `absent-law-present-wait-clamped`
+
+## Passing an approval answer on from outside a session's terminal (#1084): refusals are always taken, `session` is refused with no operator and through `approvals`, `approvals` takes once/refuse, and `through the calling program` (recording the path, not a person) is closed to listed `change`, `network` or `web`
+
+From `proofs/Calculus/Relay.lean`.
+
+### `Calculus.Relay.no_always_taken`
+
+A refusal is always taken, for every kind, path, listing and presence.
+
+```lean
+no_always_taken (kind : Kind) (through : Through) (listed present : Bool) : passes kind .refuse through listed present = .take
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-refusal-refused`
+
+### `Calculus.Relay.program_yes_needs_listed`
+
+A yes through the calling program is taken only if the operator's file listed the kind.
+
+```lean
+program_yes_needs_listed (kind : Kind) (verdict : Answer) (listed present : Bool) (yes : verdict = .once ∨ verdict = .session) (taken : passes kind verdict .program listed present = .take) : listed = true
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-unlisted-network`
+
+### `Calculus.Relay.program_yes_closed`
+
+A yes through the calling program is taken only for `change`, `network` or `web`.
+
+```lean
+program_yes_closed (kind : Kind) (verdict : Answer) (listed present : Bool) (yes : verdict = .once ∨ verdict = .session) (taken : passes kind verdict .program listed present = .take) : kind = .change ∨ kind = .network ∨ kind = .web
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-pass-publish`, `relay-law-pass-outside`
+
+### `Calculus.Relay.never_passed_on`
+
+For each of `folder`, `signIn`, `deliver`, `publish`, `commit`, `outside`, `owed`, `grant` and `wayOut`, a yes through the calling program is refused even when `listed` is true.
+
+```lean
+never_passed_on (kind : Kind) (verdict : Answer) (present : Bool) (barred : kind = .folder ∨ kind = .signIn ∨ kind = .deliver ∨ kind = .publish ∨ kind = .commit ∨ kind = .outside ∨ kind = .owed ∨ kind = .grant ∨ kind = .wayOut) (yes : verdict = .once ∨ verdict = .session) : passes kind verdict .program true present ≠ .take
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-pass-publish`, `relay-law-pass-outside`
+
+### `Calculus.Relay.absent_never_session`
+
+With no operator, a `session` answer is refused on every path.
+
+```lean
+absent_never_session (kind : Kind) (through : Through) (listed : Bool) : passes kind .session through listed false = .refuse .noSessionForm
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-absent-session`, `relay-law-approvals-session`
+
+### `Calculus.Relay.terminal_unchanged`
+
+Through the session's own terminal with an operator present, `passes` takes every verdict unchanged.
+
+```lean
+terminal_unchanged (kind : Kind) (verdict : Answer) (listed : Bool) : passes kind verdict .terminal listed true = .take
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-refusal-refused`
+
+### `Calculus.Relay.approvals_once`
+
+Through `approvals`, `once` and `refuse` are taken for every kind and `session` is refused.
+
+```lean
+approvals_once (kind : Kind) (verdict : Answer) (listed present : Bool) : passes kind verdict .approvals listed present = .take ↔ verdict = .once ∨ verdict = .refuse
+```
+
+- Proved, not yet run (#1085): `native.relay.passes`
+- Caught by: `relay-law-refusal-refused`, `relay-law-approvals-session`
 
 ## Mail: an address names one live agent, the two-step box delivers or returns each accepted message once in order, and closing drains both held and waiting
 
@@ -17546,6 +17726,8 @@ kernel that runs, or it goes.
 | `guard.require.holds` | #1721 | `Calculus.PlanSet.holds_met_iff`, `Calculus.PlanSet.holds_unknown_iff` | — |
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
+| `native.absent.takes` | #1082 | `Calculus.Absent.takes_only_its_own`, `Calculus.Absent.outside_never_taken`, `Calculus.Absent.seen_never_again`, `Calculus.Absent.unfit_never_taken`, `Calculus.Absent.fit_line_taken`, `Calculus.Absent.first_skip_stable` | — |
+| `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
 | `native.names.is_slug` | #1838 | `Calculus.Names.is_slug_no_sep` | — |
 | `native.picture.admit` | #1593 | `Calculus.Picture.stored_within`, `Calculus.Picture.unstated_stores_nothing`, `Calculus.Picture.other_kind_path_only`, `Calculus.Picture.unread_never_stored`, `Calculus.Picture.barred_never_stored`, `Calculus.Picture.crowded_never_stored` | — |
 | `native.picture.after` | #1593 | `Calculus.Picture.accepted_stays`, `Calculus.Picture.unjudged_stays`, `Calculus.Picture.unaccepted_leaves`, `Calculus.Picture.leave_iff` | — |
@@ -17554,6 +17736,7 @@ kernel that runs, or it goes.
 | `native.picture.resumed` | #1593 | `Calculus.Picture.uncertain_leaves`, `Calculus.Picture.resumed_leave_iff` | — |
 | `native.picture.shed` | #1593 | `Calculus.Picture.shed_none_when_fits`, `Calculus.Picture.shed_bounded`, `Calculus.Picture.shed_fits`, `Calculus.Picture.shed_leaves_few`, `Calculus.Picture.fresh_survive` | — |
 | `native.picture.size` | #1593 | `Calculus.Picture.size_text_only`, `Calculus.Picture.size_counts_held`, `Calculus.Picture.left_weighs_nothing` | — |
+| `native.relay.passes` | #1085 | `Calculus.Relay.no_always_taken`, `Calculus.Relay.program_yes_needs_listed`, `Calculus.Relay.program_yes_closed`, `Calculus.Relay.never_passed_on`, `Calculus.Relay.absent_never_session`, `Calculus.Relay.terminal_unchanged`, `Calculus.Relay.approvals_once` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |
 
@@ -17744,6 +17927,8 @@ kernel that runs, or it goes.
 | `native.absent.question` | `Calculus.Absent.question` | `Writfold.Core.Conform.absent_question_implements` |
 | `native.absent.seat` | `Calculus.Absent.seat` | `Writfold.Core.Conform.absent_seat_implements` |
 | `native.absent.start` | `Calculus.Absent.start` | `Writfold.Core.Conform.absent_start_implements` |
+| `native.absent.takes` | `Calculus.Absent.takes` | `Writfold.Core.Conform.absent_takes_implements` |
+| `native.absent.waits` | `Calculus.Absent.waits` | `Writfold.Core.Conform.absent_waits_implements` |
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
@@ -17883,6 +18068,7 @@ kernel that runs, or it goes.
 | `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
 | `native.receipt.search_cover` | `Calculus.Cover.searchCover` | `Writfold.Core.Conform.search_cover_implements` |
 | `native.receipt.search_saw` | `Calculus.Cover.searchSaw` | `Writfold.Core.Conform.search_saw_implements` |
+| `native.relay.passes` | `Calculus.Relay.passes` | `Writfold.Core.Conform.relay_passes_implements` |
 | `native.report.sendable` | `Calculus.Report.sendable` | `Writfold.Core.Conform.report_sendable_implements` |
 | `native.retry.admit` | `Calculus.Retry.admit` | `Writfold.Core.Conform.retry_admit_implements` |
 | `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
@@ -18162,7 +18348,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=39 remainder=0 of 43`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=41 remainder=0 of 45`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|

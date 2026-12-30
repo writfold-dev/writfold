@@ -88,6 +88,9 @@ inductive Thing where
   /-- A report about the tool, drafted on this machine and rewritten as it
   moves (`Calculus.Life.report`, #878). -/
   | report
+  /-- A driven sitting's inbox (`writfold-inbox/1`, #1081): local append-only
+  messages, stops and answers beside a session's journal, never a fact. -/
+  | inbox
   deriving DecidableEq, Repr
 
 namespace Thing
@@ -96,7 +99,7 @@ namespace Thing
 def all : List Thing :=
   [definition, subject, document, decision, investigation, ticket, run, runState, planEvent, pin,
    invocation, candidate, receipt, statement, row, observation, post, event, index, scratch,
-   actor, adoption, report]
+   actor, adoption, report, inbox]
 
 /-- The role each sort plays. A definition is a plan, an actor an agent,
 a run and an event activities; everything else is an entity. -/
@@ -113,7 +116,7 @@ def keeping : Thing → Keeping
   | decision | investigation | ticket | report => .rewritten
   | run | runState | planEvent | pin | invocation | candidate | receipt | statement | row
     | observation | post | adoption => .createNew
-  | event | scratch => .local
+  | event | scratch | inbox => .local
   | index => .derived
   | actor => .reported
 
@@ -143,7 +146,7 @@ def names : Thing → List Thing
 
 /-- How far a sort is from the sorts that name nothing. -/
 def rank : Thing → Nat
-  | definition | subject | run | event | index | actor | report => 0
+  | definition | subject | run | event | index | actor | report | inbox => 0
   | document | runState | pin | invocation | observation => 1
   | decision | investigation | ticket | scratch | candidate => 2
   | receipt | statement | post => 3

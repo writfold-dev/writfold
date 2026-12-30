@@ -1,13 +1,21 @@
+import Calculus.Approval
 import Calculus.Asked
 /-!
-# A sitting with no operator (#1071,
-docs/rfcs/2026-12-23-driven-by-a-program.md)
+# A sitting with no operator (#1071, #1081, #1084,
+docs/rfcs/2026-12-23-driven-by-a-program.md,
+docs/rfcs/2026-12-23-sitting-mail.md)
 
 A program's sitting starts only when nothing found forbids it. It goes on
-only with a session no person sat at, and no session approval counts in it,
-nor, in any sitting, one that a program gave.
+only with a session no sitting of which ran at a terminal (`hadOperator`:
+an answer through `approvals` or `answer` does not count, by
+`Calculus.Relay.absent_never_session`), and no session approval counts in
+it, nor, in any sitting, one that a program gave.
 A question with no operator is handed to the program or left unanswered,
 never put.
+A driven sitting takes an inbox line (`writfold-inbox/1`) only when the
+session is its own, the line lies inside the sitting, its ID has not been
+seen, and it fits. With no operator, a permission request waits only when
+configured and for 1..=3,600 seconds.
 -/
 namespace Calculus.Absent
 
@@ -219,5 +227,97 @@ theorem handed_is_never_taken (driven : Bool) (ops : List Calculus.Asked.Op)
   have := Calculus.Asked.taken_were_raised ops r there
   rw [kept ops _ none] at this
   exact absurd this (by simp [Calculus.Asked.Run.init])
+
+/-! ## Inbox lines (`takes`, #1081) -/
+
+structure LineFound where
+  own : Bool
+  inside : Bool
+  seen : Bool
+  deriving DecidableEq
+
+inductive SkipWhy where
+  | notOwn | outside | seen | unfit
+  deriving DecidableEq
+
+inductive Taken where
+  | take
+  | skip (why : SkipWhy)
+  deriving DecidableEq
+
+def takes (fits : Bool) (found : LineFound) : Taken :=
+  if !found.own then .skip .notOwn
+  else if !found.inside then .skip .outside
+  else if found.seen then .skip .seen
+  else if !fits then .skip .unfit
+  else .take
+
+/-- An inbox line is taken only when the session is driven and no sitting of it ran at a terminal. -/
+theorem takes_only_its_own (fits : Bool) (found : LineFound)
+    (h : takes fits found = .take) : found.own = true := by
+  obtain ⟨o, i, s⟩ := found
+  cases fits <;> cases o <;> cases i <;> cases s <;> simp [takes] at *
+
+/-- An inbox line outside the running sitting's open..close window is never taken. -/
+theorem outside_never_taken (fits : Bool) (found : LineFound)
+    (h : takes fits found = .take) : found.inside = true := by
+  obtain ⟨o, i, s⟩ := found
+  cases fits <;> cases o <;> cases i <;> cases s <;> simp [takes] at *
+
+/-- An inbox line whose ID is already in the journal is never taken again. -/
+theorem seen_never_again (fits : Bool) (found : LineFound)
+    (h : takes fits found = .take) : found.seen = false := by
+  obtain ⟨o, i, s⟩ := found
+  cases fits <;> cases o <;> cases i <;> cases s <;> simp [takes] at *
+
+/-- An inbox line that does not fit or parse is never taken. -/
+theorem unfit_never_taken (fits : Bool) (found : LineFound)
+    (h : takes fits found = .take) : fits = true := by
+  obtain ⟨o, i, s⟩ := found
+  cases fits <;> cases o <;> cases i <;> cases s <;> simp [takes] at *
+
+/-- A fitting, unseen line inside its own driven sitting is taken. -/
+theorem fit_line_taken : takes true ⟨true, true, false⟩ = .take := rfl
+
+/-- Each skip reason is returned exactly when it holds and none before it does. -/
+theorem first_skip_stable (fits : Bool) (found : LineFound) :
+    (takes fits found = .skip .notOwn ↔ found.own = false) ∧
+    (takes fits found = .skip .outside ↔ found.own = true ∧ found.inside = false) ∧
+    (takes fits found = .skip .seen ↔ found.own = true ∧ found.inside = true ∧ found.seen = true) ∧
+    (takes fits found = .skip .unfit ↔ found.own = true ∧ found.inside = true ∧
+      found.seen = false ∧ fits = false) := by
+  obtain ⟨o, i, s⟩ := found
+  cases fits <;> cases o <;> cases i <;> cases s <;> decide
+
+/-! ## Request wait bound (`waits`, #1084) -/
+
+def waits (present : Bool) (wait : Option Nat) : Option Nat :=
+  if present then wait
+  else match wait with
+    | none => none
+    | some secs => some (if secs < 1 then 1 else if secs > 3600 then 3600 else secs)
+
+/-- With no operator and no configured wait, `waits` is `none`, keeping `Approval.no_operator_never_asks`. -/
+theorem unset_never_waits (site : Decision) (stands : List Calculus.Approval.Standing) :
+    waits false none = none ∧
+    Calculus.Approval.need site stands (waits false none).isSome ≠ .ask := by
+  refine ⟨rfl, ?_⟩
+  simpa [waits] using Calculus.Approval.no_operator_never_asks site stands
+
+/-- With no operator, any configured wait is at least 1 and at most 3,600 seconds. -/
+theorem absent_wait_bounded (wait : Option Nat) (n : Nat)
+    (h : waits false wait = some n) : 1 ≤ n ∧ n ≤ 3600 := by
+  cases wait with
+  | none => cases h
+  | some secs =>
+    simp only [waits, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at h
+    subst h
+    split
+    · omega
+    · split <;> omega
+
+/-- With an operator present, `waits` keeps the operator's `[ask] wait_s` unchanged. -/
+theorem present_wait_unchanged (wait : Option Nat) :
+    waits true wait = wait := rfl
 
 end Calculus.Absent

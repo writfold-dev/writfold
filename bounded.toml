@@ -50,7 +50,6 @@ planned = [
     "ChangeCrash.tla",
     "ExchangeWindow.tla",
     "HarnessChange.tla",
-    "HarnessInbox.tla",
     "JudgeStamp.tla",
     "NativeEffect.tla",
 ]
@@ -244,20 +243,24 @@ pass = ["ExitBinding.cfg"]
 
 [[model]]
 name = "HarnessAsk"
-pass = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
+pass = ["HarnessAsk.cfg", "HarnessAsk.live.cfg", "HarnessAsk.absent.cfg"]
 slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 [model.violates]
 "HarnessAsk.mutant-AnswerByPlace.cfg" = "AnswerIsNamed"
 "HarnessAsk.mutant-AnswerWithoutKey.cfg" = "OperatorNeedsAnswer"
 "HarnessAsk.mutant-AskOnDeny.cfg" = "DenyStays"
 "HarnessAsk.mutant-AuthorWithoutAnswer.cfg" = "OperatorNeedsAnswer"
+"HarnessAsk.mutant-BothApplied.cfg" = "OneAnswerOneCall"
 "HarnessAsk.mutant-KeepOnResume.cfg" = "ResumeHoldsNothing"
 "HarnessAsk.mutant-KeepOnStop.cfg" = "NoOrphanBox"
+"HarnessAsk.mutant-PassOnPublish.cfg" = "PassedOnWithinList"
 "HarnessAsk.mutant-Preempt.cfg" = "FrontStable"
 "HarnessAsk.mutant-ReopenOnResume.cfg" = "NeverReasked"
 "HarnessAsk.mutant-ReuseApproval.cfg" = "ApprovalOnce"
+"HarnessAsk.mutant-SessionAbsent.cfg" = "NeverSessionAbsent"
 "HarnessAsk.mutant-SwitchAnswers.cfg" = "SwitchAnswersNothing"
 "HarnessAsk.mutant-TakeAhead.cfg" = "OnlyNamedLeaves"
+"HarnessAsk.mutant-TakeLate.cfg" = "ExpiredRefused"
 "HarnessAsk.mutant-TypedFromText.cfg" = "TypedIsSent"
 "HarnessAsk.probe-ClosedByResume.cfg" = "NoClosedByResume"
 "HarnessAsk.probe-LateAnswer.cfg" = "NoLateAnswer"
@@ -266,24 +269,69 @@ slow = ["HarnessAsk.cfg", "HarnessAsk.live.cfg"]
 "HarnessAsk.probe-StopWhileOpen.cfg" = "NoStopWhileOpen"
 "HarnessAsk.probe-SwitchWhileOpen.cfg" = "NoSwitchWhileOpen"
 [model.idle]
-"HarnessAsk.cfg" = { actions = ["FileViaBypass", "FileWithoutAnswer"], because = "AuthorWithoutAnswer and AnswerWithoutKey are FALSE: only those two mutants file an operator-authored record without a boxed key answer, which HarnessAsk.mutant-AuthorWithoutAnswer.cfg and HarnessAsk.mutant-AnswerWithoutKey.cfg have" }
-"HarnessAsk.live.cfg" = { actions = ["FileViaBypass", "FileWithoutAnswer", "Replay"], because = "MaxReplays = 0 leaves the late duplicate out (HarnessAsk.cfg takes it); AuthorWithoutAnswer and AnswerWithoutKey are FALSE, as in HarnessAsk.cfg" }
+"HarnessAsk.cfg" = { actions = ["Expire", "FileViaBypass", "FileWithoutAnswer"], because = "Present is TRUE (Expire is only for absent-operator deadlines, taken by HarnessAsk.absent.cfg); AuthorWithoutAnswer and AnswerWithoutKey are FALSE: only those two mutants file an operator-authored record without a boxed key answer, which HarnessAsk.mutant-AuthorWithoutAnswer.cfg and HarnessAsk.mutant-AnswerWithoutKey.cfg have" }
+"HarnessAsk.live.cfg" = { actions = ["Expire", "FileViaBypass", "FileWithoutAnswer", "Replay"], because = "Present is TRUE (Expire is only for absent-operator deadlines, taken by HarnessAsk.absent.cfg); MaxReplays = 0 leaves the late duplicate out (HarnessAsk.cfg takes it); AuthorWithoutAnswer and AnswerWithoutKey are FALSE, as in HarnessAsk.cfg" }
+"HarnessAsk.absent.cfg" = { actions = ["FileViaBypass", "FileWithoutAnswer", "RaiseQuestion", "Replay", "Switch", "TypeCommand"], because = "Present is FALSE so terminal-only actions RaiseQuestion, Switch and TypeCommand are disabled (HarnessAsk.cfg takes them); MaxReplays = 0 (HarnessAsk.cfg takes Replay); AuthorWithoutAnswer and AnswerWithoutKey are FALSE" }
 [model.unreached]
-"only the mutant KeepOnStop leaves a stopped agent's requests where they are; KeepOnStop is FALSE in both configurations that must pass, and HarnessAsk.mutant-KeepOnStop.cfg has it" = [
+"only the mutant KeepOnStop leaves a stopped agent's requests where they are; KeepOnStop is FALSE in every configuration that must pass, and HarnessAsk.mutant-KeepOnStop.cfg has it" = [
   "Stop: queue' = queue",
   "Stop: rstate' = rstate",
   "Stop: withdrewOpen' = withdrewOpen",
 ]
-"only the mutant ReopenOnResume keeps the queue over a resume; ReopenOnResume is FALSE in both configurations that must pass, and HarnessAsk.mutant-ReopenOnResume.cfg has it" = [
+"only the mutant ReopenOnResume keeps the queue over a resume; ReopenOnResume is FALSE in every configuration that must pass, and HarnessAsk.mutant-ReopenOnResume.cfg has it" = [
   "Resume: closedByResume' = closedByResume",
   "Resume: queue' = queue",
   "Resume: rstate' = rstate",
 ]
-"only the mutant SwitchAnswers lets a switch to open answer what waits; SwitchAnswers is FALSE in both configurations that must pass, and HarnessAsk.mutant-SwitchAnswers.cfg has it" = [
+"only the mutant SwitchAnswers lets a switch to open answer what waits; SwitchAnswers is FALSE in every configuration that must pass, and HarnessAsk.mutant-SwitchAnswers.cfg has it" = [
   "Switch: approval' = [a \\in Agents |-> approval[a] \\/ cstate[a] = \"waiting\"]",
   "Switch: cstate' = [a \\in Agents |-> IF cstate[a] = \"waiting\" THEN \"approved\" ELSE cstate[a]]",
   "Switch: queue' = <<>>",
   "Switch: rstate' = [r \\in Reqs |-> IF rstate[r] = \"queued\" THEN \"answered\" ELSE rstate[r]]",
+]
+"only the mutant TakeLate applies a late answer to an expired request; TakeLate is FALSE in every configuration that must pass, and HarnessAsk.mutant-TakeLate.cfg has it" = [
+  "Next: UNCHANGED <<queue, boxKey, session, misapplied, outOfOrder, staleDropped>>",
+  "Next: rstate' = [rstate EXCEPT ![h] = \"answered\"]",
+]
+"only the mutant BothApplied applies a second racing answer to an already-answered request; BothApplied is FALSE in every configuration that must pass, and HarnessAsk.mutant-BothApplied.cfg has it" = [
+  "Next: UNCHANGED <<queue, rstate, cstate, boxKey, session, misapplied, outOfOrder, staleDropped, passedThrough>>",
+]
+[model.premise]
+"NeverSessionAbsent: (~Present) => ~session" = "the premise is the constant Present alone: FALSE in HarnessAsk.absent.cfg, where ~session is checked in every state, and TRUE in HarnessAsk.cfg where the implication says nothing. TLC prints this implication as one row in both; HarnessAsk.mutant-SessionAbsent.cfg, with Present FALSE, breaks ~session"
+
+[[model]]
+# Mail and stop lines to a driven sitting through its inbox file (#1081;
+# RFC docs/rfcs/2026-12-23-sitting-mail.md). Called by nothing yet; wired in #1082.
+name = "HarnessInbox"
+pass = ["HarnessInbox.cfg"]
+no_code = "sitting-mail inbox kernel and model (#1081); not wired into the engine or host yet (#1082)"
+[model.violates]
+"HarnessInbox.mutant-AnySession.cfg" = "OwnOnly"
+"HarnessInbox.mutant-ByArrival.cfg" = "OrderKept"
+"HarnessInbox.mutant-DropAtEnd.cfg" = "OneFate"
+"HarnessInbox.mutant-MidCall.cfg" = "NeverMidCall"
+"HarnessInbox.mutant-Renew.cfg" = "DataOnly"
+"HarnessInbox.mutant-RetakeOnResume.cfg" = "AtMostOnce"
+"HarnessInbox.mutant-RunAfterStop.cfg" = "StopStops"
+"HarnessInbox.mutant-TakeStale.cfg" = "OutsideNeverTaken"
+"HarnessInbox.mutant-TakeTwice.cfg" = "AtMostOnce"
+"HarnessInbox.probe-BouncedAtEnd.cfg" = "NoBouncedAtEnd"
+"HarnessInbox.probe-DeliveredInTurn.cfg" = "NoDeliveredInTurn"
+"HarnessInbox.probe-LapsedAfterCrash.cfg" = "NoLapsedAfterCrash"
+"HarnessInbox.probe-TwoSendersInterleave.cfg" = "NoTwoSendersInterleave"
+[model.idle]
+"HarnessInbox.cfg" = { actions = ["DeliverMidCall"], because = "MidCall is FALSE: delivery during a tool call is only the mutant MidCall (HarnessInbox.mutant-MidCall.cfg)" }
+[model.unreached]
+"only the mutant Renew resets the request allowance on mail delivery; Renew is FALSE in HarnessInbox.cfg, and HarnessInbox.mutant-Renew.cfg has it" = [
+  "Deliver: allowance' = MaxAllowance",
+  "Deliver: renewed' = TRUE",
+]
+"only the mutants TakeTwice, RetakeOnResume, TakeStale and AnySession take or deliver a message whose fate is not queued/pending; all four are FALSE in HarnessInbox.cfg" = [
+  "Deliver: UNCHANGED <<fate, fateWrites>>",
+  "Take: UNCHANGED <<fate, fateWrites>>",
+]
+"only the mutant RunAfterStop leaves the sitting running when a stop line is taken; RunAfterStop is FALSE in HarnessInbox.cfg, and HarnessInbox.mutant-RunAfterStop.cfg has it" = [
+  "Take: UNCHANGED <<phase, box, fate, fateWrites, bouncedAtEnd>>",
 ]
 
 [[model]]
