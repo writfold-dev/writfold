@@ -8,6 +8,26 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.3
+
+Third `0.7.0` development release: core/domain diagnostic split, harness calculus and picture/sitting-mail proofs and TLA+ models, two-step mail box and unique address suffixes, rewind ledger cuts, look-not-read enforcement across both hosts, 32-call response batches, and re-asking when a standing drops before start.
+
+**In the core, proofs, and TLA+ models (`writfold-core`, `writfold-domain`, `proofs/`, `spec/`)**
+
+- **Slimmed `writfold-core::diag` to `blocks` only** ([#1404](https://github.com/writfold-dev/writfold/issues/1404)). Moved diagnostic formatting, spans, codes, snippets, and suggestions to `writfold-domain::diag`, leaving `writfold-core::diag` with only the pure `blocks` decision kernel.
+- **Removed superseded `crawl::{Exit, worse, exit}`** ([#1627](https://github.com/writfold-dev/writfold/issues/1627)). Dropped the legacy exit-code rollup kernel and restated `Calculus.Crawl.robots_stop_incomplete` over `derive`.
+- **Harness calculus (`Calculus.Term`) and second-look review** ([#1735](https://github.com/writfold-dev/writfold/issues/1735), [#1871](https://github.com/writfold-dev/writfold/issues/1871)). Promoted the 92-theorem harness calculus into `proofs/Calculus/Term.lean` with 48 `law_out` links and 28 calibrated core mutants.
+- **Pictures-as-content proofs and `HarnessPicture.tla`** ([#1576](https://github.com/writfold-dev/writfold/issues/1576)). Added unwired `native::picture` kernels, `Calculus.Picture`, `Writfold.Conform.Picture`, 28 calibrated core mutants, and `spec/HarnessPicture.tla` (18 TLC configurations recorded).
+- **Sitting-mail inbox, absent wait bound, and approval relay proofs** ([#1081](https://github.com/writfold-dev/writfold/issues/1081), [#1084](https://github.com/writfold-dev/writfold/issues/1084)). Added unwired `native::absent::{takes, waits}` and `native::relay::passes`, `Calculus.Relay`, `writfold-inbox/1` sort, 15 calibrated core mutants, `spec/HarnessInbox.tla` (14 TLC runs), and extended `spec/HarnessAsk.tla` (25 TLC runs).
+- **Two-step mail box and unique agent address suffixes** ([#1844](https://github.com/writfold-dev/writfold/issues/1844)). Replaced trivial `native::mail::at_end` with `accept_send`, `can_take`, `partition_held`, and `close_box` (draining both held and waiting mail on turn end) plus `native::names::{is_slug, has_suffix, next_suffix}`, proved in `Calculus.Mail` and `Calculus.Names` and wired into `writfold-harness` with 5 wiring witnesses.
+
+**In the harness and guard (`writfold-kb`, `writfold-harness`, `writfold-agent`)**
+
+- **fix: `/rewind` writes a ledger cut and clears rewound credit** ([#1193](https://github.com/writfold-dev/writfold/issues/1193)). Rewinding drops `saw:file.read:` and `saw:skill:` credit from undone turns while re-crediting `given` project instructions.
+- **Look is not a read across both hosts; non-text `read` answers `path only`** ([#1591](https://github.com/writfold-dev/writfold/issues/1591)). Enforced `file_read_text` in Claude Code, native harness, and custom bindings so non-text replies record as plain tool calls retaining their path and produce the look-not-read witness explanation; model `read` returns `path only` with `bytes`/`KiB`/`MiB` on non-text files.
+- **Up to 32 tool calls per model response** ([#1841](https://github.com/writfold-dev/writfold/issues/1841)). Raised `native::batch::MAX_CALLS` from 8 to 32 (with updated Lean proofs and mutants) while preserving the 8 working-children cap on `spawn` and decoupling the 8-item prompt attachment cap.
+- **Re-ask when standing drops before a call starts** ([#1429](https://github.com/writfold-dev/writfold/issues/1429)). Added `native::turn::Input::Reask` (`Running -> Asking`) with Lean proofs and mutants so `Engine::at_start` raises the approval box instead of refusing when standing changed between dispatch and start.
+
 ## v0.7.0-dev.2
 
 Second `0.7.0` development release: `.vocab` vocabulary language and rule evaluator, strict Markdown front matter, crawl border confirmations and `kb snapshots check`, and proved 2-row sticky prompts in the harness.
