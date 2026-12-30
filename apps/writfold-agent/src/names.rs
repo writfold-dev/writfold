@@ -1,6 +1,11 @@
-//! The names of the work tree's files for the `@` list (#1043, #1796), on a
-//! thread of their own: every result (`Rows`, `Walked`, `Looked`) flows back
-//! to the owner through the single queue, with zero shared mutexes.
+//! The names of the work tree's files for the `@` list (#1043, #1688, #1796),
+//! on a thread of their own: every result (`Rows`, `Walked`, `Looked`) flows
+//! back to the owner through the single queue, with zero shared mutexes.
+//!
+//! Candidates are stored once on walk completion in a contiguous [`Store`];
+//! matching runs incrementally in slices of [`SLICE_SIZE`] (8,192) checking
+//! for newer letters between slices (K1–K5), and rows are published at most
+//! once per [`FRAME_INTERVAL`] (16 ms) frame (K6).
 use crate::edge::{Input, words::Said};
 use crate::queue::Queue;
 use crate::tools::search::walk::{self, Bounds};
@@ -11,11 +16,15 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 use writfold_harness::intake::Class;
 use writfold_harness_view::paths::{self, Found};
+use writfold_harness_view::rank::{Matcher, SLICE_SIZE, Store};
 
 mod folder;
 
 /// How old the names may be when a list opens before they are walked again.
 const OLD: Duration = Duration::from_secs(30);
+
+/// K6: rows are published at most once per frame (16 ms = 60 Hz).
+pub const FRAME_INTERVAL: Duration = Duration::from_millis(16);
 
 enum Ask {
     /// Rows for these letters; `opened` when the list just opened.
@@ -51,12 +60,38 @@ struct Held {
     to: Queue<Input>,
     back: mpsc::Sender<Ask>,
     files: Arc<BTreeSet<String>>,
+    store: Store,
+    matcher: Matcher,
     walking: bool,
     fresh: Option<Instant>,
     letters: String,
+    matching: bool,
+    pending_publish: Option<Found>,
+    frame_gap: Duration,
+    last_published: Option<Instant>,
+    published: usize,
 }
 
 impl Held {
+    fn new(tree: PathBuf, to: Queue<Input>, back: mpsc::Sender<Ask>, frame_gap: Duration) -> Self {
+        Self {
+            tree,
+            to,
+            back,
+            files: Arc::default(),
+            store: Store::default(),
+            matcher: Matcher::new(),
+            walking: false,
+            fresh: None,
+            letters: String::new(),
+            matching: false,
+            pending_publish: None,
+            frame_gap,
+            last_published: None,
+            published: 0,
+        }
+    }
+
     fn walk(&mut self) {
         if self.walking {
             return;
@@ -70,38 +105,110 @@ impl Held {
         });
     }
 
-    fn answer(&self) {
+    fn start_match(&mut self, now: Instant) {
         let inside = (self.letters.rsplit_once('/'))
             .filter(|(folder, _)| paths::inside(folder))
             .and_then(|(folder, rest)| {
                 let (rows, all) = folder::rows(&self.tree, folder, rest)?;
                 (all > 0 || rest.is_empty()).then(|| (format!("{folder}/"), rows, all))
             });
-        let (folder, rows, all) = inside.unwrap_or_else(|| {
-            let (rows, all) = paths::matching(self.files.iter(), &self.letters);
-            (String::new(), rows, all)
-        });
+        if let Some((folder, rows, all)) = inside {
+            self.matching = false;
+            let found = Found {
+                letters: self.letters.clone(),
+                folder,
+                paths: rows,
+                all,
+                listing: self.walking && (self.files.is_empty() || all == 0),
+            };
+            self.queue_publish(found, now);
+            return;
+        }
+        self.matcher.start(&self.store, &self.letters, false, true);
+        self.matching = true;
+        if !self.matcher.in_progress() {
+            self.finish_match(now);
+        }
+    }
+
+    fn step_slice(&mut self, slice_len: usize, now: Instant) -> bool {
+        if !self.matching {
+            return true;
+        }
+        if self.matcher.step_slice(&self.store, slice_len) {
+            self.finish_match(now);
+            return true;
+        }
+        false
+    }
+
+    fn finish_match(&mut self, now: Instant) {
+        self.matching = false;
+        let all = self.matcher.stats().matched;
+        let rows: Vec<String> = self.matcher.rows(&self.store).map(str::to_owned).collect();
         let found = Found {
             letters: self.letters.clone(),
-            folder,
+            folder: String::new(),
             paths: rows,
             all,
             listing: self.walking && (self.files.is_empty() || all == 0),
         };
+        self.queue_publish(found, now);
+    }
+
+    fn publish_due(&self, now: Instant) -> bool {
+        self.last_published
+            .is_none_or(|at| now.saturating_duration_since(at) >= self.frame_gap)
+    }
+
+    fn queue_publish(&mut self, found: Found, now: Instant) {
+        if self.publish_due(now) {
+            self.send_rows(found, now);
+        } else {
+            self.pending_publish = Some(found);
+        }
+    }
+
+    fn flush_due(&mut self, now: Instant) {
+        if self.publish_due(now)
+            && let Some(found) = self.pending_publish.take()
+        {
+            self.send_rows(found, now);
+        }
+    }
+
+    fn send_rows(&mut self, found: Found, now: Instant) {
+        self.pending_publish = None;
+        self.last_published = Some(now);
+        self.published = self.published.saturating_add(1);
         drop(
             self.to
                 .send(Class::Lossless, Input::File(Said::Rows(found))),
         );
     }
 
-    fn take(&mut self, ask: Ask) {
+    fn time_until_publish(&self, now: Instant) -> Option<Duration> {
+        self.pending_publish.as_ref()?;
+        let Some(last) = self.last_published else {
+            return Some(Duration::ZERO);
+        };
+        Some(
+            self.frame_gap
+                .saturating_sub(now.saturating_duration_since(last)),
+        )
+    }
+
+    fn take(&mut self, ask: Ask, now: Instant) {
         match ask {
             Ask::Rows { letters, opened } => {
+                if self.letters != letters {
+                    self.pending_publish = None;
+                }
                 self.letters = letters;
                 if opened && self.fresh.is_none_or(|at| at.elapsed() > OLD) {
                     self.walk();
                 }
-                self.answer();
+                self.start_match(now);
             }
             Ask::LookUp(name) => {
                 let files: Vec<String> = folder::named(&self.tree, &name).into_iter().collect();
@@ -113,9 +220,11 @@ impl Held {
             Ask::Changed => self.fresh = None,
             Ask::Walked(walked) => {
                 self.walking = false;
-                self.fresh = Some(Instant::now());
+                self.fresh = Some(now);
                 let complete = walked.cut.is_none();
                 self.files = Arc::new(folder::with_folders(walked.files));
+                self.store = Store::for_files(&self.files);
+                self.matcher.prepare(&self.store);
                 drop(self.to.send(
                     Class::Lossless,
                     Input::File(Said::Walked {
@@ -123,8 +232,51 @@ impl Held {
                         complete,
                     }),
                 ));
-                self.answer();
+                self.start_match(now);
             }
+        }
+    }
+}
+
+/// Event loop of the names thread: matches in slices of `slice_len` checking
+/// `asked` for newer letters between slices (K5), and flushes deferred rows
+/// when the frame interval elapses (K6).
+fn drive(held: &mut Held, asked: &mpsc::Receiver<Ask>, slice_len: usize) {
+    loop {
+        if held.matching {
+            if !drain_queued(held, asked) {
+                break;
+            }
+            if held.matching {
+                held.step_slice(slice_len, Instant::now());
+            }
+            continue;
+        }
+        if let Some(wait) = held.time_until_publish(Instant::now()) {
+            if wait.is_zero() {
+                held.flush_due(Instant::now());
+                continue;
+            }
+            match asked.recv_timeout(wait) {
+                Ok(ask) => held.take(ask, Instant::now()),
+                Err(mpsc::RecvTimeoutError::Timeout) => held.flush_due(Instant::now()),
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            }
+        } else {
+            match asked.recv() {
+                Ok(ask) => held.take(ask, Instant::now()),
+                Err(_) => break,
+            }
+        }
+    }
+}
+
+fn drain_queued(held: &mut Held, asked: &mpsc::Receiver<Ask>) -> bool {
+    loop {
+        match asked.try_recv() {
+            Ok(ask) => held.take(ask, Instant::now()),
+            Err(mpsc::TryRecvError::Empty) => return true,
+            Err(mpsc::TryRecvError::Disconnected) => return false,
         }
     }
 }
@@ -132,105 +284,12 @@ impl Held {
 /// Start the thread. Nothing is walked until a list opens.
 pub fn start(tree: PathBuf, to: Queue<Input>) -> Names {
     let (ask, asked) = mpsc::channel();
-    let mut held = Held {
-        tree,
-        to,
-        back: ask.clone(),
-        files: Arc::default(),
-        walking: false,
-        fresh: None,
-        letters: String::new(),
-    };
-    writfold_runtime::threads::spawn(move || {
-        while let Ok(ask) = asked.recv() {
-            held.take(ask);
-        }
-    });
+    let mut held = Held::new(tree, to, ask.clone(), FRAME_INTERVAL);
+    writfold_runtime::threads::spawn(move || drive(&mut held, &asked, SLICE_SIZE));
     Names(ask)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn letters_typed_while_the_list_is_open_walk_the_tree_once() {
-        let to = Queue::new(64);
-        let (back, walked) = mpsc::channel();
-        let mut held = Held {
-            tree: PathBuf::from("/nowhere"),
-            to,
-            back,
-            files: Arc::default(),
-            walking: false,
-            fresh: None,
-            letters: String::new(),
-        };
-        for (at, letters) in ["r", "re", "ret", "retr", "retry", "retry."]
-            .into_iter()
-            .enumerate()
-        {
-            held.take(Ask::Rows {
-                letters: letters.to_owned(),
-                opened: at == 0,
-            });
-        }
-        assert!(walked.recv().is_ok(), "the walk ends");
-        drop(held);
-        assert!(walked.recv().is_err(), "there was only one");
-    }
-
-    #[test]
-    fn a_letter_is_answered_while_the_walk_runs() {
-        let to = Queue::new(8);
-        let rows = to.clone();
-        let (back, _walked) = mpsc::channel();
-        let mut held = Held {
-            tree: PathBuf::from("/nowhere"),
-            to,
-            back,
-            files: Arc::default(),
-            walking: true,
-            fresh: None,
-            letters: String::new(),
-        };
-        held.take(Ask::Rows {
-            letters: "a".to_owned(),
-            opened: true,
-        });
-        let found = Found {
-            letters: "a".to_owned(),
-            listing: true,
-            ..Found::default()
-        };
-        assert_eq!(rows.recv(), Some(Input::File(Said::Rows(found))));
-    }
-
-    #[test]
-    fn no_row_before_the_walk_ends_is_said_to_be_listing() {
-        let to = Queue::new(8);
-        let rows = to.clone();
-        let (back, _walked) = mpsc::channel();
-        let mut held = Held {
-            tree: PathBuf::from("/nowhere"),
-            to,
-            back,
-            files: Arc::new(["a.rs".to_owned()].into()),
-            walking: true,
-            fresh: None,
-            letters: String::new(),
-        };
-        let mut said = |letters: &str| {
-            held.take(Ask::Rows {
-                letters: letters.to_owned(),
-                opened: false,
-            });
-            match rows.recv() {
-                Some(Input::File(Said::Rows(found))) => Some((found.all, found.listing)),
-                _ => None,
-            }
-        };
-        assert_eq!(said("a"), Some((1, false)));
-        assert_eq!(said("b"), Some((0, true)));
-    }
-}
+mod speed_tests;
+#[cfg(test)]
+mod tests;

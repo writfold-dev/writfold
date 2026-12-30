@@ -1,14 +1,22 @@
 //! The one matcher and the one order of the lists under the prompt (#1044,
-//! #1669), and the letters they mark. Classes, in this order: the letters
-//! are the name, which is the last of a path; it begins with them; it holds
-//! them as one run; the path does; the name holds them in order; the path
-//! does.
+//! #1669, #1688), and the letters they mark. Classes, in this order: the
+//! letters are the name, which is the last of a path; it begins with them; it
+//! holds them as one run; the path begins with them; the path holds them as
+//! one run; the name holds them in order; the path does.
 //! Inside a class the shorter stands first, then the source's own order;
 //! with no letters its own order is all.
 use std::ops::RangeInclusive;
 
+pub mod bytes;
+mod store;
+
+pub use bytes::{
+    MAX_PASSES_PER_CANDIDATE, class_bytes, class_passes, fold_into, marks_bytes, set_of,
+};
+pub use store::{INPUT_MATCH_CAP, Matcher, SLICE_SIZE, Stats, Store};
+
 /// The most rows kept for one word; the count row says when there are more.
-const KEPT: usize = 200;
+pub const KEPT: usize = 200;
 
 /// How letters match; the better stands first.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -58,137 +66,52 @@ impl Source {
     }
 }
 
-/// Whether two letters are the same, whatever the case.
-fn same(one: char, other: char) -> bool {
-    one.eq_ignore_ascii_case(&other)
-        || !(one.is_ascii() && other.is_ascii()) && one.to_lowercase().eq(other.to_lowercase())
+/// Fold `needle` into lowercase bytes, using a stack buffer for short ASCII.
+fn fold_query(letters: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(letters.len());
+    fold_into(letters, &mut out);
+    out
 }
 
-/// Where `wanted` stands in `text` as one run: its first byte and the byte
-/// after it. ASCII letters are looked for byte by byte, which is what keeps
-/// a large tree quick.
-fn run(text: &str, wanted: &str) -> Option<(usize, usize)> {
-    if wanted.is_ascii() {
-        let wanted = wanted.as_bytes();
-        let Some(first) = wanted.first() else {
-            return Some((0, 0));
-        };
-        let text = text.as_bytes();
-        return (text.iter().enumerate())
-            .filter(|(_, byte)| byte.eq_ignore_ascii_case(first))
-            .find(|&(at, _)| {
-                (text.get(at..at.saturating_add(wanted.len())))
-                    .is_some_and(|held| held.eq_ignore_ascii_case(wanted))
-            })
-            .map(|(at, _)| (at, at.saturating_add(wanted.len())));
+/// Class of `path` for already-folded `needle`.
+fn class_folded(path: &str, needle: &[u8], runs: bool) -> Option<Class> {
+    let name = bytes::name_at(path.as_bytes());
+    if path.is_ascii() {
+        return class_bytes(path.as_bytes(), name, needle, runs);
     }
-    text.char_indices().find_map(|(at, _)| {
-        let rest = text.get(at..)?;
-        let mut held = rest.char_indices();
-        let mut end = at;
-        for letter in wanted.chars() {
-            let (from, c) = held.next().filter(|(_, c)| same(*c, letter))?;
-            end = at.saturating_add(from).saturating_add(c.len_utf8());
-        }
-        Some((at, end))
-    })
-}
-
-/// Whether `text` holds the letters of `wanted` in order, telling each
-/// place to `at`. They are looked for from the end, so that they gather at
-/// the file's name.
-fn ordered(text: &str, wanted: &str, mut at: impl FnMut(usize, usize)) -> bool {
-    if wanted.is_ascii() {
-        let mut held = text.bytes().enumerate().rev();
-        return wanted.bytes().rev().all(|letter| {
-            let found = held.find(|(_, byte)| byte.eq_ignore_ascii_case(&letter));
-            if let Some((from, _)) = found {
-                at(from, from.saturating_add(1));
-            }
-            found.is_some()
-        });
-    }
-    let mut held = text.char_indices().rev();
-    wanted.chars().rev().all(|letter| {
-        let found = held.find(|(_, c)| same(*c, letter));
-        if let Some((from, c)) = found {
-            at(from, from.saturating_add(c.len_utf8()));
-        }
-        found.is_some()
-    })
-}
-
-/// Where the last name begins; a folder's path ends with `/`, which is
-/// part of its name.
-fn name_at(path: &str) -> usize {
-    let name = path.strip_suffix('/').unwrap_or(path);
-    name.rfind('/').map_or(0, |slash| slash.saturating_add(1))
+    let mut folded = Vec::with_capacity(path.len());
+    fold_into(path, &mut folded);
+    class_bytes(&folded, name, needle, runs)
 }
 
 /// How `letters` match `path`, whatever the case; `None` when they do not.
 pub fn class(path: &str, letters: &str) -> Option<Class> {
-    let nothing = |_, _| {};
-    // Every class holds the letters in order: most files stop here.
-    if !ordered(path, letters, nothing) {
-        return None;
-    }
-    let name = path.get(name_at(path)..).unwrap_or(path);
-    let begins = run(name, letters).filter(|(from, _)| *from == 0);
-    Some(if begins == Some((0, name.len())) {
-        Class::Exact
-    } else if begins.is_some() {
-        Class::Prefix
-    } else {
-        within(path, name, letters)
-    })
-}
-
-/// The class of a match by where it stands alone: `name` is the path's
-/// last.
-fn within(path: &str, name: &str, letters: &str) -> Class {
-    if run(name, letters).is_some() {
-        Class::NameRun
-    } else if run(path, letters).is_some_and(|(from, _)| from == 0) {
-        Class::PathPrefix
-    } else if run(path, letters).is_some() {
-        Class::PathRun
-    } else if ordered(name, letters, |_, _| {}) {
-        Class::NameOrder
-    } else {
-        Class::PathOrder
-    }
+    let needle = fold_query(letters);
+    class_folded(path, &needle, false)
 }
 
 /// The bytes of `path` that matched `letters`, in order, as ranges.
 pub fn marks(path: &str, letters: &str) -> Vec<(usize, usize)> {
-    if letters.is_empty() || class(path, letters).is_none() {
+    if letters.is_empty() {
         return Vec::new();
     }
-    let name = path.get(name_at(path)..).unwrap_or(path);
-    let class = within(path, name, letters);
-    let from = match class {
-        Class::Exact | Class::Prefix | Class::NameRun | Class::NameOrder => name_at(path),
-        Class::PathPrefix | Class::PathRun | Class::PathOrder => 0,
-    };
-    let text = path.get(from..).unwrap_or_default();
-    let shifted = |(a, b): (usize, usize)| (a.saturating_add(from), b.saturating_add(from));
-    match class {
-        Class::Exact | Class::Prefix | Class::NameRun | Class::PathPrefix | Class::PathRun => {
-            run(text, letters).map(shifted).into_iter().collect()
-        }
-        Class::NameOrder | Class::PathOrder => {
-            let mut found: Vec<(usize, usize)> = Vec::new();
-            ordered(text, letters, |a, b| {
-                let (a, b) = shifted((a, b));
-                match found.last_mut() {
-                    Some(last) if last.0 == b => last.0 = a,
-                    _ => found.push((a, b)),
-                }
-            });
-            found.reverse();
-            found
-        }
+    let needle = fold_query(letters);
+    let name = bytes::name_at(path.as_bytes());
+    let mut out = Vec::new();
+    if path.is_ascii() {
+        let Some(found) = class_bytes(path.as_bytes(), name, &needle, false) else {
+            return out;
+        };
+        marks_bytes(path.as_bytes(), name, &needle, found, &mut out);
+        return out;
     }
+    let mut folded = Vec::with_capacity(path.len());
+    fold_into(path, &mut folded);
+    let Some(found) = class_bytes(&folded, name, &needle, false) else {
+        return out;
+    };
+    marks_bytes(&folded, name, &needle, found, &mut out);
+    out
 }
 
 /// The bytes of `path` that matched `letters`, shifted by `offset` bytes
@@ -211,11 +134,15 @@ pub fn rank<'a, O: Copy + Ord, T>(
     classes: RangeInclusive<Class>,
 ) -> (Vec<T>, usize) {
     let (best, worst) = classes.into_inner();
+    let needle = fold_query(letters);
+    let runs = worst <= Class::PathRun;
     let mut found: Vec<((Class, usize, O), T)> = items
         .filter_map(|(hay, order, item)| {
-            let class = class(hay, letters)?.max(best);
-            let length = if letters.is_empty() { 0 } else { hay.len() };
-            (class <= worst).then_some(((class, length, order), item))
+            if letters.is_empty() {
+                return Some(((best, 0, order), item));
+            }
+            let class = class_folded(hay, &needle, runs)?.max(best);
+            (class <= worst).then_some(((class, hay.len(), order), item))
         })
         .collect();
     let all = found.len();
@@ -228,9 +155,12 @@ pub fn rank<'a, O: Copy + Ord, T>(
 }
 
 /// The best of `items` for `letters` under `source`'s class and tie rules
-/// (#1685). Each item gives one or more fields to match against; its class is
-/// the best (lowest) class across its fields. With no letters, every item
-/// stands strictly in its source's own order (`order`).
+/// (#1685, #1688). Each item gives one or more fields to match against; its
+/// class is the best (lowest) class across its fields. With no letters, every
+/// item stands strictly in its source's own order (`order`).
+///
+/// For input-thread sources (every [`Source`] other than [`Source::Files`]),
+/// at most [`INPUT_MATCH_CAP`] (1,024) candidates are examined per key (K6).
 pub fn rank_fields<'a, O: Copy + Ord, T, F>(
     items: impl Iterator<Item = (F, O, T)>,
     letters: &str,
@@ -239,33 +169,68 @@ pub fn rank_fields<'a, O: Copy + Ord, T, F>(
 where
     F: AsRef<[&'a str]>,
 {
+    let (rows, all, _) = rank_fields_counted(items, letters, source);
+    (rows, all)
+}
+
+/// Same as [`rank_fields`], also returning how many candidates were examined
+/// so K6 can be asserted directly.
+pub fn rank_fields_counted<'a, O: Copy + Ord, T, F>(
+    items: impl Iterator<Item = (F, O, T)>,
+    letters: &str,
+    source: Source,
+) -> (Vec<T>, usize, usize)
+where
+    F: AsRef<[&'a str]>,
+{
     let (best_floor, worst) = source.classes().into_inner();
     let shorter = source.shorter_first() && !letters.is_empty();
-    let mut found: Vec<((Class, usize, O), T)> = items
-        .filter_map(|(fields, order, item)| {
-            let fields = fields.as_ref();
-            if letters.is_empty() {
-                return Some(((Class::Exact, 0, order), item));
-            }
-            let (matched_class, matched_len) = fields
-                .iter()
-                .filter_map(|hay| {
-                    let c = class(hay, letters)?.max(best_floor);
-                    (c <= worst).then_some((c, hay.len()))
-                })
-                .min()?;
+    let runs = worst <= Class::PathRun;
+    let needle = fold_query(letters);
+    let wanted = set_of(&needle);
+    let cap = if source == Source::Files {
+        usize::MAX
+    } else {
+        INPUT_MATCH_CAP
+    };
+    let mut examined = 0_usize;
+    let mut found: Vec<((Class, usize, O), T)> = Vec::new();
+    for (fields, order, item) in items.take(cap) {
+        examined = examined.saturating_add(1);
+        if letters.is_empty() {
+            found.push(((Class::Exact, 0, order), item));
+            continue;
+        }
+        let matched = fields
+            .as_ref()
+            .iter()
+            .filter_map(|hay| {
+                if hay.is_ascii() && wanted & !set_of(hay.as_bytes()) != 0 {
+                    return None;
+                }
+                let c = class_folded(hay, &needle, runs)?.max(best_floor);
+                (c <= worst).then_some((c, hay.len()))
+            })
+            .min();
+        if let Some((matched_class, matched_len)) = matched {
             let length = if shorter { matched_len } else { 0 };
-            Some(((matched_class, length, order), item))
-        })
-        .collect();
+            found.push(((matched_class, length, order), item));
+        }
+    }
     let all = found.len();
     if all > KEPT {
         found.select_nth_unstable_by_key(KEPT, |(key, _)| *key);
         found.truncate(KEPT);
     }
     found.sort_unstable_by_key(|(key, _)| *key);
-    (found.into_iter().map(|(_, item)| item).collect(), all)
+    (
+        found.into_iter().map(|(_, item)| item).collect(),
+        all,
+        examined,
+    )
 }
 
+#[cfg(test)]
+mod small_tests;
 #[cfg(test)]
 mod tests;

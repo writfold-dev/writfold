@@ -520,6 +520,7 @@ class Producer:
             ("toml-subset-self-test", [sys.executable, "scripts/toml_subset.py", "--self-test"]),
             ("toml-subset", [sys.executable, "scripts/toml_subset.py"]),
             ("kb-timing-self-test", [sys.executable, "scripts/kb_timing.py", "--self-test"]),
+            ("words-timing-self-test", [sys.executable, "scripts/words_timing.py", "--self-test"]),
             # The release command's preflight rules, resume and gate refusal (#366 to #368).
             ("release-tests", [sys.executable, "scripts/test_release.py"]),
             # THIRD-PARTY-NOTICES holds the licenses of the locked dependencies (#1275).
