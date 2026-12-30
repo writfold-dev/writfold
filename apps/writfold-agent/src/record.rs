@@ -33,6 +33,7 @@ use std::{
 use writfold_harness::event::View;
 
 /// One recorded line in a `WRITFOLD_RECORD` JSONL file.
+#[tauten::persisted]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Entry {

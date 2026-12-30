@@ -2,7 +2,7 @@
 # End-to-end proof gate for crates/writfold-cells (#1400, RFC 2026-12-24-layout-kernel).
 # Separate from Core's proofs/ so neither triggers the other.
 #
-# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.1.0:
+# Usage inside ghcr.io/tauten-dev/tauten-lean:v2.4.0:
 #   bash proofs/cells/gate.sh [--update]
 set -euo pipefail
 

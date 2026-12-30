@@ -9,6 +9,7 @@ pub const CHECK_SCHEMA: &str = "writfold-crawl-check/1";
 
 /// Compact verdict file written by `writfold kb snapshots check --out FILE`.
 /// Always a few hundred bytes regardless of how many rows the report held.
+#[tauten::persisted]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CheckReport {

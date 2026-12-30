@@ -697,11 +697,11 @@ subtle 2.6.1
   authors: Isis Lovecruft <isis@patternsinthevoid.net>, Henry de Valence <hdevalence@hdevalence.ca>
   texts: LICENSE [92]
 
-tauten 2.1.0
+tauten 2.4.0
   license: MIT OR Apache-2.0
   texts: none
 
-tauten-pool-kernel 2.1.0
+tauten-pool-kernel 2.4.0
   license: MIT OR Apache-2.0
   texts: none
 
@@ -846,8 +846,8 @@ zmij 1.0.23
 LLVM libunwind: the toolchain has no copyright lines of its own for it
 compiler-builtins: the toolchain has no copyright lines of its own for it
 defmt 0.3.101: ships no license file
-tauten 2.1.0: ships no license file
-tauten-pool-kernel 2.1.0: ships no license file
+tauten 2.4.0: ships no license file
+tauten-pool-kernel 2.4.0: ships no license file
 
 == Texts ==
 

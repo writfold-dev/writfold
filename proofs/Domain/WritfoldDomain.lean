@@ -178,6 +178,9 @@ def _ids_GitObjectFormat_as_std_clone_Clone__clone (self : GitObjectFormat) : Gi
 def _ids_GitObjectId_as_std_cmp_PartialEq__eq (self : GitObjectId) (other : GitObjectId) : Bool :=
   (((self.format) == (other.format)) && ((self.hex) == (other.hex)))
 
+def ids_lower_hex_requires (value : String) (size : Nat) : Bool :=
+  (size > 0)
+
 def _ids_IdentityError_as_std_cmp_PartialEq__eq (self : IdentityError) (other : IdentityError) : Bool :=
   ((self.kind) == (other.kind))
 
@@ -223,6 +226,9 @@ def _units_ByteCount_as_std_cmp_PartialEq__eq (self : ByteCount) (other : ByteCo
 def _units_OneBasedLine_as_std_cmp_PartialEq__eq (self : OneBasedLine) (other : OneBasedLine) : Bool :=
   ((self.f0) == (other.f0))
 
+def units_OneBasedLine_check (value : Nat) : Bool :=
+  (let v := value; let _ := v; (value >= 1))
+
 def _units_QuantityError_as_std_cmp_PartialEq__eq (self : QuantityError) (other : QuantityError) : Bool :=
   ((self.kind) == (other.kind))
 
@@ -253,9 +259,6 @@ def plan_view_Closed_word (self : Closed) : String :=
 def units_ByteCount_get (self : ByteCount) : Nat :=
   (self.f0)
 
-def units_OneBasedLine_check (value : Nat) : Bool :=
-  (let v := value; let _ := v; (value >= 1))
-
 def units_OneBasedLine_get (self : OneBasedLine) : Nat :=
   (self.f0)
 
@@ -265,5 +268,5 @@ def units_OneBasedLine_into_inner (self : OneBasedLine) : Nat :=
 def units_QuantityError_kind (self : QuantityError) : String :=
   (self.kind)
 
--- tauten-emit-lean summary: types=23 pure_fns=33 skipped_impure_fns=119
+-- tauten-emit-lean summary: types=23 pure_fns=33 contract_preds=1 skipped_impure_fns=119
 end WritfoldDomain

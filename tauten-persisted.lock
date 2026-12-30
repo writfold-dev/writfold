@@ -1,6 +1,1034 @@
 {
   "format_version": 1,
   "shapes": {
+    "writfold_agent::record::Entry": {
+      "sha256": "362fb31ec66591ac694a0c18941297842ec7929af42a1335f3f8342dfddd5c99",
+      "covered_adts": {
+        "writfold_agent::record::Entry": {
+          "kind": "enum",
+          "variants": [
+            {
+              "name": "Header",
+              "fields": [
+                {
+                  "name": "width",
+                  "ty": "usize"
+                },
+                {
+                  "name": "height",
+                  "ty": "usize"
+                },
+                {
+                  "name": "full",
+                  "ty": "bool"
+                },
+                {
+                  "name": "moves",
+                  "ty": "bool"
+                },
+                {
+                  "name": "markdown",
+                  "ty": "bool"
+                },
+                {
+                  "name": "mouse",
+                  "ty": "bool"
+                },
+                {
+                  "name": "depth",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "ascii",
+                  "ty": "bool"
+                },
+                {
+                  "name": "light",
+                  "ty": "bool"
+                },
+                {
+                  "name": "cursor_row",
+                  "ty": "std::option::Option<usize>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "keyed",
+                  "ty": "bool"
+                },
+                {
+                  "name": "cut_at",
+                  "ty": "u64"
+                },
+                {
+                  "name": "opening",
+                  "ty": "std::boxed::Box<record::types::RecOpening>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::boxed::Box",
+                    "writfold_agent::record::types::RecOpening"
+                  ]
+                },
+                {
+                  "name": "fields",
+                  "ty": "std::boxed::Box<record::types::RecFields>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::boxed::Box",
+                    "writfold_agent::record::types::RecFields"
+                  ]
+                },
+                {
+                  "name": "notes",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Views",
+              "fields": [
+                {
+                  "name": "views",
+                  "ty": "std::vec::Vec<record::views::RecView>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_agent::record::views::RecView"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Starting",
+              "fields": [
+                {
+                  "name": "active",
+                  "ty": "bool"
+                }
+              ]
+            },
+            {
+              "name": "Key",
+              "fields": [
+                {
+                  "name": "code",
+                  "ty": "record::types::RecKeyCode",
+                  "adt_paths": [
+                    "writfold_agent::record::types::RecKeyCode"
+                  ]
+                },
+                {
+                  "name": "mods",
+                  "ty": "u8"
+                },
+                {
+                  "name": "came_ms",
+                  "ty": "u64"
+                },
+                {
+                  "name": "read_ms",
+                  "ty": "u64"
+                }
+              ]
+            },
+            {
+              "name": "Paste",
+              "fields": [
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "came_ms",
+                  "ty": "u64"
+                },
+                {
+                  "name": "read_ms",
+                  "ty": "u64"
+                }
+              ]
+            },
+            {
+              "name": "Resize",
+              "fields": [
+                {
+                  "name": "width",
+                  "ty": "u16"
+                },
+                {
+                  "name": "height",
+                  "ty": "u16"
+                }
+              ]
+            },
+            {
+              "name": "Standstill",
+              "fields": [
+                {
+                  "name": "now_ms",
+                  "ty": "u64"
+                }
+              ]
+            },
+            {
+              "name": "Returned",
+              "fields": [
+                {
+                  "name": "now_ms",
+                  "ty": "u64"
+                }
+              ]
+            },
+            {
+              "name": "Rows",
+              "fields": [
+                {
+                  "name": "found",
+                  "ty": "record::types::RecFound",
+                  "adt_paths": [
+                    "writfold_agent::record::types::RecFound"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Walked",
+              "fields": [
+                {
+                  "name": "files",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                },
+                {
+                  "name": "complete",
+                  "ty": "bool"
+                }
+              ]
+            },
+            {
+              "name": "Looked",
+              "fields": [
+                {
+                  "name": "name",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "files",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Wrote",
+              "fields": [
+                {
+                  "name": "frame_n",
+                  "ty": "u64"
+                },
+                {
+                  "name": "now_ms",
+                  "ty": "u64"
+                },
+                {
+                  "name": "top",
+                  "ty": "std::option::Option<usize>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "len",
+                  "ty": "usize"
+                }
+              ]
+            },
+            {
+              "name": "Deadline",
+              "fields": [
+                {
+                  "name": "now_ms",
+                  "ty": "u64"
+                }
+              ]
+            },
+            {
+              "name": "Paint",
+              "fields": [
+                {
+                  "name": "was_ms",
+                  "ty": "u64"
+                },
+                {
+                  "name": "now_ms",
+                  "ty": "u64"
+                },
+                {
+                  "name": "width",
+                  "ty": "usize"
+                },
+                {
+                  "name": "height",
+                  "ty": "usize"
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_agent::record::types::RecFields": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "RecFields",
+              "fields": [
+                {
+                  "name": "model",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "effort",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "folder",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "home",
+                  "ty": "bool"
+                },
+                {
+                  "name": "branch",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "plan",
+                  "ty": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_agent::record::types::RecFound": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "RecFound",
+              "fields": [
+                {
+                  "name": "letters",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "folder",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "paths",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                },
+                {
+                  "name": "all",
+                  "ty": "usize"
+                },
+                {
+                  "name": "listing",
+                  "ty": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_agent::record::types::RecKeyCode": {
+          "kind": "enum",
+          "variants": [
+            {
+              "name": "Char",
+              "fields": [
+                {
+                  "name": "c",
+                  "ty": "char"
+                }
+              ]
+            },
+            {
+              "name": "Enter",
+              "fields": []
+            },
+            {
+              "name": "Esc",
+              "fields": []
+            },
+            {
+              "name": "Backspace",
+              "fields": []
+            },
+            {
+              "name": "Tab",
+              "fields": []
+            },
+            {
+              "name": "BackTab",
+              "fields": []
+            },
+            {
+              "name": "Up",
+              "fields": []
+            },
+            {
+              "name": "Down",
+              "fields": []
+            },
+            {
+              "name": "Left",
+              "fields": []
+            },
+            {
+              "name": "Right",
+              "fields": []
+            },
+            {
+              "name": "Home",
+              "fields": []
+            },
+            {
+              "name": "End",
+              "fields": []
+            },
+            {
+              "name": "PageUp",
+              "fields": []
+            },
+            {
+              "name": "PageDown",
+              "fields": []
+            },
+            {
+              "name": "Delete",
+              "fields": []
+            },
+            {
+              "name": "Other",
+              "fields": []
+            }
+          ]
+        },
+        "writfold_agent::record::types::RecOpening": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "RecOpening",
+              "fields": [
+                {
+                  "name": "version",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "model",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "plan",
+                  "ty": "bool"
+                },
+                {
+                  "name": "signed_out",
+                  "ty": "bool"
+                },
+                {
+                  "name": "folder",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "branch",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "resumed",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "left",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "hints",
+                  "ty": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_agent::record::views::RecView": {
+          "kind": "enum",
+          "variants": [
+            {
+              "name": "AgentAdded",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "parent",
+                  "ty": "std::option::Option<u32>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "name",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "AgentStatus",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "status",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Prompt",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "places",
+                  "ty": "std::vec::Vec<(usize, usize)>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Text",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Delta",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Notice",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Injected",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "source",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Branch",
+              "fields": [
+                {
+                  "name": "branch",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Tree",
+              "fields": [
+                {
+                  "name": "kind",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "changed",
+                  "ty": "u64"
+                },
+                {
+                  "name": "ahead",
+                  "ty": "u64"
+                },
+                {
+                  "name": "behind",
+                  "ty": "u64"
+                }
+              ]
+            },
+            {
+              "name": "Model",
+              "fields": [
+                {
+                  "name": "id",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "effort",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Mode",
+              "fields": [
+                {
+                  "name": "mode",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "cycle",
+                  "ty": "bool"
+                },
+                {
+                  "name": "ceiling",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "open_kept",
+                  "ty": "bool"
+                },
+                {
+                  "name": "network",
+                  "ty": "bool"
+                }
+              ]
+            },
+            {
+              "name": "Usage",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "requests",
+                  "ty": "u64"
+                },
+                {
+                  "name": "answered",
+                  "ty": "u64"
+                },
+                {
+                  "name": "failed",
+                  "ty": "u64"
+                },
+                {
+                  "name": "granted",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "total",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "input",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "output",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "cached",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "written",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "after",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                },
+                {
+                  "name": "context",
+                  "ty": "std::option::Option<u64>",
+                  "adt_paths": [
+                    "std::option::Option"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "TurnEnded",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "how",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Asked",
+              "fields": [
+                {
+                  "name": "request",
+                  "ty": "u64"
+                },
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "call",
+                  "ty": "u64"
+                },
+                {
+                  "name": "place",
+                  "ty": "usize"
+                },
+                {
+                  "name": "tool",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "subject",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Closed",
+              "fields": [
+                {
+                  "name": "request",
+                  "ty": "u64"
+                },
+                {
+                  "name": "how",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Owes",
+              "fields": [
+                {
+                  "name": "agent",
+                  "ty": "u32"
+                },
+                {
+                  "name": "what",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Waiting",
+              "fields": [
+                {
+                  "name": "texts",
+                  "ty": "std::vec::Vec<std::string::String>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::string::String",
+                    "std::vec::Vec"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Other",
+              "fields": []
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "std::alloc::Global",
+        "std::boxed::Box",
+        "std::option::Option",
+        "std::string::String",
+        "std::vec::Vec"
+      ]
+    },
+    "writfold_crawl::world::Raw": {
+      "sha256": "1af2992f6eceb466a011d3020cc163f22066b79b857bb54888449092fc5d8cef",
+      "covered_adts": {
+        "writfold_crawl::world::Raw": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "Raw",
+              "fields": [
+                {
+                  "name": "now",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "responses",
+                  "ty": "std::collections::BTreeMap<std::string::String, world::Response>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::collections::BTreeMap",
+                    "std::string::String",
+                    "writfold_crawl::world::Response"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_crawl::world::Response": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "Response",
+              "fields": [
+                {
+                  "name": "status",
+                  "ty": "u16"
+                },
+                {
+                  "name": "body",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "media_type",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "etag",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "last_modified",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "std::alloc::Global",
+        "std::collections::BTreeMap",
+        "std::option::Option",
+        "std::string::String"
+      ]
+    },
     "writfold_kb::gate::declarations::DeclFile": {
       "sha256": "b22db52fec9a062f128d126429e9ccaf6283875cb4e5ba9d2894189982db449e",
       "covered_adts": {
@@ -1760,6 +2788,712 @@
       "unfollowed_external": [
         "std::option::Option",
         "std::string::String"
+      ]
+    },
+    "writfold_sources::snapshot::Snapshot": {
+      "sha256": "4312aa3343586a37e93dd617976336491f0c19b247744eaaa0446562b8f6178e",
+      "covered_adts": {
+        "writfold_sources::snapshot::Fetch": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "Fetch",
+              "fields": [
+                {
+                  "name": "media_type",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "etag",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "last_modified",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "confirmed",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_sources::snapshot::Snapshot": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "Snapshot",
+              "fields": [
+                {
+                  "name": "schema",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "file",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "sha256",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "bytes",
+                  "ty": "u64"
+                },
+                {
+                  "name": "source",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "locator",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "revision",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "status",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "taken",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "run",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "item",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "note",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "by",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "fetch",
+                  "ty": "std::option::Option<snapshot::Fetch>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "writfold_sources::snapshot::Fetch"
+                  ]
+                },
+                {
+                  "name": "tool",
+                  "ty": "std::option::Option<serde_json::Value>",
+                  "adt_paths": [
+                    "serde_json::Value",
+                    "std::option::Option"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "serde_json::Value",
+        "std::option::Option",
+        "std::string::String"
+      ]
+    },
+    "writfold_sources::snapshot::StrictSnapshot": {
+      "sha256": "f6d7eb2146b19a7a9029707c72513bb4aa861aec341111fb2a6a31989780e1bd",
+      "covered_adts": {
+        "writfold_sources::snapshot::StrictFetch": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "StrictFetch",
+              "fields": [
+                {
+                  "name": "media_type",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "etag",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "last_modified",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "confirmed",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_sources::snapshot::StrictSnapshot": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "StrictSnapshot",
+              "fields": [
+                {
+                  "name": "schema",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "file",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "sha256",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "bytes",
+                  "ty": "u64"
+                },
+                {
+                  "name": "source",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "locator",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "revision",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "status",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "taken",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "run",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "item",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "note",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "by",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "fetch",
+                  "ty": "std::option::Option<snapshot::StrictFetch>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "writfold_sources::snapshot::StrictFetch"
+                  ]
+                },
+                {
+                  "name": "tool",
+                  "ty": "std::option::Option<serde_json::Value>",
+                  "adt_paths": [
+                    "serde_json::Value",
+                    "std::option::Option"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "serde_json::Value",
+        "std::option::Option",
+        "std::string::String"
+      ]
+    },
+    "writfold_sources::snapshot::check::CheckReport": {
+      "sha256": "b1ca19dc13761d080084a1bbe8c16d1f95517a88fa6785a7e50f5f790dde549d",
+      "covered_adts": {
+        "writfold_sources::snapshot::check::CheckReport": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "CheckReport",
+              "fields": [
+                {
+                  "name": "schema",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "store",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "rev",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "report",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "report_sha256",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "owed_sha256",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "checked_at",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "handin",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "claimed",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "stop",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "owed",
+                  "ty": "u64"
+                },
+                {
+                  "name": "answered",
+                  "ty": "u64"
+                },
+                {
+                  "name": "left",
+                  "ty": "u64"
+                },
+                {
+                  "name": "findings",
+                  "ty": "u64"
+                },
+                {
+                  "name": "blocking",
+                  "ty": "u64"
+                },
+                {
+                  "name": "withheld",
+                  "ty": "u64"
+                },
+                {
+                  "name": "unsound",
+                  "ty": "u64"
+                },
+                {
+                  "name": "gone",
+                  "ty": "u64"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "std::string::String"
+      ]
+    },
+    "writfold_sources::snapshot::report::Report": {
+      "sha256": "ab9edd54d669b798117d04cfd83dcca6f3319e0be71f24649700724fd3216b85",
+      "covered_adts": {
+        "writfold_sources::snapshot::report::FindingRow": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "FindingRow",
+              "fields": [
+                {
+                  "name": "check",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "source",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "locator",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "blocking",
+                  "ty": "bool"
+                },
+                {
+                  "name": "text",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_sources::snapshot::report::LeftRow": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "LeftRow",
+              "fields": [
+                {
+                  "name": "source",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "locator",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "reason",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_sources::snapshot::report::OutcomeRow": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "OutcomeRow",
+              "fields": [
+                {
+                  "name": "source",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "locator",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "outcome",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "file",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "sha256",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "seen",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "reason",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "writfold_sources::snapshot::report::Report": {
+          "kind": "struct",
+          "variants": [
+            {
+              "name": "Report",
+              "fields": [
+                {
+                  "name": "schema",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "by",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "config",
+                  "ty": "std::option::Option<std::string::String>",
+                  "adt_paths": [
+                    "std::option::Option",
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "started",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "ended",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "stop",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "claimed",
+                  "ty": "std::string::String",
+                  "adt_paths": [
+                    "std::string::String"
+                  ]
+                },
+                {
+                  "name": "outcomes",
+                  "ty": "std::vec::Vec<snapshot::report::OutcomeRow>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_sources::snapshot::report::OutcomeRow"
+                  ]
+                },
+                {
+                  "name": "left",
+                  "ty": "std::vec::Vec<snapshot::report::LeftRow>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_sources::snapshot::report::LeftRow"
+                  ]
+                },
+                {
+                  "name": "findings",
+                  "ty": "std::vec::Vec<snapshot::report::FindingRow>",
+                  "adt_paths": [
+                    "std::alloc::Global",
+                    "std::vec::Vec",
+                    "writfold_sources::snapshot::report::FindingRow"
+                  ]
+                },
+                {
+                  "name": "tool",
+                  "ty": "std::option::Option<serde_json::Value>",
+                  "adt_paths": [
+                    "serde_json::Value",
+                    "std::option::Option"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "unfollowed_external": [
+        "serde_json::Value",
+        "std::alloc::Global",
+        "std::option::Option",
+        "std::string::String",
+        "std::vec::Vec"
       ]
     }
   }

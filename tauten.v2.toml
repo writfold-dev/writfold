@@ -1,4 +1,4 @@
-# tauten 2.1.0 configuration for the Writfold workspace (#1898, #1899, #1905).
+# tauten 2.4.0 configuration for the Writfold workspace (#1898, #1899, #1905, #1926).
 # Pure crates and components are locked to `effects = []`; Core (writfold,
 # writfold-app, writfold-kb, writfold-index, writfold-runtime) is locked
 # network-free; intra-crate components quarantine the writfold-kb and
@@ -187,8 +187,7 @@ match = [
   "writfold_harness::bus::**",
   "writfold_harness::web::**",
 ]
-# `web` parses IP addresses via `std::net::IpAddr`; no fs/clock/env/process.
-effects = ["net"]
+effects = []
 allowed_deps = ["writfold_core", "writfold_harness_model"]
 
 [components.writfold_harness_engine]
@@ -200,7 +199,7 @@ match = [
   "writfold_harness::mock::**",
   "writfold_harness::replay::**",
 ]
-effects = ["net"]
+effects = []
 allowed_deps = [
   "writfold_core",
   "writfold_harness_model",
@@ -311,6 +310,17 @@ enabled = true
 
 [persisted]
 lock_file = "tauten-persisted.lock"
+require_boundary_annotations = true
+# Audited ephemeral DTOs (CLI stdout scrape, canonical hash projection,
+# and in-memory read-tool wire framing — never persisted on disk).
+exempt_types = [
+  "writfold_app::kb::export::Listed",
+  "writfold_sources::material::Projection",
+  "writfold_sources::read_contract::Arguments",
+  "writfold_sources::read_contract::Slice",
+  "writfold_sources::read_contract::ErrorBody",
+  "writfold_sources::read_contract::project::Frame",
+]
 # Persisted roots are marked via `#[tauten::persisted]` in source (tauten#236/#237).
 
 [modules]

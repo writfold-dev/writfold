@@ -1,10 +1,10 @@
 #!/bin/sh
 # Regenerate proofs/Extracted/ (Charon+Aeneas) and proofs/Domain/WritfoldDomain.lean
-# (cargo-tauten emit-lean) inside ghcr.io/tauten-dev/tauten-lean:v2.1.0 and copy
+# (cargo-tauten emit-lean) inside ghcr.io/tauten-dev/tauten-lean:v2.4.0 and copy
 # them out as host-owned files. Commit the result; proofs/gate.sh refuses drift.
 set -eu
 cd "$(dirname "$0")/.."
-IMAGE="${WRITFOLD_LEAN_IMAGE:-ghcr.io/tauten-dev/tauten-lean:v2.1.0}"
+IMAGE="${WRITFOLD_LEAN_IMAGE:-ghcr.io/tauten-dev/tauten-lean:v2.4.0}"
 fresh="$(mktemp)"
 trap 'rm -f "$fresh"' EXIT
 docker run --rm -i \

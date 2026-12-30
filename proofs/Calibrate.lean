@@ -5,7 +5,7 @@ import Writfold
 import TautenMachine.Calibrate
 
 /-!
-# In-Lean proof calibration (tauten 2.1.0, #1898 / #1899 / #1905)
+# In-Lean proof calibration (tauten 2.4.0, #1898 / #1899 / #1905 / #1926)
 
 Single-session (and sharded via `TAUTEN_CALIBRATE_SHARD=k/n`) kernel-replayed
 calibration of all claimed extracted functions and their theorems, using

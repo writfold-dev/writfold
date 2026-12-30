@@ -25,6 +25,7 @@ pub struct Response {
     pub last_modified: Option<String>,
 }
 
+#[tauten::persisted]
 #[derive(Deserialize)]
 struct Raw {
     #[serde(default)]

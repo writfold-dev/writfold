@@ -977,11 +977,11 @@ class TautenStep(unittest.TestCase):
             def calibrate(tree, env, timeout):
                 self.assertEqual((root / "tauten-check.stdout").read_text(), "finding")
                 producer.record.assert_called_once_with("tauten-check", False, exit_status=1,
-                                                        tool="cargo-tauten 2.1.0")
+                                                        tool="cargo-tauten 2.4.0")
                 return [("pure-effect-named", False, "copy failed")]
 
             with mock.patch.object(tauten_step, "version", return_value="tauten-v2"), \
-                    mock.patch.object(tauten_step, "pinned", return_value="2.1.0"), \
+                    mock.patch.object(tauten_step, "pinned", return_value="2.4.0"), \
                     mock.patch.object(tauten_step, "pinned_sha256", return_value="abc"), \
                     mock.patch.object(tauten_step, "binary_sha256", return_value="abc"), \
                     mock.patch.object(tauten_step, "check", return_value=(1, "finding")), \

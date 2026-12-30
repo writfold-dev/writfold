@@ -1,6 +1,15 @@
 # tauten adoption
 
-## Current state (tauten 2.1 / v2.1.0, 29 December 2026)
+## Current state (tauten 2.4 / v2.4.0, 30 December 2026)
+
+Upgraded to **tauten 2.4 (`v2.4.0`, commit `7c49364`)** ([#1926](https://github.com/writfold-dev/writfold/issues/1926), advancing [#1920](https://github.com/writfold-dev/writfold/issues/1920)), pinning `tauten`, `ghcr.io/tauten-dev/tauten-cli:v2.4.0`, and `ghcr.io/tauten-dev/tauten-lean:v2.4.0` across Cargo, Docker, proofs, scripts, and admitted `writfold-tools@sha256:4a137ee5f2fc`:
+
+- **Locked `writfold-harness` pure (`effects = []`):** Dropped the `effects = ["net"]` workaround on `writfold_harness_flow` and `writfold_harness_engine` now that v2.2+ resolves pure `core::net::IpAddr` parsing without false network effects. **10 crates/components** are now locked to `effects = []` (`writfold-core`, `writfold-cells`, `writfold-domain`, `writfold-syntax`, `writfold-sources`, `writfold-records`, `writfold-harness-model`, `writfold-harness-flow`, `writfold-harness-engine`, `writfold-harness-view`).
+- **Boundary-complete persisted schema enforcement (`TAU-P002`):** Enabled `[persisted] require_boundary_annotations = true` in `tauten.v2.toml`. Annotated 6 on-disk schema roots with `#[tauten::persisted]` (`writfold_sources::snapshot::{Snapshot, StrictSnapshot}`, `writfold_sources::snapshot::report::Report`, `writfold_sources::snapshot::check::CheckReport`, `writfold_agent::record::Entry`, `writfold_crawl::world::Raw`), growing `tauten-persisted.lock` from 7 roots (33 local ADTs) to **13 roots (50 local ADTs)**, and audited 6 ephemeral non-persisted DTOs in `[persisted].exempt_types` (`writfold_app::kb::export::Listed`, `writfold_sources::material::Projection`, `writfold_sources::read_contract::{Arguments, Slice, ErrorBody}`, `writfold_sources::read_contract::project::Frame`).
+- **Agent trigger table & zero ratchet growth:** Added the 1-page `Tauten 2.4 Agent Trigger Table` (`cargo tauten init --agent-guide`) into `AGENTS.md`. `cargo-tauten check` passes with `0 error(s)` across 17 crates (`kernel budget_clean=true`), with zero regressions in `tauten-modules-ratchet.toml` or `tauten-structure-ratchet.toml`.
+- **Lean 4.35 proofs & `emit-lean` contract predicates:** Refreshed `proofs/Domain/WritfoldDomain.lean` under `tauten-lean:v2.4.0` (`types=23`, `pure_fns=33`, `contract_preds=1` emitting `ids_lower_hex_requires`), verified zero drift and `lake build Calculus Extracted Writfold Audit` (`10,374` theorems, `3,940` required claims), and refreshed `cells-proofs.json`, `owner-proofs.json`, `THIRD-PARTY-NOTICES`, and `bounded.json`.
+
+### Prior state (tauten 2.1 / v2.1.0, 29 December 2026)
 
 Upgraded to **tauten 2.1 (`v2.1.0`, commit `326de23`)** ([#1905](https://github.com/writfold-dev/writfold/issues/1905)), landing preserved marker proc-macros ([tauten#236](https://github.com/tauten-dev/tauten/issues/236)/[#237](https://github.com/tauten-dev/tauten/issues/237)), compiler-native structural health budgets ([tauten#240](https://github.com/tauten-dev/tauten/issues/240)), selective `allowed_deps` ([tauten#239](https://github.com/tauten-dev/tauten/issues/239)), and parallel/cached proof gates ([tauten#238](https://github.com/tauten-dev/tauten/issues/238)):
 

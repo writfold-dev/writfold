@@ -411,8 +411,8 @@
       ],
       "executable": "/opt/tauten/bin/cargo-tauten",
       "name": "cargo-tauten",
-      "sha256": "1a7a3e4b61b8b4583ee6736a2350600ed87563232092dd1732c55546116cbee5",
-      "version_output": "cargo-tauten 2.1.0"
+      "sha256": "1dda8f8b967f9c40294689ac76f5f24329bd225645cff3f113abe2339240c68e",
+      "version_output": "cargo-tauten 2.4.0"
     },
     {
       "argv": [
@@ -421,7 +421,7 @@
       ],
       "executable": "/opt/tauten/bin/tauten-driver",
       "name": "tauten-driver",
-      "sha256": "5a935edc5280142a5ed7227e9884418e0b5fd9183ca5a5459ab4d8cc610044e4",
+      "sha256": "2a98f95f91ccf861286e89ba60632075bf434731f2a89e21ff95cd386e3d4ceb",
       "version_output": "rustc 1.98.0 (88d9e12ae 2026-08-18)"
     },
     {

@@ -196,6 +196,7 @@ impl FindingRow {
 }
 
 /// A crawl run report (`writfold-crawl-report/2`).
+#[tauten::persisted]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Report {

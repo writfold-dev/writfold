@@ -185,6 +185,7 @@ fn valid_confirmed(fetch: Option<&Fetch>) -> bool {
 
 /// A provenance record. `by` and `fetch` are absent when a person handed
 /// the bytes over.
+#[tauten::persisted]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 pub struct Snapshot {
     schema: String,
@@ -224,6 +225,7 @@ struct StrictFetch {
     confirmed: Option<String>,
 }
 
+#[tauten::persisted]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StrictSnapshot {
