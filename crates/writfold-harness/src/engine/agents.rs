@@ -114,17 +114,7 @@ impl Engine {
                 super::lifecycle::ops::hand_over_call(self, &call, out)
             }
             Kind::Write if call.tool == "adopt" => self.adopt(&call, out),
-            Kind::Read
-            | Kind::Write
-            | Kind::Shell
-            | Kind::Kb
-            | Kind::Skill
-            | Kind::Deliver
-            | Kind::Publish
-            | Kind::Commit
-            | Kind::Web
-            | Kind::Report
-            | Kind::Worktree => {
+            _ => {
                 let allowed = self.allowed_at(agent, pos);
                 self.count_unasked(&allowed);
                 out.push(Command::Dispatch {

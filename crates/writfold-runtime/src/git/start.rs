@@ -177,7 +177,10 @@ fn start_within(
     if let Some(programs) = does.programs() {
         programs::deal(git, env, (at, by), programs, &mut built.command)?;
     }
-    if !matches!(does, Does::Writes(_) | Does::Refresh(_) | Does::Sync) {
+    if !matches!(
+        does,
+        Does::Writes(_) | Does::Refresh(_) | Does::Sync | Does::Push
+    ) {
         built.command.env("GIT_OPTIONAL_LOCKS", "0");
     }
     if does == Does::Sync {

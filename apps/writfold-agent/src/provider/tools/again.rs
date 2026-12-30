@@ -95,7 +95,7 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         "adopt" | "stop" | "hand_over" => json!({"agent": subject}),
         "wait" => Value::Object(object(args)),
         // The subject is the message's first line, which `args` holds whole.
-        "commit" | "worktree" => Value::Object(object(args)),
+        "commit" | "worktree" | "push" | "forward" => Value::Object(object(args)),
         "report" => {
             // The host added the model; the model never says it.
             let mut map = object(args);

@@ -36,8 +36,8 @@ fn table_holds_all_offered_tools_and_slash_lists_each_once() {
         .collect();
     assert_eq!(
         offered.len(),
-        19,
-        "default [tasks] on=false must offer 19 tools: {offered:?}"
+        21,
+        "default [tasks] on=false must offer 21 tools: {offered:?}"
     );
     assert!(
         !offered.contains("task"),
@@ -49,7 +49,7 @@ fn table_holds_all_offered_tools_and_slash_lists_each_once() {
         offered, listed,
         "table must match offered tools (+ gated task) exactly"
     );
-    assert_eq!(report_facts().len(), 20);
+    assert_eq!(report_facts().len(), 22);
     for row in TABLE {
         if row.operation.contains('+') {
             assert!(
@@ -205,6 +205,19 @@ fn check_kb_and_other_tools(places: &dyn Places) -> Result<(), String> {
             &call("worktree", Kind::Worktree, "wt", "{}"),
             places,
         )),
+    )?;
+    check_within(
+        "push",
+        Ok(effects::push(&call("push", Kind::Push, "main", "{}"))),
+    )?;
+    check_within(
+        "forward",
+        Ok(effects::commit(&call(
+            "forward",
+            Kind::Forward,
+            "main",
+            "{}",
+        ))),
     )?;
     check_within("skill", Ok(Wants::one(Act::Read)))?;
     check_within("adopt", Ok(Wants::one(Act::Write)))?;

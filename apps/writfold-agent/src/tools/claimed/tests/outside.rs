@@ -73,6 +73,7 @@ pub(super) fn a_worktree_is_claimed_where_the_classifier_places_it() -> TestResu
             kb: world.tree.clone(),
             trees: Default::default(),
             work: Default::default(),
+            shown: Default::default(),
             roots: Default::default(),
             env: world.env(),
             bound: std::time::Duration::from_secs(30),

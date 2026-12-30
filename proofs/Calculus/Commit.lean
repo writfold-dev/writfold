@@ -312,4 +312,241 @@ theorem commit_never_publishes (act : Act) (h : act ≠ .commit)
     covers held act branch = false := by
   cases act <;> simp_all [covers]
 
+/-! ## Pushing one branch (#858) -/
+
+/-- The push a `push` call asks for (#858). -/
+structure PushCall where
+  branchExists : Bool
+  remoteExists : Bool
+  force : Bool
+  digest : Nat
+
+/-- An operator answer presented for a push: tagged with which act it
+approved, so a commit approval can never admit a push (#858). -/
+structure PushAnswer where
+  act : Act
+  approval : Approval
+
+inductive PushRefusal where
+  | grant | branch | remote | force | rule | off | operator
+  deriving DecidableEq
+
+inductive PushAdmission where
+  | push
+  | ask
+  | refuse (why : PushRefusal)
+  deriving DecidableEq
+
+/-- Which standing governs an act: commits use the commit standing; a push
+or post uses the publish standing (#858). -/
+def actStanding : Act → Standing → Standing → Standing
+  | .commit, commitStanding, _ => commitStanding
+  | .push, _, publishStanding => publishStanding
+  | .post, _, publishStanding => publishStanding
+
+/-- Whether an answer admits this exact push: only a `push` once-approval
+matching this call's digest (remote, branch, commit tip). -/
+def pushAnswered (c : PushCall) : Option PushAnswer → Bool
+  | some ⟨.push, .once d⟩ => d == c.digest
+  | _ => false
+
+/-- What the rules and the publish standing leave open for a push. -/
+def pushJudged (site : Decision) (pubStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present : Bool) : PushAdmission :=
+  if site = .deny then .refuse .rule
+  else if pubStanding = .off then .refuse .off
+  else if site = .pass ∧ pubStanding = .held then .push
+  else if pushAnswered c a then .push
+  else if present = true then .ask
+  else .refuse .operator
+
+/-- Whether this exact push may be made now (#858). -/
+def admitPush (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing)
+    (c : PushCall) (a : Option PushAnswer) (present : Bool) : PushAdmission :=
+  if canPublish = false then .refuse .grant
+  else if c.branchExists = false then .refuse .branch
+  else if c.remoteExists = false then .refuse .remote
+  else if c.force = true then .refuse .force
+  else pushJudged site (actStanding .push commitStanding publishStanding) c a present
+
+/-- Past the grant, branch, remote and force refusals, the rules and publish
+standing decide; nothing else gets that far. -/
+theorem admitPush_inv (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present : Bool)
+    (h : admitPush canPublish site commitStanding publishStanding c a present = .push ∨
+      admitPush canPublish site commitStanding publishStanding c a present = .ask) :
+    canPublish = true ∧ c.branchExists = true ∧ c.remoteExists = true ∧ c.force = false ∧
+      admitPush canPublish site commitStanding publishStanding c a present =
+        pushJudged site (actStanding .push commitStanding publishStanding) c a present := by
+  unfold admitPush at h ⊢
+  cases canPublish
+  · simp at h
+  · cases hbe : c.branchExists
+    · simp [hbe] at h
+    · cases hre : c.remoteExists
+      · simp [hbe, hre] at h
+      · cases hf : c.force
+        · simp
+        · simp [hbe, hre, hf] at h
+
+/-- Without the publish grant no push is admitted. -/
+theorem push_needs_grant (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present : Bool)
+    (h : admitPush canPublish site commitStanding publishStanding c a present = .push) :
+    canPublish = true :=
+  (admitPush_inv _ _ _ _ _ _ _ (Or.inl h)).1
+
+/-- An admitted push names an existing local branch and a configured remote. -/
+theorem push_existing_branch_and_remote (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present : Bool)
+    (h : admitPush canPublish site commitStanding publishStanding c a present = .push) :
+    c.branchExists = true ∧ c.remoteExists = true :=
+  let inv := admitPush_inv _ _ _ _ _ _ _ (Or.inl h)
+  ⟨inv.2.1, inv.2.2.1⟩
+
+/-- No admitted push rewrites a remote branch with force (#858). -/
+theorem push_never_forced (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present : Bool)
+    (h : admitPush canPublish site commitStanding publishStanding c a present = .push) :
+    c.force = false :=
+  (admitPush_inv _ _ _ _ _ _ _ (Or.inl h)).2.2.2.1
+
+/-- Above a held publish standing, a push is admitted only with a push approval
+whose digest names the exact commit pushed; a moved branch asks again (#858). -/
+theorem push_exact (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present : Bool)
+    (h : admitPush canPublish site commitStanding publishStanding c a present = .push) :
+    (site = .pass ∧ publishStanding = .held) ∨ a = some ⟨.push, .once c.digest⟩ := by
+  have hj := (admitPush_inv _ _ _ _ _ _ _ (Or.inl h)).2.2.2.2
+  rw [h] at hj
+  simp only [actStanding] at hj
+  by_cases hh : site = .pass ∧ publishStanding = .held
+  · exact Or.inl hh
+  · right
+    unfold pushJudged at hj
+    simp only [hh, ite_false] at hj
+    split at hj
+    · cases hj
+    · split at hj
+      · cases hj
+      · split at hj
+        · rename_i hans
+          rcases a with _ | ⟨act, ap⟩
+          · simp [pushAnswered] at hans
+          · cases act with
+            | commit => simp [pushAnswered] at hans
+            | post => simp [pushAnswered] at hans
+            | push =>
+              cases ap with
+              | session b => simp [pushAnswered] at hans
+              | once d =>
+                simp only [pushAnswered, beq_iff_eq] at hans
+                rw [hans]
+        · split at hj <;> cases hj
+
+/-- A branch that moved since the last approval has a different digest and is
+not admitted under the old approval (#858). -/
+theorem push_moved_tip_asks (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (oldDigest : Nat) (present : Bool)
+    (hs : publishStanding ≠ .held) (hdiff : oldDigest ≠ c.digest) :
+    admitPush canPublish site commitStanding publishStanding c
+      (some ⟨.push, .once oldDigest⟩) present ≠ .push := by
+  intro h
+  rcases push_exact _ _ _ _ _ _ _ h with hh | heq
+  · exact hs hh.2
+  · simp only [Option.some.injEq, PushAnswer.mk.injEq, Approval.once.injEq, true_and] at heq
+    exact hdiff heq
+
+/-- No `commit` standing or approval admits a push (#858): only the publish
+standing governs a push, and neither a commit approval nor a session approval
+answers it. -/
+theorem push_is_publish (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall) (present : Bool) :
+    (∀ (ap : Approval), publishStanding ≠ .held →
+      admitPush canPublish site commitStanding publishStanding c
+        (some ⟨.commit, ap⟩) present ≠ .push) ∧
+    (∀ (act : Act) (b : Nat), publishStanding ≠ .held →
+      admitPush canPublish site commitStanding publishStanding c
+        (some ⟨act, .session b⟩) present ≠ .push) ∧
+    (publishStanding = .ask →
+      admitPush canPublish site .held publishStanding c none present ≠ .push) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro ap hs h
+    rcases push_exact _ _ _ _ _ _ _ h with hh | heq
+    · exact hs hh.2
+    · cases heq
+  · intro act b hs h
+    rcases push_exact _ _ _ _ _ _ _ h with hh | heq
+    · exact hs hh.2
+    · cases heq
+  · intro hs h
+    rcases push_exact _ _ _ _ _ _ _ h with hh | heq
+    · rw [hs] at hh; cases hh.2
+    · cases heq
+
+/-- A rule's deny refuses a push. -/
+theorem push_deny_stays (canPublish : Bool) (commitStanding publishStanding : Standing)
+    (c : PushCall) (a : Option PushAnswer) (present : Bool) :
+    ∃ why, admitPush canPublish .deny commitStanding publishStanding c a present = .refuse why := by
+  unfold admitPush
+  cases canPublish
+  · exact ⟨_, rfl⟩
+  · cases c.branchExists
+    · exact ⟨_, rfl⟩
+    · cases c.remoteExists
+      · exact ⟨_, rfl⟩
+      · cases c.force
+        · exact ⟨.rule, by simp [pushJudged]⟩
+        · exact ⟨_, rfl⟩
+
+/-- With publishing turned off, no answer pushes. -/
+theorem push_off_stays (canPublish : Bool) (site : Decision) (commitStanding : Standing)
+    (c : PushCall) (a : Option PushAnswer) (present : Bool) :
+    ∃ why, admitPush canPublish site commitStanding .off c a present = .refuse why := by
+  unfold admitPush
+  cases canPublish
+  · exact ⟨_, rfl⟩
+  · cases c.branchExists
+    · exact ⟨_, rfl⟩
+    · cases c.remoteExists
+      · exact ⟨_, rfl⟩
+      · cases c.force
+        · by_cases h : site = .deny
+          · exact ⟨.rule, by simp [pushJudged, h]⟩
+          · exact ⟨.off, by simp [pushJudged, actStanding, h]⟩
+        · exact ⟨_, rfl⟩
+
+/-- With no operator there is no push question. -/
+theorem push_no_operator_never_asks (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) :
+    admitPush canPublish site commitStanding publishStanding c a false ≠ .ask := by
+  intro h
+  have hj := (admitPush_inv _ _ _ _ _ _ _ (Or.inr h)).2.2.2.2
+  rw [h] at hj
+  unfold pushJudged at hj
+  split at hj <;> try simp at hj
+  split at hj <;> try simp at hj
+  split at hj <;> try simp at hj
+  split at hj <;> simp at hj
+
+/-- A push question is worth asking: a push yes to this exact digest admits it. -/
+theorem push_asked_then_admitted (canPublish : Bool) (site : Decision)
+    (commitStanding publishStanding : Standing) (c : PushCall)
+    (a : Option PushAnswer) (present later : Bool)
+    (h : admitPush canPublish site commitStanding publishStanding c a present = .ask) :
+    admitPush canPublish site commitStanding publishStanding c
+      (some ⟨.push, .once c.digest⟩) later = .push := by
+  obtain ⟨hp, hbe, hre, hf, hj⟩ := admitPush_inv _ _ _ _ _ _ _ (Or.inr h)
+  rw [h] at hj
+  simp only [actStanding] at hj
+  have hd : site ≠ .deny := by rintro rfl; simp [pushJudged] at hj
+  have ho : publishStanding ≠ .off := by rintro rfl; simp [pushJudged, hd] at hj
+  simp [admitPush, hp, hbe, hre, hf, actStanding, pushJudged, hd, ho, pushAnswered]
+
 end Calculus.Commit

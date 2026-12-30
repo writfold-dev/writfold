@@ -30,6 +30,10 @@ def approvalClassOf : native.approval.Class → Calculus.Approval.Class
   | .Outside => .outside
   | .Guarded => .guarded
 
+def localGitOf : native.approval.LocalGit → Calculus.Approval.LocalGit
+  | .Commit => .commit
+  | .Forward => .forward
+
 def approvalStandingOf : native.approval.Standing → Calculus.Approval.Standing
   | .Held => .held
   | .Ask => .ask
@@ -95,6 +99,25 @@ theorem approval_standing_implements (m : native.approval.Mode) (c : native.appr
   rcases s with _ | s <;> (try cases s) <;> cases m <;> cases c <;>
     simp [WP.spec_ok, approvalStandingOf, approvalModeOf, approvalClassOf,
       Calculus.Approval.standing, Calculus.Approval.unsaid, native.approval.unsaid]
+
+/-- The class of a local host Git operation (#1313). -/
+@[step]
+theorem approval_local_git_class_implements (op : native.approval.LocalGit) :
+    native.approval.local_git_class op ⦃ r =>
+      approvalClassOf r = Calculus.Approval.localGitClass (localGitOf op) ⦄ := by
+  unfold native.approval.local_git_class
+  cases op <;> simp [WP.spec_ok, approvalClassOf, localGitOf, Calculus.Approval.localGitClass]
+
+/-- The effective standing of a local host Git operation (#1313). -/
+theorem approval_local_git_standing_implements (m : native.approval.Mode)
+    (op : native.approval.LocalGit) (s : Option native.approval.Standing) :
+    native.approval.local_git_standing m op s ⦃ r =>
+      approvalStandingOf r = Calculus.Approval.localGitStanding (approvalModeOf m)
+        (localGitOf op) (s.map approvalStandingOf) ⦄ := by
+  unfold native.approval.local_git_standing Calculus.Approval.localGitStanding
+  step with approval_local_git_class_implements as ⟨c, hc⟩
+  step with approval_standing_implements as ⟨r, hr⟩
+  rw [hr, hc]
 
 /-- The standing when a project and the operator each say one. -/
 @[step]

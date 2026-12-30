@@ -364,23 +364,29 @@ impl Engine {
         {
             return Some(fault);
         }
-        // With the free run the command has no sandbox and may write `.git`.
-        let contained =
-            call.kind == crate::tool::Kind::Shell && !self.allowed_for(call, false).free();
-        if contained && crate::standings::commits_by_hand(&call.subject) {
-            return Some(Verdict::deny(
-                "a contained command cannot write `.git`: a commit is made by the `commit` tool",
-                "use the commit tool",
-            ));
+        if call.kind == crate::tool::Kind::Push
+            && let Some(fault) = super::approvals::commits::push_needed(self, call, verdict)
+        {
+            return Some(fault);
+        }
+        if call.kind == crate::tool::Kind::Forward
+            && let Some(fault) = super::approvals::commits::forward_needed(self, call, verdict)
+        {
+            return Some(fault);
         }
         if call.kind == crate::tool::Kind::Worktree {
             return self.worktree_needed(call, verdict);
         }
-        if contained && crate::standings::adds_a_worktree(&call.subject) {
-            return Some(Verdict::deny(
-                "a contained command cannot write `.git`: a worktree is made by the `worktree` tool",
-                "use the worktree tool",
-            ));
+        // With the free run (or in `open` when not kept contained) the command
+        // has no sandbox and may write `.git`; let `judged` report `Off` rules.
+        let contained = call.kind == crate::tool::Kind::Shell
+            && !self.allowed_for(call, false).free()
+            && (self.mode() != writfold_core::native::approval::Mode::Open
+                || self.mode_shown().open_kept);
+        if contained
+            && let Some((why, next)) = crate::standings::contained_git_refusal(&call.subject)
+        {
+            return Some(Verdict::deny(why, next));
         }
         let wants = match self.wants(call) {
             Ok(wants) => wants,

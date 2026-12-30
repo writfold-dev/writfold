@@ -15,7 +15,7 @@ const CALLS: [(Row, &str); 12] = [
     (Row::ReadOutside, "read beyond the tree"),
     (Row::SignIn, "read in a sign-in place"),
     (Row::WriteOutside, "edit beyond the tree"),
-    (Row::Push, "git push typed into run"),
+    (Row::Push, "push"),
     (Row::Publish, "publish"),
     (Row::Delivery, "deliver"),
     (Row::Outside, "run outside"),

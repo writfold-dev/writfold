@@ -1,7 +1,7 @@
 //! A commit as it was planned (#853) in the journal, beside the call.
 use serde_json::{Value, json};
 use writfold_core::native::commit::Place;
-use writfold_harness::event::{NewTree, PlannedCommit};
+use writfold_harness::event::{NewTree, PlannedCommit, PlannedForward, PlannedPush};
 
 const PLACES: [(Place, &str); 4] = [
     (Place::Inside, "inside"),
@@ -23,11 +23,20 @@ pub(super) fn encode(plan: Option<&PlannedCommit>, call: &mut Value) {
         json!({"repository": made.repository, "path": made.path, "base": made.base,
                "place": super::work::place(made.place)})
     });
+    let push = plan.push.as_ref().map(|p| {
+        json!({"remote": p.remote, "url": p.url, "branch": p.branch, "tip": p.tip,
+               "branch_exists": p.branch_exists, "remote_exists": p.remote_exists,
+               "commits": p.commits})
+    });
+    let forward = plan.forward.as_ref().map(|f| {
+        json!({"folder": f.folder, "branch": f.branch, "from": f.from, "to": f.to,
+               "target": f.target, "commits": f.commits})
+    });
     map.insert(
         "commit".into(),
         json!({"folder": plan.folder, "branch": plan.branch, "fresh": plan.fresh, "parent": plan.parent,
                "places": places, "files": plan.files, "hooks": plan.hooks,
-               "barred": plan.barred, "made": made}),
+               "barred": plan.barred, "made": made, "push": push, "forward": forward}),
     );
 }
 
@@ -61,6 +70,16 @@ fn one(value: &Value) -> Result<Box<PlannedCommit>, String> {
             .filter(|made| !made.is_null())
             .map(new_tree)
             .transpose()?,
+        push: value
+            .get("push")
+            .filter(|p| !p.is_null())
+            .map(planned_push)
+            .transpose()?,
+        forward: value
+            .get("forward")
+            .filter(|f| !f.is_null())
+            .map(planned_forward)
+            .transpose()?,
     }))
 }
 
@@ -75,6 +94,48 @@ fn new_tree(value: &Value) -> Result<NewTree, String> {
         path: text("path")?,
         base: text("base")?,
         place: super::work::found(value.get("place"))?,
+    })
+}
+
+fn planned_push(value: &Value) -> Result<PlannedPush, String> {
+    let text = |key: &str| {
+        (value.get(key).and_then(Value::as_str))
+            .map(str::to_owned)
+            .ok_or_else(|| format!("a planned push's {key}"))
+    };
+    let flag = |key: &str| {
+        (value.get(key).and_then(Value::as_bool)).ok_or_else(|| format!("a planned push's {key}"))
+    };
+    let commits: Vec<(String, String)> =
+        serde_json::from_value(value.get("commits").cloned().unwrap_or_else(|| json!([])))
+            .map_err(|why| format!("a planned push's commits: {why}"))?;
+    Ok(PlannedPush {
+        remote: text("remote")?,
+        url: text("url")?,
+        branch: text("branch")?,
+        tip: text("tip")?,
+        branch_exists: flag("branch_exists")?,
+        remote_exists: flag("remote_exists")?,
+        commits,
+    })
+}
+
+fn planned_forward(value: &Value) -> Result<PlannedForward, String> {
+    let text = |key: &str| {
+        (value.get(key).and_then(Value::as_str))
+            .map(str::to_owned)
+            .ok_or_else(|| format!("a planned forward's {key}"))
+    };
+    let commits: Vec<(String, String)> =
+        serde_json::from_value(value.get("commits").cloned().unwrap_or_else(|| json!([])))
+            .map_err(|why| format!("a planned forward's commits: {why}"))?;
+    Ok(PlannedForward {
+        folder: text("folder")?,
+        branch: text("branch")?,
+        from: text("from")?,
+        to: text("to")?,
+        target: text("target")?,
+        commits,
     })
 }
 
@@ -105,6 +166,23 @@ mod tests {
                     reserved: false,
                     unlooked: false,
                 },
+            }),
+            push: Some(PlannedPush {
+                remote: "origin".into(),
+                url: "https://***@example.com/repo.git".into(),
+                branch: "fix/x".into(),
+                tip: "0123456789abcdef".into(),
+                branch_exists: true,
+                remote_exists: true,
+                commits: vec![("0123456".into(), "subject".into())],
+            }),
+            forward: Some(PlannedForward {
+                folder: "/r/docs-x".into(),
+                branch: "fix/x".into(),
+                from: "aaaaaaa".into(),
+                to: "bbbbbbb".into(),
+                target: "main".into(),
+                commits: vec![("bbbbbbb".into(), "advance".into())],
             }),
         };
         let mut call = json!({});

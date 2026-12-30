@@ -191,15 +191,104 @@ def native.approval.Class.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.approval.Class := {
 }
 
+/-- [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::LocalGit}::clone]:
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:9-68:14
+    Visibility: public -/
+def native.approval.LocalGit.Insts.CoreCloneClone.clone
+  (self : native.approval.LocalGit) : Result native.approval.LocalGit := do
+  ok self
+
+/-- Trait implementation: [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::LocalGit}]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:9-68:14 -/
+@[reducible]
+def native.approval.LocalGit.Insts.CoreCloneClone : core.clone.Clone
+  native.approval.LocalGit := {
+  clone := native.approval.LocalGit.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::native::approval::{impl core::marker::Copy for writfold_core::native::approval::LocalGit}]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:16-68:20 -/
+@[reducible]
+def native.approval.LocalGit.Insts.CoreMarkerCopy : core.marker.Copy
+  native.approval.LocalGit := {
+  cloneInst := native.approval.LocalGit.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::LocalGit}::fmt]:
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:22-68:27
+    Visibility: public -/
+def native.approval.LocalGit.Insts.CoreFmtDebug.fmt
+  (self : native.approval.LocalGit) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | native.approval.LocalGit.Commit =>
+    core.fmt.Formatter.write_str f (toStr "Commit")
+  | native.approval.LocalGit.Forward =>
+    core.fmt.Formatter.write_str f (toStr "Forward")
+
+/-- Trait implementation: [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::LocalGit}]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:22-68:27 -/
+@[reducible]
+def native.approval.LocalGit.Insts.CoreFmtDebug : core.fmt.Debug
+  native.approval.LocalGit := {
+  fmt := native.approval.LocalGit.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::LocalGit> for writfold_core::native::approval::LocalGit}::eq]:
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:33-68:42
+    Visibility: public -/
+def native.approval.LocalGit.Insts.CoreCmpPartialEqLocalGit.eq
+  (self : native.approval.LocalGit) (other : native.approval.LocalGit) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::LocalGit> for writfold_core::native::approval::LocalGit}]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:33-68:42 -/
+@[reducible]
+def native.approval.LocalGit.Insts.CoreCmpPartialEqLocalGit :
+  core.cmp.PartialEq native.approval.LocalGit native.approval.LocalGit := {
+  eq := native.approval.LocalGit.Insts.CoreCmpPartialEqLocalGit.eq
+}
+
+/-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::LocalGit}]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:29-68:31 -/
+@[reducible]
+impl_def native.approval.LocalGit.Insts.CoreCmpEq : core.cmp.Eq
+  native.approval.LocalGit := {
+  partialEqInst := native.approval.LocalGit.Insts.CoreCmpPartialEqLocalGit
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    native.approval.LocalGit.Insts.CoreCmpEq
+}
+
+/-- Trait implementation: [writfold_core::native::approval::{impl core::marker::StructuralPartialEq for writfold_core::native::approval::LocalGit}]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:33-68:42 -/
+@[reducible]
+def native.approval.LocalGit.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq native.approval.LocalGit := {
+}
+
+/-- [writfold_core::native::approval::local_git_class]:
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 76:0-80:1
+    Visibility: public -/
+def native.approval.local_git_class
+  (op : native.approval.LocalGit) : Result native.approval.Class := do
+  match op with
+  | native.approval.LocalGit.Commit => ok native.approval.Class.Commit
+  | native.approval.LocalGit.Forward => ok native.approval.Class.Commit
+
 /-- [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Standing}::clone]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:9-67:14
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:9-88:14
     Visibility: public -/
 def native.approval.Standing.Insts.CoreCloneClone.clone
   (self : native.approval.Standing) : Result native.approval.Standing := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Standing}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:9-67:14 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:9-88:14 -/
 @[reducible]
 def native.approval.Standing.Insts.CoreCloneClone : core.clone.Clone
   native.approval.Standing := {
@@ -207,7 +296,7 @@ def native.approval.Standing.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::Copy for writfold_core::native::approval::Standing}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:16-67:20 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:16-88:20 -/
 @[reducible]
 def native.approval.Standing.Insts.CoreMarkerCopy : core.marker.Copy
   native.approval.Standing := {
@@ -215,7 +304,7 @@ def native.approval.Standing.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Standing}::fmt]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:22-67:27
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:22-88:27
     Visibility: public -/
 def native.approval.Standing.Insts.CoreFmtDebug.fmt
   (self : native.approval.Standing) (f : core.fmt.Formatter) :
@@ -230,7 +319,7 @@ def native.approval.Standing.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Off")
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Standing}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:22-67:27 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:22-88:27 -/
 @[reducible]
 def native.approval.Standing.Insts.CoreFmtDebug : core.fmt.Debug
   native.approval.Standing := {
@@ -238,7 +327,7 @@ def native.approval.Standing.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Standing> for writfold_core::native::approval::Standing}::eq]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:33-67:42
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:33-88:42
     Visibility: public -/
 def native.approval.Standing.Insts.CoreCmpPartialEqStanding.eq
   (self : native.approval.Standing) (other : native.approval.Standing) :
@@ -249,7 +338,7 @@ def native.approval.Standing.Insts.CoreCmpPartialEqStanding.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Standing> for writfold_core::native::approval::Standing}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:33-67:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:33-88:42 -/
 @[reducible]
 def native.approval.Standing.Insts.CoreCmpPartialEqStanding :
   core.cmp.PartialEq native.approval.Standing native.approval.Standing := {
@@ -257,7 +346,7 @@ def native.approval.Standing.Insts.CoreCmpPartialEqStanding :
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::Standing}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:29-67:31 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:29-88:31 -/
 @[reducible]
 impl_def native.approval.Standing.Insts.CoreCmpEq : core.cmp.Eq
   native.approval.Standing := {
@@ -267,21 +356,21 @@ impl_def native.approval.Standing.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::StructuralPartialEq for writfold_core::native::approval::Standing}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:33-67:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 88:33-88:42 -/
 @[reducible]
 def native.approval.Standing.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.approval.Standing := {
 }
 
 /-- [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Answer}::clone]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:9-75:14
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:9-96:14
     Visibility: public -/
 def native.approval.Answer.Insts.CoreCloneClone.clone
   (self : native.approval.Answer) : Result native.approval.Answer := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Answer}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:9-75:14 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:9-96:14 -/
 @[reducible]
 def native.approval.Answer.Insts.CoreCloneClone : core.clone.Clone
   native.approval.Answer := {
@@ -289,7 +378,7 @@ def native.approval.Answer.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::Copy for writfold_core::native::approval::Answer}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:16-75:20 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:16-96:20 -/
 @[reducible]
 def native.approval.Answer.Insts.CoreMarkerCopy : core.marker.Copy
   native.approval.Answer := {
@@ -297,7 +386,7 @@ def native.approval.Answer.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Answer}::fmt]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:22-75:27
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:22-96:27
     Visibility: public -/
 def native.approval.Answer.Insts.CoreFmtDebug.fmt
   (self : native.approval.Answer) (f : core.fmt.Formatter) :
@@ -312,7 +401,7 @@ def native.approval.Answer.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Refuse")
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Answer}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:22-75:27 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:22-96:27 -/
 @[reducible]
 def native.approval.Answer.Insts.CoreFmtDebug : core.fmt.Debug
   native.approval.Answer := {
@@ -320,7 +409,7 @@ def native.approval.Answer.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Answer> for writfold_core::native::approval::Answer}::eq]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:33-75:42
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:33-96:42
     Visibility: public -/
 def native.approval.Answer.Insts.CoreCmpPartialEqAnswer.eq
   (self : native.approval.Answer) (other : native.approval.Answer) :
@@ -331,7 +420,7 @@ def native.approval.Answer.Insts.CoreCmpPartialEqAnswer.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Answer> for writfold_core::native::approval::Answer}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:33-75:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:33-96:42 -/
 @[reducible]
 def native.approval.Answer.Insts.CoreCmpPartialEqAnswer : core.cmp.PartialEq
   native.approval.Answer native.approval.Answer := {
@@ -339,7 +428,7 @@ def native.approval.Answer.Insts.CoreCmpPartialEqAnswer : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::Answer}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:29-75:31 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:29-96:31 -/
 @[reducible]
 impl_def native.approval.Answer.Insts.CoreCmpEq : core.cmp.Eq
   native.approval.Answer := {
@@ -349,21 +438,21 @@ impl_def native.approval.Answer.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::StructuralPartialEq for writfold_core::native::approval::Answer}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:33-75:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 96:33-96:42 -/
 @[reducible]
 def native.approval.Answer.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.approval.Answer := {
 }
 
 /-- [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Reach}::clone]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:9-86:14
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:9-107:14
     Visibility: public -/
 def native.approval.Reach.Insts.CoreCloneClone.clone
   (self : native.approval.Reach) : Result native.approval.Reach := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Reach}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:9-86:14 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:9-107:14 -/
 @[reducible]
 def native.approval.Reach.Insts.CoreCloneClone : core.clone.Clone
   native.approval.Reach := {
@@ -371,7 +460,7 @@ def native.approval.Reach.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::Copy for writfold_core::native::approval::Reach}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:16-86:20 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:16-107:20 -/
 @[reducible]
 def native.approval.Reach.Insts.CoreMarkerCopy : core.marker.Copy
   native.approval.Reach := {
@@ -379,7 +468,7 @@ def native.approval.Reach.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Reach}::fmt]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:22-86:27
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:22-107:27
     Visibility: public -/
 def native.approval.Reach.Insts.CoreFmtDebug.fmt
   (self : native.approval.Reach) (f : core.fmt.Formatter) :
@@ -392,7 +481,7 @@ def native.approval.Reach.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Outside")
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Reach}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:22-86:27 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:22-107:27 -/
 @[reducible]
 def native.approval.Reach.Insts.CoreFmtDebug : core.fmt.Debug
   native.approval.Reach := {
@@ -400,7 +489,7 @@ def native.approval.Reach.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Reach> for writfold_core::native::approval::Reach}::eq]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:33-86:42
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:33-107:42
     Visibility: public -/
 def native.approval.Reach.Insts.CoreCmpPartialEqReach.eq
   (self : native.approval.Reach) (other : native.approval.Reach) :
@@ -411,7 +500,7 @@ def native.approval.Reach.Insts.CoreCmpPartialEqReach.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Reach> for writfold_core::native::approval::Reach}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:33-86:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:33-107:42 -/
 @[reducible]
 def native.approval.Reach.Insts.CoreCmpPartialEqReach : core.cmp.PartialEq
   native.approval.Reach native.approval.Reach := {
@@ -419,7 +508,7 @@ def native.approval.Reach.Insts.CoreCmpPartialEqReach : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::Reach}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:29-86:31 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:29-107:31 -/
 @[reducible]
 impl_def native.approval.Reach.Insts.CoreCmpEq : core.cmp.Eq
   native.approval.Reach := {
@@ -429,14 +518,14 @@ impl_def native.approval.Reach.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::StructuralPartialEq for writfold_core::native::approval::Reach}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:33-86:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 107:33-107:42 -/
 @[reducible]
 def native.approval.Reach.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.approval.Reach := {
 }
 
 /-- [writfold_core::native::approval::unsaid]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 110:0-117:1 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 131:0-138:1 -/
 def native.approval.unsaid
   (mode : native.approval.Mode) («class» : native.approval.Class) :
   Result native.approval.Standing
@@ -460,7 +549,7 @@ def native.approval.unsaid
   | native.approval.Class.Guarded => ok native.approval.Standing.Ask
 
 /-- [writfold_core::native::approval::standing]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 95:0-107:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 116:0-128:1
     Visibility: public -/
 def native.approval.standing
   (mode : native.approval.Mode) («class» : native.approval.Class)
@@ -571,8 +660,19 @@ def native.approval.standing
       | native.approval.Mode.Open => ok native.approval.Standing.Held
     | native.approval.Standing.Off => ok native.approval.Standing.Off
 
+/-- [writfold_core::native::approval::local_git_standing]:
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 83:0-85:1
+    Visibility: public -/
+def native.approval.local_git_standing
+  (mode : native.approval.Mode) (op : native.approval.LocalGit)
+  (declared : Option native.approval.Standing) :
+  Result native.approval.Standing
+  := do
+  let c ← native.approval.local_git_class op
+  native.approval.standing mode c declared
+
 /-- [writfold_core::native::approval::effective]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 123:0-131:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 144:0-152:1
     Visibility: public -/
 def native.approval.effective
   (project : native.approval.Standing) (operator : native.approval.Standing) :
@@ -592,7 +692,7 @@ def native.approval.effective
   | native.approval.Standing.Off => ok native.approval.Standing.Off
 
 /-- [writfold_core::native::approval::project_ok]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 136:0-138:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 157:0-159:1
     Visibility: public -/
 def native.approval.project_ok
   (declared : native.approval.Standing) : Result Bool := do
@@ -604,7 +704,7 @@ def native.approval.project_ok
   ok (¬ b)
 
 /-- [writfold_core::native::approval::prefix]: loop body 0:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 147:4-152:5 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 168:4-173:5 -/
 @[rust_loop_body]
 def native.approval.prefix_loop.body
   (words : Slice Std.U64) (argv : Slice Std.U64) (same : Bool)
@@ -624,7 +724,7 @@ def native.approval.prefix_loop.body
   else ok (done same)
 
 /-- [writfold_core::native::approval::prefix]: loop 0:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 147:4-152:5 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 168:4-173:5 -/
 @[rust_loop]
 def native.approval.prefix_loop
   (words : Slice Std.U64) (argv : Slice Std.U64) (same : Bool)
@@ -637,7 +737,7 @@ def native.approval.prefix_loop
     (same, index)
 
 /-- [writfold_core::native::approval::prefix]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 141:0-154:1 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 162:0-175:1 -/
 def native.approval.prefix
   (words : Slice Std.U64) (argv : Slice Std.U64) : Result Bool := do
   let i := Slice.len words
@@ -647,7 +747,7 @@ def native.approval.prefix
   else native.approval.prefix_loop words argv true 0#usize
 
 /-- [writfold_core::native::approval::Folder]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 160:0-164:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 181:0-185:1
     Visibility: public -/
 structure native.approval.Folder where
   path : alloc.vec.Vec Std.U64
@@ -655,7 +755,7 @@ structure native.approval.Folder where
   secret : Bool
 
 /-- [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Folder}::clone]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:9-159:14
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:9-180:14
     Visibility: public -/
 def native.approval.Folder.Insts.CoreCloneClone.clone
   (self : native.approval.Folder) : Result native.approval.Folder := do
@@ -665,7 +765,7 @@ def native.approval.Folder.Insts.CoreCloneClone.clone
   ok { path := v, write := b, secret := b1 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Folder}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:9-159:14 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:9-180:14 -/
 @[reducible]
 def native.approval.Folder.Insts.CoreCloneClone : core.clone.Clone
   native.approval.Folder := {
@@ -673,7 +773,7 @@ def native.approval.Folder.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Folder}::fmt]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:16-159:21
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:16-180:21
     Visibility: public -/
 def native.approval.Folder.Insts.CoreFmtDebug.fmt
   (self : native.approval.Folder) (f : core.fmt.Formatter) :
@@ -686,7 +786,7 @@ def native.approval.Folder.Insts.CoreFmtDebug.fmt
     "path") dyn (toStr "write") dyn1 (toStr "secret") dyn2
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Folder}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:16-159:21 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:16-180:21 -/
 @[reducible]
 def native.approval.Folder.Insts.CoreFmtDebug : core.fmt.Debug
   native.approval.Folder := {
@@ -694,7 +794,7 @@ def native.approval.Folder.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Folder> for writfold_core::native::approval::Folder}::eq]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:27-159:36
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:27-180:36
     Visibility: public -/
 def native.approval.Folder.Insts.CoreCmpPartialEqFolder.eq
   (self : native.approval.Folder) (other : native.approval.Folder) :
@@ -710,7 +810,7 @@ def native.approval.Folder.Insts.CoreCmpPartialEqFolder.eq
   else ok false
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Folder> for writfold_core::native::approval::Folder}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:27-159:36 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:27-180:36 -/
 @[reducible]
 def native.approval.Folder.Insts.CoreCmpPartialEqFolder : core.cmp.PartialEq
   native.approval.Folder native.approval.Folder := {
@@ -718,14 +818,14 @@ def native.approval.Folder.Insts.CoreCmpPartialEqFolder : core.cmp.PartialEq
 }
 
 /-- [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::Folder}::assert_fields_are_eq]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:23-159:25
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:23-180:25
     Visibility: public -/
 def native.approval.Folder.Insts.CoreCmpEq.assert_fields_are_eq
   (self : native.approval.Folder) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::Folder}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:23-159:25 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:23-180:25 -/
 @[reducible]
 def native.approval.Folder.Insts.CoreCmpEq : core.cmp.Eq native.approval.Folder
   := {
@@ -735,14 +835,14 @@ def native.approval.Folder.Insts.CoreCmpEq : core.cmp.Eq native.approval.Folder
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::StructuralPartialEq for writfold_core::native::approval::Folder}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 159:27-159:36 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 180:27-180:36 -/
 @[reducible]
 def native.approval.Folder.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.approval.Folder := {
 }
 
 /-- [writfold_core::native::approval::grantable]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 168:0-170:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 189:0-191:1
     Visibility: public -/
 def native.approval.grantable
   (folder : native.approval.Folder) : Result Bool := do
@@ -751,7 +851,7 @@ def native.approval.grantable
   else ok (¬ folder.secret)
 
 /-- [writfold_core::native::approval::within]: loop body 0:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 177:4-184:5 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 198:4-205:5 -/
 @[rust_loop_body]
 def native.approval.within_loop.body
   (granted : Slice (alloc.vec.Vec Std.U64)) (path : Slice Std.U64)
@@ -778,7 +878,7 @@ def native.approval.within_loop.body
   else ok (done found)
 
 /-- [writfold_core::native::approval::within]: loop 0:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 177:4-184:5 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 198:4-205:5 -/
 @[rust_loop]
 def native.approval.within_loop
   (granted : Slice (alloc.vec.Vec Std.U64)) (path : Slice Std.U64)
@@ -791,7 +891,7 @@ def native.approval.within_loop
     (found, index)
 
 /-- [writfold_core::native::approval::within]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 174:0-186:1 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 195:0-207:1 -/
 @[reducible]
 def native.approval.within
   (granted : Slice (alloc.vec.Vec Std.U64)) (path : Slice Std.U64) :
@@ -800,14 +900,14 @@ def native.approval.within
   native.approval.within_loop granted path false 0#usize
 
 /-- [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Owed}::clone]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:9-190:14
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:9-211:14
     Visibility: public -/
 def native.approval.Owed.Insts.CoreCloneClone.clone
   (self : native.approval.Owed) : Result native.approval.Owed := do
   ok self
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::clone::Clone for writfold_core::native::approval::Owed}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:9-190:14 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:9-211:14 -/
 @[reducible]
 def native.approval.Owed.Insts.CoreCloneClone : core.clone.Clone
   native.approval.Owed := {
@@ -815,7 +915,7 @@ def native.approval.Owed.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::Copy for writfold_core::native::approval::Owed}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:16-190:20 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:16-211:20 -/
 @[reducible]
 def native.approval.Owed.Insts.CoreMarkerCopy : core.marker.Copy
   native.approval.Owed := {
@@ -823,7 +923,7 @@ def native.approval.Owed.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Owed}::fmt]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:22-190:27
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:22-211:27
     Visibility: public -/
 def native.approval.Owed.Insts.CoreFmtDebug.fmt
   (self : native.approval.Owed) (f : core.fmt.Formatter) :
@@ -838,7 +938,7 @@ def native.approval.Owed.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Passed")
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::fmt::Debug for writfold_core::native::approval::Owed}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:22-190:27 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:22-211:27 -/
 @[reducible]
 def native.approval.Owed.Insts.CoreFmtDebug : core.fmt.Debug
   native.approval.Owed := {
@@ -846,7 +946,7 @@ def native.approval.Owed.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Owed> for writfold_core::native::approval::Owed}::eq]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:33-190:42
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:33-211:42
     Visibility: public -/
 def native.approval.Owed.Insts.CoreCmpPartialEqOwed.eq
   (self : native.approval.Owed) (other : native.approval.Owed) :
@@ -857,7 +957,7 @@ def native.approval.Owed.Insts.CoreCmpPartialEqOwed.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::PartialEq<writfold_core::native::approval::Owed> for writfold_core::native::approval::Owed}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:33-190:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:33-211:42 -/
 @[reducible]
 def native.approval.Owed.Insts.CoreCmpPartialEqOwed : core.cmp.PartialEq
   native.approval.Owed native.approval.Owed := {
@@ -865,7 +965,7 @@ def native.approval.Owed.Insts.CoreCmpPartialEqOwed : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::cmp::Eq for writfold_core::native::approval::Owed}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:29-190:31 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:29-211:31 -/
 @[reducible]
 impl_def native.approval.Owed.Insts.CoreCmpEq : core.cmp.Eq
   native.approval.Owed := {
@@ -875,14 +975,14 @@ impl_def native.approval.Owed.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- Trait implementation: [writfold_core::native::approval::{impl core::marker::StructuralPartialEq for writfold_core::native::approval::Owed}]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 190:33-190:42 -/
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:33-211:42 -/
 @[reducible]
 def native.approval.Owed.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq native.approval.Owed := {
 }
 
 /-- [writfold_core::native::approval::approve]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 202:0-207:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 223:0-228:1
     Visibility: public -/
 def native.approval.approve
   (step : native.approval.Owed) (answer : Option native.approval.Answer) :
@@ -901,7 +1001,7 @@ def native.approval.approve
   | native.approval.Owed.Passed => ok step
 
 /-- [writfold_core::native::approval::renew]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 211:0-222:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 232:0-243:1
     Visibility: public -/
 def native.approval.renew
   (step : native.approval.Owed) (met : Bool) :
@@ -919,7 +1019,7 @@ def native.approval.renew
     else ok native.approval.Owed.Passed
 
 /-- [writfold_core::native::approval::settled]:
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 225:0-230:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 246:0-251:1
     Visibility: public -/
 def native.approval.settled (step : native.approval.Owed) : Result Bool := do
   match step with

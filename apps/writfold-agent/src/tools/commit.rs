@@ -3,9 +3,13 @@
 //! this runs, by the proved `native::commit::admit` over [`Commit::planned`];
 //! this performs it. The Git commands are tested, not proved.
 mod apart;
+mod forward;
 mod git;
 mod plan;
+mod push;
 mod worktree;
+pub use forward::Forward;
+pub use push::Push;
 pub use worktree::Worktree;
 
 use super::failed;

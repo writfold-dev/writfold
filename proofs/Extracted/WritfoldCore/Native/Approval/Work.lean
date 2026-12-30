@@ -345,4 +345,33 @@ def native.approval.work.covers_work
   then ok false
   else native.approval.work.covers_work_loop 0#usize granted asked true
 
+/-- [writfold_core::native::approval::work::worktree_covers]:
+    Source: 'crates/writfold-core/src/native/approval/work.rs', lines 104:0-119:1
+    Visibility: public -/
+def native.approval.work.worktree_covers
+  (answer : Option native.approval.Answer)
+  (place : native.approval.work.WorkPlace) (repository : Slice Std.U64)
+  (new_folder : Slice Std.U64) (target : native.approval.Folder) :
+  Result Bool
+  := do
+  let b ←
+    native.approval.work.grants_work native.approval.work.WorkBy.Box answer
+      place
+  if b
+  then
+    let b1 ← core.slice.Slice.is_empty new_folder
+    if b1
+    then ok false
+    else
+      if target.secret
+      then ok false
+      else
+        let b2 ← native.approval.prefix new_folder repository
+        if b2
+        then ok false
+        else
+          let path := alloc.vec.Vec.deref target.path
+          native.approval.prefix new_folder path
+  else ok false
+
 end writfold_core

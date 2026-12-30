@@ -57,6 +57,69 @@ pub(super) fn committed() -> TestResult {
     check(&world, &session.places(&world, &home), row)
 }
 
+pub(super) fn pushed() -> TestResult {
+    let world = World::new("push")?;
+    let (session, home) = (session(), world.root.join("home"));
+    let bare = world.root.join("remote.git");
+    std::fs::create_dir_all(&bare)?;
+    command("git")
+        .arg("-C")
+        .arg(&bare)
+        .args(["init", "--bare", "-q"])
+        .status()?;
+    world.git(&["remote", "add", "up", &bare.display().to_string()])?;
+    let tool = Push {
+        tree: world.tree.clone(),
+        trees: Default::default(),
+        work: Default::default(),
+        env: world.env(),
+        bound: std::time::Duration::from_secs(30),
+    };
+    let args = r#"{"branch":"main","remote":"up"}"#;
+    let mut asked = call("push", Kind::Push, "up/main", args);
+    asked.commit = tool.planned(AgentId::MAIN, args).map(Box::new);
+    let row = Row {
+        tool: &tool,
+        call: asked,
+        judge: Judge::default(),
+        claims: &["push beyond up/main"],
+        also: &["remote.git", "tree/.git"],
+        reaches: &["git"],
+        changes: &["remote.git/refs/heads/main"],
+    };
+    check(&world, &session.places(&world, &home), row)
+}
+
+pub(super) fn forwarded() -> TestResult {
+    let world = World::new("forward")?;
+    let (session, home) = (session(), world.root.join("home"));
+    world.git(&["checkout", "-q", "-b", "ahead"])?;
+    put(&world.tree.join("extra.txt"), "new\n")?;
+    world.git(&["add", "extra.txt"])?;
+    world.git(&["commit", "-q", "-m", "ahead"])?;
+    world.git(&["checkout", "-q", "main"])?;
+    let tool = Forward {
+        tree: world.tree.clone(),
+        trees: Default::default(),
+        work: Default::default(),
+        env: world.env(),
+        bound: std::time::Duration::from_secs(30),
+    };
+    let args = r#"{"to":"ahead"}"#;
+    let mut asked = call("forward", Kind::Forward, "ahead", args);
+    asked.commit = tool.planned(AgentId::MAIN, args).map(Box::new);
+    let row = Row {
+        tool: &tool,
+        call: asked,
+        judge: Judge::default(),
+        claims: &["commit tree main"],
+        also: &["tree/.git", "tree/extra.txt"],
+        reaches: &["git"],
+        changes: &["tree/.git/refs/heads/main", "tree/extra.txt"],
+    };
+    check(&world, &session.places(&world, &home), row)
+}
+
 pub(super) fn a_worktree_added() -> TestResult {
     let world = World::new("worktree")?;
     let (session, home) = (session(), world.root.join("home"));
@@ -65,6 +128,7 @@ pub(super) fn a_worktree_added() -> TestResult {
         kb: world.tree.clone(),
         trees: Default::default(),
         work: Default::default(),
+        shown: Default::default(),
         roots: Default::default(),
         env: world.env(),
         bound: std::time::Duration::from_secs(30),

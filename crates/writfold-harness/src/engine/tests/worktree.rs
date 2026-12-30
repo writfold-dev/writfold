@@ -58,6 +58,8 @@ fn planned(place: WorkPlace, barred: Option<&str>) -> Wanted {
             base: "HEAD".into(),
             place,
         }),
+        push: None,
+        forward: None,
     }));
     wanted
 }

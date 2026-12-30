@@ -20,8 +20,8 @@ pub const BOUND: Duration = Duration::from_secs(60);
 /// How long a Git asked to end has to remove its locks before it is killed.
 const GRACE: Duration = Duration::from_secs(5);
 
-/// The variables Git, its identity and its signing need.
-const PASSED: [&str; 8] = [
+/// The variables Git, its identity, its signing, and its credential helpers need.
+const PASSED: [&str; 20] = [
     "PATH",
     "HOME",
     "XDG_CONFIG_HOME",
@@ -30,6 +30,18 @@ const PASSED: [&str; 8] = [
     "GPG_AGENT_INFO",
     "SSH_AUTH_SOCK",
     "SSH_AGENT_PID",
+    "GIT_ASKPASS",
+    "GIT_SSH",
+    "GIT_SSH_COMMAND",
+    "GIT_SSH_VARIANT",
+    "GIT_PROXY_COMMAND",
+    "GIT_SSL_CAINFO",
+    "GIT_SSL_CAPATH",
+    "GIT_SSL_CERT",
+    "GIT_SSL_KEY",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_SYSTEM",
+    "GIT_CONFIG_NOSYSTEM",
 ];
 
 /// The operator's part of this process's environment, and nothing of the
@@ -254,6 +266,37 @@ impl Git<'_> {
         self.written(&[], args, input)
     }
 
+    /// A read-only remote inspection (`remote`, `remote get-url`, `ls-remote`)
+    /// under `Does::Push` (#858).
+    pub fn push_read<S: AsRef<std::ffi::OsStr>>(&self, args: &[S]) -> Result<Said, String> {
+        let (subcommand, rest) = split(args)?;
+        if !matches!(subcommand, "remote" | "ls-remote") {
+            return Err(format!(
+                "refused: git {subcommand} is not a push-read command"
+            ));
+        }
+        let mut command = self.command(Does::Push, subcommand)?;
+        command.args(rest);
+        bounded(command, "", self.bound)
+    }
+
+    /// Push one local branch to one remote under `Does::Push` (#858): requires
+    /// a `Push` or `Publish` claim, never forced, hooks off.
+    pub fn push_send<S: AsRef<std::ffi::OsStr>>(
+        &self,
+        claimed: &Claimed,
+        args: &[S],
+    ) -> Result<Said, String> {
+        pushes(claimed)?;
+        let (subcommand, rest) = split(args)?;
+        if subcommand != "push" {
+            return Err(format!("refused: git {subcommand} is not push"));
+        }
+        let mut command = self.command(Does::Push, subcommand)?;
+        command.args(rest);
+        bounded(command, "", self.bound)
+    }
+
     fn written<S: AsRef<std::ffi::OsStr>>(
         &self,
         settings: &[(&str, &str)],
@@ -305,7 +348,7 @@ fn reading<S: AsRef<str>>(args: &[S]) -> bool {
             "cat-file" | "check-ref-format" | "diff" | "diff-tree" | "log" | "ls-files"
             | "merge-base" | "rev-parse" | "show-ref",
         ) => true,
-        Some("config") => has("--list"),
+        Some("config") => has("--list") || has("--get"),
         // With one ref it reads; with two it moves the first.
         Some("symbolic-ref") => has("--short") && args.len() == 4,
         _ => false,
@@ -316,6 +359,12 @@ fn reading<S: AsRef<str>>(args: &[S]) -> bool {
 fn changes(claimed: &Claimed) -> Result<(), String> {
     use writfold_harness::wants::Act;
     claimed.of(Act::Commit).or_else(|_| claimed.of(Act::Write))
+}
+
+/// A push or publish claim (#858).
+fn pushes(claimed: &Claimed) -> Result<(), String> {
+    use writfold_harness::wants::Act;
+    claimed.of(Act::Push).or_else(|_| claimed.of(Act::Publish))
 }
 
 fn drained(from: Option<impl std::io::Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {

@@ -10,7 +10,7 @@ use writfold_harness::{
     tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
 };
 
-const KINDS: [(Kind, &str); 14] = [
+const KINDS: [(Kind, &str); 16] = [
     (Kind::Read, "read"),
     (Kind::Write, "write"),
     (Kind::Shell, "shell"),
@@ -23,6 +23,8 @@ const KINDS: [(Kind, &str); 14] = [
     (Kind::Publish, "publish"),
     (Kind::Commit, "commit"),
     (Kind::Worktree, "worktree"),
+    (Kind::Push, "push"),
+    (Kind::Forward, "forward"),
     (Kind::Ask, "ask"),
     (Kind::Web, "web"),
 ];

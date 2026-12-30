@@ -15,6 +15,29 @@ use writfold_runtime::contain::holds_home;
 #[derive(Clone, Debug, Default)]
 pub struct Folders(Arc<Mutex<Vec<PathBuf>>>, Arc<Mutex<Vec<String>>>);
 
+/// The session's read-only shown folders (#1313), shared with `worktree` so
+/// it can create a worktree beside a shown repository without making the
+/// repository writable.
+#[derive(Clone, Debug, Default)]
+pub struct ShownFolders(Arc<Mutex<Vec<PathBuf>>>);
+
+impl ShownFolders {
+    pub fn set(&self, folders: &[String]) {
+        let mut guard = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *guard = folders.iter().map(PathBuf::from).collect();
+    }
+
+    pub fn list(&self) -> Vec<PathBuf> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+}
+
 impl Folders {
     pub fn set(&self, folders: &[String]) {
         // Adding a folder is when the host may trust its repository

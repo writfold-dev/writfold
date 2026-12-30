@@ -120,6 +120,8 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
     };
     planned::committing(&mut detail, call);
     planned::adding(&mut detail, call);
+    planned::pushing(&mut detail, call);
+    planned::forwarding(&mut detail, call);
     detail
 }
 

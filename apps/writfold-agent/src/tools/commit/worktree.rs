@@ -36,6 +36,9 @@ pub struct Worktree {
     pub trees: crate::trees::Trees,
     /// The work folders (#1293).
     pub work: crate::work::Folders,
+    /// Folders shown read-only to the session (#1313): `worktree` may add a
+    /// worktree beside a repository in one without making it a work folder.
+    pub shown: crate::work::ShownFolders,
     pub roots: crate::roots::Shared,
     /// The operator's environment, which Git is found in.
     pub env: Vec<(OsString, OsString)>,
@@ -82,6 +85,7 @@ impl Worktree {
             kb,
             trees,
             work: crate::work::Folders::default(),
+            shown: crate::work::ShownFolders::default(),
             roots: crate::roots::Shared::default(),
             env: super::git::operator_env(),
             bound: BOUND,
@@ -111,20 +115,29 @@ impl Worktree {
         }
         let folder =
             (self.work.list().into_iter()).find(|folder| top_of(folder).as_ref() == Some(&top));
-        match folder {
-            Some(folder) => Ok(Repository {
+        if let Some(folder) = folder {
+            return Ok(Repository {
                 top,
                 folder: Some(folder.display().to_string()),
-            }),
-            None => Err(format!(
-                "{} is not the repository of the work tree or of a work folder ({})",
-                named.display(),
-                match agent == AgentId::MAIN {
-                    true => "/work DIR adds one",
-                    false => "say in your report that you need it: only the operator adds one",
-                }
-            )),
+            });
         }
+        // A repository shown read-only to the session may have a worktree
+        // added beside it (#1313); the repository itself stays read-only.
+        let shown = self.shown.list().into_iter().any(|folder| {
+            let folder = std::fs::canonicalize(&folder).unwrap_or(folder);
+            top_of(&folder).as_ref() == Some(&top) || top.starts_with(&folder)
+        });
+        if shown {
+            return Ok(Repository { top, folder: None });
+        }
+        Err(format!(
+            "{} is not the repository of the work tree, a work folder, or a shown folder ({})",
+            named.display(),
+            match agent == AgentId::MAIN {
+                true => "/work DIR adds a work folder, or ask to read it first",
+                false => "say in your report that you need it: only the operator adds one",
+            }
+        ))
     }
 
     /// What the call would make, as things are now.
@@ -193,6 +206,8 @@ impl Worktree {
                 base: asked.base.clone(),
                 place,
             }),
+            push: None,
+            forward: None,
         })
     }
 

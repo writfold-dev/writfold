@@ -25,7 +25,7 @@ pub(crate) mod tasks;
 pub mod web;
 
 pub use adopt::Adopt;
-pub use commit::{Commit, Worktree};
+pub use commit::{Commit, Forward, Push, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 #[cfg(test)]
@@ -143,6 +143,8 @@ pub struct CoreTools {
     pub publish: Publish,
     pub commit: Commit,
     pub worktree: Worktree,
+    pub push: Push,
+    pub forward: Forward,
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
@@ -168,6 +170,8 @@ impl Tools for CoreTools {
             "publish" => Some(&self.publish),
             "commit" => Some(&self.commit),
             "worktree" => Some(&self.worktree),
+            "push" => Some(&self.push),
+            "forward" => Some(&self.forward),
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
@@ -200,6 +204,10 @@ impl Tools for CoreTools {
 
     fn work(&self, folders: &[String]) {
         self.run.work.set(folders);
+    }
+
+    fn shown(&self, folders: &[String]) {
+        self.worktree.shown.set(folders);
     }
 
     fn lost_work(&self) -> Vec<String> {
@@ -255,6 +263,8 @@ impl Tools for CoreTools {
         match tool {
             "commit" => self.commit.planned(agent, args),
             "worktree" => self.worktree.planned(agent, args),
+            "push" => self.push.planned(agent, args),
+            "forward" => self.forward.planned(agent, args),
             _ => None,
         }
     }

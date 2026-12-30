@@ -10,12 +10,17 @@
 //! the operator's).
 use writfold_core::guard::Decision;
 pub use writfold_core::native::approval::Standing;
-use writfold_core::native::approval::{Class, Mode};
+use writfold_core::native::approval::{self, Class, LocalGit, Mode};
 use writfold_core::native::authority::{self, By, Effect, Word};
 
+mod git;
 mod statement;
 mod words;
 use crate::wants::{Act, At, Want};
+pub(crate) use git::contained_git_refusal;
+pub use git::{
+    adds_a_worktree, commits_by_hand, forwards_by_hand, git_subcommand, posted, pushes_by_hand,
+};
 pub use statement::{FileStatement, KeptEntry, Rules, ScopeKind, StatementSource, StatementTable};
 pub(crate) use words::done;
 pub use words::{DECLARED, OWN_FILE, PROJECT_FILE, Words};
@@ -80,7 +85,7 @@ impl Reach {
         match self {
             Reach::Observe => Class::Observe,
             Reach::Change => Class::Change,
-            Reach::Commit => Class::Commit,
+            Reach::Commit => approval::local_git_class(LocalGit::Commit),
             Reach::Outside => Class::Outside,
             Reach::Network | Reach::Folders | Reach::Deliver | Reach::Publish | Reach::Web => {
                 Class::Reach
@@ -129,45 +134,6 @@ fn may_be(prefix: &[String], inv: &writfold_core::command::Invocation, expands: 
 
 /// The commands that run the words they are given.
 const SHELLS: [&str; 6] = ["sh", "bash", "zsh", "dash", "ksh", "eval"];
-
-/// The two apart, as (commit, push). A `git` whose subcommand is not plain
-/// text counts as a push, the farther of them.
-pub fn posted(command: &str) -> (bool, bool) {
-    let words = |text: &[&str]| -> Vec<String> { text.iter().map(|w| (*w).to_owned()).collect() };
-    let (commit, push) = (words(&["git", "commit"]), words(&["git", "push"]));
-    let read = writfold_core::command::read_invocations(command, "/", None);
-    let commits =
-        (read.iter()).any(|(inv, _)| writfold_core::command::matches(&commit, &inv.words));
-    let pushes = read.iter().any(|(inv, expands)| {
-        writfold_core::command::matches(&push, &inv.words)
-            || (inv.words.first().is_some_and(|name| name == "git")
-                && expands.get(1).copied().unwrap_or(false))
-    });
-    (commits, pushes)
-}
-
-/// Whether a command line stages or commits by hand. A contained command
-/// cannot write `.git`, and the `commit` tool is how a session commits, so
-/// such a call is refused before anyone is asked (#853).
-pub fn commits_by_hand(command: &str) -> bool {
-    let words = |text: &[&str]| -> Vec<String> { text.iter().map(|w| (*w).to_owned()).collect() };
-    let (add, commit) = (words(&["git", "add"]), words(&["git", "commit"]));
-    writfold_core::command::read_invocations(command, "/", None)
-        .iter()
-        .any(|(inv, _)| {
-            writfold_core::command::matches(&add, &inv.words)
-                || writfold_core::command::matches(&commit, &inv.words)
-        })
-}
-
-/// Whether a command line adds a worktree by hand: a contained command
-/// cannot write `.git`, and the `worktree` tool is how a session does it.
-pub fn adds_a_worktree(command: &str) -> bool {
-    let add: Vec<String> = ["git", "worktree", "add"].map(str::to_owned).to_vec();
-    writfold_core::command::read_invocations(command, "/", None)
-        .iter()
-        .any(|(inv, _)| writfold_core::command::matches(&add, &inv.words))
-}
 
 /// The reach the operator's words name an effect by; `None` for what needs
 /// no name of its own, as a read of the tree.

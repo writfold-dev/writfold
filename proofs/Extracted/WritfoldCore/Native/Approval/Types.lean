@@ -20,8 +20,16 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
+/-- [writfold_core::native::approval::LocalGit]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 69:0-72:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.approval.LocalGit where
+| Commit : native.approval.LocalGit
+| Forward : native.approval.LocalGit
+
 /-- [writfold_core::native::approval::Reach]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 87:0-90:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 108:0-111:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Reach where
@@ -29,7 +37,7 @@ inductive native.approval.Reach where
 | Outside : native.approval.Reach
 
 /-- [writfold_core::native::approval::Owed]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 191:0-198:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 212:0-219:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Owed where

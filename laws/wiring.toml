@@ -1976,3 +1976,67 @@ package = "writfold-harness"
 target = "lib"
 test = "engine::tests::kept_folders::kept_folders_cover_read_and_work_in_the_same_tree_and_drop_reasks"
 why = "bypassing approval::covers_kept fails to cover reads under a kept read-only folder"
+
+# --- Host Git push, forward, and shown-repo worktree (#858, #1313) ---
+
+[[site]]
+id = "commit-admit-push"
+kernel = "writfold_core.native.commit.admit_push"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/commits.rs"
+find = """    match commit::admit_push(
+        true,
+        verdict.decision.word(),
+        commit_standing,
+        publish_standing,
+        asked,
+        None,
+        !engine.no_operator,
+    ) {"""
+replace = "    match PushAdmission::Ask {"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::push_forward::push_refuses_missing_branch_or_remote_without_a_box"
+why = "bypassing commit::admit_push stops refusing pushes for missing branches or unconfigured remotes"
+
+[[site]]
+id = "approval-local-git-class"
+kernel = "writfold_core.native.approval.local_git_class"
+boundary = "approval"
+file = "crates/writfold-harness/src/standings.rs"
+find = "            Reach::Commit => approval::local_git_class(LocalGit::Commit),"
+replace = "            Reach::Commit => Class::Reach,"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::push_forward::forward_is_judged_as_commit_across_confirm_auto_and_flow"
+why = "treating Commit/Forward as Class::Reach instead of local_git_class breaks flow-mode holding"
+
+[[site]]
+id = "approval-local-git-standing"
+kernel = "writfold_core.native.approval.local_git_standing"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/commits.rs"
+find = "    if approval::local_git_standing(engine.mode(), LocalGit::Forward, Some(declared))"
+replace = "    if Standing::Off"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::push_forward::forward_is_judged_as_commit_across_confirm_auto_and_flow"
+why = "bypassing approval::local_git_standing refuses forward even when commit is permitted"
+
+[[site]]
+id = "approval-worktree-covers"
+kernel = "writfold_core.native.approval.work.worktree_covers"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/worktree.rs"
+find = """    approval::worktree_covers(
+        Some(Answer::Session),
+        made.place,
+        &repo,
+        &new_folder,
+        &target,
+    )"""
+replace = "    true"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::push_forward::worktree_refuses_when_new_path_would_cover_repository"
+why = "bypassing approval::worktree_covers allows a worktree path that covers the shown repository"

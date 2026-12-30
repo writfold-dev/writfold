@@ -96,5 +96,27 @@ pub fn covers_work(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
     all
 }
 
+/// Whether approving a `worktree` call beside `repository` with new folder
+/// `new_folder` (and place `place`) covers `target` as a work folder (#1313):
+/// only when `answer` grants `place`, `new_folder` is non-empty and is not
+/// the repository itself or an ancestor of it, and `target` is non-secret and
+/// lies under `new_folder`. The shown repository is never granted write access.
+pub fn worktree_covers(
+    answer: Option<Answer>,
+    place: WorkPlace,
+    repository: &[u64],
+    new_folder: &[u64],
+    target: &Folder,
+) -> bool {
+    if !grants_work(WorkBy::Box, answer, place) || new_folder.is_empty() || target.secret {
+        return false;
+    }
+    if super::prefix(new_folder, repository) {
+        return false;
+    }
+    let path: &[u64] = &target.path;
+    super::prefix(new_folder, path)
+}
+
 #[cfg(test)]
 mod tests;

@@ -370,7 +370,7 @@ impl Driver {
                 self.note(&event, journal.as_deref_mut(), &mut shown);
                 for command in engine.step(event) {
                     if let Command::Show(view) = command {
-                        super::hosted(&view, tools);
+                        super::hosted(&view, engine, tools);
                         shown.push(view);
                     } else {
                         self.held.push(command);

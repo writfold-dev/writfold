@@ -15,6 +15,7 @@ mod barred;
 mod blame;
 mod bytes;
 pub mod folders;
+mod git_ro;
 mod inventory;
 mod keep;
 mod own;
@@ -261,12 +262,14 @@ impl Tool for Run {
             &mut text,
         );
         say_first(allowed, &mut text);
-        said::report(
+        let mut outcome = said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
             (&self.known, call.agent),
             &mut text,
-        )
+        );
+        git_ro::append_if_read_only(open, failed, &call.subject, &mut outcome);
+        outcome
     }
 }
 

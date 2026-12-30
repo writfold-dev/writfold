@@ -170,11 +170,11 @@ fn each_refusal_has_its_line_and_makes_nothing() -> TestResult {
         ),
         (
             serde_json::json!({"branch": "topic", "repository": "../other", "path": "../x"}),
-            "not the repository of the work tree or of a work folder",
+            "not the repository of the work tree, a work folder, or a shown folder",
         ),
         (
             serde_json::json!({"branch": "topic", "repository": "nested", "path": "x"}),
-            "not the repository of the work tree or of a work folder",
+            "not the repository of the work tree, a work folder, or a shown folder",
         ),
     ];
     for (args, line) in cases {
@@ -215,6 +215,34 @@ fn a_work_folders_repository_takes_one_too() -> TestResult {
     );
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     assert!(fixture.at.join("other-topic/a").is_file());
+    Ok(())
+}
+
+#[test]
+fn a_shown_repository_takes_a_worktree_without_becoming_a_work_folder() -> TestResult {
+    let fixture = Fixture::new("shown")?;
+    fixture.repo("other")?;
+    let other = fixture.at.join("other");
+    let tool = fixture.tool();
+    tool.shown.set(&[other.display().to_string()]);
+    let args = serde_json::json!({"branch": "topic", "path": "../other-topic",
+        "repository": other.display().to_string()});
+    let shown = call(&tool, args);
+    let plan = shown.commit.as_deref().ok_or("not planned")?;
+    assert_eq!(plan.barred, None);
+    assert_eq!(plan.folder, None, "shown repo is not a work folder");
+    let done = crate::tools::tried(
+        &tool,
+        &shown,
+        &writfold_harness::tool::Allowed::host(Vec::new()),
+        &mut |_| {},
+    );
+    assert_eq!(done.status, Status::Ok, "{}", done.text);
+    assert!(fixture.at.join("other-topic/a").is_file());
+    assert!(
+        tool.work.list().is_empty(),
+        "shown repo never becomes a work folder"
+    );
     Ok(())
 }
 

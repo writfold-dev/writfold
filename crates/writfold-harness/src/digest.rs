@@ -49,6 +49,16 @@ pub fn canonical(call: &Call) -> String {
             let part = part.as_deref().unwrap_or_default();
             out.push_str(&format!("{}:{part};", part.len()));
         }
+        if let Some(push) = &plan.push {
+            for part in [&push.remote, &push.branch, &push.tip] {
+                out.push_str(&format!("{}:{part};", part.len()));
+            }
+        }
+        if let Some(fwd) = &plan.forward {
+            for part in [&fwd.folder, &fwd.branch, &fwd.from, &fwd.to] {
+                out.push_str(&format!("{}:{part};", part.len()));
+            }
+        }
     }
     out
 }

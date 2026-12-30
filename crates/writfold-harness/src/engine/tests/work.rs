@@ -65,6 +65,8 @@ fn commit() -> Wanted {
         hooks: Vec::new(),
         barred: None,
         made: None,
+        push: None,
+        forward: None,
     }));
     wanted
 }

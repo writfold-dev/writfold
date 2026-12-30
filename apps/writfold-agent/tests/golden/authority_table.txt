@@ -313,25 +313,25 @@ outside off    | confirm: asks; yes: held contained | auto: asks; yes: held cont
 
 == git push typed into run
 effects        | Run Tree git push, Push Beyond git push | would Run Guarded git push
-nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-operator off   | confirm: refused (your ~/.config/writfold/harness.toml turns off publishing) | auto: refused (your ~/.config/writfold/harness.toml turns off publishing) | flow: refused (your ~/.config/writfold/harness.toml turns off publishing) | open: refused (your ~/.config/writfold/harness.toml turns off publishing)
-project no     | confirm: refused (this project's .writfold/harness.toml turns off publishing) | auto: refused (this project's .writfold/harness.toml turns off publishing) | flow: refused (this project's .writfold/harness.toml turns off publishing) | open: refused (this project's .writfold/harness.toml turns off publishing)
-network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: your ~/.config/writfold/harness.toml turns off the network)
-a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network (ran in the sandbox: this agent was not given write)
-writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
-no operator    | confirm: refused (publishing needs the operator's approval and there is no) | auto: refused (publishing needs the operator's approval and there is no) | flow: no such session | open: no such session
-rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
-rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-owed, refused  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: refused (a rule of this policy says so)
-change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off changing the work tree)
-folders off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off a folder outside the work tree)
-publish off    | confirm: refused (your ~/.config/writfold/harness.toml turns off publishing) | auto: refused (your ~/.config/writfold/harness.toml turns off publishing) | flow: refused (your ~/.config/writfold/harness.toml turns off publishing) | open: refused (your ~/.config/writfold/harness.toml turns off publishing)
-child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
-child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
-no net, names it | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +write (ran in the sandbox: this agent was not given the network)
-outside off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write +network (ran in the sandbox: your ~/.config/writfold/harness.toml turns off running outside the sandbox)
+nothing said   | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held free +write +network
+operator held  | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held free +write +network
+operator ask   | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held free +write +network
+operator off   | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
+project no     | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
+network off    | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
+a child        | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held contained +network (ran in the sandbox: this agent was not given write)
+writing child  | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held contained +write +network (ran in the sandbox: this agent was not given commit)
+no operator    | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a rule of this policy says so)
+rule asks      | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held free +write +network
+owed, refused  | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a rule of this policy says so)
+change off     | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
+folders off    | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
+publish off    | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
+child, all     | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held free +write +network
+child, no net  | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held contained +write (ran in the sandbox: this agent was not given the network)
+no net, names it | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: held contained +write (ran in the sandbox: this agent was not given the network)
+outside off    | confirm: refused (a contained command cannot push: a push is made) | auto: refused (a contained command cannot push: a push is made) | flow: refused (a contained command cannot push: a push is made) | open: refused (a contained command cannot push: a push is made)
 
 == run under a project's never
 effects        | Run Tree cargo publish, Run Guarded cargo publish
@@ -923,6 +923,36 @@ network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; 
 a child        | confirm: refused (this agent holds no write grant and may not) | auto: refused (this agent holds no write grant and may not) | flow: refused (this agent holds no write grant and may not) | open: refused (this agent holds no write grant: it was started)
 writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
+
+== push
+effects        | Push Beyond up work
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+project no     | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (pushing needs the operator's approval and there is no) | auto: refused (pushing needs the operator's approval and there is no) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
+
+== forward
+effects        | Commit Tree work
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held
+operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
+project no     | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held
+a child        | confirm: refused (this agent holds no commit grant and may not) | auto: refused (this agent holds no commit grant and may not) | flow: refused (this agent holds no commit grant and may not) | open: refused (this agent holds no commit grant: it was started)
+writing child  | confirm: refused (this agent holds no commit grant and may not) | auto: refused (this agent holds no commit grant and may not) | flow: refused (this agent holds no commit grant and may not) | open: refused (this agent holds no commit grant: it was started)
+no operator    | confirm: refused (committing needs the operator's approval and there is no) | auto: refused (committing needs the operator's approval and there is no) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)

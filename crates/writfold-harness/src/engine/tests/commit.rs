@@ -23,6 +23,8 @@ fn plan(branch: &str) -> PlannedCommit {
         hooks: Vec::new(),
         barred: None,
         made: None,
+        push: None,
+        forward: None,
     }
 }
 

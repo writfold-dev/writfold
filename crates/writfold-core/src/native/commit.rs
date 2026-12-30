@@ -22,6 +22,9 @@
 //!   only with an operator present, and only for a commit that a yes admits.
 //! - `project_never_admits_more`: a project file never adds a commit.
 //! - `commit_never_publishes`: no approval for commits covers a push or a post.
+//! - `push_is_publish`, `push_exact`, `push_never_forced`: a push is governed
+//!   only by publish standing and grant, never by commit standing or approval,
+//!   never forced, and above held requires an exact push approval for its digest (#858).
 use super::approval::Standing;
 use crate::guard::Decision;
 
@@ -213,6 +216,138 @@ pub fn admit(
         return Admission::Refuse(why);
     }
     judged(site, standing, call, approval, present)
+}
+
+/// The push a `push` call asks for (#858).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PushCall {
+    /// Whether the named local branch exists here.
+    pub branch_exists: bool,
+    /// Whether the named remote is configured.
+    pub remote_exists: bool,
+    /// Whether force push was requested (never admitted).
+    pub force: bool,
+    /// Digest of the push: remote, branch, and commit tip pushed.
+    pub digest: u64,
+}
+
+/// An operator answer presented for a push: tagged with which act it
+/// approved, so a commit approval can never admit a push (#858).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PushAnswer {
+    pub act: Act,
+    pub approval: Approval,
+}
+
+/// Why a push is refused (#858).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PushRefusal {
+    /// The agent does not hold the publish/push grant.
+    Grant,
+    /// The named local branch does not exist here.
+    Branch,
+    /// The named remote is not configured.
+    Remote,
+    /// Force push is never allowed.
+    Force,
+    /// A rule denied it.
+    Rule,
+    /// Publishing is turned off.
+    Off,
+    /// It would ask, and there is no operator.
+    Operator,
+}
+
+/// Whether this push may be made now (#858).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PushAdmission {
+    Push,
+    Ask,
+    Refuse(PushRefusal),
+}
+
+/// Which standing governs an act: a commit uses the commit standing; a push
+/// or post uses the publish standing (#858).
+fn act_standing(act: Act, commit: Standing, publish: Standing) -> Standing {
+    match act {
+        Act::Commit => commit,
+        Act::Push | Act::Post => publish,
+    }
+}
+
+/// Whether an answer admits this exact push: only a `Push` once-approval
+/// whose digest equals this call's digest (remote, branch, commit tip).
+/// Neither a `Commit`/`Post` approval nor any session approval admits a push.
+fn push_answered(call: PushCall, answer: Option<PushAnswer>) -> bool {
+    match answer {
+        Some(PushAnswer {
+            act: Act::Push,
+            approval: Approval::Once(digest),
+        }) => digest == call.digest,
+        Some(PushAnswer {
+            act: Act::Commit | Act::Post,
+            ..
+        })
+        | Some(PushAnswer {
+            approval: Approval::Session(_),
+            ..
+        })
+        | None => false,
+    }
+}
+
+/// What the rules and the publish standing leave open for a push.
+fn push_judged(
+    site: Decision,
+    standing: Standing,
+    call: PushCall,
+    answer: Option<PushAnswer>,
+    present: bool,
+) -> PushAdmission {
+    match (site, standing) {
+        (Decision::Deny, _) => PushAdmission::Refuse(PushRefusal::Rule),
+        (Decision::Pass | Decision::Ask, Standing::Off) => PushAdmission::Refuse(PushRefusal::Off),
+        (Decision::Pass, Standing::Held) => PushAdmission::Push,
+        (Decision::Ask, Standing::Held) | (Decision::Pass | Decision::Ask, Standing::Ask) => {
+            if push_answered(call, answer) {
+                PushAdmission::Push
+            } else if present {
+                PushAdmission::Ask
+            } else {
+                PushAdmission::Refuse(PushRefusal::Operator)
+            }
+        }
+    }
+}
+
+/// Whether this exact push may be made now (#858): only with the publish
+/// grant, only an existing local branch to a configured remote, never with
+/// force, governed solely by `publish_standing` (never `commit_standing`),
+/// and above a held standing only with an exact `Push` once-approval for
+/// this call's digest.
+pub fn admit_push(
+    can_publish: bool,
+    site: Decision,
+    commit_standing: Standing,
+    publish_standing: Standing,
+    call: PushCall,
+    answer: Option<PushAnswer>,
+    present: bool,
+) -> PushAdmission {
+    if !can_publish {
+        return PushAdmission::Refuse(PushRefusal::Grant);
+    }
+    if !call.branch_exists {
+        return PushAdmission::Refuse(PushRefusal::Branch);
+    }
+    if !call.remote_exists {
+        return PushAdmission::Refuse(PushRefusal::Remote);
+    }
+    if call.force {
+        return PushAdmission::Refuse(PushRefusal::Force);
+    }
+    let standing = act_standing(Act::Push, commit_standing, publish_standing);
+    push_judged(site, standing, call, answer, present)
 }
 
 #[cfg(test)]

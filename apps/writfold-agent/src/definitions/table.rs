@@ -103,6 +103,28 @@ pub const TABLE: &[DefinitionRow] = &[
         acts: &[Act::Write],
         summary: "creates one local Git worktree on a branch",
     },
+    // 7b. push (#858)
+    DefinitionRow {
+        tool: "push",
+        form: "branch, optional remote",
+        operation: "emit",
+        cells: "remote refs",
+        bound: None,
+        acts: &[Act::Push],
+        summary: "pushes one local branch to one remote without force or hooks; leaves the machine",
+    },
+    // 7c. forward (#1313)
+    DefinitionRow {
+        tool: "forward",
+        form: "fast-forward checked-out branch to local commit",
+        operation: "look + change",
+        cells: "refs, tree",
+        bound: Some(
+            "one fast-forward of a checked-out branch to a local commit; never fetches or rewrites history",
+        ),
+        acts: &[Act::Commit],
+        summary: "fast-forwards the checked-out branch in the work tree or a work folder to a local commit; no hooks",
+    },
     // 8. adopt
     DefinitionRow {
         tool: "adopt",

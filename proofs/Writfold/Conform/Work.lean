@@ -119,4 +119,44 @@ theorem approval_covers_work_implements (granted : Slice (alloc.vec.Vec U64))
   · have hnil : asked.val = [] := by simpa [he] using hem
     simp [WP.spec_ok, Calculus.Approval.coversWork, hnil]
 
+/-- Whether approving a worktree beside a shown repository covers a target folder (#1313). -/
+theorem approval_worktree_covers_implements (answer : Option native.approval.Answer)
+    (place : native.approval.work.WorkPlace) (repository new_folder : Slice U64)
+    (target : native.approval.Folder) :
+    native.approval.work.worktree_covers answer place repository new_folder target ⦃ b =>
+      b = Calculus.Approval.worktreeCovers (answer.map approvalAnswerOf) (workPlaceOf place)
+        (repository.val.map (·.val)) (new_folder.val.map (·.val)) (folderOf target) ⦄ := by
+  unfold native.approval.work.worktree_covers
+  step with approval_grants_work_implements as ⟨g, hg⟩
+  cases hg' : g
+  · have hgf : Calculus.Approval.grantsWork .box (answer.map approvalAnswerOf)
+        (workPlaceOf place) = false := by
+      simpa [workByOf] using hg.symm.trans hg'
+    simp [WP.spec_ok, Calculus.Approval.worktreeCovers, hgf]
+  · have hgt : Calculus.Approval.grantsWork .box (answer.map approvalAnswerOf)
+        (workPlaceOf place) = true := by
+      simpa [workByOf] using hg.symm.trans hg'
+    simp only [↓reduceIte]
+    step as ⟨e, he⟩
+    cases hem : e
+    · have hne : new_folder.val ≠ [] := by intro h; simp_all
+      have hne' : (new_folder.val.map (·.val)).isEmpty = false := by simp [hne]
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      cases hsec : target.secret
+      · simp only [Bool.false_eq_true, ↓reduceIte]
+        step with approval_prefix_implements as ⟨pr, hpr⟩
+        cases hpr' : pr
+        · simp only [Bool.false_eq_true, ↓reduceIte]
+          step with approval_prefix_implements as ⟨pt, hpt⟩
+          have hpt' : pt = Calculus.Approval.isPrefix (new_folder.val.map (·.val))
+              (folderOf target).path := by
+            simpa [alloc.vec.Vec.deref, folderOf] using hpt
+          simp [Calculus.Approval.worktreeCovers, hgt, hne', folderOf, hsec,
+            ← hpr, hpr', hpt']
+        · simp [WP.spec_ok, Calculus.Approval.worktreeCovers, hgt, hne', folderOf, hsec,
+            ← hpr, hpr']
+      · simp [WP.spec_ok, Calculus.Approval.worktreeCovers, folderOf, hsec]
+    · have hnil : new_folder.val = [] := by simpa [he] using hem
+      simp [WP.spec_ok, Calculus.Approval.worktreeCovers, hnil]
+
 end Writfold.Core.Conform

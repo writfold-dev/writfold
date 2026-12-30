@@ -1,4 +1,5 @@
 //! One row per kind of call.
+mod git;
 mod kept;
 
 use super::admission::{Place, Then};
@@ -298,6 +299,8 @@ fn new_worktree() -> PlannedCommit {
                 unlooked: false,
             },
         }),
+        push: None,
+        forward: None,
     }
 }
 
@@ -320,6 +323,8 @@ fn others() -> Vec<Row> {
         hooks: Vec::new(),
         barred: None,
         made: None,
+        push: None,
+        forward: None,
     }));
     let mut worktree = row(
         "worktree",
@@ -329,6 +334,7 @@ fn others() -> Vec<Row> {
         "{\"branch\":\"topic\",\"path\":\"../repo-topic\"}".into(),
     );
     worktree.wanted.commit = Some(Box::new(new_worktree()));
+    let [push, forward] = git::rows();
     let one = |name, tool, kind, subject| row(name, tool, kind, subject, String::new());
     vec![
         spawn(
@@ -346,6 +352,8 @@ fn others() -> Vec<Row> {
         ),
         commit,
         worktree,
+        push,
+        forward,
         one("deliver", "deliver", Kind::Deliver, "c1"),
         one("publish", "publish", Kind::Publish, "c1"),
         one("report", "report", Kind::Report, "a fault"),

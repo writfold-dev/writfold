@@ -33,6 +33,8 @@ fn changes(call: &Call) -> bool {
         | Kind::Publish
         | Kind::Commit
         | Kind::Worktree
+        | Kind::Push
+        | Kind::Forward
         | Kind::Spawn
         | Kind::Deliver
         | Kind::Web => true,

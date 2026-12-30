@@ -6,7 +6,7 @@ use super::{acts::*, outside::*, records::*};
 pub(super) type Scene = fn() -> TestResult;
 
 /// One row for each tool that acts, and a second where it acts two ways.
-pub(super) const ROWS: [(&str, Scene); 18] = [
+pub(super) const ROWS: [(&str, Scene); 20] = [
     ("skill", a_childs_skill),
     ("worktree", a_worktree_added),
     ("run", a_command_run),
@@ -19,6 +19,8 @@ pub(super) const ROWS: [(&str, Scene); 18] = [
     ("edit", created_in_the_tree),
     ("edit", written_beyond_the_trees),
     ("commit", committed),
+    ("push", pushed),
+    ("forward", forwarded),
     ("run", a_long_result_kept),
     ("report", a_report_drafted),
     ("adopt", a_child_adopted),

@@ -30,6 +30,12 @@ pub struct PlannedCommit {
     /// `branch` is the new branch, `parent` the base and `folder` the
     /// repository's work folder.
     pub made: Option<NewTree>,
+    /// Set for a `push` call (#858): remote, masked URL, branch, tip and
+    /// commits to be sent.
+    pub push: Option<PlannedPush>,
+    /// Set for a `forward` call (#1313): worktree folder, checked-out
+    /// branch, current HEAD, target commit and commits gained.
+    pub forward: Option<PlannedForward>,
 }
 
 /// The worktree a `worktree` call would add, as the host found it.
@@ -43,4 +49,40 @@ pub struct NewTree {
     pub base: String,
     /// What the new folder is, as a work folder.
     pub place: WorkPlace,
+}
+
+/// What a `push` call would send (#858).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlannedPush {
+    /// Resolved remote name.
+    pub remote: String,
+    /// Remote URL with any embedded credentials masked.
+    pub url: String,
+    /// Local branch name being pushed.
+    pub branch: String,
+    /// Full commit OID of `refs/heads/BRANCH` when planned.
+    pub tip: String,
+    /// Whether the named local branch exists here.
+    pub branch_exists: bool,
+    /// Whether the named remote is configured.
+    pub remote_exists: bool,
+    /// Commits to be sent: `(short_id, subject)` pairs.
+    pub commits: Vec<(String, String)>,
+}
+
+/// What a `forward` call would fast-forward (#1313).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlannedForward {
+    /// Repository worktree folder (canonical).
+    pub folder: String,
+    /// Checked-out branch name.
+    pub branch: String,
+    /// Current HEAD OID.
+    pub from: String,
+    /// Resolved target commit OID.
+    pub to: String,
+    /// Target ref or commit as named by the model.
+    pub target: String,
+    /// Commits gained: `(short_id, subject)` pairs.
+    pub commits: Vec<(String, String)>,
 }

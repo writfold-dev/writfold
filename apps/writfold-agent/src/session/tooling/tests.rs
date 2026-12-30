@@ -1,4 +1,5 @@
 //! Every registered tool behind the one way into it (#1350).
+mod git_flow;
 use super::*;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::port::Tools as _;
@@ -49,7 +50,7 @@ fn call(tool: &str) -> Call {
 }
 
 /// The names of the registered tools; a new field stops this compiling.
-fn registered(set: &tools::CoreTools) -> [&'static str; 13] {
+fn registered(set: &tools::CoreTools) -> [&'static str; 15] {
     let tools::CoreTools {
         read: _,
         edit: _,
@@ -61,6 +62,8 @@ fn registered(set: &tools::CoreTools) -> [&'static str; 13] {
         publish: _,
         commit: _,
         worktree: _,
+        push: _,
+        forward: _,
         web: _,
         adopt: _,
         report: _,
@@ -69,7 +72,7 @@ fn registered(set: &tools::CoreTools) -> [&'static str; 13] {
     } = set;
     [
         "read", "edit", "run", "search", "kb", "skill", "deliver", "publish", "commit", "worktree",
-        "web", "adopt", "report",
+        "push", "forward", "web", "adopt", "report",
     ]
 }
 

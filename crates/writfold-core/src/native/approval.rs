@@ -30,7 +30,7 @@ mod kept;
 mod work;
 use alloc::vec::Vec;
 pub use kept::{KeptBy, KeptFolder, covers_kept, keepable, keeps_folder, kept_applies};
-pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
+pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable, worktree_covers};
 
 /// How much the operator is asked, from the most to the least. Which mode
 /// a session may be in, and who may switch it, are `native::mode`'s.
@@ -61,6 +61,27 @@ pub enum Class {
     Outside,
     /// A push to a default or protected branch, or a forced push.
     Guarded,
+}
+
+/// A local Git operation made by the host (#1313): a commit or a
+/// fast-forward of a branch checked out in the work tree or a work folder.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalGit {
+    Commit,
+    Forward,
+}
+
+/// The approval class of a local host Git operation (#1313): `forward` is
+/// judged as `commit` is (`confirm` asks, `auto` once per branch, `flow` held).
+pub fn local_git_class(op: LocalGit) -> Class {
+    match op {
+        LocalGit::Commit | LocalGit::Forward => Class::Commit,
+    }
+}
+
+/// The effective standing of a local host Git operation in `mode` (#1313).
+pub fn local_git_standing(mode: Mode, op: LocalGit, declared: Option<Standing>) -> Standing {
+    standing(mode, local_git_class(op), declared)
 }
 
 /// An effect's standing: held, to be asked about, or off.

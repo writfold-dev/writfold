@@ -177,8 +177,10 @@ fn reads_the_tree(agent: crate::id::AgentId, steps: &[ModelStep], tools: &dyn To
         else {
             return false;
         };
-        matches!(kind, Kind::Commit | Kind::Worktree | Kind::Ask)
-            || tools.needs_network(agent, tool, subject)
+        matches!(
+            kind,
+            Kind::Commit | Kind::Worktree | Kind::Push | Kind::Forward | Kind::Ask
+        ) || tools.needs_network(agent, tool, subject)
             || !tools.shows(agent, tool, (subject, args)).is_empty()
     })
 }

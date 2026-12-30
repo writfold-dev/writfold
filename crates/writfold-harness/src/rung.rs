@@ -81,7 +81,10 @@ fn git(command: &str) -> (Option<String>, Option<&'static str>) {
                 words.next();
             }
             "add" | "commit" => return (dir, Some("commit")),
+            "push" => return (dir, Some("push")),
             "worktree" if words.next() == Some("add") => return (dir, Some("worktree")),
+            "merge" | "pull" if words.any(|w| w == "--ff-only") => return (dir, Some("forward")),
+            "rebase" => return (dir, Some("forward")),
             _ => break,
         }
     }

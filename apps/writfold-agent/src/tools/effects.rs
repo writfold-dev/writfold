@@ -275,6 +275,17 @@ pub(crate) fn commit(want: &Call) -> Wants {
     Wants::must(vec![Want::new(Act::Commit, At::Tree, name)])
 }
 
+/// One push of a local branch to a remote (#858): `Act::Push` at `At::Beyond`.
+pub(crate) fn push(want: &Call) -> Wants {
+    let name = want
+        .commit
+        .as_ref()
+        .and_then(|plan| plan.push.as_ref())
+        .map(|push| vec![push.remote.clone(), push.branch.clone()])
+        .unwrap_or_else(|| vec![want.subject.clone()]);
+    Wants::must(vec![Want::new(Act::Push, At::Beyond, name)])
+}
+
 /// A new worktree: one write, of the new folder, where the classifier says
 /// that folder lies.
 pub(crate) fn worktree(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {

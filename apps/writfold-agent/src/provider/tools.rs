@@ -43,11 +43,13 @@ pub fn definitions() -> Vec<Value> {
 /// 1. reading tools: `read`, `search`, `kb`, `skill`, `mail`
 /// 2. writing tools: prefix 1 + `edit`, `run`
 /// 3. root tools: prefix 2 + `web`, `deliver`, `publish`, `commit`, `worktree`,
-///    `ask`, `report`, `spawn`, `adopt`
+///    `push`, `forward`, `ask`, `report`, `spawn`, `adopt`
 pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
     list.push(worktree::definition());
+    list.push(worktree::push_definition());
+    list.push(worktree::forward_definition());
     list.push(ask::definition());
     list.push(report());
     list.extend(fleet::definitions(allowance));
@@ -291,6 +293,8 @@ fn known(name: &str) -> Option<(&'static str, Kind)> {
         "publish" => ("publish", Kind::Publish),
         "commit" => ("commit", Kind::Commit),
         "worktree" => ("worktree", Kind::Worktree),
+        "push" => ("push", Kind::Push),
+        "forward" => ("forward", Kind::Forward),
         "ask" => ("ask", Kind::Ask),
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
@@ -356,6 +360,8 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "publish" => (string(&value, "candidate")?, string(&value, "route")?),
         "commit" => commit_args(&value)?,
         "worktree" => worktree::args(&value)?,
+        "push" => worktree::push_args(&value)?,
+        "forward" => worktree::forward_args(&value)?,
         "ask" => ask::decode(&value)?,
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,

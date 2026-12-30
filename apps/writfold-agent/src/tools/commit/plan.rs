@@ -49,6 +49,8 @@ pub(super) fn empty(barred: String) -> PlannedCommit {
         hooks: Vec::new(),
         barred: Some(barred),
         made: None,
+        push: None,
+        forward: None,
     }
 }
 
@@ -127,6 +129,8 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked, since: &str) -> Result<Plann
         hooks,
         barred: None,
         made: None,
+        push: None,
+        forward: None,
     })
 }
 

@@ -419,7 +419,7 @@ inductive native.approval.Class where
 | Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 68:0-72:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 89:0-93:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -428,7 +428,7 @@ inductive native.approval.Standing where
 | Off : native.approval.Standing
 
 /-- [writfold_core::native::approval::Answer]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 76:0-83:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 97:0-104:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Answer where
@@ -524,7 +524,7 @@ inductive native.change.Found where
 | Other : native.change.Found
 
 /-- [writfold_core::native::commit::Act]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 30:0-37:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 33:0-40:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Act where
@@ -533,7 +533,7 @@ inductive native.commit.Act where
 | Post : native.commit.Act
 
 /-- [writfold_core::native::commit::Place]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 41:0-50:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 44:0-53:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Place where
@@ -543,7 +543,7 @@ inductive native.commit.Place where
 | Missing : native.commit.Place
 
 /-- [writfold_core::native::commit::Refusal]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 81:0-99:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 84:0-102:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Refusal where

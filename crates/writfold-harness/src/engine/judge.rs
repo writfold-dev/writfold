@@ -305,7 +305,9 @@ impl Engine {
             | Kind::Commit
             | Kind::Web
             | Kind::Report
-            | Kind::Worktree => undeclared(call),
+            | Kind::Worktree
+            | Kind::Push
+            | Kind::Forward => undeclared(call),
         }
     }
 
@@ -407,7 +409,7 @@ impl Engine {
             return Vec::new();
         }
         let folders = self.stands(Reach::Folders) == Standing::Ask && self.folders_covered(call);
-        let branch = call.kind == Kind::Commit && self.branch_covered(call);
+        let branch = matches!(call.kind, Kind::Commit | Kind::Forward) && self.branch_covered(call);
         let network = self.network_kept();
         if !folders && !branch && !network {
             return Vec::new();

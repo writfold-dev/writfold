@@ -35,6 +35,16 @@ inductive Class where
   | observe | change | commit | reach | outside | guarded
   deriving DecidableEq
 
+/-- A local Git operation made by the host: a commit or a fast-forward (#1313). -/
+inductive LocalGit where
+  | commit | forward
+  deriving DecidableEq
+
+/-- Both local host Git operations share the `commit` class (#1313). -/
+def localGitClass : LocalGit → Class
+  | .commit => .commit
+  | .forward => .commit
+
 inductive Answer where
   | once | session | refuse
   deriving DecidableEq
@@ -87,6 +97,10 @@ def standing (m : Mode) (c : Class) (declared : Option Standing) : Standing :=
     | .commit, .confirm => .ask
     | _, _ => .held
   | _, none => unsaid m c
+
+/-- The effective standing of a local host Git operation (#1313). -/
+def localGitStanding (m : Mode) (op : LocalGit) (declared : Option Standing) : Standing :=
+  standing m (localGitClass op) declared
 
 /-- How loose a mode is. -/
 def Mode.rank : Mode → Nat
@@ -178,6 +192,18 @@ theorem mode_monotone (tighter looser : Mode) (c : Class) (d : Option Standing)
 /-- Confirm mode asks about a commit, whatever a file that holds it says. -/
 theorem confirm_asks_commit (d : Option Standing) : standing .confirm .commit d ≠ .held := by
   rcases d with _ | s <;> (try cases s) <;> decide
+
+/-- `forward` is judged as `commit` is in every mode and under every
+declared standing: `confirm` asks, `auto` asks (once per branch), `flow`
+holds it (#1313). -/
+theorem forward_is_commit_class (m : Mode) (d : Option Standing) :
+    localGitClass .forward = localGitClass .commit ∧
+    localGitStanding m .forward d = localGitStanding m .commit d ∧
+    localGitStanding .confirm .forward d ≠ .held ∧
+    localGitStanding .auto .forward none = .ask ∧
+    localGitStanding .flow .forward none = .held := by
+  refine ⟨rfl, rfl, ?_, rfl, rfl⟩
+  exact confirm_asks_commit d
 
 /-- What a file turns off is off in every mode. -/
 theorem off_stays_off (m : Mode) (c : Class) : standing m c (some .off) = .off := by

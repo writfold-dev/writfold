@@ -3,6 +3,7 @@
 //! approval of commits on one branch.
 use super::super::Engine;
 use super::held::{Form, asked};
+use crate::standings::Reach;
 use crate::wants::Names;
 use crate::{
     event::Command,
@@ -12,9 +13,9 @@ use crate::{
 };
 use writfold_core::guard::Decision;
 use writfold_core::native::{
-    approval::Standing,
+    approval::{self, LocalGit, Standing},
     authority::{self, At, Effect as Asked},
-    commit::{self, Admission, Fresh, Refusal},
+    commit::{self, Admission, Fresh, PushAdmission, PushCall, PushRefusal, Refusal},
 };
 
 /// A name as the proved kernel reads it: a number that is the same for the
@@ -181,7 +182,7 @@ impl Engine {
 
     /// The operator said yes to commits on this call's branch.
     pub(in crate::engine) fn remember_branch(&mut self, call: &Call, out: &mut Vec<Command>) {
-        if call.kind != Kind::Commit || !self.branch_offered(call) {
+        if !matches!(call.kind, Kind::Commit | Kind::Forward) || !self.branch_offered(call) {
             return;
         }
         let planned = call.commit.as_ref();
@@ -199,4 +200,134 @@ impl Engine {
             out,
         );
     }
+}
+
+fn push_why(refusal: PushRefusal) -> (&'static str, &'static str) {
+    match refusal {
+        PushRefusal::Grant => (
+            "this agent may not push",
+            "name `push` or `publish` in its profile",
+        ),
+        PushRefusal::Branch => (
+            "the local branch does not exist here",
+            "name an existing local branch",
+        ),
+        PushRefusal::Remote => (
+            "the remote is not configured in this repository",
+            "name a configured remote",
+        ),
+        PushRefusal::Force => (
+            "the push tool never force-pushes",
+            "push without force, or push from your own shell",
+        ),
+        PushRefusal::Rule => ("a rule denies it", "meet what the rule names"),
+        PushRefusal::Off => (
+            "publishing is turned off for this session",
+            "do without it; the operator can turn it on in their own harness file",
+        ),
+        PushRefusal::Operator => (
+            "pushing needs the operator's approval and there is no operator",
+            "none without an operator",
+        ),
+    }
+}
+
+/// What the site's verdict becomes for a `push` call (#858), judged by the
+/// proved `native::commit::admit_push`.
+pub(in crate::engine) fn push_needed(
+    engine: &Engine,
+    call: &Call,
+    verdict: &Verdict,
+) -> Option<Verdict> {
+    if verdict.decision == Decision::Deny {
+        return None;
+    }
+    let Some(plan) = call.commit.as_deref() else {
+        return Some(said(
+            verdict,
+            Decision::Deny,
+            "the push was not planned: its arguments could not be read",
+            "give `branch` and optionally `remote`",
+        ));
+    };
+    if let Some(barred) = &plan.barred {
+        return Some(said(
+            verdict,
+            Decision::Deny,
+            barred,
+            "push from your own shell",
+        ));
+    }
+    let Some(push) = &plan.push else {
+        return Some(said(
+            verdict,
+            Decision::Deny,
+            "the push was not planned",
+            "give `branch` and optionally `remote`",
+        ));
+    };
+    let asked = PushCall {
+        branch_exists: push.branch_exists,
+        remote_exists: push.remote_exists,
+        force: false,
+        digest: named(&engine.names, &engine.digest.of(call)),
+    };
+    let commit_standing = engine.stands(Reach::Commit);
+    let publish_standing = engine.stands(Reach::Publish);
+    match commit::admit_push(
+        true,
+        verdict.decision.word(),
+        commit_standing,
+        publish_standing,
+        asked,
+        None,
+        !engine.no_operator,
+    ) {
+        PushAdmission::Push | PushAdmission::Ask => None,
+        PushAdmission::Refuse(refusal) => {
+            let (reason, fix) = push_why(refusal);
+            Some(said(verdict, Decision::Deny, reason, fix))
+        }
+    }
+}
+
+/// What the site's verdict becomes for a `forward` call (#1313): planned
+/// faults refuse without a box; standing follows the proved
+/// `native::approval::local_git_standing` (same class as `commit`).
+pub(in crate::engine) fn forward_needed(
+    engine: &Engine,
+    call: &Call,
+    verdict: &Verdict,
+) -> Option<Verdict> {
+    if verdict.decision == Decision::Deny {
+        return None;
+    }
+    let Some(plan) = call.commit.as_deref() else {
+        return Some(said(
+            verdict,
+            Decision::Deny,
+            "the fast-forward was not planned: its arguments could not be read",
+            "give `to` (a local ref or commit) and optionally `repository`",
+        ));
+    };
+    if let Some(barred) = &plan.barred {
+        return Some(said(
+            verdict,
+            Decision::Deny,
+            barred,
+            "resolve the blocker and try forward again, or use your own shell",
+        ));
+    }
+    let declared = engine.standings.declared(Reach::Commit);
+    if approval::local_git_standing(engine.mode(), LocalGit::Forward, Some(declared))
+        == Standing::Off
+    {
+        return Some(said(
+            verdict,
+            Decision::Deny,
+            "committing is turned off for this session",
+            "do without it; the operator can turn it on in their own harness file",
+        ));
+    }
+    None
 }

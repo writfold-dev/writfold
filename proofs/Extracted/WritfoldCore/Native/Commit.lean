@@ -24,14 +24,14 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::commit::Fresh]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 54:0-57:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 57:0-60:1
     Visibility: public -/
 structure native.commit.Fresh where
   well_formed : Bool
   «exists» : Bool
 
 /-- [writfold_core::native::commit::Call]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 61:0-68:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 64:0-71:1
     Visibility: public -/
 structure native.commit.Call where
   fresh : Option native.commit.Fresh
@@ -39,7 +39,7 @@ structure native.commit.Call where
   digest : Std.U64
 
 /-- [writfold_core::native::commit::covers]:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 111:0-116:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 114:0-119:1
     Visibility: public -/
 def native.commit.covers
   (held : Std.U64) (act : native.commit.Act) (branch : Option Std.U64) :
@@ -54,7 +54,7 @@ def native.commit.covers
   | native.commit.Act.Post => ok false
 
 /-- [writfold_core::native::commit::paths_flaw]: loop body 0:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 124:4-134:1 -/
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 127:4-137:1 -/
 @[rust_loop_body]
 def native.commit.paths_flaw_loop.body
   (paths : Slice native.commit.Place) (index : Std.Usize) :
@@ -77,7 +77,7 @@ def native.commit.paths_flaw_loop.body
   else ok (done none)
 
 /-- [writfold_core::native::commit::paths_flaw]: loop 0:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 124:4-134:1 -/
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 127:4-137:1 -/
 @[rust_loop]
 def native.commit.paths_flaw_loop
   (paths : Slice native.commit.Place) (index : Std.Usize) :
@@ -88,7 +88,7 @@ def native.commit.paths_flaw_loop
     index
 
 /-- [writfold_core::native::commit::paths_flaw]:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 119:0-134:1 -/
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 122:0-137:1 -/
 def native.commit.paths_flaw
   (paths : Slice native.commit.Place) :
   Result (Option native.commit.Refusal)
@@ -99,7 +99,7 @@ def native.commit.paths_flaw
   else native.commit.paths_flaw_loop paths 0#usize
 
 /-- [writfold_core::native::commit::branch_flaw]:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 137:0-150:1 -/
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 140:0-153:1 -/
 def native.commit.branch_flaw
   (fresh : Option native.commit.Fresh) :
   Result (Option native.commit.Refusal)
@@ -114,7 +114,7 @@ def native.commit.branch_flaw
     else ok (some native.commit.Refusal.Name)
 
 /-- [writfold_core::native::commit::answered]:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 155:0-164:1 -/
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 158:0-167:1 -/
 def native.commit.answered
   (site : guard.Decision) (call : native.commit.Call)
   (approval : Option native.commit.Approval) :
@@ -133,7 +133,7 @@ def native.commit.answered
       | guard.Decision.Ask => ok false
 
 /-- [writfold_core::native::commit::judged]:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 167:0-188:1 -/
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 170:0-191:1 -/
 def native.commit.judged
   (site : guard.Decision) (standing : native.approval.Standing)
   (call : native.commit.Call) (approval : Option native.commit.Approval)
@@ -178,7 +178,7 @@ def native.commit.judged
       ok (native.commit.Admission.Refuse native.commit.Refusal.Off)
 
 /-- [writfold_core::native::commit::admit]:
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 196:0-216:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 199:0-219:1
     Visibility: public -/
 def native.commit.admit
   (can_write : Bool) (can_commit : Bool) (site : guard.Decision)
@@ -201,5 +201,133 @@ def native.commit.admit
       | some why => ok (native.commit.Admission.Refuse why)
     else ok (native.commit.Admission.Refuse native.commit.Refusal.Grant)
   else ok (native.commit.Admission.Refuse native.commit.Refusal.Grant)
+
+/-- [writfold_core::native::commit::PushCall]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 223:0-232:1
+    Visibility: public -/
+structure native.commit.PushCall where
+  branch_exists : Bool
+  remote_exists : Bool
+  force : Bool
+  digest : Std.U64
+
+/-- [writfold_core::native::commit::PushAnswer]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 237:0-240:1
+    Visibility: public -/
+structure native.commit.PushAnswer where
+  act : native.commit.Act
+  approval : native.commit.Approval
+
+/-- [writfold_core::native::commit::act_standing]:
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 271:0-276:1 -/
+def native.commit.act_standing
+  (act : native.commit.Act) (commit : native.approval.Standing)
+  (publish : native.approval.Standing) :
+  Result native.approval.Standing
+  := do
+  match act with
+  | native.commit.Act.Commit => ok commit
+  | native.commit.Act.Push => ok publish
+  | native.commit.Act.Post => ok publish
+
+/-- [writfold_core::native::commit::push_answered]:
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 281:0-297:1 -/
+def native.commit.push_answered
+  (call : native.commit.PushCall) (answer : Option native.commit.PushAnswer) :
+  Result Bool
+  := do
+  match answer with
+  | none => ok false
+  | some pa =>
+    match pa.act with
+    | native.commit.Act.Commit => ok false
+    | native.commit.Act.Push =>
+      match pa.approval with
+      | native.commit.Approval.Once digest => ok (digest = call.digest)
+      | native.commit.Approval.Session _ => ok false
+    | native.commit.Act.Post => ok false
+
+/-- [writfold_core::native::commit::push_judged]:
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 300:0-321:1 -/
+def native.commit.push_judged
+  (site : guard.Decision) (standing : native.approval.Standing)
+  (call : native.commit.PushCall) (answer : Option native.commit.PushAnswer)
+  (present : Bool) :
+  Result native.commit.PushAdmission
+  := do
+  match site with
+  | guard.Decision.Pass =>
+    match standing with
+    | native.approval.Standing.Held => ok native.commit.PushAdmission.Push
+    | native.approval.Standing.Ask =>
+      let b ← native.commit.push_answered call answer
+      if b
+      then ok native.commit.PushAdmission.Push
+      else
+        if present
+        then ok native.commit.PushAdmission.Ask
+        else
+          ok (native.commit.PushAdmission.Refuse
+            native.commit.PushRefusal.Operator)
+    | native.approval.Standing.Off =>
+      ok (native.commit.PushAdmission.Refuse native.commit.PushRefusal.Off)
+  | guard.Decision.Deny =>
+    ok (native.commit.PushAdmission.Refuse native.commit.PushRefusal.Rule)
+  | guard.Decision.Ask =>
+    match standing with
+    | native.approval.Standing.Held =>
+      let b ← native.commit.push_answered call answer
+      if b
+      then ok native.commit.PushAdmission.Push
+      else
+        if present
+        then ok native.commit.PushAdmission.Ask
+        else
+          ok (native.commit.PushAdmission.Refuse
+            native.commit.PushRefusal.Operator)
+    | native.approval.Standing.Ask =>
+      let b ← native.commit.push_answered call answer
+      if b
+      then ok native.commit.PushAdmission.Push
+      else
+        if present
+        then ok native.commit.PushAdmission.Ask
+        else
+          ok (native.commit.PushAdmission.Refuse
+            native.commit.PushRefusal.Operator)
+    | native.approval.Standing.Off =>
+      ok (native.commit.PushAdmission.Refuse native.commit.PushRefusal.Off)
+
+/-- [writfold_core::native::commit::admit_push]:
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 328:0-351:1
+    Visibility: public -/
+def native.commit.admit_push
+  (can_publish : Bool) (site : guard.Decision)
+  (commit_standing : native.approval.Standing)
+  (publish_standing : native.approval.Standing) (call : native.commit.PushCall)
+  (answer : Option native.commit.PushAnswer) (present : Bool) :
+  Result native.commit.PushAdmission
+  := do
+  if can_publish
+  then
+    if call.branch_exists
+    then
+      if call.remote_exists
+      then
+        if call.force
+        then
+          ok (native.commit.PushAdmission.Refuse
+            native.commit.PushRefusal.Force)
+        else
+          let standing ←
+            native.commit.act_standing native.commit.Act.Push commit_standing
+              publish_standing
+          native.commit.push_judged site standing call answer present
+      else
+        ok (native.commit.PushAdmission.Refuse
+          native.commit.PushRefusal.Remote)
+    else
+      ok (native.commit.PushAdmission.Refuse native.commit.PushRefusal.Branch)
+  else ok (native.commit.PushAdmission.Refuse native.commit.PushRefusal.Grant)
 
 end writfold_core

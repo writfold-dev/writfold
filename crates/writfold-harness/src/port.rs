@@ -369,6 +369,10 @@ pub trait Tools: Sync {
     /// tree from now on.
     fn work(&self, _folders: &[String]) {}
 
+    /// The session's read-only shown folders (#1313): `worktree` may add a
+    /// worktree beside a repository in one without making it a work folder.
+    fn shown(&self, _folders: &[String]) {}
+
     /// The work folders the host found it can no longer use, since the last
     /// time this was asked (#1293).
     fn lost_work(&self) -> Vec<String> {

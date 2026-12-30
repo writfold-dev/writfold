@@ -65,3 +65,79 @@ pub(super) fn adding(detail: &mut Detail, call: &Call) {
     }
     detail.commit = Some(CommitFacts { branch: None, rows });
 }
+
+/// A push's box (#858): the remote (URL with credentials masked), branch,
+/// commits to be sent, hooks not run, and that this leaves the machine.
+pub(super) fn pushing(detail: &mut Detail, call: &Call) {
+    let Some(plan) = (call.commit.as_deref()).filter(|_| call.kind == crate::tool::Kind::Push)
+    else {
+        return;
+    };
+    let Some(push) = &plan.push else {
+        return;
+    };
+    detail.rung = "publishing".to_owned();
+    detail.does = format!("push {} to {}", push.branch, push.remote);
+    detail.adds = "sends commits to a remote repository; this leaves this machine, made by the harness as you with hooks off".to_owned();
+    detail.without = "nothing is pushed; nothing leaves this machine".to_owned();
+    detail.change = (push.commits.iter())
+        .map(|(id, subject)| format!("{id} {subject}"))
+        .collect();
+    let tip: String = push.tip.chars().take(7).collect();
+    let commits = if push.commits.is_empty() {
+        format!("tip {tip} (up to date or new remote branch)")
+    } else {
+        push.commits
+            .iter()
+            .map(|(id, subject)| format!("{id} {subject}"))
+            .collect::<Vec<_>>()
+            .join(" · ")
+    };
+    let mut rows = vec![
+        ("remote", format!("{} · {}", push.remote, push.url)),
+        ("branch", push.branch.clone()),
+        ("tip", tip),
+        ("commits", commits),
+        ("leaves", "this leaves this machine".to_owned()),
+    ];
+    if !plan.hooks.is_empty() {
+        rows.push(("hooks", format!("not run: {}", plan.hooks.join(", "))));
+    }
+    detail.commit = Some(CommitFacts { branch: None, rows });
+}
+
+/// A fast-forward's box (#1313): branch, from -> to, commits gained, hooks
+/// not run; offers the same branch session approval as `commit`.
+pub(super) fn forwarding(detail: &mut Detail, call: &Call) {
+    let Some(plan) = (call.commit.as_deref()).filter(|_| call.kind == crate::tool::Kind::Forward)
+    else {
+        return;
+    };
+    let Some(fwd) = &plan.forward else {
+        return;
+    };
+    detail.rung = "a commit".to_owned();
+    detail.does = format!("fast-forward {} to {}", fwd.branch, fwd.target);
+    detail.adds = "moves this branch forward locally to a commit already here, made by the harness as you with hooks off; nothing leaves this machine".to_owned();
+    detail.without = "the branch stays where it is".to_owned();
+    detail.change = (fwd.commits.iter())
+        .map(|(id, subject)| format!("{id} {subject}"))
+        .collect();
+    let from: String = fwd.from.chars().take(7).collect();
+    let to: String = fwd.to.chars().take(7).collect();
+    let mut rows = vec![
+        ("branch", fwd.branch.clone()),
+        ("from", from),
+        ("to", format!("{} · {to}", fwd.target)),
+    ];
+    if let Some(folder) = &plan.folder {
+        rows.push(("repository", folder.clone()));
+    }
+    if !plan.hooks.is_empty() {
+        rows.push(("hooks", format!("not run: {}", plan.hooks.join(", "))));
+    }
+    detail.commit = Some(CommitFacts {
+        branch: Some(fwd.branch.clone()),
+        rows,
+    });
+}

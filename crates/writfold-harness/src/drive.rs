@@ -19,9 +19,12 @@ mod pump;
 mod replies;
 /// What the host is told of a view before the operator sees it. Every way a
 /// view reaches them passes here.
-fn hosted(view: &View, tools: &dyn Tools) {
+fn hosted(view: &View, engine: &Engine, tools: &dyn Tools) {
     if let View::Mode(mode) = view {
         tools.mode(mode);
+    }
+    if let View::Approvals { .. } = view {
+        tools.shown(&engine.kept_folders());
     }
 }
 
@@ -473,7 +476,7 @@ fn show_view(view: View, engine: &Engine, ports: &mut Ports<'_>, shown: &mut Vec
     if let View::Rewound { agent, keep } = &view {
         ports.policy.rewound(*agent, *keep);
     }
-    hosted(&view, ports.tools);
+    hosted(&view, engine, ports.tools);
     journal_end(&view, ports);
     shown.push(view);
 }

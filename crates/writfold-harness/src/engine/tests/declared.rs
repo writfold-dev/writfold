@@ -72,7 +72,16 @@ pub(crate) fn of(call: &Call) -> Wants {
         ]),
         Kind::Deliver => Wants::one(Act::Deliver),
         Kind::Publish => Wants::one(Act::Publish),
-        Kind::Commit => {
+        Kind::Push => {
+            let name = call
+                .commit
+                .as_ref()
+                .and_then(|plan| plan.push.as_ref())
+                .map(|push| vec![push.remote.clone(), push.branch.clone()])
+                .unwrap_or_else(|| vec![call.subject.clone()]);
+            Wants::must(vec![Want::new(Act::Push, At::Beyond, name)])
+        }
+        Kind::Commit | Kind::Forward => {
             let branch = call.commit.as_ref().and_then(|plan| plan.branch.clone());
             let name = branch.into_iter().collect();
             Wants::must(vec![Want::new(Act::Commit, At::Tree, name)])

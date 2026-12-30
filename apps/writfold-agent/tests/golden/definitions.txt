@@ -12,6 +12,8 @@ skill      | declared skill id                                | look           |
 edit       | replace, create, write, delete, move, or multi-file changes | change         | files                      | -
 commit     | named paths, optional branch                     | look + change  | files, refs                | one commit on named paths; never pushes
 worktree   | create worktree at path                          | change         | refs, tree                 | -
+push       | branch, optional remote                          | emit           | remote refs                | -
+forward    | fast-forward checked-out branch to local commit  | look + change  | refs, tree                 | one fast-forward of a checked-out branch to a local commit; never fetches or rewrites history
 adopt      | child worktree changes                           | change         | files                      | -
 run        | sandboxed command (optional write/network/folders) | exec           | process, tree              | one supervised process group with timeout; optional write, network, or shown folders
 run        | command with outside=true                        | exec           | process outside sandbox    | one supervised process group without sandbox; requires operator approval

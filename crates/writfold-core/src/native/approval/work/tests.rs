@@ -68,3 +68,67 @@ fn only_the_operator_makes_a_work_folder_and_it_covers_its_own() {
     assert!(!covers_work(&granted, &[]));
     assert!(!covers_work(&[Vec::new()], &[folder(&[1], true, false)]));
 }
+
+#[test]
+fn worktree_grants_only_new_and_forward_matches_commit() {
+    use crate::native::approval::{
+        Class, LocalGit, Mode, Standing, local_git_class, local_git_standing,
+    };
+    let open = WorkPlace {
+        holds_home: false,
+        holds_tree: false,
+        sign_in: false,
+        tool_root: false,
+        reserved: false,
+        unlooked: false,
+    };
+    let folder = |path: &[u64], write: bool, secret: bool| Folder {
+        path: path.to_vec(),
+        write,
+        secret,
+    };
+    let repo = [10, 20];
+    let new_wt = [10, 21];
+    assert!(worktree_covers(
+        Some(Answer::Session),
+        open,
+        &repo,
+        &new_wt,
+        &folder(&[10, 21, 1], true, false),
+    ));
+    // Shown repository itself is NEVER covered.
+    assert!(!worktree_covers(
+        Some(Answer::Session),
+        open,
+        &repo,
+        &new_wt,
+        &folder(&[10, 20], true, false),
+    ));
+    // Ancestor of repository is refused.
+    assert!(!worktree_covers(
+        Some(Answer::Session),
+        open,
+        &repo,
+        &[10],
+        &folder(&[10, 20], true, false),
+    ));
+    // Forward is judged identically to Commit across all modes and declarations.
+    assert_eq!(local_git_class(LocalGit::Forward), Class::Commit);
+    assert_eq!(
+        local_git_class(LocalGit::Forward),
+        local_git_class(LocalGit::Commit)
+    );
+    for mode in [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open] {
+        for declared in [
+            None,
+            Some(Standing::Held),
+            Some(Standing::Ask),
+            Some(Standing::Off),
+        ] {
+            assert_eq!(
+                local_git_standing(mode, LocalGit::Forward, declared),
+                local_git_standing(mode, LocalGit::Commit, declared),
+            );
+        }
+    }
+}

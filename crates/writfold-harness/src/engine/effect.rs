@@ -26,8 +26,8 @@ pub(super) fn gate(held: &super::Held) -> Site {
         Kind::Spawn => Site::SubagentStart,
         Kind::Mail => Site::MailSend,
         Kind::Deliver => Site::Deliver,
-        // A commit is judged where one typed into a shell is (#853).
-        Kind::Publish | Kind::Commit => Site::Publish,
+        // A commit, push, or fast-forward is judged where one typed into a shell is (#853, #858, #1313).
+        Kind::Publish | Kind::Commit | Kind::Push | Kind::Forward => Site::Publish,
         Kind::Read
         | Kind::Write
         | Kind::Shell
@@ -67,7 +67,8 @@ pub(crate) fn of(call: &Call, said: Option<&Wants>) -> Act {
         Kind::Ask => Act::Ask,
         Kind::Deliver => Act::Deliver,
         Kind::Publish => Act::Publish,
-        Kind::Commit => Act::Commit,
+        Kind::Push => Act::Push,
+        Kind::Commit | Kind::Forward => Act::Commit,
     }
 }
 

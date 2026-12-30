@@ -90,7 +90,9 @@ impl Tally {
             | Kind::Web
             | Kind::Ask
             | Kind::Report
-            | Kind::Worktree => {}
+            | Kind::Worktree
+            | Kind::Push
+            | Kind::Forward => {}
         }
         if status == Status::Lost {
             self.uncertain = bump(self.uncertain);

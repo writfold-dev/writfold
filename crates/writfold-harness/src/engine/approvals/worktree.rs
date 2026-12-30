@@ -1,18 +1,38 @@
-//! What the engine makes of a `worktree` call (#1294). The operator is asked
-//! for every one, and Core's `permit` says so; here are the faults of its
-//! arguments. The yes adds the new folder as a work folder, judged by the
-//! proved `native::approval::grants_work` as the box's tick is.
-use super::{super::Engine, commits::said, work::why_not};
+//! What the engine makes of a `worktree` call (#1294, #1313). The operator
+//! is asked for every one, and Core's `permit` says so; here are the faults
+//! of its arguments. The yes adds ONLY the new folder as a work folder (never
+//! the shown repository), judged by the proved `native::approval::grants_work`
+//! and `native::approval::worktree_covers`.
+use super::{super::Engine, commits::said, folders::components, work::why_not};
 use crate::{
-    event::{Command, WorkBy},
+    event::{Command, NewTree, WorkBy},
     id::AgentId,
     site::Verdict,
     tool::{Call, Kind, Status},
 };
 use writfold_core::guard::Decision;
-use writfold_core::native::approval::{self, Answer};
+use writfold_core::native::approval::{self, Answer, Folder};
 
 const AGAIN: &str = "name a new branch, a base that is here and a new folder beside the repository";
+
+/// Whether approving `made` grants the new folder alone and never the
+/// repository itself, via Core's proved `approval::worktree_covers` (#1313).
+fn covers_only_new(engine: &Engine, made: &NewTree) -> bool {
+    let repo = components(&engine.names, &made.repository);
+    let new_folder = components(&engine.names, &made.path);
+    let target = Folder {
+        path: new_folder.clone(),
+        write: true,
+        secret: false,
+    };
+    approval::worktree_covers(
+        Some(Answer::Session),
+        made.place,
+        &repo,
+        &new_folder,
+        &target,
+    )
+}
 
 impl Engine {
     /// What the site's verdict at pre-tool becomes for a `worktree` call:
@@ -39,7 +59,9 @@ impl Engine {
         let Some(made) = &plan.made else {
             return deny("the worktree was not planned", AGAIN);
         };
-        if !approval::grants_work(WorkBy::Box, Some(Answer::Session), made.place) {
+        if !approval::grants_work(WorkBy::Box, Some(Answer::Session), made.place)
+            || !covers_only_new(self, made)
+        {
             let why = format!(
                 "{} could not be a work folder: {}",
                 made.path,
@@ -53,8 +75,8 @@ impl Engine {
         }
     }
 
-    /// The worktree of the call at `pos` of `agent` was made: its folder is a
-    /// work folder, by the answer that made it.
+    /// The worktree of the call at `pos` of `agent` was made: ONLY its new
+    /// folder becomes a work folder, never the repository it was created beside.
     pub(in crate::engine) fn made_worktree(
         &mut self,
         agent: AgentId,
@@ -65,19 +87,19 @@ impl Engine {
             .agents
             .get(&agent)
             .and_then(|state| state.calls.get(pos));
-        let path = held
+        let made = held
             .filter(|held| held.call.kind == Kind::Worktree)
             .filter(|held| {
                 held.outcome
                     .as_ref()
                     .is_some_and(|done| done.status == Status::Ok)
             })
-            .and_then(|held| held.call.commit.as_deref()?.made.as_ref())
-            .map(|made| made.path.clone());
-        if let Some(path) = path
-            && self.add_work(&path)
+            .and_then(|held| held.call.commit.as_deref()?.made.clone());
+        if let Some(made) = made
+            && covers_only_new(self, &made)
+            && self.add_work(&made.path)
         {
-            self.tell_work(&format!("now a work folder: {path}"), out);
+            self.tell_work(&format!("now a work folder: {}", made.path), out);
         }
     }
 }

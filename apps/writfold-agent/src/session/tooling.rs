@@ -36,6 +36,33 @@ fn make_retained(at: &Where, policy: &mut CorePolicy) -> tools::Retained {
     retained
 }
 
+fn host_git_tools(
+    at: &Where,
+    trees: &crate::trees::Trees,
+    work: &crate::work::Folders,
+    roots: crate::roots::Shared,
+) -> (tools::Commit, tools::Worktree, tools::Push, tools::Forward) {
+    (
+        tools::Commit {
+            work: work.clone(),
+            ..tools::Commit::new(at.cwd.clone(), at.kb.clone(), trees.clone())
+        },
+        tools::Worktree {
+            work: work.clone(),
+            roots,
+            ..tools::Worktree::new(at.cwd.clone(), at.kb.clone(), trees.clone())
+        },
+        tools::Push {
+            work: work.clone(),
+            ..tools::Push::new(at.cwd.clone(), trees.clone())
+        },
+        tools::Forward {
+            work: work.clone(),
+            ..tools::Forward::new(at.cwd.clone(), trees.clone())
+        },
+    )
+}
+
 pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools {
     let stops: Arc<tools::run::stops::Stops> = Arc::default();
     let roots = policy.roots.clone();
@@ -48,6 +75,7 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         crate::work::Folders::default(),
         retained.tasks.clone(),
     );
+    let (commit, worktree, push, forward) = host_git_tools(at, &trees, &work, roots.clone());
     tools::CoreTools {
         web: tools::Web {
             stops: stops.clone(),
@@ -83,14 +111,14 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         },
         run: tools::Run {
             tree: at.cwd.clone(),
-            trees: trees.clone(),
+            trees,
             kb: at.kb.clone(),
-            work: work.clone(),
+            work,
             seen: policy.seen.clone(),
             retained,
             stops,
             known: Default::default(),
-            roots: roots.clone(),
+            roots,
             session: policy.session.clone(),
         }
         .remember(),
@@ -102,15 +130,10 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         report: report_tool(at, policy),
         deliver: tools::Deliver(delivering.clone()),
         publish: tools::Publish(delivering),
-        commit: tools::Commit {
-            work: work.clone(),
-            ..tools::Commit::new(at.cwd.clone(), at.kb.clone(), trees.clone())
-        },
-        worktree: tools::Worktree {
-            work: work.clone(),
-            roots,
-            ..tools::Worktree::new(at.cwd.clone(), at.kb.clone(), trees.clone())
-        },
+        commit,
+        worktree,
+        push,
+        forward,
         kb,
     }
 }
@@ -238,6 +261,7 @@ pub(crate) fn resume_work(
 ) {
     let folders = engine.work_folders();
     writfold_harness::port::Tools::work(set, &folders);
+    writfold_harness::port::Tools::shown(set, &engine.kept_folders());
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let roots = set.run.roots.now();
     let session = crate::work::Session {

@@ -481,6 +481,22 @@ theorem = "Writfold.Core.Conform.approval_standing_implements"
 laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_monotone", "Calculus.Approval.confirm_asks_commit", "Calculus.Approval.off_stays_off", "Calculus.Approval.ask_stays_ask", "Calculus.Approval.flow_holds_only_contained", "Calculus.Approval.network_needs_operator", "Calculus.Approval.outside_always_asks", "Calculus.Approval.protected_push_always_asks", "Calculus.Approval.open_holds_all_but_off"]
 
 [[link]]
+function = "native.approval.local_git_class"
+implements = "Calculus.Approval.localGitClass"
+theorem = "Writfold.Core.Conform.approval_local_git_class_implements"
+laws = ["Calculus.Approval.forward_is_commit_class"]
+
+[[link]]
+function = "native.approval.local_git_standing"
+implements = "Calculus.Approval.localGitStanding"
+theorem = "Writfold.Core.Conform.approval_local_git_standing_implements"
+laws = ["Calculus.Approval.forward_is_commit_class"]
+
+[[local]]
+type = "native.approval.LocalGit"
+why = "a local host Git operation (commit or forward), input to local_git_class and never a stored word; localGitOf keeps both"
+
+[[link]]
 function = "native.approval.effective"
 implements = "Calculus.Approval.effective"
 theorem = "Writfold.Core.Conform.approval_effective_implements"
@@ -533,6 +549,12 @@ function = "native.approval.work.covers_work"
 implements = "Calculus.Approval.coversWork"
 theorem = "Writfold.Core.Conform.approval_covers_work_implements"
 laws = ["Calculus.Approval.work_cover_subset", "Calculus.Approval.work_never_secret"]
+
+[[link]]
+function = "native.approval.work.worktree_covers"
+implements = "Calculus.Approval.worktreeCovers"
+theorem = "Writfold.Core.Conform.approval_worktree_covers_implements"
+laws = ["Calculus.Approval.worktree_grants_only_new"]
 
 [[out]]
 function = "native.approval.work.in_work"
@@ -2076,6 +2098,40 @@ why = "why a commit is refused, an answer of admit the host puts into words; com
 [[local]]
 type = "native.commit.Admission"
 why = "the answer of admit, not a stored word; commitAdmissionOf keeps all three"
+
+[[link]]
+function = "native.commit.admit_push"
+implements = "Calculus.Commit.admitPush"
+theorem = "Writfold.Core.Conform.commit_admit_push_implements"
+laws = ["Calculus.Commit.admitPush_inv", "Calculus.Commit.push_needs_grant", "Calculus.Commit.push_existing_branch_and_remote", "Calculus.Commit.push_never_forced", "Calculus.Commit.push_exact", "Calculus.Commit.push_moved_tip_asks", "Calculus.Commit.push_is_publish", "Calculus.Commit.push_deny_stays", "Calculus.Commit.push_off_stays", "Calculus.Commit.push_no_operator_never_asks", "Calculus.Commit.push_asked_then_admitted"]
+
+[[out]]
+function = "native.commit.act_standing"
+why = "which standing governs an act, an intermediate of admit_push; proved by commit_act_standing_implements"
+
+[[out]]
+function = "native.commit.push_answered"
+why = "whether an operator answer admits this exact push, an intermediate of admit_push; proved by commit_push_answered_implements"
+
+[[out]]
+function = "native.commit.push_judged"
+why = "what the rules and publish standing leave open for a push, the last step of admit_push; proved by commit_push_judged_implements"
+
+[[local]]
+type = "native.commit.PushCall"
+why = "the push a call asks for, an input of admit_push and never a stored word; pushCallOf keeps every field"
+
+[[local]]
+type = "native.commit.PushAnswer"
+why = "the operator answer presented for a push, tagged with its act; pushAnswerOf keeps both fields"
+
+[[local]]
+type = "native.commit.PushRefusal"
+why = "why a push is refused, an answer of admit_push the host puts into words; pushRefusalOf keeps every variant"
+
+[[local]]
+type = "native.commit.PushAdmission"
+why = "the answer of admit_push, not a stored word; pushAdmissionOf keeps all three"
 
 [[link]]
 function = "native.receipt.report"

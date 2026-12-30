@@ -165,3 +165,129 @@ fn a_commit_approval_says_nothing_of_a_push() {
         assert!(!covers(1, Act::Post, branch));
     }
 }
+
+#[test]
+fn push_is_publish_and_exact() {
+    let ok = PushCall {
+        branch_exists: true,
+        remote_exists: true,
+        force: false,
+        digest: 7,
+    };
+    let commit_yes = Some(PushAnswer {
+        act: Act::Commit,
+        approval: Approval::Once(7),
+    });
+    assert_eq!(
+        admit_push(
+            true,
+            Decision::Pass,
+            Standing::Held,
+            Standing::Ask,
+            ok,
+            commit_yes,
+            true
+        ),
+        PushAdmission::Ask
+    );
+    let yes = Some(PushAnswer {
+        act: Act::Push,
+        approval: Approval::Once(7),
+    });
+    assert_eq!(
+        admit_push(
+            true,
+            Decision::Pass,
+            Standing::Off,
+            Standing::Ask,
+            ok,
+            yes,
+            true
+        ),
+        PushAdmission::Push
+    );
+    let moved = PushCall { digest: 8, ..ok };
+    assert_eq!(
+        admit_push(
+            true,
+            Decision::Pass,
+            Standing::Held,
+            Standing::Ask,
+            moved,
+            yes,
+            true
+        ),
+        PushAdmission::Ask
+    );
+}
+
+#[test]
+fn push_never_forced_and_checks_prerequisites() {
+    let ok = PushCall {
+        branch_exists: true,
+        remote_exists: true,
+        force: false,
+        digest: 7,
+    };
+    let yes = Some(PushAnswer {
+        act: Act::Push,
+        approval: Approval::Once(7),
+    });
+    let forced = PushCall { force: true, ..ok };
+    assert_eq!(
+        admit_push(
+            true,
+            Decision::Pass,
+            Standing::Held,
+            Standing::Held,
+            forced,
+            yes,
+            true
+        ),
+        PushAdmission::Refuse(PushRefusal::Force)
+    );
+    assert_eq!(
+        admit_push(
+            false,
+            Decision::Pass,
+            Standing::Held,
+            Standing::Held,
+            ok,
+            yes,
+            true
+        ),
+        PushAdmission::Refuse(PushRefusal::Grant)
+    );
+    let no_branch = PushCall {
+        branch_exists: false,
+        ..ok
+    };
+    assert_eq!(
+        admit_push(
+            true,
+            Decision::Pass,
+            Standing::Held,
+            Standing::Held,
+            no_branch,
+            yes,
+            true
+        ),
+        PushAdmission::Refuse(PushRefusal::Branch)
+    );
+    let no_remote = PushCall {
+        remote_exists: false,
+        ..ok
+    };
+    assert_eq!(
+        admit_push(
+            true,
+            Decision::Pass,
+            Standing::Held,
+            Standing::Held,
+            no_remote,
+            yes,
+            true
+        ),
+        PushAdmission::Refuse(PushRefusal::Remote)
+    );
+}

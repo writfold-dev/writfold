@@ -39,6 +39,12 @@ pub enum Kind {
     /// A new branch and its worktree beside a repository, made by the host
     /// (`worktree`, #1294); the operator is asked for each.
     Worktree,
+    /// One local branch pushed to one remote by the host (`push`, #858),
+    /// never forced and with every hook off.
+    Push,
+    /// One fast-forward of a checked-out branch to a local commit, made by
+    /// the host (`forward`, #1313) with hooks off.
+    Forward,
 }
 
 impl Kind {
@@ -47,7 +53,13 @@ impl Kind {
         match self {
             Kind::Read => "file.read",
             Kind::Write => "file.write",
-            Kind::Shell | Kind::Kb | Kind::Publish | Kind::Commit | Kind::Worktree => "shell",
+            Kind::Shell
+            | Kind::Kb
+            | Kind::Publish
+            | Kind::Commit
+            | Kind::Worktree
+            | Kind::Push
+            | Kind::Forward => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
             Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web | Kind::Report => "tool",

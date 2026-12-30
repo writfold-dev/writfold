@@ -190,4 +190,99 @@ theorem commit_admit_implements (can_write can_commit : Bool) (site : guard.Deci
         | some why => simp [WP.spec_ok, commitAdmissionOf]
         | none => simpa using commit_judged_implements site standing c a present
 
+def pushCallOf (c : native.commit.PushCall) : Calculus.Commit.PushCall :=
+  ⟨c.branch_exists, c.remote_exists, c.force, c.digest.val⟩
+
+def pushAnswerOf (a : native.commit.PushAnswer) : Calculus.Commit.PushAnswer :=
+  ⟨commitActOf a.act, commitApprovalOf a.approval⟩
+
+def pushRefusalOf : native.commit.PushRefusal → Calculus.Commit.PushRefusal
+  | .Grant => .grant
+  | .Branch => .branch
+  | .Remote => .remote
+  | .Force => .force
+  | .Rule => .rule
+  | .Off => .off
+  | .Operator => .operator
+
+def pushAdmissionOf : native.commit.PushAdmission → Calculus.Commit.PushAdmission
+  | .Push => .push
+  | .Ask => .ask
+  | .Refuse why => .refuse (pushRefusalOf why)
+
+/-- Which standing governs an act (#858). -/
+@[step]
+theorem commit_act_standing_implements (act : native.commit.Act)
+    (commit publish : native.approval.Standing) :
+    native.commit.act_standing act commit publish ⦃ r =>
+      approvalStandingOf r = Calculus.Commit.actStanding (commitActOf act)
+        (approvalStandingOf commit) (approvalStandingOf publish) ⦄ := by
+  unfold native.commit.act_standing
+  cases act <;> simp [WP.spec_ok, commitActOf, Calculus.Commit.actStanding]
+
+/-- Whether an answer admits this exact push (#858). -/
+@[step]
+theorem commit_push_answered_implements (c : native.commit.PushCall)
+    (a : Option native.commit.PushAnswer) :
+    native.commit.push_answered c a ⦃ b =>
+      b = Calculus.Commit.pushAnswered (pushCallOf c) (a.map pushAnswerOf) ⦄ := by
+  unfold native.commit.push_answered
+  rcases a with _ | ⟨act, ap⟩
+  · simp [WP.spec_ok, Calculus.Commit.pushAnswered]
+  · cases act with
+    | Commit => simp [WP.spec_ok, Calculus.Commit.pushAnswered, pushAnswerOf, commitActOf]
+    | Post => simp [WP.spec_ok, Calculus.Commit.pushAnswered, pushAnswerOf, commitActOf]
+    | Push =>
+      cases ap with
+      | Session b =>
+        simp [WP.spec_ok, Calculus.Commit.pushAnswered, pushAnswerOf, commitActOf, commitApprovalOf]
+      | Once d =>
+        by_cases h : d = c.digest
+        · simp [WP.spec_ok, Calculus.Commit.pushAnswered, pushAnswerOf, pushCallOf,
+            commitActOf, commitApprovalOf, h]
+        · have : d.val ≠ c.digest.val := fun e => h (UScalar.eq_of_val_eq e)
+          simp [WP.spec_ok, Calculus.Commit.pushAnswered, pushAnswerOf, pushCallOf,
+            commitActOf, commitApprovalOf, h, this]
+
+/-- What the rules and the publish standing leave open for a push (#858). -/
+theorem commit_push_judged_implements (site : guard.Decision)
+    (standing : native.approval.Standing) (c : native.commit.PushCall)
+    (a : Option native.commit.PushAnswer) (present : Bool) :
+    native.commit.push_judged site standing c a present ⦃ r =>
+      pushAdmissionOf r = Calculus.Commit.pushJudged (decisionOf site)
+        (approvalStandingOf standing) (pushCallOf c) (a.map pushAnswerOf) present ⦄ := by
+  unfold native.commit.push_judged
+  cases site <;> cases standing <;>
+    first
+    | (simp [WP.spec_ok, Calculus.Commit.pushJudged, decisionOf, approvalStandingOf,
+        pushAdmissionOf, pushRefusalOf]; done)
+    | (apply WP.spec_bind (commit_push_answered_implements c a)
+       intro b hb
+       cases b <;> cases present <;>
+         simp [WP.spec_ok, Calculus.Commit.pushJudged, decisionOf, approvalStandingOf,
+           pushAdmissionOf, pushRefusalOf, ← hb])
+
+/-- Whether this exact push may be made now (#858). -/
+theorem commit_admit_push_implements (can_publish : Bool) (site : guard.Decision)
+    (commit_standing publish_standing : native.approval.Standing)
+    (c : native.commit.PushCall) (a : Option native.commit.PushAnswer) (present : Bool) :
+    native.commit.admit_push can_publish site commit_standing publish_standing c a present ⦃ r =>
+      pushAdmissionOf r = Calculus.Commit.admitPush can_publish (decisionOf site)
+        (approvalStandingOf commit_standing) (approvalStandingOf publish_standing)
+        (pushCallOf c) (a.map pushAnswerOf) present ⦄ := by
+  unfold native.commit.admit_push Calculus.Commit.admitPush
+  cases can_publish
+  · simp [WP.spec_ok, pushAdmissionOf, pushRefusalOf]
+  · cases hbe : c.branch_exists
+    · simp [WP.spec_ok, pushCallOf, hbe, pushAdmissionOf, pushRefusalOf]
+    · cases hre : c.remote_exists
+      · simp [WP.spec_ok, pushCallOf, hbe, hre, pushAdmissionOf, pushRefusalOf]
+      · cases hf : c.force
+        · simp only [Bool.false_eq_true, ↓reduceIte, pushCallOf, hbe, hre, hf]
+          step with commit_act_standing_implements as ⟨s, hs⟩
+          apply WP.spec_mono (commit_push_judged_implements site s c a present)
+          intro r hr
+          simpa [hs, commitActOf, pushCallOf, hbe, hre, hf] using hr
+        · simp [WP.spec_ok, pushCallOf, hbe, hre, hf, pushAdmissionOf, pushRefusalOf]
+
 end Writfold.Core.Conform

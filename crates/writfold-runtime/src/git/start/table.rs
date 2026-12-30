@@ -36,6 +36,9 @@ pub enum Does {
     /// KB sync (`writfold kb sync`, #1778): fetch, merge (never rebase),
     /// push (never forced), and `maintenance run --auto`.
     Sync,
+    /// Host `push` tool (#858): one non-forced branch push, `remote` lookup,
+    /// and `ls-remote` verification, with hooks off and no terminal prompt.
+    Push,
 }
 
 impl Does {
@@ -52,7 +55,7 @@ impl Does {
 
     pub(super) fn programs(self) -> Option<Programs> {
         match self {
-            Self::Reads | Self::Sync => None,
+            Self::Reads | Self::Sync | Self::Push => None,
             Self::Tree(programs) | Self::Writes(programs) | Self::Refresh(programs) => {
                 Some(programs)
             }
@@ -86,12 +89,13 @@ const TREE: [&str; 6] = [
     "check-attr",
 ];
 
-const WRITES: [&str; 17] = [
+const WRITES: [&str; 18] = [
     "add",
     "apply",
     "checkout",
     "config",
     "init",
+    "merge",
     "reset",
     "commit",
     "commit-tree",
@@ -105,6 +109,8 @@ const WRITES: [&str; 17] = [
     "worktree",
     "write-tree",
 ];
+
+const PUSH: [&str; 3] = ["ls-remote", "push", "remote"];
 
 const SYNC: [&str; 16] = [
     "cat-file",
@@ -132,6 +138,7 @@ fn list(does: Does) -> &'static [&'static str] {
         Does::Writes(_) => &WRITES,
         Does::Refresh(_) => &["update-index"],
         Does::Sync => &SYNC,
+        Does::Push => &PUSH,
     }
 }
 
@@ -206,13 +213,16 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
     if let Some(one) = options.iter().find(|one| looks_in(one)) {
         return Err(Refused::Call(format!("no call passes {one}")));
     }
-    if !matches!(does, Does::Writes(_) | Does::Sync)
+    if !matches!(does, Does::Writes(_) | Does::Sync | Does::Push)
         && let Some(one) = options.iter().find(|one| does_more(one))
     {
         return Err(Refused::Call(format!("{does:?} does not pass {one}")));
     }
     if does == Does::Sync {
         sync_arguments(subcommand, args)?;
+    }
+    if does == Does::Push {
+        push_arguments(subcommand, args)?;
     }
     // Only a branch that is not there yet is made with it, a transaction is
     // read from stdin (#1724), or Sync updates its own `refs/writfold/pushed/`.
@@ -231,6 +241,8 @@ pub(super) fn arguments(does: Does, subcommand: &str, args: &[OsString]) -> Resu
             .any(|one| has(one)),
         // Writing config is restricted strictly to enabling core.untrackedCache (#1781).
         (Does::Writes(_), "config") => args != ["--local", "core.untrackedCache", "true"],
+        // `merge` is restricted strictly to fast-forward only (`forward` tool, #1313).
+        (Does::Writes(_), "merge") => !is_ff_only_merge(args),
         (Does::Writes(_), "status") => {
             args != [
                 "--ignore-submodules=dirty",
@@ -312,125 +324,69 @@ fn is_sync_pushed_ref(args: &[OsString]) -> bool {
             .is_some_and(|r| r.starts_with("refs/writfold/pushed/"))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_subcommand_runs_only_where_the_table_has_it() {
-        let kinds = [
-            Does::Reads,
-            Does::Tree(Programs::Off),
-            Does::Writes(Programs::Off),
-        ];
-        for does in kinds {
-            for subcommand in list(does) {
-                for other in kinds {
-                    // `hash-object` hashes handed bytes or a file's, and
-                    // stores them; `config` and `status` also appear in
-                    // `Writes` strictly for #1781's untracked cache setup.
-                    let shared = *subcommand == "hash-object"
-                        || (*subcommand == "config"
-                            && matches!(other, Does::Reads | Does::Writes(_)))
-                        || (*subcommand == "status"
-                            && matches!(other, Does::Tree(_) | Does::Writes(_)));
-                    let listed = other == does || shared;
-                    assert_eq!(
-                        allowed(other, subcommand).is_ok(),
-                        listed,
-                        "{other:?} {subcommand}"
-                    );
-                }
-            }
-            for never in ["push", "fetch", "clone", "-c", "--git-dir", "!sh"] {
-                assert!(allowed(does, never).is_err(), "{does:?} {never}");
-            }
-        }
+/// Only `--ff-only` (optionally `-q`) followed by one non-option commit/ref (#1313).
+fn is_ff_only_merge(args: &[OsString]) -> bool {
+    let words: Vec<&str> = args.iter().filter_map(|a| a.to_str()).collect();
+    if words.len() != args.len() {
+        return false;
     }
-
-    #[test]
-    fn a_read_does_not_write_through_its_arguments() {
-        let ask = |does, sub, args: &[&str]| {
-            let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-            arguments(does, sub, &args).is_ok()
-        };
-        assert!(ask(Does::Reads, "config", &["--get", "a.b"]));
-        assert!(!ask(Does::Reads, "config", &["a.b", "c"]));
-        assert!(ask(
-            Does::Writes(Programs::Off),
-            "config",
-            &["--local", "core.untrackedCache", "true"]
-        ));
-        assert!(!ask(
-            Does::Writes(Programs::Off),
-            "config",
-            &["--local", "core.fsmonitor", "evil"]
-        ));
-        assert!(ask(Does::Reads, "symbolic-ref", &["--short", "-q", "HEAD"]));
-        assert!(!ask(Does::Reads, "symbolic-ref", &["HEAD", "refs/heads/x"]));
-        assert!(ask(
-            Does::Reads,
-            "hash-object",
-            &["--stdin", "--no-filters"]
-        ));
-        assert!(!ask(Does::Reads, "hash-object", &["--stdin-paths"]));
-        assert!(!ask(Does::Tree(Programs::Off), "hash-object", &["-w", "f"]));
-        let refresh = Does::Refresh(Programs::Off);
-        assert!(ask(refresh, "update-index", &["-q", "--refresh"]));
-        assert!(!ask(refresh, "update-index", &["--add", "f"]));
-        let diff = |arg| ask(Does::Tree(Programs::Off), "diff", &[arg]);
-        for more in [
-            "--output=f",
-            "--outp=f",
-            "--ext-diff",
-            "--textc",
-            "--filters",
-            "--show-sig",
-            "--submodule=diff",
-            "--format=%G?",
-            "--ignore-submodules=none",
-            "--ignore-sub=untracked",
-        ] {
-            assert!(!diff(more), "{more}");
+    match words.as_slice() {
+        ["--ff-only", target] | ["--ff-only", "-q", target] => {
+            !target.is_empty() && !target.starts_with('-')
         }
-        for fine in [
-            "--no-ext-diff",
-            "--no-textconv",
-            "--ignore-submodules=all",
-            "--ignore-space-change",
-            "--output-indicator-new=+",
-            "--show-toplevel",
-            "--submodule=short",
-            "--text",
-            "--filter=blob:none",
-            "100%Good.txt",
-        ] {
-            assert!(diff(fine), "{fine}");
-        }
-        assert!(diff("--") && ask(Does::Reads, "log", &["--", "--output"]));
-        assert!(!ask(
-            Does::Writes(Programs::Off),
-            "switch",
-            &["--ignore-submodules=none"]
-        ));
-    }
-
-    #[test]
-    fn update_ref_only_makes_a_new_branch() {
-        let does = Does::Writes(Programs::Off);
-        let ask = |args: &[&str]| {
-            let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-            arguments(does, "update-ref", &args).is_ok()
-        };
-        assert!(ask(&["refs/heads/topic", "abc", ""]));
-        for args in [
-            &["refs/heads/topic", "abc"][..],
-            &["refs/heads/topic", "abc", "def"],
-            &["refs/tags/v1", "abc", ""],
-            &["HEAD", "abc", ""],
-            &["-d", "refs/heads/topic", ""],
-        ] {
-            assert!(!ask(args), "{args:?}");
-        }
+        _ => false,
     }
 }
+
+/// Argument invariants for [`Does::Push`] (#858): never force-push, never
+/// mirror/prune/delete, and `push` sends exactly one `refs/heads/B:refs/heads/B`.
+fn push_arguments(subcommand: &str, args: &[OsString]) -> Result<(), Refused> {
+    match subcommand {
+        "push" => {
+            for arg in args {
+                let s = arg.to_string_lossy();
+                if matches!(
+                    s.as_ref(),
+                    "-f" | "--force" | "--mirror" | "--prune" | "--all" | "-d" | "--delete"
+                ) || s.starts_with("--force")
+                    || s.starts_with('+')
+                    || s.starts_with(':')
+                {
+                    return Err(Refused::Call(format!("host push never passes {s}")));
+                }
+            }
+            let plain: Vec<&str> = args
+                .iter()
+                .filter_map(|a| a.to_str())
+                .filter(|s| !s.starts_with('-'))
+                .collect();
+            let valid = matches!(
+                plain.as_slice(),
+                [remote, refspec]
+                    if !remote.is_empty()
+                        && refspec.starts_with("refs/heads/")
+                        && refspec
+                            .split_once(':')
+                            .is_some_and(|(lhs, rhs)| lhs == rhs)
+            );
+            if !valid {
+                return Err(Refused::Call(
+                    "host push sends only REMOTE refs/heads/BRANCH:refs/heads/BRANCH".to_owned(),
+                ));
+            }
+        }
+        "remote" => {
+            let ok = args.is_empty() || (args.len() == 2 && args[0].to_str() == Some("get-url"));
+            if !ok {
+                return Err(Refused::Call(
+                    "host push remote only lists remotes or runs `get-url`".to_owned(),
+                ));
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::commit::Approval]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 72:0-77:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 75:0-80:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Approval where
@@ -30,12 +30,34 @@ inductive native.commit.Approval where
 | Session : Std.U64 → native.commit.Approval
 
 /-- [writfold_core::native::commit::Admission]
-    Source: 'crates/writfold-core/src/native/commit.rs', lines 103:0-107:1
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 106:0-110:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.commit.Admission where
 | Commit : native.commit.Admission
 | Ask : native.commit.Admission
 | Refuse : native.commit.Refusal → native.commit.Admission
+
+/-- [writfold_core::native::commit::PushRefusal]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 244:0-259:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.PushRefusal where
+| Grant : native.commit.PushRefusal
+| Branch : native.commit.PushRefusal
+| Remote : native.commit.PushRefusal
+| Force : native.commit.PushRefusal
+| Rule : native.commit.PushRefusal
+| Off : native.commit.PushRefusal
+| Operator : native.commit.PushRefusal
+
+/-- [writfold_core::native::commit::PushAdmission]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 263:0-267:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.PushAdmission where
+| Push : native.commit.PushAdmission
+| Ask : native.commit.PushAdmission
+| Refuse : native.commit.PushRefusal → native.commit.PushAdmission
 
 end writfold_core

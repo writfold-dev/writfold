@@ -89,4 +89,41 @@ theorem work_cover_subset (granted : List (List Nat)) (asked : List Folder)
   simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff] at hp
   exact ⟨g, hg, hp.1, (isPrefix_iff _ _).1 hp.2⟩
 
+/-- Whether approving a `worktree` call beside `repository` with new folder
+`newFolder` (and place `p`) covers `target` as a work folder (#1313): only
+when `answer` grants `p`, `newFolder` is non-empty and is not the repository
+itself or an ancestor of it, and `target` is non-secret and lies under
+`newFolder`. -/
+def worktreeCovers (answer : Option Answer) (p : WorkPlace)
+    (repository newFolder : List Nat) (target : Folder) : Bool :=
+  grantsWork .box answer p && !newFolder.isEmpty && !target.secret &&
+    !isPrefix newFolder repository && isPrefix newFolder target.path
+
+/-- Approving a `worktree` beside a shown repository covers ONLY paths under
+the new worktree folder and grants no write to the shown repository itself. -/
+theorem worktree_grants_only_new (answer : Option Answer) (p : WorkPlace)
+    (repository newFolder : List Nat) (target : Folder) :
+    (worktreeCovers answer p repository newFolder target = true →
+      grantsWork .box answer p = true ∧
+      newFolder ≠ [] ∧
+      target.secret = false ∧
+      (∃ rest, target.path = newFolder ++ rest) ∧
+      ¬ (∃ rest, repository = newFolder ++ rest)) ∧
+    (target.path = repository →
+      worktreeCovers answer p repository newFolder target = false) := by
+  constructor
+  · intro h
+    simp only [worktreeCovers, Bool.and_eq_true, Bool.not_eq_true',
+      List.isEmpty_eq_false_iff, isPrefix_iff] at h
+    obtain ⟨⟨⟨⟨hg, hne⟩, hsec⟩, hnr⟩, hcov⟩ := h
+    refine ⟨hg, hne, hsec, hcov, ?_⟩
+    intro hr
+    have : isPrefix newFolder repository = true := (isPrefix_iff _ _).2 hr
+    rw [this] at hnr
+    exact Bool.noConfusion hnr
+  · intro hreq
+    unfold worktreeCovers
+    rw [hreq]
+    cases isPrefix newFolder repository <;> simp
+
 end Calculus.Approval

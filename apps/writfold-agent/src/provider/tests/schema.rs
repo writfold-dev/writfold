@@ -52,6 +52,11 @@ fn examples() -> Vec<(&'static str, Value)> {
                    "path": "../docs-topic"}),
         ),
         (
+            "push",
+            json!({"branch": "topic", "remote": "origin", "repository": "/r/docs"}),
+        ),
+        ("forward", json!({"to": "main", "repository": "/r/docs"})),
+        (
             "ask",
             json!({"question": "Which?", "many": false, "typed": true,
                    "options": [{"label": "a", "says": "first"}, {"label": "b", "says": "second"}]}),

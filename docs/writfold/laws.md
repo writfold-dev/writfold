@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=565 declared_out=424 remainder=0 of 989`
+`LAW_COVERAGE judged=569 declared_out=427 remainder=0 of 996`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -7489,6 +7489,17 @@ confirm_asks_commit (d : Option Standing) : standing .confirm .commit d ≠ .hel
 - Implemented by: `native.approval.standing`
 - Caught by: `approval-law-confirm-holds-commit`
 
+### `Calculus.Approval.forward_is_commit_class`
+
+`forward` is judged as `commit` is in every mode and under every declared standing: `confirm` asks, `auto` asks (once per branch), `flow` holds it (#1313).
+
+```lean
+forward_is_commit_class (m : Mode) (d : Option Standing) : localGitClass .forward = localGitClass .commit ∧ localGitStanding m .forward d = localGitStanding m .commit d ∧ localGitStanding .confirm .forward d ≠ .held ∧ localGitStanding .auto .forward none = .ask ∧ localGitStanding .flow .forward none = .held
+```
+
+- Implemented by: `native.approval.local_git_class`, `native.approval.local_git_standing`
+- Caught by: `approval-law-forward-not-commit`
+
 ### `Calculus.Approval.off_stays_off`
 
 What a file turns off is off in every mode.
@@ -7967,6 +7978,17 @@ work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversW
 
 - Implemented by: `native.approval.work.covers_work`
 - Caught by: `approval-law-folder-sibling`, `approval-law-work-cover`
+
+### `Calculus.Approval.worktree_grants_only_new`
+
+Approving a `worktree` beside a shown repository covers ONLY paths under the new worktree folder and grants no write to the shown repository itself.
+
+```lean
+worktree_grants_only_new (answer : Option Answer) (p : WorkPlace) (repository newFolder : List Nat) (target : Folder) : (worktreeCovers answer p repository newFolder target = true → grantsWork .box answer p = true ∧ newFolder ≠ [] ∧ target.secret = false ∧ (∃ rest, target.path = newFolder ++ rest) ∧ ¬ (∃ rest, repository = newFolder ++ rest)) ∧ (target.path = repository → worktreeCovers answer p repository newFolder target = false)
+```
+
+- Implemented by: `native.approval.work.worktree_covers`
+- Caught by: `work-law-worktree-covers-repo`
 
 ## Kept folders: stored only by the operator, active only in their tree, never a sign-in, home, tree holder or tool root, covering exactly what a session answer covers (#1314)
 
@@ -9890,6 +9912,127 @@ commit_never_publishes (act : Act) (h : act ≠ .commit) (held : Nat) (branch : 
 
 - Implemented by: `native.commit.covers`
 - Caught by: `commit-law-push-by-commit`
+
+### `Calculus.Commit.admitPush_inv`
+
+Past the grant, branch, remote and force refusals, the rules and publish standing decide; nothing else gets that far.
+
+```lean
+admitPush_inv (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) (h : admitPush canPublish site commitStanding publishStanding c a present = .push ∨ admitPush canPublish site commitStanding publishStanding c a present = .ask) : canPublish = true ∧ c.branchExists = true ∧ c.remoteExists = true ∧ c.force = false ∧ admitPush canPublish site commitStanding publishStanding c a present = pushJudged site (actStanding .push commitStanding publishStanding) c a present
+```
+
+- Implemented by: `native.commit.admit_push`
+- Caught by: `push-law-allow-force`, `push-law-no-grant`, `push-law-missing-branch-remote`
+
+### `Calculus.Commit.push_needs_grant`
+
+Without the publish grant no push is admitted.
+
+```lean
+push_needs_grant (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) (h : admitPush canPublish site commitStanding publishStanding c a present = .push) : canPublish = true
+```
+
+- Implemented by: `native.commit.admit_push`
+- Derived: admitPush_inv at an admitted push: push-law-no-grant breaks admitPush_inv
+
+### `Calculus.Commit.push_existing_branch_and_remote`
+
+An admitted push names an existing local branch and a configured remote.
+
+```lean
+push_existing_branch_and_remote (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) (h : admitPush canPublish site commitStanding publishStanding c a present = .push) : c.branchExists = true ∧ c.remoteExists = true
+```
+
+- Implemented by: `native.commit.admit_push`
+- Derived: admitPush_inv at an admitted push: push-law-missing-branch-remote breaks admitPush_inv
+
+### `Calculus.Commit.push_never_forced`
+
+No admitted push rewrites a remote branch with force (#858).
+
+```lean
+push_never_forced (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) (h : admitPush canPublish site commitStanding publishStanding c a present = .push) : c.force = false
+```
+
+- Implemented by: `native.commit.admit_push`
+- Derived: admitPush_inv at an admitted push: push-law-allow-force breaks admitPush_inv
+
+### `Calculus.Commit.push_exact`
+
+Above a held publish standing, a push is admitted only with a push approval whose digest names the exact commit pushed; a moved branch asks again (#858).
+
+```lean
+push_exact (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) (h : admitPush canPublish site commitStanding publishStanding c a present = .push) : (site = .pass ∧ publishStanding = .held) ∨ a = some ⟨.push, .once c.digest⟩
+```
+
+- Implemented by: `native.commit.admit_push`
+- Caught by: `push-law-commit-approval`, `push-law-commit-standing`, `push-law-moved-tip`, `push-law-deny-lifted`, `push-law-asks-nobody`
+
+### `Calculus.Commit.push_moved_tip_asks`
+
+A branch that moved since the last approval has a different digest and is not admitted under the old approval (#858).
+
+```lean
+push_moved_tip_asks (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (oldDigest : Nat) (present : Bool) (hs : publishStanding ≠ .held) (hdiff : oldDigest ≠ c.digest) : admitPush canPublish site commitStanding publishStanding c (some ⟨.push, .once oldDigest⟩) present ≠ .push
+```
+
+- Implemented by: `native.commit.admit_push`
+- Derived: push_exact at a moved tip digest: push-law-moved-tip breaks push_exact
+
+### `Calculus.Commit.push_is_publish`
+
+No `commit` standing or approval admits a push (#858): only the publish standing governs a push, and neither a commit approval nor a session approval answers it.
+
+```lean
+push_is_publish (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (present : Bool) : (∀ (ap : Approval), publishStanding ≠ .held → admitPush canPublish site commitStanding publishStanding c (some ⟨.commit, ap⟩) present ≠ .push) ∧ (∀ (act : Act) (b : Nat), publishStanding ≠ .held → admitPush canPublish site commitStanding publishStanding c (some ⟨act, .session b⟩) present ≠ .push) ∧ (publishStanding = .ask → admitPush canPublish site .held publishStanding c none present ≠ .push)
+```
+
+- Implemented by: `native.commit.admit_push`
+- Derived: push_exact at commit/session approval or held commit standing: push-law-commit-approval and push-law-commit-standing break push_exact
+
+### `Calculus.Commit.push_deny_stays`
+
+A rule's deny refuses a push.
+
+```lean
+push_deny_stays (canPublish : Bool) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) : ∃ why, admitPush canPublish .deny commitStanding publishStanding c a present = .refuse why
+```
+
+- Implemented by: `native.commit.admit_push`
+- Caught by: `push-law-no-grant`, `push-law-missing-branch-remote`, `push-law-deny-lifted`
+
+### `Calculus.Commit.push_off_stays`
+
+With publishing turned off, no answer pushes.
+
+```lean
+push_off_stays (canPublish : Bool) (site : Decision) (commitStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present : Bool) : ∃ why, admitPush canPublish site commitStanding .off c a present = .refuse why
+```
+
+- Implemented by: `native.commit.admit_push`
+- Caught by: `push-law-commit-standing`, `push-law-allow-force`, `push-law-no-grant`, `push-law-missing-branch-remote`, `push-law-deny-lifted`
+
+### `Calculus.Commit.push_no_operator_never_asks`
+
+With no operator there is no push question.
+
+```lean
+push_no_operator_never_asks (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) : admitPush canPublish site commitStanding publishStanding c a false ≠ .ask
+```
+
+- Implemented by: `native.commit.admit_push`
+- Caught by: `push-law-deny-lifted`, `push-law-asks-nobody`
+
+### `Calculus.Commit.push_asked_then_admitted`
+
+A push question is worth asking: a push yes to this exact digest admits it.
+
+```lean
+push_asked_then_admitted (canPublish : Bool) (site : Decision) (commitStanding publishStanding : Standing) (c : PushCall) (a : Option PushAnswer) (present later : Bool) (h : admitPush canPublish site commitStanding publishStanding c a present = .ask) : admitPush canPublish site commitStanding publishStanding c (some ⟨.push, .once c.digest⟩) later = .push
+```
+
+- Implemented by: `native.commit.admit_push`
+- Caught by: `push-law-commit-standing`, `push-law-deny-lifted`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -18538,6 +18681,8 @@ kernel that runs, or it goes.
 | `native.approval.kept.keepable` | `Calculus.Approval.keepable` | `Writfold.Core.Conform.approval_keepable_implements` |
 | `native.approval.kept.keeps_folder` | `Calculus.Approval.keepsFolder` | `Writfold.Core.Conform.approval_keeps_folder_implements` |
 | `native.approval.kept.kept_applies` | `Calculus.Approval.keptApplies` | `Writfold.Core.Conform.approval_kept_applies_implements` |
+| `native.approval.local_git_class` | `Calculus.Approval.localGitClass` | `Writfold.Core.Conform.approval_local_git_class_implements` |
+| `native.approval.local_git_standing` | `Calculus.Approval.localGitStanding` | `Writfold.Core.Conform.approval_local_git_standing_implements` |
 | `native.approval.project_ok` | `Calculus.Approval.projectOk` | `Writfold.Core.Conform.approval_project_ok_implements` |
 | `native.approval.renew` | `Calculus.Approval.renew` | `Writfold.Core.Conform.approval_renew_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
@@ -18545,6 +18690,7 @@ kernel that runs, or it goes.
 | `native.approval.work.covers_work` | `Calculus.Approval.coversWork` | `Writfold.Core.Conform.approval_covers_work_implements` |
 | `native.approval.work.grants_work` | `Calculus.Approval.grantsWork` | `Writfold.Core.Conform.approval_grants_work_implements` |
 | `native.approval.work.workable` | `Calculus.Approval.workable` | `Writfold.Core.Conform.approval_workable_implements` |
+| `native.approval.work.worktree_covers` | `Calculus.Approval.worktreeCovers` | `Writfold.Core.Conform.approval_worktree_covers_implements` |
 | `native.asked.count_ok` | `Calculus.Asked.countOk` | `Writfold.Core.Conform.asked_count_ok_implements` |
 | `native.asked.keeps` | `Calculus.Asked.keeps` | `Writfold.Core.Conform.asked_keeps_implements` |
 | `native.asked.pick_ok` | `Calculus.Asked.pickOk` | `Writfold.Core.Conform.asked_pick_ok_implements` |
@@ -18589,6 +18735,7 @@ kernel that runs, or it goes.
 | `native.change.renew_observed` | `Calculus.Change.renewObserved` | `Writfold.Core.Conform.change_renew_observed_implements` |
 | `native.change.stands` | `Calculus.Change.stands` | `Writfold.Core.Conform.change_stands_implements` |
 | `native.commit.admit` | `Calculus.Commit.admit` | `Writfold.Core.Conform.commit_admit_implements` |
+| `native.commit.admit_push` | `Calculus.Commit.admitPush` | `Writfold.Core.Conform.commit_admit_push_implements` |
 | `native.commit.branch_flaw` | `Calculus.Commit.branchFlaw` | `Writfold.Core.Conform.commit_branch_implements` |
 | `native.commit.covers` | `Calculus.Commit.covers` | `Writfold.Core.Conform.commit_covers_implements` |
 | `native.commit.paths_flaw` | `Calculus.Commit.pathsFlaw` | `Writfold.Core.Conform.commit_paths_implements` |
@@ -19149,8 +19296,11 @@ and the theorem that says what the absent key does.
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
 | `native.change.check_one` | one entry's standing check, a helper of change::admit; proved inside change_admit_implements (change_check_one_spec) |
 | `native.change.seen_before` | duplicate-cell scan over earlier entries, a helper of change::admit; proved inside change_admit_implements (change_seen_before_spec) |
+| `native.commit.act_standing` | which standing governs an act, an intermediate of admit_push; proved by commit_act_standing_implements |
 | `native.commit.answered` | whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements |
 | `native.commit.judged` | what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements |
+| `native.commit.push_answered` | whether an operator answer admits this exact push, an intermediate of admit_push; proved by commit_push_answered_implements |
+| `native.commit.push_judged` | what the rules and publish standing leave open for a push, the last step of admit_push; proved by commit_push_judged_implements |
 | `native.goal.by_host` | closed Who predicate helper inside native.goal.step (goal_by_host_implements, #1601) |
 | `native.goal.by_main` | closed Who predicate helper inside native.goal.step (goal_by_main_implements, #1601) |
 | `native.goal.by_operator` | closed Who predicate helper inside native.goal.step (goal_by_operator_implements, #1601) |

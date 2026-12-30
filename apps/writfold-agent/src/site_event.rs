@@ -58,6 +58,27 @@ fn worktree_command(args: &str) -> String {
     )
 }
 
+/// The command line a `push` call stands for (#858).
+fn push_command(call: &Call) -> String {
+    if let Some(push) = call.commit.as_deref().and_then(|p| p.push.as_ref()) {
+        return format!(
+            "git push {} refs/heads/{}:refs/heads/{}",
+            push.remote, push.branch, push.branch
+        );
+    }
+    let args = serde_json::from_str::<serde_json::Value>(&call.args).unwrap_or_default();
+    let remote = args["remote"].as_str().unwrap_or("");
+    let branch = args["branch"].as_str().unwrap_or("");
+    format!("git push {remote} refs/heads/{branch}:refs/heads/{branch}")
+}
+
+/// The command line a `forward` call stands for (#1313).
+fn forward_command(args: &str) -> String {
+    let args = serde_json::from_str::<serde_json::Value>(args).unwrap_or_default();
+    let to = args["to"].as_str().unwrap_or("");
+    format!("git merge --ff-only '{}'", to.replace('\'', "'\\''"))
+}
+
 /// The native `read` post-tool event, fed through `Binding::native()` so
 /// both built-in hosts share the same `file_read_text` rule (#1591): a text
 /// reply carries `type = "text"` and records as `file.read`; any other reply
@@ -137,6 +158,8 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
         Kind::Commit => commit_command(&call.args),
         // So does a rule for `git worktree add` (#1294).
         Kind::Worktree => worktree_command(&call.args),
+        Kind::Push => push_command(call),
+        Kind::Forward => forward_command(&call.args),
         // A guard rule on reads judges the root a search looks under.
         _ if searched => (serde_json::from_str::<serde_json::Value>(&call.args).ok())
             .and_then(|args| args["path"].as_str().map(str::to_owned))
