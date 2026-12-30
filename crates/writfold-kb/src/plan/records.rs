@@ -45,8 +45,21 @@ pub fn known(require: &[String]) -> std::result::Result<(), String> {
 pub struct Records {
     /// The text of each checkpoint entry, in file order.
     pub entries: Vec<String>,
+    /// Run-relative key for each entry (`checkpoints/<name>.md` or `checkpoint.md#<n>`).
+    pub entry_keys: Vec<String>,
     pub kb: String,
     pub proposals: u64,
+}
+
+/// A step's `saw`-based window (#1775): entry membership is decided by
+/// [`writfold_core::reroute::window_member`] and KB change by
+/// [`writfold_core::reroute::kb_changed_since`].
+#[derive(Clone, Debug, Default)]
+pub struct SawWindow {
+    pub prev_saw: Vec<String>,
+    pub step_saw: Vec<String>,
+    pub closed: bool,
+    pub prev_kb: Vec<String>,
 }
 
 impl Records {
@@ -65,18 +78,33 @@ fn sha(bytes: &[u8]) -> String {
 
 /// Read the run's records: its checkpoint entries, the KB digest (files outside `runs/`, from the index) and proposals.
 pub fn observe(session: &Session<'_>, rec: &Rec) -> Result<Records> {
-    let entries = crate::runs::entries(session, rec)
-        .iter()
+    let run_dir = crate::runs::dir(rec);
+    let prefix = format!("{run_dir}/");
+    let mut legacy_idx: usize = 0;
+    let mut entries = Vec::new();
+    let mut entry_keys = Vec::new();
+    for entry in crate::runs::entries(session, rec) {
         // Trimmed: appending an entry moves the blank line that ends the
         // one before it, which must not change that entry.
-        .map(|entry| {
-            session
-                .lines(&entry.path, entry.section.first + 1, entry.section.last)
-                .join("\n")
-                .trim()
-                .to_owned()
-        })
-        .collect();
+        let text = session
+            .lines(&entry.path, entry.section.first + 1, entry.section.last)
+            .join("\n")
+            .trim()
+            .to_owned();
+        let rel = entry
+            .path
+            .strip_prefix(&prefix)
+            .unwrap_or(&entry.path)
+            .to_owned();
+        let key = if rel == "checkpoint.md" {
+            legacy_idx += 1;
+            format!("checkpoint.md#{legacy_idx}")
+        } else {
+            rel
+        };
+        entries.push(text);
+        entry_keys.push(key);
+    }
     let mut statement = session.conn.prepare(
         "SELECT path, hex(sha256) FROM files WHERE path NOT LIKE 'runs/%' ORDER BY path",
     )?;
@@ -92,6 +120,7 @@ pub fn observe(session: &Session<'_>, rec: &Rec) -> Result<Records> {
     let proposals = crate::proposal::for_run(session.ws, &rec.id);
     Ok(Records {
         entries,
+        entry_keys,
         kb: format!("sha256:{}", crate::hex::hex(&hash.finalize())),
         proposals: u64::try_from(proposals).unwrap_or(u64::MAX),
     })
@@ -130,6 +159,153 @@ fn starts(line: &str, word: &str) -> bool {
     line.trim_start()
         .get(..word.len())
         .is_some_and(|head| head.eq_ignore_ascii_case(word))
+}
+
+/// The run-record digest of a window: `saw`-based when `saw` is present
+/// (#1775), else legacy [`digest`].
+pub fn digest_for(
+    begin: Option<&Baseline>,
+    end: &Baseline,
+    saw: Option<&SawWindow>,
+    records: &Records,
+) -> String {
+    let Some(sw) = saw else {
+        return digest(begin, end, records);
+    };
+    let (prior, in_window, kb_changed) = select_saw(sw, &end.kb, records);
+    let prior_hashes: Vec<String> = prior.iter().map(|e| sha(e.as_bytes())).collect();
+    let window_hashes: Vec<String> = in_window.iter().map(|e| sha(e.as_bytes())).collect();
+    let value = json!({
+        "mode": "saw",
+        "kb_changed": kb_changed,
+        "kb": end.kb,
+        "proposals": end.proposals,
+        "prior": prior_hashes,
+        "window": window_hashes,
+    });
+    sha(crate::gate::receipt::canonical(&value).as_bytes())
+}
+
+/// Partition `records.entries` into prior-seen entries and this step's window
+/// entries using [`writfold_core::reroute::window_member`], and check KB
+/// change using [`writfold_core::reroute::kb_changed_since`].
+fn select_saw<'a>(
+    sw: &SawWindow,
+    present_kb: &str,
+    records: &'a Records,
+) -> (Vec<&'a str>, Vec<&'a str>, bool) {
+    use std::collections::BTreeMap;
+    let mut ids: BTreeMap<String, u32> = BTreeMap::new();
+    let mut intern = |s: &str| -> u32 {
+        if let Some(&id) = ids.get(s) {
+            return id;
+        }
+        let next = u32::try_from(ids.len() + 1).unwrap_or(u32::MAX);
+        ids.insert(s.to_owned(), next);
+        next
+    };
+    let prev_ids: Vec<u32> = sw.prev_saw.iter().map(|s| intern(s)).collect();
+    let step_ids: Vec<u32> = sw.step_saw.iter().map(|s| intern(s)).collect();
+    let mut prior = Vec::new();
+    let mut in_window = Vec::new();
+    for (idx, text) in records.entries.iter().enumerate() {
+        let key = records
+            .entry_keys
+            .get(idx)
+            .map(String::as_str)
+            .unwrap_or("");
+        let rid = intern(key);
+        if writfold_core::reroute::window_member(rid, &prev_ids, &step_ids, sw.closed) {
+            in_window.push(text.as_str());
+        } else if prev_ids.contains(&rid) {
+            prior.push(text.as_str());
+        }
+    }
+    let mut kb_ids: BTreeMap<String, u32> = BTreeMap::new();
+    let mut intern_kb = |s: &str| -> u32 {
+        if let Some(&id) = kb_ids.get(s) {
+            return id;
+        }
+        let next = u32::try_from(kb_ids.len() + 1).unwrap_or(u32::MAX);
+        kb_ids.insert(s.to_owned(), next);
+        next
+    };
+    let prev_kb_ids: Vec<u32> = sw.prev_kb.iter().map(|k| intern_kb(k)).collect();
+    let present_kb_id = intern_kb(present_kb);
+    let kb_changed = writfold_core::reroute::kb_changed_since(present_kb_id, &prev_kb_ids);
+    (prior, in_window, kb_changed)
+}
+
+/// Evaluate `require` over a step window: `saw`-based when `saw` is present
+/// (#1775), else legacy [`evaluate`].
+pub fn evaluate_for(
+    require: &[String],
+    begin: Option<&Baseline>,
+    end: &Baseline,
+    saw: Option<&SawWindow>,
+    records: &Records,
+) -> Verdict {
+    let Some(sw) = saw else {
+        return evaluate(require, begin, end, records);
+    };
+    let (prior, in_window, kb_changed) = select_saw(sw, &end.kb, records);
+    let mut all_upto: Vec<&str> = prior;
+    all_upto.extend(in_window.iter().copied());
+    evaluate_entries(require, &in_window, &all_upto, kb_changed, end.proposals)
+}
+
+fn evaluate_entries(
+    require: &[String],
+    in_window: &[&str],
+    all_upto: &[&str],
+    kb_changed: bool,
+    proposals: u64,
+) -> Verdict {
+    let mut verdict = Verdict {
+        pass: true,
+        ..Verdict::default()
+    };
+    for name in require {
+        let (met, evidence, missing) = match name.as_str() {
+            "research.backfilled" => {
+                let cited = in_window
+                    .iter()
+                    .filter(|e| {
+                        crate::parse::cite::tokens(e)
+                            .iter()
+                            .any(|c| !c.illustrative)
+                    })
+                    .count();
+                let n = cited + usize::from(kb_changed);
+                (
+                    n > 0,
+                    n,
+                    "research.backfilled: since the step began, no KB record changed and no checkpoint holds a citation".to_owned(),
+                )
+            }
+            _ => {
+                let reflected = all_upto.iter().filter(|e| starts(e, "reflection:")).count();
+                let answered = proposals > 0
+                    || kb_changed
+                    || all_upto
+                        .iter()
+                        .any(|e| e.lines().any(|l| starts(l, "no proposal")));
+                let missing = match (reflected > 0, answered) {
+                    (false, _) => "run.reflected: no checkpoint entry starts with \"reflection:\"",
+                    (true, _) => {
+                        "run.reflected: no proposal (pending, or accepted as a KB record in this step), and no line saying \"no proposal\""
+                    }
+                };
+                (reflected > 0 && answered, reflected, missing.to_owned())
+            }
+        };
+        verdict.evidence += evidence;
+        if !met {
+            verdict.pass = false;
+            verdict.findings.push(missing);
+        }
+    }
+    verdict
 }
 
 /// Evaluate `require` over a window.
@@ -192,6 +368,9 @@ mod tests {
     fn records(entries: &[&str]) -> Records {
         Records {
             entries: entries.iter().map(|e| (*e).to_owned()).collect(),
+            entry_keys: (1..=entries.len())
+                .map(|i| format!("checkpoints/e{i}.md"))
+                .collect(),
             kb: "sha256:00".into(),
             proposals: 0,
         }

@@ -16,6 +16,16 @@ def redigest(record):
     return (json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
+def rewrite_event(path, record):
+    raw = redigest(record)
+    stem = path.stem.rsplit("~", 1)[0] if path.name.startswith(("done-", "skip-")) and len(path.stem.rsplit("~", 1)[-1]) == 8 else path.stem
+    new_path = path.with_name(f"{stem}~{hashlib.sha256(raw).hexdigest()[:8]}.json")
+    if new_path != path and path.exists():
+        path.unlink()
+    new_path.write_bytes(raw)
+    return new_path
+
+
 def revision_name(digest):
     return f"revise-{digest.removeprefix('sha256:')}.json"
 
@@ -115,7 +125,7 @@ class Integrity:
 
     def test_parent_binds_historical_event_bytes_not_just_digest(self):
         h, tip, _ = self.revised("whitespace")
-        event = h.plan_dir / "done-change.1~design.json"
+        event = next(h.plan_dir.glob("done-change.1~design*.json"))
         original = event.read_bytes()
         event.write_bytes(original + b"\n")
         self.assertEqual(json.loads(event.read_bytes()), json.loads(original))
@@ -158,7 +168,7 @@ class Integrity:
     def test_a_merged_close_can_leave_a_splice_pin_unreachable(self):
         h, tip, _ = self.revised("unreachable")
         h.plan("advance")
-        close = h.plan_dir / "done-change.1~investigate.json"
+        close = next(h.plan_dir.glob("done-change.1~investigate*.json"))
         data = close.read_bytes()
         close.unlink()
         existing = set(h.plan_dir.glob("splice-*.json"))
@@ -224,7 +234,7 @@ class Integrity:
                 # Both epochs could close investigate; only the second actually did.
                 h.plan("advance")
                 tip = self.parent(h.plan("status"))
-                path = h.plan_dir / "done-change.1~investigate.json"
+                path = next(h.plan_dir.glob("done-change.1~investigate*.json"))
                 event = json.loads(path.read_text())
                 self.assertEqual(event["schema"], "writfold-plan-event/2")
                 self.assertEqual(event["route"], json.loads(child.read_text())["digest"])
@@ -237,5 +247,5 @@ class Integrity:
                         del event["route"]
                     else:
                         event["schema"] = "writfold-plan-event/1"
-                    path.write_bytes(redigest(event))
+                    rewrite_event(path, event)
                 self.obstructed(h, tip, (IMPLEMENT, REVIEW))

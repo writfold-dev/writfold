@@ -34,15 +34,26 @@ fn set(
     })
 }
 
-fn path(w: &World, run: &str) -> std::path::PathBuf {
-    w.kb.join(writfold_kb::runs::dir_of(&w.kb, run))
-        .join("writfold-run.json")
+fn state_records(w: &World, run: &str) -> TestResult<Vec<serde_json::Value>> {
+    let dir = writfold_kb::runs::dir_of(&w.kb, run);
+    let mut out = Vec::new();
+    for c in writfold_kb::runs::state::read_changes(&w.kb, &dir) {
+        out.push(serde_json::from_str(&std::fs::read_to_string(
+            w.kb.join(&c.path),
+        )?)?);
+    }
+    Ok(out)
 }
 
-fn side(w: &World, run: &str) -> TestResult<serde_json::Value> {
-    Ok(serde_json::from_str(&std::fs::read_to_string(path(
-        w, run,
-    ))?)?)
+fn state_word(w: &World, run: &str) -> String {
+    let dir = writfold_kb::runs::dir_of(&w.kb, run);
+    let legacy = std::fs::read_to_string(w.kb.join(&dir).join("writfold-run.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["state"].as_str().map(str::to_owned));
+    writfold_kb::runs::state::fold_dir(&w.kb, &dir, legacy.as_deref())
+        .word()
+        .to_owned()
 }
 
 fn text_of(w: &World, verb: Verb, json: bool) -> TestResult<String> {
@@ -91,13 +102,13 @@ fn a_reopen_needs_its_note_and_keeps_the_close() -> TestResult {
     let w = world(&[])?;
     let (closed, exit) = set(&w, RUN, "closed", (Some("done for now"), None))?;
     assert_eq!(exit, 0, "{closed}");
-    let before = std::fs::read(path(&w, RUN))?;
+    let before = state_records(&w, RUN)?;
     let (refused, exit) = set(&w, RUN, "open", (None, None))?;
     assert_eq!(exit, 3, "{refused}");
     assert!(refused.contains("is closed (2026-11-11T"), "{refused}");
     assert!(refused.contains("done for now"), "{refused}");
     assert!(refused.contains("--note TEXT [--by WHO]"), "{refused}");
-    assert_eq!(std::fs::read(path(&w, RUN))?, before, "nothing written");
+    assert_eq!(state_records(&w, RUN)?, before, "nothing written");
 
     let (opened, exit) = set(
         &w,
@@ -106,13 +117,20 @@ fn a_reopen_needs_its_note_and_keeps_the_close() -> TestResult {
         (Some("review found a missed case"), Some("owner")),
     )?;
     assert_eq!(exit, 0, "{opened}");
-    let side = side(&w, RUN)?;
-    assert_eq!(side["state"], "open");
-    assert_eq!(side["closed_note"], "done for now");
-    assert!(side["closed"].is_string());
-    assert_eq!(side["reopened_note"], "review found a missed case");
-    assert_eq!(side["reopened_by"], "owner");
-    assert!(side["reopened"].is_string());
+    assert_eq!(state_word(&w, RUN), "open");
+    let recs = state_records(&w, RUN)?;
+    assert_eq!(recs.len(), 2, "close kept beside reopen: {recs:?}");
+    assert!(
+        recs.iter()
+            .any(|r| r["to"] == "closed" && r["note"] == "done for now"),
+        "{recs:?}"
+    );
+    assert!(
+        recs.iter().any(|r| r["to"] == "open"
+            && r["note"] == "review found a missed case"
+            && r["by"] == "owner"),
+        "{recs:?}"
+    );
     for shown in [runs(&w, false)?, opened] {
         assert!(
             shown.contains("reopened: review found a missed case (was closed 2026-11-11T"),
@@ -137,14 +155,19 @@ fn a_reopen_needs_its_note_and_keeps_the_close() -> TestResult {
         "{json}"
     );
 
-    // A later close writes the close anew and leaves the reopen.
+    // A later close writes a new close file and leaves the reopen file untouched.
     let (again, exit) = set(&w, RUN, "closed", (Some("really done"), None))?;
     assert_eq!(exit, 0, "{again}");
-    let side = self::side(&w, RUN)?;
-    assert_eq!(side["state"], "closed");
-    assert_eq!(side["closed_note"], "really done");
-    assert_eq!(side["reopened_note"], "review found a missed case");
-    assert_eq!(side["reopened_by"], "owner");
+    assert_eq!(state_word(&w, RUN), "closed");
+    let recs = state_records(&w, RUN)?;
+    assert_eq!(recs.len(), 3, "{recs:?}");
+    assert!(
+        recs.iter()
+            .any(|r| r["to"] == "closed" && r["note"] == "really done")
+    );
+    assert!(recs.iter().any(|r| r["to"] == "open"
+        && r["note"] == "review found a missed case"
+        && r["by"] == "owner"));
     Ok(())
 }
 
@@ -154,13 +177,13 @@ fn a_state_the_run_has_is_not_written() -> TestResult {
     let (already, exit) = set(&w, RUN, "open", (None, None))?;
     assert_eq!(exit, 0, "{already}");
     assert!(already.contains("already open"), "{already}");
-    assert!(!path(&w, RUN).exists(), "nothing written");
+    assert!(state_records(&w, RUN)?.is_empty(), "nothing written");
     set(&w, RUN, "closed", (Some("first"), None))?;
-    let bytes = std::fs::read(path(&w, RUN))?;
+    let before = state_records(&w, RUN)?;
     let (second, exit) = set(&w, RUN, "closed", (Some("second"), None))?;
     assert_eq!(exit, 0, "{second}");
     assert!(second.contains("already closed"), "{second}");
-    assert_eq!(std::fs::read(path(&w, RUN))?, bytes, "bytes unchanged");
+    assert_eq!(state_records(&w, RUN)?, before, "no new state file written");
     Ok(())
 }
 
@@ -171,19 +194,19 @@ fn a_key_held_by_an_open_run_refuses_the_reopen() -> TestResult {
     assert_eq!(set(&w, &first, "closed", (None, None))?.1, 0);
     let second = keyed(&w)?;
     assert_ne!(first, second);
-    let before = std::fs::read(path(&w, &first))?;
+    let before = state_records(&w, &first)?;
     let (refused, exit) = set(&w, &first, "open", (Some("again"), None))?;
     assert_eq!(exit, 3, "{refused}");
     assert!(
         refused.contains(&second) && refused.contains(KEY),
         "{refused}"
     );
-    assert_eq!(std::fs::read(path(&w, &first))?, before);
+    assert_eq!(state_records(&w, &first)?, before);
     // Once the holder is closed the key is free.
     assert_eq!(set(&w, &second, "closed", (None, None))?.1, 0);
     let (opened, exit) = set(&w, &first, "open", (Some("again"), None))?;
     assert_eq!(exit, 0, "{opened}");
-    assert_eq!(side(&w, &first)?["state"], "open");
+    assert_eq!(state_word(&w, &first), "open");
     Ok(())
 }
 
@@ -209,29 +232,24 @@ fn close_requires_is_not_asked_on_a_reopen() -> TestResult {
     writfold_kb::run(&request)?;
     let (opened, exit) = set(&w, RUN, "open", (Some("back to it"), None))?;
     assert_eq!(exit, 0, "{opened}");
-    let side = side(&w, RUN)?;
-    assert_eq!(side["state"], "open");
-    assert_eq!(side["closed_incomplete"], true);
+    assert_eq!(state_word(&w, RUN), "open");
+    let recs = state_records(&w, RUN)?;
+    assert!(
+        recs.iter()
+            .any(|r| r["to"] == "closed" && r["complete"] == "incomplete")
+    );
     Ok(())
 }
 
 #[test]
 fn an_older_binary_reads_the_state_past_the_new_keys() -> TestResult {
-    // The state is read from `state` alone; unknown keys are not read.
+    // Write-once state files preserve both the close and the reopen records.
     let w = world(&[])?;
     set(&w, RUN, "closed", (None, None))?;
     set(&w, RUN, "open", (Some("again"), None))?;
-    let side = side(&w, RUN)?;
-    let keys: Vec<&str> = side
-        .as_object()
-        .ok_or("object")?
-        .keys()
-        .map(String::as_str)
-        .collect();
-    assert!(
-        keys.contains(&"reopened") && keys.contains(&"closed"),
-        "{keys:?}"
-    );
-    assert_eq!(side["state"], "open");
+    let recs = state_records(&w, RUN)?;
+    assert!(recs.iter().any(|r| r["to"] == "closed"), "{recs:?}");
+    assert!(recs.iter().any(|r| r["to"] == "open"), "{recs:?}");
+    assert_eq!(state_word(&w, RUN), "open");
     Ok(())
 }

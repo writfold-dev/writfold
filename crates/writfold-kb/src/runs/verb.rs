@@ -95,6 +95,8 @@ pub(crate) fn run_row(
     {
         row.flags.push("duplicate-key".into());
     }
+    let folded = runs::folded(session, rec);
+    runs::state::show_flags(&folded, &mut row);
     if runs::unreadable(session, rec) {
         row.flags.push("sidecar-unreadable".into());
     }
@@ -234,7 +236,14 @@ pub fn attach(session: &Session<'_>, named: &str, cwd: &Path) -> Result<(Answer,
         ));
     };
     let seat = &session.ws.seat;
-    crate::workspace::seat::make_current(&repo.git_dir.join("writfold"), seat, &rec.id)?;
+    let state_dir = repo.git_dir.join("writfold");
+    crate::workspace::seat::make_current(&state_dir, seat, &rec.id)?;
+    if let Some(ref git) = session.git
+        && let Ok(Some(place)) = crate::write::run::observe_place(git, cwd)
+        && let Some((_, wt)) = place.fields.iter().find(|(k, _)| *k == "worktree")
+    {
+        crate::workspace::seat::set_run_worktree(&state_dir, &rec.id, wt)?;
+    }
     let (mut answer, id) = resume(session, Some(&rec.id), cwd)?;
     answer.notes.push(format!(
         "{} is now the current run here ({}); local pointers only, nothing to commit",

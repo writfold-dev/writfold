@@ -136,9 +136,16 @@ fn steps_of(
             root: s.parent.is_empty(),
             locked: false,
             done: None,
+            dones: Vec::new(),
             skipped: None,
+            skips: Vec::new(),
             untaken_skip: None,
             begin: s.records.clone(),
+            saw: super::StepSaw {
+                splice_saw: s.saw.clone(),
+                prev_saw: (!s.saw.is_empty()).then(|| s.saw.clone()),
+                prev_kb: vec![s.records.kb.clone()],
+            },
             repeat: (step.include.clone()).zip(step.repeat),
             premises: step.premises.clone(),
             premised: Vec::new(),
@@ -192,7 +199,7 @@ fn close(
             continue;
         };
         match e {
-            Event::Done(d) => step.done = Some((path.clone(), d.clone())),
+            Event::Done(d) => step.dones.push((path.clone(), d.clone())),
             Event::Skip(s)
                 if !taken_skips
                     .items()
@@ -206,8 +213,14 @@ fn close(
                 let why = "a skip of a step this run cannot skip".to_owned();
                 graph.invalid.push((path.clone(), why));
             }
-            Event::Skip(s) => step.skipped = Some((path.clone(), s.clone())),
+            Event::Skip(s) => step.skips.push((path.clone(), s.clone())),
             Event::Splice(_) => {}
         }
+    }
+    for step in &mut graph.steps {
+        step.dones.sort_by(|a, b| a.0.cmp(&b.0));
+        step.skips.sort_by(|a, b| a.0.cmp(&b.0));
+        step.done = step.dones.first().cloned();
+        step.skipped = step.skips.first().cloned();
     }
 }

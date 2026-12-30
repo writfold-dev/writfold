@@ -119,6 +119,72 @@ fn why(owed: &[&Gate], step: &Step) -> String {
     )
 }
 
+fn fill_done_row(
+    row: &mut Row,
+    step: &Step,
+    (path, done): (&str, &super::event::Done),
+    gates: &[Gate],
+    (judged, superseded): (bool, bool),
+    names: String,
+) {
+    row.status = Some("done".into());
+    row.path = Some(path.to_owned());
+    let owed: Vec<&Gate> = gates.iter().filter(|g| !g.met()).collect();
+    let base_text = match (judged, gates.is_empty()) {
+        (true, false) => listed(&gates.iter().collect::<Vec<_>>()),
+        _ => names,
+    };
+    row.text = if step.dones.len() > 1 {
+        format!("{} records ({base_text})", step.dones.len())
+    } else {
+        base_text
+    };
+    let facts: Vec<_> = gates.iter().map(Gate::fact).collect();
+    let met = match judged {
+        true => writfold_core::plan::met_all(&facts),
+        false => Vec::new(),
+    };
+    let unseen_fails: Vec<&Gate> = gates.iter().filter(|g| g.unseen_fail).collect();
+    if super::premise::stale(step, &met, superseded) || !unseen_fails.is_empty() {
+        row.flags.push("stale".into());
+        row.more.push(line("why", why(&owed, step)));
+    }
+    for g in unseen_fails {
+        row.flags.push(format!("failed:{}", g.id));
+        row.more.push(line(
+            "why",
+            format!("!failed:{} (a receipt this done did not see)", g.id),
+        ));
+    }
+    if step.dones.len() > 1 {
+        for (p, d) in &step.dones {
+            row.more.push(More {
+                label: "done",
+                text: format!("recorded {}", d.recorded),
+                path: Some(p.clone()),
+                line: Some(1),
+                ..More::default()
+            });
+        }
+    } else {
+        row.more
+            .push(line("done", format!("recorded {}", done.recorded)));
+    }
+    for (p, s) in &step.skips {
+        row.more.push(More {
+            label: "skip",
+            text: format!(
+                "{} (by {}, {}; set aside: writer had not seen done)",
+                s.reason, s.by, s.recorded
+            ),
+            path: Some(p.clone()),
+            line: Some(1),
+            ..More::default()
+        });
+    }
+    super::premise::lines(row, step);
+}
+
 /// One step's row; `gates` is empty for steps not judged.
 pub fn step_row(
     step: &Step,
@@ -140,25 +206,14 @@ pub fn step_row(
         false => format!("gates: {}", step.gates.join(", ")),
     };
     if let Some((path, done)) = &step.done {
-        row.status = Some("done".into());
-        row.path = Some(path.clone());
-        let owed: Vec<&Gate> = gates.iter().filter(|g| !g.met()).collect();
-        row.text = match (judged, gates.is_empty()) {
-            (true, false) => listed(&gates.iter().collect::<Vec<_>>()),
-            _ => names,
-        };
-        let facts: Vec<_> = gates.iter().map(Gate::fact).collect();
-        let met = match judged {
-            true => writfold_core::plan::met_all(&facts),
-            false => Vec::new(),
-        };
-        if super::premise::stale(step, &met, superseded) {
-            row.flags.push("stale".into());
-            row.more.push(line("why", why(&owed, step)));
-        }
-        row.more
-            .push(line("done", format!("recorded {}", done.recorded)));
-        super::premise::lines(&mut row, step);
+        fill_done_row(
+            &mut row,
+            step,
+            (path, done),
+            gates,
+            (judged, superseded),
+            names,
+        );
     } else if let Some((path, skip)) = &step.skipped {
         row.status = Some("skipped".into());
         row.path = Some(path.clone());

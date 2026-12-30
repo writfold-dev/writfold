@@ -64,6 +64,8 @@ pub struct Splice {
     pub includes: Vec<Include>,
     /// What a `plan again` round began on ([`super::until`]).
     pub until: Vec<super::until::Began>,
+    /// Run-relative files present when this splice was written (#1775).
+    pub saw: Vec<String>,
     pub records: Baseline,
     pub recorded: String,
 }
@@ -88,6 +90,8 @@ pub struct Done {
     /// The revision of each declared premise (#257); written only when
     /// the step declares one, so other done events keep their bytes.
     pub premises: Vec<super::premise::Recorded>,
+    /// Run-relative files seen when this step was closed (#1775).
+    pub saw: Vec<String>,
     pub records: Baseline,
     pub recorded: String,
 }
@@ -97,6 +101,8 @@ pub struct Skip {
     pub node: String,
     pub reason: String,
     pub by: String,
+    /// Run-relative files seen when this step was skipped (#1775).
+    pub saw: Vec<String>,
     pub records: Baseline,
     pub recorded: String,
     pub author: Option<crate::author::Stamp>,
@@ -131,7 +137,7 @@ pub fn encode(path: &str) -> String {
     path.replace('/', "~").replace('#', ".")
 }
 
-/// The file name an event must have.
+/// The legacy file name an event has (and always the name of a splice).
 pub fn name(event: &Event) -> String {
     match event {
         Event::Splice(s) => format!(
@@ -140,6 +146,18 @@ pub fn name(event: &Event) -> String {
         ),
         Event::Done(d) => format!("done-{}.json", encode(&d.node)),
         Event::Skip(s) => format!("skip-{}.json", encode(&s.node)),
+    }
+}
+
+/// The unique file name for an event given its serialized bytes (#1775):
+/// `done-<step>~<8hex>.json` and `skip-<step>~<8hex>.json` so two clones
+/// closing the same step never clash on pull; splices keep [`name`].
+pub fn unique_name(event: &Event, bytes: &[u8]) -> String {
+    let hex = &crate::hex::hex(&Sha256::digest(bytes))[..8];
+    match event {
+        Event::Splice(_) => name(event),
+        Event::Done(d) => format!("done-{}~{hex}.json", encode(&d.node)),
+        Event::Skip(s) => format!("skip-{}~{hex}.json", encode(&s.node)),
     }
 }
 
@@ -167,6 +185,12 @@ fn body(event: &Event) -> Value {
             }
             if let Value::Object(map) = &mut value {
                 super::until::write(map, &s.until);
+                if !s.saw.is_empty() {
+                    map.insert(
+                        "saw".into(),
+                        Value::Array(s.saw.iter().map(|p| Value::String(p.clone())).collect()),
+                    );
+                }
             }
             value
         }
@@ -181,8 +205,16 @@ fn body(event: &Event) -> Value {
                     })
                 })
                 .collect();
-            let value = json!({"event": "done", "node": d.node, "met": met,
+            let mut value = json!({"event": "done", "node": d.node, "met": met,
                    "records": baseline_json(&d.records), "recorded": d.recorded});
+            if !d.saw.is_empty()
+                && let Value::Object(map) = &mut value
+            {
+                map.insert(
+                    "saw".into(),
+                    Value::Array(d.saw.iter().map(|p| Value::String(p.clone())).collect()),
+                );
+            }
             super::premise::with(value, &d.premises)
         }
         Event::Skip(s) => {
@@ -190,8 +222,16 @@ fn body(event: &Event) -> Value {
                 "event": "skip", "node": s.node, "reason": s.reason, "by": s.by,
                 "records": baseline_json(&s.records), "recorded": s.recorded,
             });
-            if let (Some(author), Value::Object(map)) = (&s.author, &mut value) {
-                map.insert("author".into(), author.to_json());
+            if let Value::Object(map) = &mut value {
+                if let Some(author) = &s.author {
+                    map.insert("author".into(), author.to_json());
+                }
+                if !s.saw.is_empty() {
+                    map.insert(
+                        "saw".into(),
+                        Value::Array(s.saw.iter().map(|p| Value::String(p.clone())).collect()),
+                    );
+                }
             }
             value
         }
@@ -283,9 +323,26 @@ fn includes(v: &Value) -> Parsed<Vec<Include>> {
     }
 }
 
+fn saw_list(v: &Value) -> Parsed<Vec<String>> {
+    match v.get("saw") {
+        None => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|i| {
+                i.as_str()
+                    .filter(|t| !t.contains(['\n', '\r']))
+                    .map(str::to_owned)
+                    .ok_or_else(|| "saw entry is not a one-line string".to_owned())
+            })
+            .collect(),
+        Some(_) => Err("saw is not a list".into()),
+    }
+}
+
 fn event(v: &Value) -> Parsed<Event> {
     let records = baseline(v)?;
     let recorded = text(v, "recorded")?;
+    let saw = saw_list(v)?;
     Ok(match text(v, "event")?.as_str() {
         "splice" => {
             let t = v.get("template").ok_or("template is missing")?;
@@ -302,6 +359,7 @@ fn event(v: &Value) -> Parsed<Event> {
                 source: text(t, "source")?,
                 includes: includes(v)?,
                 until: super::until::parse(v)?,
+                saw,
                 records,
                 recorded,
             })
@@ -313,6 +371,7 @@ fn event(v: &Value) -> Parsed<Event> {
                 _ => return Err("met is not a list".into()),
             },
             premises: super::premise::parse(v)?,
+            saw,
             records,
             recorded,
         }),
@@ -320,6 +379,7 @@ fn event(v: &Value) -> Parsed<Event> {
             node: text(v, "node")?,
             reason: text(v, "reason")?,
             by: text(v, "by")?,
+            saw,
             records,
             recorded,
             author: Some(crate::author::Stamp::read_json(v)),
@@ -380,87 +440,17 @@ pub(super) fn parse_at(text_in: &str, run: &str, file: &str) -> Parsed<(Option<S
         return Err("its run does not match where it is filed".into());
     }
     let parsed = event(&value)?;
-    if name(&parsed) != file {
+    let legacy = name(&parsed);
+    let unique = unique_name(&parsed, text_in.as_bytes());
+    if file != legacy && file != unique {
         return Err(format!(
-            "its content names {}, not this file",
-            name(&parsed)
+            "its content names {legacy} (or {unique}), not this file"
         ));
     }
     Ok((route, parsed))
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Baseline, Done, Event, Include, Met, Splice, bytes, name, parse};
-
-    #[test]
-    fn events_round_trip_and_edits_are_invalid() -> Result<(), String> {
-        let splice = Event::Splice(Splice {
-            parent: String::new(),
-            template: "change".into(),
-            digest: "sha256:aa".into(),
-            ordinal: 1,
-            again: false,
-            source: ".writfold/plans/change.toml".into(),
-            includes: Vec::new(),
-            until: Vec::new(),
-            records: Baseline::default(),
-            recorded: "2026-11-12T00:00:00Z".into(),
-        });
-        assert_eq!(name(&splice), "splice-change.1.json");
-        let text = String::from_utf8(bytes("run-1", &splice)).map_err(|e| e.to_string())?;
-        assert!(!text.contains("includes"), "no includes, no key: {text}");
-        assert!(!text.contains("again"), "no repeat, no key: {text}");
-        let mut nested = match &splice {
-            Event::Splice(s) => s.clone(),
-            _ => return Err("a splice".into()),
-        };
-        nested.parent = "change#1/review".into();
-        nested.ordinal = 2;
-        nested.again = true;
-        nested.includes = vec![Include {
-            name: "read".into(),
-            digest: "sha256:bb".into(),
-            source: ".writfold/plans/read.toml".into(),
-        }];
-        let nested = Event::Splice(nested);
-        assert_eq!(name(&nested), "splice-change.1~review~change.2.json");
-        let back = String::from_utf8(bytes("run-1", &nested)).map_err(|e| e.to_string())?;
-        assert!(
-            matches!(parse(&back, "run-1", &name(&nested))?, Event::Splice(s) if s.includes.len() == 1 && s.again && s.parent == "change#1/review")
-        );
-        assert!(
-            matches!(parse(&text, "run-1", "splice-change.1.json")?, Event::Splice(s) if s.template == "change")
-        );
-        assert!(parse(&text, "run-2", "splice-change.1.json").is_err());
-        assert!(parse(&text, "run-1", "splice-other.1.json").is_err());
-        assert!(
-            parse(
-                &text.replace("change", "chance"),
-                "run-1",
-                "splice-chance.1.json"
-            )
-            .is_err()
-        );
-        let done = Event::Done(Done {
-            node: "change#1/implement".into(),
-            met: vec![Met {
-                gate: "unit".into(),
-                standing: "satisfied".into(),
-                evidence: Some("runs/run-1/gates/unit-x.json".into()),
-                definition: "sha256:11".into(),
-                content: "sha256:22".into(),
-            }],
-            premises: Vec::new(),
-            records: Baseline::default(),
-            recorded: "2026-11-12T00:00:00Z".into(),
-        });
-        assert_eq!(name(&done), "done-change.1~implement.json");
-        let text = String::from_utf8(bytes("run-1", &done)).map_err(|e| e.to_string())?;
-        assert!(matches!(parse(&text, "run-1", &name(&done))?, Event::Done(d) if d.met.len() == 1));
-        Ok(())
-    }
-}
-
-#[cfg(test)]
 mod epoch_tests;
+#[cfg(test)]
+mod tests;

@@ -433,4 +433,25 @@ def policy.summary
         then ok policy.Summary.ClosedIncomplete
         else ok policy.Summary.Incomplete
 
+/-- [writfold_core::policy::summary_with_unseen_skip]:
+    Source: 'crates/writfold-core/src/policy.rs', lines 269:0-284:1
+    Visibility: public -/
+def policy.summary_with_unseen_skip
+  (closes : Slice policy.Close) (unseen_skip : Bool) (facts : policy.Facts) :
+  Result policy.Summary
+  := do
+  let s ← policy.summary closes facts
+  match s with
+  | policy.Summary.NoPlan => ok policy.Summary.NoPlan
+  | policy.Summary.Incomplete => ok policy.Summary.Incomplete
+  | policy.Summary.ClosedIncomplete => ok policy.Summary.ClosedIncomplete
+  | policy.Summary.PolicyMoved => ok policy.Summary.PolicyMoved
+  | policy.Summary.CompleteStale => ok policy.Summary.CompleteStale
+  | policy.Summary.CompleteWithExceptions =>
+    ok policy.Summary.CompleteWithExceptions
+  | policy.Summary.Complete =>
+    if unseen_skip
+    then ok policy.Summary.CompleteWithExceptions
+    else ok policy.Summary.Complete
+
 end writfold_core

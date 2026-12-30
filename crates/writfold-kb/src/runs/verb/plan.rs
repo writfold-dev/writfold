@@ -41,7 +41,7 @@ pub(super) fn view(root: &Path, rec: &Rec, closed: bool, show: bool) -> View {
 
 fn position(root: &Path, rec: &Rec, graph: &Graph) -> More {
     let total = graph.steps.len();
-    let done = graph.steps.iter().filter(|s| s.done.is_some()).count();
+    let done = graph.done_count();
     let skipped = graph
         .steps
         .iter()

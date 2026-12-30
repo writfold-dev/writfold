@@ -62,6 +62,13 @@ fn held(session: &Session<'_>, rec: &Rec) -> Result<()> {
 /// (2026-12-02T10:14:00Z: done for now)`.
 fn was(session: &Session<'_>, rec: &Rec) -> String {
     let word = runs::state(session, rec);
+    let folded = runs::folded(session, rec);
+    if let Some((at, note)) = folded.latest_close {
+        return match note {
+            Some(note) => format!("{word} ({at}: {note})"),
+            None => format!("{word} ({at})"),
+        };
+    }
     let Some((_, map)) = runs::sidecar(session, rec) else {
         return word;
     };

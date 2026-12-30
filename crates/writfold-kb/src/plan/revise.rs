@@ -42,18 +42,30 @@ fn state(dir: &Path, run: &str, file: &str) -> Option<bool> {
     }
 }
 
-fn open(dir: &Path, run: &str) -> Option<bool> {
+fn open(root: &Path, run_dir: &str, run: &str) -> Option<bool> {
+    let dir = root.join(run_dir);
     if !dir.symlink_metadata().ok()?.is_dir() {
         return None;
     }
-    let manifest = state(dir, run, "manifest.json")?;
+    let manifest = state(&dir, run, "manifest.json")?;
     let sidecar = match dir.join(runs::SIDECAR).symlink_metadata() {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Ok(_) => Some(state(dir, run, runs::SIDECAR)?),
+        Ok(_) => Some(state(&dir, run, runs::SIDECAR)?),
         Err(_) => return None,
     };
+    let legacy = match sidecar {
+        Some(true) => Some("closed"),
+        Some(false) => Some("open"),
+        None => Some(if manifest { "closed" } else { "open" }),
+    };
+    let folded = runs::state::fold_dir(root, run_dir, legacy);
+    let effective_sidecar = if folded.has_changes {
+        Some(folded.word() == "closed")
+    } else {
+        sidecar
+    };
     Some(writfold_core::plan::recheck::writable(
-        sidecar,
+        effective_sidecar,
         Some(manifest),
     ))
 }
@@ -68,7 +80,7 @@ pub(super) fn recheck(
     proposal: &Proposal,
 ) -> Result<()> {
     graph.resolved()?;
-    let open = open(&root.join(run_dir), run).ok_or_else(|| refused("unknown run state".into()))?;
+    let open = open(root, run_dir, run).ok_or_else(|| refused("unknown run state".into()))?;
     let repo = proposal
         .repo
         .as_ref()

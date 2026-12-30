@@ -145,6 +145,11 @@ fn keyed(
         ))),
         writfold_core::runs::Keyed::Existing => {
             let id = open.first().cloned().unwrap_or_default();
+            if found.iter().any(|(r, s)| r == &id && s == "closed-unseen") {
+                return Err(KbError::Refused(format!(
+                    "run {id} carries key {key} and is closed with unseen records (!unseen); close it over them (writfold kb status {id} --set closed) or reopen it (writfold kb status {id} --set open --note TEXT)"
+                )));
+            }
             continued(session, request, &id, key).map(|plan| (plan, None))
         }
         writfold_core::runs::Keyed::New => {

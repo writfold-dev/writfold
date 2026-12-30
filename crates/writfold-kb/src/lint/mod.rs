@@ -264,6 +264,7 @@ pub fn execute(
         true => {
             let mut found = crate::defs::records::files(kb);
             check_plan_parts(kb, &mut found);
+            runs::check_run_paths(kb, &mut found);
             found
         }
         false => files(kb, Origin::Kb, ""),

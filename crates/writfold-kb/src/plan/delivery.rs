@@ -201,6 +201,7 @@ fn build(v: View, seq: u64, detail: bool, run: &str) -> Gate {
             posted: None,
         }),
         conflict: None,
+        unseen_fail: false,
     }
 }
 

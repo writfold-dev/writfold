@@ -21,7 +21,7 @@ ticket HBR-310 [todo] Replay drops the last batch @ktlo/2026/hbr-310-replay-drop
 # exit=0
 
 $ writfold kb gate run backfilled
-gate backfilled [satisfied] run-record pass exit=0 at demo-service@bcacd8cac84e scope=c22546e22825 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/backfilled-20261111T000000Z-XXXXXX.json:1
+gate backfilled [satisfied] run-record pass exit=0 at demo-service@bcacd8cac84e scope=fe2d55f72476 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/backfilled-20261111T000000Z-XXXXXX.json:1
 # note: recorded runs/run-20261101T090000Z-a1b2c3/gates/backfilled-20261111T000000Z-XXXXXX.json (pass in 0 ms)
 # note: judged over the run's own records (1 counted); the receipt goes stale when they change
 # note: written to the KB work tree; commit it to share it
@@ -29,57 +29,57 @@ gate backfilled [satisfied] run-record pass exit=0 at demo-service@bcacd8cac84e 
 # exit=0
 
 $ writfold kb plan advance
-step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
+step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 step fix#2/reproduce [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
   next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step fix#2/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
 plan incomplete step 2/4 open; 4 steps: 1 passed @runs/run-20261101T090000Z-a1b2c3/plan/
-# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json
+# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
 # coverage=complete records=35/35 shown=5 omitted=0 steps=4 done=1 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=54a623d3fba3+dirty:7 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan advance
-step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
+step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json:1
+step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 step fix#2/implement [current] no gates @runs/run-20261101T090000Z-a1b2c3/plan/splice-fix.2.json:1
   next: writfold kb plan advance --run run-20261101T090000Z-a1b2c3
 step reflect#3/reflect [later] gates: reflected, reflection @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
 plan incomplete step 3/4 open; 4 steps: 2 passed @runs/run-20261101T090000Z-a1b2c3/plan/
-# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json
+# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce~XXXXXXXX.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
 # coverage=complete records=36/36 shown=5 omitted=0 steps=4 done=2 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=54a623d3fba3+dirty:8 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan advance
-step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
+step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json:1
+step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json:1
+step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 step reflect#3/reflect [current] owes: reflected [open], reflection [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
   read: instructions for reflection @.writfold/gates/reflection.md:1
   next: writfold kb gate run reflected --run run-20261101T090000Z-a1b2c3
 plan incomplete step 4/4 open; 4 steps: 3 passed @runs/run-20261101T090000Z-a1b2c3/plan/
-# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json
+# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement~XXXXXXXX.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
 # coverage=complete records=37/37 shown=5 omitted=0 steps=4 done=3 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=incomplete kb=54a623d3fba3+dirty:9 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan use reflect
-step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
+step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json:1
+step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json:1
+step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 step reflect#3/reflect [current] owes: reflected [open], reflection [open] @runs/run-20261101T090000Z-a1b2c3/plan/splice-reflect.3.json:1
   read: instructions for reflection @.writfold/gates/reflection.md:1
@@ -117,7 +117,7 @@ unevaluated run-20261101T090000Z-a1b2c3 session s-1 ended 2026-11-11T01:00:00Z (
   next: writfold kb plan status --run RUN, then its reflect step (the writfold:evaluate skill)
 
 $ writfold kb gate run reflected
-gate reflected [satisfied] run-record pass exit=0 at demo-service@bcacd8cac84e scope=bec3b7a9c630 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/reflected-20261111T000000Z-XXXXXX.json:1
+gate reflected [satisfied] run-record pass exit=0 at demo-service@bcacd8cac84e scope=e78b2a10ec54 paths=1 @runs/run-20261101T090000Z-a1b2c3/gates/reflected-20261111T000000Z-XXXXXX.json:1
 # note: recorded runs/run-20261101T090000Z-a1b2c3/gates/reflected-20261111T000000Z-XXXXXX.json (pass in 0 ms)
 # note: judged over the run's own records (1 counted); the receipt goes stale when they change
 # note: written to the KB work tree; commit it to share it
@@ -142,29 +142,29 @@ gate reflection [attested] attested: statements only, no command, for demo-servi
 # exit=0
 
 $ writfold kb plan advance
-step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
+step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json:1
+step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json:1
+step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step reflect#3/reflect [done] reflected [satisfied], reflection [attested] @runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect.json:1
+step reflect#3/reflect [done] reflected [satisfied], reflection [attested] @runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 plan complete-with-exceptions 4 steps: 3 passed, 1 attested, 0 waived, 0 skipped; policy=same @runs/run-20261101T090000Z-a1b2c3/plan/
-# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect.json
+# note: recorded runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect~XXXXXXXX.json
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: written to the KB work tree; commit it to share it
 # coverage=complete records=41/41 shown=5 omitted=0 steps=4 done=4 skipped=0 stale=0 moved=0 invalid=0 repinned=0 parent=sha256:<PARENT> policy=same summary=complete-with-exceptions kb=54a623d3fba3+dirty:13 index=refreshed:1 cursor=none q=344986924523
 # exit=0
 
 $ writfold kb plan status
-step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research.json:1
+step research#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-research.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce.json:1
+step fix#2/reproduce [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~reproduce~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement.json:1
+step fix#2/implement [done] no gates @runs/run-20261101T090000Z-a1b2c3/plan/done-fix.2~implement~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step reflect#3/reflect [done] reflected [satisfied], reflection [attested] @runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect.json:1
+step reflect#3/reflect [done] reflected [satisfied], reflection [attested] @runs/run-20261101T090000Z-a1b2c3/plan/done-reflect.3~reflect~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 plan complete-with-exceptions 4 steps: 3 passed, 1 attested, 0 waived, 0 skipped; policy=same @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: plan research @840ecf7b8871 from .writfold/plans/research.toml, fix @85ada0234ad7 from .writfold/plans/fix.toml, reflect @495181dbfbd5 from .writfold/plans/reflect.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored

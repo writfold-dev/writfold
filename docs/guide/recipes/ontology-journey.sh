@@ -359,9 +359,9 @@ show writfold kb gate status --run "$RUN" --repo "$DIR/kb"
 
 say "step 2 done: its premise is pinned now, at completion, not when the plan was read"
 show writfold kb plan advance --run "$RUN" --repo "$DIR/kb"
-sed -n '/"premises"/,/]/p' "$RUN_DIR"/plan/done-retire.1~retire.json
+sed -n '/"premises"/,/]/p' "$RUN_DIR"/plan/done-retire.1~retire*.json
 printf 'pinned blob is the ticket file now: %s\n' \
-  "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" "$RUN_DIR"/plan/done-retire.1~retire.json && echo yes || echo no)"
+  "$(grep -q "$(git hash-object ktlo/*/hbr-7-*.md)" "$RUN_DIR"/plan/done-retire.1~retire*.json && echo yes || echo no)"
 
 say "reflection: what the run learned is written down and cites the constraint it concerns"
 OLD=$(ls "$RUN_DIR"/gates/vocabulary-*.json | head -1)

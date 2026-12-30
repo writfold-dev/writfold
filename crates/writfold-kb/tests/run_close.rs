@@ -77,10 +77,25 @@ fn close(w: &World, run: &str, note: Option<&str>, incomplete: bool) -> TestResu
     )
 }
 
-fn sidecar(w: &World, run: &str) -> TestResult<serde_json::Value> {
+fn latest_state_file(w: &World, run: &str) -> TestResult<Option<serde_json::Value>> {
     let dir = writfold_kb::runs::dir_of(&w.kb, run);
-    let text = std::fs::read_to_string(w.kb.join(dir).join("writfold-run.json"))?;
-    Ok(serde_json::from_str(&text)?)
+    let changes = writfold_kb::runs::state::read_changes(&w.kb, &dir);
+    let Some(last) = changes.last() else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(w.kb.join(&last.path))?;
+    Ok(Some(serde_json::from_str(&text)?))
+}
+
+fn run_state(w: &World, run: &str) -> String {
+    let dir = writfold_kb::runs::dir_of(&w.kb, run);
+    let legacy = std::fs::read_to_string(w.kb.join(&dir).join("writfold-run.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["state"].as_str().map(str::to_owned));
+    writfold_kb::runs::state::fold_dir(&w.kb, &dir, legacy.as_deref())
+        .word()
+        .to_owned()
 }
 
 #[test]
@@ -89,8 +104,9 @@ fn without_a_policy_a_close_is_unconditional() -> TestResult {
     let run = start(&w)?;
     let (text, exit) = close(&w, &run, None, false)?;
     assert_eq!(exit, 0, "{text}");
-    assert_eq!(sidecar(&w, &run)?["state"], "closed");
-    assert!(sidecar(&w, &run)?.get("closed_incomplete").is_none());
+    assert_eq!(run_state(&w, &run), "closed");
+    let rec = latest_state_file(&w, &run)?.ok_or("state file")?;
+    assert_eq!(rec["complete"], "complete");
     Ok(())
 }
 
@@ -107,7 +123,7 @@ fn close_requires_refuses_until_met_or_closed_on_the_record() -> TestResult {
         "{refused}"
     );
     assert!(refused.contains("--incomplete --note TEXT"), "{refused}");
-    assert_eq!(sidecar(&w, &run)?["state"], "open");
+    assert_eq!(run_state(&w, &run), "open");
     // The way past needs its note.
     let (bare, exit) = close(&w, &run, None, true)?;
     assert_eq!(exit, 3, "{bare}");
@@ -129,7 +145,8 @@ fn close_requires_refuses_until_met_or_closed_on_the_record() -> TestResult {
     assert_eq!(exit, 0, "{ran}");
     let (closed, exit) = close(&w, &run, None, false)?;
     assert_eq!(exit, 0, "{closed}");
-    assert!(sidecar(&w, &run)?.get("closed_incomplete").is_none());
+    let rec = latest_state_file(&w, &run)?.ok_or("state file")?;
+    assert_eq!(rec["complete"], "complete");
     Ok(())
 }
 
@@ -140,14 +157,15 @@ fn incomplete_with_a_note_records_what_was_owed() -> TestResult {
     let run = start(&w)?;
     let (text, exit) = close(&w, &run, Some("abandoned: superseded by run-2"), true)?;
     assert_eq!(exit, 0, "{text}");
-    let side = sidecar(&w, &run)?;
-    assert_eq!(side["state"], "closed");
-    assert_eq!(side["closed_incomplete"], true);
-    let over = side["closed_over"].as_array().ok_or("closed_over")?;
+    assert_eq!(run_state(&w, &run), "closed");
+    let rec = latest_state_file(&w, &run)?.ok_or("state file")?;
+    assert_eq!(rec["to"], "closed");
+    assert_eq!(rec["complete"], "incomplete");
+    let over = rec["over"].as_array().ok_or("over")?;
     assert!(
         over.iter()
             .any(|o| o.as_str().is_some_and(|s| s.starts_with("gates.met"))),
-        "{side}"
+        "{rec}"
     );
     // A policy that asks for something a close cannot read the same everywhere is refused.
     put(

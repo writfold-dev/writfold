@@ -13,6 +13,8 @@
 
 use crate::life::Way;
 
+pub mod fold;
+
 /// A run's effective state, classified.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum State {

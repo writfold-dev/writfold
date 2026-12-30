@@ -739,8 +739,8 @@ for good, and a part is committed. Not modelled: the bytes of a file, a
 second branch, an ignored path (each a field of the note and a reason to
 leave a plan).
 
-The planned `spec/KbUnion.tla`, drafted as
-[`KbUnion.tla`](2026-12-26-many-writers-one-kb/KbUnion.tla): two machines on
+`spec/KbUnion.tla` (promoted from
+[`KbUnion.tla`](2026-12-26-many-writers-one-kb/KbUnion.tla)): two machines on
 one run and one KB with a remote, a
 curator, and a machine that vanishes at any step: two records each, one
 vanish. 1,204,841 distinct states, no error.

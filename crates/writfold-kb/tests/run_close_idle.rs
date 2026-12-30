@@ -66,9 +66,12 @@ fn runs(w: &World) -> TestResult<Vec<String>> {
 
 fn state(w: &World, run: &str) -> TestResult<String> {
     let dir = writfold_kb::runs::dir_of(&w.kb, run);
-    let text = std::fs::read_to_string(w.kb.join(dir).join("writfold-run.json"))?;
-    let value: serde_json::Value = serde_json::from_str(&text)?;
-    Ok(value["state"].as_str().unwrap_or_default().to_owned())
+    let legacy = std::fs::read_to_string(w.kb.join(&dir).join("writfold-run.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["state"].as_str().map(str::to_owned));
+    let folded = writfold_kb::runs::state::fold_dir(&w.kb, &dir, legacy.as_deref());
+    Ok(folded.word().to_owned())
 }
 
 fn idle(w: &World, dry_run: bool) -> TestResult<(String, u8)> {

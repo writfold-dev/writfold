@@ -114,6 +114,7 @@ fn repin_overrides_name_the_definition_in_that_steps_done_record() -> Test {
                 content: sha(b"content"),
             }],
             premises: vec![],
+            saw: vec![],
             records: Default::default(),
             recorded: change.recorded,
         };

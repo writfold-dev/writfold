@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::runs::Shown]
-    Source: 'crates/writfold-core/src/runs.rs', lines 27:0-34:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 29:0-36:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Shown where
@@ -31,7 +31,7 @@ inductive runs.Shown where
 | Flagged : runs.Shown
 
 /-- [writfold_core::runs::Keyed]
-    Source: 'crates/writfold-core/src/runs.rs', lines 62:0-69:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 64:0-71:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Keyed where
@@ -40,7 +40,7 @@ inductive runs.Keyed where
 | Ambiguous : runs.Keyed
 
 /-- [writfold_core::runs::Sidecar]
-    Source: 'crates/writfold-core/src/runs.rs', lines 84:0-91:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 86:0-93:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.Sidecar where

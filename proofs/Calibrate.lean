@@ -815,6 +815,7 @@ def pureMathHelpers : List Name := [
   `Writfold.Core.Author.unsupported_cover_always_counts,
   `Writfold.Core.Conform.ruleFactOf_onto,
   `Writfold.Core.Conform.lifeCheckOf_onto,
+  `Writfold.Core.Conform.foldReadsOf_onto,
   `Writfold.Core.Conform.astOf_extend,
   `Writfold.Core.Conform.usize_sat_add_val,
   `Writfold.Core.Conform.cost_pos,
@@ -984,7 +985,25 @@ def calSpecs_23 : List ClaimSpec := [
   { fn := `writfold_core.rule.acyclic.acyclic_write_admits, theorems := [`Writfold.Core.Conform.ac_acyclic_write_admits_spec], total := some `Writfold.Core.Conform.ac_acyclic_write_admits_spec },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23]
+def calSpecs_24 : List ClaimSpec := [
+  { fn := `writfold_core.plan.step_done, theorems := [`Writfold.Core.Conform.union_step_done_loop_spec, `Writfold.Core.Conform.union_step_done_spec], total := some `Writfold.Core.Conform.union_step_done_spec },
+  { fn := `writfold_core.plan.done_count, theorems := [`Writfold.Core.Conform.union_done_count_loop_spec, `Writfold.Core.Conform.union_done_count_spec], total := some `Writfold.Core.Conform.union_done_count_spec },
+  { fn := `writfold_core.reroute.in_set, theorems := [`Writfold.Core.Conform.union_in_set_loop_spec, `Writfold.Core.Conform.union_in_set_spec], total := some `Writfold.Core.Conform.union_in_set_spec },
+  { fn := `writfold_core.reroute.window_member, theorems := [`Writfold.Core.Conform.union_window_member_spec], total := some `Writfold.Core.Conform.union_window_member_spec },
+  { fn := `writfold_core.reroute.kb_changed_since, theorems := [`Writfold.Core.Conform.union_kb_changed_since_spec], total := some `Writfold.Core.Conform.union_kb_changed_since_spec },
+  { fn := `writfold_core.policy.summary_with_unseen_skip, theorems := [`Writfold.Core.Conform.union_summary_with_unseen_skip_spec], total := some `Writfold.Core.Conform.union_summary_with_unseen_skip_spec },
+  { fn := `writfold_core.runs.fold.seen_in, theorems := [`Writfold.Core.Conform.union_seen_in_loop_spec, `Writfold.Core.Conform.union_seen_in_spec], total := some `Writfold.Core.Conform.union_seen_in_spec },
+  { fn := `writfold_core.runs.fold.is_change_head, theorems := [`Writfold.Core.Conform.union_is_change_head_loop_spec, `Writfold.Core.Conform.union_is_change_head_spec], total := some `Writfold.Core.Conform.union_is_change_head_spec },
+  { fn := `writfold_core.runs.fold.any_head, theorems := [`Writfold.Core.Conform.union_any_head_loop_spec, `Writfold.Core.Conform.union_any_head_spec], total := some `Writfold.Core.Conform.union_any_head_spec },
+  { fn := `writfold_core.runs.fold.any_open_head, theorems := [`Writfold.Core.Conform.union_any_open_head_loop_spec, `Writfold.Core.Conform.union_any_open_head_spec], total := some `Writfold.Core.Conform.union_any_open_head_spec },
+  { fn := `writfold_core.runs.fold.record_unseen_by_heads, theorems := [`Writfold.Core.Conform.union_record_unseen_by_heads_loop_spec, `Writfold.Core.Conform.union_record_unseen_by_heads_spec], total := some `Writfold.Core.Conform.union_record_unseen_by_heads_spec },
+  { fn := `writfold_core.runs.fold.count_unseen, theorems := [`Writfold.Core.Conform.union_count_unseen_loop_spec, `Writfold.Core.Conform.union_count_unseen_spec], total := some `Writfold.Core.Conform.union_count_unseen_spec },
+  { fn := `writfold_core.runs.fold.state_of, theorems := [`Writfold.Core.Conform.union_state_of_spec], total := some `Writfold.Core.Conform.union_state_of_spec },
+  { fn := `writfold_core.runs.fold.frees_key, theorems := [`Writfold.Core.Conform.union_frees_key_spec], total := some `Writfold.Core.Conform.union_frees_key_spec },
+  { fn := `writfold_core.runs.fold.close_incomplete, theorems := [`Writfold.Core.Conform.union_close_incomplete_loop_spec, `Writfold.Core.Conform.union_close_incomplete_spec], total := some `Writfold.Core.Conform.union_close_incomplete_spec },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

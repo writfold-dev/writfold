@@ -77,14 +77,22 @@ pub(super) fn shaped(
             .count()
     };
     let moved = flagged("template-moved");
+    let failed = answer
+        .rows
+        .iter()
+        .filter(|r| r.flags.iter().any(|f| f.starts_with("failed:")))
+        .count();
     answer.counts = vec![
         ("steps", graph.steps.len()),
-        ("done", count("done")),
+        ("done", graph.done_count()),
         ("skipped", count("skipped")),
         ("stale", stale),
         ("moved", moved),
         ("invalid", graph.invalid.len()),
     ];
+    if failed > 0 {
+        answer.counts.push(("failed", failed));
+    }
     if graph.planned() {
         history(&mut answer, graph);
     }

@@ -11,14 +11,26 @@ use serde_json::{Value, json};
 
 /// The reopen the sidecar records, when the run is open again.
 pub struct Reopened {
+    pub path: String,
     pub at: String,
     pub note: String,
     pub by: Option<String>,
     pub was_closed: Option<String>,
 }
 
-/// The sidecar's reopen, unless a close came after it.
+/// The deciding reopen from write-once state changes (#1776), else the
+/// legacy sidecar's reopen unless a close came after it.
 pub fn of(session: &Session<'_>, rec: &Rec) -> Option<Reopened> {
+    let folded = super::folded(session, rec);
+    if folded.has_changes {
+        return folded.reopened.map(|r| Reopened {
+            path: r.path,
+            at: r.at,
+            note: r.note,
+            by: r.by,
+            was_closed: r.was_closed,
+        });
+    }
     let (_, map) = sidecar(session, rec)?;
     let text = |key: &str| map.get(key).and_then(Value::as_str).map(str::to_owned);
     let at = text("reopened")?;
@@ -30,6 +42,7 @@ pub fn of(session: &Session<'_>, rec: &Rec) -> Option<Reopened> {
         return None;
     }
     Some(Reopened {
+        path: format!("{}/{SIDECAR}", dir(rec)),
         note: text("reopened_note").unwrap_or_default(),
         by: text("reopened_by"),
         at,
@@ -50,7 +63,7 @@ pub fn show(session: &Session<'_>, rec: &Rec, row: &mut Row) {
     row.more.push(More {
         label: "reopened",
         text: format!("{} (was closed{was})", found.note),
-        path: Some(format!("{}/{SIDECAR}", dir(rec))),
+        path: Some(found.path),
         ..More::default()
     });
     row.extra.push((

@@ -4572,7 +4572,12 @@ sort = "Calculus.Thing.run"
 life = "Calculus.Life.run"
 schema = ["writfold-run/1", "writfold-artifacts/1", "run", "checkpoint"]
 prov = "prov:Activity; its directory a prov:Bundle"
-note = "the sidecar's state is rewritten in place; the manifest is written once"
+note = "the manifest and sidecar are written once; state changes are create-new records in runs/<run>/state/"
+
+[[sort]]
+sort = "Calculus.Thing.runState"
+schema = ["writfold-run-state/1"]
+prov = "prov:Entity, one create-new state change record of a run (#1776)"
 
 [[sort]]
 sort = "Calculus.Thing.planEvent"
@@ -6785,3 +6790,93 @@ theorem = "Writfold.Core.Conform.ac_acyclic_write_admits_spec"
 laws = ["Calculus.KindGraph.acyclic_refuses_at_write", "Calculus.KindGraph.acyclic_write_never_refuses_doubt"]
 runs = false
 issue = 1815
+
+# Slice D multi-writer plan & run-state fold kernels (#1775, #1776)
+
+[[local]]
+type = "runs.fold.StateChange"
+why = "input struct carrying one write-once state-change record (id, closes, incomplete, saw); projected via changeOf into Calculus.Union.Change"
+
+[[word]]
+type = "runs.fold.FoldState"
+core = "Calculus.Union.Reads"
+abstraction = "foldReadsOf"
+onto = "foldReadsOf_onto"
+
+[[link]]
+function = "plan.step_done"
+implements = "Calculus.Union.StepDone"
+theorem = "Writfold.Core.Conform.union_step_done_spec"
+laws = ["Calculus.Union.done_stays"]
+
+[[link]]
+function = "plan.done_count"
+implements = "Calculus.Union.count"
+theorem = "Writfold.Core.Conform.union_done_count_spec"
+laws = ["Calculus.Union.second_done_counts_nothing"]
+
+[[out]]
+function = "reroute.in_set"
+why = "slice membership helper for reroute.window_member and reroute.kb_changed_since; union_in_set_spec proves it"
+
+[[link]]
+function = "reroute.window_member"
+implements = "Calculus.Union.windowMember"
+theorem = "Writfold.Core.Conform.union_window_member_spec"
+laws = ["Calculus.Union.window_excludes_prev", "Calculus.Union.window_closed_needs_saw", "Calculus.Union.window_open_takes_unseen"]
+
+[[link]]
+function = "reroute.kb_changed_since"
+implements = "Calculus.Union.kbChangedSince"
+theorem = "Writfold.Core.Conform.union_kb_changed_since_spec"
+laws = ["Calculus.Union.kb_changed_empty_false", "Calculus.Union.kb_changed_differs_all"]
+
+[[link]]
+function = "policy.summary_with_unseen_skip"
+implements = "Calculus.Union.unseenSkipComplete"
+theorem = "Writfold.Core.Conform.union_summary_with_unseen_skip_spec"
+laws = ["Calculus.Union.unseen_skip_not_complete"]
+
+[[out]]
+function = "runs.fold.seen_in"
+why = "slice membership helper for runs.fold.is_change_head and record_unseen_by_heads; union_seen_in_spec proves it"
+
+[[link]]
+function = "runs.fold.is_change_head"
+implements = "Calculus.Union.CHead"
+theorem = "Writfold.Core.Conform.union_is_change_head_spec"
+laws = ["Calculus.Union.unseen_record_not_closed", "Calculus.Union.incomplete_dominates_complete"]
+
+[[out]]
+function = "runs.fold.any_head"
+why = "head existence helper for runs.fold.state_of; union_any_head_spec proves it"
+
+[[out]]
+function = "runs.fold.any_open_head"
+why = "open-head check helper for runs.fold.state_of; union_any_open_head_spec proves it"
+
+[[out]]
+function = "runs.fold.record_unseen_by_heads"
+why = "unseen-record check helper for runs.fold.count_unseen; union_record_unseen_by_heads_spec proves it"
+
+[[out]]
+function = "runs.fold.count_unseen"
+why = "unseen-record counter helper for runs.fold.state_of; union_count_unseen_spec proves it"
+
+[[link]]
+function = "runs.fold.state_of"
+implements = "Calculus.Union.RunClosed"
+theorem = "Writfold.Core.Conform.union_state_of_spec"
+laws = ["Calculus.Union.closed_not_open", "Calculus.Union.unseen_record_not_closed"]
+
+[[link]]
+function = "runs.fold.frees_key"
+implements = "Calculus.Union.freesKey"
+theorem = "Writfold.Core.Conform.union_frees_key_spec"
+laws = ["Calculus.Union.unseen_keeps_key"]
+
+[[link]]
+function = "runs.fold.close_incomplete"
+implements = "Calculus.Union.anyCloseIncomplete"
+theorem = "Writfold.Core.Conform.union_close_incomplete_spec"
+laws = ["Calculus.Union.incomplete_dominates_complete"]

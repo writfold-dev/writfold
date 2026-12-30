@@ -263,6 +263,22 @@ pub fn summary(closes: &[Close], facts: &Facts) -> Summary {
     Summary::Complete
 }
 
+/// Like [`summary`], additionally accounting for a `skip` record that no
+/// `done` record saw on a merged step (#1775): done stands over skip, and an
+/// unseen skip keeps `CompleteWithExceptions` instead of `Complete`.
+pub fn summary_with_unseen_skip(closes: &[Close], unseen_skip: bool, facts: &Facts) -> Summary {
+    match summary(closes, facts) {
+        Summary::Complete => {
+            if unseen_skip {
+                Summary::CompleteWithExceptions
+            } else {
+                Summary::Complete
+            }
+        }
+        other => other,
+    }
+}
+
 pub mod lines;
 pub mod repin;
 

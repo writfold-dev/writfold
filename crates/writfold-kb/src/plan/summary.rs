@@ -103,8 +103,11 @@ pub fn decide_facts(
     }
     let stale = judged.is_some_and(|g| {
         (graph.steps.iter().zip(g)).any(|(s, gates)| {
-            // An earlier round of a loop is history (#76): never stale.
-            s.done.is_some() && !graph.superseded(&s.path) && gates.iter().any(|j| !j.met())
+            // An earlier round of a loop is history (#76), except an unseen
+            // failure after merge still flags it (#1775).
+            s.done.is_some()
+                && ((!graph.superseded(&s.path) && gates.iter().any(|j| !j.met()))
+                    || gates.iter().any(|j| j.unseen_fail))
         })
     });
     let stale = stale || premise_stale(graph);
@@ -119,7 +122,11 @@ pub fn decide_facts(
         repinned: drift.pins.iter().any(|p| p.kind == "repin"),
         stale,
     };
-    let summary = writfold_core::plan::part::summary_over(graph.whole(), &closes, &facts);
+    let mut summary = writfold_core::plan::part::summary_over(graph.whole(), &closes, &facts);
+    let unseen_skip = graph.steps.iter().any(super::fold::Step::has_unseen_skip);
+    if matches!(summary, Summary::Complete) {
+        summary = policy::summary_with_unseen_skip(&closes, unseen_skip, &facts);
+    }
     e.word = word(&summary);
     e.steps = graph.steps.len();
     e.unpinned = drift.word == "unpinned";

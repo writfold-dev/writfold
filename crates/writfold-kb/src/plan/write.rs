@@ -33,8 +33,13 @@ pub(super) fn open_run(loaded: &Loaded, session: &Session<'_>) -> Result<()> {
 /// ([`writfold_core::plan::recheck::writable`]).
 pub(super) fn writable(loaded: &Loaded, session: &Session<'_>) -> bool {
     let closed = |state: &str| state == "closed";
-    let sidecar = runs::sidecar(session, &loaded.rec)
-        .and_then(|(_, map)| map.get("state")?.as_str().map(closed));
+    let folded = runs::folded(session, &loaded.rec);
+    let sidecar = if folded.has_changes {
+        Some(closed(folded.word()))
+    } else {
+        runs::sidecar(session, &loaded.rec)
+            .and_then(|(_, map)| map.get("state")?.as_str().map(closed))
+    };
     let manifest = loaded.rec.status.as_deref().map(closed);
     writfold_core::plan::recheck::writable(sidecar, manifest)
 }
@@ -117,19 +122,21 @@ pub(super) fn advance(
     };
     let premises = super::premise::record(&session, step)?;
     complete_guard(ws, &loaded, at)?;
-    let done = done(step, &gates, (&loaded, premises), now);
+    let run_dir = runs::dir(&loaded.rec);
+    let saw = runs::state::saw_entries(&ws.root, &run_dir);
+    let done = done(step, &gates, (&loaded, premises, saw), now);
+    let bytes = event::bytes_at(&loaded.rec.id, &done, loaded.graph.tip.as_deref());
     let path = format!(
-        "{}/{}/{}",
-        runs::dir(&loaded.rec),
+        "{run_dir}/{}/{}",
         event::DIR,
-        event::name(&done)
+        event::unique_name(&done, &bytes)
     );
     let decided = Decided::Current(step.path.clone());
     let ops = [
         mutation(&loaded, decided),
         Op::Create {
             path: path.clone(),
-            bytes: event::bytes_at(&loaded.rec.id, &done, loaded.graph.tip.as_deref()),
+            bytes,
         },
     ];
     let run_id = loaded.rec.id.clone();
@@ -177,6 +184,22 @@ pub(super) fn checkpoint(loaded: &Loaded) -> Result<()> {
             .and_then(|i| graph.steps.get(i))
             .or_else(|| graph.steps.last())
     {
+        if let Some(prev) = &step.saw.prev_saw {
+            let missing = prev.iter().any(|k| {
+                (k.starts_with("checkpoints/") || k.starts_with("checkpoint.md#"))
+                    && !loaded.records.entry_keys.iter().any(|e| e == k)
+            });
+            if missing {
+                return Err(KbError::Refused(format!(
+                    "checkpoint history is shorter than the recorded boundary at {}; restore the missing entries before continuing",
+                    step.path
+                )));
+            }
+            return Ok(());
+        }
+        if step.dones.len() > 1 {
+            return Ok(());
+        }
         let boundary = step.end().unwrap_or(&step.begin).entries;
         if !writfold_core::reroute::segment(0, boundary, loaded.records.baseline().entries, true) {
             return Err(KbError::Refused(format!(
@@ -262,7 +285,7 @@ fn refused(step: &super::fold::Step, gates: &[judge::Gate], first: usize, run: &
 fn done(
     step: &super::fold::Step,
     gates: &[judge::Gate],
-    (loaded, premises): (&Loaded, Vec<super::premise::Recorded>),
+    (loaded, premises, saw): (&Loaded, Vec<super::premise::Recorded>, Vec<String>),
     now: i64,
 ) -> Event {
     Event::Done(Done {
@@ -278,6 +301,7 @@ fn done(
             })
             .collect(),
         premises,
+        saw,
         records: loaded.records.baseline(),
         recorded: time::stamp(now),
     })
@@ -327,26 +351,29 @@ pub(super) fn skip(
     }
     complete_guard(ws, &loaded, at)?;
     let step = &loaded.graph.steps[at];
+    let run_dir = runs::dir(&loaded.rec);
+    let saw = runs::state::saw_entries(&ws.root, &run_dir);
     let skip = Event::Skip(Skip {
         node: step.path.clone(),
         reason,
         by,
+        saw,
         records: loaded.records.baseline(),
         recorded: time::stamp(now),
         author: Some(crate::author::Stamp::for_workspace(ws)),
     });
+    let bytes = event::bytes_at(&loaded.rec.id, &skip, loaded.graph.tip.as_deref());
     let path = format!(
-        "{}/{}/{}",
-        runs::dir(&loaded.rec),
+        "{run_dir}/{}/{}",
         event::DIR,
-        event::name(&skip)
+        event::unique_name(&skip, &bytes)
     );
     let decided = Decided::Current(step.path.clone());
     let ops = [
         mutation(&loaded, decided),
         Op::Create {
             path: path.clone(),
-            bytes: event::bytes_at(&loaded.rec.id, &skip, loaded.graph.tip.as_deref()),
+            bytes,
         },
     ];
     let run_id = loaded.rec.id.clone();

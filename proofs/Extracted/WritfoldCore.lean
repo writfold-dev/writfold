@@ -210,6 +210,8 @@ public import Extracted.WritfoldCore.Rule.View.Types
 public import Extracted.WritfoldCore.Rulescope
 public import Extracted.WritfoldCore.Rulescope.Kind
 public import Extracted.WritfoldCore.Runs
+public import Extracted.WritfoldCore.Runs.Fold
+public import Extracted.WritfoldCore.Runs.Fold.Types
 public import Extracted.WritfoldCore.Runs.Types
 public import Extracted.WritfoldCore.Scope
 public import Extracted.WritfoldCore.Site

@@ -51,3 +51,50 @@ pub fn file(kb: &Path) -> Option<File> {
         report,
     })
 }
+
+/// Whether a string looks like a host-local absolute filesystem path.
+fn looks_absolute(value: &str) -> bool {
+    value.starts_with('/')
+        || value.starts_with("\\\\")
+        || value
+            .as_bytes()
+            .get(1..3)
+            .is_some_and(|s| s == b":\\" || s == b":/")
+            && value.as_bytes()[0].is_ascii_alphabetic()
+}
+
+/// Warn when a tracked file under a run (`writfold-run.json` or `state/*.json`)
+/// holds an absolute machine path (#1776).
+pub(super) fn check_run_paths(kb: &Path, all: &mut [File]) {
+    for file in all.iter_mut() {
+        let Some(rp) = crate::layout::split_run_path(&file.shown) else {
+            continue;
+        };
+        if rp.rest != "manifest.json" {
+            continue;
+        }
+        let sidecar_path = kb.join(rp.dir).join(crate::runs::SIDECAR);
+        let Ok(text) = crate::files::text(sidecar_path) else {
+            continue;
+        };
+        let Ok(serde_json::Value::Object(map)) = serde_json::from_str(&text) else {
+            continue;
+        };
+        if let Some(wt) = map.get("worktree").and_then(serde_json::Value::as_str)
+            && looks_absolute(wt)
+        {
+            let mut sink = crate::defs::Sink::new(&file.shown, &file.text);
+            sink.push(
+                writfold_core::diag::Severity::Warning,
+                "run.machine-path",
+                None,
+                format!(
+                    "run {} stores an absolute machine path ({wt}) in tracked {}; bind work trees locally with `writfold kb migrate` or `resume --here`",
+                    rp.id,
+                    crate::runs::SIDECAR
+                ),
+            );
+            file.report.extend(sink.report());
+        }
+    }
+}

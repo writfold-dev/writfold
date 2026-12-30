@@ -17,6 +17,7 @@ pub(in crate::gate) struct Window {
     records: records::Records,
     begin: Option<Baseline>,
     end: Baseline,
+    saw: Option<records::SawWindow>,
     pub(in crate::gate) guard: Op,
 }
 
@@ -28,16 +29,23 @@ impl Window {
         let guard = recheck::epoch_guard(&dir, &rec.id, graph.tip.as_deref());
         let records = records::observe(session, rec)?;
         let (begin, end) = plan::window(&graph, &records);
+        let saw = plan::saw_window(&graph);
         Ok(Self {
             records,
             begin,
             end,
+            saw,
             guard,
         })
     }
 
     pub(in crate::gate) fn digest(&self) -> String {
-        records::digest(self.begin.as_ref(), &self.end, &self.records)
+        records::digest_for(
+            self.begin.as_ref(),
+            &self.end,
+            self.saw.as_ref(),
+            &self.records,
+        )
     }
 }
 
@@ -53,10 +61,11 @@ pub(super) fn record(
     window: Window,
     now: i64,
 ) -> Result<Output> {
-    let verdict = records::evaluate(
+    let verdict = records::evaluate_for(
         &t.definition.require,
         window.begin.as_ref(),
         &window.end,
+        window.saw.as_ref(),
         &window.records,
     );
     let git = tool.admit()?;

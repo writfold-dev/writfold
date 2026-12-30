@@ -53,7 +53,6 @@ planned = [
     "HarnessInbox.tla",
     "HarnessPicture.tla",
     "JudgeStamp.tla",
-    "KbUnion.tla",
     "NativeEffect.tla",
 ]
 
@@ -108,6 +107,7 @@ sources = [
   "crates/writfold-core/src/diag/render.rs",
   "crates/writfold-core/src/diag/snippet.rs",
   "crates/writfold-core/src/diag/suggest.rs",
+  "crates/writfold-core/src/records.rs",
   "crates/writfold-domain/src/ids.rs",
   "crates/writfold-domain/src/lib.rs",
   "crates/writfold-domain/src/plan_view.rs",
@@ -955,6 +955,28 @@ tests = [
 "KbCommit.probe-PlanLeft.cfg" = "NothingLeft"
 
 [[model]]
+name = "KbUnion"
+pass = ["KbUnion.cfg"]
+slow = ["KbUnion.cfg"]
+no_code = "design-level model over two machines, a remote, and all four union folds (steps, run state, gate receipts, claims); the pure fold kernels are proved unbounded in proofs/Writfold/Conform/Union.lean and proofs/Writfold/Conform/UnionFold.lean"
+[model.violates]
+"KbUnion.mutant-CloseIgnoresLater.cfg" = "CloseCovers"
+"KbUnion.mutant-CountDoneFiles.cfg" = "StepCountsOnce"
+"KbUnion.mutant-LastReceiptWins.cfg" = "OrderFree"
+"KbUnion.mutant-LastStateWins.cfg" = "OrderFree"
+"KbUnion.mutant-NameBreaksTie.cfg" = "FailNotHidden"
+"KbUnion.mutant-NodeNamedDone.cfg" = "NeverBlocked"
+"KbUnion.mutant-OursOnConflict.cfg" = "OriginOnlyGrows"
+"KbUnion.mutant-RecordByAcceptor.cfg" = "RecordOnce"
+"KbUnion.mutant-SomeCloseCovers.cfg" = "CloseCovers"
+"KbUnion.mutant-WorstOfTopSeq.cfg" = "FailNotHidden"
+"KbUnion.probe-ClosedUnseen.cfg" = "NeverUnseen"
+"KbUnion.probe-TwoCurators.cfg" = "NeverBlocked"
+"KbUnion.probe-TwoDone.cfg" = "NeverTwoDone"
+[model.idle]
+"KbUnion.cfg" = { actions = ["Put"], because = "Put is a helper operator invoked inside WEntry, WDone, WClose, WReopen, WReceipt, WAct, and WAccept rather than a standalone Next disjunct" }
+
+[[model]]
 name = "KbWrite"
 pass = ["KbWrite.cfg"]
 slow = ["KbWrite.cfg"]
@@ -1063,7 +1085,7 @@ pass = ["NativeRead.cfg"]
 [[model]]
 name = "RunGraph"
 pass = ["RunGraph.cfg", "RunGraph.narrow.cfg", "RunGraph.same.cfg"]
-slow = ["RunGraph.cfg", "RunGraph.mutant-LastEventWins.cfg", "RunGraph.mutant-TimeNamedDone.cfg", "RunGraph.probe-LateSplice.cfg", "RunGraph.probe-MergeDisorder.cfg", "RunGraph.probe-MergeRepeatsSplice.cfg", "RunGraph.probe-RecheckCurrentOnly.cfg", "RunGraph.same.cfg"]
+slow = ["RunGraph.cfg", "RunGraph.mutant-LastEventWins.cfg", "RunGraph.probe-LateSplice.cfg", "RunGraph.probe-MergeDisorder.cfg", "RunGraph.probe-MergeRepeatsSplice.cfg", "RunGraph.probe-RecheckCurrentOnly.cfg", "RunGraph.same.cfg"]
 never_ended = { "RunGraph.wide.cfg" = "73.8 million distinct states in 65 minutes with 32 million still queued (docs/writfold/kb-v1-design.md); 24.9 million in 20 minutes with 10.9 million queued on 2026-12-25, stopped; no violation either time" }
 [model.violates]
 "RunGraph.mutant-AdvanceIgnoresGates.cfg" = "AdvanceOnlyWhenMet"
@@ -1076,7 +1098,7 @@ never_ended = { "RunGraph.wide.cfg" = "73.8 million distinct states in 65 minute
 "RunGraph.mutant-NoIdempotence.cfg" = "SpliceIdempotentLocal"
 "RunGraph.mutant-SkipLocked.cfg" = "LockedNeverSkipped"
 "RunGraph.mutant-SpliceBeforeSnapshot.cfg" = "SnapshotsExist"
-"RunGraph.mutant-TimeNamedDone.cfg" = "OneDonePerNode"
+"RunGraph.mutant-CountDoneFiles.cfg" = "StepCountsOnce"
 "RunGraph.probe-LateSplice.cfg" = "DonePrefixOneRoot"
 "RunGraph.probe-MergeAgrees.cfg" = "NoMergeEverAgrees"
 "RunGraph.probe-MergeDisorder.cfg" = "DonePrefix"

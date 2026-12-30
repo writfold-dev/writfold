@@ -244,10 +244,12 @@ fn closing_a_run_writes_its_note_and_says_the_plan_is_incomplete() -> TestResult
         "{}",
         out.text
     );
-    let sidecar = std::fs::read_to_string(w.kb.join(format!("runs/{RUN}/writfold-run.json")))?;
-    assert!(
-        sidecar.contains("\"closed_note\": \"abandoned, superseded by HBR-140\""),
-        "{sidecar}"
+    let changes = writfold_kb::runs::state::read_changes(&w.kb, &format!("runs/{RUN}"));
+    let rec = changes.last().ok_or("state change file")?;
+    assert_eq!(
+        rec.note.as_deref(),
+        Some("abandoned, superseded by HBR-140"),
+        "{rec:?}"
     );
     let (text, _) = plan(&w, "status")?;
     assert!(text.contains("summary=closed-incomplete"), "{text}");

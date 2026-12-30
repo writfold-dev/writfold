@@ -41,6 +41,8 @@ pub struct Gate {
     pub accept: Option<Vec<String>>,
     /// Present when two or more receipts of this gate did not see each other (#1818).
     pub conflict: Option<String>,
+    /// Present when a done step's gate failed via a receipt the `done` did not see (#1775).
+    pub unseen_fail: bool,
 }
 
 impl Gate {
@@ -85,10 +87,15 @@ impl Gate {
 }
 
 /// The window digest of `step`: from where it began to where it ended,
-/// or to now while it is open.
+/// or to now while it is open (`saw`-based when `saw` is recorded, #1775).
 pub fn window(step: &Step, records: &Records) -> String {
     let now = records.baseline();
-    records::digest(Some(&step.begin), step.end().unwrap_or(&now), records)
+    records::digest_for(
+        Some(&step.begin),
+        step.end().unwrap_or(&now),
+        step.saw_window(None).as_ref(),
+        records,
+    )
 }
 
 /// The evidence path of a judged gate: the statement that stands, else
@@ -129,6 +136,7 @@ fn undefined(id: &str) -> Gate {
         delivery: None,
         accept: None,
         conflict: None,
+        unseen_fail: false,
     }
 }
 
@@ -191,6 +199,7 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
         },
         delivery: None,
         conflict: (j.heads.len() > 1).then(|| crate::gate::head::conflict_summary(&j.heads)),
+        unseen_fail: false,
     }
 }
 
@@ -294,6 +303,69 @@ fn window_gate(
     gate(&judged, &subject.name, detail, run)
 }
 
+/// Whether a done step's failing gate is decided by a receipt its `done`
+/// records did not see (#1775).
+fn is_unseen_fail(step: &Step, g: &Gate) -> bool {
+    if step.dones.is_empty() {
+        return false;
+    }
+    if !matches!(
+        g.standing,
+        Some(Standing::Checked(writfold_core::gate::State::Failed))
+    ) {
+        return false;
+    }
+    let Some(ev) = g.evidence.as_deref() else {
+        return false;
+    };
+    let rel = ev
+        .split_once("/gates/")
+        .map(|(_, tail)| format!("gates/{tail}"));
+    !step.dones.iter().any(|(_, d)| {
+        d.met.iter().any(|m| m.evidence.as_deref() == Some(ev))
+            || d.saw
+                .iter()
+                .any(|s| s == ev || rel.as_deref() == Some(s.as_str()))
+    })
+}
+
+/// Judge a run-record gate across all `done` records of a closed step (or the
+/// single open window when not yet done): a step is stale only when every
+/// `done` record's window is unmet (#1775).
+fn judge_window_gate(
+    ctx: (&Session<'_>, &Subject, &writfold_domain::GitObjectId),
+    filings: (
+        &[(&crate::gate::receipt::Filed, &crate::gate::receipt::Receipt)],
+        &Filings,
+    ),
+    (definition, step, records): (&crate::gate::def::Definition, &Step, &Records),
+    (detail, run, default_digest): (bool, &str, &str),
+) -> Gate {
+    if step.dones.is_empty() {
+        let mut g = window_gate(ctx, filings, (definition, default_digest), detail, run);
+        g.content = default_digest.to_owned();
+        return g;
+    }
+    let mut first: Option<Gate> = None;
+    for (_, d) in &step.dones {
+        let digest = records::digest_for(
+            Some(&step.begin),
+            &d.records,
+            step.saw_window(Some(d)).as_ref(),
+            records,
+        );
+        let mut g = window_gate(ctx, filings, (definition, &digest), detail, run);
+        g.content = digest;
+        if g.met() {
+            return g;
+        }
+        if first.is_none() {
+            first = Some(g);
+        }
+    }
+    first.unwrap_or_else(|| undefined(&definition.id))
+}
+
 fn judge_steps(
     session: &Session<'_>,
     run_dir: &str,
@@ -358,18 +430,18 @@ fn judge_steps(
                 continue;
             };
             if !j.definition.run_record() {
-                add(gate(j, &subject.name, detail, run), Some(j));
+                let mut g = gate(j, &subject.name, detail, run);
+                g.unseen_fail = is_unseen_fail(step, &g);
+                add(g, Some(j));
                 continue;
             }
             let ctx = (session, subject, &report.snapshot.commit);
-            let mut g = window_gate(
+            let g = judge_window_gate(
                 ctx,
                 (&valid, &filings),
-                (&j.definition, &digest),
-                detail,
-                run,
+                (&j.definition, step, records),
+                (detail, run, &digest),
             );
-            g.content = digest.clone();
             add(g, None);
         }
         out.push(gates);

@@ -131,16 +131,25 @@ fn close_blocks_revision_but_revision_does_not_block_close() -> TestResult {
     let old = parent(&w, ORIGINAL)?;
     let proposal = revise(&old, REVISED);
     let closed = capture(&w, close())?;
-    let sidecar = w.kb.join(format!("runs/{RUN}/writfold-run.json"));
-    let state: Value = serde_json::from_slice(closed.get(&sidecar).ok_or("no sidecar")?)?;
-    assert_eq!(state["state"], "closed");
+    let (state_path, state_bytes) = closed
+        .iter()
+        .find(|(p, _)| p.to_string_lossy().contains("/state/"))
+        .ok_or("no state file")?;
+    let state: Value = serde_json::from_slice(state_bytes)?;
+    assert_eq!(state["to"], "closed");
     stale(&w, proposal.clone(), &closed)?;
     // Replay in the other order from the same open state. Without a run
     // policy, administrative close does not depend on the chosen route.
-    fs::remove_file(sidecar)?;
+    fs::remove_file(state_path)?;
     let revised = capture(&w, proposal)?;
     revision(&w, &revised, &old)?;
-    assert_eq!(delayed(&w, close(), Step::Locked, &revised, 0)?, closed);
+    let after_rev = delayed(&w, close(), Step::Locked, &revised, 0)?;
+    let (_, after_bytes) = after_rev
+        .iter()
+        .find(|(p, _)| p.to_string_lossy().contains("/state/"))
+        .ok_or("no state file after revision")?;
+    let after_state: Value = serde_json::from_slice(after_bytes)?;
+    assert_eq!(after_state["to"], "closed");
     Ok(())
 }
 
@@ -185,9 +194,9 @@ fn a_revision_rechecks_intervening_done_skip_and_splice() -> TestResult {
 
 #[test]
 fn old_epoch_writes_stop_and_fresh_writes_name_the_same_current_revision() -> TestResult {
-    for (verb, name, current) in [
-        (advance(), "done-change.1~work.json", "change#1/check"),
-        (skip(), "skip-change.1~work.json", "change#1/check"),
+    for (verb, prefix, current) in [
+        (advance(), "done-change.1~work", "change#1/check"),
+        (skip(), "skip-change.1~work", "change#1/check"),
         (
             splice(),
             "splice-change.1~work~side.1.json",
@@ -212,9 +221,16 @@ fn old_epoch_writes_stop_and_fresh_writes_name_the_same_current_revision() -> Te
             text.contains(&format!("step {current} [current]")),
             "{text}"
         );
-        let path = w.kb.join(format!("runs/{RUN}/plan/{name}"));
         let new = additions(&w, &before)?;
-        let event: Value = serde_json::from_slice(new.get(&path).ok_or(name)?)?;
+        let (_, bytes) = new
+            .iter()
+            .find(|(p, _)| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with(prefix) && n.ends_with(".json"))
+            })
+            .ok_or(prefix)?;
+        let event: Value = serde_json::from_slice(bytes)?;
         assert_eq!(event["schema"], "writfold-plan-event/2");
         assert_eq!(event["route"], route);
     }

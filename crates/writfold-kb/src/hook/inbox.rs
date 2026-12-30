@@ -134,10 +134,16 @@ fn owes_reflection(root: &Path, run: &str, ended: &str) -> Option<String> {
         }
     };
     let manifest = read("manifest.json")?;
-    let state = read(crate::runs::SIDECAR)
+    let legacy = read(crate::runs::SIDECAR)
         .and_then(|m| draft::text(&m, "state"))
         .or_else(|| draft::text(&manifest, "state"))
         .unwrap_or_else(|| "open".into());
+    let folded = crate::runs::state::fold_dir(root, &dir, Some(&legacy));
+    let state = if folded.has_changes {
+        folded.word().to_owned()
+    } else {
+        legacy
+    };
     if state != "open" {
         return None;
     }

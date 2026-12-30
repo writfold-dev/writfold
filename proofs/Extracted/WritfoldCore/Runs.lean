@@ -24,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::runs::shown]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 37:0-49:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 39:0-51:1
     Visibility: public -/
 def runs.shown
   (state : runs.State) (open_only : Bool) : Result runs.Shown := do
@@ -37,7 +37,7 @@ def runs.shown
   | runs.State.Other => ok runs.Shown.Flagged
 
 /-- [writfold_core::runs::complete]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 54:0-56:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 56:0-58:1
     Visibility: public -/
 def runs.complete
   (unreadable : Std.Usize) (no_manifest : Std.Usize) : Result Bool := do
@@ -46,7 +46,7 @@ def runs.complete
   else ok false
 
 /-- [writfold_core::runs::keyed]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 72:0-80:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 74:0-82:1
     Visibility: public -/
 def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
   if open_with_key = 0#usize
@@ -57,7 +57,7 @@ def runs.keyed (open_with_key : Std.Usize) : Result runs.Keyed := do
     else ok runs.Keyed.Ambiguous
 
 /-- [writfold_core::runs::state]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 96:0-102:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 98:0-104:1
     Visibility: public -/
 def runs.state
   (sidecar : runs.Sidecar) (manifest : runs.State) : Result runs.State := do
@@ -67,7 +67,7 @@ def runs.state
   | runs.Sidecar.Says said => ok said
 
 /-- [writfold_core::runs::way]:
-    Source: 'crates/writfold-core/src/runs.rs', lines 107:0-119:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 109:0-121:1
     Visibility: public -/
 def runs.way
   («from» : runs.State) («to» : runs.State) : Result life.Way := do

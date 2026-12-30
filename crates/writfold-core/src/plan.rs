@@ -262,6 +262,34 @@ pub fn splice(nodes: &[Node], at: usize, count: usize) -> Vec<Node> {
 }
 
 pub mod adopt;
+/// Whether step `step` is closed by at least one `done` record
+/// (`Calculus.Union.StepDone`, `done_stays`, #1775).
+pub fn step_done(step: u32, done_steps: &[u32]) -> bool {
+    let mut i = 0;
+    while i < done_steps.len() {
+        if done_steps[i] == step {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// How many steps in `steps` have at least one `done` record in `done_steps`
+/// (`Calculus.Union.count`, `second_done_counts_nothing`, #1775): a second
+/// `done` for the same step counts nothing.
+pub fn done_count(steps: &[u32], done_steps: &[u32]) -> usize {
+    let mut n = 0;
+    let mut i = 0;
+    while i < steps.len() {
+        if step_done(steps[i], done_steps) {
+            n += 1;
+        }
+        i += 1;
+    }
+    n
+}
+
 pub mod part;
 pub mod premise;
 pub mod recheck;

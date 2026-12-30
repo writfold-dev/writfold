@@ -52,7 +52,7 @@ class Replay:
         digest, = revisions(h).values()
         self.assertEqual(first, recorded_parent(h, digest))
         h.plan("advance")
-        done = json.loads((h.plan_dir / "done-change.1~investigate.json").read_text())
+        done = json.loads(next(h.plan_dir.glob("done-change.1~investigate*.json")).read_text())
         self.assertEqual(done["schema"], "writfold-plan-event/2")
         self.assertIn(digest, done.values())
         closed = self.parent(h.plan("status"))

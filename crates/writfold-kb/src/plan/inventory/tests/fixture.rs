@@ -95,6 +95,7 @@ pub fn graph(count: usize) -> Test<Graph> {
             source: name.into(),
             includes: vec![],
             until: vec![],
+            saw: vec![],
             records: Default::default(),
             recorded: NOW.into(),
         });

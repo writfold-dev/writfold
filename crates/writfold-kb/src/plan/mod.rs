@@ -286,9 +286,15 @@ fn obligations(graph: &Graph, records: Option<&Records>) -> Owed {
         deliveries: graph.deliveries(),
         records: records.map(|r| {
             let (begin, end) = window(graph, r);
-            records::digest(begin.as_ref(), &end, r)
+            records::digest_for(begin.as_ref(), &end, saw_window(graph).as_ref(), r)
         }),
     }
+}
+
+/// The `saw`-based window of the active step, when `saw` metadata is present (#1775).
+pub fn saw_window(graph: &Graph) -> Option<records::SawWindow> {
+    let i = graph.current().or(graph.steps.len().checked_sub(1))?;
+    graph.steps[i].saw_window(None)
 }
 
 /// The window run-record gates are judged over now: the current step's

@@ -86,17 +86,17 @@ fn close(w: &World, require: &str) -> TestResult<(String, u8)> {
 
 fn close_requires(require: &str) -> TestResult {
     let control = complete()?;
-    let sidecar = format!("runs/{RUN}/writfold-run.json");
+    let run_dir = format!("runs/{RUN}");
     let (text, exit) = close(&control, require)?;
     assert_eq!(exit, 0, "{text}");
-    assert!(control.kb.join(&sidecar).is_file());
+    assert!(!writfold_kb::runs::state::read_changes(&control.kb, &run_dir).is_empty());
 
     let w = complete()?;
     truncate_revision(&w)?;
     let (text, exit) = close(&w, require)?;
     assert_eq!(exit, 3, "{text}");
     assert!(text.contains(require), "{text}");
-    assert!(!w.kb.join(sidecar).exists());
+    assert!(writfold_kb::runs::state::read_changes(&w.kb, &run_dir).is_empty());
     Ok(())
 }
 

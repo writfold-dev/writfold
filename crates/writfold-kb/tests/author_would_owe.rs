@@ -210,8 +210,15 @@ fn strict_default_refuses_model_and_unwitnessed_until_answered_or_operator_witne
     assert_eq!(stmt_json["author"]["witness"], "marker");
     assert_eq!(stmt_json["author"]["session"], "sess-42");
 
-    let skip_file =
-        w.kb.join(format!("runs/{RUN_ID}/plan/skip-work.1~check.json"));
+    let skip_file = std::fs::read_dir(w.kb.join(format!("runs/{RUN_ID}/plan")))?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("skip-work.1~check") && n.ends_with(".json"))
+        })
+        .ok_or("skip-work.1~check*.json not found")?;
     let skip_json: Value = serde_json::from_str(&std::fs::read_to_string(&skip_file)?)?;
     assert_eq!(skip_json["author"]["kind"], "unwitnessed");
     assert_eq!(skip_json["author"]["witness"], "none");

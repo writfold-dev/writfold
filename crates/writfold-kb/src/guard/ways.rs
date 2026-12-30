@@ -177,7 +177,7 @@ pub const TABLE: [Way; 19] = [
         ("person", "close-incomplete"),
         (
             "writfold kb status <run> --set closed --incomplete --note TEXT",
-            "runs/<run>/writfold-run.json",
+            "runs/<run>/state/*.json",
         ),
         Need::Nothing,
     ),

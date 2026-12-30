@@ -55,6 +55,37 @@ pub fn settled(pending: bool, reachable: bool, closing: bool) -> bool {
     !pending || (reachable && !closing)
 }
 
+/// Whether `id` appears in `set` (#1775).
+pub fn in_set(id: u32, set: &[u32]) -> bool {
+    let mut i = 0;
+    while i < set.len() {
+        if set[i] == id {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether `record` belongs to a step's `saw`-based window (#1775):
+/// for a closed step, what its closing records saw (`step_saw`) and the
+/// previous step's closing records (`prev_saw`) did not; for an open step,
+/// everything the previous step's closing records did not see.
+pub fn window_member(record: u32, prev_saw: &[u32], step_saw: &[u32], closed: bool) -> bool {
+    if closed {
+        in_set(record, step_saw) && !in_set(record, prev_saw)
+    } else {
+        !in_set(record, prev_saw)
+    }
+}
+
+/// Whether the KB changed since the step before closed (#1775): `true` when
+/// there is at least one recorded prior digest and `present` differs from
+/// every one of them.
+pub fn kb_changed_since(present: u32, prev_digests: &[u32]) -> bool {
+    !prev_digests.is_empty() && !in_set(present, prev_digests)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

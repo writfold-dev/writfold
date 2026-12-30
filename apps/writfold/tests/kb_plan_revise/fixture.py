@@ -82,7 +82,7 @@ class Run:
         return reader
 
     def move_task(self):
-        done = json.loads((self.plan_dir / "done-change.1~design.json").read_text())
+        done = json.loads(next(self.plan_dir.glob("done-change.1~design*.json")).read_text())
         premise, = done["premises"]
         ticket = self.store / premise["path"]
         ticket.write_text(ticket.read_text().replace("one module", "two modules"))

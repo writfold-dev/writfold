@@ -225,10 +225,7 @@ fn check_tip(graph: &Graph, policy: &Inventory) -> Result<(), String> {
     let mut open = false;
     for step in &graph.steps {
         open |= !step.closed();
-        if !paths.insert(&step.path)
-            || (step.done.is_some() && step.skipped.is_some())
-            || (open && step.closed())
-        {
+        if !paths.insert(&step.path) || (open && step.closed()) {
             return Err(format!(
                 "ambiguous order or conflicting closes at {}",
                 step.path

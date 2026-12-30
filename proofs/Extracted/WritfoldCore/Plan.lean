@@ -430,4 +430,84 @@ def plan.splice
   let out1 ← plan.splice_loop1 count1 out 0#usize
   plan.splice_loop2 nodes out1 index
 
+/-- [writfold_core::plan::step_done]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 269:4-276:1
+    Visibility: public -/
+@[rust_loop_body]
+def plan.step_done_loop.body
+  (step : Std.U32) (done_steps : Slice Std.U32) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len done_steps
+  if i < i1
+  then
+    let i2 ← Slice.index_usize done_steps i
+    if i2 = step
+    then ok (done true)
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done false)
+
+/-- [writfold_core::plan::step_done]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 269:4-276:1
+    Visibility: public -/
+@[rust_loop]
+def plan.step_done_loop
+  (step : Std.U32) (done_steps : Slice Std.U32) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => plan.step_done_loop.body step done_steps i1)
+    i
+
+/-- [writfold_core::plan::step_done]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 267:0-276:1
+    Visibility: public -/
+@[reducible]
+def plan.step_done
+  (step : Std.U32) (done_steps : Slice Std.U32) : Result Bool := do
+  plan.step_done_loop step done_steps 0#usize
+
+/-- [writfold_core::plan::done_count]: loop body 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 284:4-289:5
+    Visibility: public -/
+@[rust_loop_body]
+def plan.done_count_loop.body
+  (steps : Slice Std.U32) (done_steps : Slice Std.U32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  := do
+  let i1 := Slice.len steps
+  if i < i1
+  then
+    let i2 ← Slice.index_usize steps i
+    let b ← plan.step_done i2 done_steps
+    let n1 ← if b
+               then n + 1#usize
+               else ok n
+    let i3 ← i + 1#usize
+    ok (cont (n1, i3))
+  else ok (done n)
+
+/-- [writfold_core::plan::done_count]: loop 0:
+    Source: 'crates/writfold-core/src/plan.rs', lines 284:4-289:5
+    Visibility: public -/
+@[rust_loop]
+def plan.done_count_loop
+  (steps : Slice Std.U32) (done_steps : Slice Std.U32) (n : Std.Usize)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  loop
+    (fun (n1, i1) => plan.done_count_loop.body steps done_steps n1 i1)
+    (n, i)
+
+/-- [writfold_core::plan::done_count]:
+    Source: 'crates/writfold-core/src/plan.rs', lines 281:0-291:1
+    Visibility: public -/
+@[reducible]
+def plan.done_count
+  (steps : Slice Std.U32) (done_steps : Slice Std.U32) : Result Std.Usize := do
+  plan.done_count_loop steps done_steps 0#usize 0#usize
+
 end writfold_core

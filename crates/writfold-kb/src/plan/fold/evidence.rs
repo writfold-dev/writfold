@@ -17,10 +17,11 @@ fn matches<'a>(declared: &[String], recorded: impl Iterator<Item = &'a String>) 
 pub(in crate::plan) fn validate(graph: &super::Graph) -> Result<(), String> {
     let mut spent = BTreeSet::new();
     let mut previous = 0;
+    let mut prev_multi = false;
     for step in &graph.steps {
         let begin = step.begin.entries;
         let end = step.end().map_or(begin, |b| b.entries);
-        let fresh = step.done.as_ref().is_none_or(|(path, done)| {
+        let fresh = step.dones.iter().all(|(path, done)| {
             let dir = path.rsplit_once("/plan/").map(|(dir, _)| dir);
             done.met
                 .iter()
@@ -31,24 +32,30 @@ pub(in crate::plan) fn validate(graph: &super::Graph) -> Result<(), String> {
                         .is_some_and(|id| spent.insert(id))
                 })
         });
-        if !reroute::segment(previous, begin, end, fresh) {
+        let multi = step.dones.len() > 1 || (!step.dones.is_empty() && !step.skips.is_empty());
+        let segment_ok = if multi || prev_multi {
+            fresh
+        } else {
+            reroute::segment(previous, begin, end, fresh)
+        };
+        if !segment_ok {
             return Err(format!(
                 "{}: checkpoint order or delivery binding conflict",
                 step.path
             ));
         }
         previous = end;
-        let Some((path, done)) = &step.done else {
-            continue;
-        };
-        if !matches(&step.gates, done.met.iter().map(|m| &m.gate)) {
-            return Err(format!("{path}: met gates do not match {}", step.path));
-        }
-        if !matches(&step.premises, done.premises.iter().map(|p| &p.record)) {
-            return Err(format!(
-                "{path}: recorded premises do not match {}",
-                step.path
-            ));
+        prev_multi = multi;
+        for (path, done) in &step.dones {
+            if !matches(&step.gates, done.met.iter().map(|m| &m.gate)) {
+                return Err(format!("{path}: met gates do not match {}", step.path));
+            }
+            if !matches(&step.premises, done.premises.iter().map(|p| &p.record)) {
+                return Err(format!(
+                    "{path}: recorded premises do not match {}",
+                    step.path
+                ));
+            }
         }
     }
     Ok(())

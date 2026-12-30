@@ -116,7 +116,7 @@ def recorded(pair, run):
     assert pin["covers"] == [splice.name]
     gates = {g["gate"]: g["definition"] for g in pin["gates"]}
     assert gates.keys() == {"design", "unit"}
-    done = json.loads((folder / "plan/done-change.1~design.json").read_text())
+    done = json.loads(next((folder / "plan").glob("done-change.1~design*.json")).read_text())
     met, = done["met"]
     premise, = done["premises"]
     assert done["node"] == "change#1/design" and premise["record"] == "TASK-1"

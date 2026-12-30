@@ -261,6 +261,7 @@ mod tests {
             source: ".writfold/plans/change.toml".into(),
             includes: Vec::new(),
             until: Vec::new(),
+            saw: Vec::new(),
             records: event::Baseline::default(),
             recorded: "2026-11-12T00:00:00Z".into(),
         });

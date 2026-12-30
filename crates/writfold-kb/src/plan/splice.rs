@@ -187,6 +187,7 @@ fn write(
     }
     let mut paths = Vec::new();
     let mut covers = Vec::new();
+    let saw = crate::runs::state::saw_entries(&ws.root, &runs::dir(&loaded.rec));
     for p in planned {
         let splice = Event::Splice(Splice {
             parent: p.parent.clone(),
@@ -206,6 +207,7 @@ fn write(
                     source: source.clone(),
                 })
                 .collect(),
+            saw: saw.clone(),
             records: loaded.records.baseline(),
             recorded: time::stamp(now),
         });

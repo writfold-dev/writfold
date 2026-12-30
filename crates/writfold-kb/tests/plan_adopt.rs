@@ -106,7 +106,12 @@ fn moved(w: &World) -> TestResult<(String, String)> {
 fn an_adoption_is_a_file_beside_the_done_event_and_says_so() -> TestResult {
     let w = world(&[])?;
     let (recorded, now) = moved(&w)?;
-    let done = format!("runs/{RUN}/plan/done-relies.1~decide.json");
+    let done = std::fs::read_dir(w.kb.join(format!("runs/{RUN}/plan")))?
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .find(|n| n.starts_with("done-relies.1~decide") && n.ends_with(".json"))
+        .map(|n| format!("runs/{RUN}/plan/{n}"))
+        .ok_or("done-relies.1~decide*.json not found")?;
     let before = blob(&w, &done)?;
     // Status reads never adopt: twice, and nothing is written.
     for _ in 0..2 {

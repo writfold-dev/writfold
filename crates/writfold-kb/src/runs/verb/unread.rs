@@ -16,7 +16,7 @@ use writfold_core::account::{Member, remainder};
 pub const BOUND: usize = 20_000;
 
 /// Directories whose reader takes its `.json` files.
-const JSON_DIRS: [&str; 8] = [
+const JSON_DIRS: [&str; 9] = [
     "gates",
     "statements",
     "covers",
@@ -25,6 +25,7 @@ const JSON_DIRS: [&str; 8] = [
     "policy",
     "artifacts",
     "invocations",
+    "state",
 ];
 
 /// The directories of a delivery candidate whose reader takes `.json`.

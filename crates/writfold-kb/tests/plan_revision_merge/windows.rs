@@ -57,7 +57,26 @@ fn backfill(w: &World, task: &str) -> TestResult {
 }
 
 fn checkpoint_count(w: &World, file: &str) -> TestResult<u64> {
-    let path = w.kb.join(format!("runs/{RUN}/plan/{file}.json"));
+    let dir = w.kb.join(format!("runs/{RUN}/plan"));
+    let exact = dir.join(format!("{file}.json"));
+    let path = if exact.is_file() {
+        exact
+    } else {
+        let prefix = format!("{file}~");
+        std::fs::read_dir(&dir)?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| {
+                p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                    n.strip_prefix(&prefix)
+                        .and_then(|s| s.strip_suffix(".json"))
+                        .is_some_and(|hex| {
+                            hex.len() == 8 && hex.bytes().all(|b| b.is_ascii_hexdigit())
+                        })
+                })
+            })
+            .ok_or_else(|| format!("{file}*.json not found"))?
+    };
     let event: Value = serde_json::from_slice(&std::fs::read(path)?)?;
     event["records"]["entries"]
         .as_u64()

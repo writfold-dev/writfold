@@ -1,10 +1,10 @@
-step change#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~research.json:1
+step change#1/research [done] backfilled [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~research~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step change#1/implement [done] unit [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~implement.json:1
+step change#1/implement [done] unit [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~implement~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step change#1/review [done] review [attested] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~review.json:1
+step change#1/review [done] review [attested] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~review~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
-step change#1/reflect [done] reflected [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~reflect.json:1
+step change#1/reflect [done] reflected [satisfied] @runs/run-20261101T090000Z-a1b2c3/plan/done-change.1~reflect~XXXXXXXX.json:1
   done: recorded 2026-11-11T00:00:00Z
 plan complete-with-exceptions 4 steps: 3 passed, 1 attested, 0 waived, 0 skipped; policy=same @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: plan change @1d3b333a27e8 from .writfold/plans/change.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored

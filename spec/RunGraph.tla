@@ -107,12 +107,13 @@ SpliceEv(p, t, v, o, w) == Ev("splice", p, t, v, o, {}, w)
 DoneEv(n, ev, w) == Ev("done", n, "-", 0, 0, ev, w)
 SkipEv(n, w) == Ev("skip", n, "-", 0, 0, {}, w)
 
-\* The file name an event must have. Mutant TimeNamedDone: a done file
-\* named by its writer (as a time-stamped name would be), not its node.
+\* The file name an event must have: done and skip carry their bytes' digest
+\* (modeled by writer `e.w`), so two clones closing the same step never clash
+\* on pull (#1775). Within one clone, `NamesFree` enforces `AbsentPrefix`.
 Name(e) ==
   CASE e.k = "snap" -> <<"snap", <<>>, e.t, e.v, 0, "-">>
     [] e.k = "splice" -> <<"splice", e.node, e.t, 0, e.ord, "-">>
-    [] e.k = "done" /\ Mutant = "TimeNamedDone" -> <<"done", e.node, "-", 0, 0, e.w>>
+    [] e.k \in {"done", "skip"} -> <<e.k, e.node, "-", 0, 0, e.w>>
     [] OTHER -> <<e.k, e.node, "-", 0, 0, "-">>
 
 VARIABLES
@@ -308,8 +309,15 @@ Release(s) ==
   /\ pc' = [pc EXCEPT ![s] = "idle"]
   /\ pending' = [pending EXCEPT ![s] = <<>>]
 
-\* No other bytes under any name this session will create.
-NamesFree(c, es) == \A e \in Range(es) : e \in FS(c) \/ \A f \in FS(c) : Name(f) /= Name(e)
+\* No other bytes under any name this session will create, and no second
+\* done/skip for the same step within one clone (`AbsentPrefix`, #1775).
+NamesFree(c, es) ==
+  \A e \in Range(es) :
+    e \in FS(c) \/
+      \A f \in FS(c) :
+        /\ Name(f) /= Name(e)
+        /\ (e.k = "done" => ~(f.k = "done" /\ f.node = e.node))
+        /\ (e.k = "skip" => ~(f.k = "skip" /\ f.node = e.node))
 
 Rechecked(s) ==
   LET c == Home[s]
@@ -425,10 +433,14 @@ TypeOK ==
   /\ \A s \in Sessions : pc[s] \in {"idle", "planned", "locked"}
   /\ crashes \in 0..MaxCrashes
 
-\* 1. At most one done record per node.
-OneDonePerNode ==
-  \A c \in Clones : \A n \in DoneNodes(c) :
-    Cardinality({e \in FS(c) : e.k = "done" /\ e.node = n}) = 1
+\* 1. Each done step counts once (mutant CountDoneFiles counts done files, #1775).
+DoneCount(c) ==
+  IF Mutant = "CountDoneFiles"
+  THEN Cardinality({e \in FS(c) : e.k = "done"})
+  ELSE Cardinality(DoneSet(c))
+
+StepCountsOnce ==
+  \A c \in Clones : DoneCount(c) = Cardinality(DoneSet(c))
 
 \* 2. Every done record names, for a gated node, a receipt that is in the
 \* same clone, so the record stands on files alone.
@@ -490,7 +502,7 @@ OneRoot(c) == Cardinality({e \in FS(c) : e.k = "splice" /\ e.node = <<>>}) <= 1
 DonePrefixOneRoot == \A c \in Clones : OneRoot(c) => DonePrefixAt(c)
 
 Invariants ==
-  /\ TypeOK /\ OneDonePerNode /\ EvidenceNamed /\ AdvanceOnlyWhenMet
+  /\ TypeOK /\ StepCountsOnce /\ EvidenceNamed /\ AdvanceOnlyWhenMet
   /\ SnapshotsExist /\ FoldOrderIndependent /\ CurrentIsFirstOpen /\ SpliceIdempotentLocal
   /\ LockedNeverSkipped
 

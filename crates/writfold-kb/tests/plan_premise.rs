@@ -62,7 +62,17 @@ fn refusal(result: TestResult<(String, u8)>) -> TestResult<String> {
 }
 
 fn done_file(w: &World, node: &str) -> TestResult<serde_json::Value> {
-    let path = w.kb.join(format!("runs/{RUN}/plan/done-{node}.json"));
+    let prefix = format!("done-{node}");
+    let path = std::fs::read_dir(w.kb.join(format!("runs/{RUN}/plan")))?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                (n == format!("{prefix}.json") || n.starts_with(&format!("{prefix}~")))
+                    && n.ends_with(".json")
+            })
+        })
+        .ok_or_else(|| format!("{prefix}*.json not found"))?;
     Ok(serde_json::from_str(&std::fs::read_to_string(path)?)?)
 }
 
@@ -154,9 +164,14 @@ fn a_premise_that_does_not_resolve_refuses_the_advance() -> TestResult {
         refused.contains("not advanced: relies#1/decide relies on NOPE-1, which does not resolve here (missing: no record answers this ID); nothing written"),
         "{refused}"
     );
-    let written =
-        w.kb.join(format!("runs/{RUN}/plan/done-relies.1~decide.json"));
-    assert!(!written.exists());
+    let written = std::fs::read_dir(w.kb.join(format!("runs/{RUN}/plan")))?
+        .flatten()
+        .any(|e| {
+            e.file_name()
+                .to_str()
+                .is_some_and(|n| n.starts_with("done-relies.1~decide") && n.ends_with(".json"))
+        });
+    assert!(!written);
     Ok(())
 }
 
@@ -191,7 +206,7 @@ fn a_step_with_no_premise_writes_the_done_event_it_always_wrote() -> TestResult 
     assert_eq!(
         keys,
         [
-            "digest", "event", "met", "node", "recorded", "records", "run", "schema"
+            "digest", "event", "met", "node", "recorded", "records", "run", "saw", "schema"
         ]
     );
     let (text, _) = plan(&w, "status")?;

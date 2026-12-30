@@ -27,6 +27,10 @@ pub fn stable(text: &str) -> String {
     let text = names.map_or(text.clone(), |re| {
         re.replace_all(&text, "$1-XXXXXX").into_owned()
     });
+    let ev = regex::Regex::new(r"((?:done|skip)-[A-Za-z0-9._~-]+)~[0-9a-f]{8}\.json").ok();
+    let text = ev.map_or(text.clone(), |re| {
+        re.replace_all(&text, "${1}~XXXXXXXX.json").into_owned()
+    });
     text.replace("<RUN>", RUN)
 }
 

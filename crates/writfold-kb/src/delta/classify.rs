@@ -10,7 +10,7 @@ pub struct Class {
     pub section: &'static str,
 }
 
-const RUN: [(&str, &str); 8] = [
+const RUN: [(&str, &str); 9] = [
     ("gates", "gate-receipt"),
     ("evidence", "gate-evidence"),
     ("statements", "statement"),
@@ -19,6 +19,7 @@ const RUN: [(&str, &str); 8] = [
     ("plan", "plan-event"),
     ("deliveries", "delivery"),
     ("policy", "policy-pin"),
+    ("state", "run-state"),
 ];
 
 const CONFIG: [(&str, &str); 7] = [

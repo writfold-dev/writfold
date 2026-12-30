@@ -54,6 +54,14 @@ pub fn depth(path: &str) -> usize {
     path.matches('#').count()
 }
 
+/// `saw`-based step window edges carried on a folded [`Step`] (#1775).
+#[derive(Clone, Debug, Default)]
+pub struct StepSaw {
+    pub splice_saw: Vec<String>,
+    pub prev_saw: Option<Vec<String>>,
+    pub prev_kb: Vec<String>,
+}
+
 /// One step of the folded list.
 #[derive(Clone, Debug)]
 pub struct Step {
@@ -74,11 +82,17 @@ pub struct Step {
     /// required template brings at the root, never one spliced later.
     pub locked: bool,
     pub done: Option<(String, Done)>,
+    /// Every valid `done` record naming this step (sorted by path, #1775).
+    pub dones: Vec<(String, Done)>,
     pub skipped: Option<(String, Skip)>,
+    /// Every valid taken `skip` record naming this step (sorted by path, #1775).
+    pub skips: Vec<(String, Skip)>,
     /// A skip recorded on disk that did not count under Law W (`skipped_from`, #1847).
     pub untaken_skip: Option<(String, Skip)>,
-    /// Where its window begins.
+    /// Where its window begins (legacy count baseline).
     pub begin: Baseline,
+    /// `saw`-based window edges (#1775).
+    pub saw: StepSaw,
     /// A loop step's body and bounds (#76).
     pub repeat: Option<(String, super::template::Repeat)>,
     /// The records its template says it relies on (`premise=`, #257).
@@ -100,6 +114,47 @@ impl Step {
             (None, Some((_, s))) => Some(&s.records),
             (None, None) => None,
         }
+    }
+
+    /// Whether this step is done and also carries a skip that no `done` saw (#1775).
+    pub fn has_unseen_skip(&self) -> bool {
+        if self.dones.is_empty() || self.skips.is_empty() {
+            return false;
+        }
+        self.skips.iter().any(|(skip_path, _)| {
+            let rel = skip_path
+                .split_once("/plan/")
+                .map_or(skip_path.as_str(), |(_, tail)| tail);
+            let rel_with_dir = format!("plan/{rel}");
+            !self.dones.iter().any(|(_, d)| {
+                d.saw
+                    .iter()
+                    .any(|s| s == &rel_with_dir || s == skip_path || s == rel)
+            })
+        })
+    }
+
+    /// The `saw`-based window for this step (when `saw` metadata is present, #1775).
+    pub fn saw_window(&self, done: Option<&Done>) -> Option<super::records::SawWindow> {
+        let step_saw = match done {
+            Some(d) => d.saw.clone(),
+            None => self
+                .done
+                .as_ref()
+                .map(|(_, d)| d.saw.clone())
+                .or_else(|| self.skipped.as_ref().map(|(_, s)| s.saw.clone()))
+                .unwrap_or_default(),
+        };
+        let closed = done.is_some() || self.closed();
+        if self.saw.prev_saw.is_none() && step_saw.is_empty() {
+            return None;
+        }
+        Some(super::records::SawWindow {
+            prev_saw: self.saw.prev_saw.clone().unwrap_or_default(),
+            step_saw,
+            closed,
+            prev_kb: self.saw.prev_kb.clone(),
+        })
     }
 }
 
@@ -149,13 +204,40 @@ impl Graph {
 
     /// The kernel's view of the list.
     pub fn nodes(&self) -> Vec<writfold_core::plan::Node> {
+        let done_ids = self.done_step_ids();
         self.steps
             .iter()
-            .map(|s| writfold_core::plan::Node {
-                done: s.done.is_some(),
+            .enumerate()
+            .map(|(i, s)| writfold_core::plan::Node {
+                done: writfold_core::plan::step_done(
+                    u32::try_from(i + 1).unwrap_or(u32::MAX),
+                    &done_ids,
+                ),
                 skipped: s.skipped.is_some(),
             })
             .collect()
+    }
+
+    /// One-based step IDs repeated once per `done` record on that step.
+    fn done_step_ids(&self) -> Vec<u32> {
+        self.steps
+            .iter()
+            .enumerate()
+            .flat_map(|(i, s)| {
+                let id = u32::try_from(i + 1).unwrap_or(u32::MAX);
+                std::iter::repeat_n(id, s.dones.len())
+            })
+            .collect()
+    }
+
+    /// Number of done steps (each step counts once regardless of how many
+    /// `done` files name it, #1775).
+    pub fn done_count(&self) -> usize {
+        let step_ids: Vec<u32> = (1..=self.steps.len())
+            .map(|i| u32::try_from(i).unwrap_or(u32::MAX))
+            .collect();
+        let done_ids = self.done_step_ids();
+        writfold_core::plan::done_count(&step_ids, &done_ids)
     }
 
     /// The current step's index.

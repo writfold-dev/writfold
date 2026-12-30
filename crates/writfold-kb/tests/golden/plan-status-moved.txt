@@ -4,5 +4,5 @@ step fix#1/implement [later] no gates @runs/run-20261101T090000Z-a1b2c3/plan/spl
 plan incomplete step 1/2 open; 2 steps: 0 passed @runs/run-20261101T090000Z-a1b2c3/plan/
 # note: plan fix @94d8a4f70bc4 from .writfold/plans/fix.toml; steps are derived from runs/run-20261101T090000Z-a1b2c3/plan/ on every read, never stored
 # note: template fix moved since it was spliced (snapshot @94d8a4f70bc4, now @e0f21d29f071); the run keeps its snapshot, nothing migrates: to adopt the new version, skip the remaining old steps and splice it again
-# coverage=complete records=30/30 shown=3 omitted=0 steps=2 done=0 skipped=0 stale=0 moved=2 invalid=0 repinned=0 parent=sha256:20b58fef57675f5883b289450c0bbaf1f5cc02ea5e4d202f7e61fe5bde7ca560 policy=same summary=incomplete kb=f811340bd0f8+dirty:2 index=fresh cursor=none q=0d053770d172
+# coverage=complete records=30/30 shown=3 omitted=0 steps=2 done=0 skipped=0 stale=0 moved=2 invalid=0 repinned=0 parent=sha256:b9cd1ef99cc333defbc7c764bc530b4ae35af62f8334c1a7246e8459a0ae54f5 policy=same summary=incomplete kb=f811340bd0f8+dirty:2 index=fresh cursor=none q=0d053770d172
 # exit=0

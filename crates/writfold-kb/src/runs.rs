@@ -12,6 +12,7 @@ pub mod facts;
 pub mod key;
 pub mod policy;
 pub mod reopened;
+pub mod state;
 pub mod verb;
 use crate::emit::{More, Row};
 use crate::error::Result;
@@ -104,12 +105,31 @@ pub fn unreadable(session: &Session<'_>, rec: &Rec) -> bool {
     said(session, rec).0 == Sidecar::Unreadable
 }
 
-/// The effective state: the sidecar's, else the manifest's, else `open`;
-/// a sidecar that cannot be read makes the run `other`
-/// ([`writfold_core::runs::state`], law R).
+/// Fold the run's write-once state changes (`runs/<run>/state/*.json`),
+/// falling back to the sidecar's legacy `state` word when none exist (#1776).
+pub fn folded(session: &Session<'_>, rec: &Rec) -> state::Folded {
+    let (_, word) = said(session, rec);
+    let legacy = word.as_deref().or(rec.status.as_deref());
+    state::fold_dir(&session.ws.root, &dir(rec), legacy)
+}
+
+/// The effective state: folded write-once state changes when present (#1776),
+/// else the sidecar's, else the manifest's, else `open`; a sidecar that cannot
+/// be read makes the run `other` ([`writfold_core::runs::state`], law R).
 pub fn state(session: &Session<'_>, rec: &Rec) -> String {
     let manifest = rec.status.clone().unwrap_or_else(|| "open".into());
     let (sidecar, word) = said(session, rec);
+    if sidecar == Sidecar::Unreadable {
+        return "other".into();
+    }
+    let f = state::fold_dir(
+        &session.ws.root,
+        &dir(rec),
+        word.as_deref().or(Some(manifest.as_str())),
+    );
+    if f.has_changes {
+        return f.word().into();
+    }
     match core_state(sidecar, classify(&manifest)) {
         State::Open => "open".into(),
         State::Closed => "closed".into(),
@@ -178,6 +198,8 @@ pub fn rows(session: &Session<'_>, rec: &Rec) -> Result<Vec<Row>> {
     let mut row = record_row(session, rec);
     row.kind = "run";
     row.status = Some(state(session, rec));
+    let f = folded(session, rec);
+    state::show_flags(&f, &mut row);
     if unreadable(session, rec) {
         row.flags.push("sidecar-unreadable".into());
     }

@@ -25,7 +25,7 @@ fn schema_acts(schema: &str) -> Option<&'static [Act]> {
         "writfold-plan-adoption/1" => Some(&[Act::Adopt]),
         "writfold-plan-revision/1" => Some(&[Act::Revise]),
         "writfold-report/1" => Some(&[Act::Report]),
-        "writfold-run/1" => Some(&[Act::Reopen, Act::Close]),
+        "writfold-run/1" | "writfold-run-state/1" => Some(&[Act::Reopen, Act::Close]),
         "markdown-decision" => Some(&[Act::Accept, Act::DecideOther]),
         "markdown-lifecycle" => Some(&[Act::LifecycleBack, Act::LifecycleOn]),
         "gate-attempts-ledger" => Some(&[Act::Void]),

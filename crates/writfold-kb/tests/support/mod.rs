@@ -27,7 +27,9 @@ pub type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 /// the exact parent hash is dynamic too. Require the full wire spelling.
 pub fn stable_parent(text: &str) -> TestResult<String> {
     let re = regex::Regex::new(r#"(parent=|"parent":")sha256:[0-9a-f]{64}\b"#)?;
-    Ok(re.replace_all(text, "${1}sha256:<PARENT>").into_owned())
+    let out = re.replace_all(text, "${1}sha256:<PARENT>");
+    let ev = regex::Regex::new(r"((?:done|skip)-[A-Za-z0-9._~-]+)~[0-9a-f]{8}\.json")?;
+    Ok(ev.replace_all(&out, "${1}~XXXXXXXX.json").into_owned())
 }
 
 /// 2026-11-11T00:00:00Z, the fixed clock of every test.

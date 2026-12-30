@@ -56,8 +56,10 @@ inductive Thing where
   | decision
   | investigation
   | ticket
-  /-- A run: its directory, manifest and sidecar. -/
+  /-- A run: its directory, manifest and write-once sidecar. -/
   | run
+  /-- A write-once run state change (`writfold-run-state/1`, #1776). -/
+  | runState
   /-- A plan event: a splice, a done or a skip. -/
   | planEvent
   | pin
@@ -92,7 +94,7 @@ namespace Thing
 
 /-- Every sort, once. -/
 def all : List Thing :=
-  [definition, subject, document, decision, investigation, ticket, run, planEvent, pin,
+  [definition, subject, document, decision, investigation, ticket, run, runState, planEvent, pin,
    invocation, candidate, receipt, statement, row, observation, post, event, index, scratch,
    actor, adoption, report]
 
@@ -108,9 +110,9 @@ def role : Thing → Role
 def keeping : Thing → Keeping
   | definition | document => .authored
   | subject => .external
-  | decision | investigation | ticket | run | report => .rewritten
-  | planEvent | pin | invocation | candidate | receipt | statement | row | observation
-    | post | adoption => .createNew
+  | decision | investigation | ticket | report => .rewritten
+  | run | runState | planEvent | pin | invocation | candidate | receipt | statement | row
+    | observation | post | adoption => .createNew
   | event | scratch => .local
   | index => .derived
   | actor => .reported
@@ -128,8 +130,8 @@ def names : Thing → List Thing
   | document => [subject]
   | decision | investigation => [document, subject]
   | ticket | scratch => [document]
+  | runState | pin | invocation => [run]
   | planEvent => [run, definition, receipt]
-  | pin | invocation => [run, definition]
   | candidate => [invocation, run]
   | receipt => [definition, subject, run, candidate]
   | statement => [definition, run, candidate]
@@ -142,7 +144,7 @@ def names : Thing → List Thing
 /-- How far a sort is from the sorts that name nothing. -/
 def rank : Thing → Nat
   | definition | subject | run | event | index | actor | report => 0
-  | document | pin | invocation | observation => 1
+  | document | runState | pin | invocation | observation => 1
   | decision | investigation | ticket | scratch | candidate => 2
   | receipt | statement | post => 3
   | planEvent | row => 4

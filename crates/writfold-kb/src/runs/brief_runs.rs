@@ -114,6 +114,9 @@ fn checkpoint(
     };
     let entries = runs::entries(session, &run);
     let mut row = record_row(session, &run);
+    row.status = Some(runs::state(session, &run));
+    let folded = runs::folded(session, &run);
+    runs::state::show_flags(&folded, &mut row);
     let mut since = run.created.clone();
     if let Some(entry) = entries.last() {
         row.text = format!("{} (checkpoint {})", run.label(), entry.section.name);

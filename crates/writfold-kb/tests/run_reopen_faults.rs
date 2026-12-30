@@ -60,10 +60,22 @@ fn child() -> TestResult {
     Ok(())
 }
 
-fn sidecar(w: &World) -> TestResult<String> {
-    Ok(std::fs::read_to_string(
-        w.kb.join("runs").join(RUN).join("writfold-run.json"),
-    )?)
+fn state_files(w: &World) -> Vec<(String, String)> {
+    let dir = w.kb.join("runs").join(RUN).join("state");
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.ends_with(".json")
+            && let Ok(text) = std::fs::read_to_string(entry.path())
+        {
+            out.push((name, text));
+        }
+    }
+    out.sort();
+    out
 }
 
 #[test]
@@ -82,20 +94,19 @@ fn every_fault_point_leaves_the_closed_or_the_reopened_sidecar() -> TestResult {
             .stderr(std::process::Stdio::null())
             .status()?;
         assert!(!status.success(), "reopen at {} did not stop", step.name());
-        let now = sidecar(&w)?;
-        let published = now != CLOSED;
+        let files = state_files(&w);
+        let published = !files.is_empty();
         let expected = matches!(step, Step::Published | Step::DirSynced | Step::Unlocked);
-        assert_eq!(published, expected, "at {}: {now}", step.name());
-        if published {
-            let value: serde_json::Value = serde_json::from_str(&now)?;
-            assert_eq!(value["state"], "open", "{now}");
-            assert_eq!(value["closed"], "2026-11-02T10:00:00Z", "{now}");
-            assert_eq!(value["closed_note"], "done for now", "{now}");
-            assert_eq!(
-                value["reopened_note"], "review found a missed case",
-                "{now}"
-            );
-            assert_eq!(value["reopened_by"], "owner", "{now}");
+        assert_eq!(published, expected, "at {}: {files:?}", step.name());
+        // The legacy sidecar is never rewritten!
+        let sidecar =
+            std::fs::read_to_string(w.kb.join("runs").join(RUN).join("writfold-run.json"))?;
+        assert_eq!(sidecar, CLOSED, "legacy sidecar must stay untouched");
+        if let Some((_, now)) = files.last() {
+            let value: serde_json::Value = serde_json::from_str(now)?;
+            assert_eq!(value["to"], "open", "{now}");
+            assert_eq!(value["note"], "review found a missed case", "{now}");
+            assert_eq!(value["by"], "owner", "{now}");
         }
         let (text, exit) = w.run(&w.request(Verb::IndexVerify))?;
         assert!(exit == 0 && !text.contains("unreadable"), "{text}");
@@ -108,7 +119,9 @@ fn every_fault_point_leaves_the_closed_or_the_reopened_sidecar() -> TestResult {
             "at {}: {again}",
             step.name()
         );
-        assert!(sidecar(&w)?.contains("\"state\": \"open\""));
+        let folded =
+            writfold_kb::runs::state::fold_dir(&w.kb, &format!("runs/{RUN}"), Some("closed"));
+        assert_eq!(folded.word(), "open");
     }
     Ok(())
 }

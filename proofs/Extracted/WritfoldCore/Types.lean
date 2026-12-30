@@ -902,7 +902,7 @@ inductive rulescope.kind.Kind where
 | Tool : rulescope.kind.Kind
 
 /-- [writfold_core::runs::State]
-    Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1
+    Source: 'crates/writfold-core/src/runs.rs', lines 20:0-25:1
     Visibility: public -/
 @[discriminant isize]
 inductive runs.State where

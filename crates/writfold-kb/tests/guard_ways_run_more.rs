@@ -134,7 +134,7 @@ fn closing_incomplete_leaves_the_run_record() -> TestResult {
         &after,
     )?;
     let side: serde_json::Value = serde_json::from_slice(&after[&hit[0]])?;
-    assert_eq!(side["closed_incomplete"], true, "{side}");
+    assert_eq!(side["complete"], "incomplete", "{side}");
     Ok(())
 }
 

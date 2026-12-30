@@ -63,6 +63,7 @@ impl Deliveries {
                 posted: None,
             }),
             conflict: None,
+            unseen_fail: false,
         }
     }
 }

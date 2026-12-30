@@ -118,7 +118,12 @@ fn valid(kb: &Path) -> TestResult<Vec<Adoption>> {
 }
 
 fn done_blob(w: &World) -> TestResult<String> {
-    git(&w.kb, &["hash-object", &format!("runs/{RUN}/{DONE}")])
+    let name = std::fs::read_dir(w.kb.join(format!("runs/{RUN}/plan")))?
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .find(|n| n.starts_with("done-relies.1~decide") && n.ends_with(".json"))
+        .ok_or("done-relies.1~decide*.json not found")?;
+    git(&w.kb, &["hash-object", &format!("runs/{RUN}/plan/{name}")])
 }
 
 #[test]

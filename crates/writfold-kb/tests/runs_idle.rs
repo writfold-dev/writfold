@@ -258,15 +258,8 @@ fn a_revision_between_selection_and_the_second_close_stops_the_batch() -> TestRe
     request.probe = restore_revision;
     let result = writfold_kb::run(&request);
     assert!(path.exists(), "first publication not reached");
-    assert!(
-        w.kb.join(format!("runs/{older}/writfold-run.json"))
-            .exists()
-    );
-    assert!(
-        !w.kb
-            .join(format!("runs/{FIXTURE}/writfold-run.json"))
-            .exists()
-    );
+    assert!(!writfold_kb::runs::state::read_changes(&w.kb, &format!("runs/{older}")).is_empty());
+    assert!(writfold_kb::runs::state::read_changes(&w.kb, &format!("runs/{FIXTURE}")).is_empty());
     assert!(matches!(result, Err(KbError::Refused(why)) if why.contains("revision")));
     Ok(())
 }
@@ -274,7 +267,6 @@ fn a_revision_between_selection_and_the_second_close_stops_the_batch() -> TestRe
 #[test]
 fn bulk_close_waits_for_the_revised_run_to_be_idle() -> TestResult {
     let w = revised()?;
-    let sidecar = w.kb.join(format!("runs/{FIXTURE}/writfold-run.json"));
     for (now, dry_run, expected) in [(NOW, true, 0), (NOW, false, 0), (NOW + 1, false, 1)] {
         let mut request = w.request(Verb::Write(Write::CloseIdle(CloseIdle {
             age: "2s".into(),
@@ -295,7 +287,9 @@ fn bulk_close_waits_for_the_revised_run_to_be_idle() -> TestResult {
             expected,
             "{text}"
         );
-        assert_eq!(sidecar.exists(), expected == 1);
+        let closed =
+            !writfold_kb::runs::state::read_changes(&w.kb, &format!("runs/{FIXTURE}")).is_empty();
+        assert_eq!(closed, expected == 1);
     }
     Ok(())
 }

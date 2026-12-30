@@ -321,4 +321,79 @@ theorem recorded_stays (has more : Made → Prop) (call : Nat)
     (h : ∀ m, has m → more m) : Recorded has call → Recorded more call :=
   fun ⟨m, hm, hc⟩ => ⟨m, h m hm, hc⟩
 
+/-! ## Step windows by `saw`, KB change across prior closes, unseen skips, and worst close word (#1775, #1776) -/
+
+/-- Whether a record belongs to a step's `saw`-based window: for a closed step,
+what its closing records saw and the previous step's closing records did not;
+for an open step, everything the previous step's closing records did not see. -/
+def windowMember (record : Nat) (prevSaw stepSaw : List Nat) (closed : Bool) : Bool :=
+  if closed then stepSaw.contains record && !prevSaw.contains record
+  else !prevSaw.contains record
+
+/-- A record seen by the previous step's closing records is never in this step's window. -/
+theorem window_excludes_prev (record : Nat) (prevSaw stepSaw : List Nat) (closed : Bool)
+    (h : prevSaw.contains record = true) :
+    windowMember record prevSaw stepSaw closed = false := by
+  cases closed <;> simp [windowMember, List.contains_iff_mem.mp h]
+
+/-- A record in a closed step's window was seen by that step's closing records. -/
+theorem window_closed_needs_saw (record : Nat) (prevSaw stepSaw : List Nat)
+    (h : windowMember record prevSaw stepSaw true = true) :
+    stepSaw.contains record = true := by
+  unfold windowMember at h
+  cases hs : stepSaw.contains record with
+  | true => rfl
+  | false => rw [hs] at h; simp at h
+
+/-- An open step's window holds every record not seen by the previous step's closes. -/
+theorem window_open_takes_unseen (record : Nat) (prevSaw stepSaw : List Nat)
+    (h : prevSaw.contains record = false) :
+    windowMember record prevSaw stepSaw false = true := by
+  have hnm : record ∉ prevSaw := by
+    intro hm
+    have ht : prevSaw.contains record = true := List.contains_iff_mem.mpr hm
+    rw [h] at ht
+    exact Bool.noConfusion ht
+  simp [windowMember, hnm]
+
+/-- Whether the KB changed since the step before closed: there is at least one
+recorded prior digest and `present` differs from every one of them. -/
+def kbChangedSince (present : Nat) (prevDigests : List Nat) : Bool :=
+  !prevDigests.isEmpty && !prevDigests.contains present
+
+/-- With no prior recorded digest, the KB is not reported changed. -/
+theorem kb_changed_empty_false (present : Nat) :
+    kbChangedSince present [] = false := by
+  simp [kbChangedSince]
+
+/-- The KB is changed iff at least one prior digest exists and `present` differs from all of them. -/
+theorem kb_changed_differs_all (present : Nat) (prevDigests : List Nat) :
+    kbChangedSince present prevDigests = true ↔
+      prevDigests ≠ [] ∧ prevDigests.contains present = false := by
+  cases prevDigests with
+  | nil => simp [kbChangedSince]
+  | cons d ds =>
+    simp only [kbChangedSince, List.isEmpty_cons, Bool.not_false, Bool.true_and, ne_eq,
+      reduceCtorEq, not_false_eq_true, true_and, Bool.not_eq_true']
+
+/-- Whether a plan's summary remains plain `complete` once an unseen skip on a
+merged step is accounted for: an unseen skip keeps `complete-with-exceptions`. -/
+def unseenSkipComplete (baseComplete unseenSkip : Bool) : Bool :=
+  baseComplete && !unseenSkip
+
+/-- An unseen skip prevents the plan from reading plain `complete`. -/
+theorem unseen_skip_not_complete (baseComplete : Bool) :
+    unseenSkipComplete baseComplete true = false := by
+  simp [unseenSkipComplete]
+
+/-- Whether any deciding close marked the run incomplete (`incomplete` before `complete`). -/
+def anyCloseIncomplete (has : Change → Prop) (incomplete : Change → Prop) : Prop :=
+  ∃ c, CHead has c ∧ c.closes = true ∧ incomplete c
+
+/-- One deciding incomplete close dominates any concurrent complete closes. -/
+theorem incomplete_dominates_complete (has : Change → Prop) (incomplete : Change → Prop)
+    (c : Change) (hc : CHead has c) (hcl : c.closes = true) (hinc : incomplete c) :
+    anyCloseIncomplete has incomplete :=
+  ⟨c, hc, hcl, hinc⟩
+
 end Calculus.Union

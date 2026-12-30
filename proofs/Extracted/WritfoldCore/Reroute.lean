@@ -123,4 +123,68 @@ def reroute.settled
        else ok false
   else ok true
 
+/-- [writfold_core::reroute::in_set]: loop body 0:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 61:4-68:1
+    Visibility: public -/
+@[rust_loop_body]
+def reroute.in_set_loop.body
+  (id : Std.U32) (set : Slice Std.U32) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len set
+  if i < i1
+  then
+    let i2 ← Slice.index_usize set i
+    if i2 = id
+    then ok (done true)
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done false)
+
+/-- [writfold_core::reroute::in_set]: loop 0:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 61:4-68:1
+    Visibility: public -/
+@[rust_loop]
+def reroute.in_set_loop
+  (id : Std.U32) (set : Slice Std.U32) (i : Std.Usize) : Result Bool := do
+  loop
+    (fun i1 => reroute.in_set_loop.body id set i1)
+    i
+
+/-- [writfold_core::reroute::in_set]:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 59:0-68:1
+    Visibility: public -/
+@[reducible]
+def reroute.in_set (id : Std.U32) (set : Slice Std.U32) : Result Bool := do
+  reroute.in_set_loop id set 0#usize
+
+/-- [writfold_core::reroute::window_member]:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 74:0-80:1
+    Visibility: public -/
+def reroute.window_member
+  (record : Std.U32) (prev_saw : Slice Std.U32) (step_saw : Slice Std.U32)
+  (closed : Bool) :
+  Result Bool
+  := do
+  if closed
+  then
+    let b ← reroute.in_set record step_saw
+    if b
+    then let b1 ← reroute.in_set record prev_saw
+         ok (¬ b1)
+    else ok false
+  else let b ← reroute.in_set record prev_saw
+       ok (¬ b)
+
+/-- [writfold_core::reroute::kb_changed_since]:
+    Source: 'crates/writfold-core/src/reroute.rs', lines 85:0-87:1
+    Visibility: public -/
+def reroute.kb_changed_since
+  (present : Std.U32) (prev_digests : Slice Std.U32) : Result Bool := do
+  let b ← core.slice.Slice.is_empty prev_digests
+  if b
+  then ok false
+  else let b1 ← reroute.in_set present prev_digests
+       ok (¬ b1)
+
 end writfold_core

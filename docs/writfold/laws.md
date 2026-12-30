@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=517 declared_out=414 remainder=0 of 931`
+`LAW_COVERAGE judged=526 declared_out=420 remainder=0 of 946`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1005,6 +1005,7 @@ More records never undo a step.
 done_stays (has more : Done → Prop) (step : Nat) (h : ∀ d, has d → more d) : StepDone has step → StepDone more step
 ```
 
+- Implemented by: `plan.step_done`
 - Derived: monotonicity of StepDone under subset
 
 ### `Calculus.Union.second_done_counts_nothing`
@@ -1015,6 +1016,7 @@ The count is a function of the set of steps named: a second `done` for a step th
 second_done_counts_nothing (steps : List Nat) (recs : List Done) (d e : Done) (hd : d ∈ recs) (he : e.step = d.step) : count steps (e :: recs) = count steps recs
 ```
 
+- Implemented by: `plan.done_count`
 - Caught by: `union-count-the-files`
 
 ### `Calculus.Union.nothing_hidden`
@@ -1080,6 +1082,7 @@ A run is never both.
 closed_not_open (has : Change → Prop) (record : Nat → Prop) : RunClosed has record → ¬ RunOpen has
 ```
 
+- Implemented by: `runs.fold.state_of`
 - Derived: direct contradiction between c.closes = true and false
 
 ### `Calculus.Union.unseen_record_not_closed`
@@ -1090,6 +1093,7 @@ A record that one deciding close did not see keeps the run from reading closed, 
 unseen_record_not_closed (has : Change → Prop) (record : Nat → Prop) (c : Change) (i : Nat) (hc : CHead has c) (hi : record i) (hunseen : ¬ c.saw i) : ¬ RunClosed has record
 ```
 
+- Implemented by: `runs.fold.is_change_head`, `runs.fold.state_of`
 - Caught by: `union-close-ignores-records`, `union-some-close-covers`
 
 ### `Calculus.Union.unseen_opening_opens`
@@ -1110,6 +1114,7 @@ A run closed without a look at all of its records keeps its key: no second run i
 unseen_keeps_key : freesKey Reads.closedUnseen = false
 ```
 
+- Implemented by: `runs.fold.frees_key`
 - Caught by: `union-unseen-frees-the-key`
 
 ### `Calculus.Union.old_saw_is_true`
@@ -1175,6 +1180,83 @@ recorded_stays (has more : Made → Prop) (call : Nat) (h : ∀ m, has m → mor
 ```
 
 - Derived: monotonicity of Recorded under subset
+
+### `Calculus.Union.window_excludes_prev`
+
+A record seen by the previous step's closing records is never in this step's window.
+
+```lean
+window_excludes_prev (record : Nat) (prevSaw stepSaw : List Nat) (closed : Bool) (h : prevSaw.contains record = true) : windowMember record prevSaw stepSaw closed = false
+```
+
+- Implemented by: `reroute.window_member`
+- Caught by: `union-window-ignores-prev`
+
+### `Calculus.Union.window_closed_needs_saw`
+
+A record in a closed step's window was seen by that step's closing records.
+
+```lean
+window_closed_needs_saw (record : Nat) (prevSaw stepSaw : List Nat) (h : windowMember record prevSaw stepSaw true = true) : stepSaw.contains record = true
+```
+
+- Implemented by: `reroute.window_member`
+- Caught by: `union-window-closed-ignores-saw`
+
+### `Calculus.Union.window_open_takes_unseen`
+
+An open step's window holds every record not seen by the previous step's closes.
+
+```lean
+window_open_takes_unseen (record : Nat) (prevSaw stepSaw : List Nat) (h : prevSaw.contains record = false) : windowMember record prevSaw stepSaw false = true
+```
+
+- Implemented by: `reroute.window_member`
+- Caught by: `union-window-open-drops-unseen`
+
+### `Calculus.Union.kb_changed_empty_false`
+
+With no prior recorded digest, the KB is not reported changed.
+
+```lean
+kb_changed_empty_false (present : Nat) : kbChangedSince present [] = false
+```
+
+- Implemented by: `reroute.kb_changed_since`
+- Caught by: `union-kb-changed-empty-true`
+
+### `Calculus.Union.kb_changed_differs_all`
+
+The KB is changed iff at least one prior digest exists and `present` differs from all of them.
+
+```lean
+kb_changed_differs_all (present : Nat) (prevDigests : List Nat) : kbChangedSince present prevDigests = true ↔ prevDigests ≠ [] ∧ prevDigests.contains present = false
+```
+
+- Implemented by: `reroute.kb_changed_since`
+- Caught by: `union-kb-changed-empty-true`
+
+### `Calculus.Union.unseen_skip_not_complete`
+
+An unseen skip prevents the plan from reading plain `complete`.
+
+```lean
+unseen_skip_not_complete (baseComplete : Bool) : unseenSkipComplete baseComplete true = false
+```
+
+- Implemented by: `policy.summary_with_unseen_skip`
+- Caught by: `union-unseen-skip-stays-complete`
+
+### `Calculus.Union.incomplete_dominates_complete`
+
+One deciding incomplete close dominates any concurrent complete closes.
+
+```lean
+incomplete_dominates_complete (has : Change → Prop) (incomplete : Change → Prop) (c : Change) (hc : CHead has c) (hcl : c.closes = true) (hinc : incomplete c) : anyCloseIncomplete has incomplete
+```
+
+- Implemented by: `runs.fold.close_incomplete`, `runs.fold.is_change_head`
+- Caught by: `union-incomplete-requires-all`
 
 ## Plan parts: a pin missing a covered splice is never whole or complete (#1812)
 
@@ -16487,6 +16569,7 @@ kernel that runs, or it goes.
 | `plan.advance_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_advance_check_implements` |
 | `plan.closed` | `Calculus.Life.final` | `Writfold.Core.Conform.plan_closed_implements` |
 | `plan.current` | `Calculus.Life.firstOpen` | `Writfold.Core.Conform.plan_current_implements` |
+| `plan.done_count` | `Calculus.Union.count` | `Writfold.Core.Conform.union_done_count_spec` |
 | `plan.fact_met` | `Calculus.met` | `Writfold.Core.Conform.plan_fact_met_implements` |
 | `plan.first_owed` | `Calculus.Tri.all` | `Writfold.Core.Conform.plan_first_owed_implements` |
 | `plan.met_all` | `Calculus.Tri.admits` | `Writfold.Core.Conform.plan_met_all_implements` |
@@ -16500,6 +16583,7 @@ kernel that runs, or it goes.
 | `plan.round.exit` | `Calculus.Tri.all` | `Writfold.Core.Conform.round_exit_implements` |
 | `plan.skip_check` | `Calculus.admit` | `Writfold.Core.Conform.plan_skip_check_implements` |
 | `plan.stale` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.plan_stale_implements` |
+| `plan.step_done` | `Calculus.Union.StepDone` | `Writfold.Core.Conform.union_step_done_spec` |
 | `planfresh.plan_fact` | `Calculus.planFresh` | `Writfold.Core.Conform.plan_fact_implements` |
 | `pointer.level` | `Calculus.resolve` | `Writfold.Core.Conform.level_implements` |
 | `pointer.open` | `Calculus.resolve` | `Writfold.Core.Conform.open_implements` |
@@ -16510,6 +16594,7 @@ kernel that runs, or it goes.
 | `policy.met` | `Calculus.met` | `Writfold.Core.Conform.policy_met_implements` |
 | `policy.repin.repin_check` | `Calculus.admit` | `Writfold.Core.Conform.repin_check_implements` |
 | `policy.summary` | `Calculus.universal` | `Writfold.Core.Conform.policy_summary_implements` |
+| `policy.summary_with_unseen_skip` | `Calculus.Union.unseenSkipComplete` | `Writfold.Core.Conform.union_summary_with_unseen_skip_spec` |
 | `prose.verdict` | `Calculus.settle` | `Writfold.Core.Conform.prose_verdict_implements` |
 | `query.any` | `Calculus.Scan.any` | `Writfold.Core.Conform.any_implements` |
 | `query.expect` | `Calculus.expect` | `Writfold.Core.Conform.expect_implements` |
@@ -16537,9 +16622,11 @@ kernel that runs, or it goes.
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `reroute.admit` | `Calculus.reviseOrder` | `Writfold.Core.Conform.replan_admit_implements` |
 | `reroute.inherit` | `Calculus.routeInherit` | `Writfold.Core.Conform.replan_inherit_implements` |
+| `reroute.kb_changed_since` | `Calculus.Union.kbChangedSince` | `Writfold.Core.Conform.union_kb_changed_since_spec` |
 | `reroute.next` | `Calculus.routeNext` | `Writfold.Core.Conform.replan_next_implements` |
 | `reroute.segment` | `Calculus.routeSegment` | `Writfold.Core.Conform.replan_segment_implements` |
 | `reroute.settled` | `Calculus.routeSettled` | `Writfold.Core.Conform.replan_settled_implements` |
+| `reroute.window_member` | `Calculus.Union.windowMember` | `Writfold.Core.Conform.union_window_member_spec` |
 | `revision.cited` | `Calculus.settle` | `Writfold.Core.Conform.revision_cited_implements` |
 | `revision.current` | `Calculus.Reading.refresh` | `Writfold.Core.Conform.current_implements` |
 | `revision.hop` | `Calculus.account` | `Writfold.Core.Conform.hop_implements` |
@@ -16577,6 +16664,10 @@ kernel that runs, or it goes.
 | `rulescope.word_fact` | `Calculus.valuedWord` | `Writfold.Core.Conform.word_fact_implements` |
 | `rulescope.word_fact` | `Calculus.hasWord` | `Writfold.Core.Conform.word_fact_exact_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
+| `runs.fold.close_incomplete` | `Calculus.Union.anyCloseIncomplete` | `Writfold.Core.Conform.union_close_incomplete_spec` |
+| `runs.fold.frees_key` | `Calculus.Union.freesKey` | `Writfold.Core.Conform.union_frees_key_spec` |
+| `runs.fold.is_change_head` | `Calculus.Union.CHead` | `Writfold.Core.Conform.union_is_change_head_spec` |
+| `runs.fold.state_of` | `Calculus.Union.RunClosed` | `Writfold.Core.Conform.union_state_of_spec` |
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
 | `runs.state` | `Calculus.about` | `Writfold.Core.Conform.runs_state_implements` |
 | `runs.way` | `Calculus.Life.way` | `Writfold.Core.Conform.runs_way_implements` |
@@ -16684,6 +16775,7 @@ kernel that runs, or it goes.
 | `query.Op` | `Calculus.Op` | `opOf` (onto: `opOf_onto`) |
 | `receiver.Origin` | `Calculus.Origin` | `originOf` (onto: `originOf_onto`) |
 | `runs.State` | `Calculus.RunState` | `runStateOf` (onto: `runStateOf_onto`) |
+| `runs.fold.FoldState` | `Calculus.Union.Reads` | `foldReadsOf` (onto: `foldReadsOf_onto`) |
 | `site.Basis` | `Calculus.Basis` | `basisOf` (onto: `basisOf_onto`) |
 | `site.Posture` | `Calculus.Posture` | `postureOf` (onto: `postureOf_onto`) |
 | `site.Timely` | `Calculus.Timely` | `timelyOf` (onto: `timelyOf_onto`) |
@@ -17026,6 +17118,7 @@ and the theorem that says what the absent key does.
 | `records.same_folded` | ASCII case-folded equality helper for records.has_case_partner; records_same_folded_spec proves it |
 | `records.slice_bytes` | subslice copy helper for records.names; records_slice_bytes_spec proves it |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
+| `reroute.in_set` | slice membership helper for reroute.window_member and reroute.kb_changed_since; union_in_set_spec proves it |
 | `route.listed` | private index membership test (listed_spec); only the complete permutation establishes uniqueness |
 | `rule.acyclic.col_facts` | column slice extraction helper for rule.acyclic.self_reach; ac_col_facts_loop_spec proves it |
 | `rule.acyclic.row_facts` | row slice extraction helper for rule.acyclic.self_reach; ac_row_facts_loop_spec proves it |
@@ -17075,6 +17168,11 @@ and the theorem that says what the absent key does.
 | `rulescope.listed_names` | whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it |
 | `rulescope.pattern_takes` | matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case |
 | `rulescope.word_names` | whether a listed word names one word, exactly or followed by =value (word_names_exact_iff, word_names_valued_iff); the two relations Calculus.valuedWord takes as given, linked through rulescope.word_fact |
+| `runs.fold.any_head` | head existence helper for runs.fold.state_of; union_any_head_spec proves it |
+| `runs.fold.any_open_head` | open-head check helper for runs.fold.state_of; union_any_open_head_spec proves it |
+| `runs.fold.count_unseen` | unseen-record counter helper for runs.fold.state_of; union_count_unseen_spec proves it |
+| `runs.fold.record_unseen_by_heads` | unseen-record check helper for runs.fold.count_unseen; union_record_unseen_by_heads_spec proves it |
+| `runs.fold.seen_in` | slice membership helper for runs.fold.is_change_head and record_unseen_by_heads; union_seen_in_spec proves it |
 | `runs.shown` | which runs a listing shows under a filter: presentation (shown_spec), no law of the calculus |
 | `scope.char_step` | one step of glob matching on characters (char_step_spec) |
 | `scope.covers` | whether a path is in a glob scope (covers_iff) |
