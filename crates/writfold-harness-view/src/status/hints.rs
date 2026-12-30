@@ -92,12 +92,16 @@ pub fn help_only(held: Held) -> Vec<Hint> {
         return vec![
             hint(&[Pressed::Close], "q, ctrl+o", "back"),
             hint(&[Pressed::Scroll], "j k", "scroll"),
+            hint(&[Pressed::JumpPrompt], "[ ], alt+↑↓", "prev / next prompt"),
         ];
     }
     let Held::Prompt { rows, .. } = held else {
         return Vec::new();
     };
-    let mut out = vec![hint(&[Pressed::Clear], "ctrl+c", "clear, twice to exit")];
+    let mut out = vec![
+        hint(&[Pressed::Clear], "ctrl+c", "clear, twice to exit"),
+        hint(&[], "alt+↑↓", "prev / next prompt"),
+    ];
     out.extend(rows.then(|| hint(&[Pressed::Pick(Key::Jump)], "ctrl+t", "child")));
     out
 }

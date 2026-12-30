@@ -81,7 +81,14 @@ fn ends(outcome: &Outcome) -> bool {
             | Outcome::Resized
             | Outcome::Scroll(..)
             | Outcome::Page(
-                Key::Up | Key::Down | Key::Back | Key::Forward | Key::Top | Key::Bottom
+                Key::Up
+                    | Key::Down
+                    | Key::Back
+                    | Key::Forward
+                    | Key::Top
+                    | Key::Bottom
+                    | Key::PrevPrompt
+                    | Key::NextPrompt
             )
             | Outcome::Screen(ScreenKey::Move(
                 Screen::Up
@@ -147,6 +154,22 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
+        let sticky_hit = if self.on_full() {
+            screen
+                .full
+                .as_mut()
+                .is_some_and(|f| f.click_sticky(row.into()))
+        } else if self.opened().is_none() && self.login.is_none() {
+            self.pager
+                .as_mut()
+                .is_some_and(|p| p.click_sticky(row.into()))
+        } else {
+            false
+        };
+        if sticky_hit {
+            (self.page_key, self.hand.selecting) = (true, None);
+            return Ok(Step::Continue);
+        }
         if let Some(full) = screen.full.as_mut() {
             let unit = self.hand.press((column, row), read);
             let on_full = self.on_full();

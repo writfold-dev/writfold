@@ -67,6 +67,7 @@ order = [
   "markdown", "models", "effort", "offer_box", "review_box", "sessions", "tab", "drawn", "colour",
   "scene",
   "presence",
+  "sticky",
   "cache", "live", "open_box", "picker", "refusal", "report", "status", "slash", "words", "paths", "transcript",
   "working", "result", "rows", "openview", "tape", "usage", "modes", "plan", "crate",
 ]

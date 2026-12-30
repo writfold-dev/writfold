@@ -3,8 +3,10 @@ use crate::cells::Room;
 use crate::{
     cache::LineCache,
     line::{Line, Tone},
-    scene::Scene,
+    scene::{BlockKind, Scene},
+    sticky::Anchors,
 };
+use std::sync::Arc;
 use writfold_harness::id::AgentId;
 
 /// One frame's worth of rows.
@@ -32,6 +34,16 @@ pub struct Composer {
     open: Vec<(usize, usize)>,
     /// Total rows across `open`.
     open_len: usize,
+    /// Total rows committed to the full-screen transcript so far (#1908).
+    committed_rows: usize,
+    /// Shared sticky prompt anchors across committed and open blocks (#1908).
+    anchors: Arc<Anchors>,
+    /// Number of prompt entries in `anchors` that belong to committed blocks.
+    committed_prompts: usize,
+    /// Latest compaction cut among committed blocks.
+    committed_cut: Option<usize>,
+    /// Whether `anchors` currently includes any open-block anchor effects.
+    open_anchor_dirty: bool,
 }
 
 /// `12.4k tokens`, `980 tokens`, `1.2M tokens`.
@@ -121,23 +133,65 @@ impl Composer {
         let mut newly = 0_usize;
         self.open.clear();
         self.open_len = 0;
+        let mut open_has_anchor = false;
         for (index, block) in main {
             settled &= !block.open && !block.colour.pending();
             let laid = self.cache.rows(index, block, room);
+            let len = laid.len();
             if settled {
+                let start = self.committed_rows;
+                let affects = matches!(
+                    block.kind,
+                    BlockKind::Prompt | BlockKind::Report | BlockKind::Notice
+                );
+                if affects || self.open_anchor_dirty {
+                    let anchors = Arc::make_mut(&mut self.anchors);
+                    if self.open_anchor_dirty {
+                        anchors.prompts.truncate(self.committed_prompts);
+                        anchors.spans.truncate(self.committed_prompts);
+                        anchors.latest_cut = self.committed_cut;
+                        self.open_anchor_dirty = false;
+                    }
+                    anchors.record_block(block, start, len);
+                    self.committed_prompts = anchors.prompts.len();
+                    self.committed_cut = anchors.latest_cut;
+                }
+                self.committed_rows = self.committed_rows.saturating_add(len).saturating_add(1);
                 commit.extend_from_slice(laid);
                 commit.push(Line::new(Tone::Plain, ""));
                 self.cache.forget(index);
                 newly = newly.saturating_add(1);
             } else {
-                let len = laid.len();
+                open_has_anchor |= matches!(
+                    block.kind,
+                    BlockKind::Prompt | BlockKind::Report | BlockKind::Notice
+                );
                 self.open.push((index, len));
                 self.open_len = self.open_len.saturating_add(len);
             }
         }
         self.committed = self.committed.saturating_add(newly);
+        if open_has_anchor || self.open_anchor_dirty {
+            let anchors = Arc::make_mut(&mut self.anchors);
+            anchors.prompts.truncate(self.committed_prompts);
+            anchors.spans.truncate(self.committed_prompts);
+            anchors.latest_cut = self.committed_cut;
+            let mut row = self.committed_rows;
+            for &(index, len) in &self.open {
+                if let Some(block) = scene.blocks.get(index) {
+                    anchors.record_block(block, row, len);
+                }
+                row = row.saturating_add(len);
+            }
+            self.open_anchor_dirty = open_has_anchor;
+        }
         crate::cells::assert_frame(&commit, room, &crate::cells::Declared::default());
         (commit, self.open_len)
+    }
+
+    /// Shared sticky prompt anchors across committed and open main blocks (#1908).
+    pub fn anchors(&self) -> Arc<Anchors> {
+        Arc::clone(&self.anchors)
     }
 
     /// Zero-clone indexed lookup into the open blocks prepared by

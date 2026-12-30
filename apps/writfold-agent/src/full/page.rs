@@ -7,8 +7,13 @@ use crate::{
     select::{Picking, Unit},
     theme::Theme,
 };
-use writfold_harness_view::cells::Measure;
-use writfold_harness_view::{line::Line, live::Frame};
+use std::sync::Arc;
+use writfold_harness_view::cells::{Measure, Room};
+use writfold_harness_view::{line::Line, live::Frame, sticky};
+
+/// Visible full-screen frame handed to the writer thread: rows, `(sticky, page)`,
+/// and optional screen cursor.
+pub type FullView = (Vec<Shown>, (usize, usize), Option<(usize, usize)>);
 
 /// The full screen as painted.
 pub struct Page {
@@ -27,6 +32,8 @@ pub struct Page {
     open: usize,
     /// And how many were fixed.
     fixed: usize,
+    /// Sticky header rows (`0` or `2`) on the currently painted frame (#1908).
+    last_sticky: usize,
 }
 
 impl Page {
@@ -41,11 +48,21 @@ impl Page {
             last_cursor: None,
             open: 0,
             fixed: 0,
+            last_sticky: 0,
         }
     }
 
     pub fn set_width(&mut self, width: usize) {
         self.width = Some(width);
+        self.text.set_width(width, self.measure);
+    }
+
+    pub fn set_anchors(&mut self, anchors: Arc<sticky::Anchors>, room: Room) {
+        self.text.set_anchors(anchors, room);
+    }
+
+    pub fn click_sticky(&mut self, screen_row: usize) -> bool {
+        self.text.click_sticky(screen_row)
     }
 
     pub fn sized(&mut self, height: usize) {
@@ -53,6 +70,7 @@ impl Page {
         self.painted.clear();
         self.had_frame = false;
         self.last_cursor = None;
+        self.last_sticky = 0;
     }
 
     /// Something else wrote on the screen: the next frame paints all of it.
@@ -60,6 +78,7 @@ impl Page {
         self.painted.clear();
         self.had_frame = false;
         self.last_cursor = None;
+        self.last_sticky = 0;
     }
 
     /// The transcript is laid out again, or another one begins.
@@ -68,6 +87,7 @@ impl Page {
         self.painted.clear();
         self.had_frame = false;
         self.last_cursor = None;
+        self.last_sticky = 0;
     }
 
     pub fn scroll(&mut self, by: Move) {
@@ -125,7 +145,7 @@ impl Page {
         frame: Frame,
         open_len: usize,
         open_at: &'b dyn Fn(usize) -> Option<&'b Line>,
-    ) -> (Vec<Shown>, usize, Option<(usize, usize)>) {
+    ) -> FullView {
         self.open = 0;
         self.fixed = frame.fixed;
         self.text
@@ -135,7 +155,7 @@ impl Page {
             let row = row.checked_sub(self.open)?;
             Some((self.text.chrome_top().saturating_add(row), column))
         });
-        (view, self.text.page(), cursor)
+        (view, (self.text.sticky_rows(), self.text.page()), cursor)
     }
 
     fn render_view<'b>(
@@ -146,12 +166,12 @@ impl Page {
         moves: bool,
     ) -> String {
         let view = self.text.view_with(self.measure, open_at);
-        let page = self.text.page();
+        let region = (self.text.sticky_rows(), self.text.page());
         let cursor = cursor.and_then(|(row, column)| {
             let row = row.checked_sub(self.open)?;
             Some((self.text.chrome_top().saturating_add(row), column))
         });
-        self.paint_view(view, page, cursor, theme, moves)
+        self.paint_view(view, region, cursor, theme, moves)
     }
 
     /// Diff `view` and `cursor` against what is currently painted on the
@@ -159,7 +179,7 @@ impl Page {
     pub fn paint_view(
         &mut self,
         view: Vec<Shown>,
-        page: usize,
+        (sticky, page): (usize, usize),
         cursor: Option<(usize, usize)>,
         theme: &Theme,
         moves: bool,
@@ -169,7 +189,8 @@ impl Page {
         }
         let mut out = format!("{BEGIN}{HIDE_CURSOR}");
         if moves {
-            self.shift(&mut out, &view, page);
+            let shift_top = self.last_sticky.max(sticky);
+            self.shift(&mut out, &view, shift_top, page);
         }
         for (at, row) in view.iter().enumerate() {
             if self.painted.get(at) == Some(row) {
@@ -194,6 +215,7 @@ impl Page {
         self.painted = view;
         self.had_frame = true;
         self.last_cursor = cursor;
+        self.last_sticky = sticky;
         if let Some((row, column)) = cursor {
             let (row, column) = (row.saturating_add(1), column.saturating_add(1));
             out.push_str(&format!("\x1b[{row};{column}H{SHOW_CURSOR}"));
@@ -203,12 +225,14 @@ impl Page {
     }
 
     /// Let the terminal move the transcript's rows that only changed place
-    /// (#1807). Nothing is known of the screen when none are painted.
-    fn shift(&mut self, out: &mut String, view: &[Shown], page: usize) {
-        if self.painted.len() != view.len() {
+    /// (#1807), strictly within `sticky..page` so the pinned header never
+    /// flickers (#1908).
+    fn shift(&mut self, out: &mut String, view: &[Shown], sticky: usize, page: usize) {
+        if self.painted.len() != view.len() || sticky >= page {
             return;
         }
-        let (Some(rows), Some(now)) = (self.painted.get_mut(..page), view.get(..page)) else {
+        let (Some(rows), Some(now)) = (self.painted.get_mut(sticky..page), view.get(sticky..page))
+        else {
             return;
         };
         let weight = |row: &Shown| row.line.as_ref().map_or(0, |line| line.text.len());
@@ -217,8 +241,11 @@ impl Page {
         };
         moved::apply(rows, moved, &Shown::default());
         out.push_str("\x1b[0m");
-        for (row, step) in moved::steps(moved, page) {
-            out.push_str(&format!("\x1b[{};1H{step}", row.saturating_add(1)));
+        for (row, step) in moved::steps(moved, page.saturating_sub(sticky)) {
+            out.push_str(&format!(
+                "\x1b[{};1H{step}",
+                sticky.saturating_add(row).saturating_add(1)
+            ));
         }
     }
 }

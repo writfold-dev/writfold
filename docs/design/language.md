@@ -37,6 +37,17 @@ and the diagram in the RFC's "The frame".
   it says `copied` when a program took the text and `sent` when only the terminal was asked, which
   cannot answer; a failure is red, says why and stays until a key. A copy holds the text without
   the gutters around it, and a wrapped line is one line again. See [select.md](select.md).
+- **A 2-row sticky prompt bar pins the active turn's prompt while scrolled**
+  ([#1907](https://github.com/writfold-dev/writfold/issues/1907),
+  [#1908](https://github.com/writfold-dev/writfold/issues/1908);
+  [RFC](../rfcs/2026-12-29-sticky-prompt.md)). In full-screen mode and the `Ctrl+O` output pager,
+  once a prompt block scrolls strictly above the viewport (`viewport >= 8`), row 0 shows its first
+  line on `Fill::Band` behind an accent `❯ ` lead with a right-aligned width-tier badge (`TURN N · K
+  above` at `>= 100`, `TN · K above` at `80–99`, `TN · +K` at `60–79`, `TN` below 60; `PRE-CUT` /
+  `REWOUND` in `Tone::Warn`) and row 1 draws a full-width faint `─` hairline rule. Fixed-coordinate
+  projection keeps every body row `r` at screen row `r - top` with zero jitter, and 2-row arrival
+  clearance yields whenever the next prompt begins within `[top, top + 2)`. Clicking row 0 jumps to
+  the pinned prompt unpinned; rows `0..2` are non-selectable chrome. Drawn in [sticky.md](sticky.md).
 - **The status line is three rows in three columns, without a frame**
   ([#1380](https://github.com/writfold-dev/writfold/issues/1380)). Left where the session is (the
   folder, the branch, the changes), in the middle how it runs (the mode and what it asks, the model
@@ -321,7 +332,8 @@ box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The ha
   status line then names only `ctrl+o the whole request`. The rows of every state are drawn in
   [statusline.md](statusline.md#keys).
 - `↑ ↓ j k` move; `Enter` opens or confirms; `Ctrl+O` is the pager; `Ctrl+C` clears the draft and
-  on an empty one, twice, leaves.
+  on an empty one, twice, leaves. `Alt+↑↓` (and `[` / `]` in the `Ctrl+O` output pager) jump to the
+  previous or next user prompt, landing unpinned.
 - Destructive actions take two keys and fix their target first: `x` then `y` stops the agent that
   was focused at `x`, by identity, not by row.
 - Moving, opening and closing never produce an engine event: they change what the operator sees

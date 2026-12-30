@@ -4,13 +4,25 @@ use crate::{
     layout::{self},
     line::{Line, Tone},
     scene::Scene,
+    sticky::Anchors,
 };
 use writfold_harness::id::AgentId;
 
 /// Every row of the transcript, a child's rows marked with its name; or,
 /// with `only`, every row of that one agent's, unmarked.
 pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line> {
+    transcript_with_anchors(scene, room, only).0
+}
+
+/// [`transcript`], together with sticky prompt anchors for the main output
+/// pager (`only.is_none()`; opened child panes receive empty anchors, #1908).
+pub fn transcript_with_anchors(
+    scene: &Scene,
+    room: Room,
+    only: Option<AgentId>,
+) -> (Vec<Line>, Anchors) {
     let mut out = Vec::new();
+    let mut anchors = Anchors::default();
     for block in &scene.blocks {
         if only.is_some_and(|agent| agent != block.agent) {
             continue;
@@ -24,6 +36,8 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
         if block.agent == AgentId::MAIN {
             out.extend(layout::expanded(block, room));
             block.colour.apply(out.get_mut(start..).unwrap_or_default());
+            let len = out.len().saturating_sub(start);
+            anchors.record_block(block, start, len);
             continue;
         }
         let name = (scene.agents.iter())
@@ -47,5 +61,5 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
         block.colour.apply(out.get_mut(start..).unwrap_or_default());
     }
     crate::cells::assert_frame(&out, room, &crate::cells::Declared::default());
-    out
+    (out, anchors)
 }

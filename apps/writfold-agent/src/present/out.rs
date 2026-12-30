@@ -176,8 +176,8 @@ impl Present {
     ) -> io::Result<usize> {
         if let Some(writer) = &self.writer {
             if let Some(full) = screen.full.as_mut() {
-                let (view, page, cursor) = full.view_for(frame, open_len, open_at);
-                writer.full_frame(frame_n, view, page, cursor);
+                let (view, region, cursor) = full.view_for(frame, open_len, open_at);
+                writer.full_frame(frame_n, view, region, cursor);
             }
             return Ok(0);
         }

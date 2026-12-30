@@ -1,0 +1,74 @@
+# Sticky prompt bar
+
+While scrolling a long multi-turn transcript in full-screen mode or the `Ctrl+O` output pager, a 2-row sticky header pins the active turn's prompt to screen rows `0..2` once its prompt block has scrolled strictly above the viewport ([RFC](../rfcs/2026-12-29-sticky-prompt.md), #1907, #1908). Zero new tones or fills: `Fill::Band`, `Tone::Accent` `❯`, `Tone::Strong` / `Tone::Dim` text, `Tone::Host` `@paths`, `Tone::Warn` state badges, and a full-width `Tone::Faint` hairline rule. Fixed-coordinate projection keeps every transcript row `r` at screen row `r - top` with zero scroll jitter; all-or-nothing 2-row clearance yields whenever the next prompt arrives within `[top, top + 2)`.
+
+## pinned-100 | Active turn pinned at 100 columns | built | Sticky prompt bar in full screen: #1908.
+The pinned turn's first line sits on `Fill::Band` with an accent `❯` lead (distinguishing pinned chrome from an in-flow sent prompt's dim `❯`), preserving `@path` highlights in `Tone::Host`, a right-aligned Swiss micro-badge (`TURN N · K above`) with a 1-cell right margin, and a full-width faint `─` hairline rule on row 1. Clicking row 0 jumps to `span.start` and reveals the full prompt unpinned.
+x {band}{ac:❯ }{b:Refactor retry loop in }{ho:@crates/client/src/http.rs}{b: and add backoff tests}{>}{dim:TURN 3}{f: · }{dim:42 above} 
+=
+x {ok:●} {b:Edit}(crates/client/src/http.rs)
+x   {f:⎿} {dim:edited · L84-L112 · +19 −7}
+-   88 - let delay = Duration::from_secs(1);
++   88 + let delay = backoff(attempt, self.cap);
+x {ok:●} {b:Bash}(cargo test -p client retry)
+x   {f:⎿} {dim:exit 0 · 14 passed · 1.2 s}
+x {ac:  ↓ 6 new rows · ctrl+end goes to the end}
+=
+p ❯ █
+=
+x   ~/src/harbor{>}{dim:AUTO   asks beyond the work tree   WK 38% }{am:▪▪▪▪}{f:▫▫▫▫▫▫}
+x   {dim:fix/retry-backoff  2Δ}{>}{dim:gpt-6.3-astra · medium   CTX 74% }{am:▪▪▪▪▪▪▪}{f:▫▫▫}
+x   ESC×2 {dim:rewind}   S-TAB {dim:mode}   ^O {dim:pager}{>}{dim:Using ChatGPT plan}
+
+## multiline-trunc | Multi-line prompt with right-edge truncation | built | Multi-line indicator and `cut::keep` ellipsis: #1908.
+Multi-line prompts show only their first line, truncated on the right with `…` via `writfold_cells::cut::keep`, and add `{N}L` to the wide badge (`width >= 100`).
+x {band}{ac:❯ }{b:Audit every lock acquisition under }{ho:@crates/writfold-kb/src/guard/}{b: and…}{>}{dim:TURN 4}{f: · }{dim:4L}{f: · }{dim:28 above} 
+=
+x {ok:●} {b:Search}(Mutex::lock crates/writfold-kb/src/guard)
+x   {f:⎿} {dim:6 matches across 3 files}
+x {ac:●} All three guard locks are released before awaiting the hook child process.
+
+## pre-cut-and-rewound | Compaction (`PRE-CUT`) and rewind (`REWOUND`) states | built | Compaction and rewind badges: #1908.
+Prompts ending at or before the latest `/compact` cut show `PRE-CUT` (`CUT` below 100 cols) in `Tone::Warn`. Prompts rolled back by `esc esc` rewind dim their lead and text to `Tone::Dim` and show `REWOUND` (`RWD` at 60–79 cols) in `Tone::Warn`.
+~ prompt before latest /compact cut (active text, warning badge)
+x {band}{ac:❯ }{b:Inspect the initial migration schema and verify foreign-key indexes}{>}{dim:TURN 2}{f: · }{warn:PRE-CUT}{f: · }{dim:38 above} 
+=
+x {ok:●} {b:Read}(crates/writfold-index/src/schema.sql)
+x   {f:⎿} {dim:L1-L80 · 80 lines}
+~ prompt rolled back by esc esc rewind (dimmed lead & text, warning badge)
+x {band}{dim:❯ Rewrite the index builder to stream batches without a transaction}{>}{dim:TURN 3}{f: · }{warn:REWOUND}{f: · }{dim:51 above} 
+=
+x {dim:· rewound: the conversation is back before prompt 3}
+
+## arrival-clearance | All-or-nothing 2-row clearance when next prompt arrives | built | Zero-jitter arrival clearance: #1907, #1908.
+Whenever the next prompt begins within `[top, top + 2)`, `sticky::resolve` yields (`sticky_rows = 0`) so two `Fill::Band` rows never touch and no arriving prompt is ever occluded. Every visible body row stays at its fixed coordinate `r - top`.
+x   {f:⎿} {dim:exit 0 · 14 passed · 1.2 s}
+x {band}{dim:❯ }{b:Now add a regression test for 429 Retry-After headers}
+x {ac:●} Adding a unit test covering integer-second and HTTP-date `Retry-After` responses.
+x {ok:●} {b:Read}(crates/client/src/retry_tests.rs)
+x   {f:⎿} {dim:L1-L45 · 45 lines}
+
+## width-tiers | Deterministic badge width tiers (80, 60, and 48 columns) | built | Width-tier badges: #1908.
+Below 100 columns the badge steps down deterministically (`T3 · 42 above` at 80–99 cols, `T3 · +42` or `T3 · CUT` / `T3 · RWD` at 60–79 cols, `T3` or `T3!` below 60 cols) so the prompt text keeps room and no row ever wraps.
+~ 80 columns: compact turn tag (`T3 · 42 above`, `T2 · CUT · 38 above`)
+x {band}{ac:❯ }{b:Refactor retry loop in }{ho:@crates/client/src/http.rs}{b: and add backoff…}{>}{dim:T3}{f: · }{dim:42 above} 
+x {band}{ac:❯ }{b:Inspect the initial migration schema and verify…}{>}{dim:T2}{f: · }{warn:CUT}{f: · }{dim:38 above} 
+~ 60 columns: short distance (`T3 · +42`) or state (`T2 · CUT`, `T3 · RWD`)
+x {band}{ac:❯ }{b:Refactor retry loop in }{ho:@crates/client/src/…}{>}{dim:T3}{f: · }{dim:+42} 
+x {band}{dim:❯ Rewrite the index builder to stream batches…}{>}{dim:T3}{f: · }{warn:RWD} 
+~ 48 columns: minimal tag (`T3` / `T2!`)
+x {band}{ac:❯ }{b:Refactor retry loop in }{ho:@crates/client…}{>}{dim:T3} 
+x {band}{ac:❯ }{b:Inspect the initial migration schema…}{>}{dim:T2}{warn:!} 
+
+## pager-and-ascii | Output pager (`Ctrl+O`) and ASCII / `NO_COLOR` fallback | built | Pager integration and ASCII fallback: #1908.
+The `Ctrl+O` output pager shares the exact 2-row sticky header and adds `[` / `]` (plus `Alt+↑↓`) prompt-jump shortcuts. Using `K above` rather than standalone `↑K` keeps `WRITFOLD_ASCII=1` clean (`> ... TURN 3 - 42 above` over a `---` rule).
+x {band}{ac:❯ }{b:Refactor retry loop in }{ho:@crates/client/src/http.rs}{b: and add backoff tests}{>}{dim:TURN 3}{f: · }{dim:42 above} 
+=
+x {ok:●} {b:Edit}(crates/client/src/http.rs)
+x   {f:⎿} {dim:edited · L84-L112 · +19 −7}
+x   esc {dim:back}   ↑↓ {dim:scroll}   pgup pgdn {dim:a page}   g G {dim:the top, the end}{>}{dim:output · rows 43–54 of 90}
+~ WRITFOLD_ASCII=1 / NO_COLOR (no colour required; hairline rule separates header from body)
+d > Refactor retry loop in @crates/client/src/http.rs and add backoff tests       TURN 3 - 42 above 
+d ----------------------------------------------------------------------------------------------------
+d * Edit(crates/client/src/http.rs)
+d   | edited - L84-L112 - +19 -7

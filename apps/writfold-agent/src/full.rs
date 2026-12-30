@@ -7,8 +7,10 @@
 //! its text while the window moves or more arrives.
 use crate::select::{Selection, Spot, Unit};
 use std::ops::Range;
-use writfold_harness_view::cells::Measure;
+use std::sync::Arc;
+use writfold_harness_view::cells::{Draw, Measure, Room};
 use writfold_harness_view::line::{Line, Tone};
+use writfold_harness_view::sticky;
 
 mod page;
 pub use page::Page;
@@ -25,6 +27,8 @@ pub enum Move {
     HalfDown,
     Top,
     End,
+    PrevPrompt,
+    NextPrompt,
 }
 
 /// One row of the screen: its line, and the cells of it that are selected.
@@ -48,6 +52,10 @@ pub struct Full {
     /// there were then. `None` follows the end.
     held: Option<(usize, usize)>,
     selection: Option<Selection>,
+    /// Prompt anchors and compaction cut for the sticky prompt bar (#1908).
+    anchors: Arc<sticky::Anchors>,
+    /// Layout room (width/draw) used when rendering the sticky bar (#1908).
+    room: Option<Room>,
 }
 
 impl Full {
@@ -59,6 +67,55 @@ impl Full {
         self.open_len = 0;
         self.held = None;
         self.selection = None;
+        self.anchors = Arc::default();
+    }
+
+    /// Update sticky prompt anchors and layout room (#1908).
+    pub fn set_anchors(&mut self, anchors: Arc<sticky::Anchors>, room: Room) {
+        self.anchors = anchors;
+        self.room = Some(room);
+    }
+
+    /// Update terminal width when no full `Room` has been supplied yet.
+    pub(super) fn set_width(&mut self, width: usize, measure: Measure) {
+        self.room = Some(match self.room {
+            Some(room) => Room { width, ..room },
+            None => Room {
+                width,
+                measure,
+                draw: Draw::Full,
+            },
+        });
+    }
+
+    /// Current sticky header layout decision from the proved kernel (#1908).
+    pub(super) fn sticky_layout(&self) -> sticky::Layout {
+        self.anchors.resolve(self.top(), self.page())
+    }
+
+    /// Screen rows currently occupied by the sticky bar (`0` or `2`).
+    pub(super) fn sticky_rows(&self) -> usize {
+        if self.room.is_none() {
+            return 0;
+        }
+        self.sticky_layout().sticky_rows
+    }
+
+    /// Click on screen row 0 while the sticky bar is visible: jump to the
+    /// pinned prompt's start row so it renders unpinned at row 0 (#1908).
+    /// Clicking row 1 (hairline rule) is a no-op.
+    pub fn click_sticky(&mut self, screen_row: usize) -> bool {
+        if screen_row != 0 || self.room.is_none() {
+            return false;
+        }
+        let Some(target) = self.anchors.pinned_start(self.top(), self.page()) else {
+            return false;
+        };
+        let to = target.min(self.last_top());
+        let known = self.held.map_or(self.total(), |(_, known)| known);
+        self.held = (to < self.last_top()).then_some((to, known));
+        self.selection = None;
+        true
     }
 
     /// The next frame's rows.
@@ -135,6 +192,14 @@ impl Full {
             Move::HalfDown => top.saturating_add(half),
             Move::Top => 0,
             Move::End => self.last_top(),
+            Move::PrevPrompt => match self.anchors.prev_prompt(top) {
+                Some(target) => target,
+                None => return,
+            },
+            Move::NextPrompt => match self.anchors.next_prompt(top) {
+                Some(target) => target.min(self.last_top()),
+                None => return,
+            },
         };
         let known = self.held.map_or(self.total(), |(_, known)| known);
         self.held = (to < self.last_top()).then_some((to, known));
@@ -165,8 +230,31 @@ impl Full {
     ) -> Vec<Shown> {
         let (page, top) = (self.page(), self.top());
         let blank = page.saturating_sub(self.total());
-        let mut rows = vec![Shown::default(); blank];
-        for index in top..top.saturating_add(page.saturating_sub(blank)) {
+        let layout = self.sticky_layout();
+        let header = self
+            .room
+            .map(|room| Room { measure, ..room })
+            .and_then(|room| self.anchors.header(layout, room));
+        let sticky_rows = if header.is_some() {
+            layout.sticky_rows
+        } else {
+            0
+        };
+        let mut rows = Vec::with_capacity(self.height.max(1));
+        if let Some([row0, row1]) = header {
+            rows.push(Shown {
+                line: Some(row0),
+                picked: None,
+            });
+            rows.push(Shown {
+                line: Some(row1),
+                picked: None,
+            });
+        }
+        rows.resize(rows.len().saturating_add(blank), Shown::default());
+        let body_start = top.saturating_add(sticky_rows);
+        let body_end = top.saturating_add(page.saturating_sub(blank));
+        for index in body_start..body_end {
             rows.push(Shown {
                 line: self.row(index, open_at).cloned(),
                 picked: self.picked(index, measure, open_at),
@@ -192,9 +280,13 @@ impl Full {
         self.height.saturating_sub(self.chrome.len())
     }
 
-    /// The transcript row a screen row shows.
+    /// The transcript row a screen row shows. Sticky header rows (`0..sticky_rows`)
+    /// are non-selectable chrome and return `None` (#1908).
     fn at(&self, screen: usize) -> Option<usize> {
         let page = self.page();
+        if screen < self.sticky_rows() {
+            return None;
+        }
         let blank = page.saturating_sub(self.total());
         let index = screen.checked_sub(blank).filter(|_| screen < page)?;
         Some(self.top().saturating_add(index))
@@ -209,18 +301,20 @@ impl Full {
         self.selection.is_some()
     }
 
-    /// The pointer moved with the button down. Past the top or into the
-    /// chrome it takes the window along.
+    /// The pointer moved with the button down. Past the top (or into the sticky
+    /// header) or into the chrome it takes the window along.
     pub fn drag(&mut self, (row, cell): (usize, usize)) {
         if self.selection.is_none() {
             return;
         }
-        if row == 0 {
+        if row <= self.sticky_rows() {
             self.moved(Move::Up(1));
         } else if row >= self.page() {
             self.moved(Move::Down(1));
         }
-        let row = row.min(self.page().saturating_sub(1));
+        let row = row
+            .max(self.sticky_rows())
+            .min(self.page().saturating_sub(1));
         let at = self.at(row).unwrap_or(0);
         if let Some(selection) = self.selection.as_mut() {
             selection.reach(Spot { row: at, cell });
@@ -264,5 +358,7 @@ use crate::theme::Theme;
 #[cfg(test)]
 use writfold_harness_view::live::Frame;
 
+#[cfg(test)]
+mod sticky_tests;
 #[cfg(test)]
 mod tests;

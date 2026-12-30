@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="146" viewBox="0 0 876 146" role="img" aria-label="Multi-line prompt with right-edge truncation: Multi-line prompts show only their first line, truncated on the right with `…` via `writfold_cells::cut::keep`, and add `{N}L` to the wide badge (`width &gt;= 100`).">
+<title>Multi-line prompt with right-edge truncation: Multi-line prompts show only their first line, truncated on the right with `…` via `writfold_cells::cut::keep`, and add `{N}L` to the wide badge (`width &gt;= 100`).</title>
+<rect width="876" height="146" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="18" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<path d="M18 51.0h840" stroke="#2A2D36"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Audit every lock acquisition under </tspan><tspan x="328.8" fill="#7E9EF0">@crates/writfold-kb/src/guard/</tspan><tspan x="580.8" fill="#F5F6F9" font-weight="700"> and…</tspan><tspan x="664.8" fill="#858B98">TURN 4</tspan><tspan x="715.2" fill="#505562"> · </tspan><tspan x="740.4" fill="#858B98">4L</tspan><tspan x="757.2" fill="#505562"> · </tspan><tspan x="782.4" fill="#858B98">28 above</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Search</tspan><tspan x="85.2" fill="#E5E7EC">(Mutex::lock crates/writfold-kb/src/guard)</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#858B98">6 matches across 3 files</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">●</tspan><tspan x="26.4" fill="#E5E7EC"> All three guard locks are released before awaiting the hook child process.</tspan></text>
+</g>
+</svg>

@@ -69,8 +69,13 @@ pub(super) fn page(key: &KeyEvent) -> Option<Page> {
     if ctrl(key) == Some('o') {
         return Some(Page::Close);
     }
+    let alt = key.modifiers.contains(KeyModifiers::ALT);
     match key.code {
         KeyCode::Esc | KeyCode::Char('q') => Some(Page::Close),
+        KeyCode::Up if alt => Some(Page::PrevPrompt),
+        KeyCode::Down if alt => Some(Page::NextPrompt),
+        KeyCode::Char('[') => Some(Page::PrevPrompt),
+        KeyCode::Char(']') => Some(Page::NextPrompt),
         KeyCode::Up | KeyCode::Char('k') => Some(Page::Up),
         KeyCode::Down | KeyCode::Char('j') => Some(Page::Down),
         KeyCode::PageUp | KeyCode::Char('b') => Some(Page::Back),

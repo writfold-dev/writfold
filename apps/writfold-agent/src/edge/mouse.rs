@@ -9,11 +9,14 @@ use writfold_harness_view::picker::Mode;
 /// The keys that move the full screen's window, whoever has the others.
 pub(super) fn scrolls(key: &KeyEvent) -> Option<Move> {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    let alt = key.modifiers.contains(KeyModifiers::ALT);
     match key.code {
         KeyCode::PageUp => Some(Move::HalfUp),
         KeyCode::PageDown => Some(Move::HalfDown),
         KeyCode::Home if ctrl => Some(Move::Top),
         KeyCode::End if ctrl => Some(Move::End),
+        KeyCode::Up if alt => Some(Move::PrevPrompt),
+        KeyCode::Down if alt => Some(Move::NextPrompt),
         _ => None,
     }
 }

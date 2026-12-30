@@ -22,6 +22,10 @@ pub enum Page {
     Forward,
     Top,
     Bottom,
+    /// Jump to previous user prompt (`[` / `Alt+Up`, #1908).
+    PrevPrompt,
+    /// Jump to next user prompt (`]` / `Alt+Down`, #1908).
+    NextPrompt,
 }
 
 /// The keys of the rewind list: Esc pressed twice on an empty prompt opens

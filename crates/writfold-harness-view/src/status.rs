@@ -329,6 +329,8 @@ pub enum Pressed {
     Page,
     /// `g` or `G` in the pager.
     Ends,
+    /// `[` / `]` or `Alt+↑↓`: jump to previous / next prompt (#1908).
+    JumpPrompt,
     /// Left, right, Tab and the numbers: another tab of `/usage`.
     Turn,
 }

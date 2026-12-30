@@ -12,8 +12,10 @@ impl Present {
     pub(super) fn paged(&mut self, key: Page, scene: &Scene, size: Size) {
         let room = self.room(size);
         let only = self.opened();
-        let total = self.pager_rows(scene, room, only).len();
+        let (rows, anchors) = self.pager_rows(scene, room, only);
+        let total = rows.len();
         if let Some(pager) = self.pager.as_mut() {
+            pager.set_anchors(anchors);
             // An opened agent has a breadcrumb above and the chrome below;
             // the output pager has one status row.
             let used = if only.is_some() {
@@ -50,7 +52,8 @@ impl Present {
             self.stale = true;
             return Ok(None);
         }
-        let rows = self.pager_rows(scene, room, only);
+        let (rows, anchors) = self.pager_rows(scene, room, only);
+        pager.set_anchors(anchors);
         let shown = match only {
             Some(item) => self.open_screen(&mut pager, scene, item, rows, size, screen),
             None => {

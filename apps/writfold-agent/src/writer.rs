@@ -42,7 +42,7 @@ enum PendingFrame {
     },
     Full {
         view: Vec<Shown>,
-        page: usize,
+        region: (usize, usize),
         cursor: Option<(usize, usize)>,
     },
     Overlay(String),
@@ -125,46 +125,7 @@ impl<W: Write> State<W> {
             self.inline.resized()?;
         }
         let commit = std::mem::take(&mut batch.commit);
-        match batch.frame.take() {
-            Some(PendingFrame::Inline {
-                live,
-                fixed,
-                cursor,
-            }) => {
-                self.inline.paint(Frame {
-                    commit,
-                    live,
-                    fixed,
-                    cursor,
-                })?;
-            }
-            Some(PendingFrame::Full { view, page, cursor }) => {
-                let moves = self.inline.moves;
-                let out = self
-                    .inline
-                    .full
-                    .as_mut()
-                    .map(|full| full.paint_view(view, page, cursor, &self.theme, moves))
-                    .unwrap_or_default();
-                self.inline.last_bytes = out.len();
-                if !out.is_empty() {
-                    self.inline.raw(&out)?;
-                }
-            }
-            Some(PendingFrame::Overlay(bytes)) => {
-                if !commit.is_empty() && !self.in_overlay {
-                    self.inline.paint_commit(commit)?;
-                }
-                if !bytes.is_empty() {
-                    self.inline.raw(&bytes)?;
-                }
-            }
-            None => {
-                if !commit.is_empty() && !self.in_overlay {
-                    self.inline.paint_commit(commit)?;
-                }
-            }
-        }
+        self.flush_frame(commit, batch.frame.take())?;
         self.flush_side_effects(&batch)?;
         if let Some(frame_n) = batch.frame_n {
             let wrote = Input::Wrote {
@@ -177,6 +138,52 @@ impl<W: Write> State<W> {
         }
         for seq in &batch.raw_tail {
             self.inline.raw(seq)?;
+        }
+        Ok(())
+    }
+
+    fn flush_frame(&mut self, commit: Vec<Line>, frame: Option<PendingFrame>) -> io::Result<()> {
+        match frame {
+            Some(PendingFrame::Inline {
+                live,
+                fixed,
+                cursor,
+            }) => {
+                return self.inline.paint(Frame {
+                    commit,
+                    live,
+                    fixed,
+                    cursor,
+                });
+            }
+            Some(PendingFrame::Full {
+                view,
+                region,
+                cursor,
+            }) => {
+                let moves = self.inline.moves;
+                let out = self
+                    .inline
+                    .full
+                    .as_mut()
+                    .map(|f| f.paint_view(view, region, cursor, &self.theme, moves))
+                    .unwrap_or_default();
+                self.inline.last_bytes = out.len();
+                return if out.is_empty() {
+                    Ok(())
+                } else {
+                    self.inline.raw(&out)
+                };
+            }
+            _ => {}
+        }
+        if !commit.is_empty() && !self.in_overlay {
+            self.inline.paint_commit(commit)?;
+        }
+        if let Some(PendingFrame::Overlay(bytes)) = frame
+            && !bytes.is_empty()
+        {
+            self.inline.raw(&bytes)?;
         }
         Ok(())
     }
@@ -326,11 +333,15 @@ impl Writer {
         &self,
         frame_n: u64,
         view: Vec<Shown>,
-        page: usize,
+        region: (usize, usize),
         cursor: Option<(usize, usize)>,
     ) {
         self.update(|batch| {
-            batch.frame = Some(PendingFrame::Full { view, page, cursor });
+            batch.frame = Some(PendingFrame::Full {
+                view,
+                region,
+                cursor,
+            });
             batch.frame_n = batch.frame_n.max(Some(frame_n));
         });
     }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Active turn pinned at 100 columns: The pinned turn&#x27;s first line sits on `Fill::Band` with an accent `❯` lead (distinguishing pinned chrome from an in-flow sent prompt&#x27;s dim `❯`), preserving `@path` highlights in `Tone::Host`, a right-aligned Swiss micro-badge (`TURN N · K above`) with a 1-cell right margin, and a full-width faint `─` hairline rule on row 1. Clicking row 0 jumps to `span.start` and reveals the full prompt unpinned.">
+<title>Active turn pinned at 100 columns: The pinned turn&#x27;s first line sits on `Fill::Band` with an accent `❯` lead (distinguishing pinned chrome from an in-flow sent prompt&#x27;s dim `❯`), preserving `@path` highlights in `Tone::Host`, a right-aligned Swiss micro-badge (`TURN N · K above`) with a 1-cell right margin, and a full-width faint `─` hairline rule on row 1. Clicking row 0 jumps to `span.start` and reveals the full prompt unpinned.</title>
+<rect width="876" height="366" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<rect x="12.0" y="18" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<path d="M18 51.0h840" stroke="#2A2D36"/>
+<rect x="51.6" y="106" width="806.4" height="22" rx="0" fill="#3D1C22"/>
+<rect x="51.6" y="128" width="806.4" height="22" rx="0" fill="#163022"/>
+<path d="M18 227.0h840" stroke="#2A2D36"/>
+<path d="M18 271.0h840" stroke="#2A2D36"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Refactor retry loop in </tspan><tspan x="228.0" fill="#7E9EF0">@crates/client/src/http.rs</tspan><tspan x="446.4" fill="#F5F6F9" font-weight="700"> and add backoff tests</tspan><tspan x="706.8" fill="#858B98">TURN 3</tspan><tspan x="757.2" fill="#505562"> · </tspan><tspan x="782.4" fill="#858B98">42 above</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E5E7EC">(crates/client/src/http.rs)</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#858B98">edited · L84-L112 · +19 −7</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#FFCFD5">88 - let delay = Duration::from_secs(1);</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="51.6" fill="#C3F0D4">88 + let delay = backoff(attempt, self.cap);</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#4EC07A">●</tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Bash</tspan><tspan x="68.4" fill="#E5E7EC">(cargo test -p client retry)</tspan></text>
+<path d="M38.2 174v11h5.0" fill="none" stroke="#505562" stroke-width="1.3"/>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#858B98">exit 0 · 14 passed · 1.2 s</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">  ↓ 6 new rows · ctrl+end goes to the end</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯</tspan><tspan x="26.4" fill="#E5E7EC"> █</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ~/src/harbor                                  </tspan><tspan x="421.2" fill="#858B98">AUTO   asks beyond the work tree   WK 38% </tspan><tspan x="774.0" fill="#D4A366">▪▪▪▪</tspan><tspan x="807.6" fill="#505562">▫▫▫▫▫▫</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#858B98">fix/retry-backoff  2Δ</tspan><tspan x="496.8" fill="#858B98">gpt-6.3-astra · medium   CTX 74% </tspan><tspan x="774.0" fill="#D4A366">▪▪▪▪▪▪▪</tspan><tspan x="832.8" fill="#505562">▫▫▫</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">  ESC×2 </tspan><tspan x="85.2" fill="#858B98">rewind</tspan><tspan x="135.6" fill="#E5E7EC">   S-TAB </tspan><tspan x="211.2" fill="#858B98">mode</tspan><tspan x="244.8" fill="#E5E7EC">   ^O </tspan><tspan x="295.2" fill="#858B98">pager</tspan><tspan x="706.8" fill="#858B98">Using ChatGPT plan</tspan></text>
+</g>
+</svg>

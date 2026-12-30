@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="234" viewBox="0 0 876 234" role="img" aria-label="Deterministic badge width tiers (80, 60, and 48 columns): Below 100 columns the badge steps down deterministically (`T3 · 42 above` at 80–99 cols, `T3 · +42` or `T3 · CUT` / `T3 · RWD` at 60–79 cols, `T3` or `T3!` below 60 cols) so the prompt text keeps room and no row ever wraps.">
+<title>Deterministic badge width tiers (80, 60, and 48 columns): Below 100 columns the badge steps down deterministically (`T3 · 42 above` at 80–99 cols, `T3 · +42` or `T3 · CUT` / `T3 · RWD` at 60–79 cols, `T3` or `T3!` below 60 cols) so the prompt text keeps room and no row ever wraps.</title>
+<rect width="876" height="234" rx="10" fill="#131417"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
+<path d="M18 29.0h17M623 29.0H858" stroke="#2A2D36"/>
+<rect x="12.0" y="40" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<rect x="12.0" y="62" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<path d="M18 95.0h17M656 95.0H858" stroke="#2A2D36"/>
+<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<rect x="12.0" y="128" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<path d="M18 161.0h17M362 161.0H858" stroke="#2A2D36"/>
+<rect x="12.0" y="172" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#1B1D22"/>
+<text x="43.2" y="33" fill="#858B98" font-style="italic">80 columns: compact turn tag (`T3 · 42 above`, `T2 · CUT · 38 above`)</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Refactor retry loop in </tspan><tspan x="228.0" fill="#7E9EF0">@crates/client/src/http.rs</tspan><tspan x="446.4" fill="#F5F6F9" font-weight="700"> and add backoff…</tspan><tspan x="740.4" fill="#858B98">T3</tspan><tspan x="757.2" fill="#505562"> · </tspan><tspan x="782.4" fill="#858B98">42 above</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Inspect the initial migration schema and verify…</tspan><tspan x="690.0" fill="#858B98">T2</tspan><tspan x="706.8" fill="#505562"> · </tspan><tspan x="732.0" fill="#EAB642">CUT</tspan><tspan x="757.2" fill="#505562"> · </tspan><tspan x="782.4" fill="#858B98">38 above</tspan></text>
+<text x="43.2" y="99" fill="#858B98" font-style="italic">60 columns: short distance (`T3 · +42`) or state (`T2 · CUT`, `T3 · RWD`)</text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Refactor retry loop in </tspan><tspan x="228.0" fill="#7E9EF0">@crates/client/src/…</tspan><tspan x="782.4" fill="#858B98">T3</tspan><tspan x="799.2" fill="#505562"> · </tspan><tspan x="824.4" fill="#858B98">+42</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#858B98">❯ Rewrite the index builder to stream batches…</tspan><tspan x="782.4" fill="#858B98">T3</tspan><tspan x="799.2" fill="#505562"> · </tspan><tspan x="824.4" fill="#EAB642">RWD</tspan></text>
+<text x="43.2" y="165" fill="#858B98" font-style="italic">48 columns: minimal tag (`T3` / `T2!`)</text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Refactor retry loop in </tspan><tspan x="228.0" fill="#7E9EF0">@crates/client…</tspan><tspan x="832.8" fill="#858B98">T3</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#F05D3B">❯ </tspan><tspan x="34.8" fill="#F5F6F9" font-weight="700">Inspect the initial migration schema…</tspan><tspan x="824.4" fill="#858B98">T2</tspan><tspan x="841.2" fill="#EAB642">!</tspan></text>
+</g>
+</svg>

@@ -59,6 +59,7 @@ pub mod scene;
 pub mod sessions;
 pub mod slash;
 pub mod status;
+pub mod sticky;
 pub mod tab;
 pub mod tape;
 pub mod transcript;

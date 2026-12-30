@@ -41,6 +41,7 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Remove => key(KeyCode::Backspace),
         Pressed::Page => key(KeyCode::PageUp),
         Pressed::Ends => key(KeyCode::Char('g')),
+        Pressed::JumpPrompt => Key::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::ALT)),
         Pressed::Turn => key(KeyCode::Right),
         Pressed::Pick(_) => key(KeyCode::Null),
     }

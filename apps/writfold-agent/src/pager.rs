@@ -12,6 +12,7 @@ use crate::theme::Theme;
 use writfold_harness_view::cells::{Measure, Room};
 use writfold_harness_view::line::Line;
 use writfold_harness_view::status::{self, Copying};
+use writfold_harness_view::sticky;
 
 /// Where the pager is in the transcript.
 #[derive(Debug, Default)]
@@ -22,22 +23,59 @@ pub struct Pager {
     pane: Pane,
     /// Where a selection stopped the view from following the end.
     pinned: Option<usize>,
+    /// Prompt anchors for the sticky prompt bar in the output pager (#1908).
+    anchors: sticky::Anchors,
+    /// Full transcript viewport height in rows (excluding status/breadcrumb).
+    viewport_page: usize,
 }
 
 impl Pager {
+    /// Update sticky prompt anchors for the current pager content (#1908).
+    pub fn set_anchors(&mut self, anchors: sticky::Anchors) {
+        self.anchors = anchors;
+    }
+
+    /// Click on screen row 0 while the sticky bar is shown: jump to the pinned
+    /// prompt's start row so it renders unpinned at row 0 (#1908).
+    pub fn click_sticky(&mut self, screen_row: usize) -> bool {
+        if screen_row != 0 {
+            return false;
+        }
+        let total = self.pane.rows().len();
+        let page = self.viewport_page.max(1);
+        let (top, _, _) = self.window(total, page);
+        let Some(target) = self.anchors.pinned_start(top, page) else {
+            return false;
+        };
+        let last = total.saturating_sub(page);
+        self.top = Some(target.min(last));
+        self.pinned = None;
+        self.pane.unpick();
+        true
+    }
+
     /// Follow a key. `total` rows, `page` of them on screen.
     pub fn moved(&mut self, key: Page, total: usize, page: usize) {
         let last = total.saturating_sub(page);
         let top = self.top.unwrap_or(last).min(last);
         let step = page.saturating_sub(1).max(1);
-        self.top = Some(match key {
+        let next = match key {
             Page::Up => top.saturating_sub(1),
             Page::Down => top.saturating_add(1).min(last),
             Page::Back => top.saturating_sub(step),
             Page::Forward => top.saturating_add(step).min(last),
             Page::Top => 0,
             Page::Bottom | Page::Open | Page::Close => last,
-        });
+            Page::PrevPrompt => match self.anchors.prev_prompt(top) {
+                Some(target) => target.min(last),
+                None => return,
+            },
+            Page::NextPrompt => match self.anchors.next_prompt(top) {
+                Some(target) => target.min(last),
+                None => return,
+            },
+        };
+        self.top = Some(next);
     }
 
     /// The first row shown, the end of the rows shown, and whether the
@@ -76,6 +114,8 @@ impl Pager {
         theme: &Theme,
     ) -> String {
         let page = height.saturating_sub(below.len()).saturating_sub(1).max(1);
+        self.anchors.clear();
+        self.viewport_page = page;
         let (top, _, _) = self.window(rows.len(), page);
         self.pane.painted(rows, (1, page), top);
         let mut out = String::from(BEGIN);
@@ -105,12 +145,30 @@ impl Pager {
         theme: &Theme,
     ) -> String {
         let page = height.saturating_sub(1).max(1);
+        self.viewport_page = page;
         let total = rows.len();
         let (top, end, _) = self.window(total, page);
-        self.pane.painted(rows, (0, page), top);
+        let layout = self.anchors.resolve(top, page);
+        let header = self.anchors.header(layout, room);
+        let sticky_rows = if header.is_some() {
+            layout.sticky_rows
+        } else {
+            0
+        };
+        self.pane.painted(
+            rows,
+            (sticky_rows, page.saturating_sub(sticky_rows)),
+            top.saturating_add(sticky_rows),
+        );
         let mut out = String::from(BEGIN);
         out.push_str("\x1b[H");
-        for index in top..top.saturating_add(page) {
+        if let Some([row0, row1]) = header {
+            inline::row(&mut out, &row0, Some(room.width), theme);
+            out.push_str("\r\n");
+            inline::row(&mut out, &row1, Some(room.width), theme);
+            out.push_str("\r\n");
+        }
+        for index in top.saturating_add(sticky_rows)..top.saturating_add(page) {
             self.row(&mut out, index, room.width, (theme, room.measure));
             out.push_str("\r\n");
         }
@@ -134,7 +192,9 @@ impl Picking for Pager {
         let hit = self.pane.press(at, unit);
         // What is selected stays where it is while more arrives.
         if hit && self.top.is_none() {
-            self.top = Some(self.pane.top());
+            let page = self.viewport_page.max(1);
+            let top = self.window(self.pane.rows().len(), page).0;
+            self.top = Some(top);
             self.pinned = self.top;
         }
         if !hit {
@@ -145,11 +205,14 @@ impl Picking for Pager {
 
     fn drag(&mut self, at: (usize, usize)) {
         let mut pane = std::mem::take(&mut self.pane);
-        let (total, page) = (pane.rows().len(), pane.page());
+        let total = pane.rows().len();
+        let page = self.viewport_page.max(1);
         pane.drag(at, |up| {
             let key = if up { Page::Up } else { Page::Down };
             self.moved(key, total, page);
-            self.window(total, page).0
+            let top = self.window(total, page).0;
+            let sticky = self.anchors.resolve(top, page).sticky_rows;
+            top.saturating_add(sticky)
         });
         self.pane = pane;
     }

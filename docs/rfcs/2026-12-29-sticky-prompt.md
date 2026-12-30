@@ -2,11 +2,11 @@
 rfc: "2026-12-29-sticky-prompt"
 title: "Sticky prompt bar for full-screen and pager transcript scrolling"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - tarek
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 issue: "https://github.com/writfold-dev/writfold/issues/1907"
 milestone: "v0.7.0-dev.2"
 supersedes: []

@@ -9,7 +9,8 @@ use writfold_harness_view::{
     result,
     scene::Scene,
     slash,
-    transcript::transcript,
+    sticky::Anchors,
+    transcript::transcript_with_anchors,
 };
 
 /// A title, then the text: an added or removed line on its fill, anything
@@ -59,7 +60,7 @@ impl Present {
             None => Showing::Transcript,
         };
         if self.showing != Showing::Transcript {
-            let total = self.pager_rows(scene, self.room(size), None).len();
+            let total = self.pager_rows(scene, self.room(size), None).0.len();
             pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         }
         pager
@@ -91,7 +92,7 @@ impl Present {
         let mut pager = Pager::default();
         self.reading = Some(page);
         self.showing = Showing::Text;
-        let total = self.pager_rows(scene, self.room(size), None).len();
+        let total = self.pager_rows(scene, self.room(size), None).0.len();
         pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         self.pager = Some(pager);
         self.reader.open_pager();
@@ -125,14 +126,17 @@ impl Present {
         scene: &Scene,
         room: Room,
         only: Option<writfold_harness_view::picker::Item>,
-    ) -> Vec<Line> {
+    ) -> (Vec<Line>, Anchors) {
         if self.showing == Showing::Help {
             let rows =
                 slash::help_with(crate::VERSION, crate::terminal::kitty_active()).into_iter();
-            return rows.map(|line| fit_line(line, room)).collect();
+            return (
+                rows.map(|line| fit_line(line, room)).collect(),
+                Anchors::default(),
+            );
         }
         if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {
-            return text_rows(page, room);
+            return (text_rows(page, room), Anchors::default());
         }
         if let Some(writfold_harness_view::picker::Item::Task(id)) = only {
             let lines = self.tasks.full_output(id);
@@ -142,7 +146,7 @@ impl Present {
                 let wrapped = joined(&row, room.width, room.measure).into_iter();
                 out.extend(wrapped.map(|(joins, row)| Line::new(Tone::Plain, row).laid(0, joins)));
             }
-            return out;
+            return (out, Anchors::default());
         }
         // The request of the open tab; on Review, the first.
         let open = (self.ask.boxed.as_ref()).and_then(|boxed| boxed.asked(&scene.asks));
@@ -151,8 +155,11 @@ impl Present {
             _ => None,
         };
         match (open.or(scene.front())).filter(|_| self.showing == Showing::Request) {
-            Some(ask) => decide::whole(ask, &scene.name(ask.agent), room),
-            None => transcript(scene, room, agent),
+            Some(ask) => (
+                decide::whole(ask, &scene.name(ask.agent), room),
+                Anchors::default(),
+            ),
+            None => transcript_with_anchors(scene, room, agent),
         }
     }
 }

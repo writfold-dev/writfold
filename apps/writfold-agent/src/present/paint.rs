@@ -117,6 +117,9 @@ impl Present {
         let (bar, agents) = rows;
         if screen.full.is_some() {
             let (commit, open_len) = self.composer.prepare_open(scene, room);
+            if let Some(full) = screen.full.as_mut() {
+                full.set_anchors(self.composer.anchors(), room);
+            }
             let frame = writfold_harness_view::live::Frame {
                 commit,
                 ..writfold_harness_view::live::Frame::default()
