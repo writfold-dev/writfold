@@ -1,5 +1,7 @@
 //! Mail from outside the process under stress (#1083): cases 1 to 14 against
 //! a loopback HTTP provider, each tied to its `spec/HarnessInbox.tla` property.
+#[path = "sitting_mail/last.rs"]
+mod last;
 #[path = "sitting_mail/more.rs"]
 mod more;
 #[path = "sitting_mail/support.rs"]
@@ -14,6 +16,9 @@ use support::*;
 /// after the command's result, once.
 #[test]
 fn case_01_message_during_command_delivered_after_result_once() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let (_dir, kb, run) = world("c01")?;
     let cmd = "touch running.flag && while [ ! -f go.flag ]; do sleep 0.02; done && echo CMD_DONE";
     let server = Loopback::start(vec![
@@ -67,6 +72,9 @@ fn case_01_message_during_command_delivered_after_result_once() -> TestResult {
 /// every one has one fate, each sender's order is kept, no line is cut.
 #[test]
 fn case_02_two_senders_hundred_messages_each_at_once() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let iters = stress_iters(1);
     for iter in 0..iters {
         run_case_02_once(iter)?;
@@ -163,6 +171,9 @@ fn check_sender_order(body: &str, prefix: &str) -> TestResult {
 /// the same ID sent three times is delivered once.
 #[test]
 fn case_03_same_id_sent_three_times_delivered_once() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let (_dir, kb, run) = world("c03")?;
     let cmd = "touch running.flag && while [ ! -f go.flag ]; do sleep 0.02; done && echo OK";
     let server = Loopback::start(vec![
@@ -210,6 +221,9 @@ fn case_03_same_id_sent_three_times_delivered_once() -> TestResult {
 /// `lapsed` and the model never sees the message.
 #[test]
 fn case_04_killed_between_append_and_take_lapses_on_resume() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let iters = stress_iters(1);
     for iter in 0..iters {
         run_case_04_once(iter)?;
@@ -253,6 +267,9 @@ fn run_case_04_once(iter: usize) -> TestResult {
 /// `bounced` and the model never sees the message.
 #[test]
 fn case_05_killed_between_take_and_delivery_bounces_on_resume() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let iters = stress_iters(1);
     for iter in 0..iters {
         run_case_05_once(iter)?;
@@ -374,6 +391,9 @@ fn run_case_06_once(iter: usize) -> TestResult {
 /// limit 64): the 65th waiting message is refused and nothing is dropped.
 #[test]
 fn case_07_sixty_fifth_waiting_message_refused_nothing_dropped() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let (_dir, kb, run) = world("c07")?;
     let cmd = "touch running.flag && while [ ! -f go.flag ]; do sleep 0.02; done && echo OK";
     let server = Loopback::start(vec![

@@ -8,6 +8,24 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.5
+
+Fifth `0.7.0` development release: Agents & Messages Steps 3–5 (path-only agent names, tree relation, escaped envelopes, per-agent numbering, resting/continued children, `wait`/`stop`, background spawns, lent-for-a-turn, hand-over and unified 3-wake counter), sitting mail (`session-<id>.inbox.jsonl`, `send`/`wait`/`stop`, 14 stress cases), children ask proofs & `NoOrphanBox`, and multiline child messages.
+
+**In the core, proofs, and TLA+ models (`writfold-core`, `proofs/`, `spec/`)**
+
+- **Children ask proofs & `HarnessFleet.tla` `NoOrphanBox`** ([#552](https://github.com/writfold-dev/writfold/issues/552)). Added `native::grants::{askable_meet, can_raise}` with Lean proofs (`askable_narrow`, `askable_narrow_depth`, `request_within_askable`, `ask_needs_ask`), calibrated mutants, and `HarnessFleet.probe-ChildBoxInterrupt.cfg` verifying parent interrupt withdraws child and grandchild open boxes.
+- **One name for an agent (`native::names` & tree relation)** ([#1838](https://github.com/writfold-dev/writfold/issues/1838)). Proved slug validation (`[a-z][a-z0-9-]*`, max 32), live+ended unique suffixes (`name#2`), and tree-relation kernels (`can_write`, `read_access`) with calibrated mutants (including live-only suffix mutant) and wiring witnesses.
+- **Rest/continue, `wait` on a set, queue quotas, fuel return, and hand-over (`native::wait`, grown `mail`/`budget`/`goal`/`task`, `AgentLoop.tla`)** ([#1839](https://github.com/writfold-dev/writfold/issues/1839), [#1840](https://github.com/writfold-dev/writfold/issues/1840)). Added `native::wait`, queue slot quotas (64 total: 16 owner+operator reserved, max 16 per other sender), fuel grant/return conservation across owner changes, unified 3-wake counter across marked tasks / handed-over turns / outside mail, and goal open-work waiting for handed-over turns. Extended `spec/AgentLoop.tla` with lend/give-back, hand-over, unified wake counter, and 4 new calibrated mutants.
+
+**In the harness and agent (`writfold-harness`, `writfold-harness-view`, `writfold-agent`)**
+
+- **Path-only agent names, tree relation, escaped mail envelopes, per-agent numbering, `agents:`, and `writfold-agent agents`** ([#1838](https://github.com/writfold-dev/writfold/issues/1838)). Replaced numeric agent names on the wire with host-assigned paths (`main/c0`), enforced tree-relation mail/read isolation, escaped mail bodies in host-stamped envelopes, isolated call/result/ledger numbering per agent, and added `agents:` (for models) and `writfold-agent agents [SESSION]` (read-only CLI).
+- **Resting children, continue via `mail`, background spawns, `wait`, `stop`, and `hand_over`** ([#1839](https://github.com/writfold-dev/writfold/issues/1839), [#1840](https://github.com/writfold-dev/writfold/issues/1840)). Separated agent lifetime from turn lifetime (up to 8 working / 8 open children), lent shared-tree write / `Plan` / fuel for a turn only, wired `wait`, `stop`, and `hand_over` (to session or parent), and unified non-person wakes under one counter of 3 per operator prompt.
+- **Sitting mail (`session-<id>.inbox.jsonl`, `send`, `wait`, `stop`) and 14 stress cases** ([#1082](https://github.com/writfold-dev/writfold/issues/1082), [#1083](https://github.com/writfold-dev/writfold/issues/1083)). Wired `Sender::Program`, `Line::Fate` journal records, `native::absent::takes` admission, `send`/`wait`/`stop` CLI verbs (sharing journal folding with `show`), killed-sitting `lapsed`/`bounced` recovery, and all 14 loopback stress test cases.
+- **Children ask queue & host-assigned box headers** ([#552](https://github.com/writfold-dev/writfold/issues/552)). Carried host-assigned agent addresses onto decision boxes (`main/tester`), enforced `ask_needs_ask`, kept one journal-ordered queue across replay, and recorded typed operator answers in child transcripts.
+- **Multiline messages to a child** ([#1804](https://github.com/writfold-dev/writfold/issues/1804)). Upgraded child mail input to use the multiline prompt editor (`Alt+Enter`/`Ctrl+J`/`Shift+Enter` newlines, paste folding, history off, main draft/cursor preservation across `Esc` and `Enter`) and displayed all lines in `read agent:<path>`.
+
 ## v0.7.0-dev.4
 
 Fourth `0.7.0` development release: `edit` without a licence read, whole-file/multi-file change operations, observed `run` digests renewing named-edit views, read addresses (`git:`, `kb:`, `task:`), agent picker completion, trimmed child first requests with three nested fixed tool lists, fleet counted gates and `writfold-agent show` counters, subagent low-budget warnings, and own-tree sandbox mount-order fix.
