@@ -169,7 +169,7 @@ impl Table<'_> {
             Step::Slash(Command::Settle) => settle(present, (scene, busy), live),
             Step::Login => signin.open(present),
             Step::Offer(choice) => first.answer(choice, (present, scene), live),
-            Step::Answer(replies) => modes::answered(replies, (scene, live)),
+            Step::Answer(replies) => modes::answered(replies, (scene, live), &at.cwd),
             step @ (Step::Slash(Command::Mode(_) | Command::Goal(_))
             | Step::Opened(_)
             | Step::Goal(_)) => modes::step(step, present, (scene, live)),

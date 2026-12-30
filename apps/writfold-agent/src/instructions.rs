@@ -314,14 +314,17 @@ pub fn find(places: &Places<'_>, pinned: &dyn Fn(&Path, &str) -> String) -> Foun
 /// operator turned them off.
 pub fn for_session(cwd: &Path, wanted: bool) -> Found {
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    if !wanted || !crate::standings::loads_instructions(home.as_deref()) {
+    let loads = crate::standings::loads_instructions(home.as_deref());
+    for_session_with(cwd, wanted && loads)
+}
+
+/// The session's files when the caller already checked `loads_instructions`.
+pub fn for_session_with(cwd: &Path, wanted: bool) -> Found {
+    if !wanted {
         return Found::default();
     }
-    let config = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())
-        .or_else(|| home.as_ref().map(|home| home.join(".config")))
-        .map(|dir| dir.join("writfold"));
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let config = writfold_runtime::contain::own::operator_dir_here();
     let places = Places {
         cwd,
         home: home.as_deref(),

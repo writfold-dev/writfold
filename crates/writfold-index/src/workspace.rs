@@ -332,10 +332,7 @@ pub fn config_warnings(shown: &str, text: &str) -> Vec<String> {
 }
 
 pub fn user_config(wanted: &str) -> Option<String> {
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    let path = base.join("writfold/config.toml");
+    let path = writfold_runtime::contain::own::operator_dir_here()?.join("config.toml");
     let text = crate::files::text(&path).ok()?;
     static WARNED: std::sync::Once = std::sync::Once::new();
     WARNED.call_once(|| {

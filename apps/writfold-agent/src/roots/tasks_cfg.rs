@@ -24,18 +24,8 @@ pub struct TasksDeclared {
     pub wakes: Option<u32>,
 }
 
+#[cfg(test)]
 impl TasksDeclared {
-    /// Parse one `[tasks]` key-value into an optional slot.
-    pub fn set_slot(
-        slot: &mut Option<TasksDeclared>,
-        key: &str,
-        value: &str,
-        line: usize,
-    ) -> Result<(), String> {
-        slot.get_or_insert_with(TasksDeclared::default)
-            .set(key, value, line)
-    }
-
     pub fn set(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
         match key {
             "on" => {
@@ -86,38 +76,6 @@ impl TasksDeclared {
         }
         Ok(())
     }
-}
-
-/// Parse `[goal]`, `[tasks]`, `[effects]`, or `[ask]` keys for `roots::parse`.
-pub fn set_extra(
-    declared: &mut super::Declared,
-    table: &str,
-    key: &str,
-    value: &str,
-    line: usize,
-) -> Result<bool, String> {
-    match (table, key) {
-        ("goal", k) => super::GoalConfig::set_slot(&mut declared.goal, k, value, line)?,
-        ("tasks", k) => TasksDeclared::set_slot(&mut declared.tasks, k, value, line)?,
-        ("effects", name) => {
-            let word = value
-                .strip_prefix('"')
-                .and_then(|r| r.strip_suffix('"'))
-                .filter(|w| ["held", "ask", "off"].contains(w))
-                .ok_or("a standing is \"held\", \"ask\" or \"off\"")?;
-            declared
-                .effects
-                .push((name.to_owned(), word.to_owned(), line));
-        }
-        ("ask", "wait_s") => {
-            let seconds = value
-                .parse::<u64>()
-                .map_err(|why| format!("`wait_s` is a whole number of seconds: {why}"))?;
-            declared.ask_wait = Some((seconds, line));
-        }
-        _ => return Ok(false),
-    }
-    Ok(true)
 }
 
 /// Combine operator and project `[tasks]` declarations using Core's proved

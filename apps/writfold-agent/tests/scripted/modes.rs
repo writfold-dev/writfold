@@ -40,12 +40,12 @@ fn a_project_file_that_says_held_starts_no_turn_and_names_its_line() -> TestResu
     put(&script_of(&kb), AUTO_SCRIPT)?;
     put(
         &kb.join(".writfold/harness.toml"),
-        "schema = \"writfold-harness/1\"\n[effects]\nnetwork = \"held\"\n",
+        "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"network\"]\n",
     )?;
     let (text, code) = agent(&kb, &run, "s-held")?;
     assert_ne!(code, 0, "{text}");
-    assert!(text.contains("harness.toml: line 3"), "{text}");
-    assert!(text.contains("can only narrow"), "{text}");
+    assert!(text.contains("harness.toml: line 2"), "{text}");
+    assert!(text.contains("cannot have `[hold]`"), "{text}");
     assert!(!text.contains("● Read("), "{text}");
     Ok(())
 }
@@ -56,7 +56,7 @@ fn a_project_that_turns_changes_off_refuses_an_edit_without_a_question() -> Test
     put(&script_of(&kb), AUTO_SCRIPT)?;
     put(
         &kb.join(".writfold/harness.toml"),
-        "schema = \"writfold-harness/1\"\n[effects]\nchange = \"off\"\n",
+        "schema = \"writfold-harness/1\"\n[never]\nscopes = [\"change\"]\n",
     )?;
     let (said, _) = agent(&kb, &run, "s-off")?;
     assert!(

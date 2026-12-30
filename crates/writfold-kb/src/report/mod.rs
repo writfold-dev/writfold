@@ -39,6 +39,7 @@ pub use send::{Sent, Settled, Tracker, Unreached, send, settle};
 pub use settings::{SETTINGS, SETTINGS_SCHEMA};
 pub use store::Drafts;
 pub use verb::{CAP, Draft, ReportVerb, execute};
+pub use writfold_runtime::contain::own::operator_dir;
 
 use crate::deliver::checks::{Finding, references};
 use crate::deliver::config::Deny;

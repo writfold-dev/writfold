@@ -7,6 +7,7 @@ use writfold_harness::{id::AgentId, question::Question};
 mod claim;
 mod dropped;
 mod grant;
+mod kept;
 mod long;
 mod properties;
 mod several;

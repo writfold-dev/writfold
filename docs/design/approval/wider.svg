@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="476" viewBox="0 0 876 476" role="img" aria-label="Yes, and wider than once: Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick. For a command outside the sandbox, &quot;This command&quot; covers that exact command line (not a prefix), so `[` and `]` do not appear.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="498" viewBox="0 0 876 498" role="img" aria-label="Yes, and wider than once: Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick. For a command outside the sandbox, &quot;This command&quot; covers that exact command line (not a prefix), so `[` and `]` do not appear.">
 <title>Yes, and wider than once: Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick. For a command outside the sandbox, &quot;This command&quot; covers that exact command line (not a prefix), so `[` and `]` do not appear.</title>
-<rect width="876" height="476" rx="10" fill="#131417"/>
+<rect width="876" height="498" rx="10" fill="#131417"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E5E7EC">
 <rect x="43.2" y="18" width="168.0" height="22" fill="#F05D3B"/>
 <rect x="12.0" y="348" width="852.0" height="22" rx="4" fill="#23262E"/>
@@ -22,7 +22,8 @@
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#F05D3B">❯</tspan><tspan x="60.0" fill="#858B98">4</tspan><tspan x="85.2" fill="#F05D3B">[x]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">This command  </tspan><tspan x="236.4" fill="#F5F6F9">starts with `cargo fetch`, with the same reach</tspan></text>
 <text y="385" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">5</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">The network   </tspan><tspan x="236.4" fill="#858B98">any sandboxed command, any host</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">6</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">This folder   </tspan><tspan x="236.4" fill="#858B98">any sandboxed command may write to ~/.cargo/registry</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="60.0" fill="#858B98">7</tspan><tspan x="85.2" fill="#858B98">[ ]</tspan><tspan x="118.8" fill="#F5F6F9" font-weight="700">Keep for sessions started in this folder  </tspan><tspan x="471.6" fill="#858B98">kept in harness.toml</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">╰─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no</tspan></text>
 </g>
 </svg>

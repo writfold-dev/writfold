@@ -27,11 +27,9 @@ pub fn secrets(home: Option<&str>) -> Vec<String> {
     let vars = std::env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
     let mut all = secret_values(vars);
-    let config = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())
-        .or_else(|| home.map(|h| Path::new(h).join(".config")));
-    let file = config.map(|dir| dir.join("writfold").join("auth.json"));
+    let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let file = writfold_kb::report::operator_dir(home.map(Path::new), xdg.as_deref())
+        .map(|dir| dir.join("auth.json"));
     if let Some(text) = file.and_then(|f| std::fs::read_to_string(f).ok()) {
         all.extend(sign_in_values(&text));
     }

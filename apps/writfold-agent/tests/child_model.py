@@ -109,8 +109,8 @@ started = run(WRITFOLD, 'kb', 'checkpoint', '--new-run', '--project', 'demo', '-
 RUN = next(word for word in started.split() if word.startswith('run-'))
 run(WRITFOLD, 'kb', 'plan', 'use', 'look', '--run', RUN)
 put(f'{HOME}/.config/writfold/harness.toml',
-    'schema = "writfold-harness/1"\n[model]\nchildren = [\n'
-    '  { id = "small-model", efforts = ["low"], note = "fast, for searches" },\n]\n')
+    'schema = "writfold-harness/1"\n[hold]\nscopes = [\n'
+    '  "model:small-model",\n]\n')
 
 
 def fail(what, out=''):
@@ -261,8 +261,8 @@ if os.path.exists(FILE):
     fail('the file was written before the question was answered')
 key('C-s')
 wait_for('subagents\n')
-if open(FILE).read() != ('schema = "writfold-harness/1"\n[model]\nchildren = [\n'
-                         '  { id = "gpt-6.2-sol" },\n]\n'):
+if open(FILE).read() != ('schema = "writfold-harness/1"\n\n[hold]\n'
+                         'scopes = ["model:gpt-6.2-sol"]\n'):
     fail('the file it wrote', open(FILE).read())
 key('C-s')
 wait_for('subagents use the session\'s model')

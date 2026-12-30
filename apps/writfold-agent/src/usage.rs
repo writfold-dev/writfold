@@ -60,9 +60,15 @@ impl Record {
     /// file of theirs or the project's says `[usage] record = false`.
     pub fn open(project: &[PathBuf]) -> Self {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        if !crate::standings::records(home.as_deref(), project) {
+        let enabled = crate::standings::records(home.as_deref(), project);
+        Self::open_enabled(enabled)
+    }
+
+    pub fn open_enabled(enabled: bool) -> Self {
+        if !enabled {
             return Record::default();
         }
+        let home = std::env::var_os("HOME").map(PathBuf::from);
         let state = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from);
         match place(state, home.as_deref()) {
             Some(dir) => Record::at(dir),

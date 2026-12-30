@@ -5,10 +5,26 @@
 use super::approvals::held::Form;
 use super::{Engine, approvals::lasts};
 use crate::event::{Command, Lasts, ModesShown, Now, Row, Says, View};
-use crate::standings::Reach;
+use crate::standings::{Reach, ScopeKind};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::{self, Mode, Standing};
-use writfold_core::native::authority::{self, Act, At, By, Effect};
+use writfold_core::native::authority::{self, Act, At, By, Effect, Word};
+
+fn scope_kinds(row: Row) -> &'static [ScopeKind] {
+    match row {
+        Row::Change => &[ScopeKind::Change],
+        Row::Commit => &[ScopeKind::Commit],
+        Row::Network => &[ScopeKind::Network],
+        Row::Web => &[ScopeKind::Web],
+        Row::ReadOutside | Row::SignIn => &[ScopeKind::Read],
+        Row::WriteOutside => &[ScopeKind::Write],
+        Row::Push => &[ScopeKind::Push, ScopeKind::Publish],
+        Row::Publish => &[ScopeKind::Publish],
+        Row::Delivery => &[ScopeKind::Deliver],
+        Row::Outside => &[ScopeKind::Outside],
+        Row::Reserved => &[],
+    }
+}
 
 /// The effect a row is about, and the word of a file that speaks of it.
 fn of(row: Row) -> (Act, At, Option<Reach>) {
@@ -93,11 +109,21 @@ impl Engine {
             Now::Refused if both => vec![By::OwnFile, By::Project],
             Now::Runs | Now::Asks | Now::Refused => vec![decided.by],
         };
+        let word = match decided.word {
+            Decision::Pass => Word::Hold,
+            Decision::Ask => Word::Ask,
+            Decision::Deny => Word::No,
+        };
+        let source = self
+            .standings
+            .rules
+            .source_for(scope_kinds(row), word, decided.by);
         Says {
             row,
             now,
             by,
             lasts: kept_for(row, mode, own.by == By::Nobody),
+            source,
         }
     }
 

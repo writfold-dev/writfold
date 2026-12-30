@@ -35,9 +35,8 @@ pub(super) enum Then {
     Shown,
 }
 
-fn off(effect: &str) -> String {
-    format!("[effects]\n{effect} = \"off\"\n")
-}
+mod files;
+use files::{LISTED, SCOPES, off, table_block, web_scopes};
 
 /// `must Act Place name, ... | would ...`, on one line.
 fn written(wants: &Wants) -> String {
@@ -65,29 +64,6 @@ pub(super) struct Place {
     pub beyond: PathBuf,
     pub home: PathBuf,
 }
-
-const EFFECTS: [&str; 8] = [
-    "change", "network", "folders", "deliver", "publish", "commit", "web", "report",
-];
-
-fn words(word: &str) -> String {
-    let lines: String = (EFFECTS.iter())
-        .map(|effect| format!("{effect} = \"{word}\"\n"))
-        .collect();
-    format!(
-        "[effects]\n{lines}outside = \"{}\"\n",
-        if word == "held" { "ask" } else { word }
-    )
-}
-
-/// The origins the operator's own file lists in the table.
-const LISTED: [&str; 5] = [
-    "https://listed.example",
-    "https://left.example",
-    "http://127.0.0.2:8000",
-    "https://intra.example",
-    "http://169.254.169.254",
-];
 
 impl Place {
     pub(super) fn new() -> Result<Place, String> {
@@ -152,31 +128,68 @@ impl Place {
 
     /// The standings the real loader makes of the two files.
     pub(super) fn standings(&self, said: Said, never: bool) -> Result<Standings, String> {
+        let base_scopes: Vec<String> = SCOPES.iter().map(|s| (*s).to_owned()).collect();
+        let mut all_with_outside = base_scopes.clone();
+        all_with_outside.push("outside".to_owned());
+        let listed_web = web_scopes(&LISTED);
         let operator = match said {
-            Said::Held => words("held"),
-            Said::Ask => words("ask"),
-            Said::Off => words("off"),
-            Said::NetworkOff => off("network"),
-            Said::ChangeOff => off("change"),
-            Said::FoldersOff => off("folders"),
-            Said::PublishOff => off("publish"),
-            Said::OutsideOff => off("outside"),
-            _ => String::new(),
+            Said::Held => {
+                let mut held = base_scopes.clone();
+                held.extend(listed_web);
+                format!(
+                    "{}{}",
+                    table_block("hold", &held),
+                    table_block("ask", &["outside".to_owned()])
+                )
+            }
+            Said::Ask => format!(
+                "{}{}",
+                table_block("hold", &listed_web),
+                table_block("ask", &all_with_outside)
+            ),
+            Said::Off => format!(
+                "{}{}",
+                table_block("hold", &listed_web),
+                table_block("never", &all_with_outside)
+            ),
+            Said::NetworkOff => {
+                format!("{}{}", table_block("hold", &listed_web), off(&["network"]))
+            }
+            Said::ChangeOff => format!("{}{}", table_block("hold", &listed_web), off(&["change"])),
+            Said::FoldersOff => format!(
+                "{}{}",
+                table_block("hold", &listed_web),
+                off(&["read", "write"])
+            ),
+            Said::PublishOff => {
+                format!("{}{}", table_block("hold", &listed_web), off(&["publish"]))
+            }
+            Said::OutsideOff => {
+                format!("{}{}", table_block("hold", &listed_web), off(&["outside"]))
+            }
+            _ => table_block("hold", &listed_web),
         };
-        let web = format!("[web]\nallow = {LISTED:?}\n");
-        let mut project = match said {
-            Said::ProjectNo => words("off"),
-            _ => String::new(),
+        let mut project_never: Vec<String> = if said == Said::ProjectNo {
+            all_with_outside
+        } else {
+            Vec::new()
         };
-        if said == Said::ProjectNo {
-            project.push_str("[web]\nallow = [\"https://listed.example\"]\n");
-        }
         if never {
-            project.push_str("[outside]\nnever = [\"cargo publish\"]\n");
+            project_never.push("outside:cargo publish".to_owned());
+        }
+        let mut project = String::new();
+        if !project_never.is_empty() {
+            project.push_str(&table_block("never", &project_never));
+        }
+        if said == Said::ProjectNo {
+            project.push_str(&table_block(
+                "only",
+                &["web:https://listed.example".to_owned()],
+            ));
         }
         let mine = self.home.join(".config/writfold/harness.toml");
         let theirs = self.tree.join(".writfold/harness.toml");
-        for (file, text) in [(&mine, operator + &web), (&theirs, project)] {
+        for (file, text) in [(&mine, operator), (&theirs, project)] {
             let parent = file.parent().ok_or("no folder")?;
             std::fs::create_dir_all(parent).map_err(|why| why.to_string())?;
             let text = format!("schema = \"writfold-harness/1\"\n{text}");

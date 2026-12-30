@@ -13,8 +13,10 @@ pub use writfold_core::native::approval::Standing;
 use writfold_core::native::approval::{Class, Mode};
 use writfold_core::native::authority::{self, By, Effect, Word};
 
+mod statement;
 mod words;
 use crate::wants::{Act, At, Want};
+pub use statement::{FileStatement, KeptEntry, Rules, ScopeKind, StatementSource, StatementTable};
 pub(crate) use words::done;
 pub use words::{DECLARED, OWN_FILE, PROJECT_FILE, Words};
 
@@ -287,6 +289,8 @@ pub struct Standings {
     /// How long a request waits for the operator, in seconds (`[ask]
     /// wait_s`); none waits for ever.
     pub ask_wait_s: Option<u64>,
+    /// Statement-grammar rules with file/line provenance (#1354, #1314).
+    pub rules: Rules,
 }
 
 impl Standings {
@@ -348,6 +352,7 @@ impl Default for Standings {
             never_outside: Vec::new(),
             modes: ModeSet::default(),
             ask_wait_s: None,
+            rules: Rules::default(),
         }
     }
 }
@@ -374,6 +379,56 @@ impl Standings {
                     || (read.iter()).any(|(inv, expands)| may_be(prefix, inv, expands))
             })
             .map(|prefix| prefix.join(" "))
+    }
+
+    /// Whether `outside:<cmd>` in `[ask]` covers this command: unreadable
+    /// commands count as covered (#1354).
+    pub fn asked_outside(&self, command: &str) -> Option<(String, bool)> {
+        let read = writfold_core::command::read_invocations(command, "/", None);
+        let words: Vec<String> = command.split_whitespace().map(str::to_owned).collect();
+        (self.rules.ask_outside_cmds.iter())
+            .find(|(prefix, _)| {
+                words.starts_with(prefix)
+                    || (read.iter()).any(|(inv, expands)| may_be(prefix, inv, expands))
+            })
+            .map(|(prefix, own)| (prefix.join(" "), *own))
+    }
+
+    /// Whether `network:<cmd>` in `[never]` covers this command: unreadable
+    /// commands count as covered (#1354).
+    pub fn forbidden_network(&self, command: &str) -> Option<(String, bool)> {
+        let read = writfold_core::command::read_invocations(command, "/", None);
+        let words: Vec<String> = command.split_whitespace().map(str::to_owned).collect();
+        (self.rules.never_network_cmds.iter())
+            .find(|(prefix, _)| {
+                words.starts_with(prefix)
+                    || (read.iter()).any(|(inv, expands)| may_be(prefix, inv, expands))
+            })
+            .map(|(prefix, own)| (prefix.join(" "), *own))
+    }
+
+    /// Whether `network:<cmd>` in `[hold]` covers this command: only a single
+    /// plain invocation read cleanly without unreadable shell constructs or
+    /// expanding prefix words counts (#1354, #983).
+    pub fn held_network_command(&self, command: &str) -> bool {
+        if self.rules.held_network_cmds.is_empty() {
+            return false;
+        }
+        let read = writfold_core::command::read_invocations(command, "/", None);
+        if read.len() != 1 {
+            return false;
+        }
+        let Some((inv, expands)) = read.first() else {
+            return false;
+        };
+        if inv.unread {
+            return false;
+        }
+        self.rules.held_network_cmds.iter().any(|prefix| {
+            !prefix.is_empty()
+                && !expands.iter().take(prefix.len()).any(|e| *e)
+                && writfold_core::command::matches(prefix, &inv.words)
+        })
     }
 }
 

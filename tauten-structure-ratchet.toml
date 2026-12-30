@@ -2,7 +2,6 @@
 "writfold_agent::count::tally::turns::count" = 28
 "writfold_agent::demo::pass" = 26
 "writfold_agent::load::live::drive" = 26
-"writfold_agent::standings::apply" = 28
 "writfold_cells::row::emit_spans" = 29
 "writfold_core::native::goal::step_open" = 41
 "writfold_core::walk::walk" = 26
@@ -19,9 +18,6 @@
 "writfold_syntax::rules::shell::shell" = 31
 "writfold_syntax::rules::word" = 26
 "writfold_xtask::owners::toml::lowered" = 28
-
-[adts."writfold_agent::Options"]
-fields = 23
 
 [adts."writfold_agent::core_policy::CorePolicy"]
 fields = 29
@@ -46,17 +42,11 @@ inherent_methods = 36
 fields = 72
 inherent_methods = 206
 
-[adts."writfold_agent::roots::Declared"]
-fields = 21
-
 [adts."writfold_app::kb::args::Common"]
 fields = 23
 
 [adts."writfold_core::author::Act"]
 variants = 28
-
-[adts."writfold_harness::detail::Detail"]
-fields = 21
 
 [adts."writfold_harness::drive::Driver"]
 inherent_methods = 40

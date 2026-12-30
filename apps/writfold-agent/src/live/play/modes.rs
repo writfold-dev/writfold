@@ -63,21 +63,38 @@ fn opened(choice: Opened, present: &mut Present, (scene, live): (&mut Scene, &Li
     send(live, Event::Mode(Mode::Open));
 }
 
-/// The operator's answers to the box. A yes that keeps a site (#1339) also
-/// writes it into their own file; the engine holds it for this session
-/// whether or not that worked.
-pub(super) fn answered(replies: Vec<Reply>, (scene, live): (&mut Scene, &Live)) {
+/// The operator's answers to the box. A yes that keeps a site (#1339), a model
+/// (#1010), or folders for later sessions in this tree (#1314) also writes
+/// into their own `harness.toml`; the engine holds it for this session whether
+/// or not that worked.
+pub(super) fn answered(
+    replies: Vec<Reply>,
+    (scene, live): (&mut Scene, &Live),
+    work_tree: &std::path::Path,
+) {
     for reply in replies {
-        let site = (scene.asks.iter())
-            .find(|ask| ask.request == reply.request)
+        let ask = scene.asks.iter().find(|ask| ask.request == reply.request);
+        let site = ask
             .and_then(|ask| ask.site())
             .filter(|_| reply.folders)
             .map(str::to_owned);
-        let model = (scene.asks.iter())
-            .find(|ask| ask.request == reply.request)
+        let model = ask
             .and_then(|ask| ask.model())
             .filter(|_| reply.folders)
             .map(str::to_owned);
+        let kept_folders: Vec<(String, bool)> = if reply.keep_folders && reply.folders {
+            ask.map(|a| {
+                a.detail
+                    .offered
+                    .iter()
+                    .map(|p| (p.clone(), false))
+                    .chain(a.detail.work.iter().map(|p| (p.clone(), true)))
+                    .collect()
+            })
+            .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         if let Some(model) = model {
             let written = rewrite(|text| crate::roots::edit::allow(text, &model, true));
             scene.note(&match written {
@@ -92,7 +109,28 @@ pub(super) fn answered(replies: Vec<Reply>, (scene, live): (&mut Scene, &Live)) 
                 Err(why) => format!("{site} is kept for this session only: {why}"),
             });
         }
+        if !kept_folders.is_empty() {
+            keep_answered_folders(scene, work_tree, &kept_folders);
+        }
         send(live, answer_event(reply));
+    }
+}
+
+fn keep_answered_folders(
+    scene: &mut Scene,
+    work_tree: &std::path::Path,
+    folders: &[(String, bool)],
+) {
+    let tree = std::fs::canonicalize(work_tree)
+        .unwrap_or_else(|_| work_tree.to_path_buf())
+        .display()
+        .to_string();
+    for (path, write) in folders {
+        let written = rewrite(|text| crate::roots::edit::keep_folder(text, &tree, path, *write));
+        scene.note(&match written {
+            Ok(()) => format!("{path} is kept in your harness.toml for sessions started here"),
+            Err(why) => format!("{path} is kept for this session only: {why}"),
+        });
     }
 }
 
@@ -102,7 +140,7 @@ fn keep_in_cycle() -> Result<(), String> {
 }
 
 fn rewrite(change: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
-    let home = std::env::var_os("HOME").ok_or("there is no home folder")?;
-    let file = std::path::Path::new(&home).join(".config/writfold/harness.toml");
+    let dir = crate::roots::operator_dir_here().ok_or("there is no home folder")?;
+    let file = dir.join(crate::roots::HARNESS_FILE);
     crate::child_models::rewrite(&file, change)
 }

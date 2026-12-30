@@ -41,10 +41,8 @@ pub struct Detail {
     pub offered: Vec<String>,
     /// The folders a yes with "work in this folder" would add (#1293).
     pub work: Vec<String>,
-    /// The repositories inside those folders.
-    pub work_repos: u32,
-    /// A folder to write holds Writfold's own, which is shown empty.
-    pub own_kept: bool,
+    /// Metadata for offered folders / work folders (#1293, #1314).
+    pub work_meta: WorkMeta,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
@@ -54,6 +52,17 @@ pub struct Detail {
     /// A yes for the session would cover this very command and no other: it
     /// runs with no sandbox (#1351).
     pub exact: bool,
+}
+
+/// Extra facts about folders offered in a permission box (#1293, #1314).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct WorkMeta {
+    /// The repositories inside offered work folders.
+    pub repos: u32,
+    /// A folder to write holds Writfold's own, which is shown empty.
+    pub own_kept: bool,
+    /// At least one offered read or work folder may be kept across sessions (#1314).
+    pub keepable: bool,
 }
 
 /// A commit as the box shows it, beside its message.
@@ -103,8 +112,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         once: Vec::new(),
         offered: Vec::new(),
         work: Vec::new(),
-        work_repos: 0,
-        own_kept: false,
+        work_meta: WorkMeta::default(),
         shown: Vec::new(),
         commit: None,
         network: false,

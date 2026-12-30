@@ -1,24 +1,12 @@
-//! Tool roots (#548): toolchains installed under the home folder, which
-//! the sandbox hides, declared as read-only roots and accepted once.
-//!
-//! `.writfold/harness.toml` (under the policy pin) may say
-//! `[run] tools = ["~/.cargo/bin", ...]` and `env = ["CARGO_HOME", ...]`.
-//! Each root is bound read-only at its own path, `PATH` gains each root
-//! that is or holds a `bin`, and the named variables pass through. A list
-//! from a repository widens what a contained command can read, so it binds
-//! nothing until the operator has accepted those exact bytes (the digest
-//! of the list is the key, kept in the operator's own state, never in a
-//! repository). The operator's own `~/.config/writfold/harness.toml`
-//! needs no acceptance and is never read from a repository. A root that is
-//! the home folder, the file system's root or contains the work tree is
-//! refused; credential files inside a root read as empty; a root too big
-//! to check for them is refused, never half checked.
+//! Tool roots (#548) and the harness configuration reader (#1677, #1354):
+//! toolchains installed under the home folder, which the sandbox hides,
+//! declared as read-only roots and accepted once; and the single
+//! `writfold_sources::defs` reader for `harness.toml`.
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use writfold_runtime::contain::holds_home;
 
 mod at;
-mod children;
 pub mod edit;
 pub mod goal_cfg;
 mod kept;
@@ -26,6 +14,7 @@ mod links;
 pub mod modes;
 mod offer;
 pub mod own;
+mod parse;
 pub mod programs;
 mod reports;
 mod screen;
@@ -34,12 +23,16 @@ pub mod tasks_cfg;
 mod text;
 pub use at::At;
 pub use goal_cfg::GoalConfig;
-use kept::state_dir;
+pub(crate) use kept::{
+    HARNESS_FILE, operator_dir_here, other_operator_dir_here, own_harness_file, project_files,
+    state_dir,
+};
 pub use kept::{accept, accepted};
 pub use offer::{
     First, Machine, Met, Shared, is_browsers, is_registry, named_library, only_the_registry,
     point_browsers, shown, wanted,
 };
+pub use parse::{ParsedScope, StatementBlock, parse};
 pub use reports::Tracker;
 pub use screen::Screen;
 pub use tasks_cfg::TasksDeclared;
@@ -52,7 +45,7 @@ pub const MASKED: [&str; 4] = ["credentials.toml", ".npmrc", ".netrc", "auth.jso
 const WALK_LIMIT: usize = 50_000;
 const SCHEMA: &str = "writfold-harness/1";
 
-/// What a harness file declares for `run`.
+/// What a harness file declares.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Declared {
     pub tools: Vec<String>,
@@ -60,20 +53,14 @@ pub struct Declared {
     /// `[run] signin` (#981): more places that may hold a sign-in, and the
     /// line. Only the operator's own file may say it.
     pub signin: Option<(Vec<String>, usize)>,
-    /// `[effects]`: an effect's name, the standing it names and its line
-    /// (#550). Not part of what an acceptance names: a file can only
-    /// narrow here, or the operator's own file sets it.
-    pub effects: Vec<(String, String, usize)>,
-    /// `[outside] never`: commands that never run outside the sandbox.
-    pub never: Vec<String>,
+    /// Statement blocks (`[hold]`, `[ask]`, `[never]`, `[only]` and `[[...]]`)
+    /// with line numbers and optional `in = "..."` tree paths (#1354, #1314).
+    pub statements: Vec<StatementBlock>,
     /// `[ask] wait_s`: seconds a request waits for the operator, and its line.
     pub ask_wait: Option<(u64, usize)>,
     /// `[mcp.NAME]`: the servers the host may start to publish (#469). Only
     /// the operator's own file may name one.
     pub mcp: Vec<crate::mcp::Server>,
-    /// `[web] allow`: the origins `web` may fetch, as the file wrote them,
-    /// and the line (#677).
-    pub web_allow: Option<(Vec<String>, usize)>,
     /// `[usage] record`: whether responses are added to the record of use,
     /// and the line (#883). A project file can only say `false`.
     pub record: Option<(bool, usize)>,
@@ -86,9 +73,6 @@ pub struct Declared {
     /// `[model]`: the model of a new session, and the line (#848). Only
     /// the operator's own file may name one.
     pub model: Option<(ModelSetting, usize)>,
-    /// `[model] children` (#975): the models a child may run on. A
-    /// project's list can only remove.
-    pub children: Option<Vec<writfold_harness::children::Listed>>,
     /// `[turn] requests`: the model requests a turn may spend, and the line
     /// (#1581). A project file can only lower it.
     pub turn: Option<(u64, usize)>,
@@ -144,95 +128,6 @@ impl Declared {
             .or_else(|| self.mode.operators_only())
     }
 
-    /// The table a `[name]` line opens.
-    fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 15] = [
-            "mode",
-            "run",
-            "effects",
-            "outside",
-            "ask",
-            "web",
-            "instructions",
-            "model",
-            "compact",
-            "screen",
-            "usage",
-            "reports",
-            "turn",
-            "goal",
-            "tasks",
-        ];
-        // `[[mode.under]]`, its outer brackets already taken off.
-        if name == "[mode.under]" {
-            return Ok(self.mode.another(line));
-        }
-        if let Some(server) = name.strip_prefix("mcp.") {
-            self.mcp.push(crate::mcp::Server::named(server, line));
-            return Ok("mcp");
-        }
-        self.reports_header(name, line);
-        let known = TABLES.into_iter().find(|table| *table == name);
-        known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
-    }
-
-    /// `[turn] requests` (#1581): below twenty a turn could not report.
-    fn requests(&mut self, value: &str, line: usize) -> Result<(), String> {
-        let count = value.parse::<u64>().ok().filter(|count| *count >= 20);
-        let count = count.ok_or("`requests` is a whole number of at least 20")?;
-        self.turn = Some((count, line));
-        Ok(())
-    }
-
-    /// A true-or-false key: `[usage] record` (#883) and `ask` (#1114), and
-    /// `[instructions] load` (#846).
-    fn switch(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
-        let on = value
-            .parse::<bool>()
-            .map_err(|why| format!("`{key}` is true or false: {why}"))?;
-        let set = match key {
-            "ask" => &mut self.ask,
-            "load" => &mut self.instructions,
-            _ => &mut self.record,
-        };
-        *set = Some((on, line));
-        Ok(())
-    }
-
-    /// One line of `[model]`.
-    fn model<'a>(
-        &mut self,
-        key: &str,
-        value: &str,
-        line: usize,
-        more: &mut impl Iterator<Item = (usize, &'a str)>,
-    ) -> Result<(), String> {
-        if key == "children" {
-            let list = children::gather(value, more)?;
-            self.children = Some(children::read(&list)?);
-            return Ok(());
-        }
-        if key == "strict" {
-            let on = value
-                .parse::<bool>()
-                .map_err(|why| format!("`strict` is true or false: {why}"))?;
-            self.strict = Some((on, line));
-            return Ok(());
-        }
-        let (model, _) = self.model.get_or_insert((ModelSetting::default(), line));
-        let one = || match strings(&format!("[{value}]"))?.as_slice() {
-            [word] if !word.contains(char::is_whitespace) => Ok(Some(word.clone())),
-            _ => Err(format!("`{key}` is one word: {key} = \"…\"")),
-        };
-        match key {
-            "id" => model.id = one()?,
-            "effort" => model.effort = one()?,
-            "ids" => model.ids = strings(value)?,
-            _ => return Err(format!("`{key}` is not a key of `[model]`")),
-        }
-        Ok(())
-    }
-
     pub fn is_empty(&self) -> bool {
         self.tools.is_empty() && self.env.is_empty()
     }
@@ -252,98 +147,11 @@ impl Declared {
     }
 }
 
-fn strings(text: &str) -> Result<Vec<String>, String> {
-    let inner = text
-        .trim()
-        .strip_prefix('[')
-        .and_then(|rest| rest.strip_suffix(']'))
-        .ok_or("a list is written on one line: [\"a\", \"b\"]")?;
-    let mut out = Vec::new();
-    for item in inner.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-        let word = item
-            .strip_prefix('"')
-            .and_then(|rest| rest.strip_suffix('"'))
-            .filter(|word| !word.is_empty() && !word.contains(['"', '\\', '\0']))
-            .ok_or_else(|| format!("{item}: a plain quoted string"))?;
-        out.push(word.to_owned());
-    }
-    Ok(out)
-}
-
-/// Read a harness file: `[run]` (tool roots), `[effects]` (a standing per
-/// effect), `[outside]` (`never`, commands that never run outside) and
-/// `[ask]` (`wait_s`).
-/// Anything it does not understand is an error: a file that widens the
-/// sandbox is not guessed at.
-pub fn parse(text: &str) -> Result<Declared, String> {
-    let (mut declared, mut table, mut schema) = (Declared::default(), "", false);
-    let mut lines = text.lines().enumerate();
-    while let Some((n, raw)) = lines.next() {
-        let line = raw.trim();
-        let at = |why: &str| format!("line {}: {why}", n + 1);
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some(name) = line
-            .strip_prefix('[')
-            .and_then(|rest| rest.strip_suffix(']'))
-        {
-            table = declared.table(name, n + 1).map_err(|why| at(&why))?;
-            continue;
-        }
-        let Some((key, value)) = line.split_once('=') else {
-            return Err(at("expected `key = value` or a table such as `[run]`"));
-        };
-        let (key, value) = (key.trim(), value.trim());
-        match (table, key) {
-            ("", "schema") if value == format!("\"{SCHEMA}\"") => schema = true,
-            ("run", "tools") => declared.tools = strings(value).map_err(|why| at(&why))?,
-            ("run", "env") => declared.env = strings(value).map_err(|why| at(&why))?,
-            ("run", "signin") => {
-                declared.signin = Some((strings(value).map_err(|why| at(&why))?, n + 1));
-            }
-            ("turn", "requests") => (declared.requests(value, n + 1)).map_err(|why| at(&why))?,
-            ("mcp", "command") | ("mcp", "env") => {
-                let items = strings(value).map_err(|why| at(&why))?;
-                let Some(server) = declared.mcp.last_mut() else {
-                    return Err(at("no `[mcp.NAME]` above"));
-                };
-                server.set(key, items);
-            }
-            ("web", "allow") => {
-                declared.web_allow = Some((strings(value).map_err(|why| at(&why))?, n + 1));
-            }
-            ("model", key) => declared
-                .model(key, value, n + 1, &mut lines)
-                .map_err(|why| at(&why))?,
-            ("screen", key) => {
-                let (screen, _) = declared.screen.get_or_insert((Screen::default(), n + 1));
-                screen.set(key, value).map_err(|why| at(&why))?;
-            }
-            ("compact", "at") => {
-                declared.compact = Some((At::read(value).map_err(|why| at(&why))?, n + 1));
-            }
-            ("usage", "record" | "ask") | ("instructions", "load") => {
-                (declared.switch(key, value, n + 1)).map_err(|why| at(&why))?
-            }
-            ("reports", key) => (declared.reports(key, value, n + 1)).map_err(|why| at(&why))?,
-            ("mode" | "mode.under", key) => {
-                (declared.mode.said(table, (key, value), n + 1)).map_err(|why| at(&why))?;
-            }
-            ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
-            _ if tasks_cfg::set_extra(&mut declared, table, key, value, n + 1)
-                .map_err(|why| at(&why))? => {}
-            _ => return Err(at(&format!("`{key}` is not read here"))),
-        }
-    }
-    let none = || format!("the file says no schema = \"{SCHEMA}\"");
-    schema.then_some(declared).ok_or_else(none)
-}
-
-/// A root as named: `~/` is the home folder, otherwise absolute.
-fn expand(named: &str, home: &Path) -> Result<PathBuf, String> {
+/// A root or folder as named: `~/` is the home folder, otherwise absolute.
+pub(crate) fn expand(named: &str, home: &Path) -> Result<PathBuf, String> {
     let path = match named.strip_prefix("~/") {
         Some(rest) => home.join(rest),
+        None if named == "~" => home.to_path_buf(),
         None => PathBuf::from(named),
     };
     if path.is_absolute()
@@ -449,6 +257,54 @@ impl Roots {
         }
         Ok(roots)
     }
+
+    /// Resolve already-parsed operator and project declarations (no extra disk reads).
+    pub fn from_declared(
+        operator: Option<&Declared>,
+        projects: &[&Declared],
+        tree: &Path,
+        home: &Path,
+    ) -> Self {
+        resolve_all(operator, projects, tree, home).unwrap_or_else(|why| Roots {
+            problem: Some(why),
+            ..Roots::default()
+        })
+    }
+}
+
+fn resolve_all(
+    operator: Option<&Declared>,
+    projects: &[&Declared],
+    tree: &Path,
+    home: &Path,
+) -> Result<Roots, String> {
+    let mut bound = Roots::default();
+    if let Some(mine) = operator {
+        if let Some((named, _)) = &mine.signin {
+            for one in named {
+                bound.signin.push(expand(one, home)?);
+            }
+        }
+        if !mine.is_empty() {
+            let more = Roots::resolve(mine, home, tree)?;
+            bound.bind.extend(more.bind);
+            bound.masked.extend(more.masked);
+            bound.path.extend(more.path);
+            bound.env.extend(more.env);
+        }
+    }
+    for declared in projects.iter().copied().filter(|d| !d.is_empty()) {
+        if !accepted(home, &declared.digest()) {
+            bound.waiting = Some(declared.digest());
+            continue;
+        }
+        let more = Roots::resolve(declared, home, tree)?;
+        bound.bind.extend(more.bind);
+        bound.masked.extend(more.masked);
+        bound.path.extend(more.path);
+        bound.env.extend(more.env);
+    }
+    Ok(bound)
 }
 
 /// The roots a session in `tree` binds: the operator's own file, then the
@@ -462,34 +318,21 @@ pub fn for_session(files: &[PathBuf], tree: &Path, home: &Path) -> Roots {
 }
 
 fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> {
-    let mine = state_dir(home).join("harness.toml");
-    let mut bound = Roots::default();
-    let mut lists = Vec::new();
+    let mine = own_harness_file(home);
     let read = |file: &Path| -> Result<Option<Declared>, String> {
         file_text(file)?
             .map(|text| parse(&text).map_err(|why| format!("{}: {why}", file.display())))
             .transpose()
     };
-    lists.extend(read(&mine)?.map(|declared| (declared, true)));
-    let added = lists.iter().filter_map(|(mine, _)| mine.signin.as_ref());
-    for named in added.flat_map(|(named, _)| named) {
-        bound.signin.push(expand(named, home)?);
-    }
+    let operator = read(&mine)?;
+    let mut projects = Vec::new();
     for file in files {
-        lists.extend(read(file)?.map(|declared| (declared, false)));
-    }
-    for (declared, own) in lists.iter().filter(|(d, _)| !d.is_empty()) {
-        if !*own && !accepted(home, &declared.digest()) {
-            bound.waiting = Some(declared.digest());
-            continue;
+        if let Some(declared) = read(file)? {
+            projects.push(declared);
         }
-        let more = Roots::resolve(declared, home, tree)?;
-        bound.bind.extend(more.bind);
-        bound.masked.extend(more.masked);
-        bound.path.extend(more.path);
-        bound.env.extend(more.env);
     }
-    Ok(bound)
+    let refs: Vec<&Declared> = projects.iter().collect();
+    resolve_all(operator.as_ref(), &refs, tree, home)
 }
 
 pub mod accept;

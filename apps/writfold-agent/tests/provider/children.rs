@@ -130,7 +130,7 @@ fn a_child_without_the_network_grant_does_not_reach_it_with_run() -> TestResult 
     assert!(out.stderr.is_empty(), "{}{}", out.stdout, out.stderr);
     put(
         &dir.join("home/.config/writfold/harness.toml"),
-        "schema = \"writfold-harness/1\"\n[effects]\nnetwork = \"held\"\n",
+        "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"network\"]\n",
     )?;
     let listener = TcpListener::bind("127.0.0.1:0")?;
     listener.set_nonblocking(true)?;

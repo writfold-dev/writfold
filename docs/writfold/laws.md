@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=561 declared_out=422 remainder=0 of 983`
+`LAW_COVERAGE judged=565 declared_out=424 remainder=0 of 989`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -7967,6 +7967,63 @@ work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversW
 
 - Implemented by: `native.approval.work.covers_work`
 - Caught by: `approval-law-folder-sibling`, `approval-law-work-cover`
+
+## Kept folders: stored only by the operator, active only in their tree, never a sign-in, home, tree holder or tool root, covering exactly what a session answer covers (#1314)
+
+From `proofs/Calculus/Kept.lean`.
+
+### `Calculus.Approval.samePath_iff`
+
+`samePath` holds iff both paths are equal and non-empty.
+
+```lean
+samePath_iff (a b : List Nat) : samePath a b = true ↔ a = b ∧ a ≠ []
+```
+
+
+### `Calculus.Approval.kept_is_session_grant`
+
+A kept folder active in its tree covers exactly what the session answer for that same folder covers (a work folder if `kept.write`, a read-only folder otherwise).
+
+```lean
+kept_is_session_grant (sessionTree : List Nat) (kept : KeptFolder) (asked : List Folder) (ht : kept.tree = sessionTree) (hne : sessionTree ≠ []) : (kept.write = true → coversKept .operator true sessionTree kept asked = coversWork [kept.path] asked) ∧ (kept.write = false → coversKept .operator true sessionTree kept asked = (!asked.isEmpty && asked.all fun f => grantable f && within [kept.path] f.path))
+```
+
+- Implemented by: `native.approval.kept.covers_kept`
+- Caught by: `approval-law-kept-write-reads`
+
+### `Calculus.Approval.kept_only_in_its_tree`
+
+A kept folder covers nothing in a session whose tree is another (or empty).
+
+```lean
+kept_only_in_its_tree (by_ : KeptBy) (present : Bool) (sessionTree : List Nat) (kept : KeptFolder) (asked : List Folder) (h : kept.tree ≠ sessionTree ∨ sessionTree = []) : keptApplies by_ present kept.tree sessionTree = false ∧ coversKept by_ present sessionTree kept asked = false
+```
+
+- Implemented by: `native.approval.kept.covers_kept`, `native.approval.kept.kept_applies`
+- Caught by: `approval-law-kept-other-tree`
+
+### `Calculus.Approval.kept_never_secret`
+
+A sign-in folder, the home folder, a tree holder or a tool root is never kept, and a secret folder is never covered by a kept folder.
+
+```lean
+kept_never_secret : (∀ (by_ : KeptBy) (a : Option Answer) (p : WorkPlace) (write : Bool), (p.signIn = true ∨ p.holdsHome = true ∨ p.holdsTree = true ∨ p.toolRoot = true) → keepable p write = false ∧ keepsFolder by_ a p write = false) ∧ (∀ (by_ : KeptBy) (present : Bool) (sessionTree : List Nat) (kept : KeptFolder) (asked : List Folder) (f : Folder), f ∈ asked → f.secret = true → coversKept by_ present sessionTree kept asked = false)
+```
+
+- Implemented by: `native.approval.kept.covers_kept`, `native.approval.kept.keepable`, `native.approval.kept.keeps_folder`
+- Caught by: `approval-law-kept-secret`
+
+### `Calculus.Approval.kept_only_by_operator`
+
+A kept folder comes only from the operator (with a session answer when kept from the box, and only when an operator is present when loaded): never from a project file, a child or an absent sitting.
+
+```lean
+kept_only_by_operator : (∀ (by_ : KeptBy) (a : Option Answer) (p : WorkPlace) (write : Bool), keepsFolder by_ a p write = true → keepable p write = true ∧ by_ = .operator ∧ a = some .session) ∧ (∀ (by_ : KeptBy) (present : Bool) (keptTree sessionTree : List Nat), keptApplies by_ present keptTree sessionTree = true → by_ = .operator ∧ present = true) ∧ (∀ (by_ : KeptBy) (present : Bool) (sessionTree : List Nat) (kept : KeptFolder) (asked : List Folder), coversKept by_ present sessionTree kept asked = true → by_ = .operator ∧ present = true)
+```
+
+- Implemented by: `native.approval.kept.covers_kept`, `native.approval.kept.keeps_folder`, `native.approval.kept.kept_applies`
+- Caught by: `approval-law-kept-project`
 
 ## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
 
@@ -18477,6 +18534,10 @@ kernel that runs, or it goes.
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
+| `native.approval.kept.covers_kept` | `Calculus.Approval.coversKept` | `Writfold.Core.Conform.approval_covers_kept_implements` |
+| `native.approval.kept.keepable` | `Calculus.Approval.keepable` | `Writfold.Core.Conform.approval_keepable_implements` |
+| `native.approval.kept.keeps_folder` | `Calculus.Approval.keepsFolder` | `Writfold.Core.Conform.approval_keeps_folder_implements` |
+| `native.approval.kept.kept_applies` | `Calculus.Approval.keptApplies` | `Writfold.Core.Conform.approval_kept_applies_implements` |
 | `native.approval.project_ok` | `Calculus.Approval.projectOk` | `Writfold.Core.Conform.approval_project_ok_implements` |
 | `native.approval.renew` | `Calculus.Approval.renew` | `Writfold.Core.Conform.approval_renew_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
@@ -19038,6 +19099,8 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
+| `native.approval.kept.in_kept` | one folder of covers_kept; proved by approval_in_kept_implements |
+| `native.approval.kept.same_path` | path equality helper of kept_applies; proved by approval_same_path_implements |
 | `native.approval.prefix` | whether words begin a path, within's comparison; approval_prefix_implements proves it |
 | `native.approval.unsaid` | a sandboxed mode's word where no file says one; proved inside standing_implements (approval_unsaid_implements) |
 | `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_work (approval_within_loop_spec) |

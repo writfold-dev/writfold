@@ -132,15 +132,7 @@ pub fn machine_secrets_from(
 }
 
 fn sign_in_path() -> Option<PathBuf> {
-    let config = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())
-        .or_else(|| {
-            std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .map(|home| home.join(".config"))
-        })?;
-    Some(config.join("writfold").join("auth.json"))
+    writfold_runtime::contain::own::operator_dir_here().map(|dir| dir.join("auth.json"))
 }
 
 fn is_secret_env(name: &str) -> bool {

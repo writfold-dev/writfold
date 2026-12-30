@@ -72,7 +72,7 @@ impl World {
         let out = command(env!("CARGO_BIN_EXE_writfold-agent"))
             .env("TMPDIR", self.dir.join("tmp"))
             .env("HOME", self.dir.join("home"))
-            .env("XDG_CONFIG_HOME", "/nonexistent/writfold-test-config")
+            .env_remove("XDG_CONFIG_HOME")
             .env("XDG_STATE_HOME", self.dir.join("state"))
             .env("OPENAI_BASE_URL", base)
             .env("OPENAI_API_KEY", "test-key")
@@ -93,7 +93,7 @@ impl World {
     }
 }
 
-const HELD: &str = "schema = \"writfold-harness/1\"\n[effects]\ncommit = \"held\"\n";
+const HELD: &str = "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"commit\"]\n";
 const OPERATORS: &str = ".config/writfold/harness.toml";
 
 #[test]
@@ -137,7 +137,7 @@ fn a_project_file_cannot_hold_commits() -> TestResult {
     put(&world.dir.join("kb/.writfold/harness.toml"), HELD)?;
     let text = world.session()?;
     assert!(
-        text.contains("line 3") && text.contains("`commit = \"held\"` is refused"),
+        text.contains("line 2") && text.contains("cannot have `[hold]`"),
         "{text}"
     );
     assert_eq!(world.subject()?, "fixture t", "{text}");

@@ -64,6 +64,13 @@ struct Opening {
 /// How a model is made for a session's thread.
 type Maker<'a> = &'a dyn Fn(ModelChoice) -> Make;
 
+fn screen_of(at: &Where) -> crate::roots::Screen {
+    at.settings.as_ref().map_or_else(
+        || crate::standings::screen(std::env::home_dir().as_deref()),
+        |s| s.screen(),
+    )
+}
+
 /// Run live sessions in this terminal, one after another, until the
 /// operator leaves.
 pub fn play(
@@ -84,7 +91,7 @@ pub fn play(
     // Asked first: a signal must not find the terminal taken and no watch.
     crate::signals::watch();
     let term = Terminal::enter()?;
-    let light = crate::standings::screen(std::env::home_dir().as_deref()).light;
+    let light = screen_of(&at).light;
     let theme = Theme::detect().on_paper(light);
     // Shadow surface on the owner thread holds layout/selection state only;
     // the dedicated writer thread owns `io::stdout()` for every terminal byte (#1794).
@@ -149,7 +156,7 @@ impl Table<'_> {
         (mut at, mut live, mut model): (Where, Live, ModelChoice),
         make: Maker<'_>,
     ) -> io::Result<u8> {
-        let how = crate::standings::screen(std::env::home_dir().as_deref());
+        let how = screen_of(&at);
         self.screen.moves = how.moves;
         if how.full {
             self.screen.go_full(self.term.size().1)?;
@@ -159,7 +166,10 @@ impl Table<'_> {
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
         present.wake = self.wake.clone();
-        present.kept = crate::efforts::Kept::open(std::env::home_dir().as_deref());
+        present.kept = crate::efforts::Kept::open_with(
+            std::env::home_dir().as_deref(),
+            at.settings.as_deref(),
+        );
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
         present.reported = self.reported.clone();

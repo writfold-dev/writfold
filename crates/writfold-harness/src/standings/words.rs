@@ -168,6 +168,39 @@ impl Standings {
                 all.extend(theirs.filter_map(|scope| authority::project(word, scope)));
             }
         }
+        for st in &self.rules.statements {
+            if st.target.is_some() {
+                continue;
+            }
+            let act_at = match st.kind {
+                super::ScopeKind::Read => Some((Act::Read, At::Beyond)),
+                super::ScopeKind::Write => Some((Act::Write, At::Beyond)),
+                super::ScopeKind::Push => Some((Act::Push, At::Beyond)),
+                super::ScopeKind::Send => Some((Act::Send, At::Beyond)),
+                _ => None,
+            };
+            let Some((act, at)) = act_at else {
+                continue;
+            };
+            let word = st.table.word();
+            let lo = authority::far(act, at);
+            let hi = match word {
+                Word::No => Far::Reserved,
+                Word::Ask | Word::Hold => lo,
+            };
+            let scope = Scope {
+                act: Some(act),
+                lo,
+                hi,
+                name: Name::Any,
+                call: None,
+            };
+            if st.own {
+                all.push(authority::own_file(word, scope));
+            } else if let Some(s) = authority::project(word, scope) {
+                all.push(s);
+            }
+        }
         all
     }
 

@@ -11,6 +11,7 @@ fn ran(kb: &Path, args: &[&str], full: bool) -> TestResult<(Option<i32>, String)
     let mut command = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"));
     command
         .env("HOME", kb.with_file_name("home"))
+        .env_remove("XDG_CONFIG_HOME")
         .env("TMPDIR", kb.with_file_name("tmp"))
         .env("OPENAI_API_KEY", "not-a-key")
         .env("OPENAI_BASE_URL", "http://127.0.0.1:9/v1")

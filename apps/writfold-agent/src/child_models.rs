@@ -1,9 +1,11 @@
 //! What the host tells the engine about children's models at each start
-//! (#975): the session's choice, the operator's `[model] children`, the
-//! project's, and the efforts each known model takes.
+//! (#975, #1354, #1677): the session's choice, the operator's `model:<spec>`
+//! statements in `[hold]`, the project's in `[only]`, and the efforts each
+//! known model takes.
 use crate::{
     providers::{self, models},
-    roots::Declared,
+    roots::{Declared, own_harness_file, project_files},
+    standings::models_in,
 };
 use std::path::{Path, PathBuf};
 use writfold_harness::{
@@ -11,6 +13,7 @@ use writfold_harness::{
     drive::Driver,
     event::{Event, ModelChoice},
     port::Model,
+    standings::StatementTable,
 };
 use writfold_harness_view::models::Efforts;
 use writfold_runtime::fs::{Keep, lock, replace};
@@ -32,25 +35,23 @@ fn meet(held: Vec<Listed>, theirs: &[Listed]) -> Vec<Listed> {
     held.into_iter().filter_map(both).collect()
 }
 
-/// What `file` says, or none where nothing stands. The models it lists for
-/// children are named in full.
 fn read(file: &Path) -> Result<Option<Declared>, String> {
     let Some(text) = crate::roots::file_text(file)? else {
         return Ok(None);
     };
-    let mut said =
-        crate::roots::parse(&text).map_err(|why| format!("{}: {why}", file.display()))?;
-    for one in said.children.iter_mut().flatten() {
-        one.id = providers::full(&one.id);
-    }
+    let said = crate::roots::parse(&text).map_err(|why| format!("{}: {why}", file.display()))?;
     Ok(Some(said))
 }
 
-/// The children `file` lists. One that does not read allows none, and `why`
-/// takes the reason: a list only removes.
-fn listed_in(file: &Path, why: &mut Vec<String>) -> Option<Vec<Listed>> {
+fn listed_in(
+    file: &Path,
+    table: StatementTable,
+    tree: &Path,
+    home: Option<&Path>,
+    why: &mut Vec<String>,
+) -> Option<Vec<Listed>> {
     match read(file) {
-        Ok(said) => said.and_then(|said| said.children),
+        Ok(said) => said.and_then(|d| models_in(&d, table, tree, home)),
         Err(said) => {
             why.push(format!("{said}: no model is added for children"));
             Some(Vec::new())
@@ -63,13 +64,20 @@ fn listed_in(file: &Path, why: &mut Vec<String>) -> Option<Vec<Listed>> {
 pub fn told(
     home: Option<&Path>,
     projects: &[PathBuf],
+    session: ModelChoice,
+) -> (Told, Vec<String>) {
+    told_in(home, projects, Path::new("/"), session)
+}
+
+pub fn told_in(
+    home: Option<&Path>,
+    projects: &[PathBuf],
+    tree: &Path,
     mut session: ModelChoice,
 ) -> (Told, Vec<String>) {
     session.id = providers::full(&session.id);
     let mut notes = Vec::new();
-    let mine = home.map(|home| read(&home.join(".config/writfold/harness.toml")));
-    // The operator's own file that does not read adds no model, and is taken
-    // as strict.
+    let mine = home.map(|home| read(&own_harness_file(home)));
     let (mine, unread) = match mine {
         Some(Err(why)) => {
             notes.push(format!("{why}: no model is added for children"));
@@ -78,10 +86,10 @@ pub fn told(
         Some(Ok(said)) => (said.unwrap_or_default(), false),
         None => (Declared::default(), false),
     };
-    let operator = mine.children.unwrap_or_default();
+    let operator = models_in(&mine, StatementTable::Hold, tree, home).unwrap_or_default();
     let mut project: Option<Vec<Listed>> = None;
     for file in projects {
-        let Some(list) = listed_in(file, &mut notes) else {
+        let Some(list) = listed_in(file, StatementTable::Only, tree, home, &mut notes) else {
             continue;
         };
         let lacks =
@@ -98,6 +106,16 @@ pub fn told(
             Some(held) => meet(held, &list),
         });
     }
+    let strict = unread || mine.strict.is_some_and(|(on, _)| on);
+    (build_told(session, operator, project, strict), notes)
+}
+
+fn build_told(
+    session: ModelChoice,
+    operator: Vec<Listed>,
+    project: Option<Vec<Listed>>,
+    strict: bool,
+) -> Told {
     let mut known: Vec<String> = models::ids().iter().map(|id| providers::full(id)).collect();
     known.extend(operator.iter().map(|one| one.id.clone()));
     known.push(session.id.clone());
@@ -105,7 +123,6 @@ pub fn told(
     known.dedup();
     let takes = (known.into_iter())
         .filter_map(|id| {
-            // One that takes none is told so; one not known stays untold.
             let Efforts::Takes(words) = models::known(&providers::wire(&id)).efforts else {
                 return None;
             };
@@ -113,26 +130,52 @@ pub fn told(
             Some(Takes { id, efforts })
         })
         .collect();
-    let told = Told {
+    Told {
         session,
         operator,
         project,
-        strict: unread || mine.strict.is_some_and(|(on, _)| on),
+        strict,
         takes,
         providers: providers::ids(),
-    };
-    (told, notes)
+    }
+}
+
+/// Build [`Told`] from already-loaded [`crate::standings::Settings`] (zero extra file reads).
+pub fn told_from_settings(
+    settings: &crate::standings::Settings,
+    tree: &Path,
+    home: Option<&Path>,
+    mut session: ModelChoice,
+) -> (Told, Vec<String>) {
+    session.id = providers::full(&session.id);
+    let mut notes = Vec::new();
+    let (op, proj_lists, strict) = settings.child_models_listed(tree, home);
+    let operator = op.unwrap_or_default();
+    let mut project: Option<Vec<Listed>> = None;
+    for (file, list) in proj_lists {
+        let lacks =
+            |one: &&Listed| one.id != session.id && !operator.iter().any(|row| row.id == one.id);
+        notes.extend(list.iter().filter(lacks).map(|one| {
+            format!(
+                "{} names {} for children, which your own list lacks: not added",
+                file.display(),
+                providers::short(&one.id)
+            )
+        }));
+        project = Some(match project.take() {
+            None => list,
+            Some(held) => meet(held, &list),
+        });
+    }
+    (build_told(session, operator, project, strict), notes)
 }
 
 /// What the list of models marks (#1010).
 #[derive(Debug, Default, Eq, PartialEq)]
 pub struct Marks {
-    /// The operator's file has a `children` list, empty or not.
     pub listed: bool,
     pub allowed: Vec<String>,
-    /// Those a project's list removes.
     pub removed: Vec<String>,
-    /// Why a file that lists children does not read.
     pub unread: Vec<String>,
 }
 
@@ -156,17 +199,33 @@ impl Files {
     }
 
     fn mine(&self) -> Option<PathBuf> {
-        let home = self.home.as_ref()?;
-        Some(home.join(".config/writfold/harness.toml"))
+        self.home.as_deref().map(own_harness_file)
     }
 
     pub fn marks(&self) -> Marks {
         let mut why = Vec::new();
-        let children = self.mine().and_then(|file| listed_in(&file, &mut why));
+        let tree = Path::new("/");
+        let children = self.mine().and_then(|file| {
+            listed_in(
+                &file,
+                StatementTable::Hold,
+                tree,
+                self.home.as_deref(),
+                &mut why,
+            )
+        });
         let listed = children.is_some();
         let allowed: Vec<String> = (children.into_iter().flatten()).map(|one| one.id).collect();
         let lists: Vec<Vec<Listed>> = (self.projects.iter())
-            .filter_map(|file| listed_in(file, &mut why))
+            .filter_map(|file| {
+                listed_in(
+                    file,
+                    StatementTable::Only,
+                    tree,
+                    self.home.as_deref(),
+                    &mut why,
+                )
+            })
             .collect();
         let removed: Vec<String> = (allowed.iter())
             .filter(|id| {
@@ -185,7 +244,7 @@ impl Files {
         }
     }
 
-    /// Change `[model] children` in the operator's own file, and no other.
+    /// Change `[hold]` `model:<id>` in the operator's own file, and no other.
     pub fn allow(&self, id: &str, on: bool) -> Result<(), String> {
         let file = self.mine().ok_or("there is no home folder")?;
         rewrite(&file, |text| crate::roots::edit::allow(text, id, on))
@@ -198,7 +257,6 @@ pub fn rewrite(
     file: &Path,
     change: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {
-    // A linked file is written where it lives, so the link stays.
     let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
     let said = |why: std::io::Error| format!("{}: {why}", file.display());
     if let Some(folder) = file.parent() {
@@ -215,21 +273,17 @@ pub fn rewrite(
 
 /// The project harness files of this session, each once.
 pub fn projects(at: &crate::session::Where) -> Vec<PathBuf> {
-    let mut files = vec![
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
-    // In a KB that is its own repository both are one file.
-    files.dedup();
-    files
+    project_files(&at.cwd, &at.kb)
 }
 
-/// Tell the engine at this start, and give the row for the model. A model
-/// that has no choice of its own (a test's) tells nothing.
+/// Tell the engine at this start, and give the row for the model.
 pub fn tell(at: &crate::session::Where, driver: &mut Driver, model: &dyn Model) -> Option<String> {
     let session = model.choice()?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let (told, notes) = told(home.as_deref(), &projects(at), session);
+    let (told, notes) = match &at.settings {
+        Some(settings) => told_from_settings(settings, &at.cwd, home.as_deref(), session),
+        None => told_in(home.as_deref(), &projects(at), &at.cwd, session),
+    };
     let row = told.briefing();
     driver.push(Event::Children(Box::new(told)));
     for text in notes {

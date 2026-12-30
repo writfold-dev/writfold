@@ -68,7 +68,7 @@ pub(super) fn session(
         .args(["--run", run, "--session", "s-irr", "--script"])
         .arg(script_of(kb));
     if let Some(home) = home {
-        command.env("HOME", home);
+        command.env("HOME", home).env_remove("XDG_CONFIG_HOME");
     }
     bounded(command, &kb.with_file_name("said.log"))
 }
@@ -160,7 +160,7 @@ fn commit_takes_a_link_as_the_link_it_is() -> TestResult {
         let home = kb.with_file_name("home");
         put(
             &home.join(".config/writfold/harness.toml"),
-            "schema = \"writfold-harness/1\"\n[effects]\ncommit = \"held\"\n",
+            "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"commit\"]\n",
         )?;
         let turns = format!(r#"[[{call}], ["done"]]"#);
         let (said, code) = session(&kb, &run, &turns, Some(&home))?;
@@ -201,12 +201,12 @@ fn a_harness_file_that_is_a_link_to_a_file_is_read() -> TestResult {
     let (_dir, kb, run) = world("irr-linked")?;
     put(
         &kb.join("narrowed.toml"),
-        "schema = \"writfold-harness/1\"\n[effects]\nnetwork = \"held\"\n",
+        "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"network\"]\n",
     )?;
     std::os::unix::fs::symlink("../narrowed.toml", kb.join(".writfold/harness.toml"))?;
     let (said, code) = session(&kb, &run, r#"[["done"]]"#, None)?;
     assert_ne!(code, 0, "{said}");
-    assert!(said.contains("can only narrow"), "{said}");
+    assert!(said.contains("cannot have `[hold]`"), "{said}");
     Ok(())
 }
 

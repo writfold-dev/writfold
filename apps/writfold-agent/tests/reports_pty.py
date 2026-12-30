@@ -378,9 +378,9 @@ print('ok   every call names github.com, whatever gh points at')
 HARNESS = f"{os.environ['HOME']}/.config/writfold/harness.toml"
 
 
-def session(label, effects):
-    put(HARNESS, 'schema = "writfold-harness/1"\n[effects]\n' + effects
-        + '\n[reports]\ndeny = "report-deny.toml"\n')
+def session(label, table):
+    put(HARNESS, f'schema = "writfold-harness/1"\n[{table}]\nscopes = ["report"]\n'
+        + '[reports]\ndeny = "report-deny.toml"\n')
     tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
          f'{command} --session {label}; echo "exit=$?"; sleep 120')
     # The opening names the branch: the session is up, and has looked.
@@ -403,7 +403,7 @@ for kept in os.listdir(f'{KB}/.git/writfold/reports'):
 put(f"{os.environ['HOME']}/.config/writfold/report-deny.toml",
     'schema = "writfold-deny/1"\naudience = "report"\nrules = ["codename: bluefin"]\n')
 made = len(calls('create'))
-session('s-held', 'report = "held"')
+session('s-held', 'hold')
 clean = drafted_in('s-held', 'six rows short')
 until(f'Report(sent {clean})', 240)
 until('held by your file')
@@ -435,7 +435,7 @@ print('ok   a session does not start over a list that cannot be read')
 put(f"{os.environ['HOME']}/.config/writfold/report-deny.toml",
     'schema = "writfold-deny/1"\naudience = "report"\nrules = ["codename: bluefin"]\n')
 
-session('s-off', 'report = "off"')
+session('s-off', 'never')
 off = drafted_in('s-off', 'seven rows short')
 review_line(off)
 until('reports are off')

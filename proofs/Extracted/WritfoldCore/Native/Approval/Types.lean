@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::approval::Reach]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 85:0-88:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 87:0-90:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Reach where
@@ -29,7 +29,7 @@ inductive native.approval.Reach where
 | Outside : native.approval.Reach
 
 /-- [writfold_core::native::approval::Owed]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 189:0-196:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 191:0-198:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Owed where

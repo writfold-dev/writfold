@@ -8,7 +8,7 @@ fn a_list_broken_after_the_start_check_gives_no_rules() -> Result<(), Box<dyn st
     let dir = writfold_runtime::testdir::Dir::new("rules-broken")?;
     let folder = dir.join(".config/writfold");
     std::fs::create_dir_all(&folder)?;
-    let file = "schema = \"writfold-harness/1\"\n[effects]\nreport = \"held\"\n[reports]\ndeny = \"report-deny.toml\"\n";
+    let file = "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"report\"]\n[reports]\ndeny = \"report-deny.toml\"\n";
     std::fs::write(folder.join("harness.toml"), file)?;
     let list = folder.join("report-deny.toml");
     let good =

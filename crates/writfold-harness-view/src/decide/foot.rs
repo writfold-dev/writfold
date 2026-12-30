@@ -87,7 +87,7 @@ fn question_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
         Row::Option(0) if grant(ask) => Some(Enter::Yes),
         Row::Option(_) if grant(ask) => Some(Enter::No),
         Row::Option(_) => Some(Enter::Answer),
-        Row::Yes | Row::No | Row::Wider | Row::Folders => None,
+        Row::Yes | Row::No | Row::Wider | Row::Folders | Row::KeepFolders => None,
     }
 }
 
@@ -105,6 +105,8 @@ fn permission_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
         Row::Wider => Some(Enter::Tick),
         Row::Folders if draft.folders => Some(Enter::Untick),
         Row::Folders => Some(Enter::Tick),
+        Row::KeepFolders if draft.keep_folders => Some(Enter::Untick),
+        Row::KeepFolders => Some(Enter::Tick),
         Row::Option(_) => None,
     }
 }
@@ -169,6 +171,7 @@ impl Box {
             space: match row {
                 Some(Row::Wider) => Some(draft.ticked),
                 Some(Row::Folders) => Some(draft.folders),
+                Some(Row::KeepFolders) => Some(draft.keep_folders),
                 Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
             },
             words: wider(ask) && !ask.detail.exact,

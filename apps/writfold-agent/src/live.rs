@@ -351,17 +351,22 @@ fn open(at: &Where, model: &mut dyn Model, compact: (u64, u64)) -> io::Result<Op
 /// and its mode.
 pub type StartWords = (bool, Option<writfold_core::native::approval::Mode>);
 
+/// Arguments carried from `launch` into [`interactive`].
+pub type InteractiveStart = (
+    (ModelChoice, Vec<String>),
+    Option<String>,
+    StartWords,
+    Vec<String>,
+    bool,
+    Arc<crate::standings::Settings>,
+);
+
 /// A real session in this terminal: the provider's model behind the same
 /// engine, policy and tools, the key from the environment or the stored sign-in.
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
-    ((choice, ids), session, (instructions, mode), work): (
-        (ModelChoice, Vec<String>),
-        Option<String>,
-        StartWords,
-        Vec<String>,
-    ),
+    ((choice, ids), session, (instructions, mode), work, no_kept, loaded): InteractiveStart,
     tape: crate::provider::Tape,
 ) -> io::Result<u8> {
     if !std::io::IsTerminal::is_terminal(&io::stdin())
@@ -376,7 +381,7 @@ pub fn interactive(
         std::env::var("WRITFOLD_COMPACT_AT")
             .ok()
             .and_then(|text| text.trim().parse().ok()),
-        crate::standings::compact_at(std::env::home_dir().as_deref()),
+        loaded.compact_at(),
         &choice.id,
     );
     let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
@@ -388,7 +393,9 @@ pub fn interactive(
         clock: None,
         instructions,
         work,
+        no_kept,
         mode,
+        settings: Some(loaded),
     };
     if let Some(why) = session::moded::mode_refused(&at, true)? {
         return Err(io::Error::other(why));

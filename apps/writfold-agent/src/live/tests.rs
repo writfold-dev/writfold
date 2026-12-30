@@ -26,7 +26,9 @@ fn a_model_that_cannot_be_made_stops_the_session_before_it_starts() {
         session: "s".into(),
         clock: None,
         instructions: false,
+        no_kept: false,
         mode: None,
+        settings: None,
     };
     let make: Make = Box::new(|_| Err("OPENAI_API_KEY is not set".into()));
     let started = Live::spawn(at, make, 0, &Default::default());
@@ -109,7 +111,7 @@ fn a_facts_error_is_reported_without_entering_the_session_loop() -> rows::TestRe
     startup(rows::session(&world), make, ready)?;
     result.try_recv()??;
     let why = started.try_recv()?.err().ok_or("the session started")?;
-    assert!(why.contains("reading is always held"), "{why}");
+    assert!(why.contains("[effects]"), "{why}");
     Ok(())
 }
 

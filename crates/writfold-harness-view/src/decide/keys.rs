@@ -168,7 +168,11 @@ impl Box {
                 Vec::new()
             }
             Some(Row::Folders) => {
-                draft.folders = !draft.folders;
+                draft.toggle_folders();
+                Vec::new()
+            }
+            Some(Row::KeepFolders) => {
+                draft.toggle_keep_folders();
                 Vec::new()
             }
             Some(Row::Option(_)) | None => Vec::new(),
@@ -194,36 +198,17 @@ impl Box {
             Key::Up => draft.focus = draft.focus.saturating_sub(1),
             Key::Down => draft.focus = draft.focus.saturating_add(1).min(last),
             Key::Other => draft.focus = 2,
-            Key::Char(' ') if !typing && draft.row(ask) == Some(Row::Wider) => {
-                draft.ticked = !draft.ticked;
-            }
-            Key::Char(' ') if !typing && draft.row(ask) == Some(Row::Folders) => {
-                draft.folders = !draft.folders;
-            }
+            Key::Char(' ') if !typing => match draft.row(ask) {
+                Some(Row::Wider) => draft.ticked = !draft.ticked,
+                Some(Row::Folders) => draft.toggle_folders(),
+                Some(Row::KeepFolders) => draft.toggle_keep_folders(),
+                _ => self.page(true),
+            },
             Key::Char(letter) if typing => draft.typed.push(letter),
             Key::Backspace if typing => {
                 draft.typed.pop();
             }
-            Key::Char(' ') => self.page(true),
-            Key::Digit(n) if !typing => {
-                let Some((at, row)) = digit(n).and_then(|at| Some((at, *rows.get(at)?))) else {
-                    return Vec::new();
-                };
-                match row {
-                    Row::Yes => return self.yes(ask, false),
-                    Row::No => return self.no(ask, false),
-                    Row::Say => draft.focus = at,
-                    Row::Wider => {
-                        draft.focus = at;
-                        draft.ticked ^= !held;
-                    }
-                    Row::Folders => {
-                        draft.focus = at;
-                        draft.folders ^= !held;
-                    }
-                    Row::Option(_) => {}
-                }
-            }
+            Key::Digit(n) if !typing => return permission_digit(self, n, ask, &rows, held),
             Key::Click(at) if at <= last => {
                 if draft.focus == at {
                     return self.confirm(ask);
@@ -274,7 +259,7 @@ impl Box {
             // A grant's second row is its no (#956): nothing is chosen.
             Some(Row::Option(1)) if question.grant => Some(Choice::Dismissed),
             Some(Row::Option(index)) => Some(numbers(&[index])),
-            Some(Row::Yes | Row::No | Row::Wider | Row::Folders) | None => None,
+            Some(Row::Yes | Row::No | Row::Wider | Row::Folders | Row::KeepFolders) | None => None,
         };
         match choice.map(|choice| draft.chose(choice)) {
             Some(reply) => self.decide(reply),
@@ -332,7 +317,13 @@ impl Box {
                     {
                         return self.send(ask, question);
                     }
-                    Row::Option(_) | Row::Yes | Row::No | Row::Say | Row::Wider | Row::Folders => {}
+                    Row::Option(_)
+                    | Row::Yes
+                    | Row::No
+                    | Row::Say
+                    | Row::Wider
+                    | Row::Folders
+                    | Row::KeepFolders => {}
                 }
             }
             Key::Click(at) if at <= last => {
@@ -344,21 +335,9 @@ impl Box {
                     _ => {}
                 }
             }
-            Key::PageDown
-            | Key::PageUp
-            | Key::Wheel(_)
-            | Key::Left
-            | Key::Right
-            | Key::Next
-            | Key::Prev
-            | Key::Yes
-            | Key::No
-            | Key::Other
-            | Key::Char(_)
-            | Key::Backspace
-            | Key::Shorter
-            | Key::Longer
-            | Key::Click(_) => {}
+            Key::PageDown | Key::PageUp | Key::Wheel(_) | Key::Left | Key::Right => {}
+            Key::Next | Key::Prev | Key::Yes | Key::No | Key::Other | Key::Char(_) => {}
+            Key::Backspace | Key::Shorter | Key::Longer | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -402,20 +381,49 @@ impl Box {
                     return self.submit();
                 }
             }
-            Key::Left
-            | Key::Right
-            | Key::Next
-            | Key::Prev
-            | Key::Digit(_)
-            | Key::Yes
-            | Key::No
-            | Key::Other
-            | Key::Char(_)
-            | Key::Backspace
-            | Key::Shorter
-            | Key::Longer
-            | Key::Click(_) => {}
+            Key::Left | Key::Right | Key::Next | Key::Prev | Key::Digit(_) => {}
+            Key::Yes | Key::No | Key::Other | Key::Char(_) | Key::Backspace => {}
+            Key::Shorter | Key::Longer | Key::Click(_) => {}
         }
         Vec::new()
     }
+}
+
+fn permission_digit(boxed: &mut Box, n: u8, ask: &AskRow, rows: &[Row], held: bool) -> Vec<Reply> {
+    let Some((at, row)) = digit(n).and_then(|at| Some((at, *rows.get(at)?))) else {
+        return Vec::new();
+    };
+    match row {
+        Row::Yes => return boxed.yes(ask, false),
+        Row::No => return boxed.no(ask, false),
+        Row::Say => {
+            if let Some(d) = boxed.draft_mut() {
+                d.focus = at;
+            }
+        }
+        Row::Wider => {
+            if let Some(d) = boxed.draft_mut() {
+                d.focus = at;
+                d.ticked ^= !held;
+            }
+        }
+        Row::Folders => {
+            if let Some(d) = boxed.draft_mut() {
+                d.focus = at;
+                if !held {
+                    d.toggle_folders();
+                }
+            }
+        }
+        Row::KeepFolders => {
+            if let Some(d) = boxed.draft_mut() {
+                d.focus = at;
+                if !held {
+                    d.toggle_keep_folders();
+                }
+            }
+        }
+        Row::Option(_) => {}
+    }
+    Vec::new()
 }

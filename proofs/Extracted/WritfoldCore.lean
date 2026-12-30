@@ -89,6 +89,8 @@ public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Native.Absent
 public import Extracted.WritfoldCore.Native.Absent.Types
 public import Extracted.WritfoldCore.Native.Approval
+public import Extracted.WritfoldCore.Native.Approval.Kept
+public import Extracted.WritfoldCore.Native.Approval.Kept.Types
 public import Extracted.WritfoldCore.Native.Approval.Types
 public import Extracted.WritfoldCore.Native.Approval.Work
 public import Extracted.WritfoldCore.Native.Approval.Work.Types

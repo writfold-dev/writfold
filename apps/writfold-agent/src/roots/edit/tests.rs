@@ -1,20 +1,44 @@
 use super::*;
+use writfold_harness::standings::{ScopeKind, StatementTable};
 
-/// Files the reader takes, with what a hand may write around the list.
+fn scopes(text: &str, table: StatementTable, kind: ScopeKind) -> Result<Vec<String>, String> {
+    let declared = super::super::parse(text)?;
+    Ok(declared
+        .statements
+        .iter()
+        .filter(|b| b.table == table && b.in_tree.is_none())
+        .flat_map(|b| b.scopes.iter())
+        .filter(|s| s.kind == kind)
+        .filter_map(|s| s.target.clone())
+        .collect())
+}
+
+fn kept_in(text: &str, tree: &str) -> Result<Vec<(ScopeKind, String)>, String> {
+    let declared = super::super::parse(text)?;
+    Ok(declared
+        .statements
+        .iter()
+        .filter(|b| {
+            b.table == StatementTable::Hold
+                && b.in_tree.as_ref().map(|(t, _)| t.as_str()) == Some(tree)
+        })
+        .flat_map(|b| b.scopes.iter())
+        .filter_map(|s| Some((s.kind, s.target.clone()?)))
+        .collect())
+}
+
+/// Files the reader takes, with what a hand may write around `[hold]`.
 fn files() -> Vec<String> {
     let head = "schema = \"writfold-harness/1\"\n";
     let bodies = [
         "",
         "# mine\n",
-        "[effects]\nnetwork = \"ask\"\n",
-        "[model]\n",
-        "[model]\nid = \"big\"\neffort = \"high\"\n",
-        "[model]\n# who may help\nchildren = []\n",
-        "[model]\nchildren = [\n  # none yet\n]\n",
-        "[model]\nchildren = [ { id = \"a\" } ]\n",
-        "[model]\nchildren = [{ id = \"a\" }, { id = \"b\", note = \"x # ] {\" }] # two\n",
-        "[model]\nchildren = [ # the list\n  # first\n  { id = \"a\", efforts = [\"low\"] }, # cheap\n\n  { id = \"b\" }\n]\nstrict = true\n\n[screen]\n",
-        "[model]\nchildren = [\n  { id = \"a\" },\n]\n# after\n",
+        "[ask]\nscopes = [\"network\"]\n",
+        "[hold]\n",
+        "[hold]\nscopes = []\n",
+        "[hold]\n# who may help\nscopes = [\n  # none yet\n]\n",
+        "[hold]\nscopes = [\"model:a\"]\n",
+        "[hold]\nscopes = [\n  \"model:a\", # cheap\n  \"model:b\",\n]\n\n[screen]\n",
     ];
     let mut all = Vec::new();
     for body in bodies {
@@ -26,60 +50,22 @@ fn files() -> Vec<String> {
     all
 }
 
-/// The lines that are not the ones the edit may make.
-fn others(text: &str) -> Vec<&str> {
-    let made = ["children = [", "]", "[model]"];
-    (text.lines())
-        .filter(|line| !made.contains(line) && !line.contains("\"added\""))
-        .collect()
-}
-
 #[test]
-fn allowing_and_then_disallowing_leaves_every_other_line() -> Result<(), String> {
+fn allowing_and_then_disallowing_round_trips_through_the_one_reader() -> Result<(), String> {
     for file in files() {
         let with = allow(&file, "added", true)?;
-        let said = super::super::parse(&with)?.children.unwrap_or_default();
-        assert_eq!(
-            said.first().map(|one| one.id.as_str()),
-            Some("added"),
-            "{with}"
-        );
-        // Every line of the file is still there, in order.
-        let mut rest = with.lines();
-        for line in file.lines() {
-            let one_line_list = line.starts_with("children = [") && line.contains(']');
-            assert!(
-                one_line_list || rest.any(|kept| kept == line),
-                "{line:?} of {file:?} is gone from {with:?}"
-            );
-        }
+        let said = scopes(&with, StatementTable::Hold, ScopeKind::Model)?;
+        assert!(said.iter().any(|one| one == "added"), "{with}");
         let back = allow(&with, "added", false)?;
-        match file.contains("children") {
-            true => assert_eq!(back.trim_end(), file.trim_end(), "{with:?}"),
-            false => assert_eq!(others(&back), others(&file), "{with:?}"),
-        }
+        let after = scopes(&back, StatementTable::Hold, ScopeKind::Model)?;
+        assert!(!after.iter().any(|one| one == "added"), "{back}");
     }
     Ok(())
 }
 
 #[test]
-fn disallowing_a_listed_model_keeps_the_comments_of_its_line() -> Result<(), String> {
-    let file = "schema = \"writfold-harness/1\"\n[model]\nchildren = [\n  # first\n  { id = \"a\" }, # cheap\n  { id = \"b\" },\n]\n";
-    let out = allow(file, "a", false)?;
-    assert_eq!(
-        out,
-        "schema = \"writfold-harness/1\"\n[model]\nchildren = [\n  # first\n  # cheap\n  { id = \"b\" },\n]\n"
-    );
-    assert_eq!(
-        allow(&out, "b", false)?,
-        "schema = \"writfold-harness/1\"\n[model]\nchildren = [\n  # first\n  # cheap\n]\n"
-    );
-    Ok(())
-}
-
-#[test]
 fn a_file_it_cannot_read_is_not_touched() {
-    for file in ["schema = 1", "[model]\nchildren = [", "what"] {
+    for file in ["schema = 1", "[hold]\nscopes = [", "what"] {
         assert!(allow(file, "a", true).is_err(), "{file}");
     }
     let file = "schema = \"writfold-harness/1\"\n";
@@ -88,37 +74,62 @@ fn a_file_it_cannot_read_is_not_touched() {
 }
 
 #[test]
-fn a_kept_origin_joins_the_list_and_every_other_byte_stays() -> Result<(), String> {
+fn a_kept_origin_joins_hold_scopes_and_round_trips() -> Result<(), String> {
     let schema = "schema = \"writfold-harness/1\"\n";
-    let has = |text: &str| -> Result<Vec<String>, String> {
-        Ok(super::super::parse(text)?
-            .web_allow
-            .map_or_else(Vec::new, |(list, _)| list))
-    };
+    let has = |text: &str| scopes(text, StatementTable::Hold, ScopeKind::Web);
     let new = keep_web(schema, "https://docs.rs")?;
-    assert_eq!(
-        new,
-        format!("{schema}\n[web]\nallow = [\"https://docs.rs\"]\n")
-    );
+    assert_eq!(has(&new)?, ["https://docs.rs"]);
     assert_eq!(keep_web(&new, "https://docs.rs")?, new);
-    let held = format!("{schema}[web]\n# mine\nallow = [\"https://a.example\"]\n[screen]\n");
+    let held = format!("{schema}[hold]\n# mine\nscopes = [\"web:https://a.example\"]\n[screen]\n");
     let out = keep_web(&held, "https://b.example")?;
-    assert_eq!(
-        out,
-        held.replace("allow = [", "allow = [\"https://b.example\", ")
-    );
     assert_eq!(has(&out)?, ["https://b.example", "https://a.example"]);
-    let empty = format!("{schema}[web]\nallow = []\n");
+    let empty = format!("{schema}[hold]\nscopes = []\n");
     assert_eq!(
         has(&keep_web(&empty, "https://c.example")?)?,
         ["https://c.example"]
     );
-    let bare = format!("{schema}[web]\n");
-    assert_eq!(
-        has(&keep_web(&bare, "https://c.example")?)?,
-        ["https://c.example"]
-    );
     assert!(keep_web(schema, "https://a\"b").is_err());
     assert!(keep_web("nonsense", "https://c.example").is_err());
+    Ok(())
+}
+
+#[test]
+fn keep_and_forget_folder_writes_and_removes_tree_scoped_hold_and_round_trips() -> Result<(), String>
+{
+    let schema = "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"network\"]\n";
+    let with_read = keep_folder(schema, "/work/app", "/ref/docs", false)?;
+    assert_eq!(
+        kept_in(&with_read, "/work/app")?,
+        [(ScopeKind::Read, "/ref/docs".to_owned())]
+    );
+    // Global `[hold]` was promoted to `[[hold]]` so TOML stays valid and keeps `network`.
+    let declared = super::super::parse(&with_read)?;
+    assert!(
+        declared
+            .statements
+            .iter()
+            .any(|b| b.in_tree.is_none() && b.scopes.iter().any(|s| s.kind == ScopeKind::Network))
+    );
+
+    let with_work = keep_folder(&with_read, "/work/app", "/work/other", true)?;
+    assert_eq!(
+        kept_in(&with_work, "/work/app")?,
+        [
+            (ScopeKind::Work, "/work/other".to_owned()),
+            (ScopeKind::Read, "/ref/docs".to_owned()),
+        ]
+    );
+    // Duplicate keep is a no-op.
+    assert_eq!(
+        keep_folder(&with_work, "/work/app", "/ref/docs", false)?,
+        with_work
+    );
+
+    // Forget removes the entry and round-trips cleanly.
+    let after_forget = forget_folder(&with_work, "/work/app", "/ref/docs", false)?;
+    assert_eq!(
+        kept_in(&after_forget, "/work/app")?,
+        [(ScopeKind::Work, "/work/other".to_owned())]
+    );
     Ok(())
 }

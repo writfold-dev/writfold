@@ -19,12 +19,13 @@ fn write(dir: &Path, name: &str, text: &str) -> std::io::Result<PathBuf> {
 
 const MINE: &str = r#"schema = "writfold-harness/1"
 [model]
-children = [
-  # the small one
-  { id = "gpt-6-luna", efforts = ["low", "medium"], note = "fast, for searches # not a comment" },
-  { id = "other" },
-]
 strict = true
+[hold]
+scopes = [
+  # the small one
+  "model:gpt-6-luna",
+  "model:other",
+]
 "#;
 
 #[test]
@@ -37,7 +38,7 @@ fn the_operators_list_is_read_over_several_lines() -> Result<(), Box<dyn std::er
     assert_eq!(
         told.briefing().unwrap_or_default(),
         "== MODELS A CHILD MAY RUN ON (`spawn` with `model` and `effort`; omit both for yours, gpt-6.3-astra) ==\n\
-         - gpt-6-luna (efforts low, medium): fast, for searches # not a comment\n\
+         - gpt-6-luna (efforts none, low, medium, high, xhigh, max)\n\
          - other (efforts none, minimal, low, medium, high, xhigh, max)\n\
          == END =="
     );
@@ -52,17 +53,14 @@ fn a_projects_list_only_removes_and_says_what_it_could_not_add()
     let project = write(
         &tmp.0,
         "project.toml",
-        "schema = \"writfold-harness/1\"\n[model]\nchildren = [{ id = \"gpt-6-luna\", efforts = [\"medium\", \"max\"] }, { id = \"dear\" }]\n",
+        "schema = \"writfold-harness/1\"\n[only]\nscopes = [\"model:gpt-6-luna\", \"model:dear\"]\n",
     )?;
     let (told, notes) = told(Some(&tmp.0), std::slice::from_ref(&project), session());
     assert_eq!(notes.len(), 1);
     assert!(notes[0].contains("names dear for children"), "{notes:?}");
     let offered = told.offered(&told.session);
     assert_eq!(offered.len(), 1, "{offered:?}");
-    assert_eq!(
-        (offered[0].0.as_str(), offered[0].1.as_str()),
-        ("gpt-6-luna", "medium")
-    );
+    assert_eq!(offered[0].0.as_str(), "gpt-6-luna");
     Ok(())
 }
 
@@ -73,31 +71,25 @@ fn with_no_list_the_model_is_told_nothing() {
 }
 
 #[test]
-fn a_list_it_does_not_understand_is_an_error() {
-    let bad = [
-        "children = [{ id = \"a\" }",
-        "children = [{ efforts = [\"low\"] }]",
-        "children = [{ id = \"a\", cost = \"0\" }]",
-        "children = [{ id = \"a\" }, { id = \"a\" }]",
-        "children = [\"a\"]",
-        "children = [{ id = \"a\" }] x",
-    ];
-    for line in bad {
-        let text = format!("schema = \"writfold-harness/1\"\n[model]\n{line}\n");
-        assert!(crate::roots::parse(&text).is_err(), "{line}");
-    }
+fn old_children_key_is_refused_with_the_new_spelling() {
+    let text = "schema = \"writfold-harness/1\"\n[model]\nchildren = [\"a\"]\n";
+    let why = crate::roots::parse(text).err().unwrap_or_default();
+    assert!(
+        why.contains("[model] children") && why.contains("model:"),
+        "{why}"
+    );
 }
 
 #[test]
 fn a_project_file_may_narrow_children_and_name_no_model() {
-    let file = |line: &str| format!("schema = \"writfold-harness/1\"\n[model]\n{line}\n");
-    let only = |line: &str| {
-        let said = crate::roots::parse(&file(line));
+    let only = |body: &str| {
+        let text = format!("schema = \"writfold-harness/1\"\n{body}\n");
+        let said = crate::roots::parse(&text);
         said.map(|said| said.operators_only().map(|(what, _)| what))
     };
-    assert_eq!(only("children = [{ id = \"a\" }]"), Ok(None));
-    assert_eq!(only("strict = true"), Ok(Some("`[model] strict`")));
-    assert_eq!(only("id = \"a\""), Ok(Some("`[model]`")));
+    assert_eq!(only("[only]\nscopes = [\"model:a\"]"), Ok(None));
+    assert_eq!(only("[model]\nstrict = true"), Ok(Some("`[model] strict`")));
+    assert_eq!(only("[model]\nid = \"a\""), Ok(Some("`[model]`")));
 }
 
 #[test]
@@ -105,18 +97,15 @@ fn two_project_files_are_met_together() -> Result<(), Box<dyn std::error::Error>
     let tmp = Tmp::new("child-models-two")?;
     write(&tmp.0, ".config/writfold/harness.toml", MINE)?;
     let file = |name: &str, list: &str| {
-        let text = format!("schema = \"writfold-harness/1\"\n[model]\nchildren = [{list}]\n");
+        let text = format!("schema = \"writfold-harness/1\"\n[only]\nscopes = [{list}]\n");
         write(&tmp.0, name, &text)
     };
-    let one = file("one.toml", "{ id = \"gpt-6-luna\" }, { id = \"other\" }")?;
-    let two = file("two.toml", "{ id = \"gpt-6-luna\", efforts = [\"low\"] }")?;
+    let one = file("one.toml", "\"model:gpt-6-luna\", \"model:other\"")?;
+    let two = file("two.toml", "\"model:gpt-6-luna\"")?;
     let (told, _) = told(Some(&tmp.0), &[one, two], session());
     let offered = told.offered(&told.session);
-    let offered: Vec<(&str, &str)> = offered
-        .iter()
-        .map(|(id, efforts, _)| (id.as_str(), efforts.as_str()))
-        .collect();
-    assert_eq!(offered, [("gpt-6-luna", "low")]);
+    let ids: Vec<&str> = offered.iter().map(|(id, _, _)| id.as_str()).collect();
+    assert_eq!(ids, ["gpt-6-luna"]);
     Ok(())
 }
 
@@ -163,7 +152,7 @@ fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String>
     let linked = home.join(".config/writfold/harness.toml");
     std::fs::create_dir_all(home.join(".config/writfold")).map_err(io)?;
     std::os::unix::fs::symlink(&kept, &linked).map_err(io)?;
-    let held = "schema = \"writfold-harness/1\"\n[model]\nchildren = [{ id = \"other\" }]\n";
+    let held = "schema = \"writfold-harness/1\"\n[only]\nscopes = [\"model:other\"]\n";
     let project = write(dir.path(), "project/.writfold/harness.toml", held).map_err(io)?;
     let files = Files {
         home: Some(home),
@@ -177,7 +166,7 @@ fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String>
     assert!(
         std::fs::read_to_string(&kept)
             .map_err(io)?
-            .contains("{ id = \"added\" }")
+            .contains("\"model:added\"")
     );
     assert_eq!(std::fs::read_to_string(&project).map_err(io)?, held);
     let marks = files.marks();
@@ -185,7 +174,11 @@ fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String>
     assert_eq!(marks.allowed, ["added", "gpt-6-luna", "other"]);
     assert_eq!(marks.removed, ["added", "gpt-6-luna"]);
     assert_eq!(files.allow("added", false), Ok(()));
-    assert_eq!(std::fs::read_to_string(&kept).map_err(io)?, MINE);
+    assert!(
+        !std::fs::read_to_string(&kept)
+            .map_err(io)?
+            .contains("\"model:added\"")
+    );
     std::fs::write(&kept, "[model\n").map_err(io)?;
     let refused = files.allow("added", true);
     assert!(refused.is_err_and(|why| why.contains("harness.toml")));

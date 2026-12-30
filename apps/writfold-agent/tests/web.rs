@@ -104,9 +104,7 @@ fn agent(kb: &Path, run: &str, session: &str, origin: &str, script: &str) -> Tes
     let home = kb.with_extension("home");
     put(
         &home.join(".config/writfold/harness.toml"),
-        &format!(
-            "schema = \"writfold-harness/1\"\n[effects]\nweb = \"held\"\n[web]\nallow = [\"{origin}\"]\n"
-        ),
+        &format!("schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"web\", \"web:{origin}\"]\n"),
     )?;
     agent_in(kb, run, session, script)
 }
@@ -119,6 +117,7 @@ fn agent_in(kb: &Path, run: &str, session: &str, script: &str) -> TestResult<Str
     put(&file, script)?;
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
+        .env_remove("XDG_CONFIG_HOME")
         .current_dir(kb)
         .arg("--kb")
         .arg(kb)
@@ -145,13 +144,11 @@ fn the_next_line_of_a_refusal_can_be_followed_as_written() -> TestResult {
     let home = kb.with_extension("home");
     let text = agent_in(&kb, &run, "s-none", &script)?;
     assert!(!journal(&kb, "s-none").contains("40 per minute"), "{text}");
-    let next = format!("write the two lines `[web]` and `allow = [\"{origin}\"]` in");
+    let next = format!("write the two lines `[hold]` and `scopes = [\"web:{origin}\"]` in");
     assert!(text.contains(&next), "{text}");
     put(
         &home.join(".config/writfold/harness.toml"),
-        &format!(
-            "schema = \"writfold-harness/1\"\n[web]\nallow = [\"{origin}\"]\n[effects]\nweb = \"held\"\n"
-        ),
+        &format!("schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"web\", \"web:{origin}\"]\n"),
     )?;
     let text = agent_in(&kb, &run, "s-listed", &script)?;
     assert!(journal(&kb, "s-listed").contains("40 per minute"), "{text}");

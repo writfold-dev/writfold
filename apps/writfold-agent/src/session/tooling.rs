@@ -12,11 +12,13 @@ use writfold_harness::{
 };
 
 fn session_task_hours(at: &Where) -> u64 {
+    if let Some(loaded) = &at.settings {
+        return loaded
+            .tasks(writfold_core::native::task::Sitting::Terminal)
+            .hours;
+    }
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
+    let files = crate::roots::project_files(&at.cwd, &at.kb);
     crate::standings::tasks(
         home.as_deref(),
         &files,
@@ -128,19 +130,29 @@ fn outside_tree(
         stops: stops.clone(),
         names: policy.names.clone(),
     };
+    let servers = match &at.settings {
+        Some(loaded) => loaded.servers(),
+        None => crate::standings::servers(std::env::var_os("HOME").map(PathBuf::from).as_deref()),
+    };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
         clock: at.clock,
-        servers: crate::standings::servers(std::env::var_os("HOME").map(PathBuf::from).as_deref()),
+        servers,
         limits: crate::mcp::Limits::default(),
     };
     (kb, delivering)
 }
 
-/// The folders `--work` named, as asks of the engine.
-pub(super) fn flagged(driver: &mut Driver, at: &Where, set: &tools::CoreTools) -> io::Result<()> {
+/// The folders `--work` named and kept folders from earlier sessions (#1314),
+/// as asks of the engine.
+pub(super) fn flagged(
+    driver: &mut Driver,
+    at: &Where,
+    set: &tools::CoreTools,
+    no_operator: bool,
+) -> io::Result<()> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     for named in &at.work {
         let roots = set.run.roots.now();
@@ -152,6 +164,66 @@ pub(super) fn flagged(driver: &mut Driver, at: &Where, set: &tools::CoreTools) -
         };
         let ask = crate::work::added(named, WorkBy::Flag, session);
         driver.push(Event::Work(ask.map_err(io::Error::other)?));
+    }
+    if !no_operator && !at.no_kept {
+        load_kept(driver, at, set, home.as_deref())?;
+    }
+    Ok(())
+}
+
+/// Load kept folders (`[[hold]]` with `in = "<tree>"` and `read:`/`work:`)
+/// active in this tree, dropping and naming any that no longer lead where
+/// they did or are no longer keepable (#1314).
+fn load_kept(
+    driver: &mut Driver,
+    at: &Where,
+    set: &tools::CoreTools,
+    home: Option<&std::path::Path>,
+) -> io::Result<()> {
+    let settings = at.settings()?;
+    if settings.standings.rules.kept.is_empty() {
+        return Ok(());
+    }
+    let session_tree = std::fs::canonicalize(&at.cwd)
+        .unwrap_or_else(|_| at.cwd.clone())
+        .display()
+        .to_string();
+    let roots = set.run.roots.now();
+    let session = crate::work::Session {
+        tree: &at.cwd,
+        kb: &at.kb,
+        home,
+        roots: &roots,
+    };
+    let mut active = 0_usize;
+    for entry in &settings.standings.rules.kept {
+        let target = std::path::Path::new(&entry.path);
+        let same = std::fs::canonicalize(target).is_ok_and(|real| real == target && real.is_dir());
+        let mut place = crate::work::place(target, session);
+        if entry.write && writfold_core::native::approval::keepable(place, true) && same {
+            place.unlooked = crate::tools::run::repositories(target, &at.kb).cut;
+        }
+        if !same || !writfold_core::native::approval::keepable(place, entry.write) {
+            let text = format!(
+                "kept folder {} no longer leads where it did or may not be kept; dropped",
+                entry.path
+            );
+            driver.push(Event::Settled { text });
+            continue;
+        }
+        driver.push(Event::Work(writfold_harness::event::WorkAsk::Kept {
+            tree: entry.tree.clone(),
+            session_tree: session_tree.clone(),
+            path: entry.path.clone(),
+            place,
+            write: entry.write,
+        }));
+        active = active.saturating_add(1);
+    }
+    if active > 0 {
+        let noun = if active == 1 { "folder" } else { "folders" };
+        let text = format!("{active} {noun} kept from earlier sessions · /work lists them");
+        driver.push(Event::Settled { text });
     }
     Ok(())
 }

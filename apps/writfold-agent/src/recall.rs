@@ -79,7 +79,13 @@ impl Recall {
 
     /// The operator's history under `home`, as far as it can be read.
     pub fn open(home: &Path) -> Self {
-        let file = home.join(".config/writfold/history");
+        let env_home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        let xdg = (env_home.as_deref() == Some(home))
+            .then(|| std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from))
+            .flatten();
+        let dir = writfold_runtime::contain::own::operator_dir(Some(home), xdg.as_deref())
+            .unwrap_or_else(|| home.join(".config/writfold"));
+        let file = dir.join("history");
         let text = std::fs::read_to_string(&file).unwrap_or_default();
         let mut prompts = HashSet::new();
         let mut entries: Vec<String> = text

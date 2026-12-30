@@ -2,13 +2,13 @@
 //! tree. Who may make one, which folder may be one and what it covers are
 //! the proved `native::approval::{grants_work, workable, covers_work}`;
 //! this keeps the list and says what changed.
-use super::{super::Engine, folders::components};
+use super::{super::Engine, folders::components, held::Form};
 use crate::{
     event::{Command, Shown, View, WorkAsk, WorkBy, WorkPlace},
     id::AgentId,
     tool::Call,
 };
-use writfold_core::native::approval::{self, Answer};
+use writfold_core::native::approval::{self, Answer, KeptBy};
 
 /// One work folder.
 #[derive(Debug)]
@@ -16,6 +16,39 @@ pub(crate) struct Folder {
     pub id: u64,
     /// Canonical.
     pub path: String,
+    /// Loaded from the operator's kept folders for this tree (#1314).
+    pub kept: bool,
+}
+
+/// Whether at least one offered read or work folder on `call` may be kept
+/// across sessions (#1314), judged by Core's proved `approval::keeps_folder`.
+pub(in crate::engine) fn keepable_offer(call: &Call, offered: &[String], work: &[String]) -> bool {
+    call.shows.iter().any(|shown| {
+        let in_offer = if shown.write {
+            work.contains(&shown.path)
+        } else {
+            offered.contains(&shown.path)
+        };
+        in_offer
+            && approval::keeps_folder(
+                KeptBy::Operator,
+                Some(Answer::Session),
+                shown.place,
+                shown.write,
+            )
+    })
+}
+
+/// Whether a kept folder with `id` is active in `engine` (either a kept work
+/// folder or a kept read-only folder), returning `(path, write)`.
+pub(in crate::engine) fn kept_by_id(engine: &Engine, id: u64) -> Option<(String, bool)> {
+    if let Some(folder) = engine.work.iter().find(|f| f.id == id && f.kept) {
+        return Some((folder.path.clone(), true));
+    }
+    engine.answers.iter().find_map(|held| match &held.form {
+        Form::KeptFolder { path, work_id, .. } if *work_id == id => Some((path.clone(), false)),
+        _ => None,
+    })
 }
 
 /// Why `place` can never be a work folder.
@@ -94,6 +127,7 @@ impl Engine {
             self.work.push(Folder {
                 id: self.next_work,
                 path: path.to_owned(),
+                kept: false,
             });
         }
         !held
@@ -122,35 +156,24 @@ impl Engine {
                     format!("{path} is a work folder already")
                 }
             }
-            WorkAsk::Drop { id } => {
-                let found = self.work.iter().position(|folder| folder.id == id);
-                match found {
-                    Some(at) => {
-                        let gone = self.work.remove(at).path;
-                        format!("{gone} is no longer a work folder: its files stay as they are")
-                    }
-                    None => format!("no work folder {id}"),
-                }
+            WorkAsk::Kept {
+                tree,
+                session_tree,
+                path,
+                place,
+                write,
+            } => {
+                add_kept(self, (tree, session_tree, path), (place, write), out);
+                return;
             }
+            WorkAsk::Drop { id } => drop_folder(self, id, out),
             WorkAsk::Gone { path } => {
                 self.work.retain(|folder| folder.path != path);
                 format!(
                     "{path} is gone, leads elsewhere or may not be one now, so it is not a work folder any more"
                 )
             }
-            WorkAsk::List => {
-                let rows: Vec<String> = (self.work.iter())
-                    .map(|folder| format!("  {}  {}", folder.id, folder.path))
-                    .collect();
-                if rows.is_empty() {
-                    "no work folder but the work tree · /work DIR adds one".to_owned()
-                } else {
-                    format!(
-                        "work folders, besides the work tree\n{}\n/work drop N ends one",
-                        rows.join("\n")
-                    )
-                }
-            }
+            WorkAsk::List => list_folders(self),
         };
         self.tell_work(&said, out);
     }
@@ -164,5 +187,106 @@ impl Engine {
             agent: AgentId::MAIN,
             text: said.to_owned(),
         }));
+    }
+}
+
+fn add_kept(
+    engine: &mut Engine,
+    (tree, session_tree, path): (String, String, String),
+    (place, write): (WorkPlace, bool),
+    out: &mut Vec<Command>,
+) {
+    let kept_tree = components(&engine.names, &tree);
+    let sess_tree = components(&engine.names, &session_tree);
+    if !approval::kept_applies(
+        KeptBy::Operator,
+        !engine.no_operator,
+        &kept_tree,
+        &sess_tree,
+    ) || !approval::keepable(place, write)
+    {
+        return;
+    }
+    if write {
+        if !engine.work.iter().any(|folder| folder.path == path) {
+            engine.next_work = engine.next_work.saturating_add(1);
+            engine.work.push(Folder {
+                id: engine.next_work,
+                path,
+                kept: true,
+            });
+            out.push(Command::Work(engine.work_folders()));
+            out.push(Command::Show(View::Work {
+                folders: engine.work_folders(),
+            }));
+        }
+        return;
+    }
+    let already = engine
+        .answers
+        .iter()
+        .any(|h| matches!(&h.form, Form::KeptFolder { path: p, .. } if p == &path));
+    if !already {
+        engine.next_work = engine.next_work.saturating_add(1);
+        let work_id = engine.next_work;
+        let asked = super::folders::read_effect(&engine.names, &path);
+        engine.hold(
+            Form::KeptFolder {
+                tree,
+                session_tree,
+                path,
+                work_id,
+            },
+            &[asked],
+            String::new(),
+            out,
+        );
+    }
+}
+
+fn drop_folder(engine: &mut Engine, id: u64, out: &mut Vec<Command>) -> String {
+    if let Some(at) = engine.work.iter().position(|folder| folder.id == id) {
+        let gone = engine.work.remove(at).path;
+        return format!("{gone} is no longer a work folder: its files stay as they are");
+    }
+    let kept_ro = engine
+        .answers
+        .iter()
+        .position(|held| matches!(&held.form, Form::KeptFolder { work_id, .. } if *work_id == id));
+    match kept_ro {
+        Some(at) => {
+            let gone = match engine.answers.remove(at).form {
+                Form::KeptFolder { path, .. } => path,
+                _ => String::new(),
+            };
+            engine.show_approvals(out);
+            format!("{gone} is no longer shown read-only")
+        }
+        None => format!("no work folder {id}"),
+    }
+}
+
+fn list_folders(engine: &Engine) -> String {
+    let mut rows: Vec<String> = (engine.work.iter())
+        .map(|folder| {
+            if folder.kept {
+                format!("  {}  {}  kept", folder.id, folder.path)
+            } else {
+                format!("  {}  {}", folder.id, folder.path)
+            }
+        })
+        .collect();
+    for held in &engine.answers {
+        if let Form::KeptFolder { path, work_id, .. } = &held.form {
+            rows.push(format!("  {work_id}  {path}  read-only · kept"));
+        }
+    }
+    if rows.is_empty() {
+        "no work folder but the work tree · /work DIR adds one".to_owned()
+    } else {
+        format!(
+            "work folders, besides the work tree\n{}\n/work drop N ends one",
+            rows.join("\n")
+        )
     }
 }

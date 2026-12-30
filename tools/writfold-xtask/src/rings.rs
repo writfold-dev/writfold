@@ -90,6 +90,7 @@ pub fn place(name: &str) -> Option<Place> {
                 "writfold-kb",
                 "writfold-app",
                 "writfold-runtime",
+                "writfold-sources",
                 "writfold-harness",
                 "writfold-harness-view",
                 "writfold-fetch",

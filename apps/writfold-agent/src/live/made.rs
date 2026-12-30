@@ -65,16 +65,18 @@ pub(super) fn configure_tasks(
     model: &mut dyn Model,
     driver: &mut writfold_harness::drive::Driver,
 ) {
-    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-    let harness_files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
-    let task_cfg = crate::standings::tasks(
-        home.as_deref(),
-        &harness_files,
-        writfold_core::native::task::Sitting::Terminal,
-    );
+    let task_cfg = match &at.settings {
+        Some(loaded) => loaded.tasks(writfold_core::native::task::Sitting::Terminal),
+        None => {
+            let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+            let files = crate::roots::project_files(&at.cwd, &at.kb);
+            crate::standings::tasks(
+                home.as_deref(),
+                &files,
+                writfold_core::native::task::Sitting::Terminal,
+            )
+        }
+    };
     if task_cfg.on {
         model.tasks_on(true);
         driver.push(writfold_harness::event::Event::Task(
@@ -92,6 +94,15 @@ pub(super) fn work_typed(
     ),
     (driver, seen): (&mut writfold_harness::drive::Driver, &Post<Vec<View>>),
 ) {
+    let trimmed = words.trim();
+    if let Some(rest) = trimmed.strip_prefix("forget ") {
+        forget_kept(rest.trim(), &at.cwd, seen);
+        return;
+    }
+    let (clean, also_forget) = match trimmed.strip_suffix(" --forget") {
+        Some(head) => (head.trim(), true),
+        None => (trimmed, false),
+    };
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
     let roots = set.run.roots.now();
     let session = crate::work::Session {
@@ -100,8 +111,21 @@ pub(super) fn work_typed(
         home: home.as_deref(),
         roots: &roots,
     };
-    match crate::work::typed(words, session) {
+    match crate::work::typed(clean, session) {
         Ok(ask) => {
+            if let writfold_harness::event::WorkAsk::Drop { id } = &ask
+                && let Some((path, write)) = writfold_harness::engine::kept_by_id(engine, *id)
+            {
+                if also_forget {
+                    forget_kept_path(&path, write, &at.cwd, seen);
+                } else {
+                    let text = format!(
+                        "{path} is kept for later sessions too · forget it from harness.toml? run `/work forget {path}`"
+                    );
+                    let agent = writfold_harness::id::AgentId::MAIN;
+                    drop(seen.send(vec![View::Notice { agent, text }]));
+                }
+            }
             let (text, done) = crate::work::used(&ask, &at.cwd);
             let linked = crate::work::linked(&ask, session, engine.may_contain());
             for text in text.into_iter().chain(linked) {
@@ -120,6 +144,50 @@ pub(super) fn work_typed(
             drop(seen.send(vec![notice]));
         }
     }
+}
+
+fn forget_kept(path: &str, work_tree: &std::path::Path, seen: &Post<Vec<View>>) {
+    let real = std::fs::canonicalize(path)
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| path.to_owned());
+    let tree = std::fs::canonicalize(work_tree)
+        .unwrap_or_else(|_| work_tree.to_path_buf())
+        .display()
+        .to_string();
+    let Some(dir) = crate::roots::operator_dir_here() else {
+        return;
+    };
+    let file = dir.join(crate::roots::HARNESS_FILE);
+    let res = crate::child_models::rewrite(&file, |text| {
+        let after_work = crate::roots::edit::forget_folder(text, &tree, &real, true)?;
+        crate::roots::edit::forget_folder(&after_work, &tree, &real, false)
+    });
+    let text = match res {
+        Ok(()) => format!("forgot {real} for later sessions in your harness.toml"),
+        Err(why) => format!("could not update harness.toml: {why}"),
+    };
+    let agent = writfold_harness::id::AgentId::MAIN;
+    drop(seen.send(vec![View::Notice { agent, text }]));
+}
+
+fn forget_kept_path(path: &str, write: bool, work_tree: &std::path::Path, seen: &Post<Vec<View>>) {
+    let tree = std::fs::canonicalize(work_tree)
+        .unwrap_or_else(|_| work_tree.to_path_buf())
+        .display()
+        .to_string();
+    let Some(dir) = crate::roots::operator_dir_here() else {
+        return;
+    };
+    let file = dir.join(crate::roots::HARNESS_FILE);
+    let res = crate::child_models::rewrite(&file, |text| {
+        crate::roots::edit::forget_folder(text, &tree, path, write)
+    });
+    let text = match res {
+        Ok(()) => format!("forgot {path} for later sessions in your harness.toml"),
+        Err(why) => format!("could not update harness.toml: {why}"),
+    };
+    let agent = writfold_harness::id::AgentId::MAIN;
+    drop(seen.send(vec![View::Notice { agent, text }]));
 }
 
 pub(super) fn handle_quiet(

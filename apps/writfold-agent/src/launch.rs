@@ -71,11 +71,12 @@ impl Project {
 }
 
 pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) -> io::Result<u8> {
-    if let Some(seconds) = options.load_test {
-        return load::print(seconds, options.children, &mut io::stdout().lock());
+    if let Some(seconds) = options.load.load_test {
+        return load::print(seconds, options.load.children, &mut io::stdout().lock());
     }
-    if let Some(seconds) = options.load_live {
-        return load::live::play(seconds, options.load_text, options.load_decide).map(|()| 0);
+    if let Some(seconds) = options.load.load_live {
+        return load::live::play(seconds, options.load.load_text, options.load.load_decide)
+            .map(|()| 0);
     }
     if wants_demo(&options) {
         return play_demo(options.once);
@@ -96,7 +97,11 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
         return roots::accept::ask(&root, &cwd);
     }
     let operator = options.prompt.is_none() && options.script.is_none();
-    let picked = own_tree(&options, &root, (&cwd, &home))
+    let loaded = match standings::Settings::load_here(&cwd, &root) {
+        Ok(s) => std::sync::Arc::new(s),
+        Err(why) => return Ok(refuse(&why)),
+    };
+    let picked = own_tree(&options, &loaded, (&cwd, &home))
         .and_then(|()| attended(&options, operator))
         .and_then(|()| pick_up(&mut options, &root, &cwd, operator));
     if let Err(why) = picked {
@@ -112,20 +117,7 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
         || options.prompt.is_some()
         || (options.script.is_none() && !options.once);
     if wants_model && options.prompt.is_none() {
-        let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
-        let asked = options.asked_mode();
-        let model = crate::efforts::model(Some(&home), options.model_id);
-        return live::interactive(
-            root,
-            run,
-            (
-                model,
-                options.session,
-                (!options.no_instructions, asked),
-                options.work,
-            ),
-            tape,
-        );
+        return start_interactive(options, root, run, &home, (record, replay, lenient), loaded);
     }
     if let (true, Some(prompt)) = (wants_model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
@@ -136,10 +128,11 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
             prompt.clone(),
             tape,
             bounds,
+            loaded,
         ));
     }
     if let Some(file) = &options.script {
-        return scripted(&options, root, run, file, bounds);
+        return scripted(&options, root, run, file, bounds, loaded);
     }
     if options.once {
         return print_packet(root, run);
@@ -147,6 +140,32 @@ pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) ->
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+fn start_interactive(
+    options: Options,
+    root: PathBuf,
+    run: String,
+    home: &Path,
+    (record, replay, lenient): (Option<PathBuf>, Option<PathBuf>, bool),
+    loaded: std::sync::Arc<standings::Settings>,
+) -> io::Result<u8> {
+    let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
+    let asked = options.asked_mode();
+    let model = crate::efforts::model_with(Some(home), &loaded, options.model_id);
+    live::interactive(
+        root,
+        run,
+        (
+            model,
+            options.session,
+            (!options.no_instructions, asked),
+            options.work,
+            options.no_kept,
+            loaded,
+        ),
+        tape,
+    )
 }
 
 fn print_packet(root: PathBuf, run: String) -> io::Result<u8> {
@@ -172,12 +191,14 @@ fn announce(kb: &start::Kb, run: &start::Run, both_given: bool) {
 }
 
 /// [`start::own_tree`] under this command line and these harness files.
-fn own_tree(options: &Options, kb: &Path, (cwd, home): (&Path, &Path)) -> Result<(), String> {
+fn own_tree(
+    options: &Options,
+    loaded: &standings::Settings,
+    (cwd, home): (&Path, &Path),
+) -> Result<(), String> {
     use writfold_core::native::approval::Mode;
-    let files = [cwd, kb].map(|at| at.join(".writfold/harness.toml"));
-    let said = standings::for_session(&files, Some(home))?;
     let open = options.asked_mode() == Some(Mode::Open);
-    start::own_tree(cwd, home, !open || said.may_contain(Mode::Open))
+    start::own_tree(cwd, home, !open || loaded.standings.may_contain(Mode::Open))
 }
 
 /// The folder this was started in, and the home folder.
@@ -242,6 +263,7 @@ fn scripted(
     run: String,
     file: &std::path::Path,
     bounds: crate::inbox::DrivenBounds,
+    loaded: std::sync::Arc<standings::Settings>,
 ) -> io::Result<u8> {
     let at = session::Where {
         kb: root,
@@ -252,6 +274,8 @@ fn scripted(
         instructions: !options.no_instructions,
         mode: options.asked_mode(),
         work: options.work.clone(),
+        no_kept: options.no_kept,
+        settings: Some(loaded),
     };
     let limits = session::DrivenLimits {
         requests: bounds.requests,
@@ -332,7 +356,7 @@ fn play_demo(once: bool) -> io::Result<u8> {
 }
 
 /// What `--prompt /usage` is told of the model and the sign-in.
-fn about(model: &str, source: &auth::Source) -> About {
+fn about(model: &str, source: &auth::Source, loaded: &standings::Settings) -> About {
     let sign_in = if source.plan() {
         Some(SignIn::Plan {
             page: auth::USAGE.to_owned(),
@@ -344,7 +368,7 @@ fn about(model: &str, source: &auth::Source) -> About {
         env::var("WRITFOLD_COMPACT_AT")
             .ok()
             .and_then(|text| text.trim().parse().ok()),
-        standings::compact_at(env::home_dir().as_deref()),
+        loaded.compact_at(),
         model,
     );
     About {
@@ -365,15 +389,17 @@ fn one_prompt(
     prompt: String,
     tape: provider::Tape,
     bounds: crate::inbox::DrivenBounds,
+    loaded: std::sync::Arc<standings::Settings>,
 ) -> io::Result<u8> {
     let home = env::var_os("HOME").map(PathBuf::from);
-    let (choice, _) = crate::efforts::model(home.as_deref(), options.model_id.clone());
-    let unused = crate::efforts::Kept::open(home.as_deref()).unused(&choice.id);
+    let (choice, _) =
+        crate::efforts::model_with(home.as_deref(), &loaded, options.model_id.clone());
+    let unused = crate::efforts::Kept::open_with(home.as_deref(), Some(&loaded)).unused(&choice.id);
     if let Some(line) = unused.filter(|_| options.session.is_none()) {
         last_word::say(line);
     }
     let source = auth::Source::standard(auth::OPENAI, Some(root.clone()));
-    let about = about(&choice.id, &source);
+    let about = about(&choice.id, &source, &loaded);
     let mut model = provider::OpenAi::from_source(choice, tape, source, true)
         .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
     let at = session::Where {
@@ -384,7 +410,9 @@ fn one_prompt(
         clock: None,
         instructions: !options.no_instructions,
         work: options.work.clone(),
+        no_kept: options.no_kept,
         mode: options.asked_mode(),
+        settings: Some(loaded),
     };
     model.set_record(at.record());
     let cancels = model.canceller();

@@ -1,5 +1,4 @@
 //! `[reports]` of the operator's harness file (#892).
-use super::Declared;
 
 /// The deny list beside the file, and another tracker for a fork.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -9,13 +8,10 @@ pub struct Tracker {
 }
 
 impl Tracker {
-    pub(super) fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
-        let word = (value.strip_prefix('"'))
-            .and_then(|rest| rest.strip_suffix('"'))
-            .filter(|word| !word.is_empty() && !word.contains(['"', '\\', '\0']));
-        let Some(word) = word else {
+    pub(super) fn set_word(&mut self, key: &str, word: &str) -> Result<(), String> {
+        if word.is_empty() || word.contains(['"', '\\', '\0']) {
             return Err(format!("`{key}` is a plain quoted string"));
-        };
+        }
         match key {
             "deny" if !word.contains('/') && !word.starts_with('.') => {
                 self.deny = Some(word.to_owned());
@@ -26,21 +22,6 @@ impl Tracker {
             _ => return Err(format!("`{key}` is not a key of `[reports]`")),
         }
         Ok(())
-    }
-}
-
-impl Declared {
-    /// The header alone counts: a project's file may not hold the table.
-    pub(super) fn reports_header(&mut self, name: &str, line: usize) {
-        if name == "reports" {
-            self.reports.get_or_insert((Tracker::default(), line));
-        }
-    }
-
-    /// One line of the table.
-    pub(super) fn reports(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
-        let (reports, _) = self.reports.get_or_insert((Tracker::default(), line));
-        reports.set(key, value)
     }
 }
 

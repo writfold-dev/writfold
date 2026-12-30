@@ -29,10 +29,14 @@ pub(super) fn components(names: &Names, path: &str) -> Vec<u64> {
 }
 
 /// Reading `path` as an answer for it would be asked, with how many words.
-fn read(names: &Names, path: &str) -> (Effect, Option<usize>) {
+pub(super) fn read_effect(names: &Names, path: &str) -> (Effect, Option<usize>) {
     let name = components(names, path);
     let wide = name.len();
     (asked(Act::Read, At::Beyond, name), Some(wide))
+}
+
+fn read(names: &Names, path: &str) -> (Effect, Option<usize>) {
+    read_effect(names, path)
 }
 
 /// The effect of showing `shown`: a write is another act, and a folder that
@@ -82,7 +86,32 @@ impl Engine {
             .collect();
         let all = left.all(|shown| {
             let effect = wanted(&self.names, shown);
-            self.answered(|form| matches!(form, Form::Folders(_)), &effect)
+            let one = folder(&self.names, shown);
+            let kept_hit = self.answers.iter().any(|held| match &held.form {
+                Form::KeptFolder {
+                    tree,
+                    session_tree,
+                    path,
+                    ..
+                } => {
+                    let kf = approval::KeptFolder {
+                        tree: components(&self.names, tree),
+                        path: components(&self.names, path),
+                        write: false,
+                    };
+                    let sess = components(&self.names, session_tree);
+                    approval::covers_kept(
+                        approval::KeptBy::Operator,
+                        !self.no_operator,
+                        &sess,
+                        &kf,
+                        std::slice::from_ref(&one),
+                    )
+                }
+                _ => false,
+            });
+            kept_hit
+                || self.answered(|form| matches!(form, Form::Folders(_)), &effect)
                 || (work.iter()).any(|said| authority::covers(said.scope(), &effect))
         });
         let reads = self

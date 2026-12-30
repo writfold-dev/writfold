@@ -24,39 +24,3 @@ impl Default for GoalConfig {
         }
     }
 }
-
-impl GoalConfig {
-    /// Parse one `[goal]` key-value into an optional `(GoalConfig, line)` slot.
-    pub fn set_slot(
-        slot: &mut Option<(GoalConfig, usize)>,
-        key: &str,
-        value: &str,
-        line: usize,
-    ) -> Result<(), String> {
-        let (cfg, _) = slot.get_or_insert((GoalConfig::default(), line));
-        cfg.set(key, value)
-    }
-
-    pub fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
-        match key {
-            "requests" => {
-                let n = value
-                    .parse::<u64>()
-                    .ok()
-                    .filter(|&n| n >= 1)
-                    .ok_or("`[goal] requests` is a whole number of at least 1")?;
-                self.requests = n;
-            }
-            "stops" => {
-                let n = value
-                    .parse::<u64>()
-                    .ok()
-                    .filter(|&n| (1..=MAX_STOPS).contains(&n))
-                    .ok_or("`[goal] stops` is a whole number from 1 to 32")?;
-                self.stops = n;
-            }
-            _ => return Err(format!("`{key}` is not a key of `[goal]`")),
-        }
-        Ok(())
-    }
-}

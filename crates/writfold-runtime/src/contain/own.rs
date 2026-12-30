@@ -23,6 +23,42 @@ pub fn named(home: Option<&Path>, xdg: Option<&Path>) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The one operator folder (#1677): `$XDG_CONFIG_HOME/writfold` when
+/// `XDG_CONFIG_HOME` is set and absolute, else `~/.config/writfold` when
+/// `HOME` is set and absolute.
+pub fn operator_dir(home: Option<&Path>, xdg: Option<&Path>) -> Option<PathBuf> {
+    let base = match xdg {
+        Some(dir) if dir.is_absolute() => dir.to_path_buf(),
+        _ => home.filter(|dir| dir.is_absolute())?.join(".config"),
+    };
+    Some(base.join("writfold"))
+}
+
+/// The other candidate operator folder when `XDG_CONFIG_HOME` is set and
+/// absolute and differs from `~/.config` (#1677): `~/.config/writfold`, so
+/// a `harness.toml` placed only under the other name can be refused instead
+/// of silently skipped.
+pub fn other_operator_dir(home: Option<&Path>, xdg: Option<&Path>) -> Option<PathBuf> {
+    let chosen = xdg.filter(|dir| dir.is_absolute())?.join("writfold");
+    let fallback = home
+        .filter(|dir| dir.is_absolute())?
+        .join(".config/writfold");
+    let same = chosen == fallback || (lies(&chosen).is_some() && lies(&chosen) == lies(&fallback));
+    (!same).then_some(fallback)
+}
+
+/// [`operator_dir`] for this process.
+pub fn operator_dir_here() -> Option<PathBuf> {
+    let var = |name| std::env::var_os(name).map(PathBuf::from);
+    operator_dir(var("HOME").as_deref(), var("XDG_CONFIG_HOME").as_deref())
+}
+
+/// [`other_operator_dir`] for this process.
+pub fn other_operator_dir_here() -> Option<PathBuf> {
+    let var = |name| std::env::var_os(name).map(PathBuf::from);
+    other_operator_dir(var("HOME").as_deref(), var("XDG_CONFIG_HOME").as_deref())
+}
+
 /// [`named`] for this process.
 pub fn here() -> Vec<PathBuf> {
     let var = |name| std::env::var_os(name).map(PathBuf::from);

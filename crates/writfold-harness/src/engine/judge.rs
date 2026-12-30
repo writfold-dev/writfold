@@ -122,8 +122,13 @@ impl Engine {
             {
                 commit.branch = None;
             }
-            (detail.work, detail.work_repos) = self.work_offer(call);
-            detail.own_kept = call.shows.iter().any(|shown| shown.own);
+            let (work, repos) = self.work_offer(call);
+            detail.work = work;
+            detail.work_meta = crate::detail::WorkMeta {
+                repos,
+                own_kept: call.shows.iter().any(|shown| shown.own),
+                keepable: approvals::work::keepable_offer(call, &detail.offered, &detail.work),
+            };
             detail.shown = self.already_shown(call);
             self.worked_already(call, &mut detail.instead);
         }
@@ -136,7 +141,8 @@ impl Engine {
             )];
             detail.offered.clear();
             detail.work.clear();
-            detail.work_repos = 0;
+            detail.work_meta.repos = 0;
+            detail.work_meta.keepable = false;
             if let Some(commit) = &mut detail.commit {
                 commit.branch = None;
             }
@@ -339,15 +345,8 @@ impl Engine {
         if call.kind == Kind::Web {
             self.web_said(&mut said);
         }
-        if call.kind == Kind::Shell && self.standings.forbidden_outside(&call.subject).is_some() {
-            let never = Scope {
-                act: Some(Act::Run),
-                lo: Far::Guarded,
-                hi: Far::Guarded,
-                name: Name::Any,
-                call: Some(id),
-            };
-            said.extend(authority::project(Word::No, never));
+        if call.kind == Kind::Shell {
+            approvals::command_rules(&self.standings, call, &mut said);
         }
         said
     }

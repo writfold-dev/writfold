@@ -127,7 +127,9 @@ pub(super) fn session(world: &World) -> Where {
         clock: Some(1_800_000_000),
         instructions: false,
         work: Vec::new(),
+        no_kept: false,
         mode: None,
+        settings: None,
     }
 }
 

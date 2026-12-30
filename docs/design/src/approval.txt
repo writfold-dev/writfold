@@ -128,6 +128,7 @@ x {f:│}  {warn:Wider than this call}{dim: · until the session ends · sent on
 x {focus}{f:│}  {ac:❯} {dim:4}  {ac:[x]} {b:This command  }starts with `cargo fetch`, with the same reach
 x {f:│}    {dim:5}  {dim:[ ]} {b:The network   }{dim:any sandboxed command, any host}
 x {f:│}    {dim:6}  {dim:[ ]} {b:This folder   }{dim:any sandboxed command may write to ~/.cargo/registry}
+x {f:│}    {dim:7}  {dim:[ ]} {b:Keep for sessions started in this folder  }{dim:kept in harness.toml}
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no}
 

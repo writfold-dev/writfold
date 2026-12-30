@@ -314,7 +314,7 @@ fn a_refusal_with_nobody_to_ask_says_what_would_hold_the_address() {
     for (url, says) in [
         (
             "http://127.0.0.1:8000/a",
-            "`allow = [\\\"http://127.0.0.1:8000\\\"]`",
+            "`scopes = [\\\"web:http://127.0.0.1:8000\\\"]`",
         ),
         (
             "http://host.docker.internal:3000/a",

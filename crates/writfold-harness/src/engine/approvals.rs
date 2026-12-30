@@ -2,7 +2,7 @@
 //! is in force, what was given once, and a revoke of one in force.
 pub(super) mod commits;
 mod exact;
-pub(super) use exact::guarded_send;
+pub(super) use exact::{command_rules, guarded_send};
 pub(super) mod folders;
 pub(super) mod held;
 pub(super) mod network;
@@ -120,7 +120,7 @@ impl Engine {
             Some(Form::Branch { .. }) => {
                 format!("approval {approval} revoked: a commit on its branch is asked again")
             }
-            Some(Form::Folders(_)) => {
+            Some(Form::Folders(_) | Form::KeptFolder { .. }) => {
                 format!("approval {approval} revoked: its folders are asked again")
             }
             Some(Form::Network) => {
@@ -206,6 +206,7 @@ impl Engine {
             Form::Run { .. }
             | Form::Origin(_)
             | Form::Folders(_)
+            | Form::KeptFolder { .. }
             | Form::Branch { .. }
             | Form::Network => false,
         })

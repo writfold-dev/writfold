@@ -52,7 +52,13 @@ pub(super) fn facts(
     // what cannot be read: it would be looser than the operator's file.
     let standings = session::standings(at).map_err(|why| why.to_string())?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let reports = super::reports::Rules::read(standings.report, home.as_deref())?;
+    let reports = match &at.settings {
+        Some(loaded) => super::reports::Rules {
+            standing: standings.report,
+            said: loaded.reports.clone(),
+        },
+        None => super::reports::Rules::read(standings.report, home.as_deref())?,
+    };
     let pin = policy.pin_digest();
     let (requests, from) = session::turn(at);
     let requests = requests.unwrap_or(writfold_harness::engine::ROOT_FUEL);

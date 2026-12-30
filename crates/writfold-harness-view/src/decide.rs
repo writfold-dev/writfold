@@ -100,6 +100,9 @@ pub struct Reply {
     pub words: usize,
     /// Show the folders offered, read-only, until the session ends (#981).
     pub folders: bool,
+    /// Also keep the offered folders for later sessions in this tree (#1314).
+    /// Sent only with Yes and `folders = true`.
+    pub keep_folders: bool,
     /// What was typed with a refusal.
     pub said: Option<String>,
     /// For a question (#549): what was chosen. `answer` and `words` are

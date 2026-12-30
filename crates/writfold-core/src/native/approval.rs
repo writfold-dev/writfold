@@ -26,8 +26,10 @@
 //! - `passed_owed_not_settled`: an owed step the operator allowed once stays
 //!   owed until its rule passes by itself.
 
+mod kept;
 mod work;
 use alloc::vec::Vec;
+pub use kept::{KeptBy, KeptFolder, covers_kept, keepable, keeps_folder, kept_applies};
 pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
 
 /// How much the operator is asked, from the most to the least. Which mode

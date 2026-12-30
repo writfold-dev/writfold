@@ -58,6 +58,7 @@ fn script() -> Value {
 fn agent(kb: &Path, args: &[&str]) -> TestResult<String> {
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", kb.with_file_name("home"))
+        .env_remove("XDG_CONFIG_HOME")
         .env("TMPDIR", kb.with_file_name("tmp"))
         .env("OPENAI_API_KEY", "not-a-key")
         .current_dir(kb)
@@ -243,6 +244,7 @@ fn a_turn_out_of_requests_is_counted_so_and_not_as_answered() -> TestResult {
     let flags = ["--kb", ".", "--session", "s-count", "--script", &file];
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", dir.join("home"))
+        .env_remove("XDG_CONFIG_HOME")
         .env("TMPDIR", dir.join("tmp"))
         .current_dir(&kb)
         .args(flags)

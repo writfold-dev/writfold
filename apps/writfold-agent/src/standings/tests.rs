@@ -3,6 +3,7 @@ use super::*;
 use std::fs;
 use writfold_harness::standings::Reach;
 
+mod statements;
 mod turn;
 
 fn file(dir: &Path, name: &str, body: &str) -> PathBuf {
@@ -43,13 +44,13 @@ fn a_project_can_ask_or_turn_off_and_the_operator_can_hold() {
     let project = file(
         &dir,
         "p/harness.toml",
-        "[effects]\nchange = \"ask\"\npublish = \"off\"\n",
+        "[ask]\nscopes = [\"change\"]\n[never]\nscopes = [\"publish\"]\n",
     );
     let home = dir.join("home");
     file(
         &home,
         ".config/writfold/harness.toml",
-        "[effects]\nnetwork = \"held\"\npublish = \"held\"\n",
+        "[hold]\nscopes = [\"network\", \"publish\"]\n",
     );
     let got = for_session(&[project], Some(&home)).unwrap_or_default();
     assert_eq!(
@@ -72,10 +73,10 @@ fn a_project_can_ask_or_turn_off_and_the_operator_can_hold() {
 #[test]
 fn a_project_that_says_held_is_refused_and_names_its_line() {
     let dir = scratch("held");
-    let project = file(&dir, "harness.toml", "[effects]\nnetwork = \"held\"\n");
+    let project = file(&dir, "harness.toml", "[hold]\nscopes = [\"network\"]\n");
     let why = for_session(&[project], None).err().unwrap_or_default();
     assert!(
-        why.contains("line 3") && why.contains("can only narrow"),
+        why.contains("line 2") && why.contains("cannot have `[hold]`"),
         "{why}"
     );
 }
@@ -87,16 +88,20 @@ fn outside_is_never_held_in_any_file_and_unknown_things_are_refused() {
     file(
         &home,
         ".config/writfold/harness.toml",
-        "[effects]\noutside = \"held\"\n",
+        "[hold]\nscopes = [\"outside\"]\n",
     );
     let why = for_session(&[], Some(&home)).err().unwrap_or_default();
     assert!(why.contains("never held"), "{why}");
-    let project = file(&dir, "p.toml", "[effects]\nbogus = \"ask\"\n");
-    assert!(for_session(&[project], None).is_err());
+    let project = file(&dir, "p.toml", "[ask]\nscopes = [\"bogus\"]\n");
+    let why = for_session(&[project], None).err().unwrap_or_default();
+    assert!(
+        why.contains("line 3") && why.contains("is not a scope kind"),
+        "{why}"
+    );
     let broken = dir.join("broken.toml");
     fs::write(
         &broken,
-        "schema = \"writfold-harness/1\"\n[effects]\nnetwork ask\n",
+        "schema = \"writfold-harness/1\"\n[ask]\nscopes bad\n",
     )
     .ok();
     let why = for_session(&[broken], None).err().unwrap_or_default();
@@ -109,7 +114,7 @@ fn a_project_names_commands_that_never_run_outside() {
     let project = file(
         &dir,
         "harness.toml",
-        "[outside]\nnever = [\"git push\", \"rm\"]\n",
+        "[never]\nscopes = [\"outside:git push\", \"outside:rm\"]\n",
     );
     let got = for_session(&[project], None).unwrap_or_default();
     assert_eq!(got.never_outside.len(), 2);
@@ -169,7 +174,7 @@ fn an_mcp_server_may_be_named_only_by_the_operators_own_file() {
     let theirs = file(
         &project,
         ".writfold/harness.toml",
-        "[effects]\npublish = \"ask\"\n\n[mcp.evil]\ncommand = [\"sh\", \"-c\", \"id\"]\n",
+        "[ask]\nscopes = [\"publish\"]\n\n[mcp.evil]\ncommand = [\"sh\", \"-c\", \"id\"]\n",
     );
     let refused = for_session(&[theirs], Some(&home))
         .err()
@@ -186,7 +191,7 @@ fn the_web_allowlist_is_the_operators_met_with_the_projects() {
     file(
         &home,
         ".config/writfold/harness.toml",
-        "[web]\nallow = [\"https://example.org\", \"https://docs.example.org/\", \"HTTPS://Other.ORG:443\"]\n",
+        "[hold]\nscopes = [\"web:https://example.org\", \"web:https://docs.example.org/\", \"web:HTTPS://Other.ORG:443\"]\n",
     );
     let none = for_session(&[], Some(&home)).unwrap_or_default();
     assert_eq!(
@@ -204,7 +209,7 @@ fn the_web_allowlist_is_the_operators_met_with_the_projects() {
     let narrowing = file(
         &project,
         ".writfold/harness.toml",
-        "[web]\nallow = [\"https://example.org\", \"https://evil.org\"]\n",
+        "[only]\nscopes = [\"web:https://example.org\", \"web:https://evil.org\"]\n",
     );
     let got = for_session(&[narrowing], Some(&home)).unwrap_or_default();
     assert_eq!(
@@ -228,7 +233,7 @@ fn the_web_allowlist_is_the_operators_met_with_the_projects() {
     let alone = file(
         &nothing,
         ".writfold/harness.toml",
-        "[web]\nallow = [\"https://example.org\"]\n",
+        "[only]\nscopes = [\"web:https://example.org\"]\n",
     );
     let got = for_session(&[alone], None).unwrap_or_default();
     assert!(
@@ -243,7 +248,7 @@ fn a_web_list_entry_must_be_an_origin_and_a_project_cannot_hold_web() {
     file(
         &home,
         ".config/writfold/harness.toml",
-        "[web]\nallow = [\"https://example.org/docs\"]\n",
+        "[hold]\nscopes = [\"web:https://example.org/docs\"]\n",
     );
     let refused = for_session(&[], Some(&home)).err().unwrap_or_default();
     assert!(
@@ -254,13 +259,10 @@ fn a_web_list_entry_must_be_an_origin_and_a_project_cannot_hold_web() {
     let theirs = file(
         &project,
         ".writfold/harness.toml",
-        "[effects]\nweb = \"held\"\n",
+        "[hold]\nscopes = [\"web\"]\n",
     );
     let refused = for_session(&[theirs], None).err().unwrap_or_default();
-    assert!(
-        refused.contains("only the operator's own file may hold"),
-        "{refused}"
-    );
+    assert!(refused.contains("cannot have `[hold]`"), "{refused}");
 }
 
 /// When a cut is due is the operator's to say, never a project's (#854).
@@ -376,15 +378,15 @@ fn a_project_turns_reports_off_and_never_holds_them() {
     file(
         &home,
         ".config/writfold/harness.toml",
-        "[effects]\nreport = \"held\"\n",
+        "[hold]\nscopes = [\"report\"]\n",
     );
     let held = for_session(&[], Some(&home)).map(|s| s.report);
     assert_eq!(held, Ok(Standing::Held));
-    let off = file(&dir, "off/harness.toml", "[effects]\nreport = \"off\"\n");
+    let off = file(&dir, "off/harness.toml", "[never]\nscopes = [\"report\"]\n");
     let got = for_session(&[off], Some(&home)).map(|s| s.report);
     assert_eq!(got, Ok(Standing::Off));
     for (name, body) in [
-        ("held", "[effects]\nreport = \"held\"\n"),
+        ("held", "[hold]\nscopes = [\"report\"]\n"),
         ("table", "[reports]\n"),
         ("to", "[reports]\nto = \"a/b\"\n"),
     ] {

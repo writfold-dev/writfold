@@ -23,7 +23,7 @@ impl Engine {
                     "{PROJECT_FILE} lists the origins of this project, and {origin} is not one"
                 ),
                 &format!(
-                    "add \"{origin}\" to `allow` under `[web]` in {PROJECT_FILE}, or take that list out"
+                    "add \"web:{origin}\" to `scopes` under `[only]` in {PROJECT_FILE}, or take that list out"
                 ),
             ));
         }
@@ -59,7 +59,7 @@ impl Engine {
     fn own_server(origin: &str) -> Option<String> {
         (!is_written_as_address(origin)).then(|| {
             format!(
-                "for a server of your own, write its address itself (`localhost` or the private address) under `[web]` in {OWN_FILE} and fetch that"
+                "for a server of your own, write its address itself (`localhost` or the private address) as `web:...` under `[hold]` in {OWN_FILE} and fetch that"
             )
         })
     }
@@ -109,10 +109,10 @@ impl Engine {
             true => {
                 let new = "a new file starts with `schema = \"writfold-harness/1\"`";
                 format!(
-                    "write the two lines `[web]` and `allow = [\"{origin}\"]` in {OWN_FILE} ({new})"
+                    "write the two lines `[hold]` and `scopes = [\"web:{origin}\"]` in {OWN_FILE} ({new})"
                 )
             }
-            false => format!("add \"{origin}\" to `allow` under `[web]` in {OWN_FILE}"),
+            false => format!("add \"web:{origin}\" to `scopes` under `[hold]` in {OWN_FILE}"),
         }
     }
 }

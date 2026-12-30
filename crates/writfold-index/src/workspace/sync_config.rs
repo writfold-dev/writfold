@@ -45,15 +45,7 @@ pub fn user_config_path() -> Option<PathBuf> {
     {
         return Some(dir.join("writfold").join("config.toml"));
     }
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| {
-            std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .map(|h| h.join(".config"))
-        })?;
-    Some(base.join("writfold").join("config.toml"))
+    writfold_runtime::contain::own::operator_dir_here().map(|dir| dir.join("config.toml"))
 }
 
 /// Parsed `(url, branch)` entries from `[push] allow = [...]` in user config.

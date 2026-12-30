@@ -55,6 +55,11 @@ mod tree;
 pub use lifecycle::{has_handed_over_turn, is_resting};
 pub use tasks::{TaskEntry, goal_reason_words};
 pub use tree::Tree;
+
+/// If `id` names a kept folder active in `engine`, returns `(path, write)`.
+pub fn kept_by_id(engine: &Engine, id: u64) -> Option<(String, bool)> {
+    approvals::work::kept_by_id(engine, id)
+}
 mod running;
 mod said;
 #[cfg(test)]

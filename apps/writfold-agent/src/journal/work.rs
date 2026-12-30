@@ -63,6 +63,19 @@ pub(super) fn encode(ask: &WorkAsk) -> Value {
             place: found,
             by,
         } => json!({"add": path, "place": place(*found), "by": by_name(*by)}),
+        WorkAsk::Kept {
+            tree,
+            session_tree,
+            path,
+            place: found,
+            write,
+        } => json!({
+            "kept": path,
+            "tree": tree,
+            "session_tree": session_tree,
+            "place": place(*found),
+            "write": write,
+        }),
         WorkAsk::Drop { id } => json!({"drop": id}),
         WorkAsk::Gone { path } => json!({"gone": path}),
         WorkAsk::List => json!({"list": true}),
@@ -76,6 +89,23 @@ pub(super) fn decode(value: &Value) -> Result<WorkAsk, String> {
             path: path.to_owned(),
             place: found(value.get("place"))?,
             by: by_of(text("by"))?,
+        });
+    }
+    if let Some(path) = text("kept") {
+        let tree = text("tree").ok_or("a kept folder's tree")?.to_owned();
+        let session_tree = text("session_tree")
+            .ok_or("a kept folder's session_tree")?
+            .to_owned();
+        let write = value
+            .get("write")
+            .and_then(Value::as_bool)
+            .ok_or("a kept folder's write")?;
+        return Ok(WorkAsk::Kept {
+            tree,
+            session_tree,
+            path: path.to_owned(),
+            place: found(value.get("place"))?,
+            write,
         });
     }
     if let Some(id) = value.get("drop").and_then(Value::as_u64) {

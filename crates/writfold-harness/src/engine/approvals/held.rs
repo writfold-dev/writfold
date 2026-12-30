@@ -21,6 +21,13 @@ pub(crate) enum Form {
     Origin(String),
     /// Folders to read.
     Folders(Vec<String>),
+    /// A folder kept across sessions in the operator's own file (#1314).
+    KeptFolder {
+        tree: String,
+        session_tree: String,
+        path: String,
+        work_id: u64,
+    },
     /// Commits on one branch of one work folder (`None`: the work tree,
     /// #1293). A branch of one repository is not that of another.
     Branch {
@@ -60,7 +67,9 @@ impl Session {
         match &self.form {
             Form::Words(words) | Form::Run { words, .. } => Some(shown_words(words)),
             Form::Origin(origin) => Some(format!("pages of {origin}")),
-            Form::Folders(_) | Form::Branch { .. } | Form::Network => None,
+            Form::Folders(_) | Form::KeptFolder { .. } | Form::Branch { .. } | Form::Network => {
+                None
+            }
         }
     }
 
@@ -70,6 +79,7 @@ impl Session {
             Form::Run { words, .. } => ("no sandbox, this exact command", shown_words(words)),
             Form::Origin(origin) => ("the network", format!("pages of {origin}")),
             Form::Folders(paths) => ("folders, read-only", paths.join(" ")),
+            Form::KeptFolder { path, .. } => ("folders, read-only (kept)", path.clone()),
             Form::Branch { folder, name } => (
                 "commits",
                 match folder {
@@ -125,8 +135,12 @@ impl Engine {
     /// A resume keeps the folders and the network, and no other answer.
     pub(in crate::engine) fn forget_on_resume(&mut self, out: &mut Vec<Command>) {
         let before = self.answers.len();
-        self.answers
-            .retain(|held| matches!(held.form, Form::Folders(_) | Form::Network));
+        self.answers.retain(|held| {
+            matches!(
+                held.form,
+                Form::Folders(_) | Form::KeptFolder { .. } | Form::Network
+            )
+        });
         if self.answers.len() != before {
             self.show_approvals(out);
         }
@@ -149,17 +163,19 @@ impl Engine {
 
     /// The folders kept for the session, for a resume to say.
     pub fn kept_folders(&self) -> Vec<String> {
-        (self.answers.iter())
-            .filter_map(|held| match &held.form {
-                Form::Folders(paths) => Some(paths),
+        let mut out = Vec::new();
+        for held in &self.answers {
+            match &held.form {
+                Form::Folders(paths) => out.extend(paths.iter().cloned()),
+                Form::KeptFolder { path, .. } => out.push(path.clone()),
                 Form::Words(_)
                 | Form::Run { .. }
                 | Form::Origin(_)
                 | Form::Branch { .. }
-                | Form::Network => None,
-            })
-            .flat_map(|paths| paths.iter().cloned())
-            .collect()
+                | Form::Network => {}
+            }
+        }
+        out
     }
 
     /// One word as a name.

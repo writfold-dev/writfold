@@ -20,6 +20,8 @@ pub enum Row {
     Wider,
     /// The checkbox "These folders": wider than this call too (#981).
     Folders,
+    /// The checkbox "Keep for sessions started in this folder" (#1314).
+    KeepFolders,
 }
 
 /// Whether "this command for the session" is offered: the command is one
@@ -52,6 +54,9 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     if offers_folders(ask) {
         rows.push(Row::Folders);
     }
+    if offers_keep_folders(ask) {
+        rows.push(Row::KeepFolders);
+    }
     rows
 }
 
@@ -63,6 +68,11 @@ pub fn offers_folders(ask: &AskRow) -> bool {
         || !ask.detail.work.is_empty()
         || ask.site().is_some()
         || ask.model().is_some()
+}
+
+/// Whether the box also offers "Keep for sessions started in this folder" (#1314).
+pub fn offers_keep_folders(ask: &AskRow) -> bool {
+    (!ask.detail.offered.is_empty() || !ask.detail.work.is_empty()) && ask.detail.work_meta.keepable
 }
 
 /// Whether this is the host's question whose yes widens what commands see
@@ -98,6 +108,8 @@ pub struct Draft {
     pub ticked: bool,
     /// "These folders" is ticked.
     pub folders: bool,
+    /// "Keep for sessions started in this folder" is ticked (#1314).
+    pub keep_folders: bool,
     pub scroll: usize,
     /// How many rows the command takes, as last laid out, and how many of
     /// them the screen has room for.
@@ -133,6 +145,7 @@ impl Draft {
             // (#1297), so a yes keeps it unless it is unticked.
             ticked: (ask.detail.commit.as_ref()).is_some_and(|commit| commit.branch.is_some()),
             folders: false,
+            keep_folders: false,
             scroll: 0,
             total: 0,
             window: WINDOW,
@@ -199,6 +212,20 @@ impl Draft {
         (self.total).saturating_sub(self.scroll.saturating_add(self.window))
     }
 
+    pub(super) fn toggle_folders(&mut self) {
+        self.folders = !self.folders;
+        if !self.folders {
+            self.keep_folders = false;
+        }
+    }
+
+    pub(super) fn toggle_keep_folders(&mut self) {
+        self.keep_folders = !self.keep_folders;
+        if self.keep_folders {
+            self.folders = true;
+        }
+    }
+
     pub(super) fn toggle(&mut self, index: usize) {
         match self.picked.binary_search(&index) {
             Ok(at) => {
@@ -226,6 +253,7 @@ impl Draft {
             answer,
             words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
             folders: false,
+            keep_folders: false,
             said,
             choice: None,
             digest: ask.detail.digest.clone(),
@@ -245,6 +273,7 @@ impl Draft {
             (reply.answer, reply.words) = (Answer::Session, 0);
         }
         reply.folders = self.folders && offers_folders(ask);
+        reply.keep_folders = self.keep_folders && reply.folders && offers_keep_folders(ask);
         // A site kept is held for this session too, also where the file
         // cannot be written.
         if reply.folders && ask.site().is_some() {
@@ -256,8 +285,11 @@ impl Draft {
     /// How many boxes are ticked.
     pub(super) fn grants(&self, ask: &AskRow) -> usize {
         let folders = self.folders && offers_folders(ask);
-        // At most 2, so nothing saturates.
-        usize::from(self.ticked && lasting(ask)).saturating_add(usize::from(folders))
+        let kept = self.keep_folders && folders && offers_keep_folders(ask);
+        // At most 3, so nothing saturates.
+        usize::from(self.ticked && lasting(ask))
+            .saturating_add(usize::from(folders))
+            .saturating_add(usize::from(kept))
     }
 
     /// No. A tick is never sent with it.
@@ -278,6 +310,7 @@ impl Draft {
             answer: Answer::Refuse,
             words: 0,
             folders: false,
+            keep_folders: false,
             said: None,
             choice: Some(choice),
             digest: String::new(),

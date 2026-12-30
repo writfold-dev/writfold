@@ -41,8 +41,12 @@ pub struct Where {
     pub instructions: bool,
     /// The folders `--work` named (#1293).
     pub work: Vec<String>,
+    /// `--no-kept`: start without folders kept from earlier sessions (#1314).
+    pub no_kept: bool,
     /// `--mode NAME` or `--open`.
     pub mode: Option<writfold_core::native::approval::Mode>,
+    /// Settings loaded once at session start (#1677).
+    pub settings: Option<Arc<crate::standings::Settings>>,
 }
 
 /// The exit code for how the main turn ended: 0 settled, 3 unsettled (a
@@ -126,21 +130,34 @@ impl Where {
     /// The record of use (#883), as the operator's harness file and this
     /// project's have it.
     pub(crate) fn record(&self) -> crate::usage::Record {
-        crate::usage::Record::open(&self.harness_files())
+        match &self.settings {
+            Some(loaded) => crate::usage::Record::open_enabled(loaded.records()),
+            None => crate::usage::Record::open(&self.harness_files()),
+        }
     }
 
     /// The way of asking what is left on a plan (#1114), as the same files
     /// have it.
     pub(crate) fn codex(&self) -> crate::usage::codex::Codex {
         let trees = vec![self.cwd.clone(), self.kb.clone()];
-        crate::usage::codex::Codex::open(&self.harness_files(), trees)
+        match &self.settings {
+            Some(loaded) => crate::usage::codex::Codex::open_enabled(loaded.asks(), trees),
+            None => crate::usage::codex::Codex::open(&self.harness_files(), trees),
+        }
     }
 
-    fn harness_files(&self) -> [PathBuf; 2] {
-        [
-            self.cwd.join(".writfold/harness.toml"),
-            self.kb.join(".writfold/harness.toml"),
-        ]
+    fn harness_files(&self) -> Vec<PathBuf> {
+        crate::roots::project_files(&self.cwd, &self.kb)
+    }
+
+    /// Return the already-loaded settings, or load them once from disk (#1677).
+    pub(crate) fn settings(&self) -> io::Result<Arc<crate::standings::Settings>> {
+        if let Some(loaded) = &self.settings {
+            return Ok(Arc::clone(loaded));
+        }
+        crate::standings::Settings::load_here(&self.cwd, &self.kb)
+            .map(Arc::new)
+            .map_err(io::Error::other)
     }
 }
 
@@ -150,33 +167,28 @@ fn tool_roots(at: &Where) -> crate::roots::Roots {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
         return crate::roots::Roots::default();
     };
-    let files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
     let tree = std::fs::canonicalize(&at.cwd).unwrap_or_else(|_| at.cwd.clone());
+    if let Some(loaded) = &at.settings {
+        return loaded.roots(&tree, &home);
+    }
+    let files = crate::roots::project_files(&at.cwd, &at.kb);
     crate::roots::for_session(&files, &tree, &home)
 }
 
 /// What a turn may spend as this session's files say it (#1581).
 pub(crate) fn turn(at: &Where) -> (Option<u64>, &'static str) {
+    if let Some(loaded) = &at.settings {
+        return loaded.turn();
+    }
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
+    let files = crate::roots::project_files(&at.cwd, &at.kb);
     crate::standings::turn(home.as_deref(), &files)
 }
 
 /// The session's standings (#550). A harness file that does not parse or
 /// that widens refuses the start and names its line.
 pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::Standings> {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    let files = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
-    crate::standings::for_session(&files, home.as_deref()).map_err(io::Error::other)
+    Ok(at.settings()?.standings.clone())
 }
 
 /// Bounds and cancel handle for a driven sitting (`--prompt` / `--script`, #1082).
@@ -233,7 +245,7 @@ pub(super) fn configure_capped(
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
     let standings = moded::standings(at, !no_operator, resumed)?;
-    tooling::flagged(driver, at, set)?;
+    tooling::flagged(driver, at, set, no_operator)?;
     let base = turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL);
     let requests = cap.map_or(base, |n| n.max(1).min(base));
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
@@ -273,7 +285,13 @@ pub(crate) fn instruct(
     driver: &mut Driver,
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
-    let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    let found = match &at.settings {
+        Some(loaded) => crate::instructions::for_session_with(
+            &at.cwd,
+            at.instructions && loaded.loads_instructions(),
+        ),
+        None => crate::instructions::for_session(&at.cwd, at.instructions),
+    };
     model.allowance(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL));
     policy.reports_off = reports_off(at);
     if policy.reports_off {

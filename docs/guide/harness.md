@@ -703,9 +703,9 @@ own file and fetch that.
 This is the `web` tool alone: a command you give the network reaches what
 your machine reaches, these addresses too.
 
-**A project can only remove.** `.writfold/harness.toml` may hold its own
-`[web] allow`; the session then has no web but the origins it names. It adds
-none to your list.
+**A project can only remove.** `.writfold/harness.toml` may hold `[only]`
+with `web:<origin>` entries; the session then has no web but the origins it
+names. It adds none to your list.
 
 **A redirect to another origin is a new question.** It is not followed: the
 result names the address, and fetching it is a new call, judged as above. A
@@ -736,7 +736,7 @@ except in open.
 
 A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
 
-The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. In `auto` the box has "This branch" ticked: a yes holds new commits on that branch until the session ends, and `space` unticks it for this commit alone. Another branch, a renamed one, a detached `HEAD` and a call that makes a branch are asked, and so is `git commit --amend` or a rebase typed into `run`, which no branch's yes reads. The tick is not offered where a file says `ask` of commits, where a rule asks, or in `confirm`, which asks every commit and reads no earlier yes. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
+The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then the `commit` scope applies: `ask` by default, held under `[hold]` only in your own harness file, `[never]` or `[ask]` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. In `auto` the box has "This branch" ticked: a yes holds new commits on that branch until the session ends, and `space` unticks it for this commit alone. Another branch, a renamed one, a detached `HEAD` and a call that makes a branch are asked, and so is `git commit --amend` or a rebase typed into `run`, which no branch's yes reads. The tick is not offered where a file says `ask` of commits, where a rule asks, or in `confirm`, which asks every commit and reads no earlier yes. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
 
 **From a child's own tree** ([#1440](https://github.com/writfold-dev/writfold/issues/1440)). Such a tree stands on a commit of your uncommitted and untracked files, which is for the child to see and is not to be pushed. A `commit` there with a new branch is made on your own commit, with what the child changed and nothing else; a file that both of you changed is not committed. A tree whose commit was not adopted is kept, and `writfold trees list`, `show`, `rm` and `prune` look after what is kept.
 
@@ -966,19 +966,19 @@ Without `gh`, or with `gh` not signed in (the box asks `gh` on this machine), op
 
 ### How much you are asked
 
-`[effects] report` says it ([#892](https://github.com/writfold-dev/writfold/issues/892)), and `/status` shows it:
+The `report` scope says it ([#892](https://github.com/writfold-dev/writfold/issues/892), [#1354](https://github.com/writfold-dev/writfold/issues/1354)), and `/status` shows it:
 
-- **`ask`**, the default: drafts are written, and each send is yours, in the box.
-- **`held`**: a draft the session makes is posted once no turn runs, with no box. A filter that knows shapes and names, not meanings, is all that read it: a private word it does not know is published. Only a draft of a fault that is Writfold's, with no hit on your deny list and no secret replaced, goes; the block prints the whole text and ends `held by your file`. A draft with a hit or a replaced secret waits for you, and the block says why. Drafts of earlier sessions are never posted so. Only your own file can say `held`.
-- **`off`**: the model is not offered `report`, the host drafts nothing and nothing is sent. `writfold kb report draft` still works.
+- **`[ask]`**, the default: drafts are written, and each send is yours, in the box.
+- **`[hold]`**: a draft the session makes is posted once no turn runs, with no box. A filter that knows shapes and names, not meanings, is all that read it: a private word it does not know is published. Only a draft of a fault that is Writfold's, with no hit on your deny list and no secret replaced, goes; the block prints the whole text and ends `held by your file`. A draft with a hit or a replaced secret waits for you, and the block says why. Drafts of earlier sessions are never posted so. Only your own file can hold `report`.
+- **`[never]`**: the model is not offered `report`, the host drafts nothing and nothing is sent. `writfold kb report draft` still works.
 
-A project's `.writfold/harness.toml` can say `ask` or `off`, never `held`. `[reports]` is yours alone, and a project file that holds it refuses the session start:
+A project's `.writfold/harness.toml` can put `report` in `[ask]` or `[never]`, never `[hold]`. `[reports]` is yours alone, and a project file that holds it refuses the session start:
 
 ```toml
-# ~/.config/writfold/harness.toml
+# harness.toml in your operator folder
 schema = "writfold-harness/1"
-[effects]
-report = "held"
+[hold]
+scopes = ["report"]
 [reports]
 deny = "report-deny.toml"   # beside this file; words that are never posted
 to = "owner/name"           # another tracker, for a fork
@@ -1071,7 +1071,7 @@ with your files, the network and your sign-ins. **No way back:** changes to
 files stay, what was sent stays sent, and rewind takes back the conversation
 only. A command there can push by itself, so publishing is not asked either.
 Still refused: what a rule denies, what a harness file turns `off`, a command
-under `[outside] never`, and `edit` or `create` in the reserved places. A child
+under `[never]` (`outside:...`), and `edit` or `create` in the reserved places. A child
 that may not write or has no network stays contained.
 
 **Where a file turns something off** that a command with no sandbox could do
@@ -1203,9 +1203,13 @@ Some things no file tool does, in any mode:
 - The entries of Writfold's own process under `/proc` are opened by no file
   tool: its environment can hold a key.
 
-### Modes in the files
+### The operator's folder
 
-Your own file, `~/.config/writfold/harness.toml`:
+Every private file Writfold keeps for you (`harness.toml`, `auth.json`, `AGENTS.md`, `efforts`, `history`, `accepted-tool-roots`, `added-tool-roots`, `report-deny.toml`) lives in one **operator folder** ([#1677](https://github.com/writfold-dev/writfold/issues/1677)): `$XDG_CONFIG_HOME/writfold` when `XDG_CONFIG_HOME` is set and absolute, else `~/.config/writfold`. If `harness.toml` exists only under the other path, the session refuses to start and names both paths so settings are never skipped silently. Both `harness.toml` and `.writfold/kb.toml` are read by the same TOML reader (`writfold-sources`), and each settings file is read once at startup.
+
+### Modes and statements in the files
+
+Your own `harness.toml` in the operator folder:
 
 ```toml
 [mode]
@@ -1230,17 +1234,31 @@ command prefix of at least two words, for one plain argv. `outside` is
 approved for one command only, the one its box showed: the same words, from
 the same folder, with the same network and the same folders shown. A guarded
 push or publish has no session approval.
-**Folders to read** are approved by their paths, whatever the command is:
+**Folders to read and work folders** are approved by their paths, whatever the command is:
 
 - The box for a call that asks for folders has a checkbox "These folders:
-  show read-only", with the exact paths, links followed. Sent with Yes, it
-  keeps them until the session ends.
+  show read-only" (or "Work in this folder"), with the exact paths, links
+  followed. Sent with Yes, it keeps them until the session ends.
+- Under "Wider than this call", the box also offers **Keep for sessions
+  started in this folder** ([#1314](https://github.com/writfold-dev/writfold/issues/1314)),
+  sent only with Yes together with the session answer. It writes a
+  tree-scoped `[[hold]]` entry with `in = "<work tree>"` and `read:<path>`
+  or `work:<path>` into your own `harness.toml`.
+- At the start of a later session in that tree the kept folders are active,
+  the opening rows say `N folder(s) kept from earlier sessions · /work lists them`,
+  and `/work` marks them `kept`. `/work drop N` asks whether to forget the
+  folder for later sessions too (`/work forget PATH` or `/work drop N --forget`).
+  Start with `--no-kept` to ignore them for one session.
+- Never kept: a folder that may hold a sign-in, the home folder, a holder of
+  the tree, or a tool root. A kept folder that no longer leads where it did is
+  dropped at startup and named. An absent sitting (`--prompt` or `--script`)
+  does not load kept folders.
 - A later call is not asked for its folders when every one is an approved
   folder or lies under one, and it only reads them. Its other needs are
   asked as before, and the box says which folders are shown already.
-- A folder to write is asked every time. So is a folder that may hold a
-  sign-in: one that is, lies under or holds `~/.aws`, `~/.azure`,
-  `~/.cargo/credentials`, `~/.cargo/credentials.toml`, `~/.claude`,
+- A folder to write is asked every time unless made a work folder. So is a
+  folder that may hold a sign-in: one that is, lies under or holds `~/.aws`,
+  `~/.azure`, `~/.cargo/credentials`, `~/.cargo/credentials.toml`, `~/.claude`,
   `~/.claude.json`, `~/.codex`, `~/.config/age`, `~/.config/chromium`,
   `~/.config/containers`, `~/.config/gcloud`, `~/.config/gh`,
   `~/.config/git/credentials`, `~/.config/google-chrome`, `~/.config/hub`,
@@ -1267,32 +1285,58 @@ is no answer for the session, a row saying why not. It runs unasked only when
 each is held or approved, and one yes covers all of them. A push is covered
 only by words that name it.
 
-Two files can change a standing, both `schema = "writfold-harness/1"`:
+Two files can change a standing, both `schema = "writfold-harness/1"`, using
+four statement tables ([#1354](https://github.com/writfold-dev/writfold/issues/1354)):
 
 ```toml
-[effects]
-network = "ask"          # held | ask | off; effects: change, network,
-publish = "off"          # folders, deliver, publish, commit, outside
+[hold]   # the operator's own file only
+scopes = [
+  "network",
+  "network:gh issue list",
+  "host:crates.io",
+  "web:https://docs.rs",
+  "model:gpt-small",
+]
 
-[outside]
-never = ["git push", "rm"]   # command prefixes that never run outside
+[[hold]] # scoped to one work tree (kept folders, per-project send)
+in = "~/work/site"
+scopes = ["read:~/reference", "work:~/work/lib", "send:kimi"]
 
 [ask]
+scopes = ["publish", "outside:docker run"]
 wait_s = 300             # a request waits this long for the operator
+
+[never]
+scopes = ["deliver", "outside:git push", "network:curl"]
+
+[only]   # of this kind, nothing but these
+scopes = ["web:https://docs.rs", "host:crates.io"]
 
 [instructions]
 load = false             # your file only: give the model no AGENTS.md
 ```
 
-- `.writfold/harness.toml` in the repository (under the policy pin) can set
-  an effect to `ask` or `off` and name prefixes that never run outside. A
-  prefix is matched against each command of a line, through `sh -c`, `eval`,
-  `env` and the like; a word that expands may be any word, so a line that
-  cannot be read counts as named. Such a command runs in the sandbox. It
-  can never set `held`: a repository cannot widen what the operator allows.
-- `~/.config/writfold/harness.toml` is the operator's own and is never read
-  from a repository. It may hold the network or publishing.
-- Neither file can hold `outside`.
+- A scope is `kind` or `kind:target` across `change`, `commit`, `network`,
+  `web`, `read`, `write`, `work`, `outside`, `push`, `publish`, `deliver`,
+  `model`, `send`, `host`, and `report`. An unknown kind refuses the start
+  and names the line.
+- Any of the four tables may be repeated as `[[hold]]`, `[[ask]]`, `[[never]]`,
+  or `[[only]]` with `in = "<tree>"` so its statements apply only in that
+  work tree.
+- `.writfold/harness.toml` in the repository (under the policy pin) may use
+  `[ask]`, `[never]`, and `[only]`. It can never contain `[hold]`: a
+  repository cannot widen what the operator allows.
+- Command scopes (`outside:<cmd>`, `network:<cmd>`) match against every
+  invocation the command reader finds (through `sh -c`, `eval`, `env` and the
+  like); an unreadable command counts as covered for `[never]` and `[ask]`,
+  and never for `[hold]`.
+- Your own `harness.toml` in the operator folder is never read from a
+  repository. Neither file can hold `outside`.
+- Older keys (`[effects]`, `[web] allow`, `[outside] never`, `[model] children`,
+  `[[kept]]`, `[run] pass`) are refused at start with one line naming the
+  statement spelling.
+- `/mode` lists each kind, the word in force, and the statement (with file
+  and line) that sets it.
 - `[ask] wait_s` is how many seconds a request waits for the operator
   (at least 1; left out, it waits for ever). When it passes the call is
   refused with `the operator did not answer in time`, and the agent is
@@ -1301,7 +1345,7 @@ load = false             # your file only: give the model no AGENTS.md
 
 The effective standing is the stricter of the two (`approval::effective`,
 proved: `project_never_widens`). A file that does not parse, names an
-unknown effect or says `held` in the project refuses the session start and
+unknown scope or has `[hold]` in a project file refuses the session start and
 names the file and line.
 
 While a request waits, `Ctrl+O` opens it whole in the pager: the command in full at the pager's width, the agent's reason, the rung, every folder, what it adds, what the command would have had without it and the digest an answer names. Nothing there answers the request; `Ctrl+O` or Esc returns to the box with its focus kept.
@@ -1732,21 +1776,17 @@ ids = ["another-model"]  # more rows for /model
 
 #### A model for each child
 
-A `spawn` call and an agent profile may name the model and the effort a child runs on. You say which names are allowed, in your own `~/.config/writfold/harness.toml`:
+A `spawn` call and an agent profile may name the model and the effort a child runs on. You say which names are allowed, in your own `harness.toml` under `[hold]` (and a project's `.writfold/harness.toml` may narrow them with `[only]`):
 
 ```toml
-[model]
-children = [
-  { id = "gpt-small", efforts = ["low", "medium"], note = "fast, for searches" },
-  { id = "gpt-main" },
-]
+[hold]
+scopes = ["model:gpt-small", "model:gpt-main"]
 ```
 
-You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the model under the cursor for subagents, or disallows it, and the row says `subagents`. The first time, it asks and names the file. It changes only the `children` list and keeps your other lines and comments. A file it cannot read is left alone, and it says why. It never writes a project's file; a model the project's list removes says `removed by the project`. The change holds from the next spawn, and the model reads the new list with its next request.
+You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the model under the cursor for subagents, or disallows it, and the row says `subagents`. The first time, it asks and names the file. It updates `[hold]` `scopes` and keeps your other lines and comments. A file it cannot read is left alone, and it says why. It never writes a project's file; a model the project's `[only]` list removes says `removed by the project`. The change holds from the next spawn, and the model reads the new list with its next request.
 
-- A child may always run on the session's model. With no `children` list that is the only one, as before.
-- `efforts` caps what a child may ask of that model. Without it, any effort the model takes is allowed. `note` is one line the model reads.
-- A project's `.writfold/harness.toml` may hold a `children` list too. It can only remove models and efforts. A name your list lacks is not added, and the start says so.
+- A child may always run on the session's model. With no `model:` scopes in `[hold]` that is the only one, as before.
+- A project's `.writfold/harness.toml` may list `model:` scopes under `[only]` to restrict subagents to a subset of your list. A name your list lacks is not added, and the start says so.
 - The `spawn` call wins over the profile, and the profile over the session. The choice is made once, when the child starts, and it keeps it.
 - A model the `spawn` call names that is on no list of yours is asked about before the child starts, with its name, the provider and the effort; **Keep this model** writes it into your `children` list. In open it is not asked. A project's list that leaves it out refuses it, and so does an effort you do not allow. A model the provider does not have is an error of its own.
 - A profile's name that you do not allow is not refused: the child runs on the session's model and the spawn's result says so. `strict = true` under `[model]` refuses it instead.

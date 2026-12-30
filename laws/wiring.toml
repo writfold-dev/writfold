@@ -1909,3 +1909,70 @@ package = "writfold-harness"
 target = "lib"
 test = "engine::tests::hand_over::no_wake_after_operator_stop_and_open_goal_waits_for_handed_over_child"
 why = "bypassing goal::has_open_work stops an open goal from waiting on a handed-over child turn"
+
+# --- Kept folders boundary (#1314) ---
+
+[[site]]
+id = "approval-kept-keeps-folder"
+kernel = "writfold_core.native.approval.kept.keeps_folder"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/work.rs"
+find = """        in_offer
+            && approval::keeps_folder(
+                KeptBy::Operator,
+                Some(Answer::Session),
+                shown.place,
+                shown.write,
+            )"""
+replace = "        in_offer && true"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::kept_folders::kept_folders_refused_in_other_tree_absent_sitting_or_unkeepable_place"
+why = "bypassing approval::keeps_folder offers the keep checkbox for unkeepable folders"
+
+[[site]]
+id = "approval-kept-applies"
+kernel = "writfold_core.native.approval.kept.kept_applies"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/work.rs"
+find = """    if !approval::kept_applies(
+        KeptBy::Operator,
+        !engine.no_operator,
+        &kept_tree,
+        &sess_tree,
+    )"""
+replace = "    if false"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::kept_folders::kept_folders_refused_in_other_tree_absent_sitting_or_unkeepable_place"
+why = "bypassing approval::kept_applies activates kept folders in another tree or absent sitting"
+
+[[site]]
+id = "approval-kept-keepable"
+kernel = "writfold_core.native.approval.kept.keepable"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/work.rs"
+find = "    ) || !approval::keepable(place, write)"
+replace = "    ) || false"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::kept_folders::kept_folders_refused_in_other_tree_absent_sitting_or_unkeepable_place"
+why = "bypassing approval::keepable lets secret, home, tree-holder or tool-root folders be kept"
+
+[[site]]
+id = "approval-kept-covers"
+kernel = "writfold_core.native.approval.kept.covers_kept"
+boundary = "approval"
+file = "crates/writfold-harness/src/engine/approvals/folders.rs"
+find = """                    approval::covers_kept(
+                        approval::KeptBy::Operator,
+                        !self.no_operator,
+                        &sess,
+                        &kf,
+                        std::slice::from_ref(&one),
+                    )"""
+replace = "                    false"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::kept_folders::kept_folders_cover_read_and_work_in_the_same_tree_and_drop_reasks"
+why = "bypassing approval::covers_kept fails to cover reads under a kept read-only folder"

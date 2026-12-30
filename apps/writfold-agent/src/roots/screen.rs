@@ -41,6 +41,7 @@ impl Default for Screen {
 }
 
 impl Screen {
+    #[cfg(test)]
     pub(super) fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
         if key == "mode" {
             self.full = match value {

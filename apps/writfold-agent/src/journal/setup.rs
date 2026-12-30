@@ -159,6 +159,7 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             never_outside,
             modes: modes_of(&v["modes"]),
             ask_wait_s: v["ask_wait_s"].as_u64(),
+            rules: Default::default(),
         },
         // A journal that names no number is from when it was 100 (#1581).
         requests: v["requests"].as_u64().or(Some(100)),

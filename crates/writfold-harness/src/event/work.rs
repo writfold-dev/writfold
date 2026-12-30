@@ -13,6 +13,14 @@ pub enum WorkAsk {
         place: WorkPlace,
         by: WorkBy,
     },
+    /// A kept folder loaded from the operator's own file at session start (#1314).
+    Kept {
+        tree: String,
+        session_tree: String,
+        path: String,
+        place: WorkPlace,
+        write: bool,
+    },
     /// `/work drop N`.
     Drop { id: u64 },
     /// A resume found that a work folder no longer leads where it did, or

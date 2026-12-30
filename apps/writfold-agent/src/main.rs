@@ -91,26 +91,7 @@ use std::{env, io::Write, path::PathBuf, process::ExitCode};
 const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES");
 
 #[derive(Parser)]
-#[command(
-    version,
-    about = "The Writfold coding agent (started by `writfold`)",
-    after_help = "Start: run `writfold` in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
-)]
-struct Options {
-    /// Project knowledge base (default: the project's `.writfold/kb.toml`
-    /// setting, else `~/kb`, created on first start).
-    #[arg(long)]
-    kb: Option<PathBuf>,
-    /// Run ID from Core (default: the run current here, else a new run).
-    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
-    run: Option<String>,
-    /// Print the handover packet (or, with --demo, the transcript) and exit.
-    #[arg(long)]
-    once: bool,
-    /// Play a canned harness session: mock model, mock tools, mock policy.
-    /// Reads no project and calls no provider.
-    #[arg(long, conflicts_with_all = ["kb", "run"])]
-    demo: bool,
+struct LoadOptions {
     /// Run the terminal's load test (#453) for this many simulated seconds
     /// at 60 and 120 columns, without a terminal, and print the numbers.
     #[arg(long, hide = true, conflicts_with_all = ["kb", "run", "demo"])]
@@ -131,6 +112,31 @@ struct Options {
     /// answer to this file (the PTY script reads it).
     #[arg(long, hide = true, requires = "load_live")]
     load_decide: Option<std::path::PathBuf>,
+}
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "The Writfold coding agent (started by `writfold`)",
+    after_help = "Start: run `writfold` in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
+)]
+struct Options {
+    /// Project knowledge base (default: the project's `.writfold/kb.toml`
+    /// setting, else `~/kb`, created on first start).
+    #[arg(long)]
+    kb: Option<PathBuf>,
+    /// Run ID from Core (default: the run current here, else a new run).
+    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    run: Option<String>,
+    /// Print the handover packet (or, with --demo, the transcript) and exit.
+    #[arg(long)]
+    once: bool,
+    /// Play a canned harness session: mock model, mock tools, mock policy.
+    /// Reads no project and calls no provider.
+    #[arg(long, conflicts_with_all = ["kb", "run"])]
+    demo: bool,
+    #[command(flatten)]
+    load: LoadOptions,
     /// Drive a scripted model (no provider) through Core's policy at every
     /// site, with the `read` and `kb` tools, and print the transcript.
     #[arg(long, conflicts_with_all = ["prompt", "model_id", "record", "replay_provider"])]
@@ -186,6 +192,9 @@ struct Options {
     /// worktree. May be given more than once; `/work` lists them.
     #[arg(long, value_name = "DIR", conflicts_with_all = ["once", "demo"])]
     work: Vec<String>,
+    /// Start without folders kept from earlier sessions (#1314).
+    #[arg(long, conflicts_with_all = ["once", "demo"])]
+    no_kept: bool,
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
     session: Option<String>,

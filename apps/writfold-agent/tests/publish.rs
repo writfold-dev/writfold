@@ -141,11 +141,12 @@ fn agent_with(
     put(
         &home.join(".config/writfold/harness.toml"),
         &format!(
-            "schema = \"writfold-harness/1\"\n[effects]\ndeliver = \"held\"\npublish = \"held\"\n{extra}"
+            "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"deliver\", \"publish\"]\n{extra}"
         ),
     )?;
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
+        .env_remove("XDG_CONFIG_HOME")
         .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)
         .arg("--kb")

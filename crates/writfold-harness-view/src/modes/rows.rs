@@ -165,7 +165,15 @@ pub(super) fn table(shown: &ModesShown, focus: Mode, here: Here, room: Room) -> 
     let mut out = Vec::new();
     for says in rows {
         let count = allowed(says.row);
-        let mut by = who(&says.by).to_owned();
+        let mut by = match &says.source {
+            Some(src) if says.by.len() == 1 => {
+                format!(
+                    "{}:{} ([{}] \"{}\")",
+                    src.file, src.line, src.table, src.scope
+                )
+            }
+            _ => who(&says.by).to_owned(),
+        };
         if says.now == Now::Asks && count > 0 {
             by.push_str(", you");
         }

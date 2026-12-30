@@ -2,7 +2,7 @@
 //! then Yes, No, Other, and apart from them what is wider than this call.
 use super::{
     Box, Draft,
-    draft::{Row, offers_folders, wider},
+    draft::{Row, offers_folders, offers_keep_folders, wider},
     facts,
     paint::Page,
     text::{self, CommandRow},
@@ -192,33 +192,56 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     };
     page.choice_text(1, on, &no, (says, refused));
     other(draft, ask, focused == Some(Row::Say), page);
+    wider_choices(draft, ask, focused, page);
+}
+
+fn wider_choices(draft: &Draft, ask: &AskRow, focused: Option<Row>, page: &mut Page) {
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
     if !wider(ask) && !offers_folders(ask) && branch.is_none() {
         return;
     }
     page.gap();
     heading(page);
-    // Numbered on from No and Other, in the order of the rows.
     let mut at = 3;
     if let Some(branch) = branch {
         let covers = format!("commits on {}", text::escape(branch));
-        let on = focused == Some(Row::Wider);
-        checkbox((at, draft.ticked, on), ("This branch  ", &covers), page);
+        checkbox(
+            (at, draft.ticked, focused == Some(Row::Wider)),
+            ("This branch  ", &covers),
+            page,
+        );
         at = at.saturating_add(1);
     }
     if let Some(site) = ask.site() {
         let covers = format!("{}, any page of it", text::escape(site));
-        let on = focused == Some(Row::Wider);
-        checkbox((at, draft.ticked, on), ("This site  ", &covers), page);
+        checkbox(
+            (at, draft.ticked, focused == Some(Row::Wider)),
+            ("This site  ", &covers),
+            page,
+        );
         at = at.saturating_add(1);
     } else if wider(ask) {
         let covers = command_covers(draft, ask);
-        let on = focused == Some(Row::Wider);
-        checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
+        checkbox(
+            (at, draft.ticked, focused == Some(Row::Wider)),
+            ("This command  ", &covers),
+            page,
+        );
         at = at.saturating_add(1);
     }
     if offers_folders(ask) {
         folders_box(draft, ask, at, page);
+        at = at.saturating_add(1);
+    }
+    if offers_keep_folders(ask) {
+        checkbox(
+            (at, draft.keep_folders, focused == Some(Row::KeepFolders)),
+            (
+                "Keep for sessions started in this folder  ",
+                "written into your harness.toml",
+            ),
+            page,
+        );
     }
 }
 

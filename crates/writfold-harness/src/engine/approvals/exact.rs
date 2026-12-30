@@ -37,6 +37,63 @@ pub(in crate::engine) fn guarded_send(effect: &Effect) -> bool {
         && authority::rank(far) > authority::rank(Far::Beyond)
 }
 
+/// Statements produced by command-level `[hold]`/`[ask]`/`[never]` rules
+/// (`outside:<cmd>`, `network:<cmd>`) for one shell call (#1354).
+pub(in crate::engine) fn command_rules(
+    standings: &crate::standings::Standings,
+    call: &Call,
+    said: &mut Vec<Said>,
+) {
+    use writfold_core::native::authority::{Name, Scope, Word};
+    let id = call.id.0;
+    let push = |said: &mut Vec<Said>, own: bool, word: Word, scope: Scope| {
+        if own {
+            said.push(authority::own_file(word, scope));
+        } else {
+            said.extend(authority::project(word, scope));
+        }
+    };
+    if standings.forbidden_outside(&call.subject).is_some() {
+        let scope = Scope {
+            act: Some(Act::Run),
+            lo: Far::Guarded,
+            hi: Far::Guarded,
+            name: Name::Any,
+            call: Some(id),
+        };
+        said.extend(authority::project(Word::No, scope));
+    }
+    if let Some((_, own)) = standings.asked_outside(&call.subject) {
+        let scope = Scope {
+            act: Some(Act::Run),
+            lo: Far::Guarded,
+            hi: Far::Guarded,
+            name: Name::Any,
+            call: Some(id),
+        };
+        push(said, own, Word::Ask, scope);
+    }
+    if let Some((_, own)) = standings.forbidden_network(&call.subject) {
+        let scope = Scope {
+            act: Some(Act::Reach),
+            lo: Far::Beyond,
+            hi: Far::Reserved,
+            name: Name::Any,
+            call: Some(id),
+        };
+        push(said, own, Word::No, scope);
+    } else if standings.held_network_command(&call.subject) {
+        let scope = Scope {
+            act: Some(Act::Reach),
+            lo: Far::Beyond,
+            hi: Far::Beyond,
+            name: Name::Any,
+            call: Some(id),
+        };
+        said.push(authority::own_file(Word::Hold, scope));
+    }
+}
+
 impl Engine {
     /// The statement an earlier yes to this very run makes of `call`'s run
     /// past the sandbox: what `authority::again` returns, and what the
@@ -54,6 +111,7 @@ impl Engine {
             Form::Words(_)
             | Form::Origin(_)
             | Form::Folders(_)
+            | Form::KeptFolder { .. }
             | Form::Branch { .. }
             | Form::Network => None,
         })

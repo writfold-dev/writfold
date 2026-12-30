@@ -322,7 +322,7 @@ impl Engine {
                     .map_or(words, |reach| reach.words());
                 let by = self.turned_off_by(&off);
                 let fix = if call.kind == crate::tool::Kind::Web {
-                    let out = format!("take `web = \"off\"` out of `[effects]` in {by}");
+                    let out = format!("take `\"web\"` out of `[never]` in {by}");
                     self.next_step(call.agent, &out)
                 } else {
                     "do without it; only that file can turn it on".into()

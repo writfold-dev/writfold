@@ -49,11 +49,8 @@ pub struct Store {
 
 /// The standard place from `XDG_CONFIG_HOME` and `HOME` (absolute paths only).
 pub fn standard_path(xdg: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBuf> {
-    let base = match xdg {
-        Some(dir) if dir.is_absolute() => dir,
-        _ => home.filter(|dir| dir.is_absolute())?.join(".config"),
-    };
-    Some(base.join("writfold").join("auth.json"))
+    writfold_runtime::contain::own::operator_dir(home.as_deref(), xdg.as_deref())
+        .map(|dir| dir.join("auth.json"))
 }
 
 fn io_why(what: &str, why: &std::io::Error) -> String {

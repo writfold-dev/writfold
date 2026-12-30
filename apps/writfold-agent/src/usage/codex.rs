@@ -97,9 +97,15 @@ impl Codex {
     /// `[usage] ask = false`.
     pub fn open(project: &[PathBuf], trees: Vec<PathBuf>) -> Self {
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        if !crate::standings::asks(home.as_deref(), project) {
+        let enabled = crate::standings::asks(home.as_deref(), project);
+        Self::open_enabled(enabled, trees)
+    }
+
+    pub fn open_enabled(enabled: bool, trees: Vec<PathBuf>) -> Self {
+        if !enabled {
             return Codex::default();
         }
+        let home = std::env::var_os("HOME").map(PathBuf::from);
         let state = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from);
         match super::place(state, home.as_deref()) {
             Some(record) => Codex::at(Ground {

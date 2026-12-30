@@ -25,12 +25,29 @@ fn a_file_is_read_exactly_and_anything_else_is_refused() {
     );
     for bad in [
         "[run]\ntools = []\n",
-        "schema = \"writfold-harness/1\"\n[run]\ntools = [\"a\",\n\"b\"]\n",
         "schema = \"writfold-harness/1\"\n[run]\nwrite = [\"/\"]\n",
         "schema = \"writfold-harness/1\"\ntools = [\"/a\"]\n",
         "schema = \"writfold-harness/1\"\n[run]\ntools = [a]\n",
+        // Invalid TOML refused with line+column (#1677): doubled comma, duplicate key.
+        "schema = \"writfold-harness/1\"\n[run]\ntools = [\"/a\",,\"/b\"]\n",
+        "schema = \"writfold-harness/1\"\n[run]\ntools = [\"/a\"]\ntools = [\"/b\"]\n",
     ] {
         assert!(parse(bad).is_err(), "{bad:?} was accepted");
+    }
+    // The 5 valid-TOML cases from #1677 parse cleanly through writfold_sources::defs.
+    let valid_cases = [
+        "schema = \"writfold-harness/1\"\n[never]\nscopes = [\"network\"] # no network here\n",
+        "schema = \"writfold-harness/1\"\n[never]\nscopes = [\n  \"outside:git push\",\n]\n",
+        "schema = \"writfold-harness/1\"\n[never]\nscopes = ['outside:git push']\n",
+        "schema = \"writfold-harness/1\"\n[never]\nscopes = [\"outside:git commit -m a,b\"]\n",
+        "schema = \"writfold-harness/1\"\n[never] # x\nscopes = [\"network\"]\n",
+    ];
+    for case in valid_cases {
+        assert!(
+            parse(case).is_ok(),
+            "valid TOML refused: {case:?}: {:?}",
+            parse(case)
+        );
     }
 }
 

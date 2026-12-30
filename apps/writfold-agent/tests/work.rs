@@ -69,7 +69,7 @@ impl World {
         // that nothing but a folder could be asked.
         put(
             &dir.join("home/.config/writfold/harness.toml"),
-            "schema = \"writfold-harness/1\"\n[effects]\ncommit = \"held\"\n",
+            "schema = \"writfold-harness/1\"\n[hold]\nscopes = [\"commit\"]\n",
         )?;
         let folder = std::fs::canonicalize(dir.join("b-topic"))?;
         Ok(World { dir, folder })
@@ -99,7 +99,7 @@ impl World {
         session
             .env("TMPDIR", self.dir.join("tmp"))
             .env("HOME", self.dir.join("home"))
-            .env("XDG_CONFIG_HOME", "/nonexistent/writfold-test-config")
+            .env_remove("XDG_CONFIG_HOME")
             .env("XDG_STATE_HOME", self.dir.join("state"))
             .env("OPENAI_BASE_URL", base)
             .env("OPENAI_API_KEY", "test-key")

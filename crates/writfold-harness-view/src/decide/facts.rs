@@ -25,10 +25,10 @@ fn work_rows(detail: &Detail) -> Vec<(Tone, String)> {
         let says = "once ticked, commands may write there as in the work tree, and what they change is listed; its .git stays read-only";
         rows.push((Tone::Dim, says.to_owned()));
     }
-    if detail.work_repos > 0 {
+    if detail.work_meta.repos > 0 {
         let held = format!(
             "it holds {} repositories of its own; each stays read-only too",
-            detail.work_repos
+            detail.work_meta.repos
         );
         rows.push((Tone::Amber, held));
     }
@@ -127,7 +127,7 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     put("REACHES", tone, &detail.adds);
     put("READS", Tone::Plain, &detail.read.join(", "));
     put("WRITES", Tone::Plain, &detail.write.join(", "));
-    if detail.own_kept {
+    if detail.work_meta.own_kept {
         put(
             "KEPT",
             Tone::Dim,

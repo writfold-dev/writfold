@@ -77,8 +77,8 @@ fn path(cur: &mut Cursor<'_>, rows: bool) -> Result<(Vec<Spanned<String>>, bool)
             }
             Some(']') if row => {
                 cur.bump();
-                if cur.peek() != Some(']') || out.len() != 1 {
-                    let why = "a row header is `[[name]]`, one name";
+                if cur.peek() != Some(']') {
+                    let why = "a row header ends with `]]`";
                     return Err(expected(cur, why, "expected `]]`"));
                 }
                 cur.bump();
@@ -146,20 +146,41 @@ fn admit(doc: &mut Doc, table: Table, sink: &mut Sink<'_>) -> Target {
         d.help(format!("remove the `{first}` line, or rename this table"));
         return Target::Discard;
     }
-    if table.row {
-        doc.tables.push(table);
-        return Target::Table(doc.tables.len().saturating_sub(1));
-    }
     let same = |t: &&Table| {
         let names = |t: &Table| t.path.iter().map(|p| p.value.clone()).collect::<Vec<_>>();
         names(t) == names(&table)
     };
+    if table.row {
+        if let Some(earlier) = doc.tables.iter().find(|t| !t.row && same(t)) {
+            let line = sink.at(earlier.header).line;
+            let why = format!(
+                "`[{name}]` was already given as a table on line {line}, so `[[{name}]]` cannot reuse it"
+            );
+            let d = sink.error("key.twice", Some(table.header), why);
+            d.label("row header collides with table");
+            d.help(format!("write every `{name}` block as `[[{name}]]`"));
+            d.note(format!("first given on line {line}"));
+            return Target::Discard;
+        }
+        doc.tables.push(table);
+        return Target::Table(doc.tables.len().saturating_sub(1));
+    }
     if let Some(earlier) = doc.tables.iter().find(same) {
         let line = sink.at(earlier.header).line;
-        let why = format!("table `[{name}]` is given twice");
+        let why = if earlier.row {
+            format!(
+                "`[[{name}]]` was already given as an array of tables on line {line}, so `[{name}]` cannot reuse it"
+            )
+        } else {
+            format!("table `[{name}]` is given twice")
+        };
         let d = sink.error("key.twice", Some(table.header), why);
         d.label("given again");
-        d.help("merge the two tables into one, or rename one".into());
+        d.help(if earlier.row {
+            format!("write every `{name}` block as `[[{name}]]`")
+        } else {
+            "merge the two tables into one, or rename one".into()
+        });
         d.note(format!("first given on line {line}"));
         return Target::Discard;
     }

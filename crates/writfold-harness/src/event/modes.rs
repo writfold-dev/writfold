@@ -3,6 +3,8 @@
 use writfold_core::native::approval::Mode;
 use writfold_core::native::authority::By;
 
+pub use crate::standings::StatementSource;
+
 /// One thing a session may reach for, as a row of `/mode`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Row {
@@ -79,6 +81,8 @@ pub struct Says {
     /// Whose statement decided it; both files where both turn it off.
     pub by: Vec<By>,
     pub lasts: Lasts,
+    /// The file, line and statement that decided it, when a file spoke (#1354).
+    pub source: Option<StatementSource>,
 }
 
 /// The answer to one `/mode`.

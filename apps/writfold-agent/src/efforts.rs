@@ -15,7 +15,7 @@ pub const REMEMBERED: &str = "remembered";
 pub const DECLARED: &str = "harness.toml";
 
 fn file(home: &Path) -> PathBuf {
-    home.join(".config/writfold/efforts")
+    crate::roots::state_dir(home).join("efforts")
 }
 
 /// The id and word of a line, when it is `ID WORD`.
@@ -75,8 +75,21 @@ fn takes(id: &str) -> Vec<&'static str> {
     }
 }
 
+/// The model of a new session and its effort, from already-loaded [`crate::standings::Settings`].
+pub fn model_with(
+    home: Option<&Path>,
+    settings: &crate::standings::Settings,
+    asked: Option<String>,
+) -> (ModelChoice, Vec<String>) {
+    let (mut choice, ids) = settings.model(asked);
+    let start = Kept::open_with(home, Some(settings)).start(&choice.id);
+    choice.effort = start.map(|(word, _)| word);
+    (choice, ids)
+}
+
 /// The model of a new session and its effort, with the operator's own list
 /// for `/model`.
+#[cfg(test)]
 pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<String>) {
     let (mut choice, ids) = crate::standings::model(home, asked);
     let start = Kept::open(home).start(&choice.id);
@@ -94,9 +107,17 @@ pub struct Kept {
 }
 
 impl Kept {
+    #[cfg(test)]
     pub fn open(home: Option<&Path>) -> Self {
+        Self::open_with(home, None)
+    }
+
+    pub fn open_with(home: Option<&Path>, settings: Option<&crate::standings::Settings>) -> Self {
         // `[model] effort` is for its `id`, or else the default.
-        let (id, effort) = crate::standings::declared_model(home);
+        let (id, effort) = match settings {
+            Some(loaded) => loaded.declared_model(),
+            None => crate::standings::declared_model(home),
+        };
         let id = id.unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
         Kept {
             home: home.map(Path::to_path_buf),
