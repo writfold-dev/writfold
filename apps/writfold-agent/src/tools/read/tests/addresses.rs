@@ -93,8 +93,21 @@ fn git_address_keeps_hooks_and_filters_inert() -> Result<(), String> {
 #[test]
 fn kb_address_reads_record_like_kb_context_and_refuses_missing_id() -> Result<(), String> {
     let (_guard, tree) = dir("kb-addr")?;
-    let kb = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/kb/basic");
-    let read = read_tool(&tree, &kb);
+    let assets = tree.join("inventory/assets");
+    std::fs::create_dir_all(&assets).map_err(|e| e.to_string())?;
+    std::fs::write(
+        assets.join("harbor-api.json"),
+        r#"{"id":"harbor-api","kind":"service","name":"Harbor billing API","owner":"team-quay","owner_source":"fixture","lifecycle":"active","projects":["harbor"],"schema_version":1,"verified_at":"2026-01-05","ttl":"30d"}"#,
+    )
+    .map_err(|e| e.to_string())?;
+    let status = writfold_runtime::testdir::command("git")
+        .arg("-C")
+        .arg(&tree)
+        .args(["init", "-q"])
+        .status()
+        .map_err(|e| e.to_string())?;
+    assert!(status.success(), "git init failed");
+    let read = read_tool(&tree, &tree);
     let out = crate::tools::done(&read, &call("kb:harbor-api", "plain"));
     assert_eq!(out.status, Status::Ok, "{}", out.text);
     assert!(out.text.contains("harbor-api"), "{}", out.text);

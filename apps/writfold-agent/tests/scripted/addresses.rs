@@ -31,14 +31,14 @@ fn read_addresses_git_kb_and_unknown_scheme_in_scripted_session() -> TestResult 
             [{"call": {"tool": "read", "kind": "read", "subject": "docs/rust.md"}}],
             // Now `git:HEAD~1:src/config.rs` succeeds without any `run` command.
             [{"call": {"tool": "read", "kind": "read", "subject": "git:HEAD~1:src/config.rs"}}],
-            // Editing `src/config.rs` after only reading `git:HEAD~1:src/config.rs`
-            // has NO view of the work-tree file and is refused as unread.
+            // Whole-file `write` of `src/config.rs` after only reading `git:HEAD~1:src/config.rs`
+            // has NO work-tree view and is refused until the real work-tree file is read (#1584, #1736, #1743).
             [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs",
-                       "args": r#"{"before":"DEFAULT_MS: u64 = 10","after":"DEFAULT_MS: u64 = 11"}"#}}],
-            // Read the work-tree file and edit succeeds.
+                       "args": r#"{"write":"pub const DEFAULT_MS: u64 = 11;\npub const MAX_MS: u64 = 50;\npub const RETRIES: u8 = 3;\n"}"#}}],
+            // Read the work-tree file and the same whole-file `write` succeeds.
             [{"call": {"tool": "read", "kind": "read", "subject": "src/config.rs"}}],
             [{"call": {"tool": "edit", "kind": "write", "subject": "src/config.rs",
-                       "args": r#"{"before":"DEFAULT_MS: u64 = 10","after":"DEFAULT_MS: u64 = 11"}"#}}],
+                       "args": r#"{"write":"pub const DEFAULT_MS: u64 = 11;\npub const MAX_MS: u64 = 50;\npub const RETRIES: u8 = 3;\n"}"#}}],
             // Read KB record via `kb:demo-service`.
             [{"call": {"tool": "read", "kind": "read", "subject": "kb:demo-service"}}],
             // Unknown scheme refused naming known schemes.
@@ -58,10 +58,10 @@ fn read_addresses_git_kb_and_unknown_scheme_in_scripted_session() -> TestResult 
             "● Read(docs/rust.md)",
             "● Read(git:HEAD~1:src/config.rs)",
             "complete · L1-L3",
-            // Edit after only git revision read is refused as unread.
+            // Whole-file write after only git revision read is refused as unread.
             "Edit(src/config.rs)",
             "nothing written",
-            // After real work-tree read, edit applies.
+            // After real work-tree read, write applies.
             "● Read(src/config.rs)",
             "Edit(src/config.rs)",
             "edited · L1",

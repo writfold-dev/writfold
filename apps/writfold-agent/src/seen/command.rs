@@ -2,7 +2,7 @@
 //! shell attribution bookkeeping on [`Seen`] (#1584, #1736, #1740).
 use super::{AgentView, Entry, LostWhy, Record, Seen, Shell, Stat, stat_of};
 use std::path::{Path, PathBuf};
-use writfold_core::native::change::{Held, renew_observed};
+use writfold_core::native::change::{Held, observed_saw, renew_observed};
 use writfold_harness::id::{AgentId, CallId};
 
 impl Seen {
@@ -76,12 +76,15 @@ impl Seen {
                     .views
                     .insert((agent, path), Entry::Lost(LostWhy::Unreadable));
             } else if let Some(digest) = new_digest {
+                // `observed_saw` is always false: command-observed renewal never
+                // grants a whole view or witnesses a `saw:` requirement (#1740).
+                let whole = observed_saw(next, true, false);
                 state.views.insert(
                     (agent, path),
                     Entry::Had(Record {
                         digest,
                         generation: new_gen,
-                        whole: false,
+                        whole,
                         own_look,
                         stat: after_stat,
                         covered: Vec::new(),

@@ -126,7 +126,7 @@ def native.change.move_cells
     }
 
 /-- [writfold_core::native::change::check_one]:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 186:0-220:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 186:0-225:1
     Visibility: public -/
 def native.change.check_one
   (want : native.change.Want) (standing : native.change.Standing) :
@@ -208,7 +208,7 @@ def native.change.check_one
   | native.change.Standing.Unknown => ok (some native.change.Refusal.Unknown)
 
 /-- [writfold_core::native::change::seen_before]: loop body 0:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 225:4-232:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 230:4-237:1
     Visibility: public -/
 @[rust_loop_body]
 def native.change.seen_before_loop.body
@@ -230,7 +230,7 @@ def native.change.seen_before_loop.body
   else ok (done false)
 
 /-- [writfold_core::native::change::seen_before]: loop 0:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 225:4-232:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 230:4-237:1
     Visibility: public -/
 @[rust_loop]
 def native.change.seen_before_loop
@@ -243,7 +243,7 @@ def native.change.seen_before_loop
     j
 
 /-- [writfold_core::native::change::seen_before]:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 223:0-232:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 228:0-237:1
     Visibility: public -/
 @[reducible]
 def native.change.seen_before
@@ -253,7 +253,7 @@ def native.change.seen_before
   native.change.seen_before_loop entries before cell 0#usize
 
 /-- [writfold_core::native::change::admit]: loop body 0:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 245:4-258:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 250:4-263:1
     Visibility: public -/
 @[rust_loop_body]
 def native.change.admit_loop.body
@@ -278,7 +278,7 @@ def native.change.admit_loop.body
   else ok (done native.change.Admitted.Yes)
 
 /-- [writfold_core::native::change::admit]: loop 0:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 245:4-258:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 250:4-263:1
     Visibility: public -/
 @[rust_loop]
 def native.change.admit_loop
@@ -290,7 +290,7 @@ def native.change.admit_loop
     i
 
 /-- [writfold_core::native::change::admit]:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 237:0-258:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 242:0-263:1
     Visibility: public -/
 def native.change.admit
   (entries : Slice native.change.Entry) : Result native.change.Admitted := do
@@ -300,7 +300,7 @@ def native.change.admit
   else native.change.admit_loop entries 0#usize
 
 /-- [writfold_core::native::change::stands]: loop body 0:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 284:4-290:5
+    Source: 'crates/writfold-core/src/native/change.rs', lines 289:4-295:5
     Visibility: public -/
 @[rust_loop_body]
 def native.change.stands_loop.body
@@ -321,7 +321,7 @@ def native.change.stands_loop.body
   else ok (done hold)
 
 /-- [writfold_core::native::change::stands]: loop 0:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 284:4-290:5
+    Source: 'crates/writfold-core/src/native/change.rs', lines 289:4-295:5
     Visibility: public -/
 @[rust_loop]
 def native.change.stands_loop
@@ -333,7 +333,7 @@ def native.change.stands_loop
     (hold, i)
 
 /-- [writfold_core::native::change::stands]:
-    Source: 'crates/writfold-core/src/native/change.rs', lines 281:0-298:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 286:0-303:1
     Visibility: public -/
 def native.change.stands
   (found : Slice native.change.Found) : Result native.change.Stands := do

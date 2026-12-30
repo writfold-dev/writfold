@@ -40,7 +40,7 @@ inductive native.change.Admitted where
 | Refused : Std.Usize → native.change.Refusal → native.change.Admitted
 
 /-- [writfold_core::native::change::Stands]
-    Source: 'crates/writfold-core/src/native/change.rs', lines 273:0-277:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 278:0-282:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.change.Stands where

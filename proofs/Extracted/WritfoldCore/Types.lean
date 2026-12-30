@@ -515,7 +515,7 @@ inductive native.change.Refusal where
 | NotWhole : native.change.Refusal
 
 /-- [writfold_core::native::change::Found]
-    Source: 'crates/writfold-core/src/native/change.rs', lines 262:0-269:1
+    Source: 'crates/writfold-core/src/native/change.rs', lines 267:0-274:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.change.Found where

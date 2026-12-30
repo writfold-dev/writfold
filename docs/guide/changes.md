@@ -8,6 +8,25 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.4
+
+Fourth `0.7.0` development release: `edit` without a licence read, whole-file/multi-file change operations, observed `run` digests renewing named-edit views, read addresses (`git:`, `kb:`, `task:`), agent picker completion, trimmed child first requests with three nested fixed tool lists, fleet counted gates and `writfold-agent show` counters, subagent low-budget warnings, and own-tree sandbox mount-order fix.
+
+**In the core, proofs, and TLA+ models (`writfold-core`, `proofs/`, `spec/`)**
+
+- **`edit` without a licence read (`View::{None, Lost, Had}`, `Calculus.Splice`, `HarnessEdit.tla`)** ([#1584](https://github.com/writfold-dev/writfold/issues/1584)). Replaced `fresh`/`Balk::{Unread, Outside}` with 3-state `View` and `current` (single production caller `apply_all`) so a unique `before` credits itself, while per-agent views still refuse edits after another writer, resume, or rewind, and first-look edits are judged as both `Read` and `Write` without crediting `saw:file.read:PATH`. Recorded 21/21 `HarnessEdit.tla` TLC configurations.
+- **Whole-file `write`, `delete`, `move`, and multi-file `changes` (`Calculus.Change`, `HarnessChange.tla`)** ([#1736](https://github.com/writfold-dev/writfold/issues/1736)). Added `writfold_core::native::change` kernels, Lean proofs, calibrated mutants, and 11/11 `HarnessChange.tla` TLC configurations; wired `edit` with synced `change_open`/`change_closed` journal lines and read-only startup recovery.
+- **Observed `run` digests renewing views for named edits** ([#1740](https://github.com/writfold-dev/writfold/issues/1740)). Proved `observed_renews_named`, `observed_never_whole`, and `observed_never_witnesses`; contained `run` hashes up to 64 changed files (16 MiB cap), reports before/after digests, marks moved-while-hashing `Lost`, and renews views for named edits only.
+
+**In the harness, runtime, and agent (`writfold-runtime`, `writfold-harness`, `writfold-harness-view`, `writfold-agent`)**
+
+- **Three nested fixed tool lists and trimmed child first requests** ([#1066](https://github.com/writfold-dev/writfold/issues/1066)). Ordered tool definitions as three nested prefixes (`read`/`search`/`kb`/`skill`/`mail` → `+ edit`/`run` → root), filtered child tool definitions and compact developer briefs by grants, and recorded first-request input tokens on child rows in `/usage` (read-only child without a profile now starts at 4,426 bytes <= 4,500).
+- **`read` takes addresses (`git:REV:PATH`, `kb:ID`, `task:N`, `agent:N`, `result:N`)** ([#1743](https://github.com/writfold-dev/writfold/issues/1743)). Single host Git start (`cat-file`/`ls-tree`, hooks/filters inert) for `git:REV:PATH` judged as a work-tree read without populating `Seen`, direct in-process `kb:ID` reads, and explicit refusal naming all known schemes on unknown `<scheme>:`.
+- **Agent picker reconciliation, inline mouse wheel pager, and noninterference/replay tests** ([#530](https://github.com/writfold-dev/writfold/issues/530)). Added inline mouse-wheel pager opening, retired-open child guards on `x`/`m`, noninterference and pure-view replay property tests, and expanded `picker.py` checks.
+- **Fleet counted gates and `writfold-agent show` journal counters** ([#1843](https://github.com/writfold-dev/writfold/issues/1843)). Added count/order-based fleet gates (including the `<= 4,500`-byte read-only child first-request wire gate) and `writfold-agent show [FILE | --session ID] [--json]` folding fleet counters read-only from the journal.
+- **fix: warn subagents before their request budget runs out** ([#1910](https://github.com/writfold-dev/writfold/issues/1910)). Extended `Engine::warn_low` to warn children once using `low(granted).max(1)` for `granted > 1`.
+- **fix: child own-tree `write: true` stays writable beside sibling linked worktrees** ([#1914](https://github.com/writfold-dev/writfold/issues/1914)). Moved the child own-tree writable re-bind in `sandbox.rs` after `spec.more.work` and `spec.more.keep` read-only mounts.
+
 ## v0.7.0-dev.3
 
 Third `0.7.0` development release: core/domain diagnostic split, harness calculus and picture/sitting-mail proofs and TLA+ models, two-step mail box and unique address suffixes, rewind ledger cuts, look-not-read enforcement across both hosts, 32-call response batches, and re-asking when a standing drops before start.

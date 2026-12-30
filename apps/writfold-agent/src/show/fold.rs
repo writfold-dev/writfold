@@ -84,7 +84,9 @@ impl State {
             | Line::Abandoned { .. }
             | Line::OutOfRequests(_)
             | Line::Goal(_)
-            | Line::Cleared { .. } => {}
+            | Line::Cleared { .. }
+            | Line::ChangeOpen(_)
+            | Line::ChangeClosed { .. } => {}
         }
     }
 
