@@ -53,7 +53,6 @@ policy | never | index | no | policy
 policy --paths | never | index | no | policy --paths unit
 policy --use | never | index | no | policy --use
 vocab | never | index | no | vocab
-vocab --check | never | index | no | vocab --check
 vocab check | never | index | no | vocab check
 vocab check --since | never | index | no | vocab check --since HEAD
 vocab next | never | index | no | vocab next harbor-api

@@ -268,16 +268,7 @@ impl Verb {
 fn written_by(write: &mut Write) -> Option<Author<'_>> {
     match write {
         Write::SetStatus(set) => Some(Author::Optional(&mut set.by)),
-        Write::Checkpoint(_)
-        | Write::FromDraft(_)
-        | Write::Ticket(_)
-        | Write::Decision(_)
-        | Write::Link(_)
-        | Write::Asset(_)
-        | Write::Investigation(_)
-        | Write::CiteMake(_)
-        | Write::Observe(_)
-        | Write::CloseIdle(_) => None,
+        _ => None,
     }
 }
 
@@ -287,10 +278,7 @@ fn gated_by(gate: &mut GateVerb) -> Option<Author<'_>> {
         GateVerb::Cover(cover) => Some(Author::Required(&mut cover.by)),
         GateVerb::CoverBatch(batch) => Some(Author::Required(&mut batch.by)),
         GateVerb::SetAside(aside) => Some(Author::Required(&mut aside.by)),
-        GateVerb::Run { .. }
-        | GateVerb::Status { .. }
-        | GateVerb::Verify { .. }
-        | GateVerb::Lines { .. } => None,
+        _ => None,
     }
 }
 
@@ -299,12 +287,7 @@ fn planned_by(plan: &mut PlanVerb) -> Option<Author<'_>> {
         PlanVerb::Revise { by, .. } | PlanVerb::Skip { by, .. } | PlanVerb::Repin { by, .. } => {
             Some(Author::Required(by))
         }
-        PlanVerb::Compare(_)
-        | PlanVerb::Set { .. }
-        | PlanVerb::Use { .. }
-        | PlanVerb::Status { .. }
-        | PlanVerb::Again { .. }
-        | PlanVerb::Advance { .. } => None,
+        _ => None,
     }
 }
 
@@ -313,12 +296,7 @@ fn delivered_by(deliver: &mut DeliverVerb) -> Option<Author<'_>> {
         DeliverVerb::Say { by, .. }
         | DeliverVerb::Withdraw { by, .. }
         | DeliverVerb::Posted { by, .. } => Some(Author::Required(by)),
-        DeliverVerb::Prepare(_)
-        | DeliverVerb::Check { .. }
-        | DeliverVerb::Status { .. }
-        | DeliverVerb::Payload { .. }
-        | DeliverVerb::Match { .. }
-        | DeliverVerb::Modes { .. } => None,
+        _ => None,
     }
 }
 

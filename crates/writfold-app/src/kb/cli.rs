@@ -8,49 +8,7 @@ use super::{investigation, observe, proposals, taught, writes};
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use std::path::PathBuf;
 
-/// Every verb, as `kb help` lists them (`hook` is dispatched earlier).
-pub const VERBS: &[&str] = &[
-    "brief",
-    "context",
-    "why",
-    "status",
-    "find",
-    "impact",
-    "path",
-    "uses",
-    "timeline",
-    "stale",
-    "repos",
-    "index",
-    "check",
-    "export",
-    "init",
-    "migrate",
-    "sync",
-    "policy",
-    "vocab",
-    "lint",
-    "agent",
-    "runs",
-    "delta",
-    "resume",
-    "guard",
-    "checkpoint",
-    "record",
-    "cite",
-    "observe",
-    "snapshots",
-    "checker",
-    "propose",
-    "proposals",
-    "report",
-    "reports",
-    "gate",
-    "deliver",
-    "plan",
-    "handoff",
-    "catalog",
-];
+pub use super::flags::VERBS;
 
 /// Flags every verb takes.
 const SHARED: [&str; 5] = ["kb", "budget-tokens", "cursor", "json", "color"];
@@ -197,13 +155,14 @@ pub(super) fn verb_command(verb: &'static str) -> Command {
 /// the kind's own options and, for `propose`, its scope and store.
 pub fn kind_command(verb: &str, kind: &str) -> Command {
     let own = super::kinds::options(kind).unwrap_or_default();
+    let about = if verb == "record" {
+        taught::entries(verb, Some(kind)).join("\n")
+    } else {
+        taught::section(verb)
+    };
     let mut command = Command::new(format!("{verb} {kind}"))
         .bin_name(format!("writfold kb {verb} {kind}"))
-        .about(if verb == "record" {
-            taught::entries(verb, Some(kind)).join("\n")
-        } else {
-            taught::section(verb)
-        });
+        .about(about);
     for name in every_flag() {
         let keep = SHARED.contains(&name)
             || (own.contains(&name) && (name != "field" || verb == "record"))
@@ -242,8 +201,14 @@ pub fn common(verb: &str, m: &ArgMatches) -> Result<(Common, Vec<String>), Strin
             }
         }
     }
-    let positional = m.get_many::<String>("args").into_iter().flatten().cloned();
-    Ok((c, positional.collect()))
+    Ok((
+        c,
+        m.get_many::<String>("args")
+            .into_iter()
+            .flatten()
+            .cloned()
+            .collect(),
+    ))
 }
 
 fn switch(c: &mut Common, name: &str) {

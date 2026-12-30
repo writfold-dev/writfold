@@ -42,6 +42,9 @@ vocab | vocab
 vocab check | vocab check
 vocab check --since | vocab check --since HEAD
 vocab next | vocab next a
+vocab fmt | vocab fmt
+vocab fmt --check | vocab fmt --check
+vocab fmt --stdout | vocab fmt --stdout
 lint | lint
 agent inspect | agent inspect a
 agent prepare | agent prepare a --input f --out d
@@ -67,6 +70,8 @@ record asset | record asset a --kind k --name n
 record investigation | record investigation --title t
 cite make | cite make demo src/lib.rs 1-1
 observe | observe --source k --locator l --status ok
+snapshots check | snapshots check --store missing --report r.json --owed o.txt
+snapshots check --out | snapshots check --store missing --report r.json --owed o.txt --out out.json
 checker list | checker list
 propose | propose ticket T-1 --title t
 proposals list | proposals list
@@ -113,7 +118,7 @@ plan repin | plan repin --reason r --by w";
 /// The forms a session held by its attempts may still run. A verb added to
 /// the CLI is not here until somebody has asked whether it writes to the
 /// KB, opens a run or an attempt, or runs a command (#1556).
-const HELD_MAY_RUN: &str = "brief, context, why, status, find, find --where, find --each, path, impact, uses, timeline, stale, index status, check, policy, policy --paths, policy --use, vocab, vocab check, vocab check --since, vocab next, lint, agent inspect, runs, runs --idle, delta --since-mark, delta --since, delta --since --where, resume, resume --packet, guard status, cite make, checker list, proposals list, proposals show, gate status, gate lines, deliver modes, deliver payload, deliver match, deliver status, plan status, plan compare";
+const HELD_MAY_RUN: &str = "brief, context, why, status, find, find --where, find --each, path, impact, uses, timeline, stale, index status, check, policy, policy --paths, policy --use, vocab, vocab check, vocab check --since, vocab next, vocab fmt --check, vocab fmt --stdout, lint, agent inspect, runs, runs --idle, delta --since-mark, delta --since, delta --since --where, resume, resume --packet, guard status, cite make, snapshots check, checker list, proposals list, proposals show, gate status, gate lines, deliver modes, deliver payload, deliver match, deliver status, plan status, plan compare";
 
 #[test]
 fn a_held_session_runs_only_the_forms_that_read() -> TestResult {

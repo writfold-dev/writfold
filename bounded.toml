@@ -109,12 +109,16 @@ harnesses = [
 ]
 bound = "hand-written decoders (month folder up to 8 bytes, run-path split up to 8 bytes, span cursor bump up to 6 bytes from any boundary), every valid UTF-8 text, no panic or overflow"
 sources = [
+  "crates/writfold-core/src/crawl.rs",
   "crates/writfold-core/src/diag/lines.rs",
   "crates/writfold-core/src/diag/mod.rs",
   "crates/writfold-core/src/diag/render.rs",
   "crates/writfold-core/src/diag/snippet.rs",
   "crates/writfold-core/src/diag/suggest.rs",
   "crates/writfold-core/src/records.rs",
+  "crates/writfold-core/src/verdict.rs",
+  "crates/writfold-core/src/verdict/locate.rs",
+  "crates/writfold-core/src/verdict/recorded.rs",
   "crates/writfold-domain/src/ids.rs",
   "crates/writfold-domain/src/lib.rs",
   "crates/writfold-domain/src/plan_view.rs",
@@ -147,9 +151,13 @@ sources = [
   "crates/writfold-sources/src/read_contract.rs",
   "crates/writfold-sources/src/read_contract/project.rs",
   "crates/writfold-sources/src/slice.rs",
-  "crates/writfold-sources/src/snapshot.rs",
+  "crates/writfold-sources/src/snapshot/check.rs",
+  "crates/writfold-sources/src/snapshot/mod.rs",
+  "crates/writfold-sources/src/snapshot/owed.rs",
+  "crates/writfold-sources/src/snapshot/report.rs",
   "crates/writfold-sources/src/unicode.rs",
   "crates/writfold-sources/src/unicode_data.rs",
+  "crates/writfold-sources/src/url.rs",
 ]
 crates = ["serde", "serde_json", "sha2", "tauten", "thiserror"]
 

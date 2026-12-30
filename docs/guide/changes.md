@@ -8,6 +8,25 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.2
+
+Second `0.7.0` development release: `.vocab` vocabulary language and rule evaluator, strict Markdown front matter, crawl border confirmations and `kb snapshots check`, and proved 2-row sticky prompts in the harness.
+
+**In the vocabulary, rules, and records (`writfold`)**
+
+- **The `.vocab` vocabulary language and formatter** ([#1815](https://github.com/writfold-dev/writfold/issues/1815), [#1762](https://github.com/writfold-dev/writfold/issues/1762)). Replaced TOML vocabulary files under `.writfold/vocabulary/{kinds,relations,lifecycles}/` with `.vocab` modules under `.writfold/vocabulary/**/*.vocab`, read through a 6-step checked reader (`lex`, `tiles`, `parse`, `shaped`, `unparse`, `meaning`) with Law U unread-file hiding. Legacy TOML vocabularies are refused with a diagnostic pointing to `writfold kb vocab fmt` (and `writfold kb migrate`), which convert atomically while checking exact `meaning_identity` parity. Updated the vocabulary reference (`kb vocab help`), recipes, and refusal fixtures.
+- **Rules, `abstract`, `each ... to`, and `acyclic` relations** ([#1759](https://github.com/writfold-dev/writfold/issues/1759)). Wired the Lean-proved rule planner, cost bound (`policy.cost` at 10M work), consistent-snapshot 3-valued evaluator and witness finder (`rule::eval::{eval, witness}`), and relation acyclicity kernels (`rule::acyclic::*`, `rule::reach::reach`) into `kb vocab check [--rule NAME]`, `kb record link`, and `kb lint`.
+- **Strict Markdown front matter grammar** ([#1765](https://github.com/writfold-dev/writfold/issues/1765)). Defined and enforced the L0b front matter grammar (`check_frontmatter`) across document readers and `kb lint --records` with exact span diagnostics and single-change fixes.
+
+**In the crawl border (`writfold`, `writfold-crawl`)**
+
+- **Confirmations without re-copying bytes** ([#1618](https://github.com/writfold-dev/writfold/issues/1618)). Wired `crawl::{after, confirms, seen_after, row_seen}` into `writfold-fetch` so HTTP 304 and matching-byte probes record `<file>.<time>.snapshot.json` confirmations without duplicating copy blobs, honored by `cite make`, `observe --snapshot`, and the harness `web` tool.
+- **`writfold-crawl-report/2`, `kb snapshots check`, and crawler scope** ([#1620](https://github.com/writfold-dev/writfold/issues/1620), [#1621](https://github.com/writfold-dev/writfold/issues/1621), [#1622](https://github.com/writfold-dev/writfold/issues/1622)). Upgraded crawl reports to `writfold-crawl-report/2` with `--seeds` owed-list support, added `writfold kb snapshots check` (`writfold-crawl-check/1`, wiring `crawl::{derive, gate, sound, counts, copies, unexpired}`), and documented the crawler scope boundary.
+
+**In the harness (`writfold-agent`, `writfold-cells`)**
+
+- **Proved 2-row sticky prompt bar** ([#1907](https://github.com/writfold-dev/writfold/issues/1907), [#1908](https://github.com/writfold-dev/writfold/issues/1908)). Added the `#![no_std]` sticky prompt layout kernel in `crates/writfold-cells/src/sticky.rs` with 11 headline Lean laws in `proofs/cells/Cells/Sticky.lean` and Kani bounded checks, wired the pinned 2-row sticky prompt bar into both the full-screen view and `Ctrl+O` pager with `Alt+↑/↓` / `[`/`]` / click-to-jump navigation and selection exclusion, and rendered the `docs/design/src/sticky.txt` frames.
+
 ## v0.7.0-dev.1
 
 First `0.7.0` development release: multi-writer KB runs and plans, vocabulary graph and rule proofs, crawl border laws, and harness fleet retirement.

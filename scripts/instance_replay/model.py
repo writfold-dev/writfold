@@ -128,9 +128,10 @@ def gather(state: dict, plant: str = "none") -> dict:
     if plant == "invalid-is-free":
         whole = whole or (remainder == len(rem_links) and invalid == 0)
     vocab_unread = [e["path"] for e in state.get("extra", []) if e["reads"] == "vocab"]
-    kinds_whole = not any("/kinds/" in p for p in vocab_unread)
-    relations_whole = not any("/relations/" in p for p in vocab_unread)
-    lifecycles_whole = not any("/lifecycles/" in p for p in vocab_unread)
+    any_vocab = any(p.endswith(".vocab") for p in vocab_unread)
+    kinds_whole = not any_vocab and not any("/kinds/" in p for p in vocab_unread)
+    relations_whole = not any_vocab and not any("/relations/" in p for p in vocab_unread)
+    lifecycles_whole = not any_vocab and not any("/lifecycles/" in p for p in vocab_unread)
     return {"assets": assets, "links": links, "whole": whole, "remainder": remainder,
             "rem_links": rem_links,
             "kinds_whole": kinds_whole,

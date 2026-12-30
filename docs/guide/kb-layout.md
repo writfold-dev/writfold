@@ -521,7 +521,6 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `policy --paths` | never | index | no | `writfold kb policy --paths unit` leaves `HEAD` and `git status` unchanged |
 | `policy --use` | never | index | no | `writfold kb policy --use` leaves `HEAD` and `git status` unchanged |
 | `vocab` | never | index | no | `writfold kb vocab` leaves `HEAD` and `git status` unchanged |
-| `vocab --check` | never | index | no | `writfold kb vocab --check` leaves `HEAD` and `git status` unchanged |
 | `vocab check` | never | index | no | `writfold kb vocab check` leaves `HEAD` and `git status` unchanged |
 | `vocab check --since` | never | index | no | `writfold kb vocab check --since HEAD` leaves `HEAD` and `git status` unchanged |
 | `vocab next` | never | index | no | `writfold kb vocab next harbor-api` leaves `HEAD` and `git status` unchanged |

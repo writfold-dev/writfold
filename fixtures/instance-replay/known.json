@@ -953,43 +953,72 @@
    "where:out=: out:depends-on=nowhere of a3: writfold no, the model unknown",
    "where:out=: out:depends-on=nowhere of a4: writfold no, the model unknown"
   ],
+  "partial 11456755541834672": [
+   "fit: rel:run-by__a2__a0: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=3, the model misfit=4",
+   "totals: writfold untyped=1, the model untyped=0",
+   "where:is: is:db of a1: writfold unknown, the model no",
+   "where:is: is:db of a2: writfold unknown, the model no"
+  ],
   "partial 13538398484739626": [
-   "link: record link depends-on a3 a3: writfold admitted, the model refused"
+   "where:is: is:job of a5: writfold unknown, the model no"
   ],
   "partial 13741578739580324": [
-   "link: record link depends-on a4 a3: writfold admitted, the model refused"
+   "where:is: is:job of a0: writfold unknown, the model no",
+   "where:is: is:job of a1: writfold unknown, the model no",
+   "where:is: is:job of a2: writfold unknown, the model no",
+   "where:is: is:job of a3: writfold unknown, the model no",
+   "where:is: is:job of a4: writfold unknown, the model no"
   ],
   "partial 14914235407688978": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__nobody__a1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__nobody__a2: writfold fits|free, Calculus.Instance untyped",
-   "link: record link depends-on a4 a1: writfold admitted, the model refused",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=3, the model untyped=5",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown"
+   "where:is: is:db of a2: writfold unknown, the model no",
+   "where:is: is:db of a3: writfold unknown, the model no",
+   "where:is: is:db of a5: writfold unknown, the model no"
   ],
   "partial 16016800955059802": [
-   "where:is: is:team of a2: writfold unknown, the model no",
-   "where:is: is:team of a4: writfold no, the model unknown"
+   "where:is: is:team of a2: writfold unknown, the model no"
   ],
-  "partial 16560604045400306": [
-   "where:is: is:db of a1: writfold no, the model unknown"
+  "partial 16835038744371104": [
+   "where:is: is:db of a1: writfold unknown, the model no"
+  ],
+  "partial 17040174868193762": [
+   "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no"
+  ],
+  "partial 17201119138529402": [
+   "where:is: is:svc of a1: writfold unknown, the model no"
+  ],
+  "partial 17353706380427792": [
+   "where:is: is:db of a0: writfold unknown, the model no",
+   "where:is: is:db of a1: writfold unknown, the model no"
+  ],
+  "partial 17662433839737440": [
+   "binary:out-vs-count: a0: the count of run-by is untyped, out:run-by says no",
+   "binary:out-vs-count: a2: the count of run-by is untyped, out:run-by says no",
+   "fit: rel:needs__a2__nowhere: writfold untyped, Calculus.Instance misfit",
+   "fit: rel:run-by__a2__nowhere: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=3, the model misfit=5",
+   "totals: writfold untyped=6, the model untyped=4"
   ],
   "partial 18337802037433328": [
    "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no"
   ],
   "partial 19794223437251330": [
-   "where:is: is:team of a0: writfold no, the model unknown",
    "where:is: is:team of a1: writfold unknown, the model no"
   ],
   "partial 19986288972763298": [
    "where:is: is:svc of a0: writfold unknown, the model no",
    "where:is: is:svc of a2: writfold unknown, the model no"
   ],
-  "partial 20693396218947968": [
-   "fit: rel:depends-on__nobody__nowhere: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=5"
+  "partial 21468381847799024": [
+   "where:is: is:job of a0: writfold unknown, the model no",
+   "where:is: is:job of a1: writfold unknown, the model no"
+  ],
+  "partial 24665269379749550": [
+   "where:is: is:db of a0: writfold unknown, the model no"
+  ],
+  "partial 258470925580382": [
+   "where:is: is:svc of a0: writfold unknown, the model no",
+   "where:is: is:svc of a2: writfold unknown, the model no"
   ],
   "partial 27081551482863230": [
    "where:is: is:svc of a2: writfold unknown, the model no",
@@ -1006,13 +1035,13 @@
    "binary:out-vs-count: a3: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a4: the count of needs is untyped, out:needs says no",
    "fit: rel:needs__a1__a4: writfold untyped, Calculus.Instance misfit",
-   "totals: writfold misfit=3, the model misfit=4",
-   "totals: writfold untyped=4, the model untyped=3",
+   "totals: writfold misfit=2, the model misfit=3",
+   "totals: writfold untyped=5, the model untyped=4",
    "where:is: is:db of a0: writfold unknown, the model no"
   ],
   "partial 28442668721795282": [
-   "where:is: is:svc of a2: writfold unknown, the model no",
-   "where:is: is:svc of a5: writfold no, the model unknown"
+   "link: record link run-by a3 a3: writfold refused, the model admitted",
+   "where:is: is:svc of a2: writfold unknown, the model no"
   ],
   "partial 30851461305406484": [
    "where:is: is:job of a0: writfold unknown, the model no",
@@ -1020,158 +1049,119 @@
    "where:is: is:job of a4: writfold unknown, the model no",
    "where:is: is:job of a5: writfold unknown, the model no"
   ],
+  "partial 31376738376251228": [
+   "where:is: is:team of a0: writfold unknown, the model no",
+   "where:is: is:team of a1: writfold unknown, the model no"
+  ],
+  "partial 31417888067916704": [
+   "binary:out-vs-count: a0: the count of run-by is untyped, out:run-by says no",
+   "where:is: is:team of a0: writfold unknown, the model no"
+  ],
+  "partial 32099670043018220": [
+   "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no",
+   "binary:out-vs-count: a2: the count of run-by is untyped, out:run-by says no"
+  ],
+  "partial 33300513816900464": [
+   "where:is: is:job of a0: writfold unknown, the model no"
+  ],
+  "partial 33546663639950444": [
+   "where:is: is:job of a1: writfold unknown, the model no",
+   "where:is: is:job of a3: writfold unknown, the model no",
+   "where:is: is:job of a5: writfold unknown, the model no"
+  ],
+  "partial 33554963985071456": [
+   "fit: rel:needs__a0__nowhere: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=3, the model misfit=4",
+   "totals: writfold untyped=4, the model untyped=3",
+   "where:is: is:job of a1: writfold unknown, the model no"
+  ],
+  "partial 35942209179985688": [
+   "fit: rel:run-by__a1__a0: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=3, the model misfit=4",
+   "totals: writfold untyped=4, the model untyped=3",
+   "where:is: is:svc of a0: writfold unknown, the model no",
+   "where:is: is:svc of a2: writfold unknown, the model no"
+  ],
   "partial 37835330264413310": [
-   "fit: rel:depends-on__a0__nowhere: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=5, the model untyped=6",
    "where:is: is:job of a4: writfold unknown, the model no",
    "where:is: is:job of a5: writfold unknown, the model no"
   ],
   "partial 38053800215577734": [
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a1__a1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=2, the model untyped=3",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
+   "where:is: is:db of a1: writfold unknown, the model no",
+   "where:is: is:db of a2: writfold unknown, the model no"
+  ],
+  "partial 38190953448592004": [
+   "binary:out-vs-count: a0: the count of needs is untyped, out:needs says no",
+   "where:is: is:db of a0: writfold unknown, the model no",
+   "where:is: is:db of a1: writfold unknown, the model no",
+   "where:is: is:db of a3: writfold unknown, the model no"
   ],
   "partial 3887125693568792": [
-   "fit: rel:depends-on__a3__a2: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=2, the model untyped=3"
+   "where:is: is:db of a0: writfold unknown, the model no",
+   "where:is: is:db of a3: writfold unknown, the model no",
+   "where:is: is:db of a4: writfold unknown, the model no"
   ],
   "partial 38892362952250778": [
-   "link: record link depends-on a1 a0: writfold admitted, the model refused"
+   "where:is: is:svc of a0: writfold unknown, the model no"
   ],
-  "partial 43240703837428766": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on=n-a1 --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a0__a1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=1, the model untyped=2",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown",
-   "where:out: out:depends-on of a0: writfold yes, the model unknown",
-   "where:out=: out:depends-on=n-a1 of a0: writfold yes, the model unknown"
-  ],
-  "partial 43315008684413270": [
-   "fit: rel:depends-on__both__a0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__nobody__a0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__nobody__a1: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=4, the model fits=1",
-   "totals: writfold untyped=2, the model untyped=5"
+  "partial 43136472850738670": [
+   "where:is: is:db of a2: writfold unknown, the model no",
+   "where:is: is:db of a3: writfold unknown, the model no"
   ],
   "partial 43692803967161396": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__both__a2: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__n-a4__a4: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=6",
-   "where:in: in:depends-on of a2: writfold yes, the model unknown",
-   "where:in: in:depends-on of a4: writfold yes, the model unknown",
-   "where:out: out:depends-on of a4: writfold yes, the model unknown"
+   "where:is: is:svc of a0: writfold unknown, the model no",
+   "where:is: is:svc of a4: writfold unknown, the model no"
   ],
   "partial 44418982252583060": [
-   "link: record link depends-on a1 a1: writfold admitted, the model refused"
-  ],
-  "partial 44721544157260154": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect violated",
-   "fit: a2: writfold untyped, Calculus.Instance fits",
-   "totals: writfold fits=0, the model fits=1",
-   "totals: writfold untyped=6, the model untyped=5",
-   "where:fit: fit:fits of a2: writfold unknown, the model yes",
-   "where:fit: fit:misfit of a2: writfold unknown, the model no",
-   "where:fit: fit:untyped of a2: writfold yes, the model no"
+   "where:is: is:svc of a0: writfold unknown, the model no"
   ],
   "partial 4633996433021456": [
-   "fit: rel:depends-on__a0__a3: writfold fits|free, Calculus.Instance untyped",
    "fit: rel:needs__both__a3: writfold untyped, Calculus.Instance misfit",
-   "totals: writfold fits=1, the model fits=0",
    "totals: writfold misfit=3, the model misfit=4",
-   "where:has: has:port of a1: writfold no, the model unknown",
-   "where:is: is:svc of a1: writfold no, the model unknown"
+   "totals: writfold untyped=4, the model untyped=3"
   ],
   "partial 46651438848433214": [
-   "fit: rel:depends-on__nobody__nowhere: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=1, the model untyped=2"
+   "fit: rel:run-by__both__a0: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=2, the model misfit=3",
+   "totals: writfold untyped=3, the model untyped=2",
+   "where:is: is:db of a0: writfold unknown, the model no"
   ],
   "partial 48045432457159148": [
    "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a3: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a4: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a5: the count of run-by is untyped, out:run-by says no",
-   "where:is: is:db of a3: writfold no, the model unknown"
+   "link: record link needs a4 a0: writfold refused, the model admitted"
   ],
-  "partial 50399837854838852": [
-   "where:is: is:db of a0: writfold no, the model unknown"
+  "partial 50263371333124784": [
+   "where:is: is:db of a1: writfold unknown, the model no",
+   "where:is: is:db of a4: writfold unknown, the model no"
   ],
   "partial 51633225895287752": [
    "binary:out-vs-count: a0: the count of run-by is untyped, out:run-by says no"
   ],
   "partial 53256867331397312": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=a3 --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a1__a0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__a3__a4: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__a5__a0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__n-a2__a0: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=4, the model fits=0",
-   "totals: writfold untyped=1, the model untyped=5",
-   "where:in: in:depends-on of a0: writfold yes, the model unknown",
-   "where:in: in:depends-on of a4: writfold yes, the model unknown",
-   "where:in=: in:depends-on=a3 of a4: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown",
-   "where:out: out:depends-on of a3: writfold yes, the model unknown"
+   "where:is: is:job of a0: writfold unknown, the model no",
+   "where:is: is:job of a1: writfold unknown, the model no",
+   "where:is: is:job of a2: writfold unknown, the model no",
+   "where:is: is:job of a4: writfold unknown, the model no",
+   "where:is: is:job of a5: writfold unknown, the model no"
   ],
   "partial 53539783525767404": [
-   "where:is: is:job of a0: writfold no, the model unknown",
    "where:is: is:job of a3: writfold unknown, the model no",
    "where:is: is:job of a4: writfold unknown, the model no"
   ],
   "partial 54230355960183086": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a2__a3: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__nobody__a2: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=3, the model untyped=5",
-   "where:in: in:depends-on of a2: writfold yes, the model unknown",
-   "where:in: in:depends-on of a3: writfold yes, the model unknown",
-   "where:is: is:job of a3: writfold unknown, the model no",
-   "where:out: out:depends-on of a2: writfold yes, the model unknown"
+   "where:is: is:job of a3: writfold unknown, the model no"
   ],
   "partial 54701700918762026": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a1__a2: writfold fits|free, Calculus.Instance untyped",
-   "link: record link depends-on a1 a0: writfold admitted, the model refused",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=5",
-   "where:in: in:depends-on of a2: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
-  ],
-  "partial 54778658093144492": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a0__a1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__a1__n-a0: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__n-a0__a1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__nobody__a0: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=4, the model fits=0",
-   "totals: writfold untyped=3, the model untyped=7",
-   "where:in: in:depends-on of a0: writfold yes, the model unknown",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown",
-   "where:out: out:depends-on of a0: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
+   "where:is: is:team of a2: writfold unknown, the model no"
   ],
   "partial 558058619406128": [
    "binary:out-vs-count: a2: the count of run-by is untyped, out:run-by says no",
    "fit: rel:run-by__a2__a2: writfold untyped, Calculus.Instance misfit",
-   "totals: writfold misfit=4, the model misfit=5",
-   "totals: writfold untyped=4, the model untyped=3",
+   "totals: writfold misfit=3, the model misfit=4",
+   "totals: writfold untyped=6, the model untyped=5",
    "where:is: is:job of a2: writfold unknown, the model no"
   ],
   "partial 56355558884997194": [
@@ -1179,78 +1169,63 @@
    "where:is: is:db of a0: writfold unknown, the model no"
   ],
   "partial 56903349517134038": [
-   "fit: rel:depends-on__both__a1: writfold fits|free, Calculus.Instance untyped",
-   "fit: rel:depends-on__both__nowhere: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=0",
-   "totals: writfold untyped=3, the model untyped=5"
+   "fit: rel:needs__a3__a2: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=4, the model misfit=5",
+   "totals: writfold untyped=6, the model untyped=5",
+   "where:is: is:db of a0: writfold unknown, the model no",
+   "where:is: is:db of a2: writfold unknown, the model no",
+   "where:is: is:db of a4: writfold unknown, the model no"
   ],
   "partial 5743192839092330": [
-   "fit: rel:depends-on__both__n-a3: writfold fits|free, Calculus.Instance untyped",
-   "totals: writfold fits=2, the model fits=1",
-   "totals: writfold untyped=0, the model untyped=1"
+   "where:is: is:db of a0: writfold unknown, the model no",
+   "where:is: is:db of a1: writfold unknown, the model no",
+   "where:is: is:db of a3: writfold unknown, the model no"
   ],
   "partial 58223065583904878": [
+   "binary:out-vs-count: a1: the count of run-by is untyped, out:run-by says no",
    "binary:out-vs-count: a2: the count of run-by is untyped, out:run-by says no",
-   "where:is: is:svc of a0: writfold unknown, the model no",
-   "where:is: is:svc of a2: writfold no, the model unknown"
-  ],
-  "partial 60783885192738368": [
-   "link: record link depends-on a1 a0: writfold admitted, the model refused",
-   "where:is: is:svc of a0: writfold no, the model unknown"
+   "link: record link run-by a1 a1: writfold refused, the model admitted",
+   "where:is: is:svc of a0: writfold unknown, the model no"
   ],
   "partial 63932949671581538": [
    "fit: rel:needs__a1__a0: writfold untyped, Calculus.Instance misfit",
    "totals: writfold misfit=2, the model misfit=3",
    "totals: writfold untyped=4, the model untyped=3"
   ],
+  "partial 64034527601561540": [
+   "fit: rel:needs__a2__a1: writfold untyped, Calculus.Instance misfit",
+   "fit: rel:needs__a3__a3: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=4, the model misfit=6",
+   "totals: writfold untyped=4, the model untyped=2"
+  ],
   "partial 64125038677941770": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a1__a3: writfold fits|free, Calculus.Instance untyped",
-   "link: record link depends-on a1 a2: writfold admitted, the model refused",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=5",
-   "where:in: in:depends-on of a3: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
+   "where:is: is:db of a1: writfold unknown, the model no",
+   "where:is: is:db of a2: writfold unknown, the model no",
+   "where:is: is:db of a3: writfold unknown, the model no"
   ],
   "partial 64266732843878096": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect violated",
-   "fit: a4: writfold untyped, Calculus.Instance fits",
-   "fit: a5: writfold untyped, Calculus.Instance fits",
-   "totals: writfold fits=1, the model fits=3",
-   "totals: writfold untyped=3, the model untyped=1",
-   "where:fit: fit:fits of a4: writfold unknown, the model yes",
-   "where:fit: fit:fits of a5: writfold unknown, the model yes",
-   "where:fit: fit:misfit of a4: writfold unknown, the model no",
-   "where:fit: fit:misfit of a5: writfold unknown, the model no",
-   "where:fit: fit:untyped of a4: writfold yes, the model no",
-   "where:fit: fit:untyped of a5: writfold yes, the model no",
    "where:is: is:svc of a0: writfold unknown, the model no",
-   "where:is: is:svc of a1: writfold no, the model unknown",
    "where:is: is:svc of a4: writfold unknown, the model no",
    "where:is: is:svc of a5: writfold unknown, the model no"
   ],
-  "partial 64772947211535632": [
-   "link: record link depends-on a0 a2: writfold admitted, the model refused"
+  "partial 64677689268176456": [
+   "fit: rel:needs__a0__nowhere: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=1, the model misfit=2",
+   "totals: writfold untyped=3, the model untyped=2",
+   "where:is: is:job of a0: writfold unknown, the model no",
+   "where:is: is:job of a1: writfold unknown, the model no"
   ],
-  "partial 65345805185067386": [
-   "where:is: is:svc of a0: writfold no, the model unknown"
+  "partial 64772947211535632": [
+   "where:is: is:db of a2: writfold unknown, the model no"
+  ],
+  "partial 65264287270300628": [
+   "where:is: is:job of a0: writfold unknown, the model no",
+   "where:is: is:job of a2: writfold unknown, the model no"
   ],
   "partial 67656681084898814": [
-   "expect: fit:fits --expect none: writfold unknown, Calculus.expect violated",
-   "expect: fit:untyped --expect none: writfold violated, Calculus.expect unknown",
-   "fit: a1: writfold untyped, Calculus.Instance fits",
-   "fit: a2: writfold untyped, Calculus.Instance fits",
    "fit: rel:run-by__a1__a1: writfold untyped, Calculus.Instance misfit",
-   "totals: writfold fits=0, the model fits=2",
    "totals: writfold misfit=1, the model misfit=2",
-   "totals: writfold untyped=3, the model untyped=0",
-   "where:fit: fit:fits of a1: writfold unknown, the model yes",
-   "where:fit: fit:fits of a2: writfold unknown, the model yes",
-   "where:fit: fit:misfit of a1: writfold unknown, the model no",
-   "where:fit: fit:misfit of a2: writfold unknown, the model no",
-   "where:fit: fit:untyped of a1: writfold yes, the model no",
-   "where:fit: fit:untyped of a2: writfold yes, the model no",
+   "totals: writfold untyped=3, the model untyped=2",
    "where:is: is:team of a0: writfold unknown, the model no",
    "where:is: is:team of a1: writfold unknown, the model no"
   ],
@@ -1258,25 +1233,14 @@
    "where:is: is:db of a1: writfold unknown, the model no",
    "where:is: is:db of a2: writfold unknown, the model no"
   ],
-  "partial 69357851399661344": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__both__a1: writfold fits|free, Calculus.Instance untyped",
-   "link: record link depends-on a0 a0: writfold admitted, the model refused",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=4, the model untyped=5",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown"
+  "partial 7641458989353536": [
+   "fit: rel:run-by__a2__nowhere: writfold untyped, Calculus.Instance misfit",
+   "totals: writfold misfit=0, the model misfit=1",
+   "totals: writfold untyped=7, the model untyped=6"
   ],
   "partial 9039463926041564": [
-   "expect: in:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "expect: in:depends-on=a1 --expect none: writfold violated, Calculus.expect unknown",
-   "expect: out:depends-on --expect none: writfold violated, Calculus.expect unknown",
-   "fit: rel:depends-on__a1__a1: writfold fits|free, Calculus.Instance untyped",
-   "link: record link depends-on a1 a0: writfold admitted, the model refused",
-   "totals: writfold fits=1, the model fits=0",
-   "totals: writfold untyped=3, the model untyped=4",
-   "where:in: in:depends-on of a1: writfold yes, the model unknown",
-   "where:in=: in:depends-on=a1 of a1: writfold yes, the model unknown",
-   "where:out: out:depends-on of a1: writfold yes, the model unknown"
+   "where:is: is:db of a0: writfold unknown, the model no",
+   "where:is: is:db of a1: writfold unknown, the model no"
   ]
  }
 }
