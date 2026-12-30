@@ -216,6 +216,14 @@ impl Engine {
         released: Vec<Released>,
         out: &mut Vec<Command>,
     ) {
+        let held_len = self
+            .agents
+            .get(&agent)
+            .and_then(|s| s.hold.as_ref())
+            .map_or(0, |h| h.slots.len());
+        if !mail::can_take(held_len) {
+            return;
+        }
         let deadline_ms = self
             .now_ms()
             .saturating_add(Site::MailDeliver.deadline_ms());
@@ -280,7 +288,7 @@ impl Engine {
     }
 
     /// Send the held request: the mail that passed goes in it, in order;
-    /// the rest bounces to its senders.
+    /// the rest bounces to its senders (`native::mail::partition_held`).
     fn finish_hold(&mut self, agent: AgentId, out: &mut Vec<Command>) {
         let Some(hold) = self
             .agents
@@ -290,24 +298,32 @@ impl Engine {
             return;
         };
         let mut released = hold.released;
-        for slot in hold.slots {
+        let ids: Vec<u32> = (0..hold.slots.len()).map(count).collect();
+        let passes: Vec<bool> = hold
+            .slots
+            .iter()
+            .map(|s| matches!(s.answer, Some(Ok(()))))
+            .collect();
+        let (delivered_ids, _) = mail::partition_held(&ids, &passes);
+        for (idx, slot) in hold.slots.into_iter().enumerate() {
+            let passed = delivered_ids.contains(&count(idx));
             if site_of(&slot.envelope) == Site::PromptSubmit {
-                match slot.answer {
-                    Some(Ok(())) => {
+                match (passed, &slot.answer) {
+                    (true, Some(Ok(()))) => {
                         let words = (slot.envelope, slot.notes);
                         self.steered(words, &mut released, out);
                     }
-                    Some(Err(ref why)) => {
+                    (_, Some(Err(why))) => {
                         let why = why.clone();
                         self.not_steered(slot, why, out);
                     }
-                    None => self.not_steered(slot, "prompt-submit did not answer".into(), out),
+                    _ => self.not_steered(slot, "prompt-submit did not answer".into(), out),
                 }
                 continue;
             }
             let Envelope { from, text, .. } = slot.envelope.clone();
-            match slot.answer {
-                Some(Ok(())) => {
+            match (passed, slot.answer) {
+                (true, Some(Ok(()))) => {
                     out.push(Command::Show(View::MailDelivered {
                         from,
                         to: agent,
@@ -315,8 +331,8 @@ impl Engine {
                     }));
                     released.push(Released::Mail { from, text });
                 }
-                Some(Err(reason)) => self.bounce(slot.envelope, &reason, out),
-                None => self.bounce(slot.envelope, "mail-deliver did not answer", out),
+                (_, Some(Err(reason))) => self.bounce(slot.envelope, &reason, out),
+                _ => self.bounce(slot.envelope, "mail-deliver did not answer", out),
             }
         }
         if let Some(state) = self.agents.get_mut(&agent) {
@@ -386,14 +402,27 @@ impl Engine {
         }
     }
 
-    /// A child's turn ended for good: mail still waiting for it is all
-    /// returned to its senders, none is kept (`native::mail::at_end`).
+    /// A child's turn ended for good: mail held for delivery and mail still
+    /// waiting for it are all returned to their senders, in order, and none is
+    /// kept (`native::mail::close_box`, #1844, #1835).
     pub(crate) fn close_box(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        let held: Vec<Envelope> = self
+            .agents
+            .get_mut(&agent)
+            .and_then(|state| state.hold.take())
+            .map(|h| h.slots.into_iter().map(|s| s.envelope).collect())
+            .unwrap_or_default();
         let waiting = self.mail.close(agent);
-        let settled = mail::at_end(count(waiting.len()));
-        let bounced = usize::try_from(settled.bounced).unwrap_or(usize::MAX);
-        for envelope in waiting.into_iter().take(bounced) {
-            self.bounce(envelope, "its recipient's turn ended before delivery", out);
+        let held_n = held.len();
+        let held_ids: Vec<u32> = (0..held_n).map(count).collect();
+        let wait_ids: Vec<u32> = (held_n..held_n.saturating_add(waiting.len()))
+            .map(count)
+            .collect();
+        let mut all: Vec<Option<Envelope>> = held.into_iter().chain(waiting).map(Some).collect();
+        for idx in mail::close_box(&held_ids, &wait_ids) {
+            if let Some(envelope) = all.get_mut(idx as usize).and_then(Option::take) {
+                self.bounce(envelope, "its recipient's turn ended before delivery", out);
+            }
         }
     }
 

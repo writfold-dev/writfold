@@ -178,6 +178,7 @@ import Writfold.Conform.Grants
 import Writfold.Conform.Authority
 import Writfold.Conform.Model
 import Writfold.Conform.Mail
+import Writfold.Conform.Names
 import Writfold.Conform.Task
 import Writfold.Conform.Provider
 import Writfold.Conform.Run

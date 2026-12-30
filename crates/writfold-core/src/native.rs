@@ -21,6 +21,7 @@ pub mod instructions;
 pub mod mail;
 pub mod mode;
 pub mod model;
+pub mod names;
 pub mod provider;
 pub mod receipt;
 pub mod report;

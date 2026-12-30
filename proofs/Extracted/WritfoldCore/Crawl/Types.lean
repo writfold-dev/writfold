@@ -31,7 +31,7 @@ inductive crawl.Robots where
 | Failed : crawl.Robots
 
 /-- [writfold_core::crawl::Gate]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 392:0-396:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 356:0-360:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Gate where
@@ -40,7 +40,7 @@ inductive crawl.Gate where
 | Fail : crawl.Gate
 
 /-- [writfold_core::crawl::Contact]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 416:0-423:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 380:0-387:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Contact where

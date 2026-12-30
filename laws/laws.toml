@@ -1118,18 +1118,52 @@ laws = [
 ]
 
 [[link]]
-function = "native.mail.at_end"
-implements = "Calculus.Mail.atEnd"
-theorem = "Writfold.Core.Conform.at_end_implements"
-laws = ["Calculus.Mail.bounce_on_end"]
+function = "native.mail.accept_send"
+implements = "Calculus.Mail.acceptSend"
+theorem = "Writfold.Core.Conform.accept_send_implements"
+laws = ["Calculus.Mail.accept_send_iff"]
+
+[[link]]
+function = "native.mail.can_take"
+implements = "Calculus.Mail.canTake"
+theorem = "Writfold.Core.Conform.can_take_implements"
+laws = ["Calculus.Mail.can_take_iff"]
+
+[[link]]
+function = "native.mail.partition_held"
+implements = "Calculus.Mail.partitionHeld"
+theorem = "Writfold.Core.Conform.partition_held_implements"
+laws = ["Calculus.Mail.partition_held_sublist", "Calculus.Mail.partition_held_perm"]
+
+[[link]]
+function = "native.mail.close_box"
+implements = "Calculus.Mail.closeBox"
+theorem = "Writfold.Core.Conform.close_box_implements"
+laws = ["Calculus.Mail.close_box_returns_all"]
 
 [[local]]
 type = "native.mail.Route"
 why = "where one message goes, the harness's routing and not a KB word; mailRoute is onto"
 
-[[local]]
-type = "native.mail.Settled"
-why = "what becomes of the mail waiting at a turn's end: counts, not a stored word"
+[[link]]
+function = "native.names.is_slug"
+runs = false
+issue = 1838
+implements = "Calculus.Names.isSlug"
+theorem = "Writfold.Core.Conform.is_slug_implements"
+laws = ["Calculus.Names.is_slug_no_sep"]
+
+[[link]]
+function = "native.names.has_suffix"
+implements = "Calculus.Names.hasSuffix"
+theorem = "Writfold.Core.Conform.has_suffix_implements"
+laws = ["Calculus.Names.has_suffix_iff"]
+
+[[link]]
+function = "native.names.next_suffix"
+implements = "Calculus.Names.nextSuffix"
+theorem = "Writfold.Core.Conform.next_suffix_implements"
+laws = ["Calculus.Names.next_suffix_pos", "Calculus.Names.next_suffix_fresh", "Calculus.Names.assign_preserves_nodup"]
 
 [[link]]
 function = "native.task.after"

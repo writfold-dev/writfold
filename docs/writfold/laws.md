@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=526 declared_out=420 remainder=0 of 946`
+`LAW_COVERAGE judged=530 declared_out=420 remainder=0 of 950`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=13 laws_only_of_them=48`
+`NOT_RUN kernels=12 laws_only_of_them=45`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -4419,68 +4419,6 @@ cite_resolves_to_fetched (recordSame : Bool) (held : Held) (anchored atCited : B
 - Implemented by: `crawl.stored`
 - Derived: kept_names_fetched: crawl-law-kept-without-record and crawl-law-write-over-other break kept_names_fetched
 
-### `Calculus.Crawl.worse_whole`
-
-Folding one outcome stays whole only from whole, on a kept, reused or confirmed one.
-
-```lean
-worse_whole (acc : Exit) (o : Outcome) : worse acc o = .whole ↔ acc = .whole ∧ (o = .kept ∨ o = .reused ∨ o = .confirmed)
-```
-
-- Proved, not yet run (#1620): `crawl.worse`
-- Caught by: `crawl-law-kept-is-incomplete`
-
-### `Calculus.Crawl.worse_error`
-
-Folding one outcome is an error exactly when either was.
-
-```lean
-worse_error (acc : Exit) (o : Outcome) : worse acc o = .error ↔ acc = .error ∨ o = .error
-```
-
-- Proved, not yet run (#1620): `crawl.worse`
-- Caught by: `crawl-law-error-is-incomplete`
-
-### `Calculus.Crawl.fold_whole`
-
-Folding a list from any start is whole exactly when the start is and every seed is kept, reused or confirmed.
-
-```lean
-fold_whole (l : List Outcome) (acc : Exit) : l.foldl worse acc = .whole ↔ acc = .whole ∧ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed
-```
-
-
-### `Calculus.Crawl.fold_error`
-
-Folding a list from any start is an error exactly when the start is or some seed is.
-
-```lean
-fold_error (l : List Outcome) (acc : Exit) : l.foldl worse acc = .error ↔ acc = .error ∨ ∃ o ∈ l, o = .error
-```
-
-
-### `Calculus.Crawl.exit_zero_iff_whole`
-
-A run ends whole exactly when every seed was kept, reused or confirmed.
-
-```lean
-exit_zero_iff_whole (l : List Outcome) : exit l = .whole ↔ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed
-```
-
-- Proved, not yet run (#1620): `crawl.exit`
-- Caught by: `crawl-law-exit-starts-incomplete`
-
-### `Calculus.Crawl.exit_error_iff`
-
-A run ends in error exactly when some seed did.
-
-```lean
-exit_error_iff (l : List Outcome) : exit l = .error ↔ ∃ o ∈ l, o = .error
-```
-
-- Proved, not yet run (#1620): `crawl.exit`
-- Derived: fold_error over worse_error: crawl-law-error-is-incomplete breaks worse_error
-
 ### `Calculus.Crawl.robots_go_iff`
 
 A fetch goes ahead exactly when robots.txt allows the path or there is none.
@@ -4498,17 +4436,6 @@ A seed stopped by robots.txt is never kept or reused.
 
 ```lean
 robots_stop_unfetched (r : Robots) (o : Outcome) (h : robots r = some o) : o ≠ .kept ∧ o ≠ .reused
-```
-
-- Implemented by: `crawl.robots`
-- Caught by: `crawl-law-robots-failed-kept`
-
-### `Calculus.Crawl.robots_stop_incomplete`
-
-A seed stopped by robots.txt makes a whole run incomplete, never whole.
-
-```lean
-robots_stop_incomplete (r : Robots) (o : Outcome) (h : robots r = some o) : worse .whole o = .incomplete
 ```
 
 - Implemented by: `crawl.robots`
@@ -4700,6 +4627,17 @@ unexamined_never_pass (r : Report) (i : Item) (hi : i ∈ r.items) (h : examined
 
 - Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
+
+### `Calculus.Crawl.robots_stop_incomplete`
+
+A seed stopped by robots.txt never makes a report whole (#1627).
+
+```lean
+robots_stop_incomplete (r : Robots) (o : Outcome) (rep : Report) (i : Item) (h : robots r = some o) (hi : i ∈ rep.items) (ho : i.outcome = o) : derive rep ≠ .whole
+```
+
+- Implemented by: `crawl.robots`
+- Caught by: `crawl-law-robots-failed-kept`
 
 ### `Calculus.Crawl.stale_never_pass`
 
@@ -5961,7 +5899,7 @@ handed_is_never_taken (driven : Bool) (ops : List Calculus.Asked.Op) (only : ∀
 - Proved, not yet run (#1078): `native.absent.question`
 - Caught by: `absent-law-handed-is-put`
 
-## Mail: an address names one live agent, and a finished agent bounces
+## Mail: an address names one live agent, the two-step box delivers or returns each accepted message once in order, and closing drains both held and waiting
 
 From `proofs/Calculus/Mail.lean`.
 
@@ -6009,16 +5947,169 @@ unknown_refused : route 0 0 = .unknown
 - Implemented by: `native.mail.route`
 - Caught by: `mail-law-unknown-ended`
 
-### `Calculus.Mail.bounce_on_end`
+### `Calculus.Mail.accept_send_iff`
 
-All of it bounces and none is kept.
+A message is accepted exactly when the box is open and under `bound`.
 
 ```lean
-bounce_on_end (waiting : Nat) : (atEnd waiting).1 = waiting ∧ (atEnd waiting).2 = 0
+accept_send_iff (isOpen : Bool) (waitingLen bound : Nat) : acceptSend isOpen waitingLen bound = true ↔ isOpen = true ∧ waitingLen < bound
 ```
 
-- Implemented by: `native.mail.at_end`
-- Caught by: `mail-law-end-keeps`
+- Implemented by: `native.mail.accept_send`
+- Caught by: `mail-law-sent-to-ended`
+
+### `Calculus.Mail.can_take_iff`
+
+A request may take waiting messages exactly when nothing is already held.
+
+```lean
+can_take_iff (heldLen : Nat) : canTake heldLen = true ↔ heldLen = 0
+```
+
+- Implemented by: `native.mail.can_take`
+- Caught by: `mail-law-can-take-always`
+
+### `Calculus.Mail.partition_held_sublist`
+
+Delivered messages are a sublist of held messages (in acceptance order).
+
+```lean
+partition_held_sublist (held : List Nat) (pass : List Bool) : (partitionHeld held pass).1.Sublist held
+```
+
+- Implemented by: `native.mail.partition_held`
+- Caught by: `mail-law-partition-invents`
+
+### `Calculus.Mail.partition_held_perm`
+
+Every held message is accounted for exactly once: delivered or returned.
+
+```lean
+partition_held_perm (held : List Nat) (pass : List Bool) : held.Perm ((partitionHeld held pass).1 ++ (partitionHeld held pass).2)
+```
+
+- Implemented by: `native.mail.partition_held`
+- Caught by: `mail-law-partition-drops-refused`, `mail-law-partition-invents`
+
+### `Calculus.Mail.close_box_returns_all`
+
+Closing a box returns both held and waiting messages in order, keeping none.
+
+```lean
+close_box_returns_all {M : Type} (held waiting : List M) : (closeBox held waiting).length = held.length + waiting.length ∧ closeBox held waiting = held ++ waiting
+```
+
+- Implemented by: `native.mail.close_box`
+- Caught by: `mail-law-end-forgets-held`
+
+### `Calculus.Mail.post_sound`
+
+Every queue step preserves `Sound`: accepted messages split cleanly into delivered/returned (in acceptance order) plus held and waiting under `bound`.
+
+```lean
+post_sound {M : Type} (bound : Nat) (b : Box M) (p : Post M) (s : Sound bound b) : Sound bound (post bound b p)
+```
+
+- Caught by: `mail-law-drop-on-full`, `mail-law-delivered-still-held`, `mail-law-refused-dropped`, `mail-law-stop-forgets-held`, `mail-law-end-forgets-held`, `mail-law-kept-at-end`, `mail-law-second-take-overwrites`, `mail-law-sent-to-ended`, `mail-law-newest-first`, `mail-law-can-take-always`
+
+### `Calculus.Mail.box_sound`
+
+**Nothing is lost or doubled, and what is delivered is in order.** After any sequence of sends, takes, verdicts, stops and a close.
+
+```lean
+box_sound {M : Type} (bound : Nat) (ps : List (Post M)) : Sound bound (posts bound (Box.empty M) ps)
+```
+
+- Derived: induction over post_sound; mail-law-* mutants break post_sound
+
+### `Calculus.Mail.delivered_in_order`
+
+What was delivered is in the order accepted.
+
+```lean
+delivered_in_order {M : Type} (bound : Nat) (ps : List (Post M)) : (posts bound (Box.empty M) ps).delivered.Sublist (posts bound (Box.empty M) ps).accepted
+```
+
+- Derived: corollary of box_sound
+
+### `Calculus.Mail.closed_empties`
+
+After the agent ended, every message that was accepted was delivered once or returned once, and none waits or is held.
+
+```lean
+closed_empties {M : Type} (bound : Nat) (ps : List (Post M)) : (posts bound (Box.empty M) ps).isOpen = false → (posts bound (Box.empty M) ps).accepted.Perm ((posts bound (Box.empty M) ps).delivered ++ (posts bound (Box.empty M) ps).returned) ∧ (posts bound (Box.empty M) ps).held = [] ∧ (posts bound (Box.empty M) ps).waiting = []
+```
+
+- Derived: corollary of box_sound
+
+### `Calculus.Mail.box_ground`
+
+Ground witness for the two-step mail queue.
+
+```lean
+box_ground : let b
+```
+
+- Caught by: `mail-law-drop-on-full`, `mail-law-refused-dropped`, `mail-law-kept-at-end`, `mail-law-sent-to-ended`
+
+## Agent address slugs and unique suffix assignment: slugs forbid separators and nextSuffix preserves session-wide uniqueness
+
+From `proofs/Calculus/Names.lean`.
+
+### `Calculus.Names.is_slug_no_sep`
+
+A valid slug contains neither `'/'` (47) nor `'#'` (35).
+
+```lean
+is_slug_no_sep (bytes : List Nat) (h : isSlug bytes = true) : 47 ∉ bytes ∧ 35 ∉ bytes
+```
+
+- Proved, not yet run (#1838): `native.names.is_slug`
+- Caught by: `names-law-slug-allows-slash`
+
+### `Calculus.Names.has_suffix_iff`
+
+`hasSuffix` reports exact membership.
+
+```lean
+has_suffix_iff (taken : List Nat) (cand : Nat) : hasSuffix taken cand = true ↔ cand ∈ taken
+```
+
+- Implemented by: `native.names.has_suffix`
+- Caught by: `names-law-has-suffix-always-false`
+
+### `Calculus.Names.next_suffix_pos`
+
+`nextSuffix` is always at least `1`.
+
+```lean
+next_suffix_pos (taken : List Nat) : 1 ≤ nextSuffix taken
+```
+
+- Implemented by: `native.names.next_suffix`
+- Caught by: `names-law-next-suffix-zero`
+
+### `Calculus.Names.next_suffix_fresh`
+
+`nextSuffix` is never among the already-assigned suffixes.
+
+```lean
+next_suffix_fresh (taken : List Nat) : nextSuffix taken ∉ taken
+```
+
+- Implemented by: `native.names.next_suffix`
+- Caught by: `names-law-next-suffix-skips-check`
+
+### `Calculus.Names.assign_preserves_nodup`
+
+Adding `nextSuffix` to a duplicate-free session list preserves uniqueness.
+
+```lean
+assign_preserves_nodup (taken : List Nat) (h : taken.Nodup) : (nextSuffix taken :: taken).Nodup
+```
+
+- Implemented by: `native.names.next_suffix`
+- Derived: List.nodup_cons over next_suffix_fresh; names-law-next-suffix-skips-check breaks next_suffix_fresh
 
 ## A command left running: it reaches no more than its run, takes one end, is told once and wakes the model within a bound
 
@@ -16144,8 +16235,6 @@ kernel that runs, or it goes.
 
 | Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |
 |---|---|---|---|
-| `crawl.exit` | #1620 | `Calculus.Crawl.exit_zero_iff_whole`, `Calculus.Crawl.exit_error_iff` | — |
-| `crawl.worse` | #1620 | `Calculus.Crawl.worse_whole`, `Calculus.Crawl.worse_error` | — |
 | `gate.run_about.answer` | #1215 | `Calculus.GateAbout.unnamed_met_needs_every_subject`, `Calculus.GateAbout.unmet_is_named`, `Calculus.GateAbout.named_judges_one`, `Calculus.GateAbout.withdrawal_never_meets`, `Calculus.GateAbout.withdrawal_needs_another_met`, `Calculus.GateAbout.nothing_asked_says_why` | — |
 | `gate.run_about.bound` | #1215 | `Calculus.GateAbout.about_bound_iff`, `Calculus.GateAbout.other_subject_never_bound`, `Calculus.GateAbout.two_subjects_never_share`, `Calculus.GateAbout.declared_about_requires_record`, `Calculus.GateAbout.undeclared_about_refuses_record`, `Calculus.GateAbout.about_only_withholds`, `Calculus.GateAbout.no_about_unchanged`, `Calculus.GateAbout.record_and_about` | — |
 | `gate.run_about.fresh` | #1215 | `Calculus.GateAbout.file_is_state`, `Calculus.GateAbout.other_file_never_fresh` | — |
@@ -16155,6 +16244,7 @@ kernel that runs, or it goes.
 | `guard.require.holds` | #1721 | `Calculus.PlanSet.holds_met_iff`, `Calculus.PlanSet.holds_unknown_iff` | — |
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
+| `native.names.is_slug` | #1838 | `Calculus.Names.is_slug_no_sep` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |
 
@@ -16208,7 +16298,6 @@ kernel that runs, or it goes.
 | `crawl.counts` | `Calculus.Crawl.counts` | `Writfold.Core.Conform.crawl_counts_implements` |
 | `crawl.derive` | `Calculus.Crawl.derive` | `Writfold.Core.Conform.crawl_derive_implements` |
 | `crawl.examined` | `Calculus.Crawl.examined` | `Writfold.Core.Conform.crawl_examined_implements` |
-| `crawl.exit` | `Calculus.Crawl.exit` | `Writfold.Core.Conform.crawl_exit_implements` |
 | `crawl.follow` | `Calculus.Crawl.follow` | `Writfold.Core.Conform.crawl_follow_implements` |
 | `crawl.gate` | `Calculus.Crawl.gate` | `Writfold.Core.Conform.crawl_gate_implements` |
 | `crawl.publish` | `Calculus.Crawl.publish` | `Writfold.Core.Conform.crawl_publish_implements` |
@@ -16220,7 +16309,6 @@ kernel that runs, or it goes.
 | `crawl.stored` | `Calculus.Crawl.stored` | `Writfold.Core.Conform.crawl_stored_implements` |
 | `crawl.unexpired` | `Calculus.Crawl.unexpired` | `Writfold.Core.Conform.crawl_unexpired_implements` |
 | `crawl.within` | `Calculus.Crawl.within` | `Writfold.Core.Conform.crawl_within_implements` |
-| `crawl.worse` | `Calculus.Crawl.worse` | `Writfold.Core.Conform.crawl_worse_implements` |
 | `decision.step` | `Calculus.Life.way` | `Writfold.Core.Conform.decision_step_implements` |
 | `decision.writes` | `Calculus.Tri.all` | `Writfold.Core.Conform.decision_writes_implements` |
 | `delivery.deciding` | `Calculus.deciding` | `Writfold.Core.Conform.delivery_deciding_implements` |
@@ -16429,7 +16517,10 @@ kernel that runs, or it goes.
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
 | `native.grants.lend` | `Calculus.Grants.lend` | `Writfold.Core.Conform.lend_implements` |
 | `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
-| `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
+| `native.mail.accept_send` | `Calculus.Mail.acceptSend` | `Writfold.Core.Conform.accept_send_implements` |
+| `native.mail.can_take` | `Calculus.Mail.canTake` | `Writfold.Core.Conform.can_take_implements` |
+| `native.mail.close_box` | `Calculus.Mail.closeBox` | `Writfold.Core.Conform.close_box_implements` |
+| `native.mail.partition_held` | `Calculus.Mail.partitionHeld` | `Writfold.Core.Conform.partition_held_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
 | `native.mode.ceiling` | `Calculus.Mode.ceiling` | `Writfold.Core.Conform.mode_ceiling_implements` |
 | `native.mode.in_cycle` | `Calculus.Mode.inCycle` | `Writfold.Core.Conform.mode_in_cycle_implements` |
@@ -16456,6 +16547,9 @@ kernel that runs, or it goes.
 | `native.model.row` | `Calculus.Model.row` | `Writfold.Core.Conform.model_row_implements` |
 | `native.model.sent` | `Calculus.Model.sent` | `Writfold.Core.Conform.model_sent_implements` |
 | `native.model.usable` | `Calculus.Model.usable` | `Writfold.Core.Conform.model_usable_implements` |
+| `native.names.has_suffix` | `Calculus.Names.hasSuffix` | `Writfold.Core.Conform.has_suffix_implements` |
+| `native.names.is_slug` | `Calculus.Names.isSlug` | `Writfold.Core.Conform.is_slug_implements` |
+| `native.names.next_suffix` | `Calculus.Names.nextSuffix` | `Writfold.Core.Conform.next_suffix_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
 | `native.policy.host_satisfiable` | `Calculus.SitePolicy.hostSatisfiable` | `Writfold.Core.Conform.host_satisfiable_implements` |
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |

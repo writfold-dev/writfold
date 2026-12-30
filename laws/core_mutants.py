@@ -777,8 +777,84 @@ CORE_MUTANTS = (
                ("Calculus.Mail.ended_bounces", "Calculus.Mail.route_exact")),
     CoreMutant("mail-law-unknown-ended", "Mail.lean", "  else if 0 < ended then .ended\n  else .unknown",
                "  else if 0 < ended then .ended\n  else .ended", ("Calculus.Mail.unknown_refused",)),
-    CoreMutant("mail-law-end-keeps", "Mail.lean", "def atEnd (waiting : Nat) : Nat × Nat := (waiting, 0)",
-               "def atEnd (waiting : Nat) : Nat × Nat := (0, waiting)", ("Calculus.Mail.bounce_on_end",)),
+    CoreMutant("mail-law-drop-on-full", "Mail.lean",
+               "    if acceptSend b.isOpen b.waiting.length bound = true then\n"
+               "      { b with accepted := b.accepted ++ [m], waiting := b.waiting ++ [m] }\n"
+               "    else b",
+               "    if acceptSend b.isOpen b.waiting.length bound = true then\n"
+               "      { b with accepted := b.accepted ++ [m], waiting := b.waiting ++ [m] }\n"
+               "    else { b with accepted := b.accepted ++ [m], waiting := b.waiting.drop 1 ++ [m] }",
+               ("Calculus.Mail.post_sound", "Calculus.Mail.box_ground")),
+    CoreMutant("mail-law-delivered-still-held", "Mail.lean",
+               "      returned := b.returned ++ b.held.filter (fun m => !pass m),\n"
+               "      held := [] }",
+               "      returned := b.returned ++ b.held.filter (fun m => !pass m) }",
+               ("Calculus.Mail.post_sound",)),
+    CoreMutant("mail-law-refused-dropped", "Mail.lean",
+               "      returned := b.returned ++ b.held.filter (fun m => !pass m),\n"
+               "      held := [] }",
+               "      held := [] }",
+               ("Calculus.Mail.post_sound", "Calculus.Mail.box_ground")),
+    CoreMutant("mail-law-stop-forgets-held", "Mail.lean",
+               "  | .drop =>\n    { b with returned := b.returned ++ b.held, held := [] }",
+               "  | .drop =>\n    { b with held := [] }",
+               ("Calculus.Mail.post_sound",)),
+    CoreMutant("mail-law-end-forgets-held", "Mail.lean",
+               "def closeBox {M : Type} (held waiting : List M) : List M :=\n  held ++ waiting",
+               "def closeBox {M : Type} (held waiting : List M) : List M :=\n  waiting",
+               ("Calculus.Mail.close_box_returns_all", "Calculus.Mail.post_sound")),
+    CoreMutant("mail-law-kept-at-end", "Mail.lean",
+               "      { b with\n"
+               "        returned := b.returned ++ closeBox b.held b.waiting,\n"
+               "        held := [],\n"
+               "        waiting := [],\n"
+               "        isOpen := false }",
+               "      { b with isOpen := false }",
+               ("Calculus.Mail.post_sound", "Calculus.Mail.box_ground")),
+    CoreMutant("mail-law-second-take-overwrites", "Mail.lean",
+               "    if canTake b.held.length = true then\n"
+               "      { b with held := b.waiting, waiting := [] }\n"
+               "    else b",
+               "    { b with held := b.waiting, waiting := [] }",
+               ("Calculus.Mail.post_sound",)),
+    CoreMutant("mail-law-sent-to-ended", "Mail.lean",
+               "def acceptSend (isOpen : Bool) (waitingLen bound : Nat) : Bool :=\n"
+               "  isOpen && decide (waitingLen < bound)",
+               "def acceptSend (isOpen : Bool) (waitingLen bound : Nat) : Bool :=\n"
+               "  decide (waitingLen < bound)",
+               ("Calculus.Mail.accept_send_iff", "Calculus.Mail.post_sound", "Calculus.Mail.box_ground")),
+    CoreMutant("mail-law-newest-first", "Mail.lean",
+               "      { b with accepted := b.accepted ++ [m], waiting := b.waiting ++ [m] }",
+               "      { b with accepted := b.accepted ++ [m], waiting := m :: b.waiting }",
+               ("Calculus.Mail.post_sound",)),
+    CoreMutant("mail-law-can-take-always", "Mail.lean",
+               "def canTake (heldLen : Nat) : Bool :=\n  decide (heldLen = 0)",
+               "def canTake (_heldLen : Nat) : Bool :=\n  true",
+               ("Calculus.Mail.can_take_iff", "Calculus.Mail.post_sound")),
+    CoreMutant("mail-law-partition-drops-refused", "Mail.lean",
+               "    if ok then (m :: p.1, p.2) else (p.1, m :: p.2)",
+               "    if ok then (m :: p.1, p.2) else (p.1, p.2)",
+               ("Calculus.Mail.partition_held_perm",)),
+    CoreMutant("mail-law-partition-invents", "Mail.lean",
+               "  | [], _ => ([], [])",
+               "  | [], _ => ([0], [])",
+               ("Calculus.Mail.partition_held_sublist", "Calculus.Mail.partition_held_perm")),
+    CoreMutant("names-law-slug-allows-slash", "Names.lean",
+               "def isSlugRest (b : Nat) : Bool :=\n  isSlugStart b || decide (b = 45)",
+               "def isSlugRest (b : Nat) : Bool :=\n  isSlugStart b || decide (b = 45) || decide (b = 47)",
+               ("Calculus.Names.is_slug_no_sep",)),
+    CoreMutant("names-law-has-suffix-always-false", "Names.lean",
+               "def hasSuffix (taken : List Nat) (cand : Nat) : Bool :=\n  taken.any (fun x => decide (x = cand))",
+               "def hasSuffix (_taken : List Nat) (_cand : Nat) : Bool :=\n  false",
+               ("Calculus.Names.has_suffix_iff",)),
+    CoreMutant("names-law-next-suffix-zero", "Names.lean",
+               "def nextSuffix (taken : List Nat) : Nat :=\n  nextSuffixFrom taken 1 taken.length",
+               "def nextSuffix (taken : List Nat) : Nat :=\n  nextSuffixFrom taken 0 taken.length",
+               ("Calculus.Names.next_suffix_pos",)),
+    CoreMutant("names-law-next-suffix-skips-check", "Names.lean",
+               "    if hasSuffix taken cand then nextSuffixFrom taken (cand + 1) fuel else cand",
+               "    cand",
+               ("Calculus.Names.next_suffix_fresh",)),
     CoreMutant("task-law-network-widened", "Task.lean",
                "(if isContained = true ∧ write = true then first ignored else []) network",
                "(if isContained = true ∧ write = true then first ignored else []) true",
@@ -4365,6 +4441,11 @@ DERIVED = {
     "Calculus.KindGraph.kindsAcyclic_false_witness": "List.all_eq_false + kindHasCycle_sound: kindgraph-cycle-skips-check breaks kindHasCycle_sound",
     "Calculus.KindGraph.oneLifecycle_none_iff": "direct call to oneLifecycleLoop_none_iff: kindgraph-lifecycle-drops-some breaks oneLifecycleLoop_none_iff",
     "Calculus.KindGraph.oneLifecycle_conflict_ordered": "direct call to oneLifecycleLoop_conflict_lt: kindgraph-lifecycle-flips-conflict breaks oneLifecycleLoop_conflict_lt",
+    # #1844 mail box and names corollaries
+    "Calculus.Mail.box_sound": "induction over post_sound; mail-law-* mutants break post_sound",
+    "Calculus.Mail.delivered_in_order": "corollary of box_sound",
+    "Calculus.Mail.closed_empties": "corollary of box_sound",
+    "Calculus.Names.assign_preserves_nodup": "List.nodup_cons over next_suffix_fresh; names-law-next-suffix-skips-check breaks next_suffix_fresh",
 }
 
 

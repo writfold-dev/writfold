@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::mail::route]:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 35:0-45:1
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 32:0-42:1
     Visibility: public -/
 def native.mail.route
   (live : Std.U32) (ended : Std.U32) : Result native.mail.Route := do
@@ -36,17 +36,155 @@ def native.mail.route
       then ok native.mail.Route.Ended
       else ok native.mail.Route.Unknown
 
-/-- [writfold_core::native::mail::Settled]
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 50:0-53:1
+/-- [writfold_core::native::mail::accept_send]:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 45:0-47:1
     Visibility: public -/
-structure native.mail.Settled where
-  bounced : Std.U32
-  kept : Std.U32
+def native.mail.accept_send
+  («open» : Bool) (waiting_len : Std.Usize) (bound : Std.Usize) :
+  Result Bool
+  := do
+  if «open»
+  then ok (waiting_len < bound)
+  else ok false
 
-/-- [writfold_core::native::mail::at_end]:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 56:0-61:1
+/-- [writfold_core::native::mail::can_take]:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 51:0-53:1
     Visibility: public -/
-def native.mail.at_end (waiting : Std.U32) : Result native.mail.Settled := do
-  ok { bounced := waiting, kept := 0#u32 }
+def native.mail.can_take (held_len : Std.Usize) : Result Bool := do
+  ok (held_len = 0#usize)
+
+/-- [writfold_core::native::mail::partition_held]: loop body 0:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 62:4-70:5
+    Visibility: public -/
+@[rust_loop_body]
+def native.mail.partition_held_loop.body
+  (held : Slice Std.U32) (pass : Slice Bool)
+  (delivered : alloc.vec.Vec Std.U32) (returned : alloc.vec.Vec Std.U32)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32) ×
+    Std.Usize) ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32)))
+  := do
+  let i1 := Slice.len held
+  if i < i1
+  then
+    let i2 := Slice.len pass
+    let ok1 ← if i < i2
+                then Slice.index_usize pass i
+                else ok false
+    let (delivered1, returned1) ←
+      if ok1
+      then
+        do
+        let i3 ← Slice.index_usize held i
+        let delivered2 ← alloc.vec.Vec.push delivered i3
+        ok (delivered2, returned)
+      else
+        do
+        let i3 ← Slice.index_usize held i
+        let returned2 ← alloc.vec.Vec.push returned i3
+        ok (delivered, returned2)
+    let i3 ← i + 1#usize
+    ok (cont (delivered1, returned1, i3))
+  else ok (done (delivered, returned))
+
+/-- [writfold_core::native::mail::partition_held]: loop 0:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 62:4-70:5
+    Visibility: public -/
+@[rust_loop]
+def native.mail.partition_held_loop
+  (held : Slice Std.U32) (pass : Slice Bool)
+  (delivered : alloc.vec.Vec Std.U32) (returned : alloc.vec.Vec Std.U32)
+  (i : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32))
+  := do
+  loop
+    (fun (delivered1, returned1, i1) => native.mail.partition_held_loop.body
+      held pass delivered1 returned1 i1)
+    (delivered, returned, i)
+
+/-- [writfold_core::native::mail::partition_held]:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 58:0-72:1
+    Visibility: public -/
+@[reducible]
+def native.mail.partition_held
+  (held : Slice Std.U32) (pass : Slice Bool) :
+  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32))
+  := do
+  native.mail.partition_held_loop held pass (alloc.vec.Vec.new Std.U32)
+    (alloc.vec.Vec.new Std.U32) 0#usize
+
+/-- [writfold_core::native::mail::close_box]: loop body 0:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 79:4-82:5
+    Visibility: public -/
+@[rust_loop_body]
+def native.mail.close_box_loop0.body
+  (held : Slice Std.U32) (returned : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i1 := Slice.len held
+  if i < i1
+  then
+    let i2 ← Slice.index_usize held i
+    let returned1 ← alloc.vec.Vec.push returned i2
+    let i3 ← i + 1#usize
+    ok (cont (returned1, i3))
+  else ok (done returned)
+
+/-- [writfold_core::native::mail::close_box]: loop 0:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 79:4-82:5
+    Visibility: public -/
+@[rust_loop]
+def native.mail.close_box_loop0
+  (held : Slice Std.U32) (returned : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (returned1, i1) => native.mail.close_box_loop0.body held returned1 i1)
+    (returned, i)
+
+/-- [writfold_core::native::mail::close_box]: loop body 1:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 84:4-87:5
+    Visibility: public -/
+@[rust_loop_body]
+def native.mail.close_box_loop1.body
+  (waiting : Slice Std.U32) (returned : alloc.vec.Vec Std.U32) (j : Std.Usize)
+  :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i := Slice.len waiting
+  if j < i
+  then
+    let i1 ← Slice.index_usize waiting j
+    let returned1 ← alloc.vec.Vec.push returned i1
+    let j1 ← j + 1#usize
+    ok (cont (returned1, j1))
+  else ok (done returned)
+
+/-- [writfold_core::native::mail::close_box]: loop 1:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 84:4-87:5
+    Visibility: public -/
+@[rust_loop]
+def native.mail.close_box_loop1
+  (waiting : Slice Std.U32) (returned : alloc.vec.Vec Std.U32) (j : Std.Usize)
+  :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (returned1, j1) => native.mail.close_box_loop1.body waiting returned1
+      j1)
+    (returned, j)
+
+/-- [writfold_core::native::mail::close_box]:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 76:0-89:1
+    Visibility: public -/
+def native.mail.close_box
+  (held : Slice Std.U32) (waiting : Slice Std.U32) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  let returned ←
+    native.mail.close_box_loop0 held (alloc.vec.Vec.new Std.U32) 0#usize
+  native.mail.close_box_loop1 waiting returned 0#usize
 
 end writfold_core

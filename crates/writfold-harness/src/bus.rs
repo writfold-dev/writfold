@@ -54,7 +54,7 @@ impl Mailboxes {
     /// Queue one message for its recipient.
     pub fn post(&mut self, envelope: Envelope) -> Result<(), Refused> {
         let waiting = self.boxes.get_mut(&envelope.to).ok_or(Refused::Unknown)?;
-        if waiting.len() >= BOX_LIMIT {
+        if !writfold_core::native::mail::accept_send(true, waiting.len(), BOX_LIMIT) {
             return Err(Refused::Full);
         }
         waiting.push_back(envelope);

@@ -50,6 +50,7 @@ import Calculus.Model
 import Calculus.Provider
 import Calculus.Absent
 import Calculus.Mail
+import Calculus.Names
 import Calculus.Task
 import Calculus.Run
 import Calculus.Retry

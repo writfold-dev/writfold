@@ -172,17 +172,8 @@ inductive crawl.Publish where
 | Keep : crawl.Publish
 | Conflict : crawl.Publish
 
-/-- [writfold_core::crawl::Exit]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 169:0-173:1
-    Visibility: public -/
-@[discriminant isize]
-inductive crawl.Exit where
-| Whole : crawl.Exit
-| Incomplete : crawl.Exit
-| Error : crawl.Exit
-
 /-- [writfold_core::crawl::Stop]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 282:0-286:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 246:0-250:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Stop where
@@ -191,7 +182,7 @@ inductive crawl.Stop where
 | Cut : crawl.Stop
 
 /-- [writfold_core::crawl::Verdict]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 290:0-296:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 254:0-260:1
     Visibility: public -/
 @[discriminant isize]
 inductive crawl.Verdict where
@@ -792,15 +783,6 @@ inductive plan.recheck.Moved where
 | Planned : plan.recheck.Moved
 | NotCurrent : plan.recheck.Moved
 | Taken : plan.recheck.Moved
-
-/-- [writfold_core::plan::round::Exit]
-    Source: 'crates/writfold-core/src/plan/round.rs', lines 33:0-40:1
-    Visibility: public -/
-@[discriminant isize]
-inductive plan.round.Exit where
-| Met : plan.round.Exit
-| Again : plan.round.Exit
-| Spent : plan.round.Exit
 
 /-- [writfold_core::plan::round::Refusal]
     Source: 'crates/writfold-core/src/plan/round.rs', lines 101:0-106:1

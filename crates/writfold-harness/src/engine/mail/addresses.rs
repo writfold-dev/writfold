@@ -12,13 +12,21 @@ impl Engine {
             Some(parent) => format!("{}/{name}", parent.address),
             None => name.to_owned(),
         };
-        let mut address = base.clone();
-        let mut number = 1_u32;
-        while self.agents.values().any(|state| state.address == address) {
-            number = number.saturating_add(1);
-            address = format!("{base}#{number}");
+        let mut taken = Vec::new();
+        for state in self.agents.values() {
+            if state.address == base {
+                taken.push(1);
+            } else if let Some(rest) = state.address.strip_prefix(&base)
+                && let Some(num) = rest.strip_prefix('#')
+                && let Ok(n) = num.parse::<u32>()
+            {
+                taken.push(n);
+            }
         }
-        address
+        match writfold_core::native::names::next_suffix(&taken) {
+            1 => base,
+            n => format!("{base}#{n}"),
+        }
     }
 
     /// The address an agent had by the rule of 0.6.0-dev.91.7, which took

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::mail::Route]
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 22:0-31:1
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 19:0-28:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.mail.Route where

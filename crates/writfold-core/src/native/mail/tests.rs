@@ -1,4 +1,4 @@
-//! The routing table over every small count, and the end of a turn.
+//! The routing table over every small count, and the two-step mail queue (#1844).
 use super::*;
 
 #[test]
@@ -18,14 +18,15 @@ fn mail_is_queued_only_for_exactly_one_live_holder() {
 }
 
 #[test]
-fn everything_waiting_at_the_end_bounces() {
-    for waiting in [0, 1, 2, 64, u32::MAX] {
-        assert_eq!(
-            at_end(waiting),
-            Settled {
-                bounced: waiting,
-                kept: 0
-            }
-        );
-    }
+fn two_step_box_accepts_takes_partitions_and_closes_in_order() {
+    assert!(accept_send(true, 0, 64));
+    assert!(!accept_send(true, 64, 64));
+    assert!(!accept_send(false, 0, 64));
+    assert!(can_take(0));
+    assert!(!can_take(1));
+    let (del, ret) = partition_held(&[10, 20, 30, 40], &[true, false, true]);
+    assert_eq!(del, [10, 30]);
+    assert_eq!(ret, [20, 40]);
+    assert_eq!(close_box(&[1, 2], &[3, 4]), [1, 2, 3, 4]);
+    assert_eq!(close_box(&[], &[5]), [5]);
 }

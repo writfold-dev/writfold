@@ -6,6 +6,59 @@
 
 namespace WritfoldDomain
 
+structure At where
+  line : Nat
+  col : Nat
+  len : Nat
+deriving Repr, BEq
+
+inductive Severity where
+  | Error
+  | Warning
+deriving Repr, BEq
+
+structure Diagnostic where
+  severity : Severity
+  code : String
+  file : String
+  at : (Option At)
+  message : String
+  label : String
+  help : (Option String)
+  notes : (List String)
+deriving Repr, BEq
+
+structure Source where
+  file : String
+  text : String
+deriving Repr, BEq
+
+structure Report where
+  sources : (List Source)
+  diagnostics : (List Diagnostic)
+deriving Repr, BEq
+
+structure Span where
+  start : Nat
+  end_ : Nat
+deriving Repr, BEq
+
+structure LineIndex where
+  starts : (List Nat)
+deriving Repr, BEq
+
+structure Drawn where
+  text : String
+  caret_at : Nat
+  carets : Nat
+deriving Repr, BEq
+
+structure Piece where
+  text : String
+  start : Nat
+  width : Nat
+deriving Repr, BEq
+
 structure ContentDigest where
   f0 : String
 deriving Repr, BEq
@@ -166,6 +219,27 @@ structure QuantityError where
   kind : String
 deriving Repr, BEq
 
+def _diag_At_as_std_cmp_PartialEq__eq (self : At) (other : At) : Bool :=
+  ((((self.line) == (other.line)) && ((self.col) == (other.col))) && ((self.len) == (other.len)))
+
+def _diag_Diagnostic_as_std_cmp_PartialEq__eq (self : Diagnostic) (other : Diagnostic) : Bool :=
+  (((((((((self.severity) == (other.severity)) && ((self.code) == (other.code))) && ((self.file) == (other.file))) && ((self.at) == (other.at))) && ((self.message) == (other.message))) && ((self.label) == (other.label))) && ((self.help) == (other.help))) && ((self.notes) == (other.notes)))
+
+def _diag_Report_as_std_cmp_PartialEq__eq (self : Report) (other : Report) : Bool :=
+  (((self.sources) == (other.sources)) && ((self.diagnostics) == (other.diagnostics)))
+
+def _diag_Severity_as_std_clone_Clone__clone (self : Severity) : Severity :=
+  self
+
+def _diag_Source_as_std_cmp_PartialEq__eq (self : Source) (other : Source) : Bool :=
+  (((self.file) == (other.file)) && ((self.text) == (other.text)))
+
+def _diag_Span_as_std_cmp_PartialEq__eq (self : Span) (other : Span) : Bool :=
+  (((self.start) == (other.start)) && ((self.end_) == (other.end_)))
+
+def _diag_snippet_Drawn_as_std_cmp_PartialEq__eq (self : Drawn) (other : Drawn) : Bool :=
+  ((((self.text) == (other.text)) && ((self.caret_at) == (other.caret_at))) && ((self.carets) == (other.carets)))
+
 def _ids_ContentDigest_as_std_cmp_PartialEq__eq (self : ContentDigest) (other : ContentDigest) : Bool :=
   ((self.f0) == (other.f0))
 
@@ -226,6 +300,18 @@ def _units_OneBasedLine_as_std_cmp_PartialEq__eq (self : OneBasedLine) (other : 
 def _units_QuantityError_as_std_cmp_PartialEq__eq (self : QuantityError) (other : QuantityError) : Bool :=
   ((self.kind) == (other.kind))
 
+def diag_Diagnostic_is_error (self : Diagnostic) : Bool :=
+  ((self.severity) == Severity.Error)
+
+def diag_Severity_name (self : Severity) : String :=
+  (match self with | Severity.Error => "error" | Severity.Warning => "warning")
+
+def diag_render_one (_ : Char) : Nat :=
+  1
+
+def diag_render_tone (severity : Severity) : String :=
+  (match severity with | Severity.Error => "\u{1b}[1;31m" | Severity.Warning => "\u{1b}[1;33m")
+
 def ids_ContentDigest_into_string (self : ContentDigest) : String :=
   (self.f0)
 
@@ -265,5 +351,5 @@ def units_OneBasedLine_into_inner (self : OneBasedLine) : Nat :=
 def units_QuantityError_kind (self : QuantityError) : String :=
   (self.kind)
 
--- tauten-emit-lean summary: types=23 pure_fns=33 skipped_impure_fns=119
+-- tauten-emit-lean summary: types=32 pure_fns=44 skipped_impure_fns=189
 end WritfoldDomain

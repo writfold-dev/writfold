@@ -119,74 +119,8 @@ def crawl.follow
 def crawl.within (len : Std.U64) (cap : Std.U64) : Result Bool := do
   ok (len <= cap)
 
-/-- [writfold_core::crawl::worse]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 177:0-190:1
-    Visibility: public -/
-def crawl.worse
-  (acc : crawl.Exit) (outcome : crawl.Outcome) : Result crawl.Exit := do
-  match acc with
-  | crawl.Exit.Whole =>
-    match outcome with
-    | crawl.Outcome.Kept => ok crawl.Exit.Whole
-    | crawl.Outcome.Reused => ok crawl.Exit.Whole
-    | crawl.Outcome.Confirmed => ok crawl.Exit.Whole
-    | crawl.Outcome.Withheld => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Unavailable => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Denied => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Gone => ok crawl.Exit.Incomplete
-    | crawl.Outcome.NotExamined => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Error => ok crawl.Exit.Error
-  | crawl.Exit.Incomplete =>
-    match outcome with
-    | crawl.Outcome.Kept => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Reused => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Confirmed => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Withheld => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Unavailable => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Denied => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Gone => ok crawl.Exit.Incomplete
-    | crawl.Outcome.NotExamined => ok crawl.Exit.Incomplete
-    | crawl.Outcome.Error => ok crawl.Exit.Error
-  | crawl.Exit.Error => ok crawl.Exit.Error
-
-/-- [writfold_core::crawl::exit]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 196:4-199:5
-    Visibility: public -/
-@[rust_loop_body]
-def crawl.exit_loop.body
-  (outcomes : Slice crawl.Outcome) (acc : crawl.Exit) (i : Std.Usize) :
-  Result (ControlFlow (crawl.Exit × Std.Usize) crawl.Exit)
-  := do
-  let i1 := Slice.len outcomes
-  if i < i1
-  then
-    let o ← Slice.index_usize outcomes i
-    let acc1 ← crawl.worse acc o
-    let i2 ← i + 1#usize
-    ok (cont (acc1, i2))
-  else ok (done acc)
-
-/-- [writfold_core::crawl::exit]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 196:4-199:5
-    Visibility: public -/
-@[rust_loop]
-def crawl.exit_loop
-  (outcomes : Slice crawl.Outcome) (acc : crawl.Exit) (i : Std.Usize) :
-  Result crawl.Exit
-  := do
-  loop
-    (fun (acc1, i1) => crawl.exit_loop.body outcomes acc1 i1)
-    (acc, i)
-
-/-- [writfold_core::crawl::exit]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 193:0-201:1
-    Visibility: public -/
-@[reducible]
-def crawl.exit (outcomes : Slice crawl.Outcome) : Result crawl.Exit := do
-  crawl.exit_loop outcomes crawl.Exit.Whole 0#usize
-
 /-- [writfold_core::crawl::examined]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 204:0-209:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 168:0-173:1
     Visibility: public -/
 def crawl.examined (outcome : crawl.Outcome) : Result Bool := do
   match outcome with
@@ -201,7 +135,7 @@ def crawl.examined (outcome : crawl.Outcome) : Result Bool := do
   | crawl.Outcome.Error => ok false
 
 /-- [writfold_core::crawl::copies]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 212:0-217:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 176:0-181:1
     Visibility: public -/
 def crawl.copies (outcome : crawl.Outcome) : Result Bool := do
   match outcome with
@@ -216,7 +150,7 @@ def crawl.copies (outcome : crawl.Outcome) : Result Bool := do
   | crawl.Outcome.Error => ok false
 
 /-- [writfold_core::crawl::Item]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 221:0-236:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 185:0-200:1
     Visibility: public -/
 structure crawl.Item where
   key : Std.U64
@@ -228,7 +162,7 @@ structure crawl.Item where
   bare : Bool
 
 /-- [writfold_core::crawl::sound]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 239:0-241:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 203:0-205:1
     Visibility: public -/
 def crawl.sound (item : crawl.Item) : Result Bool := do
   if item.bare
@@ -245,7 +179,7 @@ def crawl.sound (item : crawl.Item) : Result Bool := do
   else ok false
 
 /-- [writfold_core::crawl::counts]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 245:0-249:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 209:0-213:1
     Visibility: public -/
 def crawl.counts (may : Bool) (item : crawl.Item) : Result Bool := do
   let b ← crawl.examined item.outcome
@@ -289,7 +223,7 @@ def crawl.counts (may : Bool) (item : crawl.Item) : Result Bool := do
   else ok false
 
 /-- [writfold_core::crawl::has_key_from]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 254:4-261:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 218:4-225:1
     Visibility: public -/
 @[rust_loop_body]
 def crawl.has_key_from_loop.body
@@ -307,7 +241,7 @@ def crawl.has_key_from_loop.body
   else ok (done false)
 
 /-- [writfold_core::crawl::has_key_from]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 254:4-261:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 218:4-225:1
     Visibility: public -/
 @[rust_loop]
 def crawl.has_key_from_loop
@@ -319,7 +253,7 @@ def crawl.has_key_from_loop
     j
 
 /-- [writfold_core::crawl::has_key_from]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 252:0-261:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 216:0-225:1
     Visibility: public -/
 @[reducible]
 def crawl.has_key_from
@@ -329,7 +263,7 @@ def crawl.has_key_from
   crawl.has_key_from_loop items key start
 
 /-- [writfold_core::crawl::has_dup_key]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 266:4-273:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 230:4-237:1
     Visibility: public -/
 @[rust_loop_body]
 def crawl.has_dup_key_loop.body
@@ -348,7 +282,7 @@ def crawl.has_dup_key_loop.body
   else ok (done false)
 
 /-- [writfold_core::crawl::has_dup_key]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 266:4-273:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 230:4-237:1
     Visibility: public -/
 @[rust_loop]
 def crawl.has_dup_key_loop
@@ -358,21 +292,21 @@ def crawl.has_dup_key_loop
     i
 
 /-- [writfold_core::crawl::has_dup_key]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 264:0-273:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 228:0-237:1
     Visibility: public -/
 @[reducible]
 def crawl.has_dup_key (items : Slice crawl.Item) : Result Bool := do
   crawl.has_dup_key_loop items 0#usize
 
 /-- [writfold_core::crawl::has_key]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 276:0-278:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 240:0-242:1
     Visibility: public -/
 def crawl.has_key
   (items : Slice crawl.Item) (key : Std.U64) : Result Bool := do
   crawl.has_key_from items 0#usize key
 
 /-- [writfold_core::crawl::broken]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 304:4-311:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 268:4-275:1
     Visibility: public -/
 @[rust_loop_body]
 def crawl.broken_loop.body
@@ -405,7 +339,7 @@ def crawl.broken_loop.body
   else ok (done false)
 
 /-- [writfold_core::crawl::broken]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 304:4-311:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 268:4-275:1
     Visibility: public -/
 @[rust_loop]
 def crawl.broken_loop
@@ -415,7 +349,7 @@ def crawl.broken_loop
     i
 
 /-- [writfold_core::crawl::broken]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 299:0-311:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 263:0-275:1
     Visibility: public -/
 def crawl.broken (items : Slice crawl.Item) : Result Bool := do
   let b ← crawl.has_dup_key items
@@ -424,7 +358,7 @@ def crawl.broken (items : Slice crawl.Item) : Result Bool := do
   else crawl.broken_loop items 0#usize
 
 /-- [writfold_core::crawl::any_gone]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 316:4-323:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 280:4-287:1
     Visibility: public -/
 @[rust_loop_body]
 def crawl.any_gone_loop.body
@@ -453,7 +387,7 @@ def crawl.any_gone_loop.body
   else ok (done false)
 
 /-- [writfold_core::crawl::any_gone]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 316:4-323:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 280:4-287:1
     Visibility: public -/
 @[rust_loop]
 def crawl.any_gone_loop
@@ -463,14 +397,14 @@ def crawl.any_gone_loop
     i
 
 /-- [writfold_core::crawl::any_gone]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 314:0-323:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 278:0-287:1
     Visibility: public -/
 @[reducible]
 def crawl.any_gone (items : Slice crawl.Item) : Result Bool := do
   crawl.any_gone_loop items 0#usize
 
 /-- [writfold_core::crawl::ReportFacts]
-    Source: 'crates/writfold-core/src/crawl.rs', lines 327:0-340:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 291:0-304:1
     Visibility: public -/
 structure crawl.ReportFacts where
   may : Bool
@@ -481,7 +415,7 @@ structure crawl.ReportFacts where
   titled : Bool
 
 /-- [writfold_core::crawl::all_owed_present]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 345:4-352:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 309:4-316:1
     Visibility: public -/
 @[rust_loop_body]
 def crawl.all_owed_present_loop.body
@@ -500,7 +434,7 @@ def crawl.all_owed_present_loop.body
   else ok (done true)
 
 /-- [writfold_core::crawl::all_owed_present]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 345:4-352:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 309:4-316:1
     Visibility: public -/
 @[rust_loop]
 def crawl.all_owed_present_loop
@@ -512,7 +446,7 @@ def crawl.all_owed_present_loop
     i
 
 /-- [writfold_core::crawl::all_owed_present]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 343:0-352:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 307:0-316:1
     Visibility: public -/
 @[reducible]
 def crawl.all_owed_present
@@ -520,7 +454,7 @@ def crawl.all_owed_present
   crawl.all_owed_present_loop owed items 0#usize
 
 /-- [writfold_core::crawl::all_count]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 357:4-364:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 321:4-328:1
     Visibility: public -/
 @[rust_loop_body]
 def crawl.all_count_loop.body
@@ -539,7 +473,7 @@ def crawl.all_count_loop.body
   else ok (done true)
 
 /-- [writfold_core::crawl::all_count]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 357:4-364:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 321:4-328:1
     Visibility: public -/
 @[rust_loop]
 def crawl.all_count_loop
@@ -549,14 +483,14 @@ def crawl.all_count_loop
     j
 
 /-- [writfold_core::crawl::all_count]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 355:0-364:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 319:0-328:1
     Visibility: public -/
 @[reducible]
 def crawl.all_count (may : Bool) (items : Slice crawl.Item) : Result Bool := do
   crawl.all_count_loop may items 0#usize
 
 /-- [writfold_core::crawl::complete]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 368:0-373:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 332:0-337:1
     Visibility: public -/
 def crawl.complete
   (owed : Slice Std.U64) (items : Slice crawl.Item) (facts : crawl.ReportFacts)
@@ -584,7 +518,7 @@ def crawl.complete
   else ok false
 
 /-- [writfold_core::crawl::derive]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 376:0-388:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 340:0-352:1
     Visibility: public -/
 def crawl.derive
   (owed : Slice Std.U64) (items : Slice crawl.Item) (facts : crawl.ReportFacts)
@@ -611,7 +545,7 @@ def crawl.derive
   else ok crawl.Verdict.Error
 
 /-- [writfold_core::crawl::gate]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 400:0-412:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 364:0-376:1
     Visibility: public -/
 def crawl.gate
   (owed : Slice Std.U64) (items : Slice crawl.Item) (facts : crawl.ReportFacts)
@@ -637,7 +571,7 @@ def crawl.gate
   | crawl.Verdict.Error => ok crawl.Gate.Fail
 
 /-- [writfold_core::crawl::confirms]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 426:0-432:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 390:0-396:1
     Visibility: public -/
 def crawl.confirms (contact : crawl.Contact) : Result Bool := do
   match contact with
@@ -646,7 +580,7 @@ def crawl.confirms (contact : crawl.Contact) : Result Bool := do
   | crawl.Contact.Body same => ok same
 
 /-- [writfold_core::crawl::after]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 435:0-443:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 399:0-407:1
     Visibility: public -/
 def crawl.after (contact : crawl.Contact) : Result crawl.Outcome := do
   match contact with
@@ -661,7 +595,7 @@ def crawl.after (contact : crawl.Contact) : Result crawl.Outcome := do
     else ok crawl.Outcome.Kept
 
 /-- [writfold_core::crawl::seen_after]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 446:0-448:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 410:0-412:1
     Visibility: public -/
 def crawl.seen_after
   (stored : Std.I64) (contact : crawl.Contact) (now : Std.I64) :
@@ -673,7 +607,7 @@ def crawl.seen_after
   else ok stored
 
 /-- [writfold_core::crawl::row_seen]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 451:0-458:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 415:0-422:1
     Visibility: public -/
 def crawl.row_seen
   (stored : Std.I64) (contact : crawl.Contact) (now : Std.I64) :

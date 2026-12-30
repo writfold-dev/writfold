@@ -298,3 +298,61 @@ fn an_agent_s_mail_that_bounces_is_told_to_the_sender() {
         "{notes:?}"
     );
 }
+
+#[test]
+fn mail_held_for_delivery_when_a_child_ends_bounces_with_waiting_mail() {
+    let (mut engine, child) = session();
+    send(&mut engine, child, "held-one");
+    let held = round_trip(&mut engine, child);
+    assert!(consult_for(&held, Site::MailDeliver).is_some(), "{held:?}");
+    // A second message arrives while the first is still held for mail-deliver.
+    send(&mut engine, child, "waiting-two");
+    let ended = engine.step(Event::Interrupt { agent: child });
+    let bounced: Vec<&str> = views(&ended)
+        .into_iter()
+        .filter_map(|view| match view {
+            View::MailBounced { to, text, .. } if *to == child => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bounced, vec!["held-one", "waiting-two"]);
+    assert_eq!(engine.mail.waiting(child), 0);
+}
+
+#[test]
+fn close_box_drains_held_and_waiting_in_order() {
+    let (mut engine, child) = session();
+    send(&mut engine, child, "held-one");
+    let held = round_trip(&mut engine, child);
+    assert!(consult_for(&held, Site::MailDeliver).is_some(), "{held:?}");
+    send(&mut engine, child, "waiting-two");
+    let mut out = Vec::new();
+    engine.close_box(child, &mut out);
+    let bounced: Vec<&str> = views(&out)
+        .into_iter()
+        .filter_map(|view| match view {
+            View::MailBounced { to, text, .. } if *to == child => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bounced, vec!["held-one", "waiting-two"]);
+    assert_eq!(engine.mail.waiting(child), 0);
+}
+
+#[test]
+fn hold_mail_does_not_overwrite_held_batch() {
+    let (mut engine, child) = session();
+    send(&mut engine, child, "first");
+    let _ = round_trip(&mut engine, child);
+    let mut out = Vec::new();
+    engine.hold_mail(child, Vec::new(), Vec::new(), &mut out);
+    assert!(out.is_empty(), "{out:?}");
+    let ended = engine.step(Event::Interrupt { agent: child });
+    assert!(
+        views(&ended).iter().any(|view| matches!(
+            view,
+            View::MailBounced { to, text, .. } if *to == child && text == "first"
+        )),
+        "{ended:?}"
+    );
+}
