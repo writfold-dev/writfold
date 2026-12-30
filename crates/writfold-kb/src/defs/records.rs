@@ -52,11 +52,10 @@ fn json(sink: &mut Sink<'_>, text: &str) -> bool {
     }
 }
 
-/// The front matter: its fence, its keys once each, its required key.
+/// The front matter: its fence, its keys once each, its values, its required key (#1765).
 fn front(sink: &mut Sink<'_>, kind: Kind, text: &str) -> bool {
-    let lines: Vec<&str> = text.split_inclusive('\n').collect();
-    let fence = |l: &str| l.trim_end_matches(['\r', '\n']).trim() == "---";
-    if !lines.first().is_some_and(|l| fence(l)) {
+    let checked = writfold_sources::frontmatter::check_frontmatter(text);
+    if !checked.present {
         if let Some((key, what)) = required(kind) {
             let d = sink.error(
                 "syntax.expected",
@@ -71,42 +70,23 @@ fn front(sink: &mut Sink<'_>, kind: Kind, text: &str) -> bool {
         }
         return true;
     }
-    let Some(close) = lines.iter().skip(1).position(|l| fence(l)).map(|p| p + 1) else {
-        let d = sink.error(
-            "syntax.expected",
-            Some(Span::new(0, 3)),
-            "the front matter opened here is never closed".into(),
-        );
-        d.label("opens here");
-        d.help("add a line --- after the fields".into());
-        return false;
-    };
-    let mut seen: Vec<(String, u32)> = Vec::new();
-    let mut at = lines[0].len();
-    for (n, line) in lines[1..close].iter().enumerate() {
-        let start = at;
-        at += line.len();
-        let Some((key, _)) = line
-            .split_once(':')
-            .filter(|(k, _)| !k.starts_with([' ', '\t', '-', '#']) && !k.trim().is_empty())
-        else {
-            continue;
-        };
-        let span = Span::new(start, start + key.len());
-        match seen.iter().find(|(k, _)| k == key.trim()) {
-            Some((_, first)) => {
-                let d = sink.error(
-                    "key.twice",
-                    Some(span),
-                    format!("`{}` is given twice", key.trim()),
-                );
-                d.label("given again");
-                d.note(format!("first given on line {first}"));
-            }
-            None => seen.push((key.trim().to_owned(), u32::try_from(n + 2).unwrap_or(0))),
+    let unclosed = checked
+        .faults
+        .iter()
+        .any(|f| f.message.contains("never closed"));
+    for fault in checked.faults {
+        let d = sink.error(fault.code, Some(fault.span), fault.message);
+        d.label(&fault.label);
+        if let Some(note) = fault.note {
+            d.note(note);
         }
+        d.help(fault.help);
     }
-    if let Some((key, what)) = required(kind).filter(|(k, _)| !seen.iter().any(|(s, _)| s == k)) {
+    if unclosed {
+        return false;
+    }
+    if let Some((key, what)) = required(kind).filter(|(k, _)| !checked.keys.iter().any(|s| s == k))
+    {
         let d = sink.error("key.missing", None, format!("{what} needs `{key}`"));
         d.help(format!("add a line to the front matter: {key}: <value>"));
         return false;

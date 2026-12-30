@@ -101,6 +101,32 @@ TableKey     ::= BareKey | BasicLine | LiteralLine      /* a quoted key, inside 
 
 A table or a key given twice is `key.twice`. Until v0.6.0-dev.90 no key takes a boolean; from then a field's `nullable` does ([#939](https://github.com/writfold-dev/writfold/issues/939)).
 
+## L0b: Markdown front matter
+
+**Shipped in v0.7.0-dev.2** ([#1765](https://github.com/writfold-dev/writfold/issues/1765); `crates/writfold-sources/src/frontmatter.rs`, `documents.rs`, `crates/writfold-kb/src/defs/records.rs`). Markdown records (decisions, tickets, investigations, signatures, corrections, runbooks) carry a `---` front matter block before the Markdown body. One strict reader parses it for both indexing and `kb lint --records`.
+
+```ebnf
+FrontMatter  ::= FmFence NL FmLine* FmFence ( NL | EOF )
+FmFence      ::= WS* "---" WS*
+FmLine       ::= ( FmBlank | FmComment | FmEntry ) NL
+FmBlank      ::= WS*
+FmComment    ::= WS* "#" FmChar*
+FmEntry      ::= FmKey WS* ":" WS* FmValue? WS*
+FmKey        ::= [A-Za-z0-9_] [A-Za-z0-9_-]*
+FmValue      ::= FmList | FmScalar
+FmList       ::= "[" FmListChar* "]"
+FmScalar     ::= [^#x5B#xA#xD#x20#x9] FmChar*
+FmChar       ::= [^#xA#xD]
+FmListChar   ::= [^#x5D#xA#xD]
+```
+
+Side conditions, each reported with a code, line, column, span, and single-change help:
+
+- **A key is given once** (`key.twice`), with a note naming the first line.
+- **An opening `---` must close with `---`** (`syntax.expected` at `1:1`).
+- **Every non-blank, non-comment line inside the block carries `key: value`** (`syntax.expected` at the line's column when `:` is absent or the key fails `FmKey`).
+- **A value starting with `[` closes with `]` on the same line** (`syntax.expected` at `[` when unclosed).
+
 ## L1: names
 
 **Shipped.**

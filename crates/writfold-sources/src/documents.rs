@@ -154,31 +154,49 @@ fn parse_fields(text: &str) -> Result<(Vec<Span>, usize, usize), CodecError> {
     }
     let mut fields = Vec::new();
     let mut names = HashSet::new();
-    for (offset, line) in lines {
+    for (idx, (offset, raw_line)) in lines.enumerate() {
+        let line_no = idx + 2;
+        let line = unicode::without_line_end(raw_line);
         if unicode::trim(line) == "---" {
-            return Ok((fields, offset, offset.saturating_add(line.len())));
+            return Ok((fields, offset, offset.saturating_add(raw_line.len())));
         }
-        if unicode::trim_start(line).starts_with('#') {
+        let trimmed = unicode::trim(line);
+        if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        if let Some(colon) = line.find(':') {
-            let key = unicode::trim(slice::to(line, colon));
-            if !names.insert(key) {
-                return Err(CodecError::malformed(format!(
-                    "duplicate frontmatter key {key:?}"
-                )));
-            }
-            let value = slice::from(line, colon.saturating_add(1)).trim_end_matches(['\r', '\n']);
-            let leading = value.len().saturating_sub(unicode::trim_start(value).len());
-            let start = offset
-                .saturating_add(colon)
-                .saturating_add(1)
-                .saturating_add(leading);
-            fields.push(Span {
-                name: key.into(),
-                range: start..start.saturating_add(unicode::trim(value).len()),
-            });
+        let Some(colon) = line.find(':') else {
+            return Err(CodecError::malformed(format!(
+                "frontmatter line {line_no} has no colon"
+            )));
+        };
+        let key = slice::to(line, colon).trim_end_matches([' ', '\t']);
+        if !crate::frontmatter::is_frontmatter_key(key) {
+            return Err(CodecError::malformed(format!(
+                "invalid frontmatter key {:?} on line {line_no}",
+                slice::to(line, colon).trim()
+            )));
         }
+        if !names.insert(key) {
+            return Err(CodecError::malformed(format!(
+                "duplicate frontmatter key {key:?} on line {line_no}"
+            )));
+        }
+        let value = slice::from(line, colon.saturating_add(1));
+        let val_trimmed = unicode::trim(value);
+        if !crate::frontmatter::is_list_closed(val_trimmed) {
+            return Err(CodecError::malformed(format!(
+                "unclosed frontmatter list in {key:?} on line {line_no}"
+            )));
+        }
+        let leading = value.len().saturating_sub(unicode::trim_start(value).len());
+        let start = offset
+            .saturating_add(colon)
+            .saturating_add(1)
+            .saturating_add(leading);
+        fields.push(Span {
+            name: key.into(),
+            range: start..start.saturating_add(val_trimmed.len()),
+        });
     }
     Err(CodecError::malformed(
         "document file frontmatter never closes",
