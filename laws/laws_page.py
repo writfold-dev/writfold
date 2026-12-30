@@ -73,6 +73,7 @@ SECTIONS = {
     "Relay.lean": "Passing an approval answer on from outside a session's terminal (#1084): refusals are always taken, `session` is refused with no operator and through `approvals`, `approvals` takes once/refuse, and `through the calling program` (recording the path, not a person) is closed to listed `change`, `network` or `web`",
     "Mail.lean": "Mail: an address names one live agent, the two-step box delivers or returns each accepted message once in order, and closing drains both held and waiting",
     "Names.lean": "Agent address slugs and unique suffix assignment: slugs forbid separators and nextSuffix preserves session-wide uniqueness",
+    "Wait.lean": "Waiting on a set of owned handles, stopping an owned handle, and continuing a resting child only after its last result was told (#1839)",
     "Task.lean": "A command left running: it reaches no more than its run, takes one end, is told once and wakes the model within a bound",
     "Run.lean": "One supervised command: attribution of observed changes",
     "Approval.lean": "What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed",

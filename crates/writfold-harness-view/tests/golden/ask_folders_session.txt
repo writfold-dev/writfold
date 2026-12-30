@@ -11,8 +11,8 @@ B|❯ push it
 == box (16 rows)
  |┌─   ! tester · FOLDERS                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- |│  tester wants to reach folders beyond the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to reach folders beyond the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ RUSTFLAGS=-Dwarnings; cargo test
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  BECAUSE  folders: your settings say it asks
@@ -59,8 +59,8 @@ B|❯ push it
 == box (20 rows)
  |┌─   ! tester · FOLDERS                            1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
- |│  tester wants to reach folders beyond the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to reach folders beyond the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ RUSTFLAGS=-Dwarnings; cargo test
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  BECAUSE  folders: your settings say it asks
@@ -115,8 +115,8 @@ B|> push it
 == box (16 rows)
  |+-   ! tester - FOLDERS                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- ||  tester wants to reach folders beyond the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to reach folders beyond the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ RUSTFLAGS=-Dwarnings; cargo test
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  BECAUSE  folders: your settings say it asks

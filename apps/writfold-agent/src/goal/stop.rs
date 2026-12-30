@@ -25,9 +25,14 @@ impl Shared {
     }
 
     fn evaluate_stop(&self, kb: Option<(&Workspace, &Path, i64)>, waiting: bool) -> Option<Owed> {
-        let (stated, kernel, witness) = {
+        let (stated, kernel, witness, handed_over) = {
             let state = self.state();
-            (state.open.clone()?, state.kernel, state.witness)
+            (
+                state.open.clone()?,
+                state.kernel,
+                state.witness,
+                state.handed_over,
+            )
         };
         let (evidence, reached_how, why) = match stated.effective_check() {
             Check::Words => (
@@ -40,6 +45,7 @@ impl Shared {
             Check::Gates => check_gate_target(&stated, None, kb),
             Check::Plan => check_plan_target(&stated, kb),
         };
+        let waiting = gk::has_open_work(waiting, handed_over, false);
         let owed = gk::owes(&kernel, evidence, waiting);
         if gk::stop(Decision::Pass, owed) == Decision::Pass {
             if let Some(how) = reached_how

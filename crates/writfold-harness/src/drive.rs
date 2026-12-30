@@ -224,6 +224,11 @@ impl Driver {
         ports: &mut Ports<'_>,
         shown: &mut Vec<View>,
     ) {
+        if site == crate::site::Site::Stop {
+            ports
+                .policy
+                .handed_over(crate::engine::has_handed_over_turn(engine));
+        }
         let verdict = ports.policy.consult(Asked {
             site,
             agent,

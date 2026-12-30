@@ -58,7 +58,9 @@ impl Engine {
         let children = self
             .agents
             .values()
-            .filter(|a| a.parent.is_some() && !a.finished)
+            .filter(|a| {
+                a.parent.is_some() && a.life.state == crate::engine::lifecycle::AgentState::Working
+            })
             .count();
         let tasks = self
             .tasks
@@ -79,6 +81,13 @@ impl Engine {
     fn waiting_phrase(&self, under_goal: bool) -> String {
         if self.tasks.typing && (self.waiting_can_wake() || self.has_wakeable_untold_task()) {
             return "goes on when you pause or send".to_owned();
+        }
+        let handed = crate::engine::lifecycle::handed_over_addresses(self);
+        if !handed.is_empty() {
+            return match handed.as_slice() {
+                [one] => format!("for child {one}"),
+                many => format!("for {} children", many.len()),
+            };
         }
         if !under_goal && self.tasks.wakes > 0 && self.tasks.config.wakes > 0 {
             let left = self.tasks.config.wakes.saturating_sub(self.tasks.wakes);
@@ -120,10 +129,12 @@ impl Engine {
     /// goal, nothing in the background, and requests remaining.
     pub fn session_presence(&self) -> SessionPresence {
         let main_busy = self.phase(AgentId::MAIN).is_some_and(|p| p != Phase::Idle);
-        let child_busy = self
-            .agents
-            .values()
-            .any(|a| a.parent.is_some() && !a.finished);
+        let child_busy = self.agents.values().any(|a| {
+            a.parent.is_some()
+                && a.life.state == crate::engine::lifecycle::AgentState::Working
+                && a.life.owner != Some(crate::engine::lifecycle::TurnOwner::Session)
+        });
+        let handed_over = crate::engine::lifecycle::has_handed_over_turn(self);
         let running = main_busy || child_busy;
         let asking = !self.waiting.is_empty();
         if let GoalState::Open(g) = self.goal.0 {
@@ -132,8 +143,9 @@ impl Engine {
                 left: live_left,
                 ..g
             };
-            let wakes =
+            let task_wakes =
                 self.waiting_can_wake() || (self.tasks.typing && self.has_wakeable_untold_task());
+            let wakes = goal::has_open_work(task_wakes, handed_over, false);
             let word = goal::said(&live_goal, running, asking, wakes, self.tasks.last_goal_end);
             return match word {
                 GoalWord::Asking => SessionPresence {
@@ -206,8 +218,8 @@ impl Engine {
                 phrase: self.task_held_phrase(),
             };
         }
-        if self.has_running_marked_task() {
-            if self.waiting_can_wake() {
+        if self.has_running_marked_task() || crate::engine::lifecycle::has_handed_over_turn(self) {
+            if self.waiting_can_wake() || crate::engine::lifecycle::has_handed_over_turn(self) {
                 return SessionPresence {
                     word: Some(SessionWord::Waiting),
                     phrase: self.waiting_phrase(false),

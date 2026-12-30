@@ -35,4 +35,5 @@ pub mod splice;
 pub mod stopped;
 pub mod task;
 pub mod tool_root;
+pub mod wait;
 pub mod web;

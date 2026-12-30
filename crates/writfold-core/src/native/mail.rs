@@ -41,9 +41,50 @@ pub fn route(live: u32, ended: u32) -> Route {
     }
 }
 
+/// Queue capacity and per-sender quotas (#1839): of 64 places in a queue,
+/// 16 are reserved for the owner and the person alone, and of the other 48
+/// at most 16 are any single sender's.
+pub const BOX_BOUND: usize = 64;
+pub const OWNER_RESERVE: usize = 16;
+pub const SENDER_SHARE: usize = 16;
+
 /// Whether an open box under `bound` accepts one more waiting message (#1844).
 pub fn accept_send(open: bool, waiting_len: usize, bound: usize) -> bool {
     open && waiting_len < bound
+}
+
+/// Whether an open box accepts one more message under the queue slot quotas
+/// (#1839): of `bound` (64) places, `reserve` (16) are reserved for the
+/// recipient's owner and the operator (`privileged`), and of the remaining
+/// `bound - reserve` (48) places at most `per_sender` (16) belong to any
+/// single other sender. Host notices are handle stages and take 0 slots.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "pure Aeneas-extracted kernel parameters"
+)]
+pub fn accept_quota(
+    open: bool,
+    privileged: bool,
+    waiting_len: usize,
+    other_len: usize,
+    sender_len: usize,
+    bound: usize,
+    reserve: usize,
+    per_sender: usize,
+) -> bool {
+    if !accept_send(open, waiting_len, bound) {
+        return false;
+    }
+    if privileged {
+        true
+    } else {
+        #[expect(
+            clippy::implicit_saturating_sub,
+            reason = "explicit branch keeps Aeneas extraction simple and matches Calculus.Mail"
+        )]
+        let other_cap = if bound >= reserve { bound - reserve } else { 0 };
+        other_len < other_cap && sender_len < per_sender
+    }
 }
 
 /// Whether a request may take waiting messages into held slots: only when

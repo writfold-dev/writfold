@@ -115,6 +115,7 @@ pub(super) fn encode(ev: &TaskEvent) -> Value {
         TaskEvent::Noted { id, reader } => json!({"kind": "noted", "id": id, "reader": reader.0}),
         TaskEvent::Wake => json!({"kind": "wake"}),
         TaskEvent::Typing(active) => json!({"kind": "typing", "active": active}),
+        TaskEvent::OutsideWakes(enabled) => json!({"kind": "outside_wakes", "enabled": enabled}),
     }
 }
 
@@ -166,6 +167,7 @@ pub(super) fn decode(v: &Value) -> Result<Event, String> {
         },
         Some("wake") => TaskEvent::Wake,
         Some("typing") => TaskEvent::Typing(v["active"].as_bool().unwrap_or(false)),
+        Some("outside_wakes") => TaskEvent::OutsideWakes(v["enabled"].as_bool().unwrap_or(false)),
         other => return Err(format!("unknown task event {other:?}")),
     };
     Ok(Event::Task(ev))

@@ -57,6 +57,7 @@ impl Engine {
         self.keep_owed_on_prompt(agent, out);
         let due_tasks = self.take_due_task_notes(agent);
         if let Some(state) = self.agents.get_mut(&agent) {
+            state.life.stop_nudge_count = 0;
             state.prompts.push((text.clone(), false));
             state.prompt = Some(text);
             state.prompt_brings = message.brings;
@@ -320,18 +321,13 @@ impl Engine {
         state.cut = made.rest;
         out.push(Command::Show(View::Ran(agent, waiting.place.clone())));
         let report = (made.text, made.coverage);
-        // A spent budget or a failed request ends a turn as a stop does.
-        let stopped = !waiting.spent && waiting.broke.is_none();
-        if let Some((parent, call)) = state.parent {
-            let said = waiting.message;
-            self.child_returned(
-                (parent, call),
-                (agent, waiting.how, stopped),
-                report,
-                said,
-                out,
-            );
-        }
+        let said = waiting.message;
+        let how = waiting.how;
+        let spent = waiting.spent;
+        let broke = waiting.broke.is_some();
+        super::lifecycle::wake::record_child_result(
+            self, agent, how, spent, broke, said, report.0, report.1, out,
+        );
     }
 }
 

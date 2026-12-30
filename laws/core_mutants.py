@@ -4517,6 +4517,92 @@ CORE_MUTANTS = (
                "text + 4 * weight ps",
                "text + weight ps",
                ("Calculus.Picture.size_counts_held",)),
+    # #1839 / #1840: Wait, Mail quota, Budget grant/handOver, Unified wake, Goal open work
+    CoreMutant("wait-law-any-actor-controls", "Wait.lean",
+               "def mayControl (actor owner : Nat) : Bool := decide (actor = owner)",
+               "def mayControl (_actor _owner : Nat) : Bool := true",
+               ("Calculus.Wait.only_owner_controls",)),
+    CoreMutant("wait-law-continue-untold", "Wait.lean",
+               "  | none => false\n  | some told => decide (told ≤ mailFrom)",
+               "  | none => true\n  | some told => decide (told ≤ mailFrom)",
+               ("Calculus.Wait.may_continue_requires_told",)),
+    CoreMutant("wait-law-empty-allows-no-deadline", "Wait.lean",
+               "    if hasDeadline = false then .refused .emptyWithoutDeadline",
+               "    if hasDeadline = false then .waiting",
+               ("Calculus.Wait.empty_needs_deadline",)),
+    CoreMutant("wait-law-not-owner-waits", "Wait.lean",
+               "    if s.1 = false then .refused .notOwner",
+               "    if s.1 = false then .waiting",
+               ("Calculus.Wait.not_owner_refused",)),
+    CoreMutant("wait-law-ended-waits", "Wait.lean",
+               "    | some id => .ended id",
+               "    | some _id => .waiting",
+               ("Calculus.Wait.ended_answers_at_once", "Calculus.Wait.ended_is_member_untold")),
+    CoreMutant("wait-law-told-waits", "Wait.lean",
+               "      if s.2.2 = false then .nothingToWaitFor",
+               "      if s.2.2 = false then .waiting",
+               ("Calculus.Wait.nothing_to_wait_for_iff",)),
+    CoreMutant("wait-law-due-without-deadline", "Wait.lean",
+               "      else if hasDeadline = true && due = true then .due",
+               "      else if due = true then .due",
+               ("Calculus.Wait.due_needs_deadline",)),
+    CoreMutant("mail-law-quota-ignores-bound", "Mail.lean",
+               "  if acceptSend isOpen waitingLen bound = false then false",
+               "  if false then false",
+               ("Calculus.Mail.accept_quota_bounded", "Calculus.Mail.other_sender_capped")),
+    CoreMutant("mail-law-quota-blocks-owner", "Mail.lean",
+               "  else if privileged = true then true",
+               "  else if privileged = true then false",
+               ("Calculus.Mail.owner_reserve_kept",)),
+    CoreMutant("mail-law-quota-uncapped-other", "Mail.lean",
+               "  else decide (otherLen < bound - reserve) && decide (senderLen < perSender)",
+               "  else true",
+               ("Calculus.Mail.other_sender_capped",)),
+    CoreMutant("budget-law-grant-zeroes-reserved", "Budget.lean",
+               "  else ({ b with fuel := b.fuel + add, granted := b.granted + add }, true)",
+               "  else ({ b with fuel := b.fuel + add, granted := b.granted + add, reserved := 0 }, true)",
+               ("Calculus.Budget.grant_conserves",)),
+    CoreMutant("budget-law-handover-keeps-granted", "Budget.lean",
+               "  else ({ f with granted := f.granted - k.granted, reserved := f.reserved - k.granted,\n"
+               "                 live := f.live - 1 },\n"
+               "        { t with live := t.live + 1 }, true)",
+               "  else ({ f with reserved := f.reserved - k.granted, live := f.live - 1 },\n"
+               "        { t with live := t.live + 1 }, true)",
+               ("Calculus.Budget.hand_over_conserves", "Calculus.Budget.hand_over_refund_conserved")),
+    CoreMutant("task-law-unified-wake-after-stop", "Task.lean",
+               "  enabled && idle && decide (last = .byItself) && decide (wakes < limit)",
+               "  enabled && idle && decide (wakes < limit)",
+               ("Calculus.Task.unified_wake_never_after_stop",)),
+    CoreMutant("task-law-unified-wake-source-diff", "Task.lean",
+               "def canWakeAny (_source : WakeSource) (enabled idle : Bool) (last : Last)\n"
+               "    (wakes limit : Nat) : Bool :=\n"
+               "  enabled && idle && decide (last = .byItself) && decide (wakes < limit)",
+               "def canWakeAny (source : WakeSource) (enabled idle : Bool) (last : Last)\n"
+               "    (wakes limit : Nat) : Bool :=\n"
+               "  decide (source = .markedTask) && enabled && idle && decide (last = .byItself) && decide (wakes < limit)",
+               ("Calculus.Task.unified_wake_source_blind",)),
+    CoreMutant("task-law-unified-wake-unbounded", "Task.lean",
+               "  enabled && idle && decide (last = .byItself) && decide (wakes < limit)",
+               "  enabled && idle && decide (last = .byItself)",
+               ("Calculus.Task.unified_wake_step_bounded",)),
+    CoreMutant("task-law-step-wake-no-reset", "Task.lean",
+               "def stepWake (top wakes : Nat) (byOperator woke : Bool) : Nat :=\n"
+               "  if byOperator = true then 0",
+               "def stepWake (top wakes : Nat) (byOperator woke : Bool) : Nat :=\n"
+               "  if byOperator = true then wakes",
+               ("Calculus.Task.unified_wake_reset_only_by_operator", "Calculus.Task.unified_wake_bounded")),
+    CoreMutant("goal-law-drops-handed-over", "Goal.lean",
+               "def hasOpenWork (markedTask handedOver openQuestion : Bool) : Bool :=\n"
+               "  markedTask || handedOver || openQuestion",
+               "def hasOpenWork (markedTask _handedOver openQuestion : Bool) : Bool :=\n"
+               "  markedTask || openQuestion",
+               ("Calculus.Goal.handed_over_is_open_work",)),
+    CoreMutant("goal-law-open-work-always-true", "Goal.lean",
+               "def hasOpenWork (markedTask handedOver openQuestion : Bool) : Bool :=\n"
+               "  markedTask || handedOver || openQuestion",
+               "def hasOpenWork (_markedTask _handedOver _openQuestion : Bool) : Bool :=\n"
+               "  true",
+               ("Calculus.Goal.settles_only_reached_or_open_work",)),
 )
 
 

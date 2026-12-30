@@ -80,7 +80,7 @@ fn a_transcript_is_one_agents_rows_in_the_order_written() {
     let text = of(&journal, AgentId(1)).unwrap_or_default();
     assert_eq!(
         text,
-        "asked: read a.rs L1-L2\nran: #7 read a.rs\nresult: #7 ok: fn a() {}\n  | fn b() {}\nsaid: two functions\n"
+        "asked: read a.rs L1-L2\nran: #1 read a.rs\nresult: #1 ok: fn a() {}\n  | fn b() {}\nsaid: two functions\n"
     );
     assert!(!text.contains("other.rs") && !text.contains("not this one"));
     assert_eq!(of(&journal, AgentId(9)), None);

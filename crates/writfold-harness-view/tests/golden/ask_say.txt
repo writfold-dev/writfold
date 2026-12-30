@@ -11,8 +11,8 @@ B|❯ push it
 == box (12 rows)
  |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -53,8 +53,8 @@ B|❯ push it
 == box (15 rows)
  |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
  |├───────────────────────────────────────────────────────────
@@ -101,8 +101,8 @@ B|> push it
 == box (12 rows)
  |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
  |+---------------------------------------------------------------------------------------------------

@@ -62,11 +62,11 @@ fields = 21
 inherent_methods = 40
 
 [adts."writfold_harness::engine::Agent"]
-fields = 44
+fields = 42
 
 [adts."writfold_harness::engine::Engine"]
 fields = 48
-inherent_methods = 379
+inherent_methods = 378
 
 [adts."writfold_harness::event::Event"]
 variants = 51

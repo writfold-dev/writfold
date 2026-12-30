@@ -11,8 +11,8 @@ B|❯ push it
 == box (13 rows)
  |┌─   ! tester · OWED                                                                       1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
- |│  tester wants to run: this step is owed and was refused twice
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to run: this step is owed and was refused twice
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
  |│  OWED     the unit gate has not passed on this change
@@ -53,10 +53,10 @@ B|❯ push it
 == box (15 rows)
  |┌─   ! tester · OWED                               1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                             ddddddddd
- |│  tester wants to run: this step is owed and was refused
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│  twice
- :fffSSSSS
+ |│  main/tester wants to run: this step is owed and was
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  refused twice
+ :fffSSSSSSSSSSSSS
  |│  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
  |│  OWED     the unit gate has not passed on this change
@@ -99,8 +99,8 @@ B|> push it
 == box (13 rows)
  |+-   ! tester - OWED                                                                       1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
- ||  tester wants to run: this step is owed and was refused twice
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to run: this step is owed and was refused twice
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ git push origin main
  :fffddSSSSSSSSSSSSSSSSSSSS
  ||  OWED     the unit gate has not passed on this change

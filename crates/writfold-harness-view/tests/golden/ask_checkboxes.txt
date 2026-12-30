@@ -11,8 +11,8 @@ B|❯ push it
 == box (9 rows)
  |┌─   ! tester · CHANGE     ! tester · CHANGE     ? tester · QUESTION     REVIEW           3 REQUESTS
  :fffWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW         dddddddddd
- |│  tester asks: What else should this change cover?
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester asks: What else should this change cover?
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  Pick any number.
  :fffdddddddddddddddd
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -47,8 +47,8 @@ B|❯ push it
 == box (10 rows)
  |┌─ +1   ! tester     ? tester · QUESTION     REVIEW  
  :fffdd WWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW
- |│  tester asks: What else should this change cover?
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester asks: What else should this change cover?
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  Pick any number.
  :fffdddddddddddddddd
  |├───────────────────────────────────────────────────────────
@@ -85,8 +85,8 @@ B|> push it
 == box (9 rows)
  |+-   ! tester - CHANGE     ! tester - CHANGE     ? tester - QUESTION     REVIEW           3 REQUESTS
  :fffWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW         dddddddddd
- ||  tester asks: What else should this change cover?
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester asks: What else should this change cover?
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  Pick any number.
  :fffdddddddddddddddd
  |+---------------------------------------------------------------------------------------------------

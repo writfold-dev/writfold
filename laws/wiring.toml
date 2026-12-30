@@ -1559,16 +1559,25 @@ test = "confirmations_probe_records_same_bytes_and_not_modified_and_reuses_withi
 why = "bypassing crawl::row_seen reports the old timestamp on a confirmed outcome row"
 
 [[site]]
-id = "mail-accept-send-bus"
-kernel = "writfold_core.native.mail.accept_send"
+id = "mail-accept-quota-bus"
+kernel = "writfold_core.native.mail.accept_quota"
 boundary = "mail"
 file = "crates/writfold-harness/src/bus.rs"
-find = "        if !writfold_core::native::mail::accept_send(true, waiting.len(), BOX_LIMIT) {"
+find = """        if !writfold_core::native::mail::accept_quota(
+            true,
+            privileged,
+            waiting.len(),
+            other_len,
+            sender_len,
+            writfold_core::native::mail::BOX_BOUND,
+            writfold_core::native::mail::OWNER_RESERVE,
+            writfold_core::native::mail::SENDER_SHARE,
+        ) {"""
 replace = "        if false {"
 package = "writfold-harness"
 target = "lib"
-test = "bus::tests::an_unknown_recipient_and_a_full_box_refuse_without_dropping"
-why = "bypassing accept_send lets messages queue past BOX_LIMIT without refusing"
+test = "bus::tests::queue_quotas_reserve_sixteen_for_owner_and_operator_and_cap_each_other_sender"
+why = "bypassing accept_quota lets non-owner senders fill past their quota and consume owner reserve"
 
 [[site]]
 id = "mail-can-take-hold"
@@ -1598,7 +1607,7 @@ why = "bypassing partition_held drops passing mail instead of delivering it with
 id = "mail-close-box-drain"
 kernel = "writfold_core.native.mail.close_box"
 boundary = "mail"
-file = "crates/writfold-harness/src/engine/mail.rs"
+file = "crates/writfold-harness/src/engine/mail/bounce.rs"
 find = "        for idx in mail::close_box(&held_ids, &wait_ids) {"
 replace = "        for idx in mail::close_box(&[], &wait_ids) {"
 package = "writfold-harness"
@@ -1761,3 +1770,142 @@ package = "writfold-agent"
 target = "bin:writfold-agent"
 test = "inbox::tests::removing_takes_call_fails_inbox_admission"
 why = "bypassing absent::takes admits duplicate, oversize, or outside-sitting inbox lines"
+
+# --- Lifecycle, wait, budget grant/hand_over, unified wake, goal open work (#1839, #1840) ---
+
+[[site]]
+id = "wait-decide-ops"
+kernel = "writfold_core.native.wait.decide"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/lifecycle/ops.rs"
+find = "    let ans = wait::decide(u64::from(call.agent.0), &targets, has_deadline, due, woken);"
+replace = "    let ans = Answer::NothingToWaitFor;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::lifecycle::non_owner_cannot_stop_or_wait_for_another_agents_child"
+why = "bypassing wait::decide returns nothing to wait for instead of refusing a non-owner wait"
+
+[[site]]
+id = "wait-may-control-stop"
+kernel = "writfold_core.native.wait.may_control"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/lifecycle/ops.rs"
+find = """    if !wait::may_control(u64::from(call.agent.0), owner_id) {
+        return engine.returned(
+            call.id,
+            report(
+                Status::Error,
+                format!("stop: only the owner may stop {}", call.subject),"""
+replace = """    if false {
+        return engine.returned(
+            call.id,
+            report(
+                Status::Error,
+                format!("stop: only the owner may stop {}", call.subject),"""
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::lifecycle::non_owner_cannot_stop_or_wait_for_another_agents_child"
+why = "bypassing wait::may_control lets a non-owner stop another agent's child"
+
+[[site]]
+id = "wait-may-continue-cont"
+kernel = "writfold_core.native.wait.may_continue"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/lifecycle/cont.rs"
+find = "    if has_result && !wait::may_continue(told_at, caller_req) {"
+replace = "    if false {"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::lifecycle::two_mails_before_result_told_both_returned_no_turn_starts"
+why = "bypassing wait::may_continue starts a new turn before the previous result was told"
+
+[[site]]
+id = "budget-grant-renew"
+kernel = "writfold_core.native.budget.grant"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/allowance.rs"
+find = """            if state.budget.live > 0 || state.budget.reserved > 0 {
+                let add = allowance.saturating_sub(state.budget.fuel);
+                let (next, ok) = budget::grant(state.budget, add);
+                if ok {
+                    state.budget = next;
+                }
+            } else {
+                state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
+            }
+            state.warned = false;
+            self.ran_out = false;
+        }
+    }
+
+    /// With the request that leaves few:"""
+replace = """            if state.budget.live > 0 || state.budget.reserved > 0 {
+                let _ = allowance;
+            } else {
+                state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
+            }
+            state.warned = false;
+            self.ran_out = false;
+        }
+    }
+
+    /// With the request that leaves few:"""
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::lifecycle::operator_prompt_while_background_child_works_conserves_fuel_and_keeps_child_requests"
+why = "bypassing budget::grant fails to top up main's fuel while a background child works"
+
+[[site]]
+id = "budget-hand-over-ops"
+kernel = "writfold_core.native.budget.hand_over"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/lifecycle/ops.rs"
+find = "    let (from_next, to_next, ok) = budget::hand_over(from_b, to_b, kid_budget, engine.limits.live);"
+replace = "    let (from_next, to_next, ok) = (from_b, to_b, false);"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::hand_over::child_hands_grandchild_up_refund_returns_to_new_owner"
+why = "bypassing budget::hand_over refuses moving a grandchild's reservation up to the parent"
+
+[[site]]
+id = "task-can-wake-any-outside"
+kernel = "writfold_core.native.task.can_wake_any"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/lifecycle/wake.rs"
+find = """    let can = task::can_wake_any(
+        WakeSource::OutsideMail,
+        enabled,
+        idle,
+        engine.tasks.last,
+        engine.tasks.wakes,
+        limit,
+    );"""
+replace = "    let can = enabled && idle;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::hand_over::unified_wake_counter_three_sources_blocks_fourth_and_after_stop_resets_on_prompt"
+why = "bypassing task::can_wake_any lets outside mail wake past the unified wake bound"
+
+[[site]]
+id = "task-step-wake-wake"
+kernel = "writfold_core.native.task.step_wake"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/lifecycle/wake.rs"
+find = "        task::step_wake(engine.tasks.wakes, false, true)"
+replace = "        engine.tasks.wakes"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::hand_over::unified_wake_counter_three_sources_blocks_fourth_and_after_stop_resets_on_prompt"
+why = "bypassing task::step_wake leaves the unified wake counter unincremented"
+
+[[site]]
+id = "goal-has-open-work-presence"
+kernel = "writfold_core.native.goal.has_open_work"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/tasks/presence.rs"
+find = "            let wakes = goal::has_open_work(task_wakes, handed_over, false);"
+replace = "            let wakes = task_wakes;"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::hand_over::no_wake_after_operator_stop_and_open_goal_waits_for_handed_over_child"
+why = "bypassing goal::has_open_work stops an open goal from waiting on a handed-over child turn"

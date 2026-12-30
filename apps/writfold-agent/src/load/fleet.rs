@@ -135,7 +135,8 @@ fn spawns(count: u32, tag: &str) -> Vec<Wanted> {
 /// every one streaming for `rounds` rounds.
 pub fn run(children: u32, rounds: u32) -> Fleet {
     let before = rss();
-    let (engine, _) = Engine::with_limits(1_000_000, 10_000, 8);
+    let live_cap = u8::try_from(children.max(8)).unwrap_or(64);
+    let (engine, _) = Engine::with_limits(1_000_000, 10_000, live_cap);
     let mut fleet = Run {
         engine,
         steps: Vec::new(),

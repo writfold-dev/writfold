@@ -596,4 +596,41 @@ theorem task_counted_implements (wakes : U32) (byOperator anyUnattended : Bool) 
   · have : ¬ wakes < core.num.U32.MAX := by scalar_tac
     simp [WP.spec_ok, this, h]
 
+def wakeSourceOf : native.task.WakeSource → Calculus.Task.WakeSource
+  | .MarkedTask => .markedTask
+  | .HandedOver => .handedOver
+  | .OutsideMail => .outsideMail
+
+theorem task_can_wake_any_implements (src : native.task.WakeSource) (enabled idle : Bool)
+    (last : native.task.Last) (wakes limit : U32) :
+    native.task.can_wake_any src enabled idle last wakes limit ⦃ b =>
+      b = Calculus.Task.canWakeAny (wakeSourceOf src) enabled idle (taskLastOf last)
+        wakes.val limit.val ⦄ := by
+  unfold native.task.can_wake_any Calculus.Task.canWakeAny
+  cases last <;> cases enabled <;> cases idle <;>
+    simp [taskLastOf, WP.spec_ok]
+
+theorem task_step_wake_implements (wakes : U32) (byOperator woke : Bool) :
+    native.task.step_wake wakes byOperator woke ⦃ r =>
+      r.val = Calculus.Task.stepWake U32.rMax wakes.val byOperator woke ⦄ := by
+  unfold native.task.step_wake Calculus.Task.stepWake
+  cases byOperator
+  swap
+  · simp [WP.spec_ok]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  cases woke
+  · simp [WP.spec_ok]
+  simp only [↓reduceIte, true_and]
+  have hmax : (core.num.U32.MAX).val = U32.rMax := by simp [core.num.U32.MAX]
+  by_cases h : wakes.val < U32.rMax
+  · have : wakes < core.num.U32.MAX := by scalar_tac
+    simp only [this, h, ↓reduceIte]
+    have hroom : wakes.val + 1 ≤ U32.max := by
+      simp [U32.max, U32.numBits, U32.rMax] at h ⊢
+      omega
+    step as ⟨r⟩
+    scalar_tac
+  · have : ¬ wakes < core.num.U32.MAX := by scalar_tac
+    simp [WP.spec_ok, this, h]
+
 end Writfold.Core.Conform

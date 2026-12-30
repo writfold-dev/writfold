@@ -51,6 +51,8 @@ pub(crate) struct TaskRoster {
     pub typing: bool,
     /// Last presence emitted via `View::Task(TaskView::Presence(..))`.
     pub last_presence: SessionPresence,
+    /// Whether outside program messages may wake an idle main agent (#1840).
+    pub outside_wakes: bool,
 }
 
 impl Default for TaskRoster {
@@ -66,6 +68,7 @@ impl Default for TaskRoster {
             last_goal_end: GoalEnded::None,
             typing: false,
             last_presence: SessionPresence::default(),
+            outside_wakes: false,
         }
     }
 }
@@ -266,7 +269,11 @@ impl Engine {
                 self.tasks.typing = active;
                 if !active {
                     self.try_wake_tasks(out);
+                    super::lifecycle::wake::try_wake_handed_over(self, out);
                 }
+            }
+            TaskEvent::OutsideWakes(enabled) => {
+                self.tasks.outside_wakes = enabled;
             }
         }
     }

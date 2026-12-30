@@ -256,6 +256,9 @@ pub trait Policy {
     /// holds by it.
     fn mode(&mut self, _shown: &crate::event::ModeShown) {}
 
+    /// Whether the session currently owns a live handed-over child turn (#1840).
+    fn handed_over(&mut self, _active: bool) {}
+
     /// The conversation was rewound to before prompt `keep` (#1193):
     /// anything taken out is no longer credit.
     fn rewound(&mut self, _agent: AgentId, _keep: usize) {}

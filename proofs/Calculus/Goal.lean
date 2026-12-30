@@ -692,6 +692,18 @@ theorem asking_is_not_owed (g : Goal) (e : Evidence) (waiting : Bool) (ha : g.as
     owes (.open g) e waiting = false := by
   simp [owes, ha]
 
+/-- Whether the session holds open work that a goal waits for (#1840):
+a marked background task, a handed-over child turn, or an open question. -/
+def hasOpenWork (markedTask handedOver openQuestion : Bool) : Bool :=
+  markedTask || handedOver || openQuestion
+
+/-- A handed-over child turn counts as open work alongside marked tasks and
+open questions, so an open goal lets the main agent's turn settle and wait. -/
+theorem handed_over_is_open_work (g : Goal) (e : Evidence) (markedTask openQuestion : Bool) :
+    hasOpenWork markedTask true openQuestion = true ∧
+    owes (.open g) e (hasOpenWork markedTask true openQuestion) = false := by
+  cases markedTask <;> simp [hasOpenWork, owes]
+
 /-- A turn settles under an open goal only when it waits, when a claim is
 before the operator, or together with the goal's end on a receipt. -/
 theorem settles_only_reached_or_waiting (g : Goal) (e : Evidence) (waiting : Bool)
@@ -708,6 +720,21 @@ theorem settles_only_reached_or_waiting (g : Goal) (e : Evidence) (waiting : Boo
       right; right
       simp only [owes, hw, ha, Bool.not_false, Bool.and_true, Bool.not_eq_false'] at ho
       simp [step, byHost, ho]
+
+/-- A turn settles under an open goal only when a marked task, a handed-over
+turn, or an open question waits, when a claim is before the operator, or
+together with the goal's end on a receipt (#1840). -/
+theorem settles_only_reached_or_open_work (g : Goal) (e : Evidence)
+    (markedTask handedOver openQuestion : Bool) (site : Decision)
+    (h : stop site (owes (.open g) e (hasOpenWork markedTask handedOver openQuestion)) = .pass) :
+    markedTask = true ∨ handedOver = true ∨ openQuestion = true ∨ g.asking = true ∨
+      step (.open g) .host (.witness e) = .ended .reached := by
+  have h1 := settles_only_reached_or_waiting g e (hasOpenWork markedTask handedOver openQuestion) site h
+  rcases h1 with hw | ha | hr
+  · unfold hasOpenWork at hw
+    cases markedTask <;> cases handedOver <;> cases openQuestion <;> simp_all
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ha)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr hr)))
 
 /-- The bound of the one stop rule: the goal's number while one is open,
 the plain one otherwise. `Calculus.Turn.stop_bounded` is over any bound. -/

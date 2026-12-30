@@ -799,6 +799,18 @@ theorem = "Writfold.Core.Conform.budget_refund_spec"
 laws = ["Calculus.Budget.refund_once"]
 
 [[link]]
+function = "native.budget.grant"
+implements = "Calculus.Budget.grant"
+theorem = "Writfold.Core.Conform.budget_grant_spec"
+laws = ["Calculus.Budget.grant_conserves"]
+
+[[link]]
+function = "native.budget.hand_over"
+implements = "Calculus.Budget.handOver"
+theorem = "Writfold.Core.Conform.budget_hand_over_spec"
+laws = ["Calculus.Budget.hand_over_conserves", "Calculus.Budget.hand_over_refund_conserved"]
+
+[[link]]
 function = "native.budget.none"
 implements = "Calculus.Budget.root"
 theorem = "Writfold.Core.Conform.budget_none_spec"
@@ -1290,6 +1302,16 @@ theorem = "Writfold.Core.Conform.accept_send_implements"
 laws = ["Calculus.Mail.accept_send_iff"]
 
 [[link]]
+function = "native.mail.accept_quota"
+implements = "Calculus.Mail.acceptQuota"
+theorem = "Writfold.Core.Conform.accept_quota_implements"
+laws = [
+  "Calculus.Mail.accept_quota_bounded",
+  "Calculus.Mail.owner_reserve_kept",
+  "Calculus.Mail.other_sender_capped",
+]
+
+[[link]]
 function = "native.mail.can_take"
 implements = "Calculus.Mail.canTake"
 theorem = "Writfold.Core.Conform.can_take_implements"
@@ -1476,6 +1498,70 @@ function = "native.task.counted"
 implements = "Calculus.Task.counted"
 theorem = "Writfold.Core.Conform.task_counted_implements"
 laws = ["Calculus.Task.woken_turn_keeps_count"]
+
+[[link]]
+function = "native.task.can_wake_any"
+implements = "Calculus.Task.canWakeAny"
+theorem = "Writfold.Core.Conform.task_can_wake_any_implements"
+laws = [
+  "Calculus.Task.unified_wake_never_after_stop",
+  "Calculus.Task.unified_wake_source_blind",
+  "Calculus.Task.unified_wake_step_bounded",
+]
+
+[[link]]
+function = "native.task.step_wake"
+implements = "Calculus.Task.stepWake"
+theorem = "Writfold.Core.Conform.task_step_wake_implements"
+laws = [
+  "Calculus.Task.unified_wake_reset_only_by_operator",
+  "Calculus.Task.unified_wake_step_bounded",
+]
+
+[[local]]
+type = "native.task.WakeSource"
+why = "which non-person wake source draws on the unified wake counter, not a KB sort; wakeSourceOf maps all three"
+
+[[link]]
+function = "native.wait.may_control"
+implements = "Calculus.Wait.mayControl"
+theorem = "Writfold.Core.Conform.wait_may_control_implements"
+laws = ["Calculus.Wait.only_owner_controls"]
+
+[[link]]
+function = "native.wait.may_continue"
+implements = "Calculus.Wait.mayContinue"
+theorem = "Writfold.Core.Conform.wait_may_continue_implements"
+laws = ["Calculus.Wait.may_continue_requires_told"]
+
+[[link]]
+function = "native.wait.decide"
+implements = "Calculus.Wait.decide"
+theorem = "Writfold.Core.Conform.wait_decide_implements"
+laws = [
+  "Calculus.Wait.empty_needs_deadline",
+  "Calculus.Wait.not_owner_refused",
+  "Calculus.Wait.ended_answers_at_once",
+  "Calculus.Wait.ended_is_member_untold",
+  "Calculus.Wait.nothing_to_wait_for_iff",
+  "Calculus.Wait.due_needs_deadline",
+]
+
+[[local]]
+type = "native.wait.Stage"
+why = "lifecycle stage of a waited handle, harness internal and not a KB sort; waitStageOf maps all three"
+
+[[local]]
+type = "native.wait.Target"
+why = "one handle named in a wait call, not a KB sort; waitTargetOf keeps id, owner, stage"
+
+[[local]]
+type = "native.wait.Refusal"
+why = "why a wait call is refused before waiting, not a KB sort; waitRefusalOf maps both"
+
+[[local]]
+type = "native.wait.Answer"
+why = "what wait(handles, deadline) answers, not a KB sort; waitAnswerOf maps all six"
 
 [[local]]
 type = "native.task.Kind"
@@ -3115,6 +3201,15 @@ function = "native.goal.fuel"
 implements = "Calculus.Goal.fuel"
 theorem = "Writfold.Core.Conform.goal_fuel_implements"
 laws = ["Calculus.Goal.no_goal_fuel_as_today", "Calculus.Goal.goal_fuel_is_left"]
+
+[[link]]
+function = "native.goal.has_open_work"
+implements = "Calculus.Goal.hasOpenWork"
+theorem = "Writfold.Core.Conform.goal_has_open_work_implements"
+laws = [
+  "Calculus.Goal.handed_over_is_open_work",
+  "Calculus.Goal.settles_only_reached_or_open_work",
+]
 
 [[link]]
 function = "native.goal.owes"

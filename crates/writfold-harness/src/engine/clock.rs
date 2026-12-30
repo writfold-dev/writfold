@@ -55,6 +55,9 @@ impl Engine {
     /// one for another position of the same batch, always can.
     pub(crate) fn expires_beside(&self, unasked: &[Consult]) -> Option<u64> {
         let mut next = self.asks.iter().filter_map(|open| open.deadline).min();
+        if let Some(at) = super::lifecycle::ops::next_wait_deadline(self) {
+            next = Some(next.map_or(at, |old| old.min(at)));
+        }
         self.sites(unasked, |_, at, held| {
             if !held {
                 next = Some(next.map_or(at, |old| old.min(at)));
@@ -119,6 +122,7 @@ impl Engine {
         self.expire_sessions(out);
         self.expire_asks(out);
         self.expire_compaction(out);
+        super::lifecycle::ops::expire_waits(self, out);
         let late: Vec<AgentId> = self
             .agents
             .iter()

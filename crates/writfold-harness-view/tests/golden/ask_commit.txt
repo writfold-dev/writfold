@@ -11,8 +11,8 @@ B|❯ push it
 == box (18 rows)
  |┌─   ! tester · COMMIT                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│  tester wants to make one local commit on fix/timeout-default
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to make one local commit on fix/timeout-default
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    Restore the 5 ms default
  :fffffSSSSSSSSSSSSSSSSSSSSSSSS
  |│    
@@ -63,8 +63,8 @@ B|❯ push it
 == box (23 rows)
  |┌─   ! tester · COMMIT                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│  tester wants to make one local commit on
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to make one local commit on
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  fix/timeout-default
  :fffSSSSSSSSSSSSSSSSSSS
  |│    Restore the 5 ms default
@@ -125,8 +125,8 @@ B|> push it
 == box (18 rows)
  |+-   ! tester - COMMIT                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||  tester wants to make one local commit on fix/timeout-default
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to make one local commit on fix/timeout-default
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||    Restore the 5 ms default
  :fffffSSSSSSSSSSSSSSSSSSSSSSSS
  ||    

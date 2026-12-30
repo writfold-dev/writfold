@@ -263,7 +263,7 @@ impl Engine {
             denied: None,
         };
         let child = self.agents.get(&id)?;
-        if let Some(how) = child.sealing {
+        if let Some(how) = child.life.sealing {
             let said = if child.tail.is_empty() {
                 &child.said_before
             } else {

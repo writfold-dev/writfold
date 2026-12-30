@@ -11,8 +11,8 @@ B|❯ push it
 == box (15 rows)
  |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ cargo test -p harbor --features some-long-feature-name --features some-long-feature-name --feat
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  ┆ ures some-long-feature-name --features some-long-feature-name --features some-long-feature-name
@@ -67,8 +67,8 @@ B|❯ push it
 == box (19 rows)
  |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  ┆ feature-name --features some-long-feature-name --featur
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  ┆ es some-long-feature-name --features some-long-feature-
@@ -137,8 +137,8 @@ B|> push it
 == box (15 rows)
  |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ cargo test -p harbor --features some-long-feature-name --features some-long-feature-name --feat
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  : ures some-long-feature-name --features some-long-feature-name --features some-long-feature-name

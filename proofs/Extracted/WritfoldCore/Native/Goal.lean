@@ -284,8 +284,21 @@ def native.goal.fuel
   | native.goal.GoalState.Open g => ok g.left
   | native.goal.GoalState.Ended _ => ok turn
 
+/-- [writfold_core::native::goal::has_open_work]:
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 351:0-353:1
+    Visibility: public -/
+def native.goal.has_open_work
+  (marked_task : Bool) (handed_over : Bool) (open_question : Bool) :
+  Result Bool
+  := do
+  if marked_task
+  then ok true
+  else if handed_over
+       then ok true
+       else ok open_question
+
 /-- [writfold_core::native::goal::owes]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 350:0-356:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 356:0-362:1
     Visibility: public -/
 def native.goal.owes
   (s : native.goal.GoalState) (e : native.goal.Evidence) (waiting : Bool) :
@@ -303,7 +316,7 @@ def native.goal.owes
   | native.goal.GoalState.Ended _ => ok false
 
 /-- [writfold_core::native::goal::stop]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 359:0-368:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 365:0-374:1
     Visibility: public -/
 def native.goal.stop
   (site : guard.Decision) (owed : Bool) : Result guard.Decision := do
@@ -322,7 +335,7 @@ def native.goal.stop
     else ok guard.Decision.Ask
 
 /-- [writfold_core::native::goal::stops]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 372:0-378:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 378:0-384:1
     Visibility: public -/
 def native.goal.stops
   (s : native.goal.GoalState) (plain : Std.U64) : Result Std.U64 := do
@@ -332,7 +345,7 @@ def native.goal.stops
   | native.goal.GoalState.Ended _ => ok plain
 
 /-- [writfold_core::native::goal::may_start]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 381:0-387:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 387:0-393:1
     Visibility: public -/
 def native.goal.may_start (s : native.goal.GoalState) : Result Bool := do
   match s with
@@ -344,7 +357,7 @@ def native.goal.may_start (s : native.goal.GoalState) : Result Bool := do
   | native.goal.GoalState.Ended _ => ok false
 
 /-- [writfold_core::native::goal::wake]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 391:0-393:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 397:0-399:1
     Visibility: public -/
 def native.goal.wake
   (task : Bool) (s : native.goal.GoalState) : Result Bool := do
@@ -353,7 +366,7 @@ def native.goal.wake
   else ok false
 
 /-- [writfold_core::native::goal::reason]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 396:0-410:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 402:0-416:1
     Visibility: public -/
 def native.goal.reason
   (g : native.goal.Goal) (last : native.goal.GoalEnded) :
@@ -373,7 +386,7 @@ def native.goal.reason
     | native.goal.GoalEnded.None => ok native.goal.GoalReason.Resumed
 
 /-- [writfold_core::native::goal::said]:
-    Source: 'crates/writfold-core/src/native/goal.rs', lines 413:0-423:1
+    Source: 'crates/writfold-core/src/native/goal.rs', lines 419:0-429:1
     Visibility: public -/
 def native.goal.said
   (g : native.goal.Goal) (running : Bool) (asking : Bool) (wakes : Bool)

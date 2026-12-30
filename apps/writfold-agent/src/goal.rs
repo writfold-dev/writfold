@@ -119,6 +119,7 @@ pub(super) struct State {
     pub(super) kernel: GoalState,
     pub(super) open: Option<Stated>,
     pub(super) witness: Witness,
+    pub(super) handed_over: bool,
     yes: Option<u64>,
     happened: Vec<Happened>,
 }
@@ -129,6 +130,7 @@ impl Default for State {
             kernel: GoalState::None,
             open: None,
             witness: Witness::default(),
+            handed_over: false,
             yes: None,
             happened: Vec::new(),
         }
@@ -251,6 +253,11 @@ impl Shared {
             open.requests = g.granted;
         }
         Some(Happened::More(added))
+    }
+
+    /// Update whether the session currently owns a live handed-over child turn (#1840).
+    pub fn set_handed_over(&self, active: bool) {
+        self.state().handed_over = active;
     }
 
     /// Update remaining requests tracked alongside the engine.

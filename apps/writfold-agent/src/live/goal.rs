@@ -84,6 +84,8 @@ impl Held {
     /// request count so a crash mid-turn never forgets spent requests and the
     /// status meter stays exact (#1602).
     pub fn sync_left(&self, engine: &Engine, views: &mut Vec<View>) {
+        self.goal
+            .set_handed_over(writfold_harness::engine::has_handed_over_turn(engine));
         let Some(left) = engine.goal_left() else {
             return;
         };

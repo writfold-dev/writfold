@@ -12,6 +12,20 @@ use crate::{
 };
 use writfold_core::native::mail::{self, Route};
 
+/// Mail to a child that ended says where to read what it did, by path (#1064, #1838).
+fn ended_address(engine: &Engine, address: &str) -> String {
+    let found = (engine.at_address(address).into_iter())
+        .filter(|(_, state)| state.finished)
+        .map(|(_, state)| state.address.as_str())
+        .next();
+    match found {
+        Some(path) => {
+            format!("{address} has ended; nothing was queued. What it did: read agent:{path}")
+        }
+        None => format!("{address} has ended; nothing was queued"),
+    }
+}
+
 /// Queue one message with an optional program message ID.
 pub(crate) fn queue_with(
     engine: &mut Engine,
@@ -24,7 +38,7 @@ pub(crate) fn queue_with(
     let to = match (route, to) {
         (Route::Queue, Some(to)) => to,
         (Route::Ambiguous, _) => return Err(format!("{address} names more than one agent")),
-        (Route::Ended, _) => return Err(engine.ended_address(address)),
+        (Route::Ended, _) => return Err(ended_address(engine, address)),
         (Route::Queue | Route::Unknown, _) => return Err(format!("no agent at {address}")),
     };
     let envelope = Envelope {
@@ -35,10 +49,16 @@ pub(crate) fn queue_with(
         to,
         text: text.clone(),
     };
-    engine.mail.post(envelope).map_err(|why| match why {
-        Refused::Full => format!("{address}'s box is full; try again later"),
-        Refused::Unknown => format!("no agent at {address}"),
-    })?;
+    let owner = engine.agents.get(&to).and_then(|s| s.life.spawner);
+    engine
+        .mail
+        .post_quota(envelope, owner)
+        .map_err(|why| match why {
+            Refused::Full => {
+                "the recipient reads at its next request; put it in your report, or wait".to_owned()
+            }
+            Refused::Unknown => format!("no agent at {address}"),
+        })?;
     engine.shown.push(View::MailQueued { from, to, text });
     Ok(())
 }
@@ -62,6 +82,55 @@ pub(crate) fn emit_fate(
     if let Some(id) = id {
         out.push(Command::MailFate { id, fate, reason });
     }
+}
+
+pub(crate) fn continue_from_operator(
+    engine: &mut Engine,
+    (from, id, to, address, text): (Sender, Option<String>, AgentId, &str, String),
+    out: &mut Vec<Command>,
+) {
+    if let Err(reason) =
+        super::super::lifecycle::cont::operator_continue_resting(engine, to, text.clone(), out)
+    {
+        out.push(Command::Show(View::MailRefused {
+            from,
+            to: address.to_owned(),
+            text,
+            reason: reason.clone(),
+        }));
+        emit_fate(id, MailFate::Refused, Some(reason), out);
+    }
+}
+
+pub(crate) fn sent_idle_program(
+    engine: &mut Engine,
+    (from, id, to, text): (Sender, Option<String>, AgentId, String),
+    verdict: &Verdict,
+    out: &mut Vec<Command>,
+) {
+    if engine.tasks.outside_wakes && verdict.decision == writfold_core::guard::Decision::Pass {
+        if super::super::lifecycle::wake::try_wake_outside_mail(engine, text.clone(), true, out) {
+            emit_fate(id, MailFate::Delivered, None, out);
+        } else {
+            let reason = "wake bound reached; waiting for next prompt".to_owned();
+            out.push(Command::Show(View::MailBounced {
+                from,
+                to,
+                text,
+                reason: reason.clone(),
+            }));
+            emit_fate(id, MailFate::Bounced, Some(reason), out);
+        }
+        return;
+    }
+    let reason = "the turn ended first".to_owned();
+    out.push(Command::Show(View::MailBounced {
+        from,
+        to,
+        text,
+        reason: reason.clone(),
+    }));
+    emit_fate(id, MailFate::Bounced, Some(reason), out);
 }
 
 pub(crate) fn refuse_program_delivery(
@@ -208,6 +277,31 @@ impl Engine {
         }
         self.finish_hold(agent, out);
         true
+    }
+
+    /// A child's turn ended for good: mail held for delivery and mail still
+    /// waiting for it are all returned to their senders, in order, and none is
+    /// kept (`native::mail::close_box`, #1844, #1835).
+    pub(crate) fn close_box(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        let held: Vec<Envelope> = self
+            .agents
+            .get_mut(&agent)
+            .and_then(|state| state.hold.take())
+            .map(|h| h.slots.into_iter().map(|s| s.envelope).collect())
+            .unwrap_or_default();
+        let waiting = self.mail.close(agent);
+        let held_n = held.len();
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let held_ids: Vec<u32> = (0..held_n).map(count).collect();
+        let wait_ids: Vec<u32> = (held_n..held_n.saturating_add(waiting.len()))
+            .map(count)
+            .collect();
+        let mut all: Vec<Option<Envelope>> = held.into_iter().chain(waiting).map(Some).collect();
+        for idx in mail::close_box(&held_ids, &wait_ids) {
+            if let Some(envelope) = all.get_mut(idx as usize).and_then(Option::take) {
+                self.bounce(envelope, "its recipient's turn ended before delivery", out);
+            }
+        }
     }
 
     /// An operator send whose deadline passed was not judged: refused.

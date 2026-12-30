@@ -37,6 +37,7 @@ impl Engine {
             BatchOutput::Opened => {
                 state.batch = next;
                 state.sharing = (state.budget.fuel, spawns(&wanted));
+                state.life.last_call_req = state.life.requests_sent;
             }
             BatchOutput::Oversized => {
                 self.refuse_step(agent, &wanted, out);
@@ -222,6 +223,7 @@ impl Engine {
         state.batch = batch::empty();
         state.turn = crate::turn::IDLE;
         state.deadline = None;
+        state.life.waiting_call = None;
         for (held, reached) in running.into_iter().filter(|(c, _)| !given.contains(&c.id)) {
             let unsure = super::report::unsettled(&held, &reached);
             state.tally.stop(unsure);
@@ -238,9 +240,10 @@ impl Engine {
                 did: Vec::new(),
             }));
             state.stopped.push((held.clone(), unsure));
-            // Spawn and mail have no process: the children end by the
-            // cascade, and mail is posted at once.
-            if !matches!(held.kind, Kind::Spawn | Kind::Mail | Kind::Ask) {
+            // Spawn, mail, ask, wait, stop, and hand_over have no process.
+            if !matches!(held.kind, Kind::Spawn | Kind::Mail | Kind::Ask)
+                && !matches!(held.tool.as_str(), "wait" | "stop" | "hand_over")
+            {
                 out.push(Command::Cancel { call: held });
             }
         }

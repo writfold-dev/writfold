@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=552 declared_out=422 remainder=0 of 974`
+`LAW_COVERAGE judged=561 declared_out=422 remainder=0 of 983`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2945,6 +2945,39 @@ loaded_once (all : List Candidate) (most room : Nat) : ((loaded all (plan all mo
 ## Budgets for children: narrowed fuel, reserved and refunded once, shared between the spawns of one response, bounded depth and fan-out
 
 From `proofs/Calculus/Budget.lean`.
+
+### `Calculus.Budget.grant_conserves`
+
+A grant adds `add` to fuel and granted without touching reservations or live count.
+
+```lean
+grant_conserves (b : B) (add : Nat) (h : (grant b add).2 = true) : (grant b add).1.fuel = b.fuel + add ∧ (grant b add).1.granted = b.granted + add ∧ (grant b add).1.reserved = b.reserved ∧ (grant b add).1.live = b.live
+```
+
+- Implemented by: `native.budget.grant`
+- Caught by: `budget-law-grant-zeroes-reserved`
+
+### `Calculus.Budget.hand_over_conserves`
+
+Handing a live child turn up one level conserves every agent's fuel, moves the child's reservation cleanly to the new owner, keeps `f.fuel ≤ f.granted`, and preserves total live count across `f` and `t`.
+
+```lean
+hand_over_conserves (f t k : B) (maxLive : Nat) (h : (handOver f t k maxLive).2.2 = true) : (handOver f t k maxLive).1.fuel = f.fuel ∧ (handOver f t k maxLive).2.1.fuel = t.fuel ∧ (handOver f t k maxLive).1.granted + k.granted = f.granted ∧ (handOver f t k maxLive).1.reserved + k.granted = f.reserved ∧ (handOver f t k maxLive).1.fuel ≤ (handOver f t k maxLive).1.granted ∧ (handOver f t k maxLive).1.live + (handOver f t k maxLive).2.1.live = f.live + t.live
+```
+
+- Implemented by: `native.budget.hand_over`
+- Caught by: `budget-law-handover-keeps-granted`
+
+### `Calculus.Budget.hand_over_refund_conserved`
+
+Fuel conservation across a hand-over followed by both turns ending: returning `f` and `k` to `t` gives back exactly `f.fuel + k.fuel` and releases `f.granted` (including `k.granted`) from `t.reserved`.
+
+```lean
+hand_over_refund_conserved (f t k : B) (maxLive : Nat) (h : (handOver f t k maxLive).2.2 = true) (htr : f.granted ≤ t.reserved) (htl : 1 ≤ t.live) (hkf : k.fuel ≤ k.granted) (hcap : t.fuel + f.fuel + k.fuel < fuelLimit) : let f'
+```
+
+- Implemented by: `native.budget.hand_over`
+- Caught by: `budget-law-handover-keeps-granted`
 
 ### `Calculus.Budget.budget_narrow`
 
@@ -6396,6 +6429,39 @@ accept_send_iff (isOpen : Bool) (waitingLen bound : Nat) : acceptSend isOpen wai
 - Implemented by: `native.mail.accept_send`
 - Caught by: `mail-law-sent-to-ended`
 
+### `Calculus.Mail.accept_quota_bounded`
+
+Any quota-accepted message is in an open box under `bound`.
+
+```lean
+accept_quota_bounded (isOpen privileged : Bool) (waitingLen otherLen senderLen bound reserve perSender : Nat) (h : acceptQuota isOpen privileged waitingLen otherLen senderLen bound reserve perSender = true) : isOpen = true ∧ waitingLen < bound
+```
+
+- Implemented by: `native.mail.accept_quota`
+- Caught by: `mail-law-quota-ignores-bound`
+
+### `Calculus.Mail.owner_reserve_kept`
+
+The owner and the person always retain their reserved `reserve` places even when non-privileged senders have filled all `bound - reserve` other places.
+
+```lean
+owner_reserve_kept (waitingLen otherLen ownerLen senderLen bound reserve perSender : Nat) (hres : reserve ≤ bound) (hsum : waitingLen = otherLen + ownerLen) (hother : otherLen ≤ bound - reserve) (hown : ownerLen < reserve) : acceptQuota true true waitingLen otherLen senderLen bound reserve perSender = true
+```
+
+- Implemented by: `native.mail.accept_quota`
+- Caught by: `mail-law-quota-blocks-owner`
+
+### `Calculus.Mail.other_sender_capped`
+
+A non-privileged sender can neither enter the owner's reserved places nor exceed its own per-sender share.
+
+```lean
+other_sender_capped (isOpen : Bool) (waitingLen otherLen senderLen bound reserve perSender : Nat) (h : acceptQuota isOpen false waitingLen otherLen senderLen bound reserve perSender = true) : otherLen < bound - reserve ∧ senderLen < perSender
+```
+
+- Implemented by: `native.mail.accept_quota`
+- Caught by: `mail-law-quota-ignores-bound`, `mail-law-quota-uncapped-other`
+
 ### `Calculus.Mail.can_take_iff`
 
 A request may take waiting messages exactly when nothing is already held.
@@ -6626,6 +6692,98 @@ read_owner_denied (reader target : Nat) (tp : Option Nat) (h1 : tp ≠ some read
 - Implemented by: `native.names.read_access`
 - Caught by: `names-law-read-owner`
 
+## Waiting on a set of owned handles, stopping an owned handle, and continuing a resting child only after its last result was told (#1839)
+
+From `proofs/Calculus/Wait.lean`.
+
+### `Calculus.Wait.only_owner_controls`
+
+Only the owner may wait for or stop a handle.
+
+```lean
+only_owner_controls (actor owner : Nat) : mayControl actor owner = true ↔ actor = owner
+```
+
+- Implemented by: `native.wait.may_control`
+- Caught by: `wait-law-any-actor-controls`
+
+### `Calculus.Wait.may_continue_requires_told`
+
+Continuing a resting child requires its last result to have been told at or before the request whose answer carries the `mail`.
+
+```lean
+may_continue_requires_told (toldAt : Option Nat) (mailFrom : Nat) : mayContinue toldAt mailFrom = true ↔ ∃ t, toldAt = some t ∧ t ≤ mailFrom
+```
+
+- Implemented by: `native.wait.may_continue`
+- Caught by: `wait-law-continue-untold`
+
+### `Calculus.Wait.empty_needs_deadline`
+
+Waiting on an empty set without a deadline is always refused.
+
+```lean
+empty_needs_deadline (actor : Nat) (due woken : Bool) : decide actor [] false due woken = .refused .emptyWithoutDeadline
+```
+
+- Implemented by: `native.wait.decide`
+- Caught by: `wait-law-empty-allows-no-deadline`
+
+### `Calculus.Wait.not_owner_refused`
+
+Naming any handle the caller does not own refuses the call.
+
+```lean
+not_owner_refused (actor : Nat) (targets : List Target) (hasDeadline due woken : Bool) (h : ∃ t ∈ targets, t.owner ≠ actor) : decide actor targets hasDeadline due woken = .refused .notOwner
+```
+
+- Implemented by: `native.wait.decide`
+- Caught by: `wait-law-not-owner-waits`
+
+### `Calculus.Wait.ended_answers_at_once`
+
+An already-ended untold owned handle answers immediately, even if due or woken.
+
+```lean
+ended_answers_at_once (actor : Nat) (targets : List Target) (hasDeadline due woken : Bool) (hown : ∀ t ∈ targets, t.owner = actor) (hend : ∃ t ∈ targets, t.stage = .endedUntold) : ∃ t ∈ targets, t.stage = .endedUntold ∧ decide actor targets hasDeadline due woken = .ended t.id
+```
+
+- Implemented by: `native.wait.decide`
+- Caught by: `wait-law-ended-waits`
+
+### `Calculus.Wait.ended_is_member_untold`
+
+Any `ended id` answer names an owned, ended-untold target from the set.
+
+```lean
+ended_is_member_untold (actor : Nat) (targets : List Target) (hasDeadline due woken : Bool) (id : Nat) (h : decide actor targets hasDeadline due woken = .ended id) : ∃ t ∈ targets, t.id = id ∧ t.owner = actor ∧ t.stage = .endedUntold
+```
+
+- Implemented by: `native.wait.decide`
+- Caught by: `wait-law-ended-waits`
+
+### `Calculus.Wait.nothing_to_wait_for_iff`
+
+For a non-empty all-owned set, `wait` answers `nothingToWaitFor` iff every target is already `told` (resting or closed with no untold result).
+
+```lean
+nothing_to_wait_for_iff (actor : Nat) (t : Target) (rest : List Target) (hasDeadline due woken : Bool) (hown : ∀ u ∈ t :: rest, u.owner = actor) : decide actor (t :: rest) hasDeadline due woken = .nothingToWaitFor ↔ ∀ u ∈ t :: rest, u.stage = .told
+```
+
+- Implemented by: `native.wait.decide`
+- Caught by: `wait-law-told-waits`
+
+### `Calculus.Wait.due_needs_deadline`
+
+`due` is answered only when a deadline was given and has passed.
+
+```lean
+due_needs_deadline (actor : Nat) (targets : List Target) (hasDeadline due woken : Bool) (h : decide actor targets hasDeadline due woken = .due) : hasDeadline = true ∧ due = true
+```
+
+- Implemented by: `native.wait.decide`
+- Caught by: `wait-law-due-without-deadline`
+
 ## A command left running: it reaches no more than its run, takes one end, is told once and wakes the model within a bound
 
 From `proofs/Calculus/Task.lean`.
@@ -6640,6 +6798,60 @@ after_names_identity (t : Task) (k : Nat) (h : k ≠ t.id) (who : Stopper) (code
 
 - Implemented by: `native.task.after`
 - Caught by: `task-law-stop-by-place`
+
+### `Calculus.Task.unified_wake_never_after_stop`
+
+No non-person wake source wakes after the operator stopped the turn.
+
+```lean
+unified_wake_never_after_stop (src : WakeSource) (enabled idle : Bool) (wakes limit : Nat) : canWakeAny src enabled idle .stopped wakes limit = false
+```
+
+- Implemented by: `native.task.can_wake_any`
+- Caught by: `task-law-unified-wake-after-stop`
+
+### `Calculus.Task.unified_wake_source_blind`
+
+All three non-person wake sources obey the exact same gate.
+
+```lean
+unified_wake_source_blind (s1 s2 : WakeSource) (enabled idle : Bool) (last : Last) (wakes limit : Nat) : canWakeAny s1 enabled idle last wakes limit = canWakeAny s2 enabled idle last wakes limit
+```
+
+- Implemented by: `native.task.can_wake_any`
+- Caught by: `task-law-unified-wake-source-diff`
+
+### `Calculus.Task.unified_wake_reset_only_by_operator`
+
+Only the operator's prompt resets the unified wake counter.
+
+```lean
+unified_wake_reset_only_by_operator (top wakes : Nat) (woke : Bool) : stepWake top wakes true woke = 0 ∧ wakes ≤ stepWake top wakes false woke
+```
+
+- Implemented by: `native.task.step_wake`
+- Caught by: `task-law-step-wake-no-reset`
+
+### `Calculus.Task.unified_wake_step_bounded`
+
+One step of any non-person wake source keeps the single counter within `limit`.
+
+```lean
+unified_wake_step_bounded (top limit count : Nat) (src : WakeSource) (enabled idle : Bool) (last : Last) (h : count ≤ limit) : (if canWakeAny src enabled idle last count limit = true then stepWake top count false true else count) ≤ limit
+```
+
+- Implemented by: `native.task.can_wake_any`, `native.task.step_wake`
+- Caught by: `task-law-unified-wake-unbounded`
+
+### `Calculus.Task.unified_wake_bounded`
+
+Over any mixed sequence of marked-task, handed-over-turn, and outside-mail wakes and operator prompts, the single counter never exceeds `limit` (3).
+
+```lean
+unified_wake_bounded (top limit : Nat) (turns : List AnyWakeTurn) : turns.foldl (anyWakeStep top limit) 0 ≤ limit
+```
+
+- Caught by: `task-law-step-wake-no-reset`
 
 ### `Calculus.Task.first_within`
 
@@ -14475,6 +14687,17 @@ asking_is_not_owed (g : Goal) (e : Evidence) (waiting : Bool) (ha : g.asking = t
 - Implemented by: `native.goal.owes`
 - Caught by: `goal-law-owes-while-asking`
 
+### `Calculus.Goal.handed_over_is_open_work`
+
+A handed-over child turn counts as open work alongside marked tasks and open questions, so an open goal lets the main agent's turn settle and wait.
+
+```lean
+handed_over_is_open_work (g : Goal) (e : Evidence) (markedTask openQuestion : Bool) : hasOpenWork markedTask true openQuestion = true ∧ owes (.open g) e (hasOpenWork markedTask true openQuestion) = false
+```
+
+- Implemented by: `native.goal.has_open_work`
+- Caught by: `goal-law-drops-handed-over`
+
 ### `Calculus.Goal.settles_only_reached_or_waiting`
 
 A turn settles under an open goal only when it waits, when a claim is before the operator, or together with the goal's end on a receipt.
@@ -14485,6 +14708,17 @@ settles_only_reached_or_waiting (g : Goal) (e : Evidence) (waiting : Bool) (site
 
 - Implemented by: `native.goal.owes`, `native.goal.stop`
 - Caught by: `goal-law-owes-nothing`
+
+### `Calculus.Goal.settles_only_reached_or_open_work`
+
+A turn settles under an open goal only when a marked task, a handed-over turn, or an open question waits, when a claim is before the operator, or together with the goal's end on a receipt (#1840).
+
+```lean
+settles_only_reached_or_open_work (g : Goal) (e : Evidence) (markedTask handedOver openQuestion : Bool) (site : Decision) (h : stop site (owes (.open g) e (hasOpenWork markedTask handedOver openQuestion)) = .pass) : markedTask = true ∨ handedOver = true ∨ openQuestion = true ∨ g.asking = true ∨ step (.open g) .host (.witness e) = .ended .reached
+```
+
+- Implemented by: `native.goal.has_open_work`
+- Caught by: `goal-law-open-work-always-true`
 
 ### `Calculus.Goal.no_goal_stop_bound_as_today`
 
@@ -18279,6 +18513,8 @@ kernel that runs, or it goes.
 | `native.authority.rule` | `Calculus.Authority.rule` | `Writfold.Core.Conform.authority_rule_implements` |
 | `native.batch.step` | `Calculus.Batch.step` | `Writfold.Core.Conform.batch_step_implements` |
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
+| `native.budget.grant` | `Calculus.Budget.grant` | `Writfold.Core.Conform.budget_grant_spec` |
+| `native.budget.hand_over` | `Calculus.Budget.handOver` | `Writfold.Core.Conform.budget_hand_over_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
 | `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
 | `native.budget.share` | `Calculus.Budget.share` | `Writfold.Core.Conform.budget_share_spec` |
@@ -18305,6 +18541,7 @@ kernel that runs, or it goes.
 | `native.fleet.taking` | `Calculus.Fleet.taking` | `Writfold.Core.Conform.fleet_taking_implements` |
 | `native.fleet.writes` | `Calculus.Fleet.writes` | `Writfold.Core.Conform.fleet_writes_implements` |
 | `native.goal.fuel` | `Calculus.Goal.fuel` | `Writfold.Core.Conform.goal_fuel_implements` |
+| `native.goal.has_open_work` | `Calculus.Goal.hasOpenWork` | `Writfold.Core.Conform.goal_has_open_work_implements` |
 | `native.goal.may_start` | `Calculus.Goal.mayStart` | `Writfold.Core.Conform.goal_may_start_implements` |
 | `native.goal.owes` | `Calculus.Goal.owes` | `Writfold.Core.Conform.goal_owes_implements` |
 | `native.goal.plan.approve` | `Calculus.GoalPlan.approve` | `Writfold.Core.Conform.goal_plan_approve_implements` |
@@ -18332,6 +18569,7 @@ kernel that runs, or it goes.
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
 | `native.grants.lend` | `Calculus.Grants.lend` | `Writfold.Core.Conform.lend_implements` |
 | `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
+| `native.mail.accept_quota` | `Calculus.Mail.acceptQuota` | `Writfold.Core.Conform.accept_quota_implements` |
 | `native.mail.accept_send` | `Calculus.Mail.acceptSend` | `Writfold.Core.Conform.accept_send_implements` |
 | `native.mail.can_take` | `Calculus.Mail.canTake` | `Writfold.Core.Conform.can_take_implements` |
 | `native.mail.close_box` | `Calculus.Mail.closeBox` | `Writfold.Core.Conform.close_box_implements` |
@@ -18405,6 +18643,7 @@ kernel that runs, or it goes.
 | `native.stopped.uncertain` | `Calculus.Stopped.uncertain` | `Writfold.Core.Conform.stopped_uncertain_implements` |
 | `native.task.after` | `Calculus.Task.after` | `Writfold.Core.Conform.task_after_implements` |
 | `native.task.apply` | `Calculus.Task.apply` | `Writfold.Core.Conform.task_apply_implements` |
+| `native.task.can_wake_any` | `Calculus.Task.canWakeAny` | `Writfold.Core.Conform.task_can_wake_any_implements` |
 | `native.task.counted` | `Calculus.Task.counted` | `Writfold.Core.Conform.task_counted_implements` |
 | `native.task.counts_wake` | `Calculus.Task.countsWake` | `Writfold.Core.Conform.task_counts_wake_implements` |
 | `native.task.cover` | `Calculus.Task.cover` | `Writfold.Core.Conform.task_cover_implements` |
@@ -18417,6 +18656,7 @@ kernel that runs, or it goes.
 | `native.task.resumed` | `Calculus.Task.resumed` | `Writfold.Core.Conform.task_resumed_implements` |
 | `native.task.running` | `Calculus.Task.running` | `Writfold.Core.Conform.task_running_implements` |
 | `native.task.start` | `Calculus.Task.start` | `Writfold.Core.Conform.task_start_implements` |
+| `native.task.step_wake` | `Calculus.Task.stepWake` | `Writfold.Core.Conform.task_step_wake_implements` |
 | `native.task.takes` | `Calculus.Task.takes` | `Writfold.Core.Conform.task_takes_implements` |
 | `native.task.wakes` | `Calculus.Task.wakes` | `Writfold.Core.Conform.task_wakes_implements` |
 | `native.task.waking` | `Calculus.Task.waking` | `Writfold.Core.Conform.task_waking_implements` |
@@ -18427,6 +18667,9 @@ kernel that runs, or it goes.
 | `native.tool_root.offers` | `Calculus.ToolRoot.offers` | `Writfold.Core.Conform.tool_root_offers_implements` |
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
+| `native.wait.decide` | `Calculus.Wait.decide` | `Writfold.Core.Conform.wait_decide_implements` |
+| `native.wait.may_continue` | `Calculus.Wait.mayContinue` | `Writfold.Core.Conform.wait_may_continue_implements` |
+| `native.wait.may_control` | `Calculus.Wait.mayControl` | `Writfold.Core.Conform.wait_may_control_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |

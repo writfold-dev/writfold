@@ -64,6 +64,53 @@ theorem accept_send_iff (isOpen : Bool) (waitingLen bound : Nat) :
     acceptSend isOpen waitingLen bound = true ↔ isOpen = true ∧ waitingLen < bound := by
   simp [acceptSend]
 
+/-- Queue quota check (#1839): of `bound` (64) places, `reserve` (16) are
+reserved for the recipient's owner and the operator (`privileged`), and of the
+remaining `bound - reserve` (48) places at most `perSender` (16) belong to any
+single other sender. Host notices are handle stages and take 0 slots. -/
+def acceptQuota (isOpen privileged : Bool)
+    (waitingLen otherLen senderLen bound reserve perSender : Nat) : Bool :=
+  if acceptSend isOpen waitingLen bound = false then false
+  else if privileged = true then true
+  else decide (otherLen < bound - reserve) && decide (senderLen < perSender)
+
+/-- Any quota-accepted message is in an open box under `bound`. -/
+theorem accept_quota_bounded (isOpen privileged : Bool)
+    (waitingLen otherLen senderLen bound reserve perSender : Nat)
+    (h : acceptQuota isOpen privileged waitingLen otherLen senderLen bound reserve perSender = true) :
+    isOpen = true ∧ waitingLen < bound := by
+  unfold acceptQuota at h
+  cases hs : acceptSend isOpen waitingLen bound with
+  | false => simp [hs] at h
+  | true => exact (accept_send_iff isOpen waitingLen bound).mp hs
+
+/-- The owner and the person always retain their reserved `reserve` places
+even when non-privileged senders have filled all `bound - reserve` other places. -/
+theorem owner_reserve_kept (waitingLen otherLen ownerLen senderLen bound reserve perSender : Nat)
+    (hres : reserve ≤ bound)
+    (hsum : waitingLen = otherLen + ownerLen)
+    (hother : otherLen ≤ bound - reserve)
+    (hown : ownerLen < reserve) :
+    acceptQuota true true waitingLen otherLen senderLen bound reserve perSender = true := by
+  have hlt : waitingLen < bound := by omega
+  have hs : acceptSend true waitingLen bound = true :=
+    (accept_send_iff true waitingLen bound).mpr ⟨rfl, hlt⟩
+  simp [acceptQuota, hs]
+
+/-- A non-privileged sender can neither enter the owner's reserved places nor
+exceed its own per-sender share. -/
+theorem other_sender_capped (isOpen : Bool)
+    (waitingLen otherLen senderLen bound reserve perSender : Nat)
+    (h : acceptQuota isOpen false waitingLen otherLen senderLen bound reserve perSender = true) :
+    otherLen < bound - reserve ∧ senderLen < perSender := by
+  unfold acceptQuota at h
+  cases hs : acceptSend isOpen waitingLen bound with
+  | false => simp [hs] at h
+  | true =>
+    simp only [hs, Bool.true_eq_false, ite_false, Bool.false_eq_true, Bool.and_eq_true,
+      decide_eq_true_eq] at h
+    exact h
+
 /-- Whether a request may take waiting messages into held slots: only when
 no previous batch is still held for `mail-deliver`. -/
 def canTake (heldLen : Nat) : Bool :=

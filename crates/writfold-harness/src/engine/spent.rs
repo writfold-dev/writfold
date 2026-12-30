@@ -23,6 +23,7 @@ impl Engine {
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);
         }
+        super::lifecycle::deliver_untold_on_request(self, agent, &mut released);
         // Before the count, so this request is counted on the model it names.
         if agent == AgentId::MAIN {
             self.note_main_request_sent();

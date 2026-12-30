@@ -234,6 +234,7 @@ impl Engine {
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
         self.goal_resume();
         self.tasks_on_resume();
+        super::lifecycle::mark_working_lost_on_resume(self);
         super::resumed::owed(self.agents.values_mut());
         for open in std::mem::take(&mut self.asks) {
             out.push(Command::Show(View::Closed {

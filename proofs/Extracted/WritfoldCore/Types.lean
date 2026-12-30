@@ -899,7 +899,7 @@ inductive native.task.Launch where
 | Refused : native.task.Refusal → native.task.Launch
 
 /-- [writfold_core::native::task::Sitting]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 432:0-439:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 423:0-430:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Sitting where
@@ -908,13 +908,42 @@ inductive native.task.Sitting where
 | Headless : native.task.Sitting
 
 /-- [writfold_core::native::task::Last]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 443:0-447:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 434:0-438:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Last where
 | ByItself : native.task.Last
 | Stopped : native.task.Last
 | Failed : native.task.Last
+
+/-- [writfold_core::native::task::WakeSource]
+    Source: 'crates/writfold-core/src/native/task.rs', lines 510:0-517:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.task.WakeSource where
+| MarkedTask : native.task.WakeSource
+| HandedOver : native.task.WakeSource
+| OutsideMail : native.task.WakeSource
+
+/-- [writfold_core::native::wait::Refusal]
+    Source: 'crates/writfold-core/src/native/wait.rs', lines 36:0-41:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.wait.Refusal where
+| EmptyWithoutDeadline : native.wait.Refusal
+| NotOwner : native.wait.Refusal
+
+/-- [writfold_core::native::wait::Answer]
+    Source: 'crates/writfold-core/src/native/wait.rs', lines 45:0-58:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.wait.Answer where
+| Ended : Std.U64 → native.wait.Answer
+| Due : native.wait.Answer
+| Woken : native.wait.Answer
+| NothingToWaitFor : native.wait.Answer
+| Waiting : native.wait.Answer
+| Refused : native.wait.Refusal → native.wait.Answer
 
 /-- [writfold_core::ontology::Fault]
     Source: 'crates/writfold-core/src/ontology.rs', lines 80:0-110:1

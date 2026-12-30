@@ -23,6 +23,7 @@ pub(crate) struct AgentInfo {
     pub parent: Option<AgentId>,
     pub address: String,
     pub finished: bool,
+    pub resting: bool,
     pub turns: usize,
     pub requests_used: u64,
     pub report: Option<String>,
@@ -92,8 +93,9 @@ pub(crate) fn fold_agents(rows: &[Line], retained: &Retained) -> BTreeMap<AgentI
             continue;
         };
         let finished = writfold_harness::engine::is_finished(&engine, agent);
+        let resting = writfold_harness::engine::is_resting(&engine, agent);
         let report = state.reports.remove(&agent).or_else(|| {
-            finished
+            (finished || resting)
                 .then(|| state.last_said.get(&agent).cloned())
                 .flatten()
                 .filter(|s| !s.is_empty())
@@ -105,6 +107,7 @@ pub(crate) fn fold_agents(rows: &[Line], retained: &Retained) -> BTreeMap<AgentI
                 parent: writfold_harness::engine::parent_of(&engine, agent),
                 address: address.to_owned(),
                 finished,
+                resting,
                 turns: state.turns.get(&agent).copied().unwrap_or(0),
                 requests_used: writfold_harness::engine::requests_used(&engine, agent),
                 report,
@@ -117,6 +120,7 @@ pub(crate) fn fold_agents(rows: &[Line], retained: &Retained) -> BTreeMap<AgentI
             parent,
             address,
             finished: false,
+            resting: false,
             turns: state.turns.get(&agent).copied().unwrap_or(0),
             requests_used: 0,
             report: state
@@ -202,7 +206,13 @@ pub(crate) fn list_agents(retained: &Retained, reader: AgentId) -> Result<Vec<u8
                     ReadAccess::ResultOnly => "sibling",
                     ReadAccess::Denied => continue,
                 };
-                let state = if target.finished { "closed" } else { "works" };
+                let state = if target.finished {
+                    "closed"
+                } else if target.resting {
+                    "rests"
+                } else {
+                    "works"
+                };
                 lines.push(format!(
                     "{}\t{rel}\t{state}\tturn={}\trequests={}",
                     target.address, target.turns, target.requests_used

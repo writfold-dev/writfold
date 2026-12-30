@@ -23,6 +23,10 @@ pub struct Options {
     pub effort: Option<String>,
     /// The model requests it names for the child (#525).
     pub requests: Option<u64>,
+    /// Start in the background, owned by the caller's turn (#1839).
+    pub background: bool,
+    /// Optional deadline in seconds for the child's turn (#1839).
+    pub seconds: Option<u64>,
 }
 
 /// The options in `args`. A tree of its own implies write unless `write`
@@ -36,6 +40,8 @@ pub fn options(args: &str) -> Options {
         model: None,
         effort: None,
         requests: None,
+        background: false,
+        seconds: None,
     };
     let trimmed = args.trim();
     let Some(body) = trimmed
@@ -48,6 +54,8 @@ pub fn options(args: &str) -> Options {
     let mut write = None;
     let mut askable = Vec::new();
     let mut requests = None;
+    let mut background = false;
+    let mut seconds = None;
     let mut chars = body.chars().peekable();
     loop {
         skip(&mut chars, |c| c.is_whitespace() || c == ',');
@@ -77,14 +85,15 @@ pub fn options(args: &str) -> Options {
         } else {
             let word: String =
                 std::iter::from_fn(|| chars.next_if(|c| c.is_alphanumeric())).collect();
-            match (key.as_str(), word.as_str()) {
-                ("write", "true") => write = Some(true),
-                ("write", "false") => write = Some(false),
-                (_, "true" | "false" | "null") => {}
-                ("requests", count) if count.parse::<u64>().is_ok() => {
-                    requests = count.parse().ok();
-                }
-                _ => return plain(),
+            if !super::place::apply_scalar_opt(
+                &key,
+                &word,
+                &mut write,
+                &mut background,
+                &mut requests,
+                &mut seconds,
+            ) {
+                return plain();
             }
         }
     }
@@ -97,6 +106,8 @@ pub fn options(args: &str) -> Options {
         model: texts.remove("model"),
         effort: texts.remove("effort"),
         requests,
+        background,
+        seconds,
     }
 }
 
@@ -302,8 +313,7 @@ pub(super) fn new_agent(
         lacks: crate::profile::lacks_from(&held),
         askable: held,
         finished: false,
-        sealing: None,
-        sealed: None,
+        life: super::lifecycle::AgentLife::for_new(parent),
         unchecked: None,
         hold: None,
         parent,
@@ -312,7 +322,6 @@ pub(super) fn new_agent(
         calls: Vec::new(),
         budget,
         sharing: (0, 0),
-        lent_plan: false,
         tree: super::Tree::Shared,
         spent: false,
         warned: false,
@@ -396,6 +405,8 @@ mod tests {
                 model: None,
                 effort: None,
                 requests: None,
+                background: false,
+                seconds: None,
             }
         );
     }

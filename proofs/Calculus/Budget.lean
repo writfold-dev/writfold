@@ -68,6 +68,104 @@ def refund (p k : B) : B × B × Bool :=
   else ({ p with fuel := p.fuel + k.fuel, reserved := p.reserved - k.granted, live := p.live - 1 },
         { k with fuel := 0, open_ := false }, true)
 
+/-- Grant `add` more model requests to a budget without disturbing any live
+child reservations (`fuel_conserved`, #1839). -/
+def grant (b : B) (add : Nat) : B × Bool :=
+  if fuelLimit ≤ b.fuel + add ∨ fuelLimit ≤ b.granted + add then (b, false)
+  else ({ b with fuel := b.fuel + add, granted := b.granted + add }, true)
+
+/-- Hand a live child turn `k` from its current owner `f` up one level to
+`f`'s own owner `t` (#1840): `k`'s reservation moves from `f` to `t` so when
+`k` ends its unspent fuel returns to `t`. -/
+def handOver (f t k : B) (maxLive : Nat) : B × B × Bool :=
+  if k.open_ = false ∨ f.open_ = false ∨ f.live = 0 ∨ maxLive ≤ t.live
+      ∨ f.reserved < k.granted ∨ f.granted < k.granted
+      ∨ f.granted - k.granted < f.fuel then (f, t, false)
+  else ({ f with granted := f.granted - k.granted, reserved := f.reserved - k.granted,
+                 live := f.live - 1 },
+        { t with live := t.live + 1 }, true)
+
+/-- A grant adds `add` to fuel and granted without touching reservations or live count. -/
+theorem grant_conserves (b : B) (add : Nat) (h : (grant b add).2 = true) :
+    (grant b add).1.fuel = b.fuel + add ∧
+    (grant b add).1.granted = b.granted + add ∧
+    (grant b add).1.reserved = b.reserved ∧
+    (grant b add).1.live = b.live := by
+  unfold grant at h ⊢
+  split at h
+  · simp at h
+  · rename_i hok
+    simp [hok]
+
+/-- Handing a live child turn up one level conserves every agent's fuel, moves
+the child's reservation cleanly to the new owner, keeps `f.fuel ≤ f.granted`,
+and preserves total live count across `f` and `t`. -/
+theorem hand_over_conserves (f t k : B) (maxLive : Nat)
+    (h : (handOver f t k maxLive).2.2 = true) :
+    (handOver f t k maxLive).1.fuel = f.fuel ∧
+    (handOver f t k maxLive).2.1.fuel = t.fuel ∧
+    (handOver f t k maxLive).1.granted + k.granted = f.granted ∧
+    (handOver f t k maxLive).1.reserved + k.granted = f.reserved ∧
+    (handOver f t k maxLive).1.fuel ≤ (handOver f t k maxLive).1.granted ∧
+    (handOver f t k maxLive).1.live + (handOver f t k maxLive).2.1.live = f.live + t.live := by
+  unfold handOver at h ⊢
+  split at h
+  · simp at h
+  · rename_i hok
+    simp only [hok, ↓reduceIte]
+    simp only [not_or, Nat.not_lt, Nat.not_le] at hok
+    obtain ⟨_, _, hl, _, hr, hg, hf⟩ := hok
+    refine ⟨trivial, trivial, by omega, by omega, by omega, by omega⟩
+
+/-- Fuel conservation across a hand-over followed by both turns ending:
+returning `f` and `k` to `t` gives back exactly `f.fuel + k.fuel` and
+releases `f.granted` (including `k.granted`) from `t.reserved`. -/
+theorem hand_over_refund_conserved (f t k : B) (maxLive : Nat)
+    (h : (handOver f t k maxLive).2.2 = true)
+    (htr : f.granted ≤ t.reserved)
+    (htl : 1 ≤ t.live)
+    (hkf : k.fuel ≤ k.granted)
+    (hcap : t.fuel + f.fuel + k.fuel < fuelLimit) :
+    let f' := (handOver f t k maxLive).1
+    let t' := (handOver f t k maxLive).2.1
+    let r1 := refund t' f'
+    let r2 := refund r1.1 k
+    r1.2.2 = true ∧ r2.2.2 = true ∧
+    r2.1.fuel = t.fuel + f.fuel + k.fuel ∧
+    r2.1.reserved + f.granted = t.reserved ∧
+    r2.1.live + 1 = t.live := by
+  unfold handOver at h
+  split at h
+  · simp at h
+  · rename_i hok
+    simp only [not_or, Nat.not_lt, Nat.not_le] at hok
+    obtain ⟨hko, hfo, hfl, htlmax, hfr, hfg, hff⟩ := hok
+    have hktrue : k.open_ = true := by cases hkv : k.open_ <;> simp_all
+    have hftrue : f.open_ = true := by cases hfv : f.open_ <;> simp_all
+    dsimp only
+    have hcond : ¬(k.open_ = false ∨ f.open_ = false ∨ f.live = 0 ∨ maxLive ≤ t.live ∨
+        f.reserved < k.granted ∨ f.granted < k.granted ∨ f.granted - k.granted < f.fuel) := by
+      simp only [hktrue, hftrue, Bool.true_eq_false, false_or]
+      omega
+    have hf' : (handOver f t k maxLive).1 =
+        { f with granted := f.granted - k.granted, reserved := f.reserved - k.granted,
+                 live := f.live - 1 } := by
+      simp [handOver, hcond]
+    have ht' : (handOver f t k maxLive).2.1 = { t with live := t.live + 1 } := by
+      simp [handOver, hcond]
+    rw [hf', ht']
+    have hr1c : ¬(f.open_ = false ∨ t.live + 1 = 0 ∨ t.reserved < f.granted - k.granted ∨
+        f.granted - k.granted < f.fuel ∨ fuelLimit ≤ t.fuel + f.fuel) := by
+      simp only [hftrue, Bool.true_eq_false, false_or]
+      omega
+    have hr2c : ¬(k.open_ = false ∨ t.live + 1 - 1 = 0 ∨
+        t.reserved - (f.granted - k.granted) < k.granted ∨ k.granted < k.fuel ∨
+        fuelLimit ≤ t.fuel + f.fuel + k.fuel) := by
+      simp only [hktrue, Bool.true_eq_false, false_or]
+      omega
+    simp only [refund, hr1c, hr2c, ↓reduceIte]
+    refine ⟨trivial, trivial, trivial, by omega, by omega⟩
+
 /-- A child's fuel is at most what was asked and at most what its parent had
 left, and its depth is one less than its parent's. -/
 theorem budget_narrow (p : B) (asked cap maxLive : Nat)

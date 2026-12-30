@@ -346,6 +346,12 @@ pub fn fuel(s: &State, turn: u64) -> u64 {
     }
 }
 
+/// Whether the session holds open work that a goal waits for (#1840):
+/// a marked background task, a handed-over child turn, or an open question.
+pub fn has_open_work(marked_task: bool, handed_over: bool, open_question: bool) -> bool {
+    marked_task || handed_over || open_question
+}
+
 /// Whether the goal refuses a turn's end.
 pub fn owes(s: &State, e: Evidence, waiting: bool) -> bool {
     match s {

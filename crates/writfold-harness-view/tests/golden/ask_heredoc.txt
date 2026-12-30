@@ -11,8 +11,8 @@ B|❯ push it
 == box (14 rows)
  |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ cat > notes.md <<'END'
  :fffddSSSSSSSSSSSSSSSSSSSSSS
  |│    first line
@@ -67,8 +67,8 @@ B|❯ push it
 == box (15 rows)
  |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ cat > notes.md <<'END'
  :fffddSSSSSSSSSSSSSSSSSSSSSS
  |│    first line
@@ -125,8 +125,8 @@ B|> push it
 == box (14 rows)
  |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ cat > notes.md <<'END'
  :fffddSSSSSSSSSSSSSSSSSSSSSS
  ||    first line

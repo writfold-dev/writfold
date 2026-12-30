@@ -54,6 +54,7 @@ import Calculus.Relay
 import Calculus.Mail
 import Calculus.Names
 import Calculus.Task
+import Calculus.Wait
 import Calculus.Run
 import Calculus.Retry
 import Calculus.Approval

@@ -1,9 +1,29 @@
 //! What a report can be about: the names the binary declares.
 
 /// The harness's tools.
-const TOOLS: [&str; 19] = [
-    "adopt", "ask", "commit", "create", "deliver", "edit", "gate", "kb", "mail", "plan", "publish",
-    "read", "report", "run", "search", "skill", "spawn", "web", "worktree",
+const TOOLS: [&str; 22] = [
+    "adopt",
+    "ask",
+    "commit",
+    "create",
+    "deliver",
+    "edit",
+    "gate",
+    "hand_over",
+    "kb",
+    "mail",
+    "plan",
+    "publish",
+    "read",
+    "report",
+    "run",
+    "search",
+    "skill",
+    "spawn",
+    "stop",
+    "wait",
+    "web",
+    "worktree",
 ];
 
 /// Where a guard judges.

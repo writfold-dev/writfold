@@ -293,7 +293,7 @@ fn tree_relation_enforced_for_mail_read_agent_and_agents_list() -> Result<(), St
     let list = read_as(c1, "agents:");
     assert_eq!(list.status, Status::Ok, "{}", list.text);
     assert!(
-        list.text.contains("main/c0\tsibling\tclosed"),
+        list.text.contains("main/c0\tsibling\trests"),
         "{}",
         list.text
     );

@@ -11,8 +11,8 @@ B|❯ push it
 == box (12 rows)
  |┌─   ! tester · NETWORK                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- |│  tester wants to use the network
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to use the network
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ curl -fsSLO https://example.org/schema.json
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  REACHES  network access
@@ -51,8 +51,8 @@ B|❯ push it
 == box (13 rows)
  |┌─   ! tester · NETWORK                            1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
- |│  tester wants to use the network
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to use the network
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ curl -fsSLO https://example.org/schema.json
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  REACHES  network access
@@ -93,8 +93,8 @@ B|> push it
 == box (12 rows)
  |+-   ! tester - NETWORK                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- ||  tester wants to use the network
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to use the network
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ curl -fsSLO https://example.org/schema.json
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  REACHES  network access

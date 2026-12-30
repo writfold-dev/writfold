@@ -365,7 +365,7 @@ pub fn read_fates(journal: &Path) -> TestResult<Vec<(String, String, Option<Stri
 }
 
 pub fn signal_pid(pid: u32, sig: &str) -> TestResult {
-    let status = Command::new("kill")
+    let status = writfold_runtime::testdir::command("kill")
         .args([sig, &pid.to_string()])
         .status()?;
     status

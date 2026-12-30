@@ -192,7 +192,7 @@ sources = [
 [[model]]
 name = "AgentLoop"
 pass = ["AgentLoop.cfg"]
-no_code = "a design model of the agents' event loop (#1826), not a refinement of the program: #1837 builds its first step and most of the rest is not built yet"
+no_code = "a design model of the agents' event loop (#1826, #1839, #1840), not a refinement of the program"
 [model.violates]
 "AgentLoop.mutant-AskUp.cfg" = "NotStuck"
 "AgentLoop.mutant-Barrier.cfg" = "Unheld"
@@ -201,19 +201,23 @@ no_code = "a design model of the agents' event loop (#1826), not a refinement of
 "AgentLoop.mutant-DropForgotten.cfg" = "Remembered"
 "AgentLoop.mutant-DropWords.cfg" = "WordsKept"
 "AgentLoop.mutant-EndLeaves.cfg" = "NoOrphan"
+"AgentLoop.mutant-GiveBackAfterRest.cfg" = "RestHoldsNothingLent"
 "AgentLoop.mutant-NoKey.cfg" = "NoDouble"
+"AgentLoop.mutant-OwnerEndsBeforeHandOver.cfg" = "NoOrphan"
 "AgentLoop.mutant-QueueFirst.cfg" = "NoDouble"
 "AgentLoop.mutant-ResumeForgets.cfg" = "Remembered"
 "AgentLoop.mutant-ResumeFrees.cfg" = "PersonFirst"
+"AgentLoop.mutant-SeparateWakeCounters.cfg" = "WakeBounded"
 "AgentLoop.mutant-SettleEarly.cfg" = "NoFalseSettle"
+"AgentLoop.mutant-StopKeepsWrite.cfg" = "RestHoldsNothingLent"
 "AgentLoop.mutant-TwoResults.cfg" = "OneResult"
 "AgentLoop.mutant-Unnoted.cfg" = "Replays"
 "AgentLoop.probe-LostInFlight.cfg" = "NeverLost"
 [model.idle]
-"AgentLoop.cfg" = { actions = ["AnswerChild", "AskParent", "Note"], because = "AskParent and AnswerChild are the shape of the mutant AskUp, and Note is the second half of the mutant QueueFirst; both constants are FALSE in AgentLoop.cfg" }
+"AgentLoop.cfg" = { actions = ["AnswerChild", "AskParent", "LateGiveBack", "Note"], because = "AskParent and AnswerChild are the shape of the mutant AskUp, Note is the second half of QueueFirst, and LateGiveBack is the second half of GiveBackAfterRest; all three constants are FALSE in AgentLoop.cfg" }
 [model.unreached]
 "only the mutant EndLeaves leaves the children open when the owner's turn ends; EndLeaves is FALSE in AgentLoop.cfg" = [
-  "Interrupt: UNCHANGED <<st, res, nres>>",
+  "Interrupt: UNCHANGED <<st, res, nres, handed>>",
 ]
 [model.premise]
 "Apply: Barrier => \\A d \\in Kids : st[d] # \"asking\"" = "the premise is a mutant's constant and never holds in the unbroken model; AgentLoop.mutant-Barrier.cfg has it"
@@ -669,7 +673,7 @@ code = [
   "crates/writfold-core/src/native/mail.rs::close_box",
   "crates/writfold-core/src/native/names.rs::next_suffix",
   "crates/writfold-harness/src/engine/mail.rs::route_to",
-  "crates/writfold-harness/src/engine/mail.rs::close_box",
+  "crates/writfold-harness/src/engine/mail/bounce.rs::close_box",
 ]
 tests = [
   "crates/writfold-harness/src/engine/tests/mail.rs",

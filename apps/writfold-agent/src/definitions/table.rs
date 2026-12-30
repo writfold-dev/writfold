@@ -247,7 +247,37 @@ pub const TABLE: &[DefinitionRow] = &[
         acts: &[],
         summary: "asks the operator a question and waits for their answer (engine-hosted)",
     },
-    // 17. task (#989; offered only when `[tasks] on = true`)
+    // 17. wait (#1839)
+    DefinitionRow {
+        tool: "wait",
+        form: "wait on owned child handles or timer",
+        operation: "look",
+        cells: "worker handles",
+        bound: None,
+        acts: &[],
+        summary: "waits for owned child turns to end, a timer to expire, or mail to arrive (engine-hosted)",
+    },
+    // 18. stop (#1839)
+    DefinitionRow {
+        tool: "stop",
+        form: "stop and close an owned child agent",
+        operation: "change",
+        cells: "worker",
+        bound: None,
+        acts: &[],
+        summary: "stops and closes an owned child agent (engine-hosted)",
+    },
+    // 19. hand_over (#1840)
+    DefinitionRow {
+        tool: "hand_over",
+        form: "hand a live child turn to session or owner",
+        operation: "change",
+        cells: "worker ownership",
+        bound: None,
+        acts: &[],
+        summary: "hands a live child turn and its request reservation to the session or parent owner (engine-hosted)",
+    },
+    // 20. task (#989; offered only when `[tasks] on = true`)
     DefinitionRow {
         tool: "task",
         form: "read, wait for, or stop a background task",

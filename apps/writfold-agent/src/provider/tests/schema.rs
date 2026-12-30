@@ -62,10 +62,17 @@ fn examples() -> Vec<(&'static str, Value)> {
         ),
         (
             "spawn",
-            json!({"name": "reader", "prompt": "look", "model": "small", "effort": "low", "requests": 40}),
+            json!({"name": "reader", "prompt": "look", "model": "small", "effort": "low", "requests": 40, "background": true, "seconds": 30}),
         ),
         ("mail", json!({"to": "main/reviewer", "text": "hello"})),
+        (
+            "mail",
+            json!({"to": "main/reviewer", "text": "continue", "requests": 5}),
+        ),
         ("adopt", json!({"agent": "main/reviewer"})),
+        ("wait", json!({"handles": ["main/reviewer"], "seconds": 10})),
+        ("stop", json!({"agent": "main/reviewer"})),
+        ("hand_over", json!({"agent": "main/reviewer"})),
         (
             "report",
             json!({"about": "search", "kind": "bug", "title": "t", "expected": "e", "got": "g",

@@ -206,6 +206,88 @@ def counted (top wakes : Nat) (byOperator anyUnattended : Bool) : Nat :=
   else if anyUnattended = true ∧ wakes < top then wakes + 1
   else wakes
 
+/-- Which non-person source tries to wake the main agent (#1840): all three
+draw on the single wake counter (`wakeBound = 3`). -/
+inductive WakeSource where
+  | markedTask | handedOver | outsideMail
+  deriving DecidableEq
+
+/-- Whether any non-person wake source may start a turn of the main agent
+under the single wake counter (#1840). -/
+def canWakeAny (_source : WakeSource) (enabled idle : Bool) (last : Last)
+    (wakes limit : Nat) : Bool :=
+  enabled && idle && decide (last = .byItself) && decide (wakes < limit)
+
+/-- Advance the single wake counter after a non-person wake, or reset it to 0
+on the operator's next prompt (#1840). -/
+def stepWake (top wakes : Nat) (byOperator woke : Bool) : Nat :=
+  if byOperator = true then 0
+  else if woke = true ∧ wakes < top then wakes + 1
+  else wakes
+
+/-- No non-person wake source wakes after the operator stopped the turn. -/
+theorem unified_wake_never_after_stop (src : WakeSource) (enabled idle : Bool)
+    (wakes limit : Nat) :
+    canWakeAny src enabled idle .stopped wakes limit = false := by
+  simp [canWakeAny]
+
+/-- All three non-person wake sources obey the exact same gate. -/
+theorem unified_wake_source_blind (s1 s2 : WakeSource) (enabled idle : Bool)
+    (last : Last) (wakes limit : Nat) :
+    canWakeAny s1 enabled idle last wakes limit =
+      canWakeAny s2 enabled idle last wakes limit := rfl
+
+/-- Only the operator's prompt resets the unified wake counter. -/
+theorem unified_wake_reset_only_by_operator (top wakes : Nat) (woke : Bool) :
+    stepWake top wakes true woke = 0 ∧ wakes ≤ stepWake top wakes false woke := by
+  refine ⟨by simp [stepWake], ?_⟩
+  unfold stepWake
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  split <;> omega
+
+/-- A step of the unified wake counter across all three non-person sources. -/
+inductive AnyWakeTurn where
+  | operator
+  | nonPerson (src : WakeSource) (enabled idle : Bool) (last : Last)
+
+def anyWakeStep (top limit count : Nat) : AnyWakeTurn → Nat
+  | .operator => stepWake top count true false
+  | .nonPerson src enabled idle last =>
+    if canWakeAny src enabled idle last count limit = true then
+      stepWake top count false true
+    else count
+
+/-- One step of any non-person wake source keeps the single counter within `limit`. -/
+theorem unified_wake_step_bounded (top limit count : Nat) (src : WakeSource)
+    (enabled idle : Bool) (last : Last) (h : count ≤ limit) :
+    (if canWakeAny src enabled idle last count limit = true
+     then stepWake top count false true else count) ≤ limit := by
+  split
+  · rename_i hw
+    simp only [canWakeAny, Bool.and_eq_true, decide_eq_true_eq] at hw
+    have hlt : count < limit := hw.2
+    unfold stepWake
+    simp only [Bool.false_eq_true, ↓reduceIte, true_and]
+    split <;> omega
+  · exact h
+
+/-- Over any mixed sequence of marked-task, handed-over-turn, and outside-mail
+wakes and operator prompts, the single counter never exceeds `limit` (3). -/
+theorem unified_wake_bounded (top limit : Nat) (turns : List AnyWakeTurn) :
+    turns.foldl (anyWakeStep top limit) 0 ≤ limit := by
+  have step : ∀ (count : Nat) (x : AnyWakeTurn), count ≤ limit →
+      anyWakeStep top limit count x ≤ limit := by
+    intro count x h
+    cases x with
+    | operator => simp [anyWakeStep, stepWake]
+    | nonPerson src enabled idle last =>
+      exact unified_wake_step_bounded top limit count src enabled idle last h
+  have all : ∀ count, count ≤ limit → turns.foldl (anyWakeStep top limit) count ≤ limit := by
+    induction turns with
+    | nil => intro count h; simpa using h
+    | cons x xs ih => intro count h; exact ih _ (step count x h)
+  exact all 0 (Nat.zero_le _)
+
 /-! ## Starting -/
 
 /-- A task's folders are some of the ignored ones, and at most sixteen. -/

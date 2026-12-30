@@ -103,7 +103,7 @@ impl Engine {
             (lacks.iter().copied())
                 .filter(|act| {
                     let lent_write = *act == Act::Write && state.holds(Act::Write);
-                    let lent_plan = *act == Act::Plan && state.lent_plan;
+                    let lent_plan = *act == Act::Plan && state.life.lent_plan;
                     !lent_write && !lent_plan && self.named(agent, *act)
                 })
                 .collect()

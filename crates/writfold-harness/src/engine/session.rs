@@ -55,6 +55,7 @@ impl Engine {
     /// The edge closes the session, with how the main turn ended.
     pub(crate) fn session_end(&mut self, how: Option<Ended>, out: &mut Vec<Command>) {
         self.tasks_on_session_ended(out);
+        super::lifecycle::close_all_on_session_end(self, out);
         let word = match self.ran_out {
             true => "out of requests",
             false => reason(how),

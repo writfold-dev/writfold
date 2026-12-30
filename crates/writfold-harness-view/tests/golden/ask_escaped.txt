@@ -11,8 +11,8 @@ B|❯ push it
 == box (10 rows)
  |┌─   ! tester · CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ echo \x1b[2J\u{202e}gnihton; ls
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    rm x
@@ -49,8 +49,8 @@ B|❯ push it
 == box (10 rows)
  |┌─   ! tester · CHANGE                             1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ echo \x1b[2J\u{202e}gnihton; ls
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│    rm x
@@ -87,8 +87,8 @@ B|> push it
 == box (10 rows)
  |+-   ! tester - CHANGE                                                                     1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
- ||  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ echo \x1b[2J\u{202e}gnihton; ls
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||    rm x

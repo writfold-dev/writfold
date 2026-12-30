@@ -108,6 +108,11 @@ impl Engine {
             Kind::Spawn => self.spawn(&call, out),
             Kind::Mail => self.post(&call, out),
             Kind::Ask => self.question(&call, out),
+            Kind::Read if call.tool == "wait" => super::lifecycle::ops::wait_call(self, &call, out),
+            Kind::Read if call.tool == "stop" => super::lifecycle::ops::stop_call(self, &call, out),
+            Kind::Read if call.tool == "hand_over" => {
+                super::lifecycle::ops::hand_over_call(self, &call, out)
+            }
             Kind::Write if call.tool == "adopt" => self.adopt(&call, out),
             Kind::Read
             | Kind::Write
@@ -137,16 +142,15 @@ impl Engine {
         if let Err(text) = super::spawn_args::check_slug(self.former_addresses, &call.subject) {
             return self.returned(call.id, report(Status::Error, text), out);
         }
+        if let Some(why) = super::place::spawn_cap_refusal(self, call.agent) {
+            return self.returned(call.id, report(Status::Error, why), out);
+        }
         let Some(parent) = self.agents.get(&call.agent) else {
             return;
         };
-        // A declared profile says what the child asks for (#531); the kernel
-        // below still narrows it by what the parent holds.
         let profile = self.profiles.get(&call.subject).cloned();
         let mut options = super::spawn_args::options(&call.args);
         let declared = profile.as_ref().and_then(|profile| profile.fuel);
-        // A number the model names may take the parent's part of the share;
-        // a profile's budget stays its ceiling.
         let fuel = match options.requests {
             Some(named) => declared.map_or(named, |most| named.min(most)),
             None => declared.unwrap_or(self.limits.child_fuel),
@@ -194,13 +198,7 @@ impl Engine {
         };
         let (kept_plan, _) = lent.unwrap_or((parent_plan, false));
         let held = child_held(&asks, &parent_held, lent, admitted);
-        if let Some(parent) = self.agents.get_mut(&call.agent) {
-            parent.budget = left;
-            if parent_plan && !kept_plan {
-                parent.drop_act(Act::Plan);
-                parent.lent_plan = true;
-            }
-        }
+        super::place::charge_parent_for_spawn(self, call.agent, left, parent_plan && !kept_plan);
         let ask_cfg = (
             options.askable.as_slice(),
             profile.as_ref().and_then(|p| p.askable.as_deref()),
@@ -233,40 +231,25 @@ impl Engine {
         ),
         out: &mut Vec<Command>,
     ) {
-        // A declared profile offers tools covering its grant; a plain child
-        // without a profile uses the fixed reading prefix (or writing prefix
-        // when granted Write), plus anything explicitly named in `askable`
-        // (#1066, #1843).
-        let offered: Vec<Act> = if profile.is_some() {
-            ALL_ACTS
-                .into_iter()
-                .filter(|act| held.contains(act) || askable.contains(act))
-                .collect()
-        } else {
-            let plain_set: &[Act] = if held.contains(&Act::Write) {
-                &[
-                    Act::Read,
-                    Act::Kb,
-                    Act::Skill,
-                    Act::Mail,
-                    Act::Write,
-                    Act::Run,
-                ]
-            } else {
-                &[Act::Read, Act::Kb, Act::Skill, Act::Mail]
-            };
-            ALL_ACTS
-                .into_iter()
-                .filter(|act| {
-                    (plain_set.contains(act) && held.contains(act)) || askable.contains(act)
-                })
-                .collect()
-        };
+        let offered = super::place::offered_acts(profile.is_some(), &held, &askable);
         let (child, mut shown) =
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
+        let child_has_plan = self.agents.get(&child).is_some_and(|s| s.holds(Act::Plan));
+        let bg = options.background;
+        let deadline_ms = options
+            .seconds
+            .map(|s| self.now_ms().saturating_add(s.saturating_mul(1000)));
         if let Some(state) = self.agents.get_mut(&child) {
             state.askable = askable;
             state.asked = options.requests;
+            state.life.asked_write = options.write;
+            state.life.asked_plan = child_has_plan;
+            state.life.lent_write_for_turn = where_to.0 == Admit::Lend;
+            state.life.lent_plan_for_turn = child_has_plan;
+            state.life.turn_deadline_ms = deadline_ms;
+            if bg {
+                state.life.owner = Some(super::lifecycle::TurnOwner::Turn(call.agent));
+            }
         }
         shown.push(Command::Grants {
             agent: child,
@@ -279,6 +262,20 @@ impl Engine {
         self.start_rows(child, profile.map(|p| p.rows).unwrap_or_default(), out);
         let text = options.task;
         self.prompt(child, super::steer::Waiting { text, brings: None }, out);
+        if bg {
+            let addr = self
+                .agents
+                .get(&child)
+                .map_or_else(|| call.subject.clone(), |s| s.address.clone());
+            self.returned(
+                call.id,
+                report(
+                    Status::Ok,
+                    format!("started in background: {addr}; {given}"),
+                ),
+                out,
+            );
+        }
     }
 
     /// Where the child works: the shared tree it was lent, or a tree of its
@@ -386,12 +383,13 @@ impl Engine {
     /// depth: no child outlives the turn that asked for it (#478). Each
     /// child's running call closes as uncertain, like its parent's.
     pub(crate) fn interrupt_children(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        let children: Vec<AgentId> = self
-            .agents
-            .iter()
-            .filter(|(_, state)| state.parent.is_some_and(|(parent, _)| parent == agent))
-            .filter(|(_, state)| state.turn.phase != Phase::Idle)
-            .map(|(id, _)| *id)
+        let children: Vec<AgentId> = super::lifecycle::all_live_owned(self, agent)
+            .into_iter()
+            .filter(|id| {
+                self.agents
+                    .get(id)
+                    .is_some_and(|s| s.turn.phase != Phase::Idle)
+            })
             .collect();
         for child in children {
             self.interrupt(child, out);

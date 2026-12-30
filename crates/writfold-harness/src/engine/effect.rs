@@ -43,6 +43,9 @@ pub(super) fn gate(held: &super::Held) -> Site {
 /// `kb`, what its tool said it needs (`Gate`, `Kb`, or `Plan`). A `kb` call
 /// whose tool said nothing counts as `Plan` (#1556).
 pub(crate) fn of(call: &Call, said: Option<&Wants>) -> Act {
+    if matches!(call.tool.as_str(), "wait" | "stop" | "hand_over") {
+        return Act::Spawn;
+    }
     match call.kind {
         Kind::Read => Act::Read,
         Kind::Report => Act::Report,

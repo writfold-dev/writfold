@@ -165,4 +165,59 @@ def native.budget.refund
               { kid with fuel := 0#u64, «open» := false }, true)
   else ok (parent, kid, false)
 
+/-- [writfold_core::native::budget::grant]:
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 166:0-176:1
+    Visibility: public -/
+def native.budget.grant
+  (budget : native.budget.Budget) (add : Std.U64) :
+  Result (native.budget.Budget × Bool)
+  := do
+  let i ← core.num.U64.MAX - budget.fuel
+  if add > i
+  then ok (budget, false)
+  else
+    let i1 ← core.num.U64.MAX - budget.granted
+    if add > i1
+    then ok (budget, false)
+    else
+      let i2 ← budget.fuel + add
+      let i3 ← budget.granted + add
+      ok ({ budget with fuel := i2, granted := i3 }, true)
+
+/-- [writfold_core::native::budget::hand_over]:
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 182:0-204:1
+    Visibility: public -/
+def native.budget.hand_over
+  («from» : native.budget.Budget) («to» : native.budget.Budget)
+  (kid : native.budget.Budget) (max_live : Std.U8) :
+  Result (native.budget.Budget × native.budget.Budget × Bool)
+  := do
+  if kid.open
+  then
+    if «from».open
+    then
+      if «from».live = 0#u8
+      then ok («from», «to», false)
+      else
+        if «to».live >= max_live
+        then ok («from», «to», false)
+        else
+          if kid.granted > «from».reserved
+          then ok («from», «to», false)
+          else
+            if kid.granted > «from».granted
+            then ok («from», «to», false)
+            else
+              let i ← «from».granted - kid.granted
+              if «from».fuel > i
+              then ok («from», «to», false)
+              else
+                let i1 ← «from».reserved - kid.granted
+                let i2 ← «from».live - 1#u8
+                let i3 ← «to».live + 1#u8
+                ok ({ «from» with granted := i, reserved := i1, live := i2 },
+                  { «to» with live := i3 }, true)
+    else ok («from», «to», false)
+  else ok («from», «to», false)
+
 end writfold_core

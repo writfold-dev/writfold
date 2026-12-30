@@ -37,7 +37,7 @@ def native.mail.route
       else ok native.mail.Route.Unknown
 
 /-- [writfold_core::native::mail::accept_send]:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 45:0-47:1
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 52:0-54:1
     Visibility: public -/
 def native.mail.accept_send
   («open» : Bool) (waiting_len : Std.Usize) (bound : Std.Usize) :
@@ -47,14 +47,38 @@ def native.mail.accept_send
   then ok (waiting_len < bound)
   else ok false
 
+/-- [writfold_core::native::mail::accept_quota]:
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 65:0-88:1
+    Visibility: public -/
+def native.mail.accept_quota
+  («open» : Bool) (privileged : Bool) (waiting_len : Std.Usize)
+  (other_len : Std.Usize) (sender_len : Std.Usize) (bound : Std.Usize)
+  (reserve : Std.Usize) (per_sender : Std.Usize) :
+  Result Bool
+  := do
+  let b ← native.mail.accept_send «open» waiting_len bound
+  if b
+  then
+    if privileged
+    then ok true
+    else
+      let other_cap ←
+        if bound >= reserve
+        then bound - reserve
+        else ok 0#usize
+      if other_len < other_cap
+      then ok (sender_len < per_sender)
+      else ok false
+  else ok false
+
 /-- [writfold_core::native::mail::can_take]:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 51:0-53:1
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 92:0-94:1
     Visibility: public -/
 def native.mail.can_take (held_len : Std.Usize) : Result Bool := do
   ok (held_len = 0#usize)
 
 /-- [writfold_core::native::mail::partition_held]: loop body 0:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 62:4-70:5
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 103:4-111:5
     Visibility: public -/
 @[rust_loop_body]
 def native.mail.partition_held_loop.body
@@ -88,7 +112,7 @@ def native.mail.partition_held_loop.body
   else ok (done (delivered, returned))
 
 /-- [writfold_core::native::mail::partition_held]: loop 0:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 62:4-70:5
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 103:4-111:5
     Visibility: public -/
 @[rust_loop]
 def native.mail.partition_held_loop
@@ -103,7 +127,7 @@ def native.mail.partition_held_loop
     (delivered, returned, i)
 
 /-- [writfold_core::native::mail::partition_held]:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 58:0-72:1
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 99:0-113:1
     Visibility: public -/
 @[reducible]
 def native.mail.partition_held
@@ -114,7 +138,7 @@ def native.mail.partition_held
     (alloc.vec.Vec.new Std.U32) 0#usize
 
 /-- [writfold_core::native::mail::close_box]: loop body 0:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 79:4-82:5
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 120:4-123:5
     Visibility: public -/
 @[rust_loop_body]
 def native.mail.close_box_loop0.body
@@ -132,7 +156,7 @@ def native.mail.close_box_loop0.body
   else ok (done returned)
 
 /-- [writfold_core::native::mail::close_box]: loop 0:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 79:4-82:5
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 120:4-123:5
     Visibility: public -/
 @[rust_loop]
 def native.mail.close_box_loop0
@@ -144,7 +168,7 @@ def native.mail.close_box_loop0
     (returned, i)
 
 /-- [writfold_core::native::mail::close_box]: loop body 1:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 84:4-87:5
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 125:4-128:5
     Visibility: public -/
 @[rust_loop_body]
 def native.mail.close_box_loop1.body
@@ -163,7 +187,7 @@ def native.mail.close_box_loop1.body
   else ok (done returned)
 
 /-- [writfold_core::native::mail::close_box]: loop 1:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 84:4-87:5
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 125:4-128:5
     Visibility: public -/
 @[rust_loop]
 def native.mail.close_box_loop1
@@ -177,7 +201,7 @@ def native.mail.close_box_loop1
     (returned, j)
 
 /-- [writfold_core::native::mail::close_box]:
-    Source: 'crates/writfold-core/src/native/mail.rs', lines 76:0-89:1
+    Source: 'crates/writfold-core/src/native/mail.rs', lines 117:0-130:1
     Visibility: public -/
 def native.mail.close_box
   (held : Slice Std.U32) (waiting : Slice Std.U32) :

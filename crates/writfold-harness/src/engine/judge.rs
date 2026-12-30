@@ -286,6 +286,9 @@ impl Engine {
             }),
             Kind::Mail => Ok(Wants::one(Act::Mail)),
             Kind::Ask => Ok(Wants::one(Act::Ask)),
+            Kind::Read if matches!(call.tool.as_str(), "wait" | "stop" | "hand_over") => {
+                Ok(Wants::one(Act::Spawn))
+            }
             Kind::Read
             | Kind::Write
             | Kind::Shell

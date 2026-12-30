@@ -419,6 +419,12 @@ theorem goal_stops_implements (s : native.goal.GoalState) (plain : U64) :
     native.goal.stops s plain ⦃ r => r.val = Calculus.Goal.stops (goalStateOf s) plain.val ⦄ := by
   cases s <;> simp [native.goal.stops, goalStateOf, goalOf, Calculus.Goal.stops]
 
+theorem goal_has_open_work_implements (markedTask handedOver openQuestion : Bool) :
+    native.goal.has_open_work markedTask handedOver openQuestion ⦃ b =>
+      b = Calculus.Goal.hasOpenWork markedTask handedOver openQuestion ⦄ := by
+  unfold native.goal.has_open_work Calculus.Goal.hasOpenWork
+  cases markedTask <;> cases handedOver <;> cases openQuestion <;> simp [WP.spec_ok]
+
 theorem goal_may_start_implements (s : native.goal.GoalState) :
     native.goal.may_start s ⦃ b => b = Calculus.Goal.mayStart (goalStateOf s) ⦄ := by
   unfold native.goal.may_start

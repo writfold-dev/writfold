@@ -42,32 +42,134 @@ impl Engine {
 }
 
 impl Engine {
-    /// A child ended: its unspent requests go back to its parent, once
-    /// (`refund_once`), and so does the plan effect if it was lent
-    /// (`one_plan_writer`); the child's own copy is spent with its end.
-    pub(super) fn give_back(&mut self, agent: AgentId, parent_id: AgentId) {
+    /// A child's turn ended: its unspent requests go back to whoever owns its
+    /// turn (`budget_owner`), once (`refund_once`), and so do the shared-tree
+    /// write and `Act::Plan` if lent for the turn (`RestHoldsNothingLent`,
+    /// #1839, #1840). All lent rights return BEFORE the child rests.
+    pub(super) fn give_back(&mut self, agent: AgentId, fallback_owner: AgentId) {
         let Some(own) = self.agents.get(&agent) else {
             return;
         };
-        let (kid, kid_plan) = (own.budget, own.holds(Act::Plan));
-        // The shared tree's write, if the child held it, returns to the
-        // parent it was lent by.
+        let (kid, kid_plan, lent_write, budget_owner, spawner) = (
+            own.budget,
+            own.holds(Act::Plan),
+            own.life.lent_write_for_turn,
+            own.life.budget_owner.unwrap_or(fallback_owner),
+            own.life.spawner.unwrap_or(fallback_owner),
+        );
+        // The shared tree's write, if the child held it, returns to the lender.
         if self.writer == Some(agent) {
-            self.writer = Some(parent_id);
+            self.writer = Some(spawner);
         }
-        let Some(parent) = self.agents.get_mut(&parent_id) else {
-            return;
-        };
-        let (back, closed, _) = budget::refund(parent.budget, kid);
-        parent.budget = back;
-        if grants::give_back(parent.holds(Act::Plan), kid_plan) {
-            parent.give_act(Act::Plan);
-            parent.lent_plan = false;
+        if let Some(owner) = self.agents.get_mut(&budget_owner) {
+            let (back, closed, _) = budget::refund(owner.budget, kid);
+            owner.budget = back;
+            if let Some(own) = self.agents.get_mut(&agent) {
+                own.budget = closed;
+            }
+        }
+        if let Some(lender) = self.agents.get_mut(&spawner)
+            && grants::give_back(lender.holds(Act::Plan), kid_plan)
+        {
+            lender.give_act(Act::Plan);
+            lender.life.lent_plan = false;
         }
         if let Some(own) = self.agents.get_mut(&agent) {
-            own.budget = closed;
             own.drop_act(Act::Plan);
+            if lent_write {
+                own.drop_act(Act::Write);
+            }
+            own.life.lent_write_for_turn = false;
+            own.life.lent_plan_for_turn = false;
         }
+    }
+}
+
+/// Whether `parent` has hit the live-children or unclosed-children cap (#1839).
+pub(super) fn spawn_cap_refusal(engine: &Engine, parent: AgentId) -> Option<String> {
+    if super::lifecycle::working_children_in_session(engine) >= usize::from(engine.limits.live) {
+        let word = match engine.limits.live {
+            8 => "eight children work; wait for one".to_owned(),
+            other => format!("{other} children work; wait for one"),
+        };
+        return Some(format!("not started: {word}"));
+    }
+    let unclosed = super::lifecycle::unclosed_children_of(engine, parent);
+    if unclosed.len() >= usize::from(engine.limits.live) {
+        let example = unclosed
+            .first()
+            .and_then(|id| engine.agents.get(id))
+            .map_or("NAME", |s| s.address.as_str());
+        return Some(format!(
+            "not started: {} children are open; close one first: stop {example}",
+            unclosed.len()
+        ));
+    }
+    None
+}
+
+/// Parse one non-string, non-list JSON field in `spawn` options.
+pub(super) fn apply_scalar_opt(
+    key: &str,
+    word: &str,
+    write: &mut Option<bool>,
+    background: &mut bool,
+    requests: &mut Option<u64>,
+    seconds: &mut Option<u64>,
+) -> bool {
+    match (key, word) {
+        ("write", "true") => *write = Some(true),
+        ("write", "false") => *write = Some(false),
+        ("background", "true") => *background = true,
+        ("background", "false") => *background = false,
+        (_, "true" | "false" | "null") => {}
+        ("requests", count) if count.parse::<u64>().is_ok() => *requests = count.parse().ok(),
+        ("seconds", count) if count.parse::<u64>().is_ok() => *seconds = count.parse().ok(),
+        _ => return false,
+    }
+    true
+}
+
+/// Update parent's budget and lent-plan flag when admitting a spawn.
+pub(super) fn charge_parent_for_spawn(
+    engine: &mut Engine,
+    parent_id: AgentId,
+    left: budget::Budget,
+    lent_plan: bool,
+) {
+    if let Some(parent) = engine.agents.get_mut(&parent_id) {
+        parent.budget = left;
+        if lent_plan {
+            parent.drop_act(Act::Plan);
+            parent.life.lent_plan = true;
+        }
+    }
+}
+
+/// Acts offered in the tool list for a newly spawned child (#1066, #1843).
+pub(super) fn offered_acts(has_profile: bool, held: &[Act], askable: &[Act]) -> Vec<Act> {
+    if has_profile {
+        crate::profile::ALL_ACTS
+            .into_iter()
+            .filter(|act| held.contains(act) || askable.contains(act))
+            .collect()
+    } else {
+        let plain_set: &[Act] = if held.contains(&Act::Write) {
+            &[
+                Act::Read,
+                Act::Kb,
+                Act::Skill,
+                Act::Mail,
+                Act::Write,
+                Act::Run,
+            ]
+        } else {
+            &[Act::Read, Act::Kb, Act::Skill, Act::Mail]
+        };
+        crate::profile::ALL_ACTS
+            .into_iter()
+            .filter(|act| (plain_set.contains(act) && held.contains(act)) || askable.contains(act))
+            .collect()
     }
 }
 

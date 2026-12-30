@@ -53,6 +53,7 @@ impl Engine {
         }
         self.waiting.push_back(message);
         self.show_waiting(out);
+        super::lifecycle::ops::notify_waiter_woken(self, AgentId::MAIN, out);
     }
 
     fn show_waiting(&self, out: &mut Vec<Command>) {

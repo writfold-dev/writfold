@@ -14,7 +14,7 @@ use crate::{
     id::{AgentId, CallId, Consult, RequestId},
     site::Site,
     tool::{Call, Outcome},
-    turn::{Ended, Input, Output, Phase, Turn},
+    turn::{Input, Output, Phase, Turn},
 };
 use std::collections::BTreeMap;
 use writfold_core::native::{authority::Act, batch::Batch, budget::Budget};
@@ -36,6 +36,7 @@ pub(crate) mod effect;
 mod goal;
 mod instructions;
 mod judge;
+pub(crate) mod lifecycle;
 mod limits;
 mod mail;
 mod moded;
@@ -51,6 +52,7 @@ mod says;
 mod steer;
 mod tasks;
 mod tree;
+pub use lifecycle::{has_handed_over_turn, is_resting};
 pub use tasks::{TaskEntry, goal_reason_words};
 pub use tree::Tree;
 mod running;
@@ -119,14 +121,10 @@ pub(crate) struct Agent {
     pub former: String,
     /// What it may ask the operator for (#552, #1353), by act.
     pub askable: Vec<Act>,
-    /// A child whose turn has ended for good.
+    /// A child whose agent lifetime has closed for good.
     pub finished: bool,
-    /// How its turn ended, while its own tree is being sealed (#526): its
-    /// report waits for [`Event::Sealed`].
-    pub sealing: Option<Ended>,
-    /// What sealing its own tree came to, once it did: a child with a tree
-    /// of its own can be adopted only after.
-    pub sealed: Option<String>,
+    /// Agent vs. turn lifecycle, resting, continue, wait, stop, and hand-over (#1839, #1840).
+    pub(crate) life: lifecycle::AgentLife,
     /// Its report, when its parent was stopped before a site judged it.
     pub(crate) unchecked: Option<Box<cut::Unchecked>>,
     /// The next request, waiting for `mail-deliver`.
@@ -145,8 +143,6 @@ pub(crate) struct Agent {
     /// The acts this agent does not hold (#1353): its statements are its
     /// parent's plus `authority::attenuate` over these.
     pub lacks: Vec<Act>,
-    /// Whether this agent lent `Act::Plan` to a live child (`one_plan_writer`).
-    pub lent_plan: bool,
     /// The work tree it writes in: the session's, or one of its own (#526).
     pub tree: Tree,
     /// The turn was ended for want of requests.
@@ -470,12 +466,18 @@ impl Engine {
         out
     }
 
-    /// The model's response is complete.
+    /// The model's response is complete. A turn cannot settle while it still
+    /// owns live background child turns (#1839): tell it what it owns so it
+    /// can wait, stop, or hand over.
     fn done(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        let wait = self.fresh();
-        if self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
-            self.advance(agent, Input::Done(wait), out);
+        if !self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
+            return;
         }
+        if lifecycle::nudge_if_live_children(self, agent, out) {
+            return;
+        }
+        let wait = self.fresh();
+        self.advance(agent, Input::Done(wait), out);
     }
 
     fn text(&mut self, agent: AgentId, text: String, out: &mut Vec<Command>) {

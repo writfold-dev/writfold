@@ -1032,7 +1032,19 @@ def calSpecs_25 : List ClaimSpec := [
   { fn := `writfold_core.native.picture.size, theorems := [`Writfold.Core.Conform.picture_size_implements], total := some `Writfold.Core.Conform.picture_size_implements },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25]
+def calSpecs_26 : List ClaimSpec := [
+  { fn := `writfold_core.native.wait.may_control, theorems := [`Writfold.Core.Conform.wait_may_control_implements], total := some `Writfold.Core.Conform.wait_may_control_implements },
+  { fn := `writfold_core.native.wait.may_continue, theorems := [`Writfold.Core.Conform.wait_may_continue_implements], total := some `Writfold.Core.Conform.wait_may_continue_implements },
+  { fn := `writfold_core.native.wait.decide, theorems := [`Writfold.Core.Conform.wait_decide_implements], total := some `Writfold.Core.Conform.wait_decide_implements },
+  { fn := `writfold_core.native.mail.accept_quota, theorems := [`Writfold.Core.Conform.accept_quota_implements], total := some `Writfold.Core.Conform.accept_quota_implements },
+  { fn := `writfold_core.native.budget.grant, theorems := [`Writfold.Core.Conform.budget_grant_spec], total := some `Writfold.Core.Conform.budget_grant_spec },
+  { fn := `writfold_core.native.budget.hand_over, theorems := [`Writfold.Core.Conform.budget_hand_over_spec], total := some `Writfold.Core.Conform.budget_hand_over_spec },
+  { fn := `writfold_core.native.task.can_wake_any, theorems := [`Writfold.Core.Conform.task_can_wake_any_implements], total := some `Writfold.Core.Conform.task_can_wake_any_implements },
+  { fn := `writfold_core.native.task.step_wake, theorems := [`Writfold.Core.Conform.task_step_wake_implements], total := some `Writfold.Core.Conform.task_step_wake_implements },
+  { fn := `writfold_core.native.goal.has_open_work, theorems := [`Writfold.Core.Conform.goal_has_open_work_implements], total := some `Writfold.Core.Conform.goal_has_open_work_implements },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25, calSpecs_26]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

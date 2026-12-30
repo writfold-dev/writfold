@@ -295,6 +295,9 @@ fn known(name: &str) -> Option<(&'static str, Kind)> {
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
+        "wait" => ("wait", Kind::Read),
+        "stop" => ("stop", Kind::Read),
+        "hand_over" => ("hand_over", Kind::Read),
         "report" => ("report", Kind::Report),
         "task" => ("task", Kind::Shell),
         _ => return None,
@@ -357,6 +360,9 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,
         "adopt" => fleet::adopt(&value)?,
+        "wait" => fleet::wait(&value)?,
+        "stop" => fleet::stop(&value)?,
+        "hand_over" => fleet::hand_over(&value)?,
         "report" => report_args(&value)?,
         "task" => {
             let id = value["id"]

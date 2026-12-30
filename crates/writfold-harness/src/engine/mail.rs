@@ -75,32 +75,43 @@ impl Engine {
         queue_with(self, from, None, address, text)
     }
 
-    /// Mail to a child that ended says where to read what it did, by path (#1064, #1838).
-    pub(super) fn ended_address(&self, address: &str) -> String {
-        let found = (self.at_address(address).into_iter())
-            .filter(|(_, state)| state.finished)
-            .map(|(_, state)| state.address.as_str())
-            .next();
-        match found {
-            Some(path) => {
-                format!("{address} has ended; nothing was queued. What it did: read agent:{path}")
-            }
-            None => format!("{address} has ended; nothing was queued"),
-        }
-    }
-
-    /// An agent's `mail` call: the subject is the address.
+    /// An agent's `mail` call: the subject is the address. Writing to a resting
+    /// child one owns continues it as turn N+1 (#1839); writing to a working
+    /// child queues the message into its turn.
     pub(crate) fn post(&mut self, call: &crate::tool::Call, out: &mut Vec<Command>) {
         let from = Sender::Agent(call.agent);
-        let result = self.queue(from, &call.subject, call.args.clone());
+        let (text, requests) = super::lifecycle::cont::parse_mail_args(&call.args);
+        let (route, target) = self.route_to(from, &call.subject);
+        if route == Route::Queue
+            && let Some(child) = target
+            && let Some(state) = self.agents.get(&child)
+            && state.life.state == super::lifecycle::AgentState::Resting
+        {
+            let owner_id = state.life.spawner.map_or(u64::MAX, |p| u64::from(p.0));
+            if writfold_core::native::wait::may_control(u64::from(call.agent.0), owner_id) {
+                super::lifecycle::cont::continue_resting(
+                    self, call.agent, call.id, child, text, requests, out,
+                );
+                return;
+            }
+        }
+        let result = self.queue(from, &call.subject, text.clone());
         out.extend(self.shown.drain(..).map(Command::Show));
         let outcome = match result {
-            Ok(()) => super::agents::report(Status::Ok, format!("queued for {}", call.subject)),
+            Ok(()) => {
+                if let Some(child) = target {
+                    super::lifecycle::ops::notify_waiter_woken(self, child, out);
+                }
+                super::agents::report(
+                    Status::Ok,
+                    format!("delivered to its turn ({})", call.subject),
+                )
+            }
             Err(why) => {
                 out.push(Command::Show(View::MailRefused {
                     from,
                     to: call.subject.clone(),
-                    text: call.args.clone(),
+                    text,
                     reason: why.clone(),
                 }));
                 super::agents::report(Status::Error, format!("not queued: {why}"))
@@ -133,7 +144,11 @@ impl Engine {
             emit_fate(id, MailFate::Refused, Some(reason), out);
             return;
         }
-        if from == Sender::Program && to == AgentId::MAIN && self.phase(to) == Some(Phase::Idle) {
+        if from == Sender::Program
+            && to == AgentId::MAIN
+            && self.phase(to) == Some(Phase::Idle)
+            && !self.tasks.outside_wakes
+        {
             let reason = "the turn ended first".to_owned();
             out.push(Command::Show(View::MailBounced {
                 from,
@@ -232,14 +247,17 @@ impl Engine {
             return;
         };
         if from == Sender::Program && to == AgentId::MAIN && self.phase(to) == Some(Phase::Idle) {
-            let reason = "the turn ended first".to_owned();
-            out.push(Command::Show(View::MailBounced {
-                from,
-                to,
-                text,
-                reason: reason.clone(),
-            }));
-            emit_fate(id, MailFate::Bounced, Some(reason), out);
+            bounce::sent_idle_program(self, (from, id, to, text), verdict, out);
+            return;
+        }
+        let is_resting_child = from == Sender::Operator
+            && to != AgentId::MAIN
+            && self
+                .agents
+                .get(&to)
+                .is_some_and(|s| s.life.state == super::lifecycle::AgentState::Resting);
+        if is_resting_child && verdict.decision == Decision::Pass {
+            bounce::continue_from_operator(self, (from, id, to, &address, text), out);
             return;
         }
         let result = if verdict.decision == Decision::Pass {
@@ -248,6 +266,9 @@ impl Engine {
             Err(verdict.reason.clone())
         };
         out.extend(self.shown.drain(..).map(Command::Show));
+        if result.is_ok() {
+            super::lifecycle::ops::notify_waiter_woken(self, to, out);
+        }
         if let Err(reason) = result {
             out.push(Command::Show(View::MailRefused {
                 from,
@@ -410,29 +431,5 @@ impl Engine {
             state.deadline = None;
         }
         self.send_request(agent, released, out);
-    }
-
-    /// A child's turn ended for good: mail held for delivery and mail still
-    /// waiting for it are all returned to their senders, in order, and none is
-    /// kept (`native::mail::close_box`, #1844, #1835).
-    pub(crate) fn close_box(&mut self, agent: AgentId, out: &mut Vec<Command>) {
-        let held: Vec<Envelope> = self
-            .agents
-            .get_mut(&agent)
-            .and_then(|state| state.hold.take())
-            .map(|h| h.slots.into_iter().map(|s| s.envelope).collect())
-            .unwrap_or_default();
-        let waiting = self.mail.close(agent);
-        let held_n = held.len();
-        let held_ids: Vec<u32> = (0..held_n).map(count).collect();
-        let wait_ids: Vec<u32> = (held_n..held_n.saturating_add(waiting.len()))
-            .map(count)
-            .collect();
-        let mut all: Vec<Option<Envelope>> = held.into_iter().chain(waiting).map(Some).collect();
-        for idx in mail::close_box(&held_ids, &wait_ids) {
-            if let Some(envelope) = all.get_mut(idx as usize).and_then(Option::take) {
-                self.bounce(envelope, "its recipient's turn ended before delivery", out);
-            }
-        }
     }
 }

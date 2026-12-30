@@ -192,7 +192,7 @@ impl Engine {
                 text: combined,
             });
         }
-        self.renew_wake();
+        crate::engine::allowance::renew_wake(self);
         let wait = self.fresh();
         self.advance(AgentId::MAIN, Input::Prompt(wait), out);
     }

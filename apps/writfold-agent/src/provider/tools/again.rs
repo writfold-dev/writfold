@@ -82,8 +82,18 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         "publish" => json!({"candidate": subject, "route": args}),
         "ask" => ask(subject, args),
         "spawn" => spawn(subject, args),
-        "mail" => json!({"to": subject, "text": args}),
-        "adopt" => json!({"agent": subject}),
+        "mail" => {
+            if let Ok(Value::Object(mut map)) = serde_json::from_str::<Value>(args)
+                && map.contains_key("text")
+            {
+                map.insert("to".into(), json!(subject));
+                Value::Object(map)
+            } else {
+                json!({"to": subject, "text": args})
+            }
+        }
+        "adopt" | "stop" | "hand_over" => json!({"agent": subject}),
+        "wait" => Value::Object(object(args)),
         // The subject is the message's first line, which `args` holds whole.
         "commit" | "worktree" => Value::Object(object(args)),
         "report" => {

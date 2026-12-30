@@ -393,13 +393,8 @@ pub fn due(task: Task, reader: u64) -> bool {
 /// result.
 pub fn noted(task: Task, reader: u64) -> Task {
     Task {
-        id: task.id,
-        owner: task.owner,
-        kind: task.kind,
-        state: task.state,
         told: task.told || due(task, reader),
-        marked: task.marked,
-        attended: task.attended,
+        ..task
     }
 }
 
@@ -412,13 +407,9 @@ pub fn resumed(task: Task, owner_live: bool) -> Task {
         State::Running => State::Ended(How::Lost),
     };
     Task {
-        id: task.id,
         owner,
-        kind: task.kind,
         state,
-        told: task.told,
-        marked: task.marked,
-        attended: task.attended,
+        ..task
     }
 }
 
@@ -504,6 +495,52 @@ pub fn counted(wakes: u32, by_operator: bool, any_unattended: bool) -> u32 {
     if by_operator {
         0
     } else if any_unattended && wakes < u32::MAX {
+        wakes + 1
+    } else {
+        wakes
+    }
+}
+
+/// Unified wake bound per operator prompt across all non-person sources (#1840).
+pub const WAKE_BOUND: u32 = 3;
+
+/// Which non-person source is trying to wake the main agent (#1840).
+/// All three draw on the single wake counter (`WAKE_BOUND = 3`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WakeSource {
+    /// A marked background task ended.
+    MarkedTask,
+    /// A child turn handed over to the session ended.
+    HandedOver,
+    /// An outside program message arrived where the operator's file lets it wake.
+    OutsideMail,
+}
+
+/// Whether any non-person wake source may start a turn of the main agent
+/// under the single wake counter (#1840): requires `enabled`, an `idle` main
+/// agent, `last == Last::ByItself` (never after operator stopped or failed),
+/// and `wakes < limit`.
+pub fn can_wake_any(
+    _source: WakeSource,
+    enabled: bool,
+    idle: bool,
+    last: Last,
+    wakes: u32,
+    limit: u32,
+) -> bool {
+    let finished = match last {
+        Last::ByItself => true,
+        Last::Stopped | Last::Failed => false,
+    };
+    enabled && idle && finished && wakes < limit
+}
+
+/// Advance the single wake counter after a non-person wake, or reset it to 0
+/// on the operator's next prompt (#1840).
+pub fn step_wake(wakes: u32, by_operator: bool, woke: bool) -> u32 {
+    if by_operator {
+        0
+    } else if woke && wakes < u32::MAX {
         wakes + 1
     } else {
         wakes

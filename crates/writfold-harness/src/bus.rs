@@ -58,8 +58,34 @@ impl Mailboxes {
 
     /// Queue one message for its recipient.
     pub fn post(&mut self, envelope: Envelope) -> Result<(), Refused> {
+        self.post_quota(envelope, None)
+    }
+
+    /// Queue one message enforcing the proved queue slot quotas (#1839):
+    /// of 64 places, 16 are reserved for the recipient's owner and the
+    /// operator, and of the other 48 at most 16 belong to any single sender.
+    pub fn post_quota(
+        &mut self,
+        envelope: Envelope,
+        owner: Option<AgentId>,
+    ) -> Result<(), Refused> {
         let waiting = self.boxes.get_mut(&envelope.to).ok_or(Refused::Unknown)?;
-        if !writfold_core::native::mail::accept_send(true, waiting.len(), BOX_LIMIT) {
+        let privileged = is_privileged(envelope.from, owner);
+        let other_len = waiting
+            .iter()
+            .filter(|e| !is_privileged(e.from, owner))
+            .count();
+        let sender_len = waiting.iter().filter(|e| e.from == envelope.from).count();
+        if !writfold_core::native::mail::accept_quota(
+            true,
+            privileged,
+            waiting.len(),
+            other_len,
+            sender_len,
+            writfold_core::native::mail::BOX_BOUND,
+            writfold_core::native::mail::OWNER_RESERVE,
+            writfold_core::native::mail::SENDER_SHARE,
+        ) {
             return Err(Refused::Full);
         }
         waiting.push_back(envelope);
@@ -163,6 +189,11 @@ pub fn format_outside_mail(author: &str, body: &str) -> String {
     )
 }
 
+fn is_privileged(from: Sender, owner: Option<AgentId>) -> bool {
+    matches!(from, Sender::Operator | Sender::Program)
+        || matches!((from, owner), (Sender::Agent(id), Some(o)) if id == o)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,9 +229,65 @@ mod tests {
         assert_eq!(boxes.post(mail(1, 9)), Err(Refused::Unknown));
         boxes.open(AgentId(1));
         for seq in 0..BOX_LIMIT as u64 {
-            assert_eq!(boxes.post(mail(seq, 1)), Ok(()));
+            assert_eq!(boxes.post_quota(mail(seq, 1), Some(AgentId(0))), Ok(()));
         }
-        assert_eq!(boxes.post(mail(99, 1)), Err(Refused::Full));
+        assert_eq!(
+            boxes.post_quota(mail(99, 1), Some(AgentId(0))),
+            Err(Refused::Full)
+        );
         assert_eq!(boxes.waiting(AgentId(1)), BOX_LIMIT);
+    }
+
+    #[test]
+    fn queue_quotas_reserve_sixteen_for_owner_and_operator_and_cap_each_other_sender() {
+        let mut boxes = Mailboxes::default();
+        let target = AgentId(10);
+        let owner = Some(AgentId(0));
+        boxes.open(target);
+        // Three siblings each send 16 (total 48); each 17th is refused.
+        for sibling in [1_u32, 2, 3] {
+            for seq in 0..16_u64 {
+                let env = Envelope {
+                    from: Sender::Agent(AgentId(sibling)),
+                    ..mail(seq, target.0)
+                };
+                assert_eq!(boxes.post_quota(env, owner), Ok(()));
+            }
+            let extra = Envelope {
+                from: Sender::Agent(AgentId(sibling)),
+                ..mail(99, target.0)
+            };
+            assert_eq!(boxes.post_quota(extra, owner), Err(Refused::Full));
+        }
+        // A 4th sibling cannot take any of the 16 places reserved for owner+operator.
+        let fourth = Envelope {
+            from: Sender::Agent(AgentId(4)),
+            ..mail(1, target.0)
+        };
+        assert_eq!(boxes.post_quota(fourth, owner), Err(Refused::Full));
+        // Owner and operator together can still place all 16 reserved messages.
+        for seq in 0..8_u64 {
+            assert_eq!(
+                boxes.post_quota(
+                    Envelope {
+                        from: Sender::Agent(AgentId(0)),
+                        ..mail(seq, target.0)
+                    },
+                    owner,
+                ),
+                Ok(())
+            );
+            assert_eq!(
+                boxes.post_quota(
+                    Envelope {
+                        from: Sender::Operator,
+                        ..mail(seq + 100, target.0)
+                    },
+                    owner,
+                ),
+                Ok(())
+            );
+        }
+        assert_eq!(boxes.waiting(target), BOX_LIMIT);
     }
 }

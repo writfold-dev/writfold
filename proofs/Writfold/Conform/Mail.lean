@@ -54,6 +54,45 @@ theorem accept_send_implements (isOpen : Bool) (waitingLen bound : Usize) :
     · have h' : ¬ waitingLen < bound := by scalar_tac
       simp [h, h']
 
+theorem accept_quota_implements (isOpen privileged : Bool)
+    (waitingLen otherLen senderLen bound reserve perSender : Usize) :
+    native.mail.accept_quota isOpen privileged waitingLen otherLen senderLen
+      bound reserve perSender ⦃ b =>
+        b = Calculus.Mail.acceptQuota isOpen privileged waitingLen.val otherLen.val
+          senderLen.val bound.val reserve.val perSender.val ⦄ := by
+  unfold native.mail.accept_quota Calculus.Mail.acceptQuota
+  step with accept_send_implements isOpen waitingLen bound as ⟨ok0, hok0⟩
+  cases ok0 with
+  | false =>
+    simp [WP.spec_ok, ← hok0]
+  | true =>
+    simp only [← hok0, Bool.true_eq_false, ite_false, ite_true]
+    cases privileged with
+    | true => simp [WP.spec_ok]
+    | false =>
+      simp only [Bool.false_eq_true, ite_false]
+      apply WP.spec_bind (Pₘ := fun cap : Usize => cap.val = bound.val - reserve.val)
+      · split
+        · rename_i hge
+          have hge' : reserve.val ≤ bound.val := by scalar_tac
+          step as ⟨d, hd⟩
+          scalar_tac
+        · rename_i hlt
+          have hlt' : bound.val < reserve.val := by scalar_tac
+          simp only [WP.spec_ok]
+          scalar_tac
+      intro otherCap hcap
+      by_cases ho : otherLen < otherCap
+      · have ho' : otherLen.val < bound.val - reserve.val := by rw [← hcap]; scalar_tac
+        simp only [ho, ho', ite_true, decide_true, Bool.true_and, WP.spec_ok]
+        by_cases hs : senderLen < perSender
+        · have hs' : senderLen.val < perSender.val := by scalar_tac
+          simp [hs, hs']
+        · have hs' : ¬ senderLen.val < perSender.val := by scalar_tac
+          simp [hs, hs']
+      · have ho' : ¬ otherLen.val < bound.val - reserve.val := by rw [← hcap]; scalar_tac
+        simp [ho, ho', WP.spec_ok]
+
 theorem can_take_implements (heldLen : Usize) :
     native.mail.can_take heldLen ⦃ b =>
       b = Calculus.Mail.canTake heldLen.val ⦄ := by

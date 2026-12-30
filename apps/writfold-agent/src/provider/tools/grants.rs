@@ -51,7 +51,7 @@ fn offered_under(name: &str, acts: &[Act]) -> bool {
         "publish" => has(Act::Publish) || has(Act::Push),
         "commit" => has(Act::Commit),
         "ask" => has(Act::Ask),
-        "spawn" => has(Act::Spawn),
+        "spawn" | "wait" | "stop" | "hand_over" => has(Act::Spawn),
         "mail" => has(Act::Mail),
         "report" => has(Act::Report),
         _ => true,

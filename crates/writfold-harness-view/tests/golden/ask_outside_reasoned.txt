@@ -11,8 +11,8 @@ B|❯ push it
 == box (13 rows)
  |┌─   ! tester · OUTSIDE                                                                    1 REQUEST
  :bbbDDDDDDDDDDDDDDDDDDDDDD                                                                  ddddddddd
- |│  tester wants to run outside the sandbox
- :bbbmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to run outside the sandbox
+ :bbbmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
 B|│  $ gh pr create --fill --base main
  :bbbddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  REACHES  everything you can do: your files, your network, your credentials
@@ -53,8 +53,8 @@ B|❯ push it
 == box (16 rows)
  |┌─   ! tester · OUTSIDE                            1 REQUEST
  :bbbDDDDDDDDDDDDDDDDDDDDDD                          ddddddddd
- |│  tester wants to run outside the sandbox
- :bbbmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to run outside the sandbox
+ :bbbmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
 B|│  $ gh pr create --fill --base main
  :bbbddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  REACHES  everything you can do: your files, your network,
@@ -101,8 +101,8 @@ B|> push it
 == box (13 rows)
  |+-   ! tester - OUTSIDE                                                                    1 REQUEST
  :bbbDDDDDDDDDDDDDDDDDDDDDD                                                                  ddddddddd
- ||  tester wants to run outside the sandbox
- :bbbmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to run outside the sandbox
+ :bbbmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
 B||  $ gh pr create --fill --base main
  :bbbddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  REACHES  everything you can do: your files, your network, your credentials

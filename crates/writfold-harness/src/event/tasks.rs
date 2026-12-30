@@ -74,6 +74,9 @@ pub enum TaskEvent {
     /// Whether the operator is actively typing / composing (key within the
     /// last 60s with a draft, list, or screen open); suppresses wakes (#950).
     Typing(bool),
+    /// Whether outside program messages may wake an idle main agent under the
+    /// unified wake counter of 3 (#1840).
+    OutsideWakes(bool),
 }
 
 /// Whose move the session is on (#950, #1604). At most one holds.

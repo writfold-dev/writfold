@@ -63,28 +63,39 @@ pub(super) fn unmet(
     Some(why)
 }
 
+/// A background-task or handed-over wake starts a turn of the main agent
+/// without resetting operator-prompt claim counts (#1604, #1840) and
+/// without disturbing live child reservations (`budget::grant`, #1839).
+pub(in crate::engine) fn renew_wake(engine: &mut Engine) {
+    let allowance = engine.goal_wake_fuel();
+    if let Some(state) = engine.agents.get_mut(&AgentId::MAIN)
+        && state.parent.is_none()
+    {
+        if state.budget.live > 0 || state.budget.reserved > 0 {
+            let add = allowance.saturating_sub(state.budget.fuel);
+            let (next, ok) = budget::grant(state.budget, add);
+            if ok {
+                state.budget = next;
+            }
+        } else {
+            state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
+        }
+        state.warned = false;
+        engine.ran_out = false;
+    }
+}
+
 impl Engine {
     /// The model requests a turn of the main agent may spend.
     pub fn allowance(&self) -> u64 {
         self.limits.root_fuel
     }
 
-    /// A background-task wake starts a turn of the main agent without
-    /// resetting operator-prompt claim counts (#1604).
-    pub(super) fn renew_wake(&mut self) {
-        let allowance = self.goal_wake_fuel();
-        if let Some(state) = self.agents.get_mut(&AgentId::MAIN)
-            && state.parent.is_none()
-        {
-            state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
-            state.warned = false;
-            self.ran_out = false;
-        }
-    }
-
     /// The operator's word starts `agent`'s allowance again when it is the
     /// main agent; while a goal is open, `native::goal::fuel` keeps what the
-    /// goal has left instead of resetting to a full turn (#1602).
+    /// goal has left instead of resetting to a full turn (#1602). When
+    /// children are live in the background, `budget::grant` tops up without
+    /// forgetting live reservations (`fuel_conserved`, #1839).
     pub(super) fn renew(&mut self, agent: AgentId) {
         let allowance = if agent == AgentId::MAIN {
             self.goal_prompt_fuel()
@@ -94,7 +105,15 @@ impl Engine {
         if let Some(state) = self.agents.get_mut(&agent)
             && state.parent.is_none()
         {
-            state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
+            if state.budget.live > 0 || state.budget.reserved > 0 {
+                let add = allowance.saturating_sub(state.budget.fuel);
+                let (next, ok) = budget::grant(state.budget, add);
+                if ok {
+                    state.budget = next;
+                }
+            } else {
+                state.budget = budget::root(allowance, budget::DEFAULT_DEPTH);
+            }
             state.warned = false;
             self.ran_out = false;
         }

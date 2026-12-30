@@ -11,8 +11,8 @@ B|❯ push it
 == box (12 rows)
  |┌─   ✓ tester · CHANGE     ! tester · CHANGE     ? tester · QUESTION     REVIEW         1/3 ANSWERED
  :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW       dddddddddddd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |├───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -53,8 +53,8 @@ B|❯ push it
 == box (15 rows)
  |┌─   ✓ tester     ! tester · CHANGE     ? tester   +1
  :fffYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWW dd
- |│  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |├───────────────────────────────────────────────────────────
@@ -101,8 +101,8 @@ B|> push it
 == box (12 rows)
  |+-   v tester - CHANGE     ! tester - CHANGE     ? tester - QUESTION     REVIEW         1/3 ANSWERED
  :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW       dddddddddddd
- ||  tester wants to change the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to change the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ npm publish --access public
  :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |+---------------------------------------------------------------------------------------------------

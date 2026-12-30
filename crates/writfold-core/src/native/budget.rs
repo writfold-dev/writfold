@@ -161,5 +161,47 @@ pub fn refund(parent: Budget, kid: Budget) -> (Budget, Budget, bool) {
     (back, closed, true)
 }
 
+/// Grant `add` more model requests to a budget without disturbing any live
+/// child reservations (`fuel_conserved`, #1839).
+pub fn grant(budget: Budget, add: u64) -> (Budget, bool) {
+    if add > u64::MAX - budget.fuel || add > u64::MAX - budget.granted {
+        return (budget, false);
+    }
+    let next = Budget {
+        fuel: budget.fuel + add,
+        granted: budget.granted + add,
+        ..budget
+    };
+    (next, true)
+}
+
+/// Hand a live child turn `kid` from its current owner `from` up one level
+/// to `from`'s own owner `to` (#1840): `kid`'s reservation moves from `from`
+/// to `to` so when `kid` ends its unspent fuel returns to `to` and fuel is
+/// conserved across the tree.
+pub fn hand_over(from: Budget, to: Budget, kid: Budget, max_live: u8) -> (Budget, Budget, bool) {
+    if !kid.open
+        || !from.open
+        || from.live == 0
+        || to.live >= max_live
+        || kid.granted > from.reserved
+        || kid.granted > from.granted
+        || from.fuel > from.granted - kid.granted
+    {
+        return (from, to, false);
+    }
+    let from_next = Budget {
+        granted: from.granted - kid.granted,
+        reserved: from.reserved - kid.granted,
+        live: from.live - 1,
+        ..from
+    };
+    let to_next = Budget {
+        live: to.live + 1,
+        ..to
+    };
+    (from_next, to_next, true)
+}
+
 #[cfg(test)]
 mod tests;

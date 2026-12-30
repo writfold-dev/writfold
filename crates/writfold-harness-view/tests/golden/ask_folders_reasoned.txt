@@ -11,8 +11,8 @@ B|❯ push it
 == box (14 rows)
  |┌─   ! tester · FOLDERS                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- |│  tester wants to reach folders beyond the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to reach folders beyond the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ cargo doc
  :fffddSSSSSSSSS
  |│  REACHES  the folders named, bound at their own path
@@ -55,8 +55,8 @@ B|❯ push it
 == box (15 rows)
  |┌─   ! tester · FOLDERS                            1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
- |│  tester wants to reach folders beyond the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  main/tester wants to reach folders beyond the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  $ cargo doc
  :fffddSSSSSSSSS
  |│  REACHES  the folders named, bound at their own path
@@ -101,8 +101,8 @@ B|> push it
 == box (14 rows)
  |+-   ! tester - FOLDERS                                                                    1 REQUEST
  :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
- ||  tester wants to reach folders beyond the work tree
- :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  main/tester wants to reach folders beyond the work tree
+ :fffmmmmmmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||  $ cargo doc
  :fffddSSSSSSSSS
  ||  REACHES  the folders named, bound at their own path

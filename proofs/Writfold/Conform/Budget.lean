@@ -203,4 +203,86 @@ theorem budget_refund_spec (p k : native.budget.Budget) :
     simp only [c0', Bool.false_eq_true, ite_false, WP.spec_ok]
     rw [rej (Or.inl (by simp [budgetOf, c0']))]
 
+theorem budget_grant_spec (b : native.budget.Budget) (add : U64) :
+    native.budget.grant b add ⦃ r =>
+      (budgetOf r.1, r.2) = Calculus.Budget.grant (budgetOf b) add.val ⦄ := by
+  unfold native.budget.grant
+  have hrm : U64.rMax = 18446744073709551615 := by
+    first | rfl | decide | simp [U64.rMax]
+  step as ⟨i, hi⟩
+  split
+  · rename_i c1
+    have h1 : Calculus.Budget.fuelLimit ≤ b.fuel.val + add.val := by
+      simp [Calculus.Budget.fuelLimit]; scalar_tac
+    simp [WP.spec_ok, Calculus.Budget.grant, budgetOf, h1]
+  · rename_i c1
+    step as ⟨i1, hi1⟩
+    split
+    · rename_i c2
+      have h2 : Calculus.Budget.fuelLimit ≤ b.granted.val + add.val := by
+        simp [Calculus.Budget.fuelLimit]; scalar_tac
+      simp [WP.spec_ok, Calculus.Budget.grant, budgetOf, h2]
+    · rename_i c2
+      have h1 : ¬ Calculus.Budget.fuelLimit ≤ b.fuel.val + add.val := by
+        simp [Calculus.Budget.fuelLimit]; scalar_tac
+      have h2 : ¬ Calculus.Budget.fuelLimit ≤ b.granted.val + add.val := by
+        simp [Calculus.Budget.fuelLimit]; scalar_tac
+      step as ⟨i2, hi2⟩
+      step as ⟨i3, hi3⟩
+      simp [WP.spec_ok, Calculus.Budget.grant, budgetOf, h1, h2, hi2, hi3]
+
+theorem budget_hand_over_spec (f t k : native.budget.Budget) (maxLive : U8) :
+    native.budget.hand_over f t k maxLive ⦃ r =>
+      (budgetOf r.1, budgetOf r.2.1, r.2.2) =
+        Calculus.Budget.handOver (budgetOf f) (budgetOf t) (budgetOf k) maxLive.val ⦄ := by
+  unfold native.budget.hand_over
+  have rej (h : (budgetOf k).open_ = false ∨ (budgetOf f).open_ = false ∨ (budgetOf f).live = 0 ∨
+      maxLive.val ≤ (budgetOf t).live ∨ (budgetOf f).reserved < (budgetOf k).granted ∨
+      (budgetOf f).granted < (budgetOf k).granted ∨
+      (budgetOf f).granted - (budgetOf k).granted < (budgetOf f).fuel) :
+      Calculus.Budget.handOver (budgetOf f) (budgetOf t) (budgetOf k) maxLive.val =
+        (budgetOf f, budgetOf t, false) := by
+    simp [Calculus.Budget.handOver, h]
+  by_cases c0 : k.open = true
+  · simp only [c0, ite_true]
+    by_cases c1 : f.open = true
+    · simp only [c1, ite_true]
+      by_cases c2 : f.live = 0#u8
+      · simp only [c2, ite_true, WP.spec_ok]
+        rw [rej (by simp [budgetOf]; right; right; left; scalar_tac)]
+      · simp only [c2, ite_false]
+        by_cases c3 : t.live >= maxLive
+        · simp only [c3, ite_true, WP.spec_ok]
+          rw [rej (by simp [budgetOf]; right; right; right; left; scalar_tac)]
+        · simp only [c3, ite_false]
+          by_cases c4 : k.granted > f.reserved
+          · simp only [c4, ite_true, WP.spec_ok]
+            rw [rej (by simp [budgetOf]; right; right; right; right; left; scalar_tac)]
+          · simp only [c4, ite_false]
+            by_cases c5 : k.granted > f.granted
+            · simp only [c5, ite_true, WP.spec_ok]
+              rw [rej (by simp [budgetOf]; right; right; right; right; right; left; scalar_tac)]
+            · simp only [c5, ite_false]
+              step as ⟨i, hi⟩
+              by_cases c6 : f.fuel > i
+              · simp only [c6, ite_true, WP.spec_ok]
+                rw [rej (by simp [budgetOf]; right; right; right; right; right; right; scalar_tac)]
+              · simp only [c6, ite_false]
+                step as ⟨i1, hi1⟩
+                step as ⟨i2, hi2⟩
+                step as ⟨i3, hi3⟩
+                have h2 : ¬ f.live.val = 0 := by scalar_tac
+                have h3 : ¬ maxLive.val ≤ t.live.val := by scalar_tac
+                have h4 : ¬ f.reserved.val < k.granted.val := by scalar_tac
+                have h5 : ¬ f.granted.val < k.granted.val := by scalar_tac
+                have h6 : ¬ f.granted.val - k.granted.val < f.fuel.val := by scalar_tac
+                simp [Calculus.Budget.handOver, budgetOf, c0, c1, h2, h3, h4, h5, h6,
+                  hi, hi1, hi2, hi3]
+    · have c1' : f.open = false := by simpa using c1
+      simp only [c1', Bool.false_eq_true, ite_false, WP.spec_ok]
+      rw [rej (Or.inr (Or.inl (by simp [budgetOf, c1'])))]
+  · have c0' : k.open = false := by simpa using c0
+    simp only [c0', Bool.false_eq_true, ite_false, WP.spec_ok]
+    rw [rej (Or.inl (by simp [budgetOf, c0']))]
+
 end Writfold.Core.Conform

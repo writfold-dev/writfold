@@ -404,6 +404,9 @@ impl Policy for CorePolicy {
     fn mode(&mut self, shown: &writfold_harness::event::ModeShown) {
         self.attempts.open = shown.mode == writfold_harness::event::Mode::Open;
     }
+    fn handed_over(&mut self, active: bool) {
+        self.goal.set_handed_over(active);
+    }
     fn rewound(&mut self, agent: AgentId, keep: usize) {
         skill_sites::rewind_ledger(self, agent, keep);
     }
