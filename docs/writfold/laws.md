@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=588 declared_out=427 remainder=0 of 1015`
+`LAW_COVERAGE judged=592 declared_out=427 remainder=0 of 1019`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -18890,6 +18890,142 @@ shell_ok_refuses_nonzero : shellCounts true .nonZero = false
 - Implemented by: `guard.saw.shell_counts`
 - Caught by: `saw-law-ok-accepts-nonzero`
 
+## Withholding refused text: 400/413/422 refusal filter, unaccepted results/attachments/notes only, single automatic retry, and withheld reads never witnessing (#1598)
+
+From `proofs/Calculus/Withhold.lean`.
+
+### `Calculus.Withhold.classifyStatus_refused_iff`
+
+Exactly 400, 413, and 422 are refusal statuses.
+
+```lean
+classifyStatus_refused_iff (code : Nat) : classifyStatus code = .refused ↔ code = 400 ∨ code = 413 ∨ code = 422
+```
+
+- Implemented by: `native.withhold.classify_status`
+- Caught by: `withhold-law-status-allows-415`
+
+### `Calculus.Withhold.take_iff`
+
+An item is withheld if and only if it is an unaccepted result, attachment, or note on a refusal status (400, 413, 422).
+
+```lean
+take_iff (u : Unit) (accepted : Bool) (code : Nat) : take u accepted code = true ↔ (u = .result ∨ u = .attachment ∨ u = .note) ∧ accepted = false ∧ classifyStatus code = .refused
+```
+
+- Implemented by: `native.withhold.take`
+- Caught by: `withhold-law-take-blames-accepted`, `withhold-law-take-withholds-call`, `withhold-law-take-withholds-prompt`, `withhold-law-take-on-other`
+
+### `Calculus.Withhold.accepted_never_taken`
+
+An item already accepted by a completed response is never withheld.
+
+```lean
+accepted_never_taken (u : Unit) (code : Nat) : take u true code = false
+```
+
+- Implemented by: `native.withhold.take`
+- Caught by: `withhold-law-take-blames-accepted`
+
+### `Calculus.Withhold.call_never_taken`
+
+A model tool call is never withheld.
+
+```lean
+call_never_taken (accepted : Bool) (code : Nat) : take .call accepted code = false
+```
+
+- Implemented by: `native.withhold.take`
+- Caught by: `withhold-law-take-withholds-call`
+
+### `Calculus.Withhold.prompt_never_taken`
+
+An operator prompt is never withheld.
+
+```lean
+prompt_never_taken (accepted : Bool) (code : Nat) : take .prompt accepted code = false
+```
+
+- Implemented by: `native.withhold.take`
+- Caught by: `withhold-law-take-withholds-prompt`
+
+### `Calculus.Withhold.non_refusal_never_takes`
+
+Any non-refusal status (401, 403, 415, 429, 5xx, cut stream, stop) withholds nothing.
+
+```lean
+non_refusal_never_takes (u : Unit) (accepted : Bool) (code : Nat) (h : classifyStatus code = .other) : take u accepted code = false
+```
+
+- Implemented by: `native.withhold.take`
+- Caught by: `withhold-law-take-on-other`
+
+### `Calculus.Withhold.retry_iff`
+
+Automatic retry fires if and only if the status is a refusal, at least one item was withheld, and no retry has already run.
+
+```lean
+retry_iff (code : Nat) (count : Nat) (already : Bool) : retry code count already = true ↔ classifyStatus code = .refused ∧ 0 < count ∧ already = false
+```
+
+- Implemented by: `native.withhold.retry`
+- Caught by: `withhold-law-retry-twice`, `withhold-law-retry-zero`, `withhold-law-retry-on-other`
+
+### `Calculus.Withhold.retry_at_most_once`
+
+The request is retried at most once.
+
+```lean
+retry_at_most_once (code : Nat) (count : Nat) : retry code count true = false
+```
+
+- Implemented by: `native.withhold.retry`
+- Caught by: `withhold-law-retry-twice`
+
+### `Calculus.Withhold.retry_needs_withheld`
+
+Nothing withheld means no automatic retry.
+
+```lean
+retry_needs_withheld (code : Nat) (already : Bool) : retry code 0 already = false
+```
+
+- Implemented by: `native.withhold.retry`
+- Caught by: `withhold-law-retry-zero`
+
+### `Calculus.Withhold.retry_needs_refusal`
+
+A non-refusal status never triggers a withhold retry.
+
+```lean
+retry_needs_refusal (code : Nat) (count : Nat) (already : Bool) (h : classifyStatus code = .other) : retry code count already = false
+```
+
+- Implemented by: `native.withhold.retry`
+- Caught by: `withhold-law-retry-on-other`
+
+### `Calculus.Withhold.withheld_read_never_witnesses`
+
+A withheld read never witnesses `saw:` and never licenses an edit.
+
+```lean
+withheld_read_never_witnesses : readWitnessValid true = false
+```
+
+- Implemented by: `native.withhold.read_witness_valid`
+- Caught by: `withhold-law-witness-allows-withheld`
+
+### `Calculus.Withhold.read_witness_valid_iff`
+
+A read witnesses if and only if it was not withheld.
+
+```lean
+read_witness_valid_iff (w : Bool) : readWitnessValid w = true ↔ w = false
+```
+
+- Implemented by: `native.withhold.read_witness_valid`
+- Caught by: `withhold-law-witness-allows-withheld`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -19322,6 +19458,10 @@ kernel that runs, or it goes.
 | `native.wait.may_continue` | `Calculus.Wait.mayContinue` | `Writfold.Core.Conform.wait_may_continue_implements` |
 | `native.wait.may_control` | `Calculus.Wait.mayControl` | `Writfold.Core.Conform.wait_may_control_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
+| `native.withhold.classify_status` | `Calculus.Withhold.classifyStatus` | `Writfold.Core.Conform.withhold_classify_status_implements` |
+| `native.withhold.read_witness_valid` | `Calculus.Withhold.readWitnessValid` | `Writfold.Core.Conform.withhold_read_witness_valid_implements` |
+| `native.withhold.retry` | `Calculus.Withhold.retry` | `Writfold.Core.Conform.withhold_retry_implements` |
+| `native.withhold.take` | `Calculus.Withhold.take` | `Writfold.Core.Conform.withhold_take_implements` |
 | `ontology.asset_fields.field_problem` | `Calculus.assetFields` | `Writfold.Core.Conform.asset_fields_implements` |
 | `ontology.candidates.check` | `Calculus.Ontology.check` | `Writfold.Core.Conform.wf_check_implements` |
 | `ontology.well_formed` | `Calculus.search` | `Writfold.Core.Conform.well_formed_implements` |

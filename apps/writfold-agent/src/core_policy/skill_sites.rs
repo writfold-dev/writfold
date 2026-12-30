@@ -423,6 +423,31 @@ pub(super) fn rewind_ledger(
     }
 }
 
+/// One or more tool results or `@` attachments were withheld after a provider
+/// refusal (#1598): revoke both `Seen` edit views and session ledger `saw:` credit.
+pub(super) fn withheld_ledger(
+    policy: &mut CorePolicy,
+    agent: writfold_harness::id::AgentId,
+    calls: &[CallId],
+) {
+    let actor = policy.names.actor_of(agent.0);
+    for &call in calls {
+        policy.seen.withheld(agent, call);
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best effort ledger revocation; Seen view is already Lost"
+        )]
+        let _ = ledger::withheld_session(
+            &policy.ws,
+            &policy.session,
+            policy.now(),
+            &actor,
+            &call.0.to_string(),
+            super::VIA,
+        );
+    }
+}
+
 /// A loaded skill's text, as a row.
 pub(super) fn skills_row(id: &str, text: &str) -> Injection {
     Injection {

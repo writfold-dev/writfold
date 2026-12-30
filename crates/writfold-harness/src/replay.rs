@@ -99,7 +99,9 @@ impl Memory {
                 self.items.insert(*agent, (items.clone(), mark.clone()));
             }
             Event::ItemsDropped { agent, why } => {
-                if !why.starts_with(crate::tool::picture::TAKEN_OUT_SOURCE) {
+                if !why.starts_with(crate::tool::picture::TAKEN_OUT_SOURCE)
+                    && !why.starts_with(crate::tool::withhold::WITHHELD_SOURCE)
+                {
                     model.recall(*agent, Past::Dropped);
                 }
             }

@@ -64,6 +64,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             | Line::PictureSent(_)
             | Line::PictureSettled(_)
             | Line::PictureLeft(_)
+            | Line::TextWithheld(_)
             | Line::External(_)
             | Line::Unknown { .. } => None,
         })
@@ -270,14 +271,7 @@ fn row(
         Line::Applied(Event::ToolReturned { call, outcome })
             if owners.get(call) == Some(&agent) =>
         {
-            let total = outcome.text.lines().count();
-            let num = local.of(*call);
-            let head = format!("result: #{num} {}: ", status(outcome.status));
-            let shown: Vec<&str> = outcome.text.lines().take(SHOWN).collect();
-            rows(out, &head, &shown.join("\n"));
-            if total > SHOWN {
-                out.push(format!("  | [{} lines not shown]", total - SHOWN));
-            }
+            show_returned(out, local.of(*call), outcome);
         }
         Line::Applied(Event::Interrupt { agent: who }) if *who == agent => {
             out.push("interrupted by the operator".to_owned());
@@ -300,8 +294,19 @@ fn row(
         | Line::PictureSent(_)
         | Line::PictureSettled(_)
         | Line::PictureLeft(_)
+        | Line::TextWithheld(_)
         | Line::External(_)
         | Line::Unknown { .. } => {}
+    }
+}
+
+fn show_returned(out: &mut Vec<String>, num: u64, outcome: &writfold_harness::tool::Outcome) {
+    let total = outcome.text.lines().count();
+    let head = format!("result: #{num} {}: ", status(outcome.status));
+    let shown: Vec<&str> = outcome.text.lines().take(SHOWN).collect();
+    rows(out, &head, &shown.join("\n"));
+    if total > SHOWN {
+        out.push(format!("  | [{} lines not shown]", total - SHOWN));
     }
 }
 

@@ -1077,6 +1077,10 @@ def calSpecs_27 : List ClaimSpec := [
   { fn := `writfold_core.provenance.attribution_status, theorems := [`Writfold.Core.Conform.provenance_attribution_status_implements], total := some `Writfold.Core.Conform.provenance_attribution_status_implements },
   { fn := `writfold_core.provenance.known_author, theorems := [`Writfold.Core.Conform.provenance_known_author_implements], total := some `Writfold.Core.Conform.provenance_known_author_implements },
   { fn := `writfold_core.guard.saw.shell_counts, theorems := [`Writfold.Core.Conform.guard_saw_shell_counts_implements], total := some `Writfold.Core.Conform.guard_saw_shell_counts_implements },
+  { fn := `writfold_core.native.withhold.classify_status, theorems := [`Writfold.Core.Conform.withhold_classify_status_implements], total := some `Writfold.Core.Conform.withhold_classify_status_implements },
+  { fn := `writfold_core.native.withhold.take, theorems := [`Writfold.Core.Conform.withhold_take_implements], total := some `Writfold.Core.Conform.withhold_take_implements },
+  { fn := `writfold_core.native.withhold.retry, theorems := [`Writfold.Core.Conform.withhold_retry_implements], total := some `Writfold.Core.Conform.withhold_retry_implements },
+  { fn := `writfold_core.native.withhold.read_witness_valid, theorems := [`Writfold.Core.Conform.withhold_read_witness_valid_implements], total := some `Writfold.Core.Conform.withhold_read_witness_valid_implements },
 ]
 
 def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25, calSpecs_26, calSpecs_27]

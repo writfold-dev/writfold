@@ -38,6 +38,13 @@ impl Driver {
                 }
             }
             let steps = ports.model.land(agent, landed);
+            for step in &steps {
+                if let ModelStep::TextWithheld(withheld) = step
+                    && !withheld.calls.is_empty()
+                {
+                    ports.policy.withheld(agent, &withheld.calls);
+                }
+            }
             self.stamp(aside);
             self.replied(agent, steps, ports.tools);
             // An answer can end other turns. Apply it and withdraw their
@@ -102,6 +109,13 @@ impl Driver {
             && taken.resent
         {
             self.push(picture_dropped_event(agent, taken));
+            self.flights.ask(agent, Vec::new());
+            return;
+        }
+        if let Some(ModelStep::TextWithheld(withheld)) = steps.first()
+            && withheld.resent
+        {
+            self.push(text_withheld_event(agent, withheld));
             self.flights.ask(agent, Vec::new());
             return;
         }
@@ -191,6 +205,7 @@ fn apply_step(
         }
         ModelStep::Dropped(why) => driver.push(Event::ItemsDropped { agent, why }),
         ModelStep::PicturesTakenOut(taken) => driver.push(picture_dropped_event(agent, &taken)),
+        ModelStep::TextWithheld(withheld) => driver.push(text_withheld_event(agent, &withheld)),
         ModelStep::Again(_) => {}
     }
 }
@@ -202,6 +217,17 @@ fn picture_dropped_event(agent: crate::id::AgentId, taken: &crate::tool::TakenOu
             "{}\n{}",
             crate::tool::picture::TAKEN_OUT_SOURCE,
             crate::tool::picture::taken_out_payload(taken)
+        ),
+    }
+}
+
+fn text_withheld_event(agent: crate::id::AgentId, withheld: &crate::tool::TextWithheld) -> Event {
+    Event::ItemsDropped {
+        agent,
+        why: format!(
+            "{}\n{}",
+            crate::tool::withhold::WITHHELD_SOURCE,
+            crate::tool::withhold::withheld_payload(withheld)
         ),
     }
 }

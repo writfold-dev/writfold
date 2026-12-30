@@ -401,6 +401,9 @@ impl Policy for CorePolicy {
     fn rewound(&mut self, agent: AgentId, keep: usize) {
         skill_sites::rewind_ledger(self, agent, keep);
     }
+    fn withheld(&mut self, agent: AgentId, calls: &[writfold_harness::id::CallId]) {
+        skill_sites::withheld_ledger(self, agent, calls);
+    }
     fn started(&mut self, agent: AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
         self.names.started(agent, kind);

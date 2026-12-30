@@ -47,6 +47,7 @@ pub(super) fn picture_host_row(
 ) -> bool {
     if source != writfold_harness::tool::picture::TAKEN_OUT_SOURCE
         && source != writfold_harness::tool::picture::ATTACHED_SOURCE
+        && source != writfold_harness::tool::withhold::WITHHELD_SOURCE
     {
         return false;
     }

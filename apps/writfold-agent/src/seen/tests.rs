@@ -116,3 +116,49 @@ fn siblings_views_are_independent() {
     ));
     assert_eq!(seen.generation(file), 1);
 }
+
+#[test]
+fn withheld_read_revokes_edit_view_to_lost_and_reread_restores_it() {
+    let seen = Seen::default();
+    let file = Path::new("/w/secret.rs");
+    seen.returned(
+        CallId(1),
+        AgentId::MAIN,
+        file,
+        digest(b"fn x() {}\n"),
+        10,
+        0..10,
+    );
+    seen.recorded(CallId(1));
+    assert!(matches!(
+        seen.view(AgentId::MAIN, file),
+        AgentView::Had(ref r) if r.whole
+    ));
+
+    // Withholding CallId(1) revokes the view to Lost(Withheld).
+    seen.withheld(AgentId::MAIN, CallId(1));
+    let lost = seen.view(AgentId::MAIN, file);
+    assert_eq!(lost, AgentView::Lost(LostWhy::Withheld));
+    assert_eq!(lost.to_splice_view(), View::Lost);
+    assert_eq!(lost.to_change_held(), Held::Lost);
+    let msg = LostWhy::Withheld.refusal("secret.rs");
+    assert!(
+        msg.contains("withheld") && msg.contains("next: read secret.rs"),
+        "{msg}"
+    );
+
+    // A fresh read restores the view.
+    seen.returned(
+        CallId(2),
+        AgentId::MAIN,
+        file,
+        digest(b"fn x() {}\n"),
+        10,
+        0..10,
+    );
+    seen.recorded(CallId(2));
+    assert!(matches!(
+        seen.view(AgentId::MAIN, file),
+        AgentView::Had(ref r) if r.whole
+    ));
+}

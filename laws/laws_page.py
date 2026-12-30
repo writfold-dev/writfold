@@ -139,6 +139,7 @@ SECTIONS = {
     "SealedGate.lean": "Sealed gates: check integrity voiding modified passes, honest local caught-share weak-gate floor, retry disclosure, and held-out verdict hiding (#1889)",
     "Provenance.lean": "Line provenance join (`kb why PATH:LINE`): hunk bounds, rewritten-history attribution, stale-index dominance, and unrecorded-never-claims-person (#1405)",
     "Saw.lean": "Passing-command witness (`saw:shell.ok:<words>`): zero exit required, legacy unrecorded exit refused, and implication into `saw:shell:` (#1635)",
+    "Withhold.lean": "Withholding refused text: 400/413/422 refusal filter, unaccepted results/attachments/notes only, single automatic retry, and withheld reads never witnessing (#1598)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

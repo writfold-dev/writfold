@@ -49,6 +49,10 @@ pub enum ModelStep {
     /// When `taken.resent` is true, the request is built again and sent once
     /// more without them.
     PicturesTakenOut(Box<crate::tool::TakenOut>),
+    /// One or more unaccepted text items were withheld after a provider refusal
+    /// (400, 413, 422; #1598). When `withheld.resent` is true, the request is
+    /// sent once more without their original text.
+    TextWithheld(Box<crate::tool::TextWithheld>),
 }
 
 /// One thing that passed between the engine and a model in an earlier
@@ -271,6 +275,10 @@ pub trait Policy {
     /// The conversation was rewound to before prompt `keep` (#1193):
     /// anything taken out is no longer credit.
     fn rewound(&mut self, _agent: AgentId, _keep: usize) {}
+
+    /// One or more tool results or `@` attachments were withheld after a
+    /// provider refusal (#1598): revoke their `saw:` witness and edit views.
+    fn withheld(&mut self, _agent: AgentId, _calls: &[CallId]) {}
 
     /// A child was added (#725), named by the profile it was spawned with:
     /// a stop rule that names agent types judges its stop by this name.

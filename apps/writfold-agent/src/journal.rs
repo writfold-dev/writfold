@@ -34,6 +34,7 @@ pub mod time;
 mod told;
 pub mod transcript;
 mod wants;
+pub mod withhold;
 mod work;
 
 pub use appended::{append_abandoned, append_cleared, append_reconciled};

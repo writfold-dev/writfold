@@ -243,7 +243,7 @@ fn the_conversation_is_built_only_from_releases_and_replies() {
         }],
     );
     assert!(
-        matches!(history.items(agent).last(), Some(Item::User(text)) if text.starts_with("[late result]"))
+        matches!(history.items(agent).last(), Some(Item::User { text, .. }) if text.starts_with("[late result]"))
     );
     // A new prompt closes a call the interrupted turn left unanswered.
     history.said(agent, "", vec![("call_2".into(), "kb".into(), "{}".into())]);

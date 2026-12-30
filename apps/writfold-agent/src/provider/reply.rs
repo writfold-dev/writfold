@@ -87,6 +87,7 @@ impl OpenAi {
             .unwrap_or_default();
         if let Some(taken) = super::pictures::settle_openai(self, agent, &steps) {
             if taken.resent {
+                self.history.withhold.retried.insert(agent);
                 let mut out: Vec<ModelStep> = prep_notices
                     .into_iter()
                     .map(|n| ModelStep::PicturesTakenOut(Box::new(n)))
@@ -99,7 +100,11 @@ impl OpenAi {
         for notice in prep_notices.into_iter().rev() {
             steps.insert(0, ModelStep::PicturesTakenOut(Box::new(notice)));
         }
-        self.after(agent, steps)
+        let steps = self.after(agent, steps);
+        if matches!(steps.first(), Some(ModelStep::Again(_))) {
+            return steps;
+        }
+        super::withhold::finish_openai(self, agent, steps)
     }
 
     fn read(

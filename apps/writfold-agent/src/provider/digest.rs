@@ -46,9 +46,15 @@ fn row(item: &Item, takes: writfold_core::native::picture::Takes) -> String {
     match item {
         Item::Prompt(text) => format!("operator: {text}"),
         Item::Said(text) => format!("agent: {text}"),
-        Item::User(text) => format!("harness: {}", short(text, ITEM)),
-        Item::Attached { text, pictures } => {
-            let mut out = format!("harness: {}", short(text, ITEM));
+        Item::User { text, meta } => {
+            format!("harness: {}", short(Item::wire_text(text, meta), ITEM))
+        }
+        Item::Attached {
+            text,
+            pictures,
+            meta,
+        } => {
+            let mut out = format!("harness: {}", short(Item::wire_text(text, meta), ITEM));
             for words in super::pictures::summary_words(pictures, takes) {
                 out.push('\n');
                 out.push_str(&words);
@@ -63,8 +69,13 @@ fn row(item: &Item, takes: writfold_core::native::picture::Takes) -> String {
         Item::Call {
             name, arguments, ..
         } => format!("call: {name} {}", short(arguments, ITEM)),
-        Item::Output { text, pictures, .. } => {
-            let mut out = format!("result: {}", short(text, ITEM));
+        Item::Output {
+            text,
+            pictures,
+            meta,
+            ..
+        } => {
+            let mut out = format!("result: {}", short(Item::wire_text(text, meta), ITEM));
             for words in super::pictures::summary_words(pictures, takes) {
                 out.push('\n');
                 out.push_str(&words);

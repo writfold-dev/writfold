@@ -30,6 +30,7 @@ pub struct Read {
     pub picture_sent: Vec<super::picture::PictureSent>,
     pub picture_settled: Vec<super::picture::PictureSettled>,
     pub picture_left: Vec<super::picture::PictureLeft>,
+    pub text_withheld: Vec<super::withhold::TextWithheld>,
 }
 
 pub(super) fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
@@ -128,6 +129,7 @@ fn record_parsed(read: &mut Read, parsed: ParsedLine) {
         Line::PictureSent(sent) => read.picture_sent.push(sent.clone()),
         Line::PictureSettled(settled) => read.picture_settled.push(settled.clone()),
         Line::PictureLeft(left) => read.picture_left.push(left.clone()),
+        Line::TextWithheld(withheld) => read.text_withheld.push(withheld.clone()),
         Line::Released(_)
         | Line::Report(_)
         | Line::Stood(_)

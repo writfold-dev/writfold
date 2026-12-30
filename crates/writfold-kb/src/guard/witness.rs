@@ -13,9 +13,11 @@
 use super::event::Kind;
 use super::ledger::Line;
 use super::rules::{By, Since};
+use std::collections::BTreeSet;
 use std::path::Path;
 use writfold_core::extent::{Coverage, Lines, chain, extend, read_witness, told};
 use writfold_core::guard::saw::{ShellExit, shell_counts};
+use writfold_core::native::withhold::read_witness_valid;
 use writfold_core::scope::in_scope;
 
 /// What one requirement asks of the ledger.
@@ -94,6 +96,7 @@ pub(crate) fn judged<'l>(lines: &'l [Line], ask: &Ask<'_>) -> impl Iterator<Item
     let by = ask.by;
     lines[start..].iter().filter(move |l| {
         !l.cut
+            && !l.withheld
             && !l.tree
             && (by == By::Session || l.actor == actor)
             && (kind == Kind::Tool || l.kind == Some(kind))
@@ -142,11 +145,23 @@ pub fn find(lines: &[Line], ask: &Ask<'_>, now: &dyn Fn(&Path) -> Option<String>
     if ask.kind == Kind::Shell {
         return find_shell(lines, ask);
     }
+    let withheld_calls: BTreeSet<&str> = lines
+        .iter()
+        .filter(|l| l.withheld)
+        .filter_map(|l| l.call.as_deref())
+        .collect();
     let mut stale = None;
     let mut files: Vec<Reads> = Vec::new();
     for line in judged(lines, ask).filter(|l| names(ask.kind, ask.pattern, l)) {
         if ask.kind != Kind::FileRead {
             return Witness::Current;
+        }
+        let is_withheld = line
+            .call
+            .as_deref()
+            .is_some_and(|c| withheld_calls.contains(c));
+        if !read_witness_valid(is_withheld) {
+            continue;
         }
         let present = now(Path::new(&line.subject)).unwrap_or_default();
         let recorded = line.digest.as_deref().unwrap_or_default();
@@ -234,7 +249,9 @@ mod tests {
     fn ev(actor: &str, kind: Kind, subject: &str) -> Line {
         Line {
             cut: false,
+            withheld: false,
             actor: actor.into(),
+            call: None,
             kind: Some(kind),
             tool: String::new(),
             subject: subject.into(),
@@ -411,5 +428,29 @@ mod tests {
         assert!(!names(q.kind, q.pattern, &cut));
         cut.subject = "git push; git status".into();
         assert!(names(q.kind, q.pattern, &cut));
+    }
+
+    #[test]
+    fn withheld_read_does_not_witness_saw_file_read_or_whole_until_reread() {
+        let same = |_: &Path| Some("sha256:a".to_owned());
+        let mut r1 = read("docs/rust.md", Some((1, 20, 20)));
+        r1.call = Some("1".into());
+        let mut rev = ev("main", Kind::Tool, "");
+        rev.withheld = true;
+        rev.kind = None;
+        rev.call = Some("1".into());
+
+        let q = ask(Kind::FileRead, "docs/*.md", "main");
+        let q_whole = Ask { whole: true, ..q };
+        assert_eq!(find(&[r1.clone()], &q, &same), Witness::Current);
+        assert_eq!(find(&[r1.clone(), rev.clone()], &q, &same), Witness::None);
+        assert_eq!(
+            find(&[r1.clone(), rev.clone()], &q_whole, &same),
+            Witness::None
+        );
+
+        let mut r2 = read("docs/rust.md", Some((1, 20, 20)));
+        r2.call = Some("2".into());
+        assert_eq!(find(&[r1, rev, r2], &q_whole, &same), Witness::Current);
     }
 }

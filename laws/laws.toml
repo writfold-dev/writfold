@@ -7510,6 +7510,56 @@ laws = [
   "Calculus.Picture.left_weighs_nothing",
 ]
 
+# Withholding refused text (#1598, docs/rfcs/2026-12-30-withhold-refused-text.md).
+
+[[local]]
+type = "native.withhold.HttpStatus"
+why = "HTTP refusal classification for text withholding, not a KB sort; withholdStatusOf keeps both"
+
+[[local]]
+type = "native.withhold.Unit"
+why = "conversation item unit considered for text withholding, not a KB sort; withholdUnitOf keeps all five"
+
+[[link]]
+function = "native.withhold.classify_status"
+implements = "Calculus.Withhold.classifyStatus"
+theorem = "Writfold.Core.Conform.withhold_classify_status_implements"
+laws = [
+  "Calculus.Withhold.classifyStatus_refused_iff",
+]
+
+[[link]]
+function = "native.withhold.take"
+implements = "Calculus.Withhold.take"
+theorem = "Writfold.Core.Conform.withhold_take_implements"
+laws = [
+  "Calculus.Withhold.take_iff",
+  "Calculus.Withhold.accepted_never_taken",
+  "Calculus.Withhold.call_never_taken",
+  "Calculus.Withhold.prompt_never_taken",
+  "Calculus.Withhold.non_refusal_never_takes",
+]
+
+[[link]]
+function = "native.withhold.retry"
+implements = "Calculus.Withhold.retry"
+theorem = "Writfold.Core.Conform.withhold_retry_implements"
+laws = [
+  "Calculus.Withhold.retry_iff",
+  "Calculus.Withhold.retry_at_most_once",
+  "Calculus.Withhold.retry_needs_withheld",
+  "Calculus.Withhold.retry_needs_refusal",
+]
+
+[[link]]
+function = "native.withhold.read_witness_valid"
+implements = "Calculus.Withhold.readWitnessValid"
+theorem = "Writfold.Core.Conform.withhold_read_witness_valid_implements"
+laws = [
+  "Calculus.Withhold.withheld_read_never_witnesses",
+  "Calculus.Withhold.read_witness_valid_iff",
+]
+
 # The harness calculus (#1735, docs/rfcs/2026-12-26-harness-calculus.md).
 # All 48 named theorems are stated in proofs/Calculus/Term.lean and unlinked
 # until the driver's link issue lands.

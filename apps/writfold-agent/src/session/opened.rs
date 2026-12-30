@@ -75,18 +75,21 @@ fn attach_pictures_to_model(
         .and_then(|a| a.downcast_mut::<crate::provider::OpenAi>())
     {
         crate::provider::pictures::set_pictures(openai, pictures.clone());
+        crate::provider::withhold::attach_journal(openai, std::sync::Arc::new(file.log()));
     }
 }
 
-fn push_recovered_picture_notices(
+fn push_recovered_notices(
     model: &mut dyn Model,
     recovered: &crate::pictures::Recovered,
+    text_withheld: &[journal::withhold::TextWithheld],
     notices: &mut Vec<Command>,
 ) {
     if let Some(openai) = model
         .as_any_mut()
         .and_then(|a| a.downcast_mut::<crate::provider::OpenAi>())
     {
+        crate::provider::withhold::recover_withheld(openai, text_withheld);
         for (agent, taken) in crate::provider::pictures::recover_pictures(openai, recovered) {
             notices.push(Command::Show(writfold_harness::event::taken_out_view(
                 agent, &taken,
@@ -154,6 +157,7 @@ pub(crate) fn journaled(
     let (mut engine, first) = match read {
         Some(read) => {
             let open_changes = journal::change::open_changes(&read.rows);
+            let text_withheld = read.text_withheld.clone();
             let recovered = pictures.restore_from_journal(
                 &read.picture_sent,
                 &read.picture_settled,
@@ -165,7 +169,7 @@ pub(crate) fn journaled(
             // After a resume every agent's view of every file is lost (#1584).
             policy.seen.resumed(&engine.agents());
             let mut notices = recover_open_changes(open_changes, policy, &mut file, out)?;
-            push_recovered_picture_notices(model, &recovered, &mut notices);
+            push_recovered_notices(model, &recovered, &text_withheld, &mut notices);
             notices.extend(first);
             (engine, notices)
         }

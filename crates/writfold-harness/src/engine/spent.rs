@@ -46,11 +46,18 @@ impl Engine {
         {
             self.usage(agent, used, stated, out);
         } else if let Event::ItemsDropped { agent, why } = event {
-            let prefix = format!("{}\n", crate::tool::picture::TAKEN_OUT_SOURCE);
-            if let Some(text) = why.strip_prefix(&prefix) {
+            let pic_prefix = format!("{}\n", crate::tool::picture::TAKEN_OUT_SOURCE);
+            let txt_prefix = format!("{}\n", crate::tool::withhold::WITHHELD_SOURCE);
+            if let Some(text) = why.strip_prefix(&pic_prefix) {
                 out.push(Command::Show(View::Injected {
                     agent,
                     source: crate::tool::picture::TAKEN_OUT_SOURCE.to_owned(),
+                    text: text.to_owned(),
+                }));
+            } else if let Some(text) = why.strip_prefix(&txt_prefix) {
+                out.push(Command::Show(View::Injected {
+                    agent,
+                    source: crate::tool::withhold::WITHHELD_SOURCE.to_owned(),
                     text: text.to_owned(),
                 }));
             } else {

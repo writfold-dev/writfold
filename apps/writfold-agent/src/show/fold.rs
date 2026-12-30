@@ -93,6 +93,7 @@ impl State {
             | Line::PictureSent(_)
             | Line::PictureSettled(_)
             | Line::PictureLeft(_)
+            | Line::TextWithheld(_)
             | Line::External(_) => {}
             Line::Unknown { .. } => {
                 self.stream.skipped_unknown = self.stream.skipped_unknown.saturating_add(1);

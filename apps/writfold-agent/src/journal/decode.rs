@@ -75,6 +75,7 @@ pub enum Line {
     PictureSent(super::picture::PictureSent),
     PictureSettled(super::picture::PictureSettled),
     PictureLeft(super::picture::PictureLeft),
+    TextWithheld(super::withhold::TextWithheld),
     External(super::external::External),
     Unknown {
         kind: String,

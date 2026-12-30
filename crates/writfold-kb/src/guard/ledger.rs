@@ -142,6 +142,9 @@ pub fn line_with_search(
         if search_cut {
             map.insert("search_cut".into(), Value::Bool(true));
         }
+        if let Some(call) = &event.call {
+            map.insert("call".into(), Value::String(call.clone()));
+        }
         if event.kind == Kind::Shell
             && let Some(code) = event.exit
         {
@@ -155,6 +158,13 @@ pub fn line_with_search(
 pub fn cut(session: &str, at: i64, why: &str, via: &str) -> Value {
     json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": session,
         "event": "cut", "why": why, "via": via})
+}
+
+/// A withheld line (#1598): `call`'s text was withheld after a provider refusal,
+/// so its `post-tool` read line never witnesses `saw:file.read:`.
+pub fn withheld(session: &str, at: i64, actor: &str, call: &str, via: &str) -> Value {
+    json!({"schema": SCHEMA, "at": crate::time::stamp(at), "session": session,
+        "actor": actor, "event": "withheld", "call": call, "via": via})
 }
 
 /// Append one line with one `write`.
@@ -223,6 +233,23 @@ pub fn cut_session(
     }
 }
 
+/// Record that `call`'s text was withheld after a provider refusal (#1598).
+pub fn withheld_session(
+    ws: &Workspace,
+    session: &str,
+    now: i64,
+    actor: &str,
+    call: &str,
+    via: &str,
+) -> Result<bool, String> {
+    match path(ws, session) {
+        Some(p) if p.is_file() => {
+            append(&p, &withheld(session, now, actor, call, via)).map(|()| true)
+        }
+        _ => Ok(false),
+    }
+}
+
 /// `kb hook post-tool-use`: record Claude Code's call; why it could not
 /// be recorded, if it could not.
 pub fn after_call(
@@ -277,7 +304,11 @@ pub enum State {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Line {
     pub cut: bool,
+    /// Revocation line for a call whose text was withheld after refusal (#1598).
+    pub withheld: bool,
     pub actor: String,
+    /// The call ID when reported by the host (#754, #1598).
+    pub call: Option<String>,
     pub kind: Option<Kind>,
     pub tool: String,
     pub subject: String,
@@ -306,7 +337,9 @@ impl Line {
     pub fn cut() -> Self {
         Line {
             cut: true,
+            withheld: false,
             actor: String::new(),
+            call: None,
             kind: None,
             tool: String::new(),
             subject: String::new(),
@@ -348,9 +381,28 @@ fn parse(v: &Value) -> Option<Line> {
     let s = |key: &str| v[key].as_str().unwrap_or("").to_owned();
     match v["event"].as_str()? {
         "cut" => Some(Line::cut()),
+        "withheld" => Some(Line {
+            cut: false,
+            withheld: true,
+            actor: s("actor"),
+            call: v["call"].as_str().map(str::to_owned),
+            kind: None,
+            tool: String::new(),
+            subject: String::new(),
+            path: None,
+            digest: None,
+            subject_cut: false,
+            tree: false,
+            lines: None,
+            search_hits: Vec::new(),
+            search_cut: false,
+            exit: None,
+        }),
         "post-tool" => Some(Line {
             cut: false,
+            withheld: false,
             actor: s("actor"),
+            call: v["call"].as_str().map(str::to_owned),
             kind: Some(Kind::parse(v["kind"].as_str()?)?),
             tool: s("tool"),
             subject: s("subject"),
@@ -437,64 +489,9 @@ pub fn resolve_actor(path: &Path, actor: &str, n: usize) -> Option<Line> {
     read(path)
         .lines
         .into_iter()
-        .filter(|line| !line.cut && line.actor == actor)
+        .filter(|line| !line.cut && !line.withheld && line.actor == actor)
         .nth(n - 1)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn resolve_actor_counts_each_actors_own_records() -> Result<(), String> {
-        let dir = writfold_runtime::testdir::Dir::new("ledger-actor").map_err(|e| e.to_string())?;
-        let path = dir.join("s.jsonl");
-        let make = |actor: &str, subject: &str| {
-            let mut ev = SiteEvent::new(Kind::Tool, "harness:writfold-agent");
-            ev.event = "post-tool";
-            ev.session = Some("s".into());
-            ev.actor = actor.to_owned();
-            ev.tool = "read".into();
-            ev.subject = Some(subject.into());
-            line(&ev, 100, "harness:writfold-agent", &dir)
-        };
-        append(&path, &make("main/c0", "a.rs"))?;
-        append(&path, &make("main/c0", "b.rs"))?;
-        append(&path, &make("main/c1", "c.rs"))?;
-        append(&path, &make("main/c0", "d.rs"))?;
-        append(&path, &make("main/c1", "e.rs"))?;
-        assert_eq!(
-            resolve_actor(&path, "main/c1", 1).map(|l| l.subject),
-            Some("c.rs".into())
-        );
-        assert_eq!(
-            resolve_actor(&path, "main/c1", 2).map(|l| l.subject),
-            Some("e.rs".into())
-        );
-        assert_eq!(resolve_actor(&path, "main/c1", 3), None);
-        assert_eq!(resolve_actor(&path, "main/c1", 0), None);
-        assert_eq!(
-            resolve_actor(&path, "main/c0", 3).map(|l| l.subject),
-            Some("d.rs".into())
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn a_torn_or_foreign_line_makes_the_ledger_partial() -> Result<(), String> {
-        let dir = writfold_runtime::testdir::Dir::new("ledger").map_err(|e| e.to_string())?;
-        let path = dir.join("s.jsonl");
-        assert_eq!(read(&path).state, State::Whole);
-        append(&path, &cut("s", 0, "compact", "hook"))?;
-        assert_eq!(read(&path).state, State::Whole);
-        let mut f = std::fs::OpenOptions::new()
-            .append(true)
-            .open(&path)
-            .map_err(|e| e.to_string())?;
-        f.write_all(b"{\"schema\":").map_err(|e| e.to_string())?;
-        let torn = read(&path);
-        assert!(matches!(torn.state, State::Partial(_)));
-        assert_eq!(torn.lines.len(), 1);
-        Ok(())
-    }
-}
+mod tests;

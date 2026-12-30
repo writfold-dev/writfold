@@ -202,6 +202,12 @@ impl Log {
         self.write(&super::picture::encode_left(line), true)
     }
 
+    /// Write `text_withheld`, synced before sending the retry (#1598).
+    #[track_caller]
+    pub(crate) fn text_withheld(&self, line: &super::withhold::TextWithheld) -> Result<(), String> {
+        self.write(&super::withhold::encode(line), true)
+    }
+
     /// Another handle on the open file, to prove who holds its lock.
     #[cfg(test)]
     pub(super) fn file(&self) -> std::io::Result<File> {

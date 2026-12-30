@@ -42,6 +42,7 @@ mod stream;
 mod tape;
 mod tools;
 mod transport;
+pub mod withhold;
 
 #[cfg(test)]
 mod tests;
@@ -388,6 +389,7 @@ impl Model for OpenAi {
 
     fn rewind(&mut self, agent: AgentId, passed: usize) -> bool {
         self.forget(agent);
+        self.history.withhold.retried.remove(&agent);
         self.history.rewind(agent, passed)
     }
 
@@ -487,6 +489,7 @@ impl Model for OpenAi {
     }
 
     fn withdraw(&mut self, agent: AgentId) {
+        self.history.withhold.retried.remove(&agent);
         if let Some(sent) = self.sent.remove(&agent) {
             let mut pics = self.history.pictures_mut(agent);
             let _ = pictures::settle_failed(

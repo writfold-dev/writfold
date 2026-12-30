@@ -106,6 +106,7 @@ import Calculus.FollowedFlow
 import Calculus.SealedGate
 import Calculus.Provenance
 import Calculus.Saw
+import Calculus.Withhold
 
 /-!
 # The calculus (docs/rfcs/2026-11-27-calculus-in-lean.md)

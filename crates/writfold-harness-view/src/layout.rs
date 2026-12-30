@@ -187,7 +187,8 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             // did: none of it is folded away (#892).
             let whole = block.head.starts_with("Report(")
                 || block.head.starts_with("Attached(")
-                || block.head.contains("taken out");
+                || block.head.contains("taken out")
+                || block.head.contains("withheld");
             let count = match whole || crate::scene::start::is_instructions(block) {
                 true => usize::MAX,
                 false => shown_rows,

@@ -24,6 +24,7 @@ mod stopped;
 mod tape;
 mod unread;
 mod wire;
+mod withhold;
 
 pub(crate) const TEXT: &str = include_str!("fixtures/text.sse");
 pub(crate) const CALL: &str = include_str!("fixtures/call.sse");

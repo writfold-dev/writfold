@@ -105,6 +105,9 @@ fn decode_host_more(value: &Value) -> Result<Option<(Line, Option<ResultClass>)>
     if let Some(left) = value.get("picture_left") {
         return super::picture::decode_left(left).map(|l| Some((Line::PictureLeft(l), None)));
     }
+    if let Some(withheld) = value.get("text_withheld") {
+        return super::withhold::decode(withheld).map(|w| Some((Line::TextWithheld(w), None)));
+    }
     if let Some(ext) = value.get("external") {
         return super::external::decode(ext).map(|e| Some((Line::External(e), None)));
     }

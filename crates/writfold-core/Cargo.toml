@@ -593,6 +593,11 @@ start_from = [
     "writfold_core::provenance::attribution_status",
     "writfold_core::provenance::known_author",
     "writfold_core::guard::saw::shell_counts",
+    # Withholding refused text (#1598)
+    "writfold_core::native::withhold::classify_status",
+    "writfold_core::native::withhold::take",
+    "writfold_core::native::withhold::retry",
+    "writfold_core::native::withhold::read_witness_valid",
 ]
 
 

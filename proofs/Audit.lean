@@ -4097,6 +4097,23 @@ def claims : List Name := [
   ``Calculus.Saw.shell_ok_refuses_unrecorded,
   ``Calculus.Saw.shell_ok_refuses_nonzero,
   ``Writfold.Core.Conform.guard_saw_shell_counts_implements,
+  -- #1598: withholding refused text
+  ``Calculus.Withhold.classifyStatus_refused_iff,
+  ``Calculus.Withhold.take_iff,
+  ``Calculus.Withhold.accepted_never_taken,
+  ``Calculus.Withhold.call_never_taken,
+  ``Calculus.Withhold.prompt_never_taken,
+  ``Calculus.Withhold.non_refusal_never_takes,
+  ``Calculus.Withhold.retry_iff,
+  ``Calculus.Withhold.retry_at_most_once,
+  ``Calculus.Withhold.retry_needs_withheld,
+  ``Calculus.Withhold.retry_needs_refusal,
+  ``Calculus.Withhold.withheld_read_never_witnesses,
+  ``Calculus.Withhold.read_witness_valid_iff,
+  ``Writfold.Core.Conform.withhold_classify_status_implements,
+  ``Writfold.Core.Conform.withhold_take_implements,
+  ``Writfold.Core.Conform.withhold_retry_implements,
+  ``Writfold.Core.Conform.withhold_read_witness_valid_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

@@ -6,8 +6,10 @@
 pub mod claim;
 pub mod class;
 pub mod picture;
+pub mod withhold;
 pub use class::{ResultClass, asked_right};
 pub use picture::{AttachedDetail, AttachedRow, Picture, TakenOut};
+pub use withhold::{TextWithheld, WithheldEntry};
 
 use crate::did::Did;
 use crate::id::{AgentId, CallId};

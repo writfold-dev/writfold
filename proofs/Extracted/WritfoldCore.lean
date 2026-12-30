@@ -169,6 +169,8 @@ public import Extracted.WritfoldCore.Native.Turn.Types
 public import Extracted.WritfoldCore.Native.Wait
 public import Extracted.WritfoldCore.Native.Wait.Types
 public import Extracted.WritfoldCore.Native.Web
+public import Extracted.WritfoldCore.Native.Withhold
+public import Extracted.WritfoldCore.Native.Withhold.Types
 public import Extracted.WritfoldCore.Observe
 public import Extracted.WritfoldCore.Observe.Types
 public import Extracted.WritfoldCore.Ontology

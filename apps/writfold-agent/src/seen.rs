@@ -34,16 +34,17 @@ pub fn stat_of(path: &Path) -> Option<Stat> {
     Some((meta.len(), mtime_ns))
 }
 
-/// Why an agent's view of a file is lost (#1584).
+/// Why an agent's view of a file is lost (#1584, #1598).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LostWhy {
     Resumed,
     Rewound,
     Unreadable,
+    Withheld,
 }
 
 impl LostWhy {
-    /// Exact refusal message for a lost view (#1584).
+    /// Exact refusal message for a lost view (#1584, #1598).
     pub fn refusal(self, path: &str) -> String {
         let why = match self {
             LostWhy::Resumed => {
@@ -57,6 +58,11 @@ impl LostWhy {
                 )
             }
             LostWhy::Unreadable => format!("the session's record of {path} cannot be read"),
+            LostWhy::Withheld => {
+                format!(
+                    "the read of {path} was withheld after the provider refused the request, so you did not see it"
+                )
+            }
         };
         format!("refused: {why}; nothing was changed; next: read {path}")
     }
@@ -141,6 +147,9 @@ enum Entry {
 #[derive(Debug, Default)]
 struct State {
     pending: BTreeMap<CallId, Returned>,
+    /// File path read by each `read` / `@` call, so withholding that call
+    /// revokes the agent's edit view (#1598).
+    read_paths: BTreeMap<CallId, (AgentId, PathBuf)>,
     views: BTreeMap<(AgentId, PathBuf), Entry>,
     /// Agents whose every untouched view is lost (after resume or rewind).
     lost_all: BTreeMap<AgentId, LostWhy>,
@@ -200,6 +209,7 @@ impl Seen {
     ) {
         let stat = stat_of(file);
         if let Ok(mut state) = self.0.lock() {
+            state.read_paths.insert(call, (agent, file.to_path_buf()));
             state.pending.insert(
                 call,
                 Returned {
@@ -279,6 +289,30 @@ impl Seen {
         self.view(agent, file).needs_first_look()
     }
 
+    /// A `read` (or `@` attachment) result was withheld after a provider refusal
+    /// (#1598): the model never saw its text, so mark the file's edit view as
+    /// `Lost(LostWhy::Withheld)` via the proved `read_witness_valid` kernel.
+    pub fn withheld(&self, agent: AgentId, call: CallId) {
+        if writfold_core::native::withhold::read_witness_valid(true) {
+            return;
+        }
+        let Ok(mut state) = self.0.lock() else {
+            return;
+        };
+        let target = state
+            .pending
+            .remove(&call)
+            .map(|r| (r.agent, r.file))
+            .or_else(|| state.read_paths.get(&call).cloned());
+        if let Some((who, file)) = target
+            && who == agent
+        {
+            state
+                .views
+                .insert((who, file), Entry::Lost(LostWhy::Withheld));
+        }
+    }
+
     /// A session resumed: every agent that existed before the resume has a
     /// `Lost(Resumed)` view of every file, untouched ones included (#1584).
     pub fn resumed(&self, agents: &[AgentId]) {
@@ -287,6 +321,7 @@ impl Seen {
         };
         state.views.clear();
         state.pending.clear();
+        state.read_paths.clear();
         state.lost_all.insert(AgentId::MAIN, LostWhy::Resumed);
         for &agent in agents {
             state.lost_all.insert(agent, LostWhy::Resumed);
@@ -301,6 +336,7 @@ impl Seen {
         };
         state.views.retain(|(who, _), _| *who != agent);
         state.pending.retain(|_, read| read.agent != agent);
+        state.read_paths.retain(|_, (who, _)| *who != agent);
         state.lost_all.insert(agent, LostWhy::Rewound);
     }
 
