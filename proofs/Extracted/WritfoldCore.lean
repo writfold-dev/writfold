@@ -68,6 +68,8 @@ public import Extracted.WritfoldCore.Guard.Checkpoint
 public import Extracted.WritfoldCore.Guard.Checkpoint.Types
 public import Extracted.WritfoldCore.Guard.Require
 public import Extracted.WritfoldCore.Guard.Require.Types
+public import Extracted.WritfoldCore.Guard.Saw
+public import Extracted.WritfoldCore.Guard.Saw.Types
 public import Extracted.WritfoldCore.Guard.Stopscope
 public import Extracted.WritfoldCore.Guard.Stopscope.Types
 public import Extracted.WritfoldCore.Guard.Types
@@ -197,6 +199,7 @@ public import Extracted.WritfoldCore.Policy.Repin
 public import Extracted.WritfoldCore.Policy.Types
 public import Extracted.WritfoldCore.Prose
 public import Extracted.WritfoldCore.Prose.Types
+public import Extracted.WritfoldCore.Provenance
 public import Extracted.WritfoldCore.Publish
 public import Extracted.WritfoldCore.Query
 public import Extracted.WritfoldCore.Query.Types

@@ -1738,6 +1738,54 @@ implements = "Calculus.SealedGate.showDetails"
 theorem = "Writfold.Core.Conform.gate_show_details_implements"
 laws = ["Calculus.SealedGate.held_out_hides_from_agent"]
 
+[[link]]
+function = "provenance.hunk_covers"
+implements = "Calculus.Provenance.hunkCovers"
+theorem = "Writfold.Core.Conform.provenance_hunk_covers_implements"
+laws = [
+  "Calculus.Provenance.covers_within_bounds",
+  "Calculus.Provenance.zero_line_never_covered",
+  "Calculus.Provenance.empty_range_covers_nothing",
+]
+
+[[link]]
+function = "provenance.attribution_status"
+implements = "Calculus.Provenance.attributionStatus"
+theorem = "Writfold.Core.Conform.provenance_attribution_status_implements"
+laws = [
+  "Calculus.Provenance.stale_index_wins",
+  "Calculus.Provenance.moved_names_hop_or_content",
+  "Calculus.Provenance.unrecorded_only_when_no_match",
+]
+
+[[link]]
+function = "provenance.known_author"
+implements = "Calculus.Provenance.knownAuthor"
+theorem = "Writfold.Core.Conform.provenance_known_author_implements"
+laws = [
+  "Calculus.Provenance.unrecorded_never_claims_person",
+  "Calculus.Provenance.stale_never_claims_known",
+]
+
+[[link]]
+function = "guard.saw.shell_counts"
+implements = "Calculus.Saw.shellCounts"
+theorem = "Writfold.Core.Conform.guard_saw_shell_counts_implements"
+laws = [
+  "Calculus.Saw.shell_ok_requires_zero_exit",
+  "Calculus.Saw.shell_ok_implies_shell",
+  "Calculus.Saw.shell_ok_refuses_unrecorded",
+  "Calculus.Saw.shell_ok_refuses_nonzero",
+]
+
+[[local]]
+type = "provenance.Attribution"
+why = "line provenance join classification (#1405), not a KB sort; provenanceAttributionOf maps all five"
+
+[[local]]
+type = "guard.saw.ShellExit"
+why = "shell command exit class for saw:shell.ok: (#1635), not a KB sort; shellExitOf maps all three"
+
 [[local]]
 type = "native.task.Kind"
 why = "what kind of started work a handle tracks (#1745); the harness's and not a KB word, mapped by taskKindOf"
@@ -5167,6 +5215,13 @@ sort = "Calculus.Thing.inbox"
 schema = ["writfold-inbox/1"]
 prov = "none: local append-only inbox beside a driven session's journal, never a fact (#1081)"
 note = "local to the machine; each line is a message, stop or answer from outside the sitting (`through the calling program` records the path, not a person)"
+
+[[sort]]
+sort = "Calculus.Thing.provenance"
+schema = ["writfold-provenance/1"]
+kind = ["provenance"]
+prov = "prov:Entity, wasGeneratedBy commit seal, naming the run and subject commit hunks (#1405)"
+note = "create-only record beside a run's records (`runs/<YYYY-MM>/<run>/provenance/<commit>.json`); maps changed hunks to session calls or commit-stand-in hops"
 
 [[sort]]
 out = ["writfold-check-receipt/2", "writfold-gate/2", "writfold-store/2"]

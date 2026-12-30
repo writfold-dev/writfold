@@ -310,21 +310,38 @@ fn judged(facts: &Facts, rules: &[&Rule]) -> Evaluated {
         .collect()
 }
 
-fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> Facts {
-    let found = match place {
-        Place::At(cwd) => facts::current_run(session, Some(cwd)),
-        Place::Unknown(_) => facts::current_run(session, None),
-    };
-    let run = match found.as_ref().map(|f| f.id.clone()) {
-        None => Err(format!("no current KB run; {START}")),
-        Some(id) => match query::record(&session.conn, &id) {
+fn current_run_record(
+    session: &Session<'_>,
+    place: &Place,
+    id: Option<&str>,
+) -> std::result::Result<query::Rec, String> {
+    match id {
+        None => {
+            let seat = match place {
+                Place::At(cwd) => session.ws.seat.moved_to(session.ws, cwd),
+                Place::Unknown(_) => session.ws.seat.clone(),
+            };
+            Err(
+                crate::declared::applies::another_project_at(session.ws, &seat)
+                    .unwrap_or_else(|| format!("no current KB run; {START}")),
+            )
+        }
+        Some(id) => match query::record(&session.conn, id) {
             Ok(Some(rec)) if rec.kind == "run" => Ok(rec),
             Ok(_) => Err(format!(
                 "the current-run pointer names {id}, which is not a run in the KB; {START}"
             )),
             Err(e) => Err(super::unbuilt::unread(&e)),
         },
+    }
+}
+
+fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> Facts {
+    let found = match place {
+        Place::At(cwd) => facts::current_run(session, Some(cwd)),
+        Place::Unknown(_) => facts::current_run(session, None),
     };
+    let run = current_run_record(session, place, found.as_ref().map(|f| f.id.as_str()));
     let subject = records::subject_of(session, place, &run);
     let wants = |f: fn(&Require) -> bool| rules.iter().any(|r| r.require.iter().any(f));
     let state = run

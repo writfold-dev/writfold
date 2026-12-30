@@ -115,6 +115,20 @@ pub fn why(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Ans
     session.pinned_answer(|| read(session, text, sections))
 }
 
+/// `why <id|text|PATH:LINE>` (#1405): routes `PATH:LINE` to the line-provenance
+/// join (`why_line::answer`), and everything else to [`why`].
+pub fn why_at(
+    session: &Session<'_>,
+    cwd: &std::path::Path,
+    text: &str,
+    sections: &[String],
+) -> Result<Answer> {
+    if let Some((path, line)) = writfold_records::provenance::parse_path_line(text) {
+        return session.pinned_answer(|| super::why_line::answer(session, cwd, path, line));
+    }
+    why(session, text, sections)
+}
+
 fn read(session: &Session<'_>, text: &str, sections: &[String]) -> Result<Answer> {
     let mut answer = Answer::default();
     let mut answered = BTreeSet::new();

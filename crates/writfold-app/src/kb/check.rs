@@ -39,6 +39,8 @@ post-tool-use records Claude Code's, so a guard rule's saw: requirement can
 see it. Writes nothing unless a rule that applies here requires saw:.
 --lines FIRST,RETURNED,TOTAL (with --kind file.read) states how much of the
 file the read returned, so it can meet saw:file.read.whole:.
+--exit CODE (with --kind shell) records the shell command's exit status so
+it can meet saw:shell.ok:<words> (requires exit 0).
 --event cut records that the context was cut (compaction or clear).
 Judges nothing. Exit 0 recorded or nothing to record, 1 usage or failure.
 ";
@@ -59,6 +61,7 @@ fn slot<'a>(args: &'a mut Args, flag: &str) -> Option<&'a mut Option<String>> {
         "--posture" => &mut args.posture,
         "--message" => &mut args.message,
         "--lines" => &mut args.lines,
+        "--exit" => &mut args.exit,
         _ => return None,
     })
 }
@@ -160,10 +163,10 @@ pub fn main(words: &[String], cwd: PathBuf, recording: bool) -> Outcome {
         Ok(args) => args,
         Err(why) => return refuse(&why),
     };
-    args.environ = std::env::vars_os()
+    args.caller.environ = std::env::vars_os()
         .map(|(k, _)| k.to_string_lossy().into_owned())
         .collect();
-    args.env_session = writfold_kb::seat::session_from_env();
+    args.caller.session = writfold_kb::seat::session_from_env();
     if let Some(source) = args.from_event.take() {
         match read_event(&source) {
             Ok(text) => args.from_event = Some(text),

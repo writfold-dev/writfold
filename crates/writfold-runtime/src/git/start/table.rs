@@ -63,7 +63,8 @@ impl Does {
     }
 }
 
-const READS: [&str; 14] = [
+const READS: [&str; 15] = [
+    "blame",
     "cat-file",
     "check-ref-format",
     "config",

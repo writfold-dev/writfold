@@ -137,6 +137,8 @@ SECTIONS = {
     "Picture.lean": "Pictures as content: carry, admit, failure blame, resume, shedding, and token weight (#1576)",
     "FollowedFlow.lean": "Followed flows: ways into a flow, flow: none, monotonic tightening, derived pipeline marks, similar-places verification, and guideline applies_to coverage (#1883, #1884, #1885)",
     "SealedGate.lean": "Sealed gates: check integrity voiding modified passes, honest local caught-share weak-gate floor, retry disclosure, and held-out verdict hiding (#1889)",
+    "Provenance.lean": "Line provenance join (`kb why PATH:LINE`): hunk bounds, rewritten-history attribution, stale-index dominance, and unrecorded-never-claims-person (#1405)",
+    "Saw.lean": "Passing-command witness (`saw:shell.ok:<words>`): zero exit required, legacy unrecorded exit refused, and implication into `saw:shell:` (#1635)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs

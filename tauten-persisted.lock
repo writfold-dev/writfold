@@ -1152,7 +1152,7 @@
       ]
     },
     "writfold_records::model::Facts": {
-      "sha256": "9be5e90d98bb87a3ed4ee6407d25e41a4ec02c65cb12746170ed142ef849475f",
+      "sha256": "292732edcdb897ff99f374df42cf64f2ad4bd2d0f93f297dd3caa44020266dd4",
       "covered_adts": {
         "writfold_records::layout::Kind": {
           "kind": "enum",
@@ -1211,6 +1211,10 @@
             },
             {
               "name": "Evidence",
+              "fields": []
+            },
+            {
+              "name": "Provenance",
               "fields": []
             },
             {
@@ -1597,7 +1601,7 @@
       ]
     },
     "writfold_records::model::Record": {
-      "sha256": "614caca2c03c5592876058fb632f5e9e7ad537d819f9e47d600c52302858c37c",
+      "sha256": "4e2f5bd6bf04567cc04f4444882da2037473680ff272ed31dd5c568ca357e5a0",
       "covered_adts": {
         "writfold_records::layout::Kind": {
           "kind": "enum",
@@ -1656,6 +1660,10 @@
             },
             {
               "name": "Evidence",
+              "fields": []
+            },
+            {
+              "name": "Provenance",
               "fields": []
             },
             {

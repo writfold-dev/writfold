@@ -19,10 +19,11 @@ pub enum Kind {
     Project,
     ProjectLog,
     Evidence,
+    Provenance,
     Doc,
 }
 
-const KINDS: [(Kind, &str); 15] = [
+const KINDS: [(Kind, &str); 16] = [
     (Kind::Asset, "asset"),
     (Kind::Relationship, "relationship"),
     (Kind::Dossier, "dossier"),
@@ -37,6 +38,7 @@ const KINDS: [(Kind, &str); 15] = [
     (Kind::Project, "project"),
     (Kind::ProjectLog, "log"),
     (Kind::Evidence, "evidence"),
+    (Kind::Provenance, "provenance"),
     (Kind::Doc, "doc"),
 ];
 
@@ -79,7 +81,10 @@ impl Kind {
     /// Kinds whose file must yield a record identity; failing that, the file
     /// is unreadable rather than a plain document.
     pub fn needs_identity(self) -> bool {
-        !matches!(self, Self::Checkpoint | Self::ProjectLog | Self::Doc)
+        !matches!(
+            self,
+            Self::Checkpoint | Self::ProjectLog | Self::Provenance | Self::Doc
+        )
     }
 
     /// What an unread file of this kind could claim (#1789, #1757): one closed
@@ -107,7 +112,7 @@ impl Kind {
                 id: IdClaim::Any,
                 alias: false,
             },
-            Self::Checkpoint | Self::ProjectLog | Self::Doc => Claims {
+            Self::Checkpoint | Self::ProjectLog | Self::Provenance | Self::Doc => Claims {
                 id: IdClaim::None,
                 alias: false,
             },
@@ -153,7 +158,7 @@ impl Kind {
             Self::Correction => Some(format!("correction:{name}")),
             Self::Project => Some(format!("project:{first}")),
             Self::Evidence => Some(format!("ev:{first}/{name}")),
-            Self::Run | Self::Checkpoint | Self::ProjectLog | Self::Doc => {
+            Self::Run | Self::Checkpoint | Self::ProjectLog | Self::Provenance | Self::Doc => {
                 let _ = third;
                 None
             }
@@ -351,6 +356,14 @@ pub fn is_checkpoint_rest(rest: &str) -> bool {
         })
 }
 
+/// Whether `rest` (the path inside a run directory) is a commit-seal
+/// provenance record (`provenance/<name>.json`, #1405).
+pub fn is_provenance_rest(rest: &str) -> bool {
+    rest.strip_prefix("provenance/").is_some_and(|name| {
+        !name.is_empty() && !name.contains('/') && !name.starts_with('.') && name.ends_with(".json")
+    })
+}
+
 /// The kind of a root-relative `/`-separated path, or `None` when the path
 /// is not an input (another extension, a dot name, or an ignored area).
 pub fn classify(path: &str) -> Option<Kind> {
@@ -367,6 +380,7 @@ pub fn classify(path: &str) -> Option<Kind> {
         return match rp.rest {
             "manifest.json" => Some(Kind::Run),
             rest if is_checkpoint_rest(rest) => Some(Kind::Checkpoint),
+            rest if is_provenance_rest(rest) => Some(Kind::Provenance),
             rest if matches!(
                 rest.split('/').next(),
                 Some("observations" | "receipts" | "evidence")

@@ -4079,6 +4079,24 @@ def claims : List Name := [
   ``Writfold.Core.Conform.gate_catch_floor_implements,
   ``Writfold.Core.Conform.gate_retry_note_implements,
   ``Writfold.Core.Conform.gate_show_details_implements,
+  -- #1405: line provenance join (kb why PATH:LINE)
+  ``Calculus.Provenance.covers_within_bounds,
+  ``Calculus.Provenance.zero_line_never_covered,
+  ``Calculus.Provenance.empty_range_covers_nothing,
+  ``Calculus.Provenance.stale_index_wins,
+  ``Calculus.Provenance.moved_names_hop_or_content,
+  ``Calculus.Provenance.unrecorded_only_when_no_match,
+  ``Calculus.Provenance.unrecorded_never_claims_person,
+  ``Calculus.Provenance.stale_never_claims_known,
+  ``Writfold.Core.Conform.provenance_hunk_covers_implements,
+  ``Writfold.Core.Conform.provenance_attribution_status_implements,
+  ``Writfold.Core.Conform.provenance_known_author_implements,
+  -- #1635: passing-command witness (saw:shell.ok:<words>)
+  ``Calculus.Saw.shell_ok_requires_zero_exit,
+  ``Calculus.Saw.shell_ok_implies_shell,
+  ``Calculus.Saw.shell_ok_refuses_unrecorded,
+  ``Calculus.Saw.shell_ok_refuses_nonzero,
+  ``Writfold.Core.Conform.guard_saw_shell_counts_implements,
 ]
 
 /-- Every theorem under `Writfold.Core` or `Calculus`, sorted by name. -/

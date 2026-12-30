@@ -146,6 +146,8 @@ struct State {
     lost_all: BTreeMap<AgentId, LostWhy>,
     generation: BTreeMap<PathBuf, u64>,
     shell: BTreeMap<CallId, Shell>,
+    /// Per-file write calls (`(call_id, agent)`) since the last commit seal (#1405).
+    write_calls: BTreeMap<PathBuf, Vec<(u64, AgentId)>>,
     /// Optional journal handle for multi-file change open/close lines (#1736).
     journal: Option<crate::journal::log::Log>,
 }
@@ -377,6 +379,38 @@ impl Seen {
             state
                 .views
                 .insert((agent, file.to_path_buf()), Entry::Cleared);
+        }
+    }
+
+    /// Record that `call` by `agent` wrote `file` for commit-seal provenance (#1405).
+    pub fn record_write_call(&self, agent: AgentId, call: CallId, file: &Path) {
+        let key = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+        if let Ok(mut state) = self.0.lock() {
+            let list = state.write_calls.entry(key).or_default();
+            let entry = (call.0, agent);
+            if !list.contains(&entry) {
+                list.push(entry);
+            }
+        }
+    }
+
+    /// Session write calls attributed to `file` since the last commit seal (#1405).
+    pub fn write_calls_for(&self, file: &Path) -> Vec<(u64, AgentId)> {
+        let key = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+        self.0
+            .lock()
+            .ok()
+            .and_then(|state| state.write_calls.get(&key).cloned())
+            .unwrap_or_default()
+    }
+
+    /// Clear recorded write calls for `files` after sealing a commit (#1405).
+    pub fn clear_write_calls(&self, files: &[PathBuf]) {
+        if let Ok(mut state) = self.0.lock() {
+            for file in files {
+                let key = std::fs::canonicalize(file).unwrap_or_else(|_| file.clone());
+                state.write_calls.remove(&key);
+            }
         }
     }
 }

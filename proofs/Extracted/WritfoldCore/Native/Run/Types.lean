@@ -30,17 +30,6 @@ inductive native.run.Landed where
 | Reserved : native.run.Landed
 | Unguarded : native.run.Landed
 
-/-- [writfold_core::native::run::Attribution]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 42:0-50:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.run.Attribution where
-| Clean : native.run.Attribution
-| Changed : Std.Usize → native.run.Attribution
-| Violation : native.run.Attribution
-| Unknown : native.run.Attribution
-| Beside : Std.Usize → native.run.Attribution
-
 /-- [writfold_core::native::run::Ran]
     Source: 'crates/writfold-core/src/native/run.rs', lines 55:0-58:1
     Visibility: public -/

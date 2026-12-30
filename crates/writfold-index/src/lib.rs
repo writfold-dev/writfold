@@ -21,4 +21,4 @@ pub mod tmpdir;
 pub mod workspace;
 
 pub use workspace::seat;
-pub use writfold_records::{cursor, hex, layout, model, parse};
+pub use writfold_records::{cursor, hex, layout, model, parse, provenance};

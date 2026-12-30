@@ -164,7 +164,11 @@ pub fn owed(
         }
         for require in &rule.require {
             let (load, declared) = match require {
-                Require::Saw(EventKind::Skill, pattern, false) => {
+                Require::Saw(
+                    EventKind::Skill,
+                    pattern,
+                    writfold_kb::guard::rules::SawQual::Plain,
+                ) => {
                     ids.push(pattern.clone());
                     (true, skills.fact(pattern))
                 }

@@ -294,7 +294,7 @@ fn resolve_run(session: &Session<'_>, run: Option<&str>) -> Result<Option<String
     match run {
         Some(named) => Ok(Some(write::run::target(session, Some(named))?.id)),
         None => Ok(
-            crate::workspace::seat::current(session.ws, &session.ws.seat)
+            crate::declared::applies::current_known(session.ws, &session.ws.seat)
                 .map(|(found, _)| found)
                 .filter(|found| {
                     crate::index::query::record(&session.conn, &found.id).is_ok_and(|r| r.is_some())

@@ -46,10 +46,21 @@ pub(super) fn with_worktree<T>(
     commit: &GitObjectId,
     f: impl FnOnce(&Path) -> Result<T>,
 ) -> Result<T> {
+    with_worktree_named(base, "gate-verify", (git, git_dir), commit, f)
+}
+
+/// Like [`with_worktree`], using `prefix` for the temporary directory name.
+pub(super) fn with_worktree_named<T>(
+    base: &Path,
+    prefix: &str,
+    (git, git_dir): (&GitExecutable<'_>, &Path),
+    commit: &GitObjectId,
+    f: impl FnOnce(&Path) -> Result<T>,
+) -> Result<T> {
     let mut tree = Tree {
         git,
         git_dir,
-        dir: Tmp::reserve_in(base, "gate-verify"),
+        dir: Tmp::reserve_in(base, prefix),
         gone: false,
     };
     gate_worktree_add(

@@ -87,23 +87,16 @@ pub(super) fn record<T>(
     let path = begun.path.clone();
     let repository_key =
         crate::gate::capture::repository_key(&ws.root, subject, definition, t.record.is_some());
-    let evaluation = exec::run(
-        definition,
-        &subject.top,
-        &artifacts,
-        (
-            t.record.map(|(_, a)| a.id.as_str()),
-            t.base.map(|b| b.commit.as_str()),
-        ),
-        guard.map(|g| g.holding(before.submodules())).as_ref(),
-    );
+    let (evaluation, after, in_scope) = super::isolated::run_checked(
+        (&git, ws, subject, definition),
+        (t, &artifacts, &patterns),
+        (&before, &scoped, guard),
+    )?;
     save_tails(&local, &evaluation)?;
     let declarations = super::super::declarations::read_handoff(&artifacts);
     let gathered = retain::gather(&artifacts, &definition.retain);
-    let after = observe(&git, ws, subject, &patterns)?;
     let record_moved = record_changed(ws, t);
     let premise_moved = premises::moved_after(ws, tool, now, t.premises)?;
-    let in_scope = after.commit != before.commit || after.scoped(&patterns) != scoped;
     let (base_was, base_now) = base::window(&git, subject, t.base, &before.commit);
     let window = (base_was.as_bytes(), base_now.as_bytes());
     let base_moved = writfold_core::gate::base::moved_during(window.0, window.1);
@@ -292,7 +285,7 @@ fn observe_held(
 
 /// The subject as it is now, with a fresh `git status`, reusing verified
 /// commit trees and index listings.
-fn observe(
+pub(super) fn observe(
     git: &writfold_runtime::git::GitExecutable<'_>,
     ws: &Workspace,
     subject: &subject::Subject,

@@ -227,10 +227,12 @@ fn always_deny(f: &File) -> Option<Report> {
 /// error: a rule file with an error does not load.
 fn unmeetable_here(f: &File, all: &[File]) -> Option<Report> {
     let rule = crate::guard::rules::parse(&f.text, &f.stem, &f.shown).ok()?;
-    let whole = rule
-        .require
-        .iter()
-        .any(|q| matches!(q, crate::guard::rules::Require::Saw(_, _, true)));
+    let whole = rule.require.iter().any(|q| {
+        matches!(
+            q,
+            crate::guard::rules::Require::Saw(_, _, crate::guard::rules::SawQual::Whole)
+        )
+    });
     let silent: Vec<String> = all
         .iter()
         .filter(|b| b.kind == Kind::Harness)
@@ -259,7 +261,11 @@ fn skill_undeclared(f: &File, all: &[File]) -> Option<Report> {
     let rule = crate::guard::rules::parse(&f.text, &f.stem, &f.shown).ok()?;
     let mut sink = Sink::new(&f.shown, &f.text);
     for q in &rule.require {
-        let crate::guard::rules::Require::Saw(crate::guard::event::Kind::Skill, id, false) = q
+        let crate::guard::rules::Require::Saw(
+            crate::guard::event::Kind::Skill,
+            id,
+            crate::guard::rules::SawQual::Plain,
+        ) = q
         else {
             continue;
         };

@@ -44,7 +44,7 @@ pub fn execute(ws: &Workspace, request: &Place, now: i64) -> Result<Output> {
                         let whole = rule
                             .require
                             .iter()
-                            .any(|q| matches!(q, rules::Require::Saw(_, _, true)));
+                            .any(|q| matches!(q, rules::Require::Saw(_, _, rules::SawQual::Whole)));
                         unmeetable(row(rule, owed, &st), whole, &silent)
                     }),
             );
@@ -116,7 +116,7 @@ fn current_holes(ws: &Workspace, now: i64) -> Option<String> {
 }
 
 fn notes(answer: &mut Answer, session: &Session<'_>, request: &Place) {
-    let current = crate::workspace::seat::current(session.ws, &session.ws.seat);
+    let current = crate::declared::applies::current_known(session.ws, &session.ws.seat);
     answer.notes.push(format!(
         "judged for the current run {} in {} as if each rule had matched; a guard, not enforcement; nothing was run",
         current.as_ref().map_or("none", |(found, _)| &found.id),

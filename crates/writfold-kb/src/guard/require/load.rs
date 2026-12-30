@@ -37,6 +37,7 @@ fn witnessed(seen: &Seen, id: &str, now: &str, file: Option<&str>, keys: (Since,
         by: keys.1,
         actor: &seen.who.actor,
         whole: true,
+        ok: false,
     };
     let loaded = witness::judged(&read.lines, &ask(Kind::Skill, id))
         .filter(|l| l.subject == id)

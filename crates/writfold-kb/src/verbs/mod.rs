@@ -24,6 +24,8 @@ mod tracker;
 pub mod uses;
 mod vocab_refs;
 pub mod why;
+pub mod why_line;
+mod why_line_render;
 
 use crate::emit::{More, Row};
 use crate::error::Result;

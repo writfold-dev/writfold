@@ -144,7 +144,9 @@ pub fn path_affects(kind: FactKind, path: &str) -> bool {
 pub fn current_run(session: &Session<'_>, cwd: Option<&Path>) -> Option<seat::Found> {
     match cwd {
         Some(dir) => runs::found_at(session, dir),
-        None => seat::current(session.ws, &session.ws.seat).map(|(f, _)| f),
+        None => {
+            crate::declared::applies::current_known(session.ws, &session.ws.seat).map(|(f, _)| f)
+        }
     }
 }
 

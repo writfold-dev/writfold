@@ -64,6 +64,7 @@ pub fn parse(path: &str, kind: Kind, raw: &str) -> Result<Facts, String> {
         | Kind::Project
         | Kind::ProjectLog
         | Kind::Evidence
+        | Kind::Provenance
         | Kind::Doc => run(path, raw, map),
     }
 }

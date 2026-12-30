@@ -56,6 +56,8 @@ pub struct SiteEvent {
     /// A read tool whose reply was not text (#1591): recorded as a plain
     /// tool call that keeps its path, never as `file.read`.
     pub looked: bool,
+    /// Exit status of a completed shell command, when reported (#1635).
+    pub exit: Option<i32>,
 }
 
 impl SiteEvent {
@@ -77,6 +79,7 @@ impl SiteEvent {
             lines: None,
             call: None,
             looked: false,
+            exit: None,
         }
     }
 

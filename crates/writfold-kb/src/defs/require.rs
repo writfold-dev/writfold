@@ -60,6 +60,17 @@ impl Kind {
     }
 }
 
+/// Qualifier on a `saw:` requirement (#371, #1635).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SawQual {
+    /// Any completed matching call (`saw:<kind>:<pattern>`).
+    Plain,
+    /// Whole-file read (`saw:file.read.whole:<glob>`, #371).
+    Whole,
+    /// Passing shell command with exit 0 (`saw:shell.ok:<words>`, #1635).
+    Ok,
+}
+
 /// One requirement from the fixed vocabulary.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Require {
@@ -85,10 +96,11 @@ pub enum Require {
     /// Every done step outside superseded rounds still holds (#377).
     PlanFresh,
     /// The session's ledger holds, since the last cut and by this actor,
-    /// an event of this kind that the pattern names (#186); with `true`
+    /// an event of this kind that the pattern names (#186); with `SawQual::Whole`
     /// (`saw:file.read.whole:`, #371), reads of a file the pattern names
-    /// that reach its last line in order.
-    Saw(Kind, String, bool),
+    /// that reach its last line in order; with `SawQual::Ok`
+    /// (`saw:shell.ok:`, #1635), a matching shell command that exited 0.
+    Saw(Kind, String, SawQual),
     /// Every KB record of this clone is on the upstream its branch tracks,
     /// as last fetched or pushed (#243).
     Published,
@@ -122,8 +134,15 @@ impl Require {
             Require::StepSettled => "step.settled".into(),
             Require::PlanFresh => "plan.fresh".into(),
             Require::Gate(id) => format!("gate:{id}"),
-            Require::Saw(kind, pattern, true) => format!("saw:{}.whole:{pattern}", kind.name()),
-            Require::Saw(kind, pattern, false) => format!("saw:{}:{pattern}", kind.name()),
+            Require::Saw(kind, pattern, SawQual::Whole) => {
+                format!("saw:{}.whole:{pattern}", kind.name())
+            }
+            Require::Saw(kind, pattern, SawQual::Ok) => {
+                format!("saw:{}.ok:{pattern}", kind.name())
+            }
+            Require::Saw(kind, pattern, SawQual::Plain) => {
+                format!("saw:{}:{pattern}", kind.name())
+            }
         }
     }
 
@@ -158,16 +177,18 @@ impl Require {
 }
 
 /// `saw:<kind>:<pattern>`, with a kind of [`SAW_KINDS`] and a pattern
-/// that names something; `saw:file.read.whole:<glob>` asks for the whole.
+/// that names something; `saw:file.read.whole:<glob>` asks for the whole;
+/// `saw:shell.ok:<words>` asks for a matching shell command that exited 0.
 fn saw(text: &str) -> Option<Require> {
     let (kind, pattern) = text.strip_prefix("saw:")?.split_once(':')?;
-    let (kind, whole) = match kind {
-        "file.read.whole" => ("file.read", true),
-        other => (other, false),
+    let (kind, qual) = match kind {
+        "file.read.whole" => ("file.read", SawQual::Whole),
+        "shell.ok" => ("shell", SawQual::Ok),
+        other => (other, SawQual::Plain),
     };
     let kind = Kind::parse(kind).filter(|k| SAW_KINDS.contains(k))?;
     let pattern = pattern.trim();
-    (!pattern.is_empty()).then(|| Require::Saw(kind, pattern.to_owned(), whole))
+    (!pattern.is_empty()).then(|| Require::Saw(kind, pattern.to_owned(), qual))
 }
 
 /// Whether a tool name in a guarding list is a name, or a name ending in

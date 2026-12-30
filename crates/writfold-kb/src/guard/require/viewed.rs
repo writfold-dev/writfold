@@ -92,7 +92,11 @@ mod tests {
             Require::RunCurrent,
             Require::CheckpointFresh,
             Require::SitesWhole,
-            Require::Saw(Kind::Shell, "make".into(), false),
+            Require::Saw(
+                Kind::Shell,
+                "make".into(),
+                crate::guard::rules::SawQual::Plain,
+            ),
             Require::Published,
             Require::Never,
             Require::Prepared("reviewer".into()),

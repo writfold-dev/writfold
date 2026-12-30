@@ -1073,6 +1073,10 @@ def calSpecs_27 : List ClaimSpec := [
   { fn := `writfold_core.gate.sealed.catch_floor, theorems := [`Writfold.Core.Conform.gate_catch_floor_implements], total := some `Writfold.Core.Conform.gate_catch_floor_implements },
   { fn := `writfold_core.gate.sealed.retry_note, theorems := [`Writfold.Core.Conform.gate_retry_note_implements], total := some `Writfold.Core.Conform.gate_retry_note_implements },
   { fn := `writfold_core.gate.sealed.show_details, theorems := [`Writfold.Core.Conform.gate_show_details_implements], total := some `Writfold.Core.Conform.gate_show_details_implements },
+  { fn := `writfold_core.provenance.hunk_covers, theorems := [`Writfold.Core.Conform.provenance_hunk_covers_implements], total := some `Writfold.Core.Conform.provenance_hunk_covers_implements },
+  { fn := `writfold_core.provenance.attribution_status, theorems := [`Writfold.Core.Conform.provenance_attribution_status_implements], total := some `Writfold.Core.Conform.provenance_attribution_status_implements },
+  { fn := `writfold_core.provenance.known_author, theorems := [`Writfold.Core.Conform.provenance_known_author_implements], total := some `Writfold.Core.Conform.provenance_known_author_implements },
+  { fn := `writfold_core.guard.saw.shell_counts, theorems := [`Writfold.Core.Conform.guard_saw_shell_counts_implements], total := some `Writfold.Core.Conform.guard_saw_shell_counts_implements },
 ]
 
 def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25, calSpecs_26, calSpecs_27]

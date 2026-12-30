@@ -300,3 +300,95 @@ fn a_checkpoint_naming_no_run_does_not_write_into_another_projects() -> Result {
     assert!(read_all()?.contains("on-purpose"));
     Ok(())
 }
+
+#[test]
+fn guard_gate_and_checkpoint_refuse_other_project_shared_pointer() -> Result {
+    let w = World::new("guard-gate")?;
+    let guards_dir = w.kb.join(".writfold/guards");
+    let gates_dir = w.kb.join(".writfold/gates");
+    fs::create_dir_all(&guards_dir)?;
+    fs::create_dir_all(&gates_dir)?;
+    fs::write(
+        guards_dir.join("need-run.toml"),
+        "schema = \"writfold-guard-rule/1\"\nid = \"need-run\"\nevent = \"pre-tool-use\"\n\
+         commands = [\"git commit\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n",
+    )?;
+    fs::write(
+        gates_dir.join("passes.toml"),
+        "schema = \"writfold-gate/1\"\nid = \"passes\"\nversion = 1\nclass = \"mechanical\"\n\
+         timeout_seconds = 30\nscope = [\"**\"]\nargv = [\"true\"]\naccept = [\"satisfied\"]\n",
+    )?;
+    let month = format!("{}-{}", &w.run[4..8], &w.run[8..10]);
+    let receipts_dir = w.kb.join("runs").join(&month).join(&w.run).join("gates");
+    let resume_hint = format!("writfold kb resume {} --here", w.run);
+
+    // 1. In `b` (beta's repo), `run.current` guard refuses and names the run + resume --here.
+    let commit_in = |place: &str| -> Result<String> {
+        let input = format!(
+            "{{\"session_id\": \"s-guard\", \"hook_event_name\": \"PreToolUse\", \
+             \"tool_name\": \"Bash\", \"tool_input\": {{\"command\": \"git commit -m x\"}}, \
+             \"cwd\": \"{}\"}}",
+            w.root.join(place).display()
+        );
+        let out = w.output(place, &["hook", "pre-tool-use"], &[], &input)?;
+        Ok(String::from_utf8(out.stdout)?)
+    };
+    let denied_b = commit_in("b")?;
+    assert!(denied_b.contains("deny"), "b should deny: {denied_b}");
+    assert!(denied_b.contains(&w.run), "b should name run: {denied_b}");
+    assert!(
+        denied_b.contains(&resume_hint),
+        "b should name resume --here: {denied_b}"
+    );
+
+    // 2. In `c` (unnamed remote), `bare-of-remote`, and `a` (alpha's repo), `run.current` passes.
+    for place in ["a", "c", "bare-of-remote"] {
+        let passed = commit_in(place)?;
+        assert!(
+            !passed.contains("deny"),
+            "{place} should pass under #1612: {passed}"
+        );
+    }
+
+    // 3. `gate run` without `--run` in `b` is refused, names run + resume --here, writes no receipt.
+    let gate_b = w.output("b", &["gate", "run", "passes"], &[], "")?;
+    let gate_b_err = String::from_utf8(gate_b.stderr)?;
+    assert_eq!(gate_b.status.code(), Some(3), "{gate_b_err}");
+    assert!(gate_b_err.contains(&w.run), "{gate_b_err}");
+    assert!(gate_b_err.contains(&resume_hint), "{gate_b_err}");
+    let receipt_count = fs::read_dir(&receipts_dir)
+        .map(|d| d.flatten().count())
+        .unwrap_or(0);
+    assert_eq!(receipt_count, 0, "refused gate run must write no receipt");
+
+    // 4. `checkpoint` without `--run` in `b` names run + resume --here.
+    let cp_b = w.output("b", &["checkpoint", "--note", "from-beta-1612"], &[], "")?;
+    let cp_b_err = String::from_utf8(cp_b.stderr)?;
+    assert_eq!(cp_b.status.code(), Some(3), "{cp_b_err}");
+    assert!(cp_b_err.contains(&w.run), "{cp_b_err}");
+    assert!(cp_b_err.contains(&resume_hint), "{cp_b_err}");
+
+    // 5. `gate run` in `c` (unnamed) still follows the shared pointer as today.
+    w.ok("c", &["gate", "run", "passes"], &[])?;
+    let receipt_count_after = fs::read_dir(&receipts_dir)
+        .map(|d| d.flatten().count())
+        .unwrap_or(0);
+    assert_eq!(receipt_count_after, 1);
+
+    // 6. When the run names no project, `b` follows the shared pointer as today.
+    let manifest =
+        w.kb.join("runs")
+            .join(&month)
+            .join(&w.run)
+            .join("manifest.json");
+    let text = fs::read_to_string(&manifest)?;
+    let mut value: serde_json::Value = serde_json::from_str(&text)?;
+    value.as_object_mut().ok_or("manifest")?.remove("project");
+    fs::write(&manifest, format!("{value}\n"))?;
+    let passed_no_proj = commit_in("b")?;
+    assert!(
+        !passed_no_proj.contains("deny"),
+        "run without project should pass in b: {passed_no_proj}"
+    );
+    Ok(())
+}

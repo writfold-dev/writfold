@@ -42,6 +42,7 @@ fn is_structured_json(kind: Kind) -> bool {
         | Kind::Project
         | Kind::ProjectLog
         | Kind::Evidence
+        | Kind::Provenance
         | Kind::Doc => false,
     }
 }
@@ -58,7 +59,10 @@ fn read(path: &str, kind: Kind, bytes: &[u8], mentions: bool) -> Result<Facts, S
         return Err(unmerged_reason(line));
     }
     let structured = is_structured_json(kind);
-    let mut facts = if structured {
+    let mut facts = if kind == Kind::Provenance {
+        crate::provenance::parse(text)?;
+        Facts::default()
+    } else if structured {
         json::parse(path, kind, text)?
     } else if path.ends_with(".json") {
         json::document(path, text)?

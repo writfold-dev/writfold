@@ -25,7 +25,7 @@ pub(crate) mod tasks;
 pub mod web;
 
 pub use adopt::Adopt;
-pub use commit::{Commit, Forward, Push, Worktree};
+pub use commit::{Commit, Forward, ProvenanceContext, Push, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 #[cfg(test)]

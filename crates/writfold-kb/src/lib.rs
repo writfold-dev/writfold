@@ -42,6 +42,7 @@ pub use writfold_records::model;
 pub mod observe;
 pub use writfold_index::place;
 pub use writfold_records::parse;
+pub use writfold_records::provenance;
 pub mod plan;
 mod printed;
 pub mod proposal;
@@ -256,7 +257,7 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
             (answer, "vocab", args)
         }
         Verb::Why { text, sections } => (
-            verbs::why::why(session, text, sections)?,
+            verbs::why::why_at(session, &request.cwd, text, sections)?,
             "why",
             vec![text.clone()],
         ),

@@ -30,6 +30,7 @@ pub mod gix_read;
 pub mod host;
 mod index;
 mod kb;
+mod kb_blame;
 mod kb_history;
 mod kb_reach;
 mod kb_record;
@@ -60,6 +61,7 @@ pub use kb::{
     KbCommit, KbDirty, KbRepository, KbStatus, kb_batch_check, kb_commit, kb_config, kb_diff_tree,
     kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status, statuses_run,
 };
+pub use kb_blame::{kb_blame_line, kb_diff_tree_u0};
 pub use kb_history::{KbMessage, KbWalk, kb_history};
 pub use kb_reach::{kb_beyond, kb_unreached};
 pub use kb_record::{

@@ -159,9 +159,10 @@ pub fn entries(session: &Session<'_>, rec: &Rec) -> Vec<Entry> {
 }
 
 /// The current run of the workspace's seat ([`seat`]): its
-/// session's pointer, else its work tree's, else the shared one.
+/// session's pointer, else its work tree's, else the shared one (refusing
+/// another project's shared run in a known repository, #1612).
 pub fn current_in(ws: &Workspace) -> Option<String> {
-    crate::workspace::seat::current(ws, &ws.seat).map(|(found, _)| found.id)
+    crate::declared::applies::current_known(ws, &ws.seat).map(|(found, _)| found.id)
 }
 
 /// Point the clone's shared pointer at `id` (local, untracked state).
@@ -177,10 +178,10 @@ pub fn current_of(session: &Session<'_>) -> Option<String> {
 
 /// The current run of this session's seat acting in `dir` (a guarded
 /// command is judged where it acts), with the pointer that chose it: the
-/// one gatherer both guards read a run through (#392).
+/// one gatherer both guards read a run through (#392, #1612).
 pub fn found_at(session: &Session<'_>, dir: &Path) -> Option<crate::workspace::seat::Found> {
     let seat = session.ws.seat.moved_to(session.ws, dir);
-    crate::workspace::seat::current(session.ws, &seat).map(|(found, _)| found)
+    crate::declared::applies::current_known(session.ws, &seat).map(|(found, _)| found)
 }
 
 /// Whether a run other than `id` is open: a refusal then names the way

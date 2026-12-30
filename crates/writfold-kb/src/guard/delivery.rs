@@ -143,16 +143,20 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
             return Some(reason(&unread, &m.name, super::unbuilt::unread(&e)));
         }
     };
-    let found = crate::runs::facts::current_run(&session, Some(m.acts.as_deref().unwrap_or(cwd)));
+    let at = m.acts.as_deref().unwrap_or(cwd);
+    let found = crate::runs::facts::current_run(&session, Some(at));
     let rec = (found.as_ref()).and_then(|f| query::record(&session.conn, &f.id).ok().flatten());
     let mut read = Read {
         found,
         others_open: false,
     };
     let Some(rec) = rec else {
-        let why =
-            "no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE";
-        return Some(reason(&read, &m.name, why.into()));
+        let seat = ws.seat.moved_to(ws, at);
+        let why = crate::declared::applies::another_project_at(ws, &seat).unwrap_or_else(|| {
+            "no current KB run: start one, then writfold kb deliver prepare --mode M --from FILE"
+                .into()
+        });
+        return Some(reason(&read, &m.name, why));
     };
     let found = crate::runs::facts::delivery_candidates(&session, &rec);
     let call = Call {

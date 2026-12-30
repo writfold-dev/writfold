@@ -27,6 +27,34 @@ pub mod snapshot;
 pub mod span;
 pub mod status;
 
+/// Publish one create-only `writfold-provenance/1` file beside `run_id`'s
+/// records (`runs/<YYYY-MM>/<run>/provenance/<commit>.json`, #1405) through
+/// the KB's write/commit protocol.
+pub fn publish_provenance(
+    ws: &Workspace,
+    run_id: &str,
+    commit_sha: &str,
+    bytes: Vec<u8>,
+) -> Result<String> {
+    let run_dir = crate::workspace::seat::run_dir(&ws.root, run_id);
+    let rel_path = format!("{run_dir}/provenance/{commit_sha}.json");
+    let ops = vec![Op::Create {
+        path: rel_path.clone(),
+        bytes,
+    }];
+    match ws.repo.as_ref() {
+        Some(repo) => {
+            let state = repo.git_dir.join("writfold");
+            commit::apply(ws, &state, "provenance", &ops, no_probe)?;
+        }
+        None => {
+            let state = ws.root.join(".writfold");
+            atomic::apply(&ws.root, &state, &ops, no_probe)?;
+        }
+    }
+    Ok(rel_path)
+}
+
 use crate::emit::Answers as _;
 use crate::emit::{Answer, Frame, Output};
 use crate::error::{KbError, Result};

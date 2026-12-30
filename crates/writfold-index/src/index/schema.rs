@@ -14,13 +14,13 @@
 //! the number stands for.
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "11";
+pub const SCHEMA: &str = "12";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 /// Every table but the two full-text ones.
 const TABLES: &str = "
-PRAGMA user_version = 11;
+PRAGMA user_version = 12;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
@@ -93,6 +93,19 @@ CREATE TABLE mentions(token TEXT NOT NULL, file INTEGER NOT NULL, line INTEGER N
 -- A file's candidates: a refresh replaces them where they differ, and
 -- the edges of one file are made from them. It holds the whole row.
 CREATE INDEX mentions_file ON mentions(file, line);
+-- Commit-seal line provenance records and hunks (`writfold-provenance/1`, #1405).
+CREATE TABLE provenance_records(path TEXT PRIMARY KEY, commit_sha TEXT NOT NULL,
+                                repo TEXT, run_id TEXT, step_id TEXT, session_id TEXT,
+                                stands_for TEXT, truncated INTEGER NOT NULL);
+CREATE INDEX provenance_records_commit ON provenance_records(commit_sha, path);
+CREATE TABLE provenance_hunks(path TEXT NOT NULL, ord INTEGER NOT NULL,
+                              commit_sha TEXT NOT NULL, file_path TEXT NOT NULL,
+                              start_line INTEGER NOT NULL, end_line INTEGER NOT NULL,
+                              digest TEXT NOT NULL, attribution TEXT NOT NULL,
+                              calls TEXT NOT NULL, note TEXT,
+                              PRIMARY KEY(path, ord));
+CREATE INDEX provenance_hunks_commit_file ON provenance_hunks(commit_sha, file_path, start_line, end_line);
+CREATE INDEX provenance_hunks_digest ON provenance_hunks(digest, file_path);
 ";
 
 /// The full-text tables, as a rebuild and the live index hold them.
@@ -141,11 +154,13 @@ pub fn ddl(full_text: bool) -> String {
 /// Phase A rows of one file, deleted before it is re-derived, after its row
 /// of `tri`; those of `refs` are written where they differ
 /// ([`super::refs::replace`]).
-pub const DELETE_FILE: [&str; 8] = [
+pub const DELETE_FILE: [&str; 10] = [
     "DELETE FROM fts WHERE rowid = (SELECT row FROM names WHERE path = ?1)",
     "DELETE FROM names WHERE path = ?1",
     "DELETE FROM files WHERE path = ?1",
     "DELETE FROM run_sidecars WHERE path = ?1",
+    "DELETE FROM provenance_records WHERE path = ?1",
+    "DELETE FROM provenance_hunks WHERE path = ?1",
     "DELETE FROM claims WHERE path = ?1",
     "DELETE FROM claim_aliases WHERE path = ?1",
     "DELETE FROM sections WHERE path = ?1",
@@ -308,12 +323,22 @@ pub const PHASE_B_EDGES_OF: [&str; 4] = [
 /// Every derived table in canonical order, as `(name, select, key
 /// columns)`: the index equals a rebuild when these selects return equal
 /// rows. The key columns name a row in a mismatch report.
-pub const CANONICAL: [(&str, &str, usize); 17] = [
+pub const CANONICAL: [(&str, &str, usize); 19] = [
     ("files", "SELECT * FROM files ORDER BY path", 1),
     (
         "run_sidecars",
         "SELECT * FROM run_sidecars ORDER BY path",
         1,
+    ),
+    (
+        "provenance_records",
+        "SELECT * FROM provenance_records ORDER BY path",
+        1,
+    ),
+    (
+        "provenance_hunks",
+        "SELECT * FROM provenance_hunks ORDER BY path, ord",
+        2,
     ),
     ("claims", "SELECT * FROM claims ORDER BY path", 1),
     (

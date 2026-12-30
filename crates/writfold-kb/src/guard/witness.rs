@@ -15,6 +15,7 @@ use super::ledger::Line;
 use super::rules::{By, Since};
 use std::path::Path;
 use writfold_core::extent::{Coverage, Lines, chain, extend, read_witness, told};
+use writfold_core::guard::saw::{ShellExit, shell_counts};
 use writfold_core::scope::in_scope;
 
 /// What one requirement asks of the ledger.
@@ -27,6 +28,8 @@ pub struct Ask<'a> {
     pub actor: &'a str,
     /// `saw:file.read.whole:`: the reads must reach the file's last line.
     pub whole: bool,
+    /// `saw:shell.ok:`: a matching shell command must have exited 0 (#1635).
+    pub ok: bool,
 }
 
 /// What the ledger holds for one requirement.
@@ -49,6 +52,11 @@ pub enum Witness {
     /// A path matching a `saw:file.read:<glob>` was only looked at (non-text
     /// reply recorded as a plain tool call keeping its path, #1591).
     Looked(String),
+    /// `saw:shell.ok:`: a matching shell command ran but exited non-zero (#1635).
+    FailedShell(i32),
+    /// `saw:shell.ok:`: a matching shell command ran without a recorded exit
+    /// status (legacy ledger line, #1635).
+    UnrecordedExit,
     None,
 }
 
@@ -101,8 +109,39 @@ struct Reads {
     counted: Vec<Lines>,
 }
 
+/// Shell witness for `ask` (`saw:shell:` / `saw:shell.ok:`, #1635).
+fn find_shell(lines: &[Line], ask: &Ask<'_>) -> Witness {
+    let mut failed_shell: Option<i32> = None;
+    let mut unrecorded_exit = false;
+    for line in judged(lines, ask).filter(|l| names(ask.kind, ask.pattern, l)) {
+        let exit = match line.exit {
+            None => ShellExit::Unrecorded,
+            Some(0) => ShellExit::Zero,
+            Some(_) => ShellExit::NonZero,
+        };
+        if shell_counts(ask.ok, exit) {
+            return Witness::Current;
+        }
+        match line.exit {
+            Some(code) => failed_shell = Some(code),
+            None => unrecorded_exit = true,
+        }
+    }
+    if !ask.ok {
+        return Witness::None;
+    }
+    match failed_shell {
+        Some(code) => Witness::FailedShell(code),
+        None if unrecorded_exit => Witness::UnrecordedExit,
+        None => Witness::None,
+    }
+}
+
 /// The witness for `ask`; `now` gives a file's present digest.
 pub fn find(lines: &[Line], ask: &Ask<'_>, now: &dyn Fn(&Path) -> Option<String>) -> Witness {
+    if ask.kind == Kind::Shell {
+        return find_shell(lines, ask);
+    }
     let mut stale = None;
     let mut files: Vec<Reads> = Vec::new();
     for line in judged(lines, ask).filter(|l| names(ask.kind, ask.pattern, l)) {
@@ -206,6 +245,7 @@ mod tests {
             lines: None,
             search_hits: Vec::new(),
             search_cut: false,
+            exit: None,
         }
     }
 
@@ -217,6 +257,7 @@ mod tests {
             by: By::Actor,
             actor,
             whole: false,
+            ok: false,
         }
     }
 

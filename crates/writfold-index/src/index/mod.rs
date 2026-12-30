@@ -19,6 +19,7 @@ pub mod mentions;
 mod open;
 mod partial;
 pub mod place;
+pub mod provenance;
 pub mod query;
 mod refresh;
 pub mod refs;

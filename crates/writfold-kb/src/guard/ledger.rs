@@ -142,6 +142,11 @@ pub fn line_with_search(
         if search_cut {
             map.insert("search_cut".into(), Value::Bool(true));
         }
+        if event.kind == Kind::Shell
+            && let Some(code) = event.exit
+        {
+            map.insert("exit".into(), Value::from(code));
+        }
     }
     out
 }
@@ -291,6 +296,9 @@ pub struct Line {
     pub search_hits: Vec<String>,
     /// Whether the search call was cut/truncated (#1884).
     pub search_cut: bool,
+    /// Recorded exit status for a shell command (`None` for legacy lines or
+    /// hosts that do not report it, #1635).
+    pub exit: Option<i32>,
 }
 
 impl Line {
@@ -309,6 +317,7 @@ impl Line {
             lines: None,
             search_hits: Vec::new(),
             search_cut: false,
+            exit: None,
         }
     }
 }
@@ -359,6 +368,7 @@ fn parse(v: &Value) -> Option<Line> {
                 })
                 .unwrap_or_default(),
             search_cut: v["search_cut"].as_bool().unwrap_or(false),
+            exit: v["exit"].as_i64().and_then(|n| i32::try_from(n).ok()),
         }),
         _ => None,
     }

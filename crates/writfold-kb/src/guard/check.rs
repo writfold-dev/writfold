@@ -16,6 +16,15 @@ use writfold_core::guard::Decision;
 use writfold_core::site::Basis;
 pub use writfold_core::site::Posture;
 
+/// The names of the environment variables the caller has set, and the
+/// session `$WRITFOLD_SESSION` names (#745). The library never reads
+/// its own environment; the binary tells it.
+#[derive(Clone, Debug, Default)]
+pub struct CallerEnv {
+    pub environ: Vec<String>,
+    pub session: Option<String>,
+}
+
 /// The verb's arguments, as the command line gave them.
 #[derive(Clone, Debug, Default)]
 pub struct Args {
@@ -45,12 +54,11 @@ pub struct Args {
     /// `--lines FIRST,RETURNED,TOTAL` with `--kind file.read` (#371): how
     /// much of the file the read returned, as its reporter counts it.
     pub lines: Option<String>,
+    /// `--exit CODE` with `--kind shell` (#1635): the shell command's exit
+    /// status so `saw:shell.ok:<words>` can verify it exited 0.
+    pub exit: Option<String>,
     pub json: bool,
-    /// The names of the environment variables the caller has set, and the
-    /// session `$WRITFOLD_SESSION` names (#745). The library never reads
-    /// its own environment; the binary tells it.
-    pub environ: Vec<String>,
-    pub env_session: Option<String>,
+    pub caller: CallerEnv,
 }
 
 /// What to print and the exit code.
@@ -129,6 +137,16 @@ pub(super) fn from_flags(args: &Args) -> Result<SiteEvent, String> {
             return Err(format!("--lines is for --kind file.read, not {written}"));
         }
         event.lines = Some(lines(text)?);
+    }
+    if let Some(text) = &args.exit {
+        if kind != Kind::Shell {
+            return Err(format!("--exit is for --kind shell, not {written}"));
+        }
+        let code = text
+            .trim()
+            .parse::<i32>()
+            .map_err(|e| format!("--exit takes a whole exit code, not {text:?} ({e})"))?;
+        event.exit = Some(code);
     }
     Ok(event)
 }
@@ -368,9 +386,9 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     ws.hook = args.from_event.is_some();
     // The session `sites.whole` is read for: the event's, else the
     // environment's; with neither, whether an agent host's shell is here.
-    event.session = event.session.or_else(|| args.env_session.clone());
+    event.session = event.session.or_else(|| args.caller.session.clone());
     let (markers, unread) = super::binding::markers(&ws.root);
-    event.agent_shell = agent_shell(&args.environ, &markers, &unread);
+    event.agent_shell = agent_shell(&args.caller.environ, &markers, &unread);
     let now = env.now.unwrap_or_else(crate::time::now);
     let input: Map<String, Value> = event.canonical();
     let sited = site::decide(&ws, &input, (&cwd, env.home.as_deref()), now, posture);

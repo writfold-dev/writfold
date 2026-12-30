@@ -266,7 +266,33 @@ impl Binding {
         if kind == Kind::FileRead {
             out.lines = self.extent(&out.tool, event);
         }
+        if post && kind == Kind::Shell {
+            out.exit = self.shell_exit(event);
+        }
         out
+    }
+
+    /// Exit status of a completed shell command, when the host reports it
+    /// (#1635). Reads `exit_code` or `exitCode` (or `exit`) from `output`;
+    /// for Claude Code's `PostToolUse` (which fires only on success; non-zero
+    /// exits fire `PostToolUseFailure`), defaults to `Some(0)` unless
+    /// `interrupted` is true.
+    fn shell_exit(&self, event: &Map<String, Value>) -> Option<i32> {
+        if let Some(result) = event.get(&self.output) {
+            for key in ["exit_code", "exitCode", "exit"] {
+                if let Some(code) = result
+                    .get(key)
+                    .and_then(Value::as_i64)
+                    .and_then(|n| i32::try_from(n).ok())
+                {
+                    return Some(code);
+                }
+            }
+            if result.get("interrupted").and_then(Value::as_bool) == Some(true) {
+                return None;
+            }
+        }
+        (self.id == "claude-code").then_some(0)
     }
 
     /// True when `tool` is governed by `file_read_text` and this reply does

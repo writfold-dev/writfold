@@ -59,6 +59,7 @@ fn links(kind: Kind) -> &'static [(&'static str, &'static str, Target)] {
         | Kind::Project
         | Kind::ProjectLog
         | Kind::Evidence
+        | Kind::Provenance
         | Kind::Doc => &[],
     }
 }
@@ -141,6 +142,7 @@ fn identity(
         | Kind::Run
         | Kind::Checkpoint
         | Kind::ProjectLog
+        | Kind::Provenance
         | Kind::Doc => return Err(String::new()),
     })
 }
@@ -171,6 +173,7 @@ fn project_of(path: &str, kind: Kind, get: &dyn Fn(&str) -> Option<String>) -> O
         | Kind::Checkpoint
         | Kind::Correction
         | Kind::ProjectLog
+        | Kind::Provenance
         | Kind::Doc => get("project"),
     }
 }

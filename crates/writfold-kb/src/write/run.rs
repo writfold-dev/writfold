@@ -72,17 +72,21 @@ pub fn entry_file(stamp: &str, note: &str) -> String {
     format!("## {stamp}\n\n{}\n", note.trim())
 }
 
-/// The run named, else the current-run pointer.
+/// The run named, else the current-run pointer (refusing another project's
+/// shared pointer in a known repository, #1612).
 pub(crate) fn target(session: &Session<'_>, named: Option<&str>) -> Result<Rec> {
     let id = match named {
         Some(id) => id.to_owned(),
         None => {
-            let found = crate::workspace::seat::current(session.ws, &session.ws.seat);
+            let found = crate::declared::applies::current_known(session.ws, &session.ws.seat);
             let (found, _) = found.ok_or_else(|| {
-                KbError::Refused(
-                    "no current run: pass --run ID, or start one with --new-run --project P --task T"
-                        .into(),
-                )
+                let msg =
+                    crate::declared::applies::another_project_at(session.ws, &session.ws.seat)
+                        .unwrap_or_else(|| {
+                            "no current run: pass --run ID, or start one with --new-run --project P --task T"
+                                .into()
+                        });
+                KbError::Refused(msg)
             })?;
             session.ws.trace().chose = Some((found.id.clone(), found.level));
             found.id

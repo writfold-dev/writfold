@@ -91,6 +91,9 @@ inductive Thing where
   /-- A driven sitting's inbox (`writfold-inbox/1`, #1081): local append-only
   messages, stops and answers beside a session's journal, never a fact. -/
   | inbox
+  /-- Commit-seal line provenance (`writfold-provenance/1`, #1405): create-only
+  record mapping a commit's changed hunks to session calls or rewritten-history hops. -/
+  | provenance
   deriving DecidableEq, Repr
 
 namespace Thing
@@ -99,7 +102,7 @@ namespace Thing
 def all : List Thing :=
   [definition, subject, document, decision, investigation, ticket, run, runState, planEvent, pin,
    invocation, candidate, receipt, statement, row, observation, post, event, index, scratch,
-   actor, adoption, report, inbox]
+   actor, adoption, report, inbox, provenance]
 
 /-- The role each sort plays. A definition is a plan, an actor an agent,
 a run and an event activities; everything else is an entity. -/
@@ -115,7 +118,7 @@ def keeping : Thing → Keeping
   | subject => .external
   | decision | investigation | ticket | report => .rewritten
   | run | runState | planEvent | pin | invocation | candidate | receipt | statement | row
-    | observation | post | adoption => .createNew
+    | observation | post | adoption | provenance => .createNew
   | event | scratch | inbox => .local
   | index => .derived
   | actor => .reported
@@ -142,12 +145,13 @@ def names : Thing → List Thing
   | observation => [run, subject]
   | post => [candidate, run]
   | adoption => [run, planEvent, document, decision, ticket]
+  | provenance => [run, subject]
   | _ => []
 
 /-- How far a sort is from the sorts that name nothing. -/
 def rank : Thing → Nat
   | definition | subject | run | event | index | actor | report | inbox => 0
-  | document | runState | pin | invocation | observation => 1
+  | document | runState | pin | invocation | observation | provenance => 1
   | decision | investigation | ticket | scratch | candidate => 2
   | receipt | statement | post => 3
   | planEvent | row => 4

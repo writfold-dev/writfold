@@ -43,7 +43,7 @@ fn owes(ws: &Workspace, cwd: &Path, q: &Require) -> String {
         Require::Prepared(profile) => format!("an invocation prepared from {profile}"),
         Require::Gate(id) => format!("the gate {id} met"),
         Require::Never => "nothing: it is always refused".into(),
-        Require::Saw(kind, pattern, whole) => {
+        Require::Saw(kind, pattern, qual) => {
             let skill = (format!("{kind:?}") == "Skill").then_some(pattern.as_str());
             match skill {
                 Some(id) => match super::skill_decl::declared(&ws.root, cwd, id) {
@@ -55,9 +55,12 @@ fn owes(ws: &Workspace, cwd: &Path, q: &Require) -> String {
                     }
                     _ => format!("the skill {id}"),
                 },
-                None => match whole {
-                    true => format!("a whole read of {pattern}"),
-                    false => format!(
+                None => match qual {
+                    super::rules::SawQual::Whole => format!("a whole read of {pattern}"),
+                    super::rules::SawQual::Ok => {
+                        format!("a passing shell call matching `{pattern}` (exit 0)")
+                    }
+                    super::rules::SawQual::Plain => format!(
                         "a {} call matching `{pattern}`",
                         format!("{kind:?}").to_lowercase()
                     ),

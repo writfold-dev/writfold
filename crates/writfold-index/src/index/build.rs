@@ -185,6 +185,9 @@ fn derive_file(
         tx.prepare_cached("INSERT INTO run_sidecars VALUES (?1, ?2, ?3)")?
             .execute((&path, &sidecar_state, &unreadable))?;
     }
+    if kind == Kind::Provenance && status == "ok" {
+        super::provenance::insert(tx, &path, &bytes)?;
+    }
     match (status, text) {
         ("ok", _) => insert_facts(tx, &path, facts, (text, row)),
         (_, Some(_)) => forget_file(tx, &path, row),

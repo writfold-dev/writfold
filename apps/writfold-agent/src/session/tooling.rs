@@ -38,6 +38,7 @@ fn make_retained(at: &Where, policy: &mut CorePolicy) -> tools::Retained {
 
 fn host_git_tools(
     at: &Where,
+    policy: &CorePolicy,
     trees: &crate::trees::Trees,
     work: &crate::work::Folders,
     roots: crate::roots::Shared,
@@ -45,6 +46,11 @@ fn host_git_tools(
     (
         tools::Commit {
             work: work.clone(),
+            provenance: Some(tools::ProvenanceContext {
+                session: policy.session.clone(),
+                seen: policy.seen.clone(),
+                names: policy.names.clone(),
+            }),
             ..tools::Commit::new(at.cwd.clone(), at.kb.clone(), trees.clone())
         },
         tools::Worktree {
@@ -75,7 +81,8 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         crate::work::Folders::default(),
         retained.tasks.clone(),
     );
-    let (commit, worktree, push, forward) = host_git_tools(at, &trees, &work, roots.clone());
+    let (commit, worktree, push, forward) =
+        host_git_tools(at, policy, &trees, &work, roots.clone());
     tools::CoreTools {
         web: tools::Web {
             stops: stops.clone(),

@@ -10,5 +10,6 @@ pub mod hex;
 pub mod layout;
 pub mod model;
 pub mod parse;
+pub mod provenance;
 pub mod repo_url;
 pub mod vocab;

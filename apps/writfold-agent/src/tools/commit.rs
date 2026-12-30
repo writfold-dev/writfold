@@ -6,9 +6,11 @@ mod apart;
 mod forward;
 mod git;
 mod plan;
+pub mod provenance;
 mod push;
 mod worktree;
 pub use forward::Forward;
+pub use provenance::Context as ProvenanceContext;
 pub use push::Push;
 pub use worktree::Worktree;
 
@@ -38,6 +40,8 @@ pub struct Commit {
     pub env: Vec<(OsString, OsString)>,
     /// The longest one Git command may take.
     pub bound: Duration,
+    /// Optional session provenance context for recording commit seals (#1405).
+    pub provenance: Option<provenance::Context>,
 }
 
 /// Where a session of `tree` can write: its repository's work tree, whose
@@ -73,6 +77,7 @@ impl Commit {
             work: crate::work::Folders::default(),
             env,
             bound: BOUND,
+            provenance: None,
         }
     }
 
@@ -174,7 +179,7 @@ impl Commit {
             let what = (parent.as_str(), branch.as_str(), asked.message.as_str());
             let snapshots = self.trees.snapshots();
             let made = apart::commit(&mut git, claimed, what, &files, &snapshots)?;
-            let mut done = self.result(&git, shown, &files, &made)?;
+            let mut done = self.result(&git, &at, shown, &files, &made)?;
             done.text.push_str(
                 "\nthe branch holds this commit alone; your tree stays where it was, and your work is still handed in by finishing",
             );
@@ -208,7 +213,7 @@ impl Commit {
         let mut commit = vec!["commit", "-q", "--no-verify", "-F", "-", "--"];
         commit.extend(&files);
         done(git.fed(claimed, &commit, &asked.message)?, "commit")?;
-        self.result(&git, shown, &files, "HEAD")
+        self.result(&git, &at, shown, &files, "HEAD")
     }
 
     /// Read the new commit back: it is complete only when it holds exactly
@@ -216,6 +221,7 @@ impl Commit {
     fn result(
         &self,
         git: &Git,
+        at: &Path,
         shown: &PlannedCommit,
         files: &[&str],
         commit: &str,
@@ -269,6 +275,12 @@ impl Commit {
         text.push_str(&format!("\non {branch} · parent {parent}"));
         if !exact {
             text.push_str("\nthe commit does not hold exactly the files that were shown");
+        }
+        if let Some(ctx) = &self.provenance
+            && let Some(prov_path) =
+                provenance::record_seal(ctx, &self.kb, git, at, &head, &committed)
+        {
+            text.push_str(&format!("\nprovenance: {prov_path}"));
         }
         Ok(Outcome {
             did: Vec::new(),

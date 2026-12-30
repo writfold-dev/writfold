@@ -3,6 +3,7 @@
 //! call the same way under either host. Mapping only (tested).
 use crate::core_policy::{CorePolicy, VIA};
 use writfold_core::native::receipt::{Cover, Found, saw, search_saw};
+use writfold_harness::did::Did;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Status};
 use writfold_kb::guard::{
     binding::Binding,
@@ -185,7 +186,26 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
         event.actor_type = Some("worker".to_owned());
     }
     event.lines = outcome.and_then(|done| done.receipt.lines);
+    if kind == EventKind::Shell {
+        event.exit = outcome.and_then(|done| shell_exit(call, done));
+    }
     event
+}
+
+/// Recorded exit code of a completed shell-like tool call (#1635): reads
+/// `Did::Exit(code)` from `outcome.did` when present; for `kb` calls without
+/// a `Did::Exit`, maps `Status::Ok` to `Some(0)`.
+fn shell_exit(call: &Call, done: &Outcome) -> Option<i32> {
+    if let Some(code) = done.did.iter().find_map(|did| match did {
+        Did::Exit(code) => *code,
+        _ => None,
+    }) {
+        return Some(code);
+    }
+    if call.kind == Kind::Kb {
+        return Some(if done.status == Status::Ok { 0 } else { 1 });
+    }
+    None
 }
 
 /// The ledger line for a returned call, stamped with what every scoped stop

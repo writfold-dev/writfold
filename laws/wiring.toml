@@ -2234,3 +2234,62 @@ package = "writfold-kb"
 target = "followed_flows"
 test = "sealed_gate_write_protection_void_on_edit_caught_floor_and_retry_disclosure"
 why = "bypassing gate::sealed::show_details exposes held-out check details to the agent"
+
+# --- Line provenance (#1405) and passing-command witness (#1635) ---
+
+[[site]]
+id = "provenance-hunk-covers"
+kernel = "writfold_core.provenance.hunk_covers"
+boundary = "provenance"
+file = "crates/writfold-kb/src/verbs/why_line.rs"
+find = """    if let Some(hunk) = direct
+        .into_iter()
+        .find(|h| hunk_covers(h.start_line, h.end_line, blame.orig_line))"""
+replace = """    if let Some(hunk) = direct
+        .into_iter()
+        .find(|_| true)"""
+package = "writfold-kb"
+target = "why_path_line"
+test = "exact_commit_joins_blame_provenance_decision_and_gate_receipt"
+why = "bypassing provenance::hunk_covers attributes line 3 to line 1's unattributed hunk"
+
+[[site]]
+id = "provenance-attribution-status"
+kernel = "writfold_core.provenance.attribution_status"
+boundary = "provenance"
+file = "crates/writfold-kb/src/verbs/why_line.rs"
+find = """    let status = attribution_status(
+        found.commit_matches,
+        found.content_matches,
+        found.has_hop,
+        index_stale,
+    );"""
+replace = "    let status = writfold_core::provenance::Attribution::Current;"
+package = "writfold-kb"
+target = "why_path_line"
+test = "commit_outside_harness_says_no_record_never_claims_person"
+why = "bypassing provenance::attribution_status labels an unrecorded commit as current"
+
+[[site]]
+id = "provenance-known-author"
+kernel = "writfold_core.provenance.known_author"
+boundary = "provenance"
+file = "crates/writfold-kb/src/verbs/why_line.rs"
+find = "    let has_author = known_author(status);"
+replace = "    let has_author = true;"
+package = "writfold-kb"
+target = "why_path_line"
+test = "stale_index_warns_and_never_certifies_current"
+why = "bypassing provenance::known_author suppresses the stale-index behind marker on the provenance row"
+
+[[site]]
+id = "guard-saw-shell-counts"
+kernel = "writfold_core.guard.saw.shell_counts"
+boundary = "guard"
+file = "crates/writfold-kb/src/guard/witness.rs"
+find = "        if shell_counts(ask.ok, exit) {"
+replace = "        if true {"
+package = "writfold-kb"
+target = "saw_shell_ok"
+test = "failing_command_meets_shell_but_refuses_shell_ok"
+why = "bypassing guard::saw::shell_counts lets a failing shell command satisfy saw:shell.ok:"

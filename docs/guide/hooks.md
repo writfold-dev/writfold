@@ -276,7 +276,8 @@ What a session with no run, and a run with no plan, get from each requirement:
 
 To keep a blocking stop rule away from a session that did nothing, give it a [scope key](#a-stop-rule-scoped-by-what-the-turn-did), not a missing `run.current`: "no run is not a pass" stays true for every session the rule is about.
 
-| `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)). It says the command was run, not that it passed: a command that exited non-zero meets it too ([#1635](https://github.com/writfold-dev/writfold/issues/1635)); to require a pass, require a gate (`gate:<id>`) |
+| `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)). It says the command was run, not that it passed: a command that exited non-zero meets it too ([#1635](https://github.com/writfold-dev/writfold/issues/1635)); to require exit 0, use `saw:shell.ok:<words>` or a gate (`gate:<id>`) |
+| `saw:shell.ok:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name that exited with status 0 ([#1635](https://github.com/writfold-dev/writfold/issues/1635); proved `guard::saw::shell_counts`). Refuses non-zero exits and older ledger lines that recorded no exit status |
 | `saw:skill:<name>` | the ledger holds a load of that skill through the harness's skill tool, since the last cut and by this actor (v0.6.0-dev.34). For a skill a `.writfold/skills/<name>.toml` declares ([#712](https://github.com/writfold-dev/writfold/issues/712), [RFC](../rfcs/2026-12-19-skill-load-witness.md)) it is met only by a load line whose `digest` is that of the declared instruction bytes now, or by a whole read of the instruction file at that digest, by this actor since the last cut; a stale or name-only load is not a load |
 | `saw:file.read:<glob>` | the ledger holds a read of a file whose path in its repository the glob matches, and the file's bytes are still the ones it had on disk when the read's line was written (v0.6.0-dev.36). A read of any range meets it: the line is about the file, not about how much of it the call returned ([below](#what-the-harness-reported-saw)) |
 | `saw:file.read.whole:<glob>` | the ledger holds reads of a file the glob matches that, taken in the ledger's order, returned every line of it, from the line counts the harness reported with each read; the file still has the bytes their lines recorded (v0.6.0-dev.70, [#371](https://github.com/writfold-dev/writfold/issues/371); [below](#a-whole-read-sawfilereadwhole)) |
@@ -509,7 +510,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, kb.published, sites.whole, run.closed-when-done, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
+  = note: a rule may require run.current, kb.published, sites.whole, run.closed-when-done, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:shell.ok:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
 ```
 
 The full reading is `writfold kb lint` ([errors](errors.md)).
@@ -1032,9 +1033,15 @@ run run-20261226T090000Z-ab12cd (alpha) was not taken: no asset of alpha names t
 
 A pointer of the work tree or of the session was set there on purpose, and is followed whatever the project. A repository with no remote has no locator, so it takes only those. The KB's own work tree and a folder that is no repository read the shared pointer as before. The harness holds its choice of "the only open run" to the same rule.
 
-`checkpoint` without `--run` refuses, and writes nothing, where the repository is **known** to be another project's: an asset names it, and none of those assets lists the run's project. It names both ways, `--new-run` and `--run`. A repository no asset names is written from as before.
+`checkpoint` without `--run`, guard rules (`run.current`, gate and delivery guards), and `gate` verbs without `--run` follow a weaker rule ([#1612](https://github.com/writfold-dev/writfold/issues/1612)): they refuse the shared pointer only where the repository is **known** to be another project's.
 
-Guards and gate verbs read the shared pointer as before ([#1612](https://github.com/writfold-dev/writfold/issues/1612)). Where a session was told that a run was not taken, start its own with `checkpoint --new-run`, which sets the pointers that all of them read first, or pass `--run`. The harness does this at its start.
+| The repository (its remote against the `locator` of the KB's assets) | The run's project | Session start, `brief`, `resume` ([#1582](https://github.com/writfold-dev/writfold/issues/1582)) | Guards, `gate` verbs, `checkpoint` ([#1612](https://github.com/writfold-dev/writfold/issues/1612)) |
+|---|---|---|---|
+| no asset names it, or it has no remote | any | not followed (unless the run names no project) | followed |
+| an asset names it | one of the asset's projects, or none recorded | followed | followed |
+| an asset names it | another project | not followed; names the run and `writfold kb resume RUN --here` | not followed (no current run, nothing written); names the run and `writfold kb resume RUN --here` |
+
+Pointers set on the work tree or on the session were set there on purpose and are followed under both rules. The KB's own work tree and a folder that is no repository are unchanged. Where a run was not taken, start a run for this project with `checkpoint --new-run`, pass `--run`, or take that run on purpose with `writfold kb resume RUN --here`.
 
 **The KB's own work tree has no pointer of its own.** A run started with the working directory inside the KB is the shared pointer's (and the session's), so a verb run in the KB follows the run made current last.
 

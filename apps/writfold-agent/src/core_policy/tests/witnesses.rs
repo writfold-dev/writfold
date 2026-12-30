@@ -214,3 +214,67 @@ fn a_commands_result_is_never_gate_credit() -> TestResult {
     );
     Ok(())
 }
+
+/// `saw:shell.ok:<words>` requires a matching shell command with exit 0;
+/// a non-zero exit satisfies `saw:shell:<words>` only (#1635).
+#[test]
+fn shell_ok_requires_zero_exit_in_native_harness() -> TestResult {
+    let (_dir, at) = world("shell-ok")?;
+    std::fs::write(
+        at.join(".writfold/guards/need-ok.toml"),
+        "schema = \"writfold-guard-rule/1\"\nid = \"need-ok\"\nevent = \"pre-tool-use\"\n\
+         commands = [\"git push\"]\nrequire = [\"saw:shell.ok:cargo test\"]\naction = \"deny\"\n",
+    )?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let push = call(1, "run", Kind::Shell, "git push");
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &push).decision,
+        Decision::Deny
+    );
+
+    let empty_receipt = || Receipt {
+        record: None,
+        source: None,
+        coverage: Coverage::Whole,
+        lines: None,
+    };
+    let fail_test = call(2, "run", Kind::Shell, "cargo test");
+    let failed = Outcome {
+        did: vec![writfold_harness::did::Did::Exit(Some(1))],
+        status: Status::Error,
+        text: "exit 1\n".into(),
+        receipt: empty_receipt(),
+    };
+    policy.consult(Asked {
+        site: Site::PostTool,
+        agent: AgentId::MAIN,
+        call: Some(&fail_test),
+        outcome: Some(&failed),
+        said: None,
+    });
+    let after_fail = ask(&mut policy, Site::PreTool, &push);
+    assert_eq!(after_fail.decision, Decision::Deny, "{}", after_fail.reason);
+    assert!(
+        after_fail.reason.contains("exited 1"),
+        "expected exit-code refusal, got: {}",
+        after_fail.reason
+    );
+
+    let pass_test = call(3, "run", Kind::Shell, "cargo test");
+    let passed = Outcome {
+        did: vec![writfold_harness::did::Did::Exit(Some(0))],
+        status: Status::Ok,
+        text: "ok\n".into(),
+        receipt: empty_receipt(),
+    };
+    policy.consult(Asked {
+        site: Site::PostTool,
+        agent: AgentId::MAIN,
+        call: Some(&pass_test),
+        outcome: Some(&passed),
+        said: None,
+    });
+    let after_pass = ask(&mut policy, Site::PreTool, &push);
+    assert_eq!(after_pass.decision, Decision::Pass, "{}", after_pass.reason);
+    Ok(())
+}

@@ -6,6 +6,7 @@
 //! gate declares in `retain` are the exception: they are published with the
 //! receipt, in the same write plan ([`super::retain`]).
 mod command;
+mod isolated;
 mod window;
 use super::{def, exec, status, subject};
 use crate::emit::Answers as _;

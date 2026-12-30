@@ -588,6 +588,11 @@ start_from = [
     "writfold_core::gate::sealed::catch_floor",
     "writfold_core::gate::sealed::retry_note",
     "writfold_core::gate::sealed::show_details",
+    # Line provenance (#1405) and passing-command witness (#1635)
+    "writfold_core::provenance::hunk_covers",
+    "writfold_core::provenance::attribution_status",
+    "writfold_core::provenance::known_author",
+    "writfold_core::guard::saw::shell_counts",
 ]
 
 

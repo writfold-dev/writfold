@@ -94,6 +94,7 @@ pub mod planfresh;
 pub mod pointer;
 pub mod policy;
 pub mod prose;
+pub mod provenance;
 pub mod publish;
 pub mod query;
 pub mod readings;

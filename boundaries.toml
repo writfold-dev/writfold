@@ -107,7 +107,7 @@ order = [
   "account", "brief", "bytes", "author", "catalog", "command", "decision", "diag", "exit_inputs",
   "extent", "find", "graph", "grounding", "guard", "census", "conflict", "flow", "followed", "home",
   "invariant", "investigation", "miss", "observe", "order", "packet", "passage", "life",
-  "planfresh", "pointer", "publish", "receiver", "records", "route", "rulescope", "runs", "scope", "site",
+  "planfresh", "pointer", "provenance", "publish", "receiver", "records", "route", "rulescope", "runs", "scope", "site",
   "stopactor", "subject", "target", "verdict", "crawl", "idle", "pin", "gate", "checklist",
   "bind", "claims", "exit_capture", "exits", "exit_binding", "exit_history", "ground",
   "handoff", "invoke", "policy", "inventory", "plan", "compose", "delivery", "prose", "receipt",
@@ -132,7 +132,7 @@ order = ["gitconfig", "contain", "fs", "own_home", "threads", "process", "git", 
 against = []
 
 [crate.writfold-records]
-order = ["repo_url", "hex", "cursor", "layout", "model", "parse", "vocab", "crate"]
+order = ["repo_url", "hex", "cursor", "layout", "model", "provenance", "parse", "vocab", "crate"]
 against = []
 
 [crate.writfold-sources]

@@ -4,7 +4,7 @@
 //! root applies to every project; one in a repository applies only under
 //! that repository (it is found by walking up from the working directory,
 //! never by spawning Git). Finding rules only reads files.
-pub use crate::defs::require::{Require, SAW_KINDS};
+pub use crate::defs::require::{Require, SAW_KINDS, SawQual};
 use crate::defs::{Problem, read_text};
 use crate::shell;
 use std::path::{Path, PathBuf};
@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 20] = [
+pub const REQUIREMENTS: [&str; 21] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
@@ -34,6 +34,7 @@ pub const REQUIREMENTS: [&str; 20] = [
     "saw:file.read:<glob>",
     "saw:file.read.whole:<glob>",
     "saw:shell:<words>",
+    "saw:shell.ok:<words>",
     "saw:skill:<name>",
     "saw:spawn:<type>",
     "saw:tool:<name>",

@@ -4,7 +4,7 @@
 use super::Owed;
 use crate::guard::event::Kind;
 use crate::guard::ledger::{self, State};
-use crate::guard::rules::{By, Since};
+use crate::guard::rules::{By, SawQual, Since};
 use crate::guard::witness::{self, Ask, Witness};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
@@ -117,11 +117,17 @@ impl Seen {
 }
 
 /// What the requirement asks for, and the call that would meet it.
-pub(super) fn wording(kind: Kind, whole: bool, pattern: &str) -> (String, String) {
-    if whole {
+pub(super) fn wording(kind: Kind, qual: SawQual, pattern: &str) -> (String, String) {
+    if qual == SawQual::Whole {
         return (
             format!("a whole read of {pattern}"),
             format!("read {pattern} through the harness's read tool without a range"),
+        );
+    }
+    if qual == SawQual::Ok && kind == Kind::Shell {
+        return (
+            format!("a passing shell command `{pattern}` (exit 0)"),
+            format!("run `{pattern}` and have it exit 0"),
         );
     }
     match kind {
@@ -196,11 +202,13 @@ pub(super) fn state(seen: &Seen, (kind, whole): (Kind, bool), what: &str) -> (Le
 /// One `saw:` requirement's fact and, when it is not met, what is owed.
 pub(super) fn fact(
     seen: Option<&Seen>,
-    (kind, whole): (Kind, bool),
+    (kind, qual): (Kind, SawQual),
     pattern: &str,
     (since, by): (Since, By),
 ) -> Owed {
-    let (what, next) = wording(kind, whole, pattern);
+    let whole = qual == SawQual::Whole;
+    let ok = qual == SawQual::Ok;
+    let (what, next) = wording(kind, qual, pattern);
     let Some(seen) = seen else {
         return Owed::of(Fact::Unknown, "the session ledger was not read".into());
     };
@@ -221,6 +229,7 @@ pub(super) fn fact(
         by,
         actor: &seen.who.actor,
         whole,
+        ok,
     };
     let found = match (&seen.read, unreported) {
         (Some(read), false) => witness::find(&read.lines, &ask, &witness::digest_now),
@@ -241,6 +250,12 @@ pub(super) fn fact(
         ),
         (Fact::Unmet, _, Witness::Looked(path)) => format!(
             "saw:file.read:{pattern} is not met: {path} was looked at, and a look is not a read. Nothing the agent can do meets this for a picture: narrow the rule's glob, or set the rule to mode = \"audit\"."
+        ),
+        (Fact::Unmet, _, Witness::FailedShell(code)) => format!(
+            "the harness reported `{pattern}` {at}, but it exited {code} (saw:shell.ok: requires exit 0); next: {next}"
+        ),
+        (Fact::Unmet, _, Witness::UnrecordedExit) => format!(
+            "the harness reported `{pattern}` {at} without an exit status (saw:shell.ok: requires exit 0); next: {next}"
         ),
         (Fact::Unmet, _, _) => format!("the harness has not reported {what} {at}; next: {next}"),
         (_, (true, _), _) => format!(

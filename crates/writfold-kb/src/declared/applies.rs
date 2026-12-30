@@ -11,13 +11,47 @@ use serde_json::Value;
 use std::path::Path;
 use writfold_runtime::fs::read_file_to_string;
 
-/// The run a session takes as its own: its seat's current run under this
-/// rule. What a session starts from reads this; a guard or a gate verb
-/// reads [`crate::runs::current_in`], which does not ask.
+/// The run a session takes as its own: its seat's current run under the
+/// `#1582` rule (a repository no asset names does not follow a project run).
 pub fn current_in(ws: &Workspace) -> Option<String> {
     let seat = &ws.seat;
     let found = crate::workspace::seat::current_following(ws, seat, &|id| about(ws, seat, id));
     found.map(|(found, _)| found.id)
+}
+
+/// The run a guard, gate verb, or checkpoint takes in `seat` (#1612): the
+/// shared pointer is refused only when an asset names the repository and
+/// the run's project is another project.
+pub fn current_known(ws: &Workspace, seat: &Seat) -> Option<(crate::workspace::seat::Found, bool)> {
+    crate::workspace::seat::current_following(ws, seat, &|id| not_another_project(ws, seat, id))
+}
+
+/// Whether the shared pointer to run `id` applies in `seat` for guards,
+/// gate verbs, and checkpoints (#1612): false only when an asset names the
+/// repository, the run names a project, and none of the asset's projects is
+/// that project.
+pub fn not_another_project(ws: &Workspace, seat: &Seat, id: &str) -> bool {
+    let Some(project) = project(ws, id) else {
+        return true;
+    };
+    let Some(owners) = owners(ws, seat) else {
+        return true;
+    };
+    owners.is_empty() || owners.contains(&project)
+}
+
+/// One line naming the shared-pointer run refused in `seat` because this
+/// repository is known to be another project's (#1612), naming both the run
+/// and `writfold kb resume RUN --here`.
+pub fn another_project_at(ws: &Workspace, seat: &Seat) -> Option<String> {
+    let (found, _) = crate::workspace::seat::current_following(ws, seat, &|_| true)?;
+    let project = project(ws, &found.id).filter(|_| found.level == "shared")?;
+    let owners = owners(ws, seat)?;
+    let other = owners.first().filter(|_| !owners.contains(&project))?;
+    let id = found.id;
+    Some(format!(
+        "no current run: shared pointer names run {id} ({project}), and this repository is an asset of {other}; start a run here with --new-run --project {other} --task T, or take it on purpose: writfold kb resume {id} --here"
+    ))
 }
 
 /// One line saying which run the seat did not take, why, and how to take
@@ -56,7 +90,7 @@ pub fn another_project(ws: &Workspace) -> Option<String> {
     let other = owners.first().filter(|_| !owners.contains(&project))?;
     let id = found.id;
     Some(format!(
-        "run {id} is of {project}, and this repository is an asset of {other}: nothing was written; start a run here with --new-run --project {other} --task T, or write into that one with --run {id}"
+        "run {id} is of {project}, and this repository is an asset of {other}: nothing was written; start a run here with --new-run --project {other} --task T, write into that one with --run {id}, or take it on purpose: writfold kb resume {id} --here"
     ))
 }
 

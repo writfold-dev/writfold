@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=584 declared_out=427 remainder=0 of 1011`
+`LAW_COVERAGE judged=588 declared_out=427 remainder=0 of 1015`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -18750,6 +18750,146 @@ held_out_hides_from_agent : showDetails true false = false
 - Implemented by: `gate.sealed.show_details`
 - Caught by: `sealed-law-held-out-leaks-details`
 
+## Line provenance join (`kb why PATH:LINE`): hunk bounds, rewritten-history attribution, stale-index dominance, and unrecorded-never-claims-person (#1405)
+
+From `proofs/Calculus/Provenance.lean`.
+
+### `Calculus.Provenance.covers_within_bounds`
+
+A hunk covers `line` iff `start ≥ 1`, `start ≤ line`, and `line ≤ endLine`.
+
+```lean
+covers_within_bounds (start endLine line : Nat) : hunkCovers start endLine line = true ↔ start ≥ 1 ∧ start ≤ line ∧ line ≤ endLine
+```
+
+- Implemented by: `provenance.hunk_covers`
+- Caught by: `provenance-law-covers-allows-zero`, `provenance-law-covers-ignores-end`
+
+### `Calculus.Provenance.zero_line_never_covered`
+
+Line 0 is never covered by any 1-based hunk range.
+
+```lean
+zero_line_never_covered (start endLine : Nat) : hunkCovers start endLine 0 = false
+```
+
+- Implemented by: `provenance.hunk_covers`
+- Caught by: `provenance-law-covers-allows-zero`
+
+### `Calculus.Provenance.empty_range_covers_nothing`
+
+An inverted range (`endLine < start`) covers no line.
+
+```lean
+empty_range_covers_nothing (start endLine line : Nat) (h : endLine < start) : hunkCovers start endLine line = false
+```
+
+- Implemented by: `provenance.hunk_covers`
+- Caught by: `provenance-law-covers-ignores-end`
+
+### `Calculus.Provenance.stale_index_wins`
+
+A stale index always yields `staleIndex`.
+
+```lean
+stale_index_wins (cm bm hh : Bool) : attributionStatus cm bm hh true = .staleIndex
+```
+
+- Implemented by: `provenance.attribution_status`
+- Caught by: `provenance-law-stale-not-first`
+
+### `Calculus.Provenance.moved_names_hop_or_content`
+
+A moved attribution requires the corresponding content-digest or hop witness.
+
+```lean
+moved_names_hop_or_content (cm bm hh stale : Bool) : (attributionStatus cm bm hh stale = .movedByContent → bm = true) ∧ (attributionStatus cm bm hh stale = .movedByHop → hh = true)
+```
+
+- Implemented by: `provenance.attribution_status`
+- Caught by: `provenance-law-moved-swaps-content-hop`
+
+### `Calculus.Provenance.unrecorded_only_when_no_match`
+
+`unrecorded` holds iff the index is fresh and no provenance source matched.
+
+```lean
+unrecorded_only_when_no_match (cm bm hh stale : Bool) : attributionStatus cm bm hh stale = .unrecorded ↔ stale = false ∧ cm = false ∧ bm = false ∧ hh = false
+```
+
+- Implemented by: `provenance.attribution_status`
+- Caught by: `provenance-law-unrecorded-becomes-current`
+
+### `Calculus.Provenance.unrecorded_never_claims_person`
+
+An unrecorded line never claims a person or recorded author wrote it.
+
+```lean
+unrecorded_never_claims_person : knownAuthor .unrecorded = false
+```
+
+- Implemented by: `provenance.known_author`
+- Caught by: `provenance-law-unrecorded-claims-person`
+
+### `Calculus.Provenance.stale_never_claims_known`
+
+A stale index never claims a known author.
+
+```lean
+stale_never_claims_known : knownAuthor .staleIndex = false
+```
+
+- Implemented by: `provenance.known_author`
+- Caught by: `provenance-law-stale-claims-known`
+
+## Passing-command witness (`saw:shell.ok:<words>`): zero exit required, legacy unrecorded exit refused, and implication into `saw:shell:` (#1635)
+
+From `proofs/Calculus/Saw.lean`.
+
+### `Calculus.Saw.shell_ok_requires_zero_exit`
+
+`saw:shell.ok:` is met iff the matching command recorded exit status 0.
+
+```lean
+shell_ok_requires_zero_exit (exit : ShellExit) : shellCounts true exit = true ↔ exit = .zero
+```
+
+- Implemented by: `guard.saw.shell_counts`
+- Caught by: `saw-law-ok-accepts-unrecorded`, `saw-law-ok-accepts-nonzero`
+
+### `Calculus.Saw.shell_ok_implies_shell`
+
+Any ledger entry that meets `saw:shell.ok:` also meets `saw:shell:`.
+
+```lean
+shell_ok_implies_shell (exit : ShellExit) : shellCounts true exit = true → shellCounts false exit = true
+```
+
+- Implemented by: `guard.saw.shell_counts`
+- Caught by: `saw-law-shell-rejects-zero`
+
+### `Calculus.Saw.shell_ok_refuses_unrecorded`
+
+A legacy ledger line with no recorded exit status never meets `saw:shell.ok:`.
+
+```lean
+shell_ok_refuses_unrecorded : shellCounts true .unrecorded = false
+```
+
+- Implemented by: `guard.saw.shell_counts`
+- Caught by: `saw-law-ok-accepts-unrecorded`
+
+### `Calculus.Saw.shell_ok_refuses_nonzero`
+
+A command that exited non-zero never meets `saw:shell.ok:`.
+
+```lean
+shell_ok_refuses_nonzero : shellCounts true .nonZero = false
+```
+
+- Implemented by: `guard.saw.shell_counts`
+- Caught by: `saw-law-ok-accepts-nonzero`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -18946,6 +19086,7 @@ kernel that runs, or it goes.
 | `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
 | `guard.require.settled_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.settled_fact_implements` |
 | `guard.require.step_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.step_fact_implements` |
+| `guard.saw.shell_counts` | `Calculus.Saw.shellCounts` | `Writfold.Core.Conform.guard_saw_shell_counts_implements` |
 | `guard.stopscope.in_stop_scope` | `Calculus.StopScope.inScope` | `Writfold.Core.Conform.in_stop_scope_implements` |
 | `guard.stopscope.stop_scope` | `Calculus.StopScope.scopeFact` | `Writfold.Core.Conform.stop_scope_implements` |
 | `guard.verdict` | `Calculus.admit` | `Writfold.Core.Conform.guard_verdict_implements` |
@@ -19236,6 +19377,9 @@ kernel that runs, or it goes.
 | `policy.summary` | `Calculus.universal` | `Writfold.Core.Conform.policy_summary_implements` |
 | `policy.summary_with_unseen_skip` | `Calculus.Union.unseenSkipComplete` | `Writfold.Core.Conform.union_summary_with_unseen_skip_spec` |
 | `prose.verdict` | `Calculus.settle` | `Writfold.Core.Conform.prose_verdict_implements` |
+| `provenance.attribution_status` | `Calculus.Provenance.attributionStatus` | `Writfold.Core.Conform.provenance_attribution_status_implements` |
+| `provenance.hunk_covers` | `Calculus.Provenance.hunkCovers` | `Writfold.Core.Conform.provenance_hunk_covers_implements` |
+| `provenance.known_author` | `Calculus.Provenance.knownAuthor` | `Writfold.Core.Conform.provenance_known_author_implements` |
 | `query.any` | `Calculus.Scan.any` | `Writfold.Core.Conform.any_implements` |
 | `query.expect` | `Calculus.expect` | `Writfold.Core.Conform.expect_implements` |
 | `query.holds` | `Calculus.holds` | `Writfold.Core.Conform.holds_implements` |
