@@ -307,22 +307,20 @@ fn read_only_child_first_request_bytes_gate() -> TestResult {
         total_bytes >= instructions_bytes + tools_bytes + input_bytes,
         "parts exceed total: total={total_bytes}, instr={instructions_bytes}, tools={tools_bytes}, input={input_bytes}"
     );
-    let offers_edit = child_json["tools"]
+    let tool_names: Vec<&str> = child_json["tools"]
         .as_array()
-        .is_some_and(|list| list.iter().any(|t| t["name"] == "edit"));
-    if !offers_edit {
-        // #1066 has landed: enforce the 4,500-byte gate strictly.
-        assert!(
-            total_bytes <= READ_ONLY_CHILD_FIRST_REQUEST_GATE_BYTES,
-            "read-only child first request {total_bytes} bytes > {READ_ONLY_CHILD_FIRST_REQUEST_GATE_BYTES} (instructions={instructions_bytes}, tools={tools_bytes}, input={input_bytes})"
-        );
-    } else {
-        // Pre-#1066 branch (provider* is owned by #1066 track): record and bound
-        // current un-cut size so merging with #1066 activates the <= 4,500 gate automatically.
-        assert!(
-            total_bytes <= 18_000,
-            "un-cut child first request regressed unexpectedly: {total_bytes} bytes (instructions={instructions_bytes}, tools={tools_bytes}, input={input_bytes})"
-        );
-    }
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t["name"].as_str())
+        .collect();
+    assert_eq!(
+        tool_names,
+        vec!["read", "search", "kb", "skill", "mail"],
+        "read-only child must receive the first of the three fixed lists"
+    );
+    assert!(
+        total_bytes <= READ_ONLY_CHILD_FIRST_REQUEST_GATE_BYTES,
+        "read-only child first request {total_bytes} bytes > {READ_ONLY_CHILD_FIRST_REQUEST_GATE_BYTES} (instructions={instructions_bytes}, tools={tools_bytes}, input={input_bytes})"
+    );
     Ok(())
 }

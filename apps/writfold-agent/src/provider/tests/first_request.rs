@@ -3,7 +3,7 @@ use super::*;
 use crate::provider::{Endpoint, OpenAi, Secret};
 use serde_json::Value;
 use writfold_core::native::authority::Act;
-use writfold_harness::{event::Released, id::AgentId, port::Model, profile::child_asks};
+use writfold_harness::{event::Released, id::AgentId, port::Model};
 
 fn sample_model() -> Result<OpenAi, String> {
     let endpoint = Endpoint::new("http://127.0.0.1:1".into(), Secret::new(KEY.into())?);
@@ -63,35 +63,55 @@ fn read_only_child_never_gets_refused_tools_and_starts_under_budget() -> Result<
         ro_raw.len()
     );
 
-    // 2. Child with no profile and no tree (read-only plain spawn).
+    // 2. Child with no profile and no tree (plain read-only: fixed list 1).
     let plain_ro = AgentId(2);
-    let plain_acts: Vec<Act> = child_asks()
-        .into_iter()
-        .filter(|a| *a != Act::Write)
-        .collect();
-    model.grants(plain_ro, &plain_acts);
+    model.grants(plain_ro, &[Act::Read, Act::Kb, Act::Skill, Act::Mail]);
     model.assemble(plain_ro, &main_prompt);
     let plain_raw = model.body(plain_ro);
     let plain_json: Value = serde_json::from_str(&plain_raw).map_err(|e| e.to_string())?;
     let plain_tools = tool_names(&plain_json);
-    for refused in ["edit", "worktree", "commit", "adopt"] {
+    assert_eq!(plain_tools, vec!["read", "search", "kb", "skill", "mail"]);
+    for refused in ["edit", "worktree", "commit", "adopt", "run", "web", "spawn"] {
         assert!(
             !plain_tools.contains(&refused.to_owned()),
             "plain read-only child offered {refused}"
         );
     }
 
-    // 3. Child with tree="own" ([Read, Write, Run, Report]).
-    let own_tree = AgentId(3);
+    // 3. Plain writing child (fixed list 2) & root (fixed list 3): nested prefixes.
+    let plain_rw = AgentId(3);
+    model.grants(
+        plain_rw,
+        &[
+            Act::Read,
+            Act::Kb,
+            Act::Skill,
+            Act::Mail,
+            Act::Write,
+            Act::Run,
+        ],
+    );
+    model.assemble(plain_rw, &main_prompt);
+    let rw_raw = model.body(plain_rw);
+    let rw_json: Value = serde_json::from_str(&rw_raw).map_err(|e| e.to_string())?;
+    let rw_tools = tool_names(&rw_json);
+    assert_eq!(
+        rw_tools,
+        vec!["read", "search", "kb", "skill", "mail", "edit", "run"]
+    );
+    let main_json: Value = serde_json::from_str(&main_raw).map_err(|e| e.to_string())?;
+    let main_tools = tool_names(&main_json);
+    assert!(rw_tools.starts_with(&plain_tools));
+    assert!(main_tools.starts_with(&rw_tools));
+
+    // 4. Child with tree="own" profile ([Read, Write, Run, Report]).
+    let own_tree = AgentId(4);
     model.grants(own_tree, &[Act::Read, Act::Write, Act::Run, Act::Report]);
     model.assemble(own_tree, &main_prompt);
     let own_raw = model.body(own_tree);
     let own_json: Value = serde_json::from_str(&own_raw).map_err(|e| e.to_string())?;
     let own_tools = tool_names(&own_json);
-    assert_eq!(
-        own_tools,
-        vec!["read", "search", "edit", "run", "worktree", "report"]
-    );
+    assert_eq!(own_tools, vec!["read", "search", "edit", "run", "report"]);
 
     eprintln!(
         "=== AFTER #1066 ===\nmain: {} bytes (~{} tok)\nplain_ro: {} bytes (~{} tok)\nro_profile: {} bytes (~{} tok)\nown_tree: {} bytes (~{} tok)",

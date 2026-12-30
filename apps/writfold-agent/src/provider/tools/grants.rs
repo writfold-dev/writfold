@@ -42,7 +42,8 @@ fn offered_under(name: &str, acts: &[Act]) -> bool {
     match name {
         "read" | "search" => has(Act::Read),
         "web" => has(Act::Fetch),
-        "edit" | "worktree" => has(Act::Write),
+        "edit" => has(Act::Write),
+        "worktree" | "adopt" => has(Act::Write) && has(Act::Spawn),
         "run" | "task" => has(Act::Run),
         "kb" => has(Act::Kb) || has(Act::Gate) || has(Act::Plan),
         "skill" => has(Act::Skill),
@@ -52,7 +53,6 @@ fn offered_under(name: &str, acts: &[Act]) -> bool {
         "ask" => has(Act::Ask),
         "spawn" => has(Act::Spawn),
         "mail" => has(Act::Mail),
-        "adopt" => has(Act::Write) && has(Act::Spawn),
         "report" => has(Act::Report),
         _ => true,
     }

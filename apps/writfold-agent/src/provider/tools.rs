@@ -38,6 +38,11 @@ pub fn definitions() -> Vec<Value> {
 }
 
 /// The list as a session whose turns may spend `allowance` requests sends it.
+/// Ordered as three nested prefixes (#1066, #1843):
+/// 1. reading tools: `read`, `search`, `kb`, `skill`, `mail`
+/// 2. writing tools: prefix 1 + `edit`, `run`
+/// 3. root tools: prefix 2 + `web`, `deliver`, `publish`, `commit`, `worktree`,
+///    `ask`, `report`, `spawn`, `adopt`
 pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
@@ -88,7 +93,9 @@ fn commit() -> Value {
     )
 }
 
-/// The tools of the work tree and the KB.
+/// The tools of the work tree and the KB, ordered in nested prefixes:
+/// reading (`read`, `search`, `kb`, `skill`, `mail`), then writing (`edit`, `run`),
+/// then remaining root tools (`web`, `deliver`, `publish`).
 fn session_tools() -> Vec<Value> {
     let text = |about: &str| json!({"type": "string", "description": about});
     vec![
@@ -111,7 +118,19 @@ fn session_tools() -> Vec<Value> {
                     "regex": {"type": "boolean"}}),
             &[],
         ),
-        web(),
+        function(
+            "kb",
+            KB,
+            &json!({"line": text("the verb and its arguments, without `writfold kb`")}),
+            &["line"],
+        ),
+        function(
+            "skill",
+            "Load a declared skill by its ID.",
+            &json!({"id": text("the skill ID")}),
+            &["id"],
+        ),
+        fleet::mail_definition(),
         function(
             "edit",
             "Change a file in one of three ways. `before` and `after`: replace one exact occurrence, which must lie within lines you have read. `edits`: several such replacements as one all-or-nothing edit, applied in order, each to the text the earlier ones left. `create`: write a new file with that text; it never overwrites.",
@@ -142,18 +161,7 @@ fn session_tools() -> Vec<Value> {
                     "timeout_s": {"type": "integer", "description": "seconds before the command is stopped with everything it started: 120 when left out, 3600 at most; the operator can stop it sooner with Esc"}}),
             &["command"],
         ),
-        function(
-            "kb",
-            KB,
-            &json!({"line": text("the verb and its arguments, without `writfold kb`")}),
-            &["line"],
-        ),
-        function(
-            "skill",
-            "Load a declared skill by its ID.",
-            &json!({"id": text("the skill ID")}),
-            &["id"],
-        ),
+        web(),
         function(
             "deliver",
             "Check a delivery candidate over its exact bytes against its mode's checks; it passes only when the candidate is ready.",

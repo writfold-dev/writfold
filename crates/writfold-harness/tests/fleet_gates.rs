@@ -154,12 +154,15 @@ fn two_readers_beside_command_model(log: &Arc<Log>) -> GateModel {
             (None, done_steps(vec![ModelStep::Text("built".into())])),
         ]),
     );
-    for (id, file, reply) in [(2, "a.rs", "read a"), (3, "b.rs", "read b")] {
+    for (id, wait_for, file, reply) in [
+        (2, "run#1 starts", "a.rs", "read a"),
+        (3, "answered 2#1", "b.rs", "read b"),
+    ] {
         model.scripts.insert(
             AgentId(id),
             VecDeque::from([
                 (
-                    Some("run#1 starts"),
+                    Some(wait_for),
                     done_steps(vec![call("read", Kind::Read, file, "")]),
                 ),
                 (None, done_steps(vec![ModelStep::Text(reply.into())])),

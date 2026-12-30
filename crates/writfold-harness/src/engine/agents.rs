@@ -229,10 +229,35 @@ impl Engine {
         profile: Option<crate::profile::Profile>,
         out: &mut Vec<Command>,
     ) {
-        let offered: Vec<Act> = ALL_ACTS
-            .into_iter()
-            .filter(|act| held.contains(act) || askable.contains(act))
-            .collect();
+        // A declared profile offers tools covering its grant; a plain child
+        // without a profile uses the fixed reading prefix (or writing prefix
+        // when granted Write), plus anything explicitly named in `askable`
+        // (#1066, #1843).
+        let offered: Vec<Act> = if profile.is_some() {
+            ALL_ACTS
+                .into_iter()
+                .filter(|act| held.contains(act) || askable.contains(act))
+                .collect()
+        } else {
+            let plain_set: &[Act] = if held.contains(&Act::Write) {
+                &[
+                    Act::Read,
+                    Act::Kb,
+                    Act::Skill,
+                    Act::Mail,
+                    Act::Write,
+                    Act::Run,
+                ]
+            } else {
+                &[Act::Read, Act::Kb, Act::Skill, Act::Mail]
+            };
+            ALL_ACTS
+                .into_iter()
+                .filter(|act| {
+                    (plain_set.contains(act) && held.contains(act)) || askable.contains(act)
+                })
+                .collect()
+        };
         let (child, mut shown) =
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
