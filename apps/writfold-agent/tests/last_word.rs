@@ -49,13 +49,16 @@ fn a_dead_standard_error_changes_no_exit_code() -> TestResult {
     let line = serde_json::json!({"request": "{}", "response": answer});
     std::fs::write(&recording, format!("{line}\n"))?;
     let recording = recording.display().to_string();
+    let not_a_journal = dir.join("not-a-journal.txt");
+    std::fs::write(&not_a_journal, "not json\n")?;
+    let not_a_journal = not_a_journal.display().to_string();
     // What each says, and how it is made to say it.
     let cases: [(&str, &[&str]); 7] = [
         ("writfold: ", &["--kb", "no-such-folder", "--prompt", "go"]),
         ("(--kb)", &["--kb", ".", "--script", &script]),
         ("usage: writfold sessions count", &["sessions", "nothing"]),
         // A file that is no journal.
-        ("could not be read", &["sessions", "count", &recording]),
+        ("could not be read", &["sessions", "count", &not_a_journal]),
         (
             "--method is key or chatgpt",
             &["login", "--method", "bogus"],

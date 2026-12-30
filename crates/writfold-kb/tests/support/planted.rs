@@ -34,6 +34,26 @@ pub fn planted_world() -> TestResult<(World, PathBuf)> {
             "{\"state\":\"done\"}\n",
         )?;
     }
+    // Two commit-seal provenance records, for `provenance_records` and `provenance_hunks`.
+    for (run, sha, digest) in [
+        (
+            "runs/planted-01/provenance",
+            "1111111111111111111111111111111111111111",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        ),
+        (
+            "runs/planted-02/provenance",
+            "2222222222222222222222222222222222222222",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        ),
+    ] {
+        let dir = w.kb.join(run);
+        std::fs::create_dir_all(&dir)?;
+        let body = format!(
+            "{{\"schema\":\"writfold-provenance/1\",\"commit\":\"{sha}\",\"hunks\":[{{\"path\":\"src/lib.rs\",\"start_line\":1,\"end_line\":2,\"digest\":\"{digest}\",\"attribution\":\"attributed\",\"calls\":[{{\"session\":\"sess-1\",\"call\":1,\"agent\":\"main\"}}]}}]}}\n"
+        );
+        std::fs::write(dir.join(format!("{sha}.json")), body)?;
+    }
     // The duplicate makes every answer partial, never failed.
     let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
     assert_eq!(exit, PARTIAL, "{text}");

@@ -8,6 +8,29 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.7
+
+Seventh `0.7.0` development release: line-level provenance (`writfold kb why PATH:LINE`), passing-command witness (`saw:shell.ok:`), project-scoped shared pointer guard, isolated detached-worktree KB gates under `commit = "each-write"`, journal contract v1 with `seq`/`at` and unified `StreamReader`, read-only `writfold agent show SESSION [--calls]`, single-stored command output, closed 12-value result classes, and complete release logging for every tool call.
+
+**In the core, proofs, and wiring (`writfold-core`, `proofs/`, `laws/`)**
+
+- **Line provenance join laws (`Calculus.Provenance`, `writfold-core::provenance`, `writfold-provenance/1`)** ([#1405](https://github.com/writfold-dev/writfold/issues/1405)). Added `Calculus.Thing.provenance` sort, proved `hunk_covers`, `attribution_status`, and `known_author` in Lean with calibrated core mutants and killed wiring witnesses (`provenance-hunk-covers`, `provenance-attribution-status`, `provenance-known-author`).
+- **Passing-command witness law (`Calculus.Saw`, `writfold-core::guard::saw::shell_counts`)** ([#1635](https://github.com/writfold-dev/writfold/issues/1635)). Proved `shell_ok_requires_zero_exit`, `shell_ok_implies_shell`, `shell_ok_refuses_unrecorded`, and `shell_ok_refuses_nonzero` with calibrated mutants and wiring witness (`guard-saw-shell-counts`).
+- **Journal opening witness (`session-journal-opening`)** ([#1406](https://github.com/writfold-dev/writfold/issues/1406)). Wired `native::session::opening` directly in journal reading with a killed wiring witness.
+
+**In KB provenance, guards, and gates (`writfold-records`, `writfold-runtime`, `writfold-index`, `writfold-kb`, `writfold-app`)**
+
+- **`writfold kb why PATH:LINE` and commit-seal provenance** ([#1405](https://github.com/writfold-dev/writfold/issues/1405)). Added `writfold-provenance/1` records beside runs, `writfold-index` schema v12 provenance tables, commit-seal hunk recording in `writfold agent`, supervised Git blame reads, and `writfold kb why PATH:LINE` joining blame, provenance (with content-digest and `stands_for` hop fallback), decisions, and gate receipts without claiming an author when unrecorded or stale.
+- **Passing-command witness `saw:shell.ok:<words>`** ([#1635](https://github.com/writfold-dev/writfold/issues/1635)). Recorded exit status on session ledgers across the native harness, `writfold kb guard record --exit`, and Claude Code hooks; `saw:shell.ok:<words>` requires a recorded exit 0 while `saw:shell:<words>` keeps matching any exit status.
+- **Project-scoped shared pointer guard** ([#1612](https://github.com/writfold-dev/writfold/issues/1612)). Refused the shared current-run pointer in guards, gate verbs, and checkpoint when the repository is named by an asset belonging to another project, naming the run and `writfold kb resume RUN --here`.
+- **Isolated detached-worktree KB gates under `commit = "each-write"`** ([#1859](https://github.com/writfold-dev/writfold/issues/1859)). Ran KB-subject command gates under `commit = "each-write"` in an isolated detached Git worktree of the pre-command commit (when the live KB tree is clean, snapshotting local guard-log/seat state) so concurrent `each-write` commits cannot taint the gate or produce spurious `unknown`.
+
+**In the harness journal and transcripts (`writfold-harness`, `writfold-agent`)**
+
+- **Journal contract v1, `seq`/`at`, idempotent external appends, and `StreamReader`** ([#1406](https://github.com/writfold-dev/writfold/issues/1406)). Added contract version 1 (`writfold agent journal --contract`), consecutive `seq` and UTC `at` timestamps (engine replay-invariant), skip-unknown with `must_understand` refusal, idempotent external appends, and a unified `StreamReader` shared across `wait`, `show`, and `agents`.
+- **Read-only `writfold agent show SESSION [--calls]` and single-stored command output** ([#920](https://github.com/writfold-dev/writfold/issues/920)). Added full transcript and per-call duration inspection via `show SESSION [--calls]` and stored streamed command output once via `chunks_digest` instead of duplicating full output on `tool_returned`.
+- **Closed 12-value `ResultClass` and complete release logging** ([#1514](https://github.com/writfold-dev/writfold/issues/1514)). Recorded a closed 12-value `ResultClass`, question `right`, and model text or digest on every released tool call across all tools and outcomes.
+
 ## v0.7.0-dev.6
 
 Sixth `0.7.0` development release: unified settings loading, `[hold]`/`[ask]`/`[never]`/`[only]` statement grammar, kept folders across sessions, host `push` and `forward` Git tools with shown-repo worktrees and read-only `.git` `next:` lines, contiguous byte candidate store and K1–K6 / T1–T3 speed gate, empirical Studies 1 & 2, and Followed Flows Steps 1–3 with sealed gates.

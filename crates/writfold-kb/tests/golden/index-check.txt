@@ -1,5 +1,7 @@
 table files [equal] rows=28 sha256=244fba3142ce
 table run_sidecars [equal] rows=0 sha256=e3b0c44298fc
+table provenance_records [equal] rows=0 sha256=e3b0c44298fc
+table provenance_hunks [equal] rows=0 sha256=e3b0c44298fc
 table claims [equal] rows=24 sha256=b8e99f47997c
 table claim_aliases [equal] rows=13 sha256=221b1b1bc4a3
 table records [equal] rows=25 sha256=c154fa8c4bbe
@@ -18,5 +20,5 @@ table names [equal] rows=28 sha256=d9558dea0de7
 check fts-integrity [ok]
 check trigram-index [skipped] its entries are compared, and substring probes run, by index verify only; last equal to a rebuild at kb=f811340bd0f8, 0 files re-derived since
   next: writfold kb index verify
-# coverage=complete records=28/28 shown=19 omitted=0 kb=f811340bd0f8 index=fresh cursor=none q=5c170da7a1f6
+# coverage=complete records=28/28 shown=21 omitted=0 kb=f811340bd0f8 index=fresh cursor=none q=5c170da7a1f6
 # exit=0

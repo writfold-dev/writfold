@@ -7,51 +7,51 @@
   "rows": {
     "find exact-id": {
       "processes": 1,
-      "pages": 375
+      "pages": 376
     },
     "find found": {
       "processes": 1,
-      "pages": 510
+      "pages": 511
     },
     "find long-phrase": {
       "processes": 1,
-      "pages": 523
+      "pages": 524
     },
     "find miss": {
       "processes": 1,
-      "pages": 575
+      "pages": 576
     },
     "why": {
       "processes": 1,
-      "pages": 1426
+      "pages": 1428
     },
     "brief": {
       "processes": 2,
-      "pages": 375
+      "pages": 382
     },
     "context": {
       "processes": 1,
-      "pages": 573
+      "pages": 574
     },
     "plan status": {
-      "processes": 3,
-      "pages": 122
+      "processes": 1,
+      "pages": 123
     },
     "gate status": {
-      "processes": 3,
-      "pages": 122
+      "processes": 1,
+      "pages": 123
     },
     "guard status": {
       "processes": 1,
-      "pages": 102
+      "pages": 106
     },
     "session-start": {
-      "processes": 5,
-      "pages": 586
+      "processes": 3,
+      "pages": 599
     },
     "guard hook, a rule matches": {
       "processes": 1,
-      "pages": 16
+      "pages": 20
     },
     "guard hook, no rule matches": {
       "processes": 0,
@@ -59,23 +59,23 @@
     },
     "brief, a new work tree": {
       "processes": 4,
-      "pages": 474
+      "pages": 482
     },
     "record decision": {
       "processes": 4,
-      "pages": 848
+      "pages": 855
     },
     "propose decision": {
       "processes": 1,
-      "pages": 98
+      "pages": 99
     },
     "deliver prepare": {
       "processes": 4,
-      "pages": 823
+      "pages": 830
     },
     "record decision, committing": {
       "processes": 12,
-      "pages": 856
+      "pages": 858
     }
   }
 }
