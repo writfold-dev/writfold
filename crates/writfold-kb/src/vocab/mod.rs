@@ -68,7 +68,7 @@ pub mod wf_render;
 
 use crate::defs::Spanned;
 pub use load::{Group, Parsed, Vocabulary, load};
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 pub const LINK_TYPES: [&str; 10] = [
     "alerts-on",

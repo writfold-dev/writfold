@@ -6,7 +6,7 @@
 use super::Sink;
 use super::lex::{Cursor, Fault};
 use super::toml::{Doc, Spanned, Table, Target, quoted_key};
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 fn bare(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_' || c == '-'

@@ -1,6 +1,6 @@
 //! Tests for the `.vocab` checked reader, grammar ambiguities, mutants,
 //! formatter, and 3,000 generated formula round-trips (#1815).
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 use writfold_records::vocab::ast::*;
 use writfold_records::vocab::{fmt, format, lex, meaning, read, shaped, unparse, verify_tree};
 

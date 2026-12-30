@@ -1,10 +1,10 @@
 //! The diagnostic codes are one set: every code the source can emit is
-//! in [`writfold_core::diag::CODES`], and that list, the specification's
+//! in [`writfold_domain::diag::CODES`], and that list, the specification's
 //! table and the guide's table hold the same codes. A code without a row,
 //! or a row without a code, fails here.
 use std::collections::BTreeSet;
 use std::path::Path;
-use writfold_core::diag::CODES;
+use writfold_domain::diag::CODES;
 
 const CLASSES: [&str; 7] = ["syntax", "key", "value", "ref", "file", "section", "policy"];
 

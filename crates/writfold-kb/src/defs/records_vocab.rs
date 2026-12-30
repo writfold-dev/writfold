@@ -10,8 +10,8 @@ use crate::model::Citation;
 use crate::stale::vocab_cite::is_def;
 use crate::vocab::cited::{Located, Lookup};
 use crate::vocab::vref::{self, VRef};
-use writfold_core::diag::Span;
-use writfold_core::diag::suggest::did_you_mean;
+use writfold_domain::diag::Span;
+use writfold_domain::diag::suggest::did_you_mean;
 
 /// The span of `key=value` inside a token that starts at `token`.
 fn value_span(token: Span, raw: &str, key: &str, value: &str) -> Span {

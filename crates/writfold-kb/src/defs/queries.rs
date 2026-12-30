@@ -112,7 +112,7 @@ pub(crate) fn parse(text: &str, shown: &str) -> Result<Vec<Query>> {
 
 /// The faults of a query file's text, for `kb lint` (its `expect` IDs
 /// need the index and are judged by `find --eval`).
-pub fn lint(text: &str, shown: &str) -> Option<writfold_core::diag::Report> {
+pub fn lint(text: &str, shown: &str) -> Option<writfold_domain::diag::Report> {
     match parse(text, shown) {
         Err(KbError::Definition(report)) => Some(*report),
         _ => None,

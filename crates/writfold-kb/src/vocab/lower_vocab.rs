@@ -5,7 +5,7 @@ pub(super) use super::lower_vocab_life::lower_lifecycle;
 use super::{Decl, EachFrom, FieldDecl, Kind, Pairs, Relation, RuleDecl, Words};
 use crate::defs::{Sink, Spanned};
 use std::collections::BTreeSet;
-use writfold_core::diag::{Report, Span};
+use writfold_domain::diag::{Report, Span};
 use writfold_records::vocab::ast::{
     self, Alt, CountDir, CountWord, ExtendKindDecl, KindDecl, Member, NameTok, RelProp,
     RelationDecl, TypeExpr,

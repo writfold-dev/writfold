@@ -12,7 +12,7 @@ mod support;
 use std::path::Path;
 use support::vocab::put;
 use support::{TestResult, World, world};
-use writfold_core::diag::{Report, Style, render};
+use writfold_domain::diag::{Report, Style, render};
 use writfold_kb::Verb;
 use writfold_kb::vocab::decl_invariants::Form;
 use writfold_kb::vocab::decl_life;

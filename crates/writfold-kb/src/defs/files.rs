@@ -2,7 +2,7 @@
 //! `defs`, `agents` (in `run`), and `lint` (in `surface`).
 use super::{Origin, Sink, Slot, Value, toml};
 use std::path::{Path, PathBuf};
-use writfold_core::diag::{Report, Span};
+use writfold_domain::diag::{Report, Span};
 
 /// What a file is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

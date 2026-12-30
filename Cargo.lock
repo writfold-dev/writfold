@@ -2197,6 +2197,7 @@ dependencies = [
  "tauten",
  "ureq",
  "writfold-core",
+ "writfold-domain",
  "writfold-sources",
 ]
 
@@ -2263,6 +2264,7 @@ dependencies = [
  "sha2",
  "tauten",
  "writfold-core",
+ "writfold-domain",
  "writfold-sources",
 ]
 

@@ -1,8 +1,8 @@
 //! The byte cursor of the definition reader, and its strings, escapes and
 //! integers. Positions are byte offsets; lines and columns are counted
-//! only when a diagnostic is made ([`writfold_core::diag::LineIndex`]).
+//! only when a diagnostic is made ([`writfold_domain::diag::LineIndex`]).
 use super::toml::{Spanned, Text};
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 /// A fault the reader reports: where, what, and how reading goes on.
 #[derive(Clone, Debug)]

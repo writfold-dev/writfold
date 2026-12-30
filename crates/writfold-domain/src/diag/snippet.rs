@@ -3,8 +3,6 @@
 //! function, and a line too long for the width windowed around the span
 //! with `…` at the cut ends.
 use super::lines::clean;
-use alloc::string::String;
-use alloc::vec::Vec;
 
 /// The drawn line and where its caret goes, in cells.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -27,11 +25,11 @@ fn pieces(line: &str, cell: fn(char) -> usize) -> Vec<Piece> {
         let (text, width) = match c {
             '\t' => (String::from("    "), 4),
             c if c.is_control() => {
-                let text = clean(alloc::string::ToString::to_string(&c).as_str());
+                let text = clean(ToString::to_string(&c).as_str());
                 let width = text.chars().count();
                 (text, width)
             }
-            c => (alloc::string::ToString::to_string(&c), cell(c)),
+            c => (ToString::to_string(&c), cell(c)),
         };
         out.push(Piece {
             text,

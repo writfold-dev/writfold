@@ -3,7 +3,7 @@
 use super::File;
 use super::graph::{Graph, NodeKind};
 use super::graph_edges::{Out, Want, routes_of};
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 pub(super) fn route_raws(g: &Graph, f: &File, out: &mut Out) {
     for route in routes_of(f) {

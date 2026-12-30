@@ -26,8 +26,8 @@ use crate::defs::{Check, Field};
 use crate::gate::def_check::schema;
 use serde_json::{Map, Value};
 use std::path::Path;
-use writfold_core::diag::Report;
 use writfold_core::extent::Lines;
+use writfold_domain::diag::Report;
 
 mod marker;
 pub use marker::markers;

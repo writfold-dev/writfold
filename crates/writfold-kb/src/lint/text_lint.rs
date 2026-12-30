@@ -12,9 +12,9 @@ use crate::agents::text_refs::{Source, node_kind, sources, within};
 use crate::defs::Sink;
 use crate::defs::md_refs::Form;
 use writfold_core::account::search;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
-use writfold_core::diag::{Report, Severity, Span};
 use writfold_core::guard::Fact;
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::{Report, Severity, Span};
 
 /// How many texts and references were read, and the warnings, each with
 /// the definition file that owns the text.

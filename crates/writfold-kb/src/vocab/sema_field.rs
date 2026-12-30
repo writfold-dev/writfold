@@ -6,7 +6,7 @@ use super::sema::{Ent, Input, ambiguous, undefined};
 use super::sema_kind::ancestors;
 use super::{FieldDecl, FieldType, KINDS, Kind};
 use crate::defs::Sink;
-use writfold_core::diag::Severity;
+use writfold_domain::diag::Severity;
 
 /// What one field says of itself.
 pub(super) fn own(s: &mut Sink<'_>, f: &FieldDecl, (e, input): (&Ent<'_, Kind>, &Input<'_>)) {

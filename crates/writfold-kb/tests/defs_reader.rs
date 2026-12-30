@@ -1,7 +1,7 @@
 //! The definition reader with spans: recovery at line boundaries, one
 //! diagnostic per fault, and the invariants every reading keeps on
 //! generated files (valid exemplars with random byte edits).
-use writfold_core::diag::{LineIndex, Report};
+use writfold_domain::diag::{LineIndex, Report};
 use writfold_kb::defs::{Check, Field, Sink, Slot, toml};
 
 const GATE: &str = "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"cargo\", \"test\"\ntimeout_seconds = 600\nscope = [\"src/**\"]\n";

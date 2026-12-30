@@ -14,7 +14,7 @@
 //! decided by `writfold_core::invariant`). Tested.
 use super::decl_life::is_state;
 use crate::defs::{Check, Field, Spanned, Text};
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 /// The keys of the table.
 pub const KEYS: [&str; 3] = ["never", "reaches_final", "through"];

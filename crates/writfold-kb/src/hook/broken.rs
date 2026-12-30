@@ -5,7 +5,7 @@
 use crate::defs::Problem;
 use crate::workspace::Workspace;
 use std::path::Path;
-use writfold_core::diag::line;
+use writfold_domain::diag::line;
 
 /// The most lines the block shows.
 pub const MOST: usize = 5;

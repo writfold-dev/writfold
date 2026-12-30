@@ -2,7 +2,7 @@
 use super::lower_vocab::{err, line_of};
 use super::{Allowed, FieldDecl, FieldType, Format, Words};
 use crate::defs::Spanned;
-use writfold_core::diag::{Report, Span};
+use writfold_domain::diag::{Report, Span};
 use writfold_records::vocab::ast::{Alt, ListElem, NameTok, TypeExpr};
 
 pub(super) fn lower_field(

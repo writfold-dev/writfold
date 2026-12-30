@@ -7,7 +7,7 @@
 use super::{File, Kind};
 use crate::defs::{Sink, Slot, toml};
 use crate::gate::def::{Definition, Origin};
-use writfold_core::diag::{Report, Severity, Span};
+use writfold_domain::diag::{Report, Severity, Span};
 
 fn parsed(f: &File) -> Option<Definition> {
     crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok()

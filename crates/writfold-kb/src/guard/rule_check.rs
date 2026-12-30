@@ -4,9 +4,9 @@ use super::rule_lists::{agents, commands, repos, requirements, strings};
 use super::rules::{By, Event, Require, Rule, SCHEMA, Since};
 use crate::defs::{Check, Field};
 use crate::gate::def_check::{description, globs, schema};
-use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
 use writfold_core::rulescope::kind::Kind;
+use writfold_domain::diag::Report;
 
 /// The `kinds` key (#476): a scope key of a pre-tool-use rule and of a
 /// stop rule (#754), and not beside `commands` (a command is a shell call

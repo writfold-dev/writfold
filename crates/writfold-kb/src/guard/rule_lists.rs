@@ -2,7 +2,7 @@
 //! `commands`, `repos`, and arrays that may be absent.
 use super::rules::Require;
 use crate::defs::{Check, Spanned, Text};
-use writfold_core::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 /// The requirement names without `gate:<id>`, for suggestions.
 const NAMED: [&str; 9] = [

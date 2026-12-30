@@ -3,9 +3,9 @@
 //! one reader with spans ([`toml`]), typed access that reports every fault
 //! ([`fields`], [`closed`]), and the sink the faults go to. Every fault
 //! becomes a [`Diagnostic`] with the file, line and column, ready for
-//! [`writfold_core::diag::render`]. The KB and the crawler read their files
+//! [`writfold_domain::diag::render`]. The KB and the crawler read their files
 //! with this one reader.
-use writfold_core::diag::{Diagnostic, LineIndex, Report, Severity, Source, Span, line};
+use writfold_domain::diag::{Diagnostic, LineIndex, Report, Severity, Source, Span, line};
 
 pub mod array;
 pub mod closed;
@@ -53,7 +53,7 @@ impl<'t> Sink<'t> {
         }
     }
 
-    pub fn at(&self, span: Span) -> writfold_core::diag::At {
+    pub fn at(&self, span: Span) -> writfold_domain::diag::At {
         self.index.at(self.text, span)
     }
 

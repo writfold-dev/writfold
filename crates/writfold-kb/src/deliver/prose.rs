@@ -20,8 +20,8 @@ use super::config::Rule;
 use super::config_check::{list, named};
 use crate::defs::Check;
 use crate::gate::def_check::schema;
-use writfold_core::diag::Report;
 use writfold_core::prose::{Weight, verdict};
+use writfold_domain::diag::Report;
 
 pub const SCHEMA: &str = "writfold-prose-rules/1";
 

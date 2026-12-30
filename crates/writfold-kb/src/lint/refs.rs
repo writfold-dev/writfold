@@ -10,8 +10,8 @@ use super::{File, Kind};
 use crate::defs::{Sink, Slot, Value, toml};
 use crate::gate::def::Origin;
 use crate::plan::refs::span_of;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
-use writfold_core::diag::{Report, Severity, Span};
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::{Report, Severity, Span};
 
 /// Where item `value` of array `key` is written.
 fn item_span(text: &str, key: &str, value: &str) -> Option<Span> {

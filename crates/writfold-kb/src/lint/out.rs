@@ -3,7 +3,7 @@
 use super::File;
 use crate::emit::Output;
 use serde_json::json;
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 /// What the lint read beyond the definition files, and what it could not judge.
 #[derive(Default)]

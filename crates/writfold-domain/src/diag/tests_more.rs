@@ -1,7 +1,6 @@
 //! The compact line, positions and the suggestion table.
 use super::suggest::{did_you_mean, listed};
 use super::*;
-use alloc::vec;
 
 #[test]
 fn the_compact_line_and_positions() {

@@ -2,7 +2,7 @@
 use super::ast::*;
 use super::parse_decls::{parse_lifecycle, parse_relation, parse_rule};
 use super::words::{is_formula_word, is_type_word};
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 pub(crate) struct Parser<'a> {
     tokens: &'a [Token],

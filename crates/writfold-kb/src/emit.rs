@@ -137,7 +137,7 @@ pub struct Answer {
     /// The diagnostics of the files a person wrote that this verb read:
     /// `diagnostics` in JSON (present, maybe empty, when `Some`), and
     /// drawn on stderr by the application.
-    pub report: Option<writfold_core::diag::Report>,
+    pub report: Option<writfold_domain::diag::Report>,
     /// Text the application draws on stderr beside the rows, as it is
     /// (a delivery's findings drawn against the candidate). Not in JSON.
     pub drawn: Option<String>,
@@ -183,10 +183,10 @@ pub struct Output {
     pub text: String,
     pub exit: u8,
     /// Diagnostics for stderr ([`Answer::report`]).
-    pub report: Option<writfold_core::diag::Report>,
+    pub report: Option<writfold_domain::diag::Report>,
     /// Diagnostics that are the answer (`kb lint`): drawn on stdout,
     /// before the text.
-    pub shown: Option<writfold_core::diag::Report>,
+    pub shown: Option<writfold_domain::diag::Report>,
     /// Drawn on stderr as it is ([`Answer::drawn`]).
     pub drawn: Option<String>,
 }

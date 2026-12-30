@@ -7,7 +7,7 @@ use super::sema::{Ent, Input, whence};
 use super::wf_render::Cx;
 use super::{Allowed, FieldDecl, FieldType, Format, Kind};
 use crate::defs::{Sink, Spanned};
-use writfold_core::diag::{Severity, Span};
+use writfold_domain::diag::{Severity, Span};
 
 pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
     let (k, input) = (e.decl, cx.input);
@@ -244,8 +244,8 @@ fn required(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
         d.help = Some(format!(
             "add a `[field.{name}]` table, or remove {name:?} from `required`"
         ));
-        if let Some(near) = writfold_core::diag::suggest::did_you_mean(
-            &writfold_core::diag::suggest::suggest(name, &declared),
+        if let Some(near) = writfold_domain::diag::suggest::did_you_mean(
+            &writfold_domain::diag::suggest::suggest(name, &declared),
             '`',
         ) {
             d.notes.push(near);

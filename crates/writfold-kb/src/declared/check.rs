@@ -4,7 +4,7 @@ use super::{Declared, SCHEMA};
 use crate::defs::{Check, Field};
 use crate::defs::{description, schema};
 use crate::stale::kinds::is_word;
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 const KEYS: [&str; 8] = [
     "schema",
@@ -23,7 +23,7 @@ pub fn is_name(name: &str) -> bool {
     !name.is_empty() && name.split('/').all(is_word)
 }
 
-fn one_url(c: &mut Check<'_>, text: &str, span: writfold_core::diag::Span) -> bool {
+fn one_url(c: &mut Check<'_>, text: &str, span: writfold_domain::diag::Span) -> bool {
     if text.trim().is_empty() || text.contains(['\n', '\r', ' ']) {
         let why = "a URL must be one remote URL with no spaces".to_owned();
         c.error("value.form", Some(span), why)

@@ -2,9 +2,6 @@
 //! written. The set is always the closed set at that position, nothing
 //! wider, and the bounds keep a deliberately different name from being
 //! "corrected".
-use alloc::format;
-use alloc::string::String;
-use alloc::vec::Vec;
 
 /// Optimal string alignment distance (one transposition counts once).
 /// Kept three rows at a time: the row two back, the last and this one.
@@ -15,7 +12,7 @@ pub fn distance(a: &str, b: &str) -> usize {
     let mut back: Vec<usize> = Vec::new();
     let mut last: Vec<usize> = (0..width).collect();
     for (i, ca) in a.iter().enumerate() {
-        let mut row = alloc::vec![i.saturating_add(1); width];
+        let mut row = vec![i.saturating_add(1); width];
         for (j, cb) in b.iter().enumerate() {
             let cost = usize::from(ca != cb);
             let mut best = at(&last, j.saturating_add(1))

@@ -8,8 +8,8 @@ pub use crate::defs::require::{Require, SAW_KINDS};
 use crate::defs::{Problem, read_text};
 use crate::shell;
 use std::path::{Path, PathBuf};
-use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
+use writfold_domain::diag::Report;
 
 pub const SCHEMA: &str = "writfold-guard-rule/1";
 /// Where rules live, under the KB root or a repository.

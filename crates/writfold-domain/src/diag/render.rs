@@ -14,9 +14,6 @@
 use super::lines::{LineIndex, clean, wrap};
 use super::snippet::draw;
 use super::{Diagnostic, Report, Severity, count, tally};
-use alloc::format;
-use alloc::string::String;
-use alloc::vec::Vec;
 
 /// How the caller's stream shows text.
 #[derive(Clone, Copy, Debug)]

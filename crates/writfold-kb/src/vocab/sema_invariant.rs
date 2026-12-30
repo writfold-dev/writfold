@@ -10,10 +10,10 @@
 use super::Lifecycle;
 use super::decl_invariants::{Form, Invariant};
 use crate::defs::Sink;
-use writfold_core::diag::Severity;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
 use writfold_core::invariant::{can_finish, no_path, passes_via, reach};
 use writfold_core::walk::chain;
+use writfold_domain::diag::Severity;
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 /// The written changes of a lifecycle as numbers: the states by place.
 struct Graph {

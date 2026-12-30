@@ -20,7 +20,7 @@ use serde_json::Value;
 use std::io::Read;
 use std::path::PathBuf;
 use writfold_core::checklist::Outcome;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 /// The most input a batch reads.
 const INPUT_LIMIT: u64 = 4 << 20;

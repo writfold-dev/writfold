@@ -154,7 +154,7 @@ fn guard_file(
     map: &std::collections::BTreeMap<String, Value>,
 ) -> TestResult {
     use writfold_kb::guard::{binding, posture, rules};
-    let why = |r: writfold_core::diag::Report| writfold_kb::defs::why(&r);
+    let why = |r: writfold_domain::diag::Report| writfold_kb::defs::why(&r);
     match schema {
         "writfold-guard-site/1" => posture::check(text, posture::FILE)
             .map(|_| ())
@@ -189,7 +189,7 @@ fn vocabulary(
     map: &std::collections::BTreeMap<String, Value>,
 ) -> TestResult {
     use writfold_kb::vocab::{decl, decl_life};
-    let why = |r: writfold_core::diag::Report| writfold_kb::defs::why(&r);
+    let why = |r: writfold_domain::diag::Report| writfold_kb::defs::why(&r);
     match schema {
         "writfold-asset-kind/1" => {
             let name = string(map, "kind")?;

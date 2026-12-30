@@ -6,7 +6,7 @@
 //! listed is `file.unlisted`, never silence.
 use crate::defs::Sink;
 use std::path::Path;
-use writfold_core::diag::{Report, Severity};
+use writfold_domain::diag::{Report, Severity};
 
 /// The names in `dir`, sorted; `Err` with why when it cannot be listed.
 fn names(dir: &Path) -> Result<Vec<String>, String> {

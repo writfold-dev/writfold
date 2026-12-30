@@ -4,7 +4,7 @@
 use super::File;
 use super::graph::{Graph, NodeKind};
 use crate::defs::Sink;
-use writfold_core::diag::{Diagnostic, Span};
+use writfold_domain::diag::{Diagnostic, Span};
 
 /// Each `use=` edge of a template: the word, and the span that writes it.
 fn uses(g: &Graph, node: usize) -> Vec<(&str, Option<Span>)> {

@@ -15,7 +15,7 @@ use crate::defs::fields::Field;
 use crate::defs::schema;
 use regex::Regex;
 use std::path::Path;
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 pub const PATH: &str = ".writfold/links.toml";
 pub const SCHEMA: &str = "writfold-links/1";

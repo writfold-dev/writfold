@@ -6,8 +6,8 @@ use crate::error::{KbError, Result};
 use crate::vocab::names::Found;
 use crate::vocab::{FieldType, Kind, Parsed, Vocabulary, admit, decl_field, sema};
 use std::collections::BTreeMap;
-use writfold_core::diag::{self, Diagnostic};
 use writfold_core::ontology::asset_fields::{Problem, field_problem};
+use writfold_domain::diag::{self, Diagnostic};
 
 /// One `KEY:TYPE=VALUE` occurrence. Construction by parsing keeps even
 /// direct requests to single-line scalars, without inferring their types.

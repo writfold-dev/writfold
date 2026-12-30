@@ -8,7 +8,7 @@ use crate::defs::files::{File, Kind, words};
 use crate::defs::graph::NodeKind;
 use crate::defs::md_refs::{self, Found};
 use std::path::PathBuf;
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 /// One text a definition hands to an agent.
 pub struct Source {

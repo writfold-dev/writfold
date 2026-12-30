@@ -156,8 +156,8 @@ pub struct GateReport<'a> {
 
 impl GateReport<'_> {
     /// Every fault of the definitions that do not parse.
-    pub fn diagnostics(&self) -> writfold_core::diag::Report {
-        let mut out = writfold_core::diag::Report::default();
+    pub fn diagnostics(&self) -> writfold_domain::diag::Report {
+        let mut out = writfold_domain::diag::Report::default();
         for (_, problem) in &self.problems {
             out.extend(problem.report.clone());
         }

@@ -5,8 +5,8 @@
 //! it is about.
 use super::{Field, Sink};
 use serde_json::{Map, Value};
-use writfold_core::diag::Span;
-use writfold_core::diag::suggest::{did_you_mean, listed, suggest};
+use writfold_domain::diag::Span;
+use writfold_domain::diag::suggest::{did_you_mean, listed, suggest};
 
 /// One object line: its 1-based number, its byte offset in the file, its
 /// text and its keys.

@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 writfold-core = { path = "../writfold-core" }
+writfold-domain = { path = "../writfold-domain" }
 writfold-sources = { path = "../writfold-sources" }
 serde.workspace = true
 serde_json.workspace = true

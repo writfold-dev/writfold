@@ -2,7 +2,7 @@
 //! #320): a lone carriage return, a control character in a comment, a sign
 //! in a unicode escape, and a multi-line string closed by fewer than three
 //! quotes at the end of the file.
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 use writfold_kb::defs::{Sink, toml};
 
 fn faults(text: &str) -> Vec<String> {

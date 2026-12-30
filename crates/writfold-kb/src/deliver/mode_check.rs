@@ -9,8 +9,8 @@ use crate::defs::{Check, Spanned, Text};
 use crate::gate::def;
 use crate::gate::def_check::schema;
 use std::path::Path;
-use writfold_core::diag::Report;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::Report;
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 /// A mode's gates: candidate gates of the KB root.
 fn gates(c: &mut Check<'_>, root: &Path) -> Option<Vec<def::Definition>> {

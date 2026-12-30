@@ -7,7 +7,7 @@ use super::expr::{Atom, Expr, Fault};
 use crate::vocab::LINK_TYPES;
 use crate::vocab::Vocabulary;
 use crate::vocab::names::Found;
-use writfold_core::diag::suggest::{did_you_mean, listed, suggest};
+use writfold_domain::diag::suggest::{did_you_mean, listed, suggest};
 
 fn refuse<T>(col: usize, message: String) -> Result<T, Fault> {
     Err(Fault { col, message })

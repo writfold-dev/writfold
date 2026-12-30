@@ -6,7 +6,7 @@ use crate::defs::require::tool_names;
 use crate::defs::{Check, Spanned, Text};
 use crate::gate::def_check::schema;
 use writfold_core::delivery::outbound::Unclassified;
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 pub(super) fn list(c: &mut Check<'_>, key: &str) -> Option<Vec<Spanned<Text>>> {
     c.list(key)

@@ -3,10 +3,10 @@
 use super::RuleDecl;
 use super::rule_compile_set::narrow_kind_hint;
 use crate::defs::Sink;
-use writfold_core::diag::Report;
 use writfold_core::rule::Node;
 use writfold_core::rule::cost::cost;
 use writfold_core::rule::plan::plan;
+use writfold_domain::diag::Report;
 use writfold_records::vocab::ast::*;
 
 /// Maximum plan cost allowed by `kb lint` before refusing with `policy.cost` (#1759).

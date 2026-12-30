@@ -11,8 +11,8 @@ use crate::layout::{Kind, classify};
 use crate::stale::kinds::Kinds;
 use crate::vocab::cited::Lookup;
 use std::path::Path;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
-use writfold_core::diag::{LineIndex, Report, Span};
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::{LineIndex, Report, Span};
 
 /// The key a record kind cannot be read without, when it has one.
 fn required(kind: Kind) -> Option<(&'static str, &'static str)> {

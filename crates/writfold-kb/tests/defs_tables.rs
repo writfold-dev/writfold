@@ -5,7 +5,7 @@
 //! keep refusing all of it with the diagnostics they always had.
 //! `WRITFOLD_KB_BLESS=1` rewrites the goldens.
 use std::path::Path;
-use writfold_core::diag::{Style, render};
+use writfold_domain::diag::{Style, render};
 use writfold_kb::defs::toml::{self, Dialect};
 use writfold_kb::defs::{Sink, Slot, Value};
 

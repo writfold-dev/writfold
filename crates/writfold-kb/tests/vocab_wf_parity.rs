@@ -217,7 +217,7 @@ fn judge(root: &Path, table: &[(String, String)]) -> TestResult<Option<String>> 
     }
     let report = sema::of_vocabulary(&v);
     let faults = sema::faults(&v);
-    let errors: Vec<&writfold_core::diag::Diagnostic> =
+    let errors: Vec<&writfold_domain::diag::Diagnostic> =
         report.diagnostics.iter().filter(|d| d.is_error()).collect();
     let got: BTreeSet<&str> = errors.iter().map(|d| d.code).collect();
     let code = |f: &Fault| {

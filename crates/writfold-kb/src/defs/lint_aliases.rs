@@ -10,8 +10,8 @@
 use super::Sink;
 use super::files::File;
 use std::collections::BTreeSet;
-use writfold_core::diag::{Severity, Span};
 use writfold_core::find::{norm, tokens};
+use writfold_domain::diag::{Severity, Span};
 
 /// One record's names, as `find` reads them.
 struct Named {

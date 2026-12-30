@@ -1,7 +1,5 @@
 //! Renderer goldens and the suggestion table.
 use super::*;
-use alloc::string::ToString;
-use alloc::vec;
 
 fn at(line: u32, col: u32, len: u32) -> Option<At> {
     Some(At { line, col, len })
@@ -138,7 +136,7 @@ fn guard_and_plan_cases_render_as_specified() {
 
 #[test]
 fn long_lines_window_and_tabs_wide_characters_and_escapes_keep_the_caret() {
-    let line = alloc::format!("k = \"{}\"", "a".repeat(300));
+    let line = format!("k = \"{}\"", "a".repeat(300));
     let mut d = diag("value.form", "f", at(1, 150, 3), "m", "here");
     let r = report("f", &line, vec![d.clone()]);
     let style = Style {

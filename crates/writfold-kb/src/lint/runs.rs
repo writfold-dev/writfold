@@ -7,7 +7,7 @@ use crate::defs::{Check, Problem};
 use crate::gate::def::Origin;
 use crate::runs::policy::{FILE, parse_policy};
 use std::path::Path;
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 /// The run policy's faults: the shared TOML reader's, then the policy's own.
 pub fn report(text: &str) -> Report {
@@ -85,7 +85,7 @@ pub(super) fn check_run_paths(kb: &Path, all: &mut [File]) {
         {
             let mut sink = crate::defs::Sink::new(&file.shown, &file.text);
             sink.push(
-                writfold_core::diag::Severity::Warning,
+                writfold_domain::diag::Severity::Warning,
                 "run.machine-path",
                 None,
                 format!(

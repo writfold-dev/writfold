@@ -4,7 +4,7 @@
 use super::config::BUILTIN;
 use crate::defs::{Check, Field, Spanned, Text};
 use crate::gate::def;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 /// `checks`: `None` when absent (the mode's defaults); each name must be a
 /// built-in check.

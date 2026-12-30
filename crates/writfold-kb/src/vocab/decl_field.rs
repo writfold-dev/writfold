@@ -6,8 +6,8 @@
 //! with a golden diagnostic per fault.
 use super::{Allowed, FieldDecl, FieldType, Format};
 use crate::defs::{Check, Field, Slot, Spanned, Value};
-use writfold_core::diag::Span;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::Span;
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 /// The keys a `[field.<key>]` table may have.
 pub const KEYS: [&str; 8] = [

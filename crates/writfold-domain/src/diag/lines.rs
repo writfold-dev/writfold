@@ -1,9 +1,6 @@
 //! Positions and text: byte offsets to lines and columns, escaping of
 //! untrusted text, and wrapping at word boundaries.
 use super::{At, Span};
-use alloc::format;
-use alloc::string::String;
-use alloc::vec::Vec;
 
 /// The byte offset of every line start, built once per file; turns a
 /// byte span into a 1-based line and a column in Unicode scalar values.
@@ -14,7 +11,7 @@ pub struct LineIndex {
 
 impl LineIndex {
     pub fn new(text: &str) -> Self {
-        let mut starts = alloc::vec![0];
+        let mut starts = vec![0];
         for (at, byte) in text.bytes().enumerate() {
             if byte == b'\n' {
                 starts.push(at.saturating_add(1));

@@ -7,7 +7,7 @@ use crate::defs::files::{File, Kind, clean, span_of, words};
 use crate::defs::graph::{Graph, Node, NodeKind, Raw, Via, Want, place};
 use crate::defs::{Sink, Slot, Value, toml};
 use writfold_core::compose::{RefFact, Refusal, closure, covers};
-use writfold_core::diag::{Report, Severity, Span};
+use writfold_domain::diag::{Report, Severity, Span};
 
 /// The graph node kind of a tool, skill or agent profile.
 pub fn node_kind(kind: DefKind) -> NodeKind {

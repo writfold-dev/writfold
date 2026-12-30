@@ -9,7 +9,7 @@ use std::path::Path;
 use support::vocab::{LIFE, put};
 use support::vocab_mistakes::{files, listed, write};
 use support::{TestResult, World, world};
-use writfold_core::diag::{Report, Style, render};
+use writfold_domain::diag::{Report, Style, render};
 use writfold_kb::Verb;
 
 fn lint(w: &World, deny: bool) -> TestResult<(Report, u8)> {
@@ -43,7 +43,7 @@ fn golden(name: &str, actual: &str) -> TestResult {
 
 /// `file:line code` for each diagnostic, in report order.
 fn places(report: &Report) -> Vec<String> {
-    let at = |d: &writfold_core::diag::Diagnostic| {
+    let at = |d: &writfold_domain::diag::Diagnostic| {
         let line = d.at.map_or(0, |a| a.line);
         let sev = if d.is_error() { "error" } else { "warning" };
         format!("{}:{line} {sev} {}", d.file, d.code)

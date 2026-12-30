@@ -6,9 +6,9 @@ use super::sema::{Ent, Input};
 use super::sema_meet::field_shape;
 use super::{Allowed, FieldDecl, FieldType, Kind};
 use crate::defs::Sink;
-use writfold_core::diag::Severity;
 use writfold_core::vocab::Shape;
 use writfold_core::vocab::graph::{extension_valid, shape_narrows};
+use writfold_domain::diag::Severity;
 
 fn builtin_field_shape(b: &BuiltinField) -> Shape {
     match b.ty {

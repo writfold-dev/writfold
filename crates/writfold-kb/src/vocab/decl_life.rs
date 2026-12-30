@@ -14,7 +14,7 @@ use super::decl_needs::needs;
 use super::{Decl, LIFECYCLE_SCHEMA, Lifecycle};
 use crate::defs::schema;
 use crate::defs::{Check, Dialect, Field, Spanned, Text};
-use writfold_core::diag::{Report, Span};
+use writfold_domain::diag::{Report, Span};
 
 /// The keys a lifecycle file may have.
 pub const KEYS: [&str; 6] = ["schema", "lifecycle", "states", "edges", "past", "final"];

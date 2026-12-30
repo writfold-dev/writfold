@@ -9,7 +9,7 @@ use crate::defs::files::clean;
 pub(super) use crate::defs::files::{span_of, words};
 use crate::guard::event::Kind as Event;
 use crate::guard::rules::Require;
-use writfold_core::diag::Span;
+use writfold_domain::diag::Span;
 
 fn node(kind: NodeKind, id: &str, file: &str, candidate: bool) -> Node {
     Node {

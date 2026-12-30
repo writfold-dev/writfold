@@ -5,8 +5,8 @@
 //! lifecycle (an error).
 use super::Lifecycle;
 use crate::defs::Sink;
-use writfold_core::diag::Severity;
-use writfold_core::diag::suggest::{did_you_mean, suggest};
+use writfold_domain::diag::Severity;
+use writfold_domain::diag::suggest::{did_you_mean, suggest};
 
 type Edge = (String, String);
 

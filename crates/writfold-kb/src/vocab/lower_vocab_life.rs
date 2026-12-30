@@ -3,7 +3,7 @@ use super::decl_invariants::{Form, Invariant};
 use super::lower_vocab::line_of;
 use super::{Decl, Lifecycle, Need};
 use crate::defs::{Sink, Spanned};
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 use writfold_records::vocab::ast::{LifeItem, LifecycleDecl, NameTok};
 
 pub(super) fn lower_lifecycle(

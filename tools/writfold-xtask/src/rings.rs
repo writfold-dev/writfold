@@ -33,7 +33,10 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-domain" => (Domain, &[]),
         "writfold-runtime" => (Adapter, &["writfold-domain"]),
         "writfold-sources" => (Adapter, &["writfold-domain", "writfold-core"]),
-        "writfold-records" => (Records, &["writfold-sources", "writfold-core"]),
+        "writfold-records" => (
+            Records,
+            &["writfold-sources", "writfold-domain", "writfold-core"],
+        ),
         "writfold-index" => (
             Index,
             &[
@@ -100,7 +103,10 @@ pub fn place(name: &str) -> Option<Place> {
         ),
         // The one fetch path (#677): the crawler and the agent's `web` tool
         // both fetch through it. It reads no KB and knows no application.
-        "writfold-fetch" => (Composition, &["writfold-core", "writfold-sources"]),
+        "writfold-fetch" => (
+            Composition,
+            &["writfold-core", "writfold-domain", "writfold-sources"],
+        ),
         "writfold-xtask" => (Tool, &[]),
         _ => return None,
     };

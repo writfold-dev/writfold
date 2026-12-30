@@ -8,7 +8,7 @@ use crate::vocab::sema::{Ent, Input};
 use crate::vocab::{DIR, decl, decl_life, rule_compile};
 use std::collections::BTreeMap;
 use std::path::Path;
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 fn clean(f: &File) -> bool {
     !writfold_core::diag::blocks(f.report.errors(), 0, false)
@@ -45,7 +45,7 @@ pub fn vocab_files(top: &Path, prefix: &str) -> Vec<File> {
             Ok(text) => {
                 let mut report = check_one_vocab(&text, &shown);
                 if report.sources.is_empty() {
-                    report.sources.push(writfold_core::diag::Source {
+                    report.sources.push(writfold_domain::diag::Source {
                         file: shown.clone(),
                         text: text.clone(),
                     });
@@ -138,7 +138,7 @@ pub fn check_kb(kb: &Path) -> Report {
                 .collect();
             let _ = rule_compile::check_cost(rule, &file.text, &compiled, &dom_sizes, &mut report);
             if !report.sources.iter().any(|s| s.file == file.shown) {
-                report.sources.push(writfold_core::diag::Source {
+                report.sources.push(writfold_domain::diag::Source {
                     file: file.shown.clone(),
                     text: file.text.clone(),
                 });

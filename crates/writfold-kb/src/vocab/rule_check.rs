@@ -11,7 +11,7 @@ use super::rule_check_lookup::{
 use super::{RuleDecl, Vocabulary};
 use crate::defs::Sink;
 use std::collections::BTreeMap;
-use writfold_core::diag::{Report, Span};
+use writfold_domain::diag::{Report, Span};
 use writfold_records::vocab::ast::*;
 
 #[derive(Clone, Debug, Eq, PartialEq)]

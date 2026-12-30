@@ -4,7 +4,7 @@ use super::rule_check::ExprKind;
 use super::{Allowed, FieldType, LINK_TYPES, Vocabulary};
 use crate::defs::Sink;
 use std::collections::BTreeSet;
-use writfold_core::diag::suggest::suggest;
+use writfold_domain::diag::suggest::suggest;
 use writfold_records::vocab::ast::Step;
 
 pub(super) fn declared_kinds(v: &Vocabulary) -> BTreeSet<String> {

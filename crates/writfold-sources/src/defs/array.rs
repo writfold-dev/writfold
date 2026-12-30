@@ -7,7 +7,7 @@
 //! is read as the next entry, so the keys after it are still checked.
 use super::lex::{Cursor, Fault, integer, string};
 use super::toml::{Read, Resume, Spanned, Text, Value, here_fault};
-use writfold_core::diag::{LineIndex, Span};
+use writfold_domain::diag::{LineIndex, Span};
 
 fn unclosed(cur: &Cursor<'_>, open: usize, last: usize) -> (Fault, Resume) {
     let index = LineIndex::new(cur.text);

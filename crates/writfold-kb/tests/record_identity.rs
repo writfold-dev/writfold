@@ -156,7 +156,7 @@ fn unread_canonical_relationship_bounds_doubt_to_its_triple() -> TestResult {
     Ok(())
 }
 
-fn lint_diags(w: &World) -> TestResult<(u8, Vec<writfold_core::diag::Diagnostic>)> {
+fn lint_diags(w: &World) -> TestResult<(u8, Vec<writfold_domain::diag::Diagnostic>)> {
     let lint = writfold_kb::run(&w.request(Verb::Lint {
         paths: Vec::new(),
         repo: None,

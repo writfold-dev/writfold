@@ -16,7 +16,7 @@
 //! ttl = "7d"
 //! ```
 use crate::url;
-use writfold_core::diag::{Report, line};
+use writfold_domain::diag::{Report, line};
 use writfold_sources::defs::{Check, Dialect, Field, Spanned, Text};
 use writfold_sources::instant::ttl;
 

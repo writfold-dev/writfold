@@ -37,7 +37,7 @@ use crate::emit::Output;
 use crate::error::{KbError, Result};
 use graph::Handoff;
 use std::path::{Path, PathBuf};
-use writfold_core::diag::Report;
+use writfold_domain::diag::Report;
 
 /// Pairs of words: a namespace and a file name, or a path and why.
 type Pairs = Vec<(String, String)>;
@@ -99,7 +99,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
     };
     let mut report = failed.unwrap_or_default();
     if report.sources.is_empty() {
-        report.sources.push(writfold_core::diag::Source {
+        report.sources.push(writfold_domain::diag::Source {
             file: shown.to_owned(),
             text: text.to_owned(),
         });
