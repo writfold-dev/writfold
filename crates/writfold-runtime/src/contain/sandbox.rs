@@ -309,8 +309,15 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
     for place in places(tree) {
         keep(cmd, &place);
     }
+    let inside = spec.more.work.iter().flat_map(|folder| places(folder));
+    for place in inside.chain(spec.more.keep.iter().cloned()) {
+        held.keep(cmd, &place);
+    }
     // A child's own tree lies in its Git directory: the tree alone is writable
-    // again there, with its `.git` and `.writfold/` kept as in any tree.
+    // again there, with its `.git` and `.writfold/` kept as in any tree. Run
+    // after `spec.more.work` / `spec.more.keep` so a sibling linked worktree
+    // sharing the same common Git directory does not re-mount it read-only
+    // (#1914).
     let inside_git = super::gitdir::outside(tree)
         .iter()
         .any(|directory| tree.starts_with(directory));
@@ -319,10 +326,6 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>, own: &[PathBuf]) {
         for name in [".git", ".writfold"] {
             keep(cmd, &tree.join(name));
         }
-    }
-    let inside = spec.more.work.iter().flat_map(|folder| places(folder));
-    for place in inside.chain(spec.more.keep.iter().cloned()) {
-        held.keep(cmd, &place);
     }
     match kb != tree {
         true => keep(cmd, kb),

@@ -176,3 +176,86 @@ fn a_child_that_would_be_cut_is_not_started() {
     let (shown, ..) = turn(None, spawns(40, 40));
     assert!(started(&shown));
 }
+
+/// Children also receive a one-shot low-budget note before their requests run
+/// out: `low(granted).max(1)` for `granted > 1`, and none for `granted == 1`
+/// (#1910).
+#[test]
+fn children_are_warned_once_before_their_request_budget_runs_out() {
+    struct ChildCaller {
+        asked: u64,
+        main_requests: u64,
+        child_requests: u64,
+        child_noted: Vec<(u64, String)>,
+    }
+
+    impl Model for ChildCaller {
+        fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
+            if agent == AgentId::MAIN {
+                self.main_requests += 1;
+                if self.main_requests == 1 {
+                    let args = format!(r#"{{"task":"look","requests":{}}}"#, self.asked);
+                    return vec![call("spawn", Kind::Spawn, "worker", args)];
+                }
+                return vec![ModelStep::Text("done".into()), ModelStep::Done];
+            }
+            self.child_requests += 1;
+            for one in released {
+                if let Released::Note { source, text } = one
+                    && source == "requests"
+                {
+                    self.child_noted.push((self.child_requests, text.clone()));
+                }
+            }
+            if self.child_requests >= self.asked {
+                vec![ModelStep::Text("summary".into()), ModelStep::Done]
+            } else {
+                vec![call("read", Kind::Read, "a", String::new())]
+            }
+        }
+    }
+
+    for (asked, expected_left) in [(1, None), (3, Some(1)), (6, Some(1)), (14, Some(2))] {
+        let (mut engine, _) = Engine::new();
+        let (mut policy, tools) = (MockPolicy::default(), reads());
+        let mut journal = MemoryJournal::default();
+        let mut driver = Driver::default();
+        driver.push(Event::Prompt {
+            agent: AgentId::MAIN,
+            text: "go".into(),
+        });
+        let mut model = ChildCaller {
+            asked,
+            main_requests: 0,
+            child_requests: 0,
+            child_noted: Vec::new(),
+        };
+        let mut ports = Ports {
+            model: &mut model,
+            policy: &mut policy,
+            tools: &tools,
+            journal: Some(&mut journal),
+        };
+        let _ = driver.settle(&mut engine, &mut ports, 100_000);
+        assert!(driver.idle());
+        assert_eq!(model.child_requests, asked, "asked={asked}");
+        match expected_left {
+            None => assert!(model.child_noted.is_empty(), "asked={asked}"),
+            Some(left) => {
+                let unit = if left == 1 {
+                    "model request"
+                } else {
+                    "model requests"
+                };
+                let want = format!(
+                    "{left} {unit} left in this turn: bring the work to a state you can report, and say what is left"
+                );
+                assert_eq!(
+                    model.child_noted,
+                    vec![(asked - left, want)],
+                    "asked={asked}"
+                );
+            }
+        }
+    }
+}

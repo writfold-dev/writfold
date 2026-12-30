@@ -100,20 +100,31 @@ impl Engine {
         }
     }
 
-    /// With the request that leaves few: tell the main agent's model, once
-    /// a turn.
+    /// With the request that leaves few: tell the agent's model, once a turn
+    /// (#1581, #1910).
     pub(super) fn warn_low(&mut self, agent: AgentId, left: Budget, out: &mut Vec<Command>) {
-        let basis = self.goal_granted().unwrap_or_else(|| self.allowance());
-        let mark = low(basis);
+        let mark = if agent == AgentId::MAIN {
+            let basis = self.goal_granted().unwrap_or_else(|| self.allowance());
+            low(basis)
+        } else if left.granted > 1 {
+            low(left.granted).max(1)
+        } else {
+            0
+        };
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
-        if agent != AgentId::MAIN || state.warned || left.fuel > mark {
+        if state.warned || left.fuel == 0 || left.fuel > mark {
             return;
         }
         state.warned = true;
+        let unit = if left.fuel == 1 {
+            "model request"
+        } else {
+            "model requests"
+        };
         let text = format!(
-            "{} model requests left in this turn: bring the work to a state you can report, and say what is left",
+            "{} {unit} left in this turn: bring the work to a state you can report, and say what is left",
             left.fuel
         );
         let source = "requests".to_owned();

@@ -267,6 +267,84 @@ fn a_tree_inside_its_git_directory_is_written_and_nothing_around_it()
     Ok(())
 }
 
+/// A child's own tree inside `<common-git-dir>/writfold/child-trees/<id>` stays
+/// writable when a sibling linked worktree of the same repo is in `more.work`,
+/// while `<common-git-dir>`, `tree/.git`, and `tree/.writfold` stay read-only
+/// (#1914).
+#[test]
+fn an_own_tree_stays_writable_with_a_sibling_worktree_in_more_work()
+-> Result<(), Box<dyn std::error::Error>> {
+    let held = crate::testdir::Dir::new("sandbox-own-tree-sibling")?;
+    let top = std::fs::canonicalize(&held)?;
+    let common = top.join("project/.git");
+    let tree = common.join("writfold/child-trees/s-1");
+    let sibling = top.join("sibling");
+    let own = common.join("worktrees/s-1");
+    let sib_git = common.join("worktrees/sibling");
+    for folder in [
+        &tree,
+        &tree.join(".writfold"),
+        &sibling,
+        &common.join("objects"),
+        &common.join("refs"),
+        &own,
+        &sib_git,
+    ] {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::write(common.join("HEAD"), "ref: refs/heads/main\n")?;
+    std::fs::write(common.join("config"), "")?;
+    for (wt, gd) in [(&tree, &own), (&sibling, &sib_git)] {
+        std::fs::write(gd.join("HEAD"), "ref: refs/heads/main\n")?;
+        std::fs::write(gd.join("commondir"), "../..\n")?;
+        std::fs::write(
+            gd.join("gitdir"),
+            format!("{}\n", wt.join(".git").display()),
+        )?;
+        std::fs::write(wt.join(".git"), format!("gitdir: {}\n", gd.display()))?;
+    }
+    let more = Folders {
+        work: vec![sibling.clone()],
+        ..Folders::default()
+    };
+    let tools = Tools::default();
+    let script = format!(
+        "for at in new .git .writfold/keep {common}/config {common}/new; \
+         do (echo x >> $at) 2>/dev/null && echo wrote $at || echo kept $at; done",
+        common = common.display(),
+    );
+    let argv = ["/bin/sh".to_owned(), "-c".to_owned(), script];
+    let spec = Spec {
+        write: true,
+        ..spec_of(&tree, &more, &tools, &argv)
+    };
+    let made = command(&spec);
+    let args: Vec<_> = made.get_args().collect();
+    let last_of = |flag: &str, path: &Path| {
+        args.windows(3)
+            .enumerate()
+            .filter(|(_, a)| a[0] == flag && a[2] == path)
+            .map(|(i, _)| i)
+            .next_back()
+    };
+    let common_ro = last_of("--ro-bind", &common).or_else(|| last_of("--ro-bind-fd", &common));
+    let tree_rw = last_of("--bind", &tree);
+    let dot_git_ro = last_of("--ro-bind", &tree.join(".git"));
+    let dot_wf_ro = last_of("--ro-bind", &tree.join(".writfold"));
+    assert!(
+        tree_rw > common_ro && dot_git_ro > tree_rw && dot_wf_ro > tree_rw,
+        "expected tree rw ({tree_rw:?}) after common ro ({common_ro:?}) and .git/.writfold ro ({dot_git_ro:?}, {dot_wf_ro:?}) after tree rw: {args:?}"
+    );
+    if available() {
+        let ran = command(&spec).output()?;
+        let said = String::from_utf8_lossy(&ran.stdout);
+        let wrote: Vec<&str> = said.lines().filter(|l| l.starts_with("wrote")).collect();
+        assert_eq!(wrote, ["wrote new"], "{said} {ran:?}");
+        assert_eq!(said.lines().count(), 5, "{said}");
+    }
+    Ok(())
+}
+
 /// A declared output that holds the KB, or a Git directory, does not make
 /// it writable (#1518): what is kept read-only is bound after the outputs,
 /// and the folders between are held where they are.
