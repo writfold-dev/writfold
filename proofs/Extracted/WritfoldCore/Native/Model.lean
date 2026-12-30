@@ -5,6 +5,7 @@ public import Aeneas
 public import Extracted.WritfoldCore.Native.Model.Efforts
 public import Extracted.WritfoldCore.Native.Model.Efforts.Types
 public import Extracted.WritfoldCore.Native.Model.Types
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false

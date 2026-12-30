@@ -433,6 +433,14 @@ start_from = [
     "writfold_core::native::report::sendable",
     "writfold_core::native::commit::admit",
     "writfold_core::native::commit::covers",
+    # Pictures as content (#1576)
+    "writfold_core::native::picture::carry",
+    "writfold_core::native::picture::admit",
+    "writfold_core::native::picture::after",
+    "writfold_core::native::picture::again",
+    "writfold_core::native::picture::resumed",
+    "writfold_core::native::picture::shed",
+    "writfold_core::native::picture::size",
     # Which model a child runs on (#974)
     "writfold_core::native::model::efforts::both",
     "writfold_core::native::model::efforts::takes",

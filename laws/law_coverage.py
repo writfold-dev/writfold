@@ -78,7 +78,7 @@ def theorems(directory: Path) -> dict[str, str]:
         for index, line in enumerate(lines):
             if match := NAMESPACE.match(line):
                 stack.append(match.group("name"))
-            elif line.startswith("end ") and stack:
+            elif line.startswith("end ") and stack and line[4:].strip() == stack[-1]:
                 stack.pop()
             elif line.startswith("theorem "):
                 name = line.split()[1]
@@ -157,6 +157,24 @@ def check(proofs: Path) -> tuple[list[str], str]:
             errors.append(f"{name}: declared out without a reason")
         if universe.get(name) in words:
             errors.append(f"{name}: returns the word {universe[name]}, so it may not be declared out")
+    linked_laws = {law for link in links.values() for law in link.get("laws", [])}
+    seen_law_outs: set[str] = set()
+    for row in register.get("law_out", []):
+        law = str(row.get("law", "")).strip()
+        if not law:
+            errors.append("law_out: missing law name")
+            continue
+        if law in seen_law_outs:
+            errors.append(f"law_out {law}: duplicate row")
+        seen_law_outs.add(law)
+        if law not in laws:
+            errors.append(f"law_out {law}: not a theorem under proofs/Calculus")
+        if law in linked_laws:
+            errors.append(f"law_out {law}: already linked by a [[link]] row")
+        if not str(row.get("why", "")).strip():
+            errors.append(f"law_out {law}: declared out without a reason")
+        if not str(row.get("promises", "")).strip():
+            errors.append(f"law_out {law}: missing promises description")
     for name in sorted(types):
         if name not in words and name not in local:
             errors.append(f"type {name}: neither a [[word]] nor a [[local]]")

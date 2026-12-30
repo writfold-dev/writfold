@@ -6829,3 +6829,380 @@ function = "runs.fold.close_incomplete"
 implements = "Calculus.Union.anyCloseIncomplete"
 theorem = "Writfold.Core.Conform.union_close_incomplete_spec"
 laws = ["Calculus.Union.incomplete_dominates_complete"]
+
+# Pictures as content (#1576, docs/rfcs/2026-12-26-pictures-as-content.md).
+# Proved kernels, not yet wired (#1593).
+
+[[local]]
+type = "native.model.efforts.Sent"
+why = "effort sent to a child request, not a KB sort; sentOf keeps all three"
+
+[[local]]
+type = "native.picture.For"
+why = "whether a request is a turn or a summary, not a KB sort; picForOf keeps both"
+
+[[local]]
+type = "native.picture.Why"
+why = "why words stand where a picture's bytes would, not a KB sort; picWhyOf keeps all seven"
+
+[[local]]
+type = "native.picture.Standing"
+why = "whether a picture is held or left, not a KB sort; picStandingOf keeps both"
+
+[[local]]
+type = "native.picture.Sent"
+why = "whether a request carries bytes or words for a picture, not a KB sort; picSentOf keeps both"
+
+[[local]]
+type = "native.picture.Kind"
+why = "file kind from header bytes, not a KB sort; picKindOf keeps both"
+
+[[local]]
+type = "native.picture.Admit"
+why = "read-time picture admission verdict, not a KB sort; picAdmitOf keeps all three"
+
+[[local]]
+type = "native.picture.Fault"
+why = "how a failed request ended, not a KB sort; picFaultOf keeps all five"
+
+[[local]]
+type = "native.picture.Next"
+why = "whether a picture stays or leaves, not a KB sort; picNextOf keeps both"
+
+[[out]]
+function = "native.picture.weight"
+why = "token weight helper for native.picture.size; picture_weight_implements proves it"
+
+[[link]]
+function = "native.picture.carry"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.carry"
+theorem = "Writfold.Core.Conform.picture_carry_implements"
+laws = [
+  "Calculus.Picture.carry_bytes_iff",
+  "Calculus.Picture.no_images_no_bytes",
+  "Calculus.Picture.unstated_is_no",
+  "Calculus.Picture.summary_never_bytes",
+  "Calculus.Picture.left_stays_words",
+]
+
+[[link]]
+function = "native.picture.admit"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.admit"
+theorem = "Writfold.Core.Conform.picture_admit_implements"
+laws = [
+  "Calculus.Picture.stored_within",
+  "Calculus.Picture.unstated_stores_nothing",
+  "Calculus.Picture.other_kind_path_only",
+  "Calculus.Picture.unread_never_stored",
+  "Calculus.Picture.barred_never_stored",
+  "Calculus.Picture.crowded_never_stored",
+]
+
+[[link]]
+function = "native.picture.after"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.after"
+theorem = "Writfold.Core.Conform.picture_after_implements"
+laws = [
+  "Calculus.Picture.accepted_stays",
+  "Calculus.Picture.unjudged_stays",
+  "Calculus.Picture.unaccepted_leaves",
+  "Calculus.Picture.leave_iff",
+]
+
+[[link]]
+function = "native.picture.again"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.again"
+theorem = "Writfold.Core.Conform.picture_again_implements"
+laws = [
+  "Calculus.Picture.again_needs_a_leave",
+  "Calculus.Picture.again_at_most_once",
+]
+
+[[link]]
+function = "native.picture.resumed"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.resumed"
+theorem = "Writfold.Core.Conform.picture_resumed_implements"
+laws = [
+  "Calculus.Picture.uncertain_leaves",
+  "Calculus.Picture.resumed_leave_iff",
+]
+
+[[link]]
+function = "native.picture.shed"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.shed"
+theorem = "Writfold.Core.Conform.picture_shed_implements"
+laws = [
+  "Calculus.Picture.shed_none_when_fits",
+  "Calculus.Picture.shed_bounded",
+  "Calculus.Picture.shed_fits",
+  "Calculus.Picture.shed_leaves_few",
+  "Calculus.Picture.fresh_survive",
+]
+
+[[link]]
+function = "native.picture.size"
+runs = false
+issue = 1593
+implements = "Calculus.Picture.size"
+theorem = "Writfold.Core.Conform.picture_size_implements"
+laws = [
+  "Calculus.Picture.size_text_only",
+  "Calculus.Picture.size_counts_held",
+  "Calculus.Picture.left_weighs_nothing",
+]
+
+# The harness calculus (#1735, docs/rfcs/2026-12-26-harness-calculus.md).
+# All 48 named theorems are stated in proofs/Calculus/Term.lean and unlinked
+# until the driver's link issue lands.
+
+[[law_out]]
+law = "Calculus.Term.sound"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every ran operation was passed by scope and judge in the world it ran in and shown from a world answer; does not cover a stamp gap between judging and starting (JudgeStamp.tla, planned) or concurrent writers."
+
+[[law_out]]
+law = "Calculus.Term.runs_bind"
+why = "the driver's link is its own issue (#1735)"
+promises = "A run of a composed term splits into a run of its first part followed by a run of its continuation under the same scope and judge; does not constrain world moves between separate terms."
+
+[[law_out]]
+law = "Calculus.Term.bind_runs"
+why = "the driver's link is its own issue (#1735)"
+promises = "Two sequential runs compose into a run of their bind with concatenated journals; does not allow skipping judgment on either part."
+
+[[law_out]]
+law = "Calculus.Term.within_sound"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every journal line (ran or refused) of a term satisfying `Within p` obeys `p`; does not promise that every operation in `p` will be called or passed."
+
+[[law_out]]
+law = "Calculus.Term.within_never_refused"
+why = "the driver's link is its own issue (#1735)"
+promises = "While scope and judge pass everything in `p` in every world (`held`), no operation of a `Within p` term is refused; does not hold if the judge can revoke `p` mid-run."
+
+[[law_out]]
+law = "Calculus.Term.plan_exact"
+why = "the driver's link is its own issue (#1735)"
+promises = "A run of an answer-independent `Plan t os` emits exactly the operation list `os` in order; does not apply to terms that branch on answers."
+
+[[law_out]]
+law = "Calculus.Term.costs_sound"
+why = "the driver's link is its own issue (#1735)"
+promises = "Total `spent cost` across a run never exceeds the term's `Costs` bound; counts every line (including refusals) and does not model general ordered-monoid grades."
+
+[[law_out]]
+law = "Calculus.Term.resume_runs"
+why = "the driver's link is its own issue (#1735)"
+promises = "After any journal prefix, `resume` yields the remaining term whose run produces the suffix without re-asking or skipping prefix calls; does not reconstruct the world state."
+
+[[law_out]]
+law = "Calculus.Term.shown_determines"
+why = "the driver's link is its own issue (#1735)"
+promises = "Two runs of the same term with identical shown journals return the same final result; does not determine the final world when answers hide effects."
+
+[[law_out]]
+law = "Calculus.Term.nothing_beyond"
+why = "the driver's link is its own issue (#1735)"
+promises = "If the judge passes only operations writing held cells, an isolated run changes no unheld unmarked cell; relies on `Cells.frame`/`note_frame` and assumes no concurrent writers."
+
+[[law_out]]
+law = "Calculus.Term.commute"
+why = "the driver's link is its own issue (#1735)"
+promises = "Two `Apart` operations leave the same world in either order; assumes `Cells.frame` and `Cells.locally` and does not by itself claim concurrent execution without boxes held throughout."
+
+[[law_out]]
+law = "Calculus.Term.apart_indep"
+why = "the driver's link is its own issue (#1735)"
+promises = "Operations that are `Apart` on declared cells satisfy `Indep` (commuting effects, unchanged answers, unchanged verdicts); does not cover operations whose verdicts read cells the other writes."
+
+[[law_out]]
+law = "Calculus.Term.swap_ran"
+why = "the driver's link is its own issue (#1735)"
+promises = "Two calls that are `Indep` and both pass can run in either order with the same shown outputs and final world; covers two calls (any permutation of worlds is `commute_all`)."
+
+[[law_out]]
+law = "Calculus.Term.drives_iff_runs"
+why = "the driver's link is its own issue (#1735)"
+promises = "The step machine `Drives` over `next` produces the exact same runs as `Runs` over `unfold next`; does not yet link the Rust driver implementation to `Drives`."
+
+[[law_out]]
+law = "Calculus.Term.one_op_bound"
+why = "the driver's link is its own issue (#1735)"
+promises = "A one-operation tool stays `Within p` whenever its single operation satisfies `p`; does not cover multi-step tools."
+
+[[law_out]]
+law = "Calculus.Term.tool_bound"
+why = "the driver's link is its own issue (#1735)"
+promises = "A tool whose every `ask o` satisfies `p o` unfolds to a term satisfying `Within p` at every fuel; does not promise the tool terminates within a given fuel."
+
+[[law_out]]
+law = "Calculus.Term.move_two_cells"
+why = "the driver's link is its own issue (#1735)"
+promises = "An admitted `Form.move` checks source bytes and absent target, moves the bytes, and forces source and target distinct; assumes atomic application of both writes when not cut off."
+
+[[law_out]]
+law = "Calculus.Term.move_keeps_bytes"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every prefix of an admitted `Form.move` keeps the bytes at either source or target (target is written before source is cleared); does not prevent another unlocked writer from touching either cell."
+
+[[law_out]]
+law = "Calculus.Term.rewrite_cas"
+why = "the driver's link is its own issue (#1735)"
+promises = "A `Rewrites` step held every cell's `want` predicate on its prior value; does not guard against concurrent writes outside an atomic compare-and-rewrite."
+
+[[law_out]]
+law = "Calculus.Term.rewrite_exact"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every cell named in a `Rewrites` step receives `x.rule (w x.cell)` and nothing else; assumes distinct cell names."
+
+[[law_out]]
+law = "Calculus.Term.rewrite_determined"
+why = "the driver's link is its own issue (#1735)"
+promises = "A `Rewrites` step's resulting world is uniquely determined by the prior world and the rewrite list; does not fix values read outside the cell map."
+
+[[law_out]]
+law = "Calculus.Term.changes_iff_rewrites"
+why = "the driver's link is its own issue (#1735)"
+promises = "Value-based `Changes` is exactly `Rewrites` with equality predicates and constant rules; does not add new store atomicity guarantees."
+
+[[law_out]]
+law = "Calculus.Term.observed_never_whole"
+why = "the driver's link is its own issue (#1735)"
+promises = "A command-observed digest view (`observed gen`) never satisfies `admitsWhole` for whole-file overwrite or delete; does not forbid named splices (`observed_renews_named`)."
+
+[[law_out]]
+law = "Calculus.Term.tool_defined"
+why = "the driver's link is its own issue (#1735)"
+promises = "Any finite-cell tool whose writes are admitted is definable as `looks` followed by one `change` in `store`; assumes nobody else writes between look and change (see `tool_defined_beside`)."
+
+[[law_out]]
+law = "Calculus.Term.footprint"
+why = "the driver's link is its own issue (#1735)"
+promises = "A run's shown journal and final result depend only on the cells touched by its lines; assumes no concurrent writers between lines."
+
+[[law_out]]
+law = "Calculus.Term.complete_undefinable"
+why = "the driver's link is its own issue (#1735)"
+promises = "No finite term over `store` decides a property of all cells in an unbounded store; does not rule out completeness over a finite listing cell."
+
+[[law_out]]
+law = "Calculus.Term.change_cas"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every cell written by `Changes` matched its declared preimage in the prior world; assumes the store checks all preimages before writing."
+
+[[law_out]]
+law = "Calculus.Term.change_frame"
+why = "the driver's link is its own issue (#1735)"
+promises = "No cell unnamed in `Changes` changes value; does not constrain cells written by concurrent actors."
+
+[[law_out]]
+law = "Calculus.Term.change_complete"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every finite change within held cells is reachable by one `Changes` call; does not cover infinite cell diffs."
+
+[[law_out]]
+law = "Calculus.Term.prefix_admitted"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every prefix of an admitted write list is itself admitted, so a cut-off sequential write leaves a valid smaller change; does not give all-or-nothing atomicity."
+
+[[law_out]]
+law = "Calculus.Term.exec_sound"
+why = "the driver's link is its own issue (#1735)"
+promises = "Under `Boxed box run` with `box ⊆ held`, a process changes no unheld cell; the box is a premise, tested and not proved."
+
+[[law_out]]
+law = "Calculus.Term.exec_is_some_change"
+why = "the driver's link is its own issue (#1735)"
+promises = "Any effect of a finitely boxed process equals some single `Changes` within held cells; relies on `Boxed` (premise, tested and not proved) and does not make the change known beforehand."
+
+[[law_out]]
+law = "Calculus.Term.opaque_is_no_change"
+why = "the driver's link is its own issue (#1735)"
+promises = "An `Opaque` process (two possible end worlds from one start) cannot equal any single pre-decided `Changes` list; does not stop it from being boxed."
+
+[[law_out]]
+law = "Calculus.Term.cannot_tell"
+why = "the driver's link is its own issue (#1735)"
+promises = "Under a simulation relation `R` preserved by judge, answers, and notes, no term distinguishes related worlds by what it is shown; assumes no concurrent environment moves (see `cannot_tell_beside`)."
+
+[[law_out]]
+law = "Calculus.Term.steps_runs"
+why = "the driver's link is its own issue (#1735)"
+promises = "A finished `StepsE` run under empty environment (`fun _ _ => False`) is an isolated `Runs` trace; does not apply when the run was cut off or surroundings moved."
+
+[[law_out]]
+law = "Calculus.Term.sound_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "With no rely needed, every ran line of `StepsE` (even beside arbitrary surroundings or when cut off) was passed by scope and judge in the world where it ran; still models judge+perform as one atomic step."
+
+[[law_out]]
+law = "Calculus.Term.left_is_resume"
+why = "the driver's link is its own issue (#1735)"
+promises = "With no rely needed, the remaining term after any (possibly cut-off) `StepsE` run is `resume` of its shown journal; does not determine the world state."
+
+[[law_out]]
+law = "Calculus.Term.within_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "With no rely needed, every line of `StepsE` and the remaining term stay `Within p`; does not promise that operations will pass."
+
+[[law_out]]
+law = "Calculus.Term.steps_keep"
+why = "the driver's link is its own issue (#1735)"
+promises = "Rely-guarantee: if reflexive-transitive `Q` holds of every environment step (rely `E`), every passed operation (guarantee), and every refusal note, then `Q` holds end-to-end; does not verify the rely itself."
+
+[[law_out]]
+law = "Calculus.Term.frame_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "A cell unwritten and unmarked by the run stays unchanged under the rely `quiet` (`∀ w v, E w v → v c = w c`); false without that rely."
+
+[[law_out]]
+law = "Calculus.Term.nothing_beyond_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "An unheld unmarked cell stays unchanged beside others under the rely `∀ w v, E w v → v c = w c`; false if surroundings write the cell."
+
+[[law_out]]
+law = "Calculus.Term.cannot_tell_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "No term distinguishes `R`-related worlds beside others under the rely `matched` (`∀ w v w₁, R w v → E w w₁ → ∃ v₁, E v v₁ ∧ R w₁ v₁`); false if surroundings break `R`."
+
+[[law_out]]
+law = "Calculus.Term.compared_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "With no rely needed, in a store that compares and writes in one step (refs, records under Core's lock, a file expected absent; not claimed for an existing file beside an unlocked writer), an admitted change found every preimage where it ran."
+
+[[law_out]]
+law = "Calculus.Term.tool_defined_beside"
+why = "the driver's link is its own issue (#1735)"
+promises = "A finite-cell tool finishes admitted beside others under the rely `still` (`∀ w v, E w v → ∀ c, P c → v c = w c`) over its read and written cells; false without that rely."
+
+[[law_out]]
+law = "Calculus.Term.drives_steps"
+why = "the driver's link is its own issue (#1735)"
+promises = "Every run of the machine beside others (`DrivesE`) is a `StepsE` run of `unfold next` to the cut-off point; does not yet refine the shipped Rust driver."
+
+[[law_out]]
+law = "Calculus.Term.line_guarantee"
+why = "the driver's link is its own issue (#1735)"
+promises = "One `Line` under scope `g` preserves any cell no `g`-allowed operation writes and no refusal marks; relies on `Cells.frame` and `note_frame`."
+
+[[law_out]]
+law = "Calculus.Term.pool_projects"
+why = "the driver's link is its own issue (#1735)"
+promises = "Any `Pool` run projects to a `StepsE` run for agent `i` whose journal is `mine i ls` and whose surroundings are `Others m g E i`; models sequentialised pool steps without concurrent intra-op interleaving."
+
+[[law_out]]
+law = "Calculus.Term.others_keep"
+why = "the driver's link is its own issue (#1735)"
+promises = "Under the world rely `∀ w v, E w v → v c = w c` and scope disjointness of other agents (`apart`), `Others` preserves cell `c`; combines with `pool_projects` and `frame_beside`."

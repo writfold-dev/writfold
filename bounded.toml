@@ -51,7 +51,6 @@ planned = [
     "ExchangeWindow.tla",
     "HarnessChange.tla",
     "HarnessInbox.tla",
-    "HarnessPicture.tla",
     "JudgeStamp.tla",
     "NativeEffect.tla",
 ]
@@ -584,6 +583,45 @@ tests = [
 [model.unreached]
 "only the mutant ByName routes by the name alone and bounces when no box has it; FALSE in HarnessMailRoute.cfg" = [
   "Send: mstate' = [mstate EXCEPT ![m] = \"bounced\"]",
+]
+
+[[model]]
+# Pictures as content (#1576; RFC docs/rfcs/2026-12-26-pictures-as-content.md).
+# Called by nothing yet; wired in #1593 and #1577.
+name = "HarnessPicture"
+pass = ["HarnessPicture.cfg", "HarnessPicture.design-crashes.cfg"]
+slow = ["HarnessPicture.cfg"]
+no_code = "pictures-as-content kernel and model (#1576); not wired into the engine yet (#1593)"
+[model.violates]
+"HarnessPicture.mutant-BlameUnjudged.cfg" = "OnlyJudgedBlames"
+"HarnessPicture.mutant-BytesForAll.cfg" = "NoImagesNoBytes"
+"HarnessPicture.mutant-ForgetLeft.cfg" = "LeftNeverSent"
+"HarnessPicture.mutant-KeepRefused.cfg" = "OneBlame"
+"HarnessPicture.mutant-LeaveUnsynced.cfg" = "LeftIsDurable"
+"HarnessPicture.mutant-LineFirst.cfg" = "BytesBeforeLine"
+"HarnessPicture.mutant-NoBar.cfg" = "FailuresBounded"
+"HarnessPicture.mutant-NoDoor.cfg" = "ShedOnlySeen"
+"HarnessPicture.mutant-Reread.cfg" = "SameBytesOrWords"
+"HarnessPicture.mutant-SendFirst.cfg" = "OneBlame"
+"HarnessPicture.mutant-StoreOnDeny.cfg" = "DenyLeavesNothing"
+"HarnessPicture.mutant-TrustSent.cfg" = "OneBlame"
+"HarnessPicture.probe-LostAnswer.cfg" = "AnsweredStay"
+"HarnessPicture.probe-SecondRead.cfg" = "OnePerPath"
+"HarnessPicture.probe-UndoneCut.cfg" = "NeverUnseen"
+"HarnessPicture.probe-WordsAfterLoss.cfg" = "NeverMissing"
+[model.unreached]
+"only the mutant LeaveUnsynced appends picture_left lines without syncing; LeaveUnsynced is FALSE in both passing configurations" = [
+  "Leave: UNCHANGED jdur",
+  "Leave: jvol' = jvol \\cup lines",
+]
+"only the mutant SendFirst appends picture_sent lines without syncing; SendFirst is FALSE in both passing configurations" = [
+  "Mark: UNCHANGED jdur",
+  "Mark: jvol' = jvol \\cup new",
+]
+"only the mutant BlameUnjudged blames unaccepted pictures on an unjudged failure; BlameUnjudged is FALSE in both passing configurations" = [
+  "SendStays: UNCHANGED <<jvol, inreq>>",
+  "SendStays: blamed' = Unaccepted",
+  "SendStays: pend' = \"failed\"",
 ]
 
 [[model]]

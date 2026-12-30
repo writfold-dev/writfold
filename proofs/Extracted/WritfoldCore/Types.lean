@@ -5,6 +5,8 @@ public import Aeneas
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Handoff.Types
 public import Extracted.WritfoldCore.Native.Authority.Binds.Types
+public import Extracted.WritfoldCore.Native.Model.Efforts.Types
+public import Extracted.WritfoldCore.Native.Picture.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -76,6 +78,15 @@ inductive bind.Need where
 | Any : bind.Need
 | Own : bind.Need
 | Named : bind.Need
+
+/-- [writfold_core::bind::For]
+    Source: 'crates/writfold-core/src/bind.rs', lines 109:0-113:1
+    Visibility: public -/
+@[discriminant isize]
+inductive bind.For where
+| Nobody : bind.For
+| This : bind.For
+| Other : bind.For
 
 /-- [writfold_core::catalog::Owner]
     Source: 'crates/writfold-core/src/catalog.rs', lines 14:0-21:1
@@ -524,6 +535,16 @@ inductive native.compact.Plan where
 | Tiny : native.compact.Plan
 | Parted : native.compact.Plan
 
+/-- [writfold_core::native::fleet::Admit]
+    Source: 'crates/writfold-core/src/native/fleet.rs', lines 35:0-45:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.fleet.Admit where
+| NoWrite : native.fleet.Admit
+| Own : native.fleet.Admit
+| Lend : native.fleet.Admit
+| Refuse : native.fleet.Admit
+
 /-- [writfold_core::native::instructions::Name]
     Source: 'crates/writfold-core/src/native/instructions.rs', lines 27:0-30:1
     Visibility: public -/
@@ -554,6 +575,88 @@ inductive native.instructions.Verdict where
 | Unreadable : native.instructions.Verdict
 | Large : native.instructions.Verdict
 | Full : native.instructions.Verdict
+
+/-- [writfold_core::native::model::efforts::Sent]
+    Source: 'crates/writfold-core/src/native/model/efforts.rs', lines 44:0-50:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.model.efforts.Sent where
+| Session : native.model.efforts.Sent
+| Unset : native.model.efforts.Sent
+| Word : native.model.efforts.Effort → native.model.efforts.Sent
+
+/-- [writfold_core::native::picture::For]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 27:0-32:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.For where
+| Turn : native.picture.For
+| Summary : native.picture.For
+
+/-- [writfold_core::native::picture::Why]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 36:0-51:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Why where
+| Model : native.picture.Why
+| Summary : native.picture.Why
+| Refused : native.picture.Why
+| Failed : native.picture.Why
+| Unknown : native.picture.Why
+| Room : native.picture.Why
+| Missing : native.picture.Why
+
+/-- [writfold_core::native::picture::Standing]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 56:0-59:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Standing where
+| Held : native.picture.Standing
+| Left : native.picture.Why → native.picture.Standing
+
+/-- [writfold_core::native::picture::Sent]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 63:0-66:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Sent where
+| Bytes : native.picture.Sent
+| Words : native.picture.Why → native.picture.Sent
+
+/-- [writfold_core::native::picture::Kind]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 70:0-73:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Kind where
+| Png : native.picture.Kind
+| Other : native.picture.Kind
+
+/-- [writfold_core::native::picture::Admit]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 113:0-120:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Admit where
+| Store : native.picture.Admit
+| PathOnly : native.picture.Admit
+| Refuse : native.picture.Refused → native.picture.Admit
+
+/-- [writfold_core::native::picture::Fault]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 124:0-135:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Fault where
+| Unsent : native.picture.Fault
+| Unjudged : native.picture.Fault
+| Stopped : native.picture.Fault
+| Refused : native.picture.Fault
+| Other : native.picture.Fault
+
+/-- [writfold_core::native::picture::Next]
+    Source: 'crates/writfold-core/src/native/picture.rs', lines 139:0-142:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.picture.Next where
+| Stay : native.picture.Next
+| Leave : native.picture.Next
 
 /-- [writfold_core::native::policy::Refusal]
     Source: 'crates/writfold-core/src/native/policy.rs', lines 37:0-42:1
@@ -742,6 +845,36 @@ inductive native.task.Last where
 | ByItself : native.task.Last
 | Stopped : native.task.Last
 | Failed : native.task.Last
+
+/-- [writfold_core::ontology::Fault]
+    Source: 'crates/writfold-core/src/ontology.rs', lines 80:0-110:1
+    Visibility: public -/
+@[discriminant isize]
+inductive ontology.Fault where
+| KindTwice : Std.Usize → ontology.Fault
+| RelationTwice : Std.Usize → ontology.Fault
+| LifecycleTwice : Std.Usize → ontology.Fault
+| ParentUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| ChainBroken : Std.Usize → ontology.Fault
+| KindLifeUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| RelationLifeUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| EndEmpty : Std.Usize → ontology.Fault
+| EndUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| EndTwice : Std.Usize → Std.Usize → ontology.Fault
+| KeyTwice : Std.Usize → Std.Usize → ontology.Fault
+| BoundsInverted : Std.Usize → Std.Usize → ontology.Fault
+| EnumEmpty : Std.Usize → Std.Usize → ontology.Fault
+| EnumTwice : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| LifeConflict : Std.Usize → Std.Usize → ontology.Fault
+| StatesEmpty : Std.Usize → ontology.Fault
+| StateTwice : Std.Usize → Std.Usize → ontology.Fault
+| EdgeUndeclared : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| EdgeSelf : Std.Usize → Std.Usize → ontology.Fault
+| EdgeFromFinal : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| EdgeTwice : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
+| FinalUndeclared : Std.Usize → Std.Usize → ontology.Fault
+| FinalTwice : Std.Usize → Std.Usize → ontology.Fault
+| NeedsNotEdge : Std.Usize → Std.Usize → Std.Usize → ontology.Fault
 
 /-- [writfold_core::pin::Pin]
     Source: 'crates/writfold-core/src/pin.rs', lines 30:0-40:1

@@ -129,6 +129,8 @@ SECTIONS = {
     "Rule.lean": "Rules over records (law Q): three-valued relational logic with closure, reachability, hoisting, witnesses, cost and the file reader (#1758)",
     "Records.lean": "Path identity and canonical relationship file names: round-trip, uniqueness, case-folded distinctness, lowest-path holder, and case defects (#1757)",
     "KindGraph.lean": "Multi-parent kind graphs, field meet, single lifecycle, built-in kind extension narrowing, abstract kind fit, and relation acyclicity (#1814, #1763, #1756, #1755)",
+    "Term.lean": "The harness calculus: terms, the driver, cells, compare-and-swap, rules, knowledge, tools, and runs beside others (#1735)",
+    "Picture.lean": "Pictures as content: carry, admit, failure blame, resume, shedding, and token weight (#1576)",
 }
 
 # Files of `proofs/Calculus` that state no law: test cases that `decide` runs
@@ -145,7 +147,7 @@ def laws(path: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
     for index, line in enumerate(lines):
         if match := NAMESPACE.match(line):
             stack.append(match.group("name"))
-        elif line.startswith("end ") and stack:
+        elif line.startswith("end ") and stack and line[4:].strip() == stack[-1]:
             stack.pop()
         elif line.startswith("theorem "):
             name = ".".join([*stack, line.split()[1]])
@@ -199,6 +201,7 @@ def page() -> tuple[str, list[str]]:
     import core_mutants  # noqa: E402 (the same directory)
     register = tomllib.loads((HERE / "laws.toml").read_text())
     links = register.get("link", [])
+    law_outs = {row["law"]: row for row in register.get("law_out", []) if "law" in row}
     breakers: dict[str, list[str]] = {}
     for m in core_mutants.CORE_MUTANTS:
         for name in m.fails:
@@ -285,6 +288,9 @@ def page() -> tuple[str, list[str]]:
             if waiting:
                 issues = ", ".join(f"#{n}" for n in sorted({n for _, n in waiting}))
                 out.append(f"- Proved, not yet run ({issues}): {', '.join(f'`{f}`' for f, _ in waiting)}")
+            if name in law_outs:
+                row = law_outs[name]
+                out.append(f"- Not linked yet: {row['why']} — {row['promises']}")
             if caught:
                 out.append(f"- Caught by: {', '.join(f'`{m}`' for m in caught)}")
             elif derived:

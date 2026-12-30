@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=530 declared_out=420 remainder=0 of 950`
+`LAW_COVERAGE judged=537 declared_out=421 remainder=0 of 958`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=12 laws_only_of_them=45`
+`NOT_RUN kernels=19 laws_only_of_them=72`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -16249,6 +16249,1286 @@ acyclic_write_never_refuses_doubt : acyclicWriteAdmits false .unknown = true
 - Implemented by: `rule.acyclic.acyclic_write_admits`
 - Caught by: `kindgraph-acyclic-write-refuses-doubt`
 
+## The harness calculus: terms, the driver, cells, compare-and-swap, rules, knowledge, tools, and runs beside others (#1735)
+
+From `proofs/Calculus/Term.lean`.
+
+### `Calculus.Term.progress`
+
+**Progress.** Where the world always answers, every term runs to its end from every world: no call is left unanswered, and a refusal is an answer.
+
+```lean
+progress (m : Model σ W) (g : σ.Op → Bool) (live : ∀ o w, ∃ a, m.can o w a) : ∀ (t : Term σ) (w : W), ∃ ds r w', Runs m g t w ds r w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`
+
+### `Calculus.Term.sound`
+
+**Soundness of the trace.** Whatever the term, every operation that ran was passed by the scope and by the judge in the world it ran in, and what was shown is of an answer the world gave. No typing of the term is assumed: the driver is a monitor.
+
+```lean
+sound {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') : ∀ d ∈ ds, d.ran = true → g d.op = true ∧ m.may d.before d.op = true ∧ ∃ a, m.can d.op d.before a ∧ d.shown = m.shows d.op a
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every ran operation was passed by scope and judge in the world it ran in and shown from a world answer; does not cover a stamp gap between judging and starting (JudgeStamp.tla, planned) or concurrent writers.
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`
+
+### `Calculus.Term.refused_says_no`
+
+A refused operation is answered `no`, and was in fact not passed.
+
+```lean
+refused_says_no {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') : ∀ d ∈ ds, d.ran = false → d.shown = m.no d.op ∧ (g d.op && m.may d.before d.op) = false
+```
+
+
+### `Calculus.Term.scope_narrows`
+
+**A scope only narrows.** A term run under a scope within another does only what both pass: a child, or a script held to its bound.
+
+```lean
+scope_narrows {m : Model σ W} {g h : σ.Op → Bool} {t w ds r w'} (hr : Runs m (fun o => g o && h o) t w ds r w') : ∀ d ∈ ds, d.ran = true → g d.op = true ∧ h d.op = true
+```
+
+
+### `Calculus.Term.runs_bind`
+
+**No laundering, first half.** A composition's run is a run of its first part followed by a run of the second on the first's result, each judged alone, in the same scope, by the same judge.
+
+```lean
+runs_bind {m : Model σ W} {g : σ.Op → Bool} (f : σ.Obs → Term σ) : ∀ (t : Term σ) (w : W) (ds : List (Did σ W)) (r : σ.Obs) (w' : W), Runs m g (t.bind f) w ds r w' → ∃ ds₁ a w₁ ds₂, Runs m g t w ds₁ a w₁ ∧ Runs m g (f a) w₁ ds₂ r w' ∧ ds = ds₁ ++ ds₂
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A run of a composed term splits into a run of its first part followed by a run of its continuation under the same scope and judge; does not constrain world moves between separate terms.
+- Derived: induction on Term splitting a bind run: term-law-runs-unjudged and term-law-scope-ignored break sound
+
+### `Calculus.Term.bind_runs`
+
+**No laundering, second half.** Two runs compose to a run of the composition, with the two journals one after the other and nothing else.
+
+```lean
+bind_runs {m : Model σ W} {g : σ.Op → Bool} {f : σ.Obs → Term σ} {t w ds₁ a w₁} (h₁ : Runs m g t w ds₁ a w₁) : ∀ {ds₂ r w'}, Runs m g (f a) w₁ ds₂ r w' → Runs m g (t.bind f) w (ds₁ ++ ds₂) r w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Two sequential runs compose into a run of their bind with concatenated journals; does not allow skipping judgment on either part.
+- Derived: induction on Runs composing two traces; term-law-runs-unjudged and term-law-scope-ignored break sound on the driver
+
+### `Calculus.Term.within_mono`
+
+Monotonicity of `Within`: a weaker bound still holds.
+
+```lean
+within_mono {p q : σ.Op → Prop} (hpq : ∀ o, p o → q o) : ∀ t : Term σ, Within p t → Within q t
+```
+
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.within_bind`
+
+The judgement is kept by composition.
+
+```lean
+within_bind {p : σ.Op → Prop} {f : σ.Obs → Term σ} (hf : ∀ a, Within p (f a)) : ∀ t : Term σ, Within p t → Within p (t.bind f)
+```
+
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.within_sound`
+
+**Nothing is asked for that was not bounded.** Run or refused, every line of the journal is an operation of the bound.
+
+```lean
+within_sound {m : Model σ W} {g} {p : σ.Op → Prop} {t w ds r w'} (h : Runs m g t w ds r w') : Within p t → ∀ d ∈ ds, p d.op
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every journal line (ran or refused) of a term satisfying `Within p` obeys `p`; does not promise that every operation in `p` will be called or passed.
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.within_never_refused`
+
+**An approved bound is not asked about again.** While the scope and the judge pass everything in the bound, no operation of the term is refused.
+
+```lean
+within_never_refused {m : Model σ W} {g} {p : σ.Op → Prop} {t w ds r w'} (h : Runs m g t w ds r w') (held : ∀ w o, p o → g o = true ∧ m.may w o = true) : Within p t → ∀ d ∈ ds, d.ran = true
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — While scope and judge pass everything in `p` in every world (`held`), no operation of a `Within p` term is refused; does not hold if the judge can revoke `p` mid-run.
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.plan_exact`
+
+**The exact list is exact.**
+
+```lean
+plan_exact {m : Model σ W} {g t w ds r w'} (h : Runs m g t w ds r w') : ∀ {os}, Plan t os → ds.map (·.op) = os
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A run of an answer-independent `Plan t os` emits exactly the operation list `os` in order; does not apply to terms that branch on answers.
+- Derived: induction on Runs over Plan: term-law-bound-forgets-the-rest breaks plan_within
+
+### `Calculus.Term.plan_within`
+
+An exact plan is also a bound.
+
+```lean
+plan_within : ∀ {t : Term σ} {os}, Plan t os → Within (· ∈ os) t
+```
+
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.costs_sound`
+
+**Fuel.** A run never asks for more than the term was judged to cost.
+
+```lean
+costs_sound {m : Model σ W} {g} {cost : σ.Op → Nat} {t w ds r w'} (h : Runs m g t w ds r w') : ∀ {n}, Costs cost t n → spent cost ds ≤ n
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Total `spent cost` across a run never exceeds the term's `Costs` bound; counts every line (including refusals) and does not model general ordered-monoid grades.
+- Caught by: `term-law-cost-not-counted`
+
+### `Calculus.Term.resume_nil`
+
+Resuming with an empty journal leaves the term unchanged.
+
+```lean
+resume_nil (t : Term σ) : resume t [] = t
+```
+
+
+### `Calculus.Term.resume_runs`
+
+**Resume.** After any prefix of a run's journal, what is left is a term whose run is the rest of the journal and nothing more: no operation of the prefix is asked for a second time, and none is skipped. The world it goes on in is the world as it then is: a journal does not hold it.
+
+```lean
+resume_runs {m : Model σ W} {g : σ.Op → Bool} : ∀ (ds₁ : List (Did σ W)) {t w ds₂ r w'}, Runs m g t w (ds₁ ++ ds₂) r w' → ∃ w₁, Runs m g (resume t (ds₁.map Did.said)) w₁ ds₂ r w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — After any journal prefix, `resume` yields the remaining term whose run produces the suffix without re-asking or skipping prefix calls; does not reconstruct the world state.
+- Derived: induction on journal prefix over Runs: term-law-runs-unjudged breaks sound
+
+### `Calculus.Term.runs_nil`
+
+A run whose journal is empty asked for nothing.
+
+```lean
+runs_nil {m : Model σ W} {g t w r w'} (h : Runs m g t w [] r w') : t = .ret r ∧ w' = w
+```
+
+
+### `Calculus.Term.shown_determines`
+
+**Determined by what was shown.** Two runs of one term that were shown alike end with the same result. The world is not determined by it: what an answer did beyond what it showed is not in the journal.
+
+```lean
+shown_determines {m : Model σ W} {g : σ.Op → Bool} {t w v ds ds' r r' w₁ w₂} (h : Runs m g t w ds r w₁) (h' : Runs m g t v ds' r' w₂) (same : ds.map Did.said = ds'.map Did.said) : r = r'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Two runs of the same term with identical shown journals return the same final result; does not determine the final world when answers hide effects.
+- Derived: corollary of resume_runs and runs_nil on equal journals
+
+### `Calculus.Term.frame_runs`
+
+**The frame.** A cell that no operation of the run declared as written, and no refusal as marked, is as it was.
+
+```lean
+frame_runs (M : Cells σ κ ν) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') : ∀ c, (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) → (∀ d ∈ ds, d.ran = false → ¬ M.marks d.op c) → w' c = w c
+```
+
+- Caught by: `term-law-refused-skips-note`, `term-law-no-frame`, `term-law-no-note-frame`
+
+### `Calculus.Term.nothing_beyond`
+
+**Nothing beyond the permit.** If the judge passes an operation only when every cell it may write is held, a run changes no cell that is not held, whatever the term; the judge's own books apart.
+
+```lean
+nothing_beyond (M : Cells σ κ ν) (held : κ → Prop) (judged : ∀ w o, M.may w o = true → ∀ c, M.writes o c → held c) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') : ∀ c, ¬ held c → (∀ o, ¬ M.marks o c) → w' c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — If the judge passes only operations writing held cells, an isolated run changes no unheld unmarked cell; relies on `Cells.frame`/`note_frame` and assumes no concurrent writers.
+- Derived: composes frame_runs and sound: term-law-no-frame and term-law-runs-unjudged break them
+
+### `Calculus.Term.footprint`
+
+**A run depends on the cells it touched, and on no others.** From a world that agrees with this one on every cell that a line of the run declared, the same term is shown the same, line by line, and ends with the same result. So what a term says about a cell it did not look at is not knowledge of that cell.
+
+```lean
+footprint (M : Cells σ κ ν) {g t w ds r w'} (h : Runs M.toModel g t w ds r w') : ∀ v : κ → ν, (∀ d ∈ ds, ∀ c, Touches M d.op c → v c = w c) → ∃ ds' v', Runs M.toModel g t v ds' r v' ∧ ds'.map Did.said = ds.map Did.said
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A run's shown journal and final result depend only on the cells touched by its lines; assumes no concurrent writers between lines.
+- Caught by: `term-law-runs-unjudged`, `term-law-refused-skips-note`, `term-law-no-frame`, `term-law-no-note-frame`, `term-law-no-note-locally`
+
+### `Calculus.Term.apart_symm`
+
+`Apart` is symmetric.
+
+```lean
+apart_symm (M : Cells σ κ ν) {a b : σ.Op} (h : Apart M a b) : Apart M b a
+```
+
+- Caught by: `term-law-one-sided`, `term-law-verdict-reads-ignored`
+
+### `Calculus.Term.apart_unseen`
+
+An operation's answer and what it writes are the same before and after an operation apart from it.
+
+```lean
+apart_unseen (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ : σ.Ans) (w : κ → ν) : ∀ c, M.reads o₂ c ∨ M.writes o₂ c → M.apply o₁ a₁ w c = w c
+```
+
+- Caught by: `term-law-no-frame`
+
+### `Calculus.Term.commute`
+
+**Independent calls commute.** The world after both is the same in either order.
+
+```lean
+commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ a₂ : σ.Ans) (w : κ → ν) : M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Two `Apart` operations leave the same world in either order; assumes `Cells.frame` and `Cells.locally` and does not by itself claim concurrent execution without boxes held throughout.
+- Caught by: `term-law-no-frame`
+
+### `Calculus.Term.can_commute`
+
+And each may be answered after the other exactly as before it.
+
+```lean
+can_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ a₂ : σ.Ans) (w : κ → ν) : M.can o₂ (M.apply o₁ a₁ w) a₂ ↔ M.can o₂ w a₂
+```
+
+
+### `Calculus.Term.may_commute`
+
+And the verdict on each is the same after the other as before it.
+
+```lean
+may_commute (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) (a₁ : σ.Ans) (w : κ → ν) : M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂
+```
+
+- Caught by: `term-law-no-frame`, `term-law-verdict-reads-ignored`
+
+### `Calculus.Term.apart_indep`
+
+Operations that are apart on declared cells are independent (`Indep`); does not assume anything about cells neither declares.
+
+```lean
+apart_indep (M : Cells σ κ ν) {o₁ o₂ : σ.Op} (h : Apart M o₁ o₂) : Indep M o₁ o₂
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Operations that are `Apart` on declared cells satisfy `Indep` (commuting effects, unchanged answers, unchanged verdicts); does not cover operations whose verdicts read cells the other writes.
+- Derived: packages commute, can_commute, may_commute, and apart_symm: term-law-no-frame, term-law-one-sided, and term-law-verdict-reads-ignored break them
+
+### `Calculus.Term.swap_ran`
+
+**The diamond, for two calls that both run.** Two independent calls are shown the same and leave the same world in either order. Nothing is assumed of the judge beyond independence: a call that moves what the verdict on the other reads is not independent of it, and they run in the order written.
+
+```lean
+swap_ran (M : Cells σ κ ν) {g : σ.Op → Bool} {o₁ o₂ : σ.Op} (h : Indep M o₁ o₂) {k : σ.Obs → σ.Obs → Term σ} {w a₁ a₂ ds r w'} (h₁ : g o₁ = true ∧ M.may w o₁ = true ∧ M.can o₁ w a₁) (h₂ : g o₂ = true ∧ M.may w o₂ = true ∧ M.can o₂ w a₂) (rest : Runs M.toModel g (k (M.shows o₁ a₁) (M.shows o₂ a₂)) (M.apply o₂ a₂ (M.apply o₁ a₁ w)) ds r w') : Runs M.toModel g (.call o₁ fun x => .call o₂ fun y => k x y) w (⟨o₁, M.shows o₁ a₁, true, w⟩ :: ⟨o₂, M.shows o₂ a₂, true, M.apply o₁ a₁ w⟩ :: ds) r w' ∧ Runs M.toModel g (.call o₂ fun y => .call o₁ fun x => k x y) w (⟨o₂, M.shows o₂ a₂, true, w⟩ :: ⟨o₁, M.shows o₁ a₁, true, M.apply o₂ a₂ w⟩ :: ds) r w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Two calls that are `Indep` and both pass can run in either order with the same shown outputs and final world; covers two calls (any permutation of worlds is `commute_all`).
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`
+
+### `Calculus.Term.commute_all`
+
+**Any order, for the world.** Operations that are apart two by two leave the same world in every order. This is about worlds: for journals each answer must also be one the world may give after the others, and each verdict must stand (`Indep`). And it is about orders: that two performers may act at the same time needs each to touch only its declared cells for its whole run, which for a process is its box held throughout, children included.
+
+```lean
+commute_all (M : Cells σ κ ν) {xs ys : List (σ.Op × σ.Ans)} (p : xs.Perm ys) : xs.Pairwise (fun x y => Apart M x.1 y.1) → ∀ w, applyAll M xs w = applyAll M ys w
+```
+
+
+### `Calculus.Term.foldl_put_other`
+
+Folding `put` leaves any cell not named in the write list unchanged.
+
+```lean
+foldl_put_other (c : κ) : ∀ (xs : List (Write κ ν)) (w : κ → ν), (∀ x ∈ xs, x.cell ≠ c) → xs.foldl put w c = w c
+```
+
+
+### `Calculus.Term.foldl_put_mem`
+
+Folding `put` over distinct cells leaves each named cell at its post-value.
+
+```lean
+foldl_put_mem : ∀ (xs : List (Write κ ν)) (w : κ → ν), Distinct (xs.map (·.cell)) → ∀ x ∈ xs, xs.foldl put w x.cell = x.post
+```
+
+- Caught by: `term-law-writes-the-old`
+
+### `Calculus.Term.change_cas`
+
+**Compare and swap.** A change that happened found every preimage.
+
+```lean
+change_cas {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ x ∈ xs, w x.cell = x.pre
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every cell written by `Changes` matched its declared preimage in the prior world; assumes the store checks all preimages before writing.
+- Caught by: `term-law-no-preimage`
+
+### `Calculus.Term.change_exact`
+
+**Exact.** Every named cell holds its new value.
+
+```lean
+change_exact {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ x ∈ xs, w' x.cell = x.post
+```
+
+- Caught by: `term-law-named-twice`
+
+### `Calculus.Term.change_frame`
+
+**Frame.** No other cell moves.
+
+```lean
+change_frame {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ c, (∀ x ∈ xs, x.cell ≠ c) → w' c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — No cell unnamed in `Changes` changes value; does not constrain cells written by concurrent actors.
+- Derived: direct application of foldl_put_other on Changes.2; term-law-writes-the-old breaks foldl_put_mem
+
+### `Calculus.Term.change_sound`
+
+**Sound.** No cell that is not held moves.
+
+```lean
+change_sound {held : κ → Prop} {w w' : κ → ν} {xs} (h : Changes held w xs w') : ∀ c, ¬ held c → w' c = w c
+```
+
+- Caught by: `term-law-not-held`
+
+### `Calculus.Term.change_determined`
+
+**A function of the call.** The world after a change is fixed by the world before and the call: it is known before it is made.
+
+```lean
+change_determined {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs} (h₁ : Changes held w xs w₁) (h₂ : Changes held w xs w₂) : w₁ = w₂
+```
+
+
+### `Calculus.Term.change_complete`
+
+**Complete for the permit.** Every world that differs from this one in finitely many held cells is reached by one change. With the laws above: what `change` reaches is exactly what the permit holds.
+
+```lean
+change_complete (held : κ → Prop) (w w' : κ → ν) (cs : List κ) (apart : Distinct cs) (hheld : ∀ c ∈ cs, held c) (only : ∀ c, c ∉ cs → w' c = w c) : ∃ xs, Changes held w xs w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every finite change within held cells is reachable by one `Changes` call; does not cover infinite cell diffs.
+- Caught by: `term-law-no-preimage`, `term-law-not-held`
+
+### `Calculus.Term.prefix_admitted`
+
+**A store without an atomic commit owes a prefix.** Every prefix of an admitted change is an admitted change. So where the writes are made one after the other and the work is cut off, the world is one that the permit holds and that a smaller call would have made; each cell is its old or its new value and no third. A store with an atomic commit owes the whole.
+
+```lean
+prefix_admitted {held : κ → Prop} {w : κ → ν} {xs : List (Write κ ν)} (h : Admits held w xs) (n : Nat) : Admits held w (xs.take n)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every prefix of an admitted write list is itself admitted, so a cut-off sequential write leaves a valid smaller change; does not give all-or-nothing atomicity.
+- Caught by: `term-law-named-twice`
+
+### `Calculus.Term.move_two_cells`
+
+**A move is two cells.** A move that happened found the bytes at its source and nothing at its target, and left nothing and the bytes; and the two are not one cell.
+
+```lean
+move_two_cells {held : κ → Prop} {w w' : κ → ν} {absent bytes : ν} {src dst : κ} (h : Changes held w ((Form.move src dst bytes).writes absent) w') : w src = bytes ∧ w dst = absent ∧ w' src = absent ∧ w' dst = bytes ∧ src ≠ dst
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — An admitted `Form.move` checks source bytes and absent target, moves the bytes, and forces source and target distinct; assumes atomic application of both writes when not cut off.
+- Caught by: `term-law-named-twice`, `term-law-move-one-cell`, `term-law-move-deletes-first`
+
+### `Calculus.Term.move_keeps_bytes`
+
+**A move loses its bytes in no prefix.** However far an admitted move got when it was cut off, the bytes are at its source or at its target. With the source removed first they would be at neither.
+
+```lean
+move_keeps_bytes {held : κ → Prop} {w : κ → ν} {absent bytes : ν} {src dst : κ} (h : Admits held w ((Form.move src dst bytes).writes absent)) (n : Nat) : (((Form.move src dst bytes).writes absent).take n).foldl put w src = bytes ∨ (((Form.move src dst bytes).writes absent).take n).foldl put w dst = bytes
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every prefix of an admitted `Form.move` keeps the bytes at either source or target (target is written before source is cleared); does not prevent another unlocked writer from touching either cell.
+- Caught by: `term-law-no-preimage`, `term-law-named-twice`, `term-law-writes-the-old`, `term-law-move-one-cell`, `term-law-move-deletes-first`
+
+### `Calculus.Term.foldl_rput_other`
+
+Folding `rput` leaves any cell not named in the rewrite list unchanged.
+
+```lean
+foldl_rput_other (c : κ) : ∀ (xs : List (Rewrite κ ν)) (w : κ → ν), (∀ x ∈ xs, x.cell ≠ c) → xs.foldl rput w c = w c
+```
+
+
+### `Calculus.Term.foldl_rput_mem`
+
+Folding `rput` over distinct cells applies each cell's rule to its prior value.
+
+```lean
+foldl_rput_mem : ∀ (xs : List (Rewrite κ ν)) (w : κ → ν), Distinct (xs.map (·.cell)) → ∀ x ∈ xs, xs.foldl rput w x.cell = x.rule (w x.cell)
+```
+
+- Caught by: `term-law-rule-not-applied`
+
+### `Calculus.Term.rewrite_cas`
+
+**Compare and swap, by a rule.** What was wanted held of every value found.
+
+```lean
+rewrite_cas {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ x ∈ xs, x.want (w x.cell)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A `Rewrites` step held every cell's `want` predicate on its prior value; does not guard against concurrent writes outside an atomic compare-and-rewrite.
+- Caught by: `term-law-rule-without-want`
+
+### `Calculus.Term.rewrite_exact`
+
+**Exact, by a rule.** Every named cell holds its rule of the value found there, and of nothing else: not of a value in the call, not of another cell.
+
+```lean
+rewrite_exact {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ x ∈ xs, w' x.cell = x.rule (w x.cell)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every cell named in a `Rewrites` step receives `x.rule (w x.cell)` and nothing else; assumes distinct cell names.
+- Derived: direct application of foldl_rput_mem on Rewrites: term-law-rule-not-applied breaks foldl_rput_mem
+
+### `Calculus.Term.rewrite_frame`
+
+Frame for rewrites: no cell outside the rewrite list moves.
+
+```lean
+rewrite_frame {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ c, (∀ x ∈ xs, x.cell ≠ c) → w' c = w c
+```
+
+
+### `Calculus.Term.rewrite_sound`
+
+Soundness for rewrites: no unheld cell moves.
+
+```lean
+rewrite_sound {held : κ → Prop} {w w' : κ → ν} {xs} (h : Rewrites held w xs w') : ∀ c, ¬ held c → w' c = w c
+```
+
+
+### `Calculus.Term.rewrite_determined`
+
+**A function of the world and the call.** The value is not in the call, and the world after is still fixed by the world before and the call.
+
+```lean
+rewrite_determined {held : κ → Prop} {w w₁ w₂ : κ → ν} {xs} (h₁ : Rewrites held w xs w₁) (h₂ : Rewrites held w xs w₂) : w₁ = w₂
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A `Rewrites` step's resulting world is uniquely determined by the prior world and the rewrite list; does not fix values read outside the cell map.
+- Derived: equality of Rewrites.2 foldl rput results: term-law-rule-not-applied breaks foldl_rput_mem
+
+### `Calculus.Term.foldl_rewrite`
+
+Folding constant rewrites agrees with folding `put`.
+
+```lean
+foldl_rewrite (xs : List (Write κ ν)) : ∀ w : κ → ν, (xs.map Write.rewrite).foldl rput w = xs.foldl put w
+```
+
+- Caught by: `term-law-writes-the-old`, `term-law-rule-not-applied`
+
+### `Calculus.Term.cells_rewrite`
+
+Mapping writes to constant rewrites preserves the cell list.
+
+```lean
+cells_rewrite (xs : List (Write κ ν)) : (xs.map Write.rewrite).map (·.cell) = xs.map (·.cell)
+```
+
+
+### `Calculus.Term.changes_iff_rewrites`
+
+**A change with values is the constant case.** So the laws of `change` above are the laws of a change by rules, read at constant rules.
+
+```lean
+changes_iff_rewrites {held : κ → Prop} {w w' : κ → ν} {xs : List (Write κ ν)} : Changes held w xs w' ↔ Rewrites held w (xs.map Write.rewrite) w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Value-based `Changes` is exactly `Rewrites` with equality predicates and constant rules; does not add new store atomicity guarantees.
+- Caught by: `term-law-no-preimage`, `term-law-not-held`, `term-law-named-twice`, `term-law-rule-without-want`
+
+### `Calculus.Term.exec_sound`
+
+**Under the premise a process is sound.** Promises no unheld cell moves when `Boxed box run` holds; the box is a premise, tested and not proved.
+
+```lean
+exec_sound {box held : κ → Prop} {run : (κ → ν) → (κ → ν) → Prop} (hb : Boxed box run) (within : ∀ c, box c → held c) {w w'} (h : run w w') : ∀ c, ¬ held c → w' c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Under `Boxed box run` with `box ⊆ held`, a process changes no unheld cell; the box is a premise, tested and not proved.
+- Caught by: `term-law-no-box`
+
+### `Calculus.Term.exec_is_some_change`
+
+**A process adds no reach.** Whatever a boxed process did, one change would have done it: it brings computing, and no authority.
+
+```lean
+exec_is_some_change {box held : κ → Prop} {run : (κ → ν) → (κ → ν) → Prop} (hb : Boxed box run) (cs : List κ) (apart : Distinct cs) (boxed : ∀ c, box c → c ∈ cs) (within : ∀ c ∈ cs, held c) {w w'} (h : run w w') : ∃ xs, Changes held w xs w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Any effect of a finitely boxed process equals some single `Changes` within held cells; relies on `Boxed` (premise, tested and not proved) and does not make the change known beforehand.
+- Caught by: `term-law-no-box`
+
+### `Calculus.Term.opaque_is_no_change`
+
+**What it breaks.** No call decided beforehand is an opaque process: which change it will be is not known until it has ended. So a process has no preimage to compare, and its word about a file is no witness.
+
+```lean
+opaque_is_no_change {held : κ → Prop} {run : (κ → ν) → (κ → ν) → Prop} (h : Opaque run) : ¬ ∃ xs, ∀ w w', run w w' → Changes held w xs w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — An `Opaque` process (two possible end worlds from one start) cannot equal any single pre-decided `Changes` list; does not stop it from being boxed.
+- Derived: corollary of change_determined on Opaque
+
+### `Calculus.Term.cannot_tell`
+
+**What no term can tell.** Take any relation between worlds under which the judge says the same, and under which whatever one world answers the other can answer with something that is shown alike and keeps the relation; what is not shown may differ. Then a term run in two related worlds can be shown alike, line for line, and ends with the same result. So a tool whose answer differs between two related worlds is definable by no term over this signature, however long: the signature lacks an observation.
+
+```lean
+cannot_tell {m : Model σ W} {g : σ.Op → Bool} (R : W → W → Prop) (judge : ∀ w v o, R w v → m.may w o = m.may v o) (answer : ∀ w v o a, R w v → m.can o w a → ∃ a', m.can o v a' ∧ m.shows o a' = m.shows o a ∧ R (m.apply o a w) (m.apply o a' v)) (noted : ∀ w v o, R w v → R (m.note o w) (m.note o v)) {t w ds r w'} (h : Runs m g t w ds r w') : ∀ v, R w v → ∃ ds' v', Runs m g t v ds' r v' ∧ ds'.map Did.said = ds.map Did.said ∧ R w' v'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Under a simulation relation `R` preserved by judge, answers, and notes, no term distinguishes related worlds by what it is shown; assumes no concurrent environment moves (see `cannot_tell_beside`).
+- Caught by: `term-law-runs-unjudged`, `term-law-refused-skips-note`
+
+### `Calculus.Term.digest_cannot_tell_writer`
+
+**A digest does not say who wrote.** Over looks that show bytes, no term tells a file from one with the same bytes that was written in between: whatever it does, it can be shown the same and ends the same. So "nobody wrote this since I saw it" is definable by no term over such looks. The preimage of a change must be a view: the bytes' digest and the write generation.
+
+```lean
+digest_cannot_tell_writer {g : Option Nat → Bool} {t : Term ⟨Option Nat, Nat, Nat⟩} {b n ds r w'} (h : Runs bytesOnly g t (b, n) ds r w') (n' : Nat) : ∃ ds' v', Runs bytesOnly g t (b, n') ds' r v' ∧ ds'.map Did.said = ds.map Did.said
+```
+
+- Caught by: `term-law-look-shows-generation`
+
+### `Calculus.Term.drives_runs`
+
+Every machine run (`Drives`) is a run (`Runs`) of the tool's unfolded term.
+
+```lean
+drives_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds r w'} (h : Drives m g next dflt n seen w ds r w') : Runs m g (unfold next dflt n seen) w ds r w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`, `term-law-answer-not-fed`
+
+### `Calculus.Term.runs_drives`
+
+Every run (`Runs`) of the tool's unfolded term is a machine run (`Drives`).
+
+```lean
+runs_drives {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} : ∀ (n : Nat) (seen : List σ.Obs) (w : W) (ds : List (Did σ W)) (r : σ.Obs) (w' : W), Runs m g (unfold next dflt n seen) w ds r w' → Drives m g next dflt n seen w ds r w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`, `term-law-answer-not-fed`
+
+### `Calculus.Term.drives_iff_runs`
+
+**The machine runs the term.** What the machine does with a tool's `next` is exactly a run of the tool's term. So every law of section 1 about a term's shape (the bound, the exact list, fuel, resume) holds of the machine, for the term that `next` unfolds to.
+
+```lean
+drives_iff_runs {m : Model σ W} {g : σ.Op → Bool} {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds r w'} : Drives m g next dflt n seen w ds r w' ↔ Runs m g (unfold next dflt n seen) w ds r w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — The step machine `Drives` over `next` produces the exact same runs as `Runs` over `unfold next`; does not yet link the Rust driver implementation to `Drives`.
+- Derived: iff of drives_runs and runs_drives: term-law-answer-not-fed breaks both
+
+### `Calculus.Term.one_op_bound`
+
+**A tool of one operation cannot leave what it declares.** A tool that asks for one operation and is done with what it is shown stays within any bound that holds that operation: what it declares is the operation, and nothing is left to check as it runs.
+
+```lean
+one_op_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} {o : σ.Op} (first : next [] = .ask o) (then_done : ∀ x, ∃ r, next [x] = .done r) (p : σ.Op → Prop) (h : p o) : Within p (unfold next dflt 2 [])
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A one-operation tool stays `Within p` whenever its single operation satisfies `p`; does not cover multi-step tools.
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.tool_bound`
+
+**A tool stays within what its every request is within.** For a tool of more than one operation this is the bound it declares; that each request is within it is checked as it runs.
+
+```lean
+tool_bound {next : List σ.Obs → Step σ} {dflt : σ.Obs} (p : σ.Op → Prop) (h : ∀ seen o, next seen = .ask o → p o) : ∀ n seen, Within p (unfold next dflt n seen)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A tool whose every `ask o` satisfies `p o` unfolds to a term satisfying `Within p` at every fuel; does not promise the tool terminates within a given fuel.
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.valid_is_some_run`
+
+Every valid journal is the trace of a straight-line term.
+
+```lean
+valid_is_some_run {m : Model σ W} {g : σ.Op → Bool} (r : σ.Obs) {w ds w'} (h : Valid m g w ds w') : Runs m g (straight r ds) w ds r w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`
+
+### `Calculus.Term.run_is_valid`
+
+Every run's journal is valid line by line.
+
+```lean
+run_is_valid {m : Model σ W} {g : σ.Op → Bool} {t w ds r w'} (h : Runs m g t w ds r w') : Valid m g w ds w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`
+
+### `Calculus.Term.some_term_iff_valid`
+
+**"The journal of some term" says only that each line is valid.** So a link theorem of that form carries no law about a term's shape to the machine. `drives_iff_runs` names the term.
+
+```lean
+some_term_iff_valid {m : Model σ W} {g : σ.Op → Bool} {w ds w'} (r : σ.Obs) : (∃ t, Runs m g t w ds r w') ↔ Valid m g w ds w'
+```
+
+
+### `Calculus.Term.observed_renews_named`
+
+A digest from a command renews the view for a named splice.
+
+```lean
+observed_renews_named (gen : Nat) : admitsNamed (observed gen) gen = true
+```
+
+
+### `Calculus.Term.observed_never_whole`
+
+**And it grants no whole view.** The agent saw 64 characters, not what the command wrote.
+
+```lean
+observed_never_whole (gen now : Nat) : admitsWhole (observed gen) now = false
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A command-observed digest view (`observed gen`) never satisfies `admitsWhole` for whole-file overwrite or delete; does not forbid named splices (`observed_renews_named`).
+- Caught by: `term-law-digest-is-whole`
+
+### `Calculus.Term.whole_needs_whole_view`
+
+A whole-file write or delete is admitted only with a current whole-file view.
+
+```lean
+whole_needs_whole_view {h : Held} {now : Nat} (a : admitsWhole h now = true) : h = .whole now
+```
+
+
+### `Calculus.Term.foldl_put_named`
+
+A named cell gets its value from the writes, whatever stood there.
+
+```lean
+foldl_put_named (c : κ) : ∀ (xs : List (Write κ ν)) (w v : κ → ν), (∃ x ∈ xs, x.cell = c) → xs.foldl put w c = xs.foldl put v c
+```
+
+
+### `Calculus.Term.store_change_can`
+
+An admitted change in `store` can answer `true`.
+
+```lean
+store_change_can {held : κ → Prop} {w : κ → ν} {xs : List (Write κ ν)} (ad : Admits held w xs) : storeCan held (Sum.inr xs) w (Sum.inr true)
+```
+
+
+### `Calculus.Term.looks_runs`
+
+Looking up a list of cells in `store` feeds their values to the continuation.
+
+```lean
+looks_runs (held : κ → Prop) (dflt : ν) {g : κ ⊕ List (Write κ ν) → Bool} (hg : ∀ o, g o = true) : ∀ (cs : List κ) (k : List ν → Term (StoreSig κ ν)) (w : κ → ν) {ds r w'}, Runs (store held).toModel g (k (cs.map w)) w ds r w' → ∃ ds₀, Runs (store held).toModel g (looks dflt cs k) w (ds₀ ++ ds) r w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`
+
+### `Calculus.Term.tool_defined`
+
+**A tool over finitely many cells is defined.** Take any tool that reads the cells `cs` and, from their values and nothing else, names writes that the permit admits. The term "look at each, then one change" does what the tool does: it ends admitted, in the world with exactly those writes. When nobody writes between: beside another writer the change is refused and the term is run again, so "defined" is up to a refusal by somebody else's write. A write whose value must be taken under the store's own lock (the next ordinal, the next line) is therefore not a value in the call: such a change carries a rule from a closed list, and the performer applies it under the lock.
+
+```lean
+tool_defined (held : κ → Prop) (dflt : ν) (cs : List κ) (f : List ν → List (Write κ ν)) (w : κ → ν) (ad : Admits held w (f (cs.map w))) : ∃ ds, Runs (store held).toModel (fun _ => true) (looks dflt cs (fun vs => Term.call (σ
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Any finite-cell tool whose writes are admitted is definable as `looks` followed by one `change` in `store`; assumes nobody else writes between look and change (see `tool_defined_beside`).
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`
+
+### `Calculus.Term.store_touches`
+
+Every cell touched by a `store` operation appears in `opCells`.
+
+```lean
+store_touches {held : κ → Prop} {o : κ ⊕ List (Write κ ν)} {c : κ} (h : Touches (store held) o c) : c ∈ opCells o
+```
+
+
+### `Calculus.Term.complete_undefinable`
+
+**No term decides a question about every cell** of a store that has more cells than a run touches. Whatever the term and however its result is read, "some cell holds this value" is not what it says: the world with the value in a cell the run did not touch is shown alike. So "complete" is always of the cells a listing named, where a listing is a cell that was looked at; and beside another writer a listing looked at earlier is no longer what stands, which needs a step of somebody else and is not in this file.
+
+```lean
+complete_undefinable (held : κ → Prop) (g : κ ⊕ List (Write κ ν) → Bool) (inf : ∀ s : List κ, ∃ c, c ∉ s) {absent hit : ν} (hne : hit ≠ absent) (t : Term (StoreSig κ ν)) (dec : ν ⊕ Bool → Bool) : ¬ ∀ w ds r w', Runs (store held).toModel g t w ds r w' → (dec r = true ↔ ∃ c, w c = hit)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — No finite term over `store` decides a property of all cells in an unbounded store; does not rule out completeness over a finite listing cell.
+- Derived: composes progress and footprint on store: term-law-no-frame and term-law-no-note-locally break footprint
+
+### `Calculus.Term.foldl_rput_congr`
+
+Folding `rput` at cell `c` depends only on the initial value at `c`.
+
+```lean
+foldl_rput_congr (c : κ) : ∀ (xs : List (Rewrite κ ν)) (w v : κ → ν), w c = v c → xs.foldl rput w c = xs.foldl rput v c
+```
+
+
+### `Calculus.Term.runs_steps`
+
+A run with nobody else is a run beside any surroundings that did not move.
+
+```lean
+runs_steps {m : Model σ W} {g : σ.Op → Bool} (E : W → W → Prop) {t w ds r w'} (h : Runs m g t w ds r w') : StepsE m g E t w ds (.ret r) w'
+```
+
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`, `term-law-beside-unjudged`
+
+### `Calculus.Term.steps_runs`
+
+**Today's runs are the case with no surroundings.**
+
+```lean
+steps_runs {m : Model σ W} {g : σ.Op → Bool} {t w ds t' w'} (h : StepsE m g (fun _ _ => False) t w ds t' w') : ∀ r, t' = .ret r → Runs m g t w ds r w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A finished `StepsE` run under empty environment (`fun _ _ => False`) is an isolated `Runs` trace; does not apply when the run was cut off or surroundings moved.
+- Caught by: `term-law-runs-unjudged`, `term-law-scope-ignored`, `term-law-refused-skips-note`, `term-law-beside-unjudged`
+
+### `Calculus.Term.sound_beside`
+
+**Soundness, beside anybody.** Whatever the surroundings do, and wherever the run was cut off, every line that ran was passed by the scope and the judge in the world it ran in, and was shown of an answer that world gave. No rely is needed.
+
+```lean
+sound_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ d ∈ ds, d.ran = true → g d.op = true ∧ m.may d.before d.op = true ∧ ∃ a, m.can d.op d.before a ∧ d.shown = m.shows d.op a
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — With no rely needed, every ran line of `StepsE` (even beside arbitrary surroundings or when cut off) was passed by scope and judge in the world where it ran; still models judge+perform as one atomic step.
+- Caught by: `term-law-beside-unjudged`
+
+### `Calculus.Term.left_is_resume`
+
+**What the journal fixes when the world moved on.** The term that is left is `resume` of what was shown: it does not depend on the world, on the surroundings, or on where the host stopped. No rely is needed.
+
+```lean
+left_is_resume {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : t' = resume t (ds.map Did.said)
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — With no rely needed, the remaining term after any (possibly cut-off) `StepsE` run is `resume` of its shown journal; does not determine the world state.
+- Derived: induction on StepsE erasing env steps: term-law-beside-unjudged breaks sound_beside
+
+### `Calculus.Term.shown_fixes_left`
+
+Two runs of one term that were shown alike have the same term left, whatever their worlds and their surroundings were. The world is not fixed by what was shown.
+
+```lean
+shown_fixes_left {m : Model σ W} {g : σ.Op → Bool} {E E' : W → W → Prop} {t w v ds ds' t₁ t₂ w₁ w₂} (h₁ : StepsE m g E t w ds t₁ w₁) (h₂ : StepsE m g E' t v ds' t₂ w₂) (same : ds.map Did.said = ds'.map Did.said) : t₁ = t₂
+```
+
+
+### `Calculus.Term.within_beside`
+
+**The bound, beside anybody.** A term within a bound asks for nothing outside it, and what is left is within it. No rely is needed.
+
+```lean
+within_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {p : σ.Op → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : Within p t → (∀ d ∈ ds, p d.op) ∧ Within p t'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — With no rely needed, every line of `StepsE` and the remaining term stay `Within p`; does not promise that operations will pass.
+- Caught by: `term-law-bound-forgets-the-rest`
+
+### `Calculus.Term.steps_keep`
+
+**Rely and guarantee.** Take any relation between worlds that holds of a world and itself and composes. If every step of the surroundings is in it (the rely), and every line that the scope and the judge pass, and every refusal's note, is in it (the guarantee), then it holds from the first world of a run to its last. Every end-to-end law below is this with a relation named.
+
+```lean
+steps_keep {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} (Q : W → W → Prop) (refl : ∀ w, Q w w) (trans : ∀ u v w, Q u v → Q v w → Q u w) (rely : ∀ w v, E w v → Q w v) (ours : ∀ o a w, g o = true → m.may w o = true → m.can o w a → Q w (m.apply o a w)) (notes : ∀ o w, Q w (m.note o w)) {t w ds t' w'} (h : StepsE m g E t w ds t' w') : Q w w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Rely-guarantee: if reflexive-transitive `Q` holds of every environment step (rely `E`), every passed operation (guarantee), and every refusal note, then `Q` holds end-to-end; does not verify the rely itself.
+- Caught by: `term-law-beside-unjudged`
+
+### `Calculus.Term.frame_beside`
+
+**The frame, beside surroundings that keep the cell.** A cell that no line wrote, no refusal marked, and the surroundings keep, is as it was. Without the rely this is false: somebody else wrote it.
+
+```lean
+frame_beside (M : Cells σ κ ν) {g : σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'} (h : StepsE M.toModel g E t w ds t' w') (c : κ) (quiet : ∀ w v, E w v → v c = w c) : (∀ d ∈ ds, d.ran = true → ¬ M.writes d.op c) → (∀ d ∈ ds, d.ran = false → ¬ M.marks d.op c) → w' c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A cell unwritten and unmarked by the run stays unchanged under the rely `quiet` (`∀ w v, E w v → v c = w c`); false without that rely.
+- Caught by: `term-law-no-frame`, `term-law-no-note-frame`, `term-law-frame-assumes-nobody-moves`
+
+### `Calculus.Term.nothing_beyond_beside`
+
+**Nothing beyond the permit, beside others.** A cell that is not held and that the surroundings keep is as it was, the judge's books apart.
+
+```lean
+nothing_beyond_beside (M : Cells σ κ ν) (held : κ → Prop) (judged : ∀ w o, M.may w o = true → ∀ c, M.writes o c → held c) {g : σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'} (h : StepsE M.toModel g E t w ds t' w') : ∀ c, ¬ held c → (∀ o, ¬ M.marks o c) → (∀ w v, E w v → v c = w c) → w' c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — An unheld unmarked cell stays unchanged beside others under the rely `∀ w v, E w v → v c = w c`; false if surroundings write the cell.
+- Caught by: `term-law-frame-assumes-nobody-moves`
+
+### `Calculus.Term.cannot_tell_beside`
+
+**What no term can tell, beside others.** As `cannot_tell`, where the surroundings can do in the related world what they did in this one.
+
+```lean
+cannot_tell_beside {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} (R : W → W → Prop) (judge : ∀ w v o, R w v → m.may w o = m.may v o) (answer : ∀ w v o a, R w v → m.can o w a → ∃ a', m.can o v a' ∧ m.shows o a' = m.shows o a ∧ R (m.apply o a w) (m.apply o a' v)) (noted : ∀ w v o, R w v → R (m.note o w) (m.note o v)) (matched : ∀ w v w₁, R w v → E w w₁ → ∃ v₁, E v v₁ ∧ R w₁ v₁) {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ v, R w v → ∃ ds' v', StepsE m g E t v ds' t' v' ∧ ds'.map Did.said = ds.map Did.said ∧ R w' v'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — No term distinguishes `R`-related worlds beside others under the rely `matched` (`∀ w v w₁, R w v → E w w₁ → ∃ v₁, E v v₁ ∧ R w₁ v₁`); false if surroundings break `R`.
+- Caught by: `term-law-alike-assumes-nobody-moves`, `term-law-beside-unjudged`
+
+### `Calculus.Term.compared_beside`
+
+**A compared change, beside anybody.** In a store that compares and writes in one step (refs, records under Core's lock, a file expected absent; not claimed for an existing file beside a writer without a lock), an admitted change found every preimage where it ran, with no rely needed: what others wrote makes it refused, not wrong.
+
+```lean
+compared_beside {held : κ → Prop} {g : κ ⊕ List (Write κ ν) → Bool} {E : (κ → ν) → (κ → ν) → Prop} {t w ds t' w'} (h : StepsE (store held).toModel g E t w ds t' w') : ∀ d ∈ ds, d.ran = true → ∀ xs, d.op = .inr xs → d.shown = .inr true → Admits held d.before xs
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — With no rely needed, in a store that compares and writes in one step (refs, records under Core's lock, a file expected absent; not claimed for an existing file beside an unlocked writer), an admitted change found every preimage where it ran.
+- Derived: corollary of sound_beside specialized to store: term-law-beside-unjudged breaks sound_beside
+
+### `Calculus.Term.star_keeps`
+
+Any sequence of environment steps satisfying a rely preserves the rely's cells.
+
+```lean
+star_keeps {E : (κ → ν) → (κ → ν) → Prop} {P : κ → Prop} (rely : ∀ w v, E w v → ∀ c, P c → v c = w c) {w v : κ → ν} (h : Star E w v) : ∀ c, P c → v c = w c
+```
+
+
+### `Calculus.Term.steps_call`
+
+A whole run of a term that asks: the surroundings move, then the line runs or is refused where they left the world, then the rest.
+
+```lean
+steps_call {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ o k r, t = .call o k → t' = .ret r → ∃ v, Star E w v ∧ ((∃ a ds₁, g o = true ∧ m.may v o = true ∧ m.can o v a ∧ ds = ⟨o, m.shows o a, true, v⟩ :: ds₁ ∧ StepsE m g E (k (m.shows o a)) (m.apply o a v) ds₁ (.ret r) w') ∨ (∃ ds₁, (g o && m.may v o) = false ∧ ds = ⟨o, m.no o, false, v⟩ :: ds₁ ∧ StepsE m g E (k (m.no o)) (m.note o v) ds₁ (.ret r) w'))
+```
+
+- Caught by: `term-law-beside-unjudged`
+
+### `Calculus.Term.steps_ret`
+
+A run of a finished term `ret a` beside others emits an empty journal and ends at `ret a`.
+
+```lean
+steps_ret {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {t w ds t' w'} (h : StepsE m g E t w ds t' w') : ∀ a, t = .ret a → t' = .ret a ∧ ds = []
+```
+
+
+### `Calculus.Term.looks_beside`
+
+Looks beside surroundings that keep the cells `P`: each look is shown what stood at the start.
+
+```lean
+looks_beside (held : κ → Prop) (dflt : ν) {g : κ ⊕ List (Write κ ν) → Bool} (hg : ∀ o, g o = true) {E : (κ → ν) → (κ → ν) → Prop} (P : κ → Prop) (rely : ∀ w v, E w v → ∀ c, P c → v c = w c) : ∀ (cs : List κ), (∀ c ∈ cs, P c) → ∀ (k : List ν → Term (StoreSig κ ν)) (w : κ → ν) {ds r w'}, StepsE (store held).toModel g E (looks dflt cs k) w ds (.ret r) w' → ∃ v ds₂, (∀ c, P c → v c = w c) ∧ StepsE (store held).toModel g E (k (cs.map w)) v ds₂ (.ret r) w'
+```
+
+
+### `Calculus.Term.tool_defined_beside`
+
+**A tool over finitely many cells is defined beside others, where they keep its cells.** Take the tool of `tool_defined`, and surroundings that keep the cells it reads and the cells it writes. Then every run of "look at each, then one change" ends admitted, whatever else the surroundings did meanwhile. Without the rely it is false: the change is refused, as `compared_beside` says it must be.
+
+```lean
+tool_defined_beside (held : κ → Prop) (dflt : ν) {E : (κ → ν) → (κ → ν) → Prop} (P : κ → Prop) (still : ∀ w v, E w v → ∀ c, P c → v c = w c) (cs : List κ) (hcs : ∀ c ∈ cs, P c) (f : List ν → List (Write κ ν)) (w : κ → ν) (named : ∀ x ∈ f (cs.map w), P x.cell) (ad : Admits held w (f (cs.map w))) {ds r w'} (h : StepsE (store held).toModel (fun _ => true) E (looks dflt cs (fun vs => Term.call (σ
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — A finite-cell tool finishes admitted beside others under the rely `still` (`∀ w v, E w v → ∀ c, P c → v c = w c`) over its read and written cells; false without that rely.
+- Caught by: `term-law-no-preimage`, `term-law-defined-assumes-nobody-moves`
+
+### `Calculus.Term.drives_steps`
+
+**The machine beside others runs the term beside others**, to where it was cut off. So every law of this section holds of the machine.
+
+```lean
+drives_steps {m : Model σ W} {g : σ.Op → Bool} {E : W → W → Prop} {next : List σ.Obs → Step σ} {dflt : σ.Obs} {n seen w ds n' seen' w'} (h : DrivesE m g E next dflt n seen w ds n' seen' w') : StepsE m g E (unfold next dflt n seen) w ds (unfold next dflt n' seen') w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Every run of the machine beside others (`DrivesE`) is a `StepsE` run of `unfold next` to the cut-off point; does not yet refine the shipped Rust driver.
+- Caught by: `term-law-beside-unjudged`, `term-law-machine-without-surroundings`
+
+### `Calculus.Term.line_guarantee`
+
+**What a line guarantees to everybody else.** A line under a scope changes only cells that some operation of that scope writes, or that a refusal marks.
+
+```lean
+line_guarantee (M : Cells σ κ ν) {g : σ.Op → Bool} {w v : κ → ν} {o x b} (h : Line M.toModel g w o x b v) (c : κ) (unwritten : ∀ o, g o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) : v c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — One `Line` under scope `g` preserves any cell no `g`-allowed operation writes and no refusal marks; relies on `Cells.frame` and `note_frame`.
+- Caught by: `term-law-no-frame`, `term-law-no-note-frame`
+
+### `Calculus.Term.pool_projects`
+
+**A pool, seen from one agent, is a run beside others.** Its journal is the lines labelled with it; its surroundings are the world's moves and the lines of the others.
+
+```lean
+pool_projects {m : Model σ W} {g : ι → σ.Op → Bool} {E : W → W → Prop} (i : ι) {ts w ls ts' w'} (h : Pool m g E ts w ls ts' w') : ∀ t, ts i = some t → ∃ t', ts' i = some t' ∧ StepsE m (g i) (Others m g E i) t w (mine i ls) t' w'
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Any `Pool` run projects to a `StepsE` run for agent `i` whose journal is `mine i ls` and whose surroundings are `Others m g E i`; models sequentialised pool steps without concurrent intra-op interleaving.
+- Caught by: `term-law-beside-unjudged`, `term-law-pool-line-out-of-scope`
+
+### `Calculus.Term.others_keep`
+
+**Others whose scopes do not write a cell keep it.** With `pool_projects` and `frame_beside`: a child whose scope writes nothing of its parent's leaves the parent's cells as they were, in every interleaving.
+
+```lean
+others_keep (M : Cells σ κ ν) {g : ι → σ.Op → Bool} {E : (κ → ν) → (κ → ν) → Prop} (i : ι) (c : κ) (rely : ∀ w v, E w v → v c = w c) (apart : ∀ j, j ≠ i → ∀ o, g j o = true → ¬ M.writes o c) (unmarked : ∀ o, ¬ M.marks o c) : ∀ w v, Others M.toModel g E i w v → v c = w c
+```
+
+- Not linked yet: the driver's link is its own issue (#1735) — Under the world rely `∀ w v, E w v → v c = w c` and scope disjointness of other agents (`apart`), `Others` preserves cell `c`; combines with `pool_projects` and `frame_beside`.
+- Derived: composes line_guarantee on Others: term-law-no-frame and term-law-no-note-frame break line_guarantee
+
+## Pictures as content: carry, admit, failure blame, resume, shedding, and token weight (#1576)
+
+From `proofs/Calculus/Picture.lean`.
+
+### `Calculus.Picture.carry_bytes_iff`
+
+Bytes are sent exactly in a turn's request, when the row says yes and the picture is held.
+
+```lean
+carry_bytes_iff (f : For) (t : Takes) (s : Standing) : carry f t s = .bytes ↔ f = .turn ∧ t = .yes ∧ s = .held
+```
+
+- Proved, not yet run (#1593): `native.picture.carry`
+- Caught by: `picture-law-carry-unstated`, `picture-law-carry-no`, `picture-law-carry-left-returns`, `picture-law-carry-summary`
+
+### `Calculus.Picture.no_images_no_bytes`
+
+A model whose row does not say yes gets no byte.
+
+```lean
+no_images_no_bytes (f : For) (t : Takes) (s : Standing) (h : t ≠ .yes) : carry f t s ≠ .bytes
+```
+
+- Proved, not yet run (#1593): `native.picture.carry`
+- Derived: corollary of carry_bytes_iff: picture-law-carry-no and picture-law-carry-unstated break carry_bytes_iff
+
+### `Calculus.Picture.unstated_is_no`
+
+Not stated is no.
+
+```lean
+unstated_is_no (f : For) (s : Standing) : carry f .unstated s ≠ .bytes
+```
+
+- Proved, not yet run (#1593): `native.picture.carry`
+- Caught by: `picture-law-carry-unstated`
+
+### `Calculus.Picture.summary_never_bytes`
+
+The request that writes a summary carries no picture.
+
+```lean
+summary_never_bytes (t : Takes) (s : Standing) : carry .summary t s ≠ .bytes
+```
+
+- Proved, not yet run (#1593): `native.picture.carry`
+- Caught by: `picture-law-carry-summary`
+
+### `Calculus.Picture.left_stays_words`
+
+A picture that left is never sent again, to any model, in any request; the words say why it left.
+
+```lean
+left_stays_words (f : For) (t : Takes) (w : Why) : carry f t (.left w) = .words w
+```
+
+- Proved, not yet run (#1593): `native.picture.carry`
+- Caught by: `picture-law-carry-left-returns`
+
+### `Calculus.Picture.stored_within`
+
+What is stored is a PNG, for a model that takes one, within every limit; the request it goes with has room for it; the store stays within its own; and these bytes have not failed as often as the bar.
+
+```lean
+stored_within (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : admit L t k bytes dims stored fresh failures = .store) : t = .yes ∧ k = .png ∧ bytes ≤ L.bytes ∧ stored + bytes ≤ L.store ∧ fresh < L.fresh ∧ failures < L.bar ∧ ∃ w h, dims = some (w, h) ∧ 0 < w ∧ 0 < h ∧ w ≤ L.side ∧ h ≤ L.side ∧ w * h ≤ L.pixels
+```
+
+- Proved, not yet run (#1593): `native.picture.admit`
+- Caught by: `picture-law-admit-any-model`, `picture-law-admit-no-pixels`, `picture-law-admit-store-late`, `picture-law-admit-zero-size`, `picture-law-admit-large-late`, `picture-law-admit-no-bar`, `picture-law-admit-bar-late`, `picture-law-admit-no-door`
+
+### `Calculus.Picture.unstated_stores_nothing`
+
+For a model whose row does not say yes, nothing is stored: the answer is the path.
+
+```lean
+unstated_stores_nothing (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : t ≠ .yes) : admit L t k bytes dims stored fresh failures = .pathOnly
+```
+
+- Proved, not yet run (#1593): `native.picture.admit`
+- Caught by: `picture-law-admit-any-model`
+
+### `Calculus.Picture.other_kind_path_only`
+
+A file of no known kind is never stored.
+
+```lean
+other_kind_path_only (L : Limits) (t : Takes) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) : admit L t .other bytes dims stored fresh failures = .pathOnly
+```
+
+- Proved, not yet run (#1593): `native.picture.admit`
+- Derived: case split of admit on Kind.other: picture-law-admit-any-model breaks admit
+
+### `Calculus.Picture.unread_never_stored`
+
+No width and height, no picture.
+
+```lean
+unread_never_stored (L : Limits) (t : Takes) (k : Kind) (bytes stored fresh failures : Nat) : admit L t k bytes none stored fresh failures ≠ .store
+```
+
+- Proved, not yet run (#1593): `native.picture.admit`
+- Derived: corollary of stored_within at dims = none: picture-law-admit-zero-size breaks stored_within
+
+### `Calculus.Picture.barred_never_stored`
+
+Bytes that failed as often as the bar are not taken again: reading the same file again does not send it again.
+
+```lean
+barred_never_stored (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : L.bar ≤ failures) : admit L t k bytes dims stored fresh failures ≠ .store
+```
+
+- Proved, not yet run (#1593): `native.picture.admit`
+- Caught by: `picture-law-admit-no-bar`, `picture-law-admit-bar-late`
+
+### `Calculus.Picture.crowded_never_stored`
+
+A request never brings more new pictures than it may: the door is at the read, so nothing has to leave before the model has had it.
+
+```lean
+crowded_never_stored (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : L.fresh ≤ fresh) : admit L t k bytes dims stored fresh failures ≠ .store
+```
+
+- Proved, not yet run (#1593): `native.picture.admit`
+- Caught by: `picture-law-admit-no-door`
+
+### `Calculus.Picture.accepted_stays`
+
+A picture a response accepted is not blamed for a later failure.
+
+```lean
+accepted_stays (f : Fault) : after true f = .stay
+```
+
+- Proved, not yet run (#1593): `native.picture.after`
+- Caught by: `picture-law-after-blames-accepted`
+
+### `Calculus.Picture.unjudged_stays`
+
+A request that was not judged blames nothing: not a connection that never opened, not a wrong key, not a spent quota, not the person's stop. So a change of model, after which no picture is accepted yet, does not lose them all to a key that is wrong.
+
+```lean
+unjudged_stays (accepted : Bool) (f : Fault) (h : judged f = false) : after accepted f = .stay
+```
+
+- Proved, not yet run (#1593): `native.picture.after`
+- Caught by: `picture-law-after-unjudged-leaves`, `picture-law-after-stopped-leaves`
+
+### `Calculus.Picture.unaccepted_leaves`
+
+A picture that no response has accepted leaves after a failure the provider judged or may have.
+
+```lean
+unaccepted_leaves (f : Fault) (h : judged f = true) : after false f = .leave
+```
+
+- Proved, not yet run (#1593): `native.picture.after`
+- Caught by: `picture-law-after-other-stays`
+
+### `Calculus.Picture.leave_iff`
+
+A picture leaves exactly then.
+
+```lean
+leave_iff (accepted : Bool) (f : Fault) : after accepted f = .leave ↔ accepted = false ∧ judged f = true
+```
+
+- Proved, not yet run (#1593): `native.picture.after`
+- Caught by: `picture-law-after-other-stays`, `picture-law-after-blames-accepted`, `picture-law-after-unjudged-leaves`, `picture-law-after-stopped-leaves`
+
+### `Calculus.Picture.again_needs_a_leave`
+
+A request is built again only after a refusal by status, and only when a picture left: the second request is never the first one.
+
+```lean
+again_needs_a_leave (f : Fault) (left : Nat) (h : again f left = true) : f = .refused ∧ 0 < left
+```
+
+- Proved, not yet run (#1593): `native.picture.again`
+- Caught by: `picture-law-again-always`, `picture-law-again-other`, `picture-law-again-unjudged`
+
+### `Calculus.Picture.stays_are_accepted`
+
+After a failure the provider judged, every picture still held was accepted.
+
+```lean
+stays_are_accepted (f : Fault) (l : List Bool) (h : judged f = true) : ∀ a, a ∈ stays f l → a = true
+```
+
+- Derived: corollary of unaccepted_leaves on stays: picture-law-after-other-stays breaks unaccepted_leaves
+
+### `Calculus.Picture.second_failure_leaves_none`
+
+So a second failure makes none leave.
+
+```lean
+second_failure_leaves_none (f g : Fault) (l : List Bool) (h : judged f = true) : gone g (stays f l) = 0
+```
+
+- Caught by: `picture-law-after-blames-accepted`
+
+### `Calculus.Picture.again_at_most_once`
+
+And the request is built again at most once: after the pictures of one failure have left, the next failure builds nothing again.
+
+```lean
+again_at_most_once (f g : Fault) (l : List Bool) (h : judged f = true) : again g (gone g (stays f l)) = false
+```
+
+- Proved, not yet run (#1593): `native.picture.again`
+- Caught by: `picture-law-again-always`
+
+### `Calculus.Picture.uncertain_leaves`
+
+A picture in a request whose end the journal does not tell leaves.
+
+```lean
+uncertain_leaves : resumed false true false = .leave
+```
+
+- Proved, not yet run (#1593): `native.picture.resumed`
+- Caught by: `picture-law-resumed-trusts-sent`
+
+### `Calculus.Picture.resumed_leave_iff`
+
+It leaves at a resume exactly then: an accepted one, one no request carried and one whose request ended on the record all stay as they were.
+
+```lean
+resumed_leave_iff (accepted sent closed : Bool) : resumed accepted sent closed = .leave ↔ accepted = false ∧ sent = true ∧ closed = false
+```
+
+- Proved, not yet run (#1593): `native.picture.resumed`
+- Caught by: `picture-law-resumed-trusts-sent`, `picture-law-resumed-blames-closed`, `picture-law-resumed-blames-accepted`
+
+### `Calculus.Picture.shed_none_when_fits`
+
+While the pictures fit, none leaves: the start of the request is as it was.
+
+```lean
+shed_none_when_fits (most few carried : Nat) (h : carried ≤ most) : shed most few carried = 0
+```
+
+- Proved, not yet run (#1593): `native.picture.shed`
+- Caught by: `picture-law-shed-late`
+
+### `Calculus.Picture.shed_bounded`
+
+What leaves is some of the oldest, never more than there are.
+
+```lean
+shed_bounded (most few carried : Nat) : shed most few carried ≤ carried
+```
+
+- Proved, not yet run (#1593): `native.picture.shed`
+- Derived: arithmetic bound on shed: picture-law-shed-late and picture-law-shed-all break shed_fits and shed_leaves_few
+
+### `Calculus.Picture.shed_fits`
+
+What is left fits the request.
+
+```lean
+shed_fits (most few carried : Nat) (hf : few ≤ most) : carried - shed most few carried ≤ most
+```
+
+- Proved, not yet run (#1593): `native.picture.shed`
+- Caught by: `picture-law-shed-late`
+
+### `Calculus.Picture.shed_leaves_few`
+
+When any leave, exactly the newest `few` are left: pictures leave in batches and not one with every request.
+
+```lean
+shed_leaves_few (most few carried : Nat) (hf : few ≤ most) (h : shed most few carried ≠ 0) : carried - shed most few carried = few
+```
+
+- Proved, not yet run (#1593): `native.picture.shed`
+- Caught by: `picture-law-shed-one-by-one`, `picture-law-shed-all`
+
+### `Calculus.Picture.fresh_survive`
+
+The pictures no request has carried yet are the newest, and `admit` let in at most `few` of them: none of them leaves for room. What leaves, the model has had.
+
+```lean
+fresh_survive (most few carried fresh : Nat) (hf : few ≤ most) (hfresh : fresh ≤ few) (hc : fresh ≤ carried) : fresh ≤ carried - shed most few carried
+```
+
+- Proved, not yet run (#1593): `native.picture.shed`
+- Caught by: `picture-law-shed-all`
+
+### `Calculus.Picture.request_bytes_bounded`
+
+A request's pictures are bounded by their count alone: each is within one picture's limit.
+
+```lean
+request_bytes_bounded (l : List Nat) (b : Nat) (h : ∀ x, x ∈ l → x ≤ b) : total l ≤ l.length * b
+```
+
+- Derived: induction on total over a bounded list of byte lengths
+
+### `Calculus.Picture.size_text_only`
+
+An item without pictures weighs what it does today.
+
+```lean
+size_text_only (text : Nat) : size text [] = text
+```
+
+- Proved, not yet run (#1593): `native.picture.size`
+- Derived: definition of size on empty picture list: picture-law-size-in-tokens breaks size_counts_held
+
+### `Calculus.Picture.size_counts_held`
+
+Every held picture is counted.
+
+```lean
+size_counts_held (text : Nat) (ps : List Pic) (p : Pic) (hp : p ∈ ps) (hh : p.held = true) : text + 4 * p.tokens ≤ size text ps
+```
+
+- Proved, not yet run (#1593): `native.picture.size`
+- Caught by: `picture-law-weight-forgets-held`, `picture-law-size-in-tokens`
+
+### `Calculus.Picture.left_weighs_nothing`
+
+A picture that left weighs nothing.
+
+```lean
+left_weighs_nothing (text : Nat) (ps : List Pic) (h : ∀ p, p ∈ ps → p.held = false) : size text ps = text
+```
+
+- Proved, not yet run (#1593): `native.picture.size`
+- Caught by: `picture-law-weight-counts-left`, `picture-law-weight-forgets-held`
+
 ## Proved, not yet run
 
 Linked kernels that no library and no binary of the workspace calls outside test
@@ -16267,6 +17547,13 @@ kernel that runs, or it goes.
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.names.is_slug` | #1838 | `Calculus.Names.is_slug_no_sep` | — |
+| `native.picture.admit` | #1593 | `Calculus.Picture.stored_within`, `Calculus.Picture.unstated_stores_nothing`, `Calculus.Picture.other_kind_path_only`, `Calculus.Picture.unread_never_stored`, `Calculus.Picture.barred_never_stored`, `Calculus.Picture.crowded_never_stored` | — |
+| `native.picture.after` | #1593 | `Calculus.Picture.accepted_stays`, `Calculus.Picture.unjudged_stays`, `Calculus.Picture.unaccepted_leaves`, `Calculus.Picture.leave_iff` | — |
+| `native.picture.again` | #1593 | `Calculus.Picture.again_needs_a_leave`, `Calculus.Picture.again_at_most_once` | — |
+| `native.picture.carry` | #1593 | `Calculus.Picture.carry_bytes_iff`, `Calculus.Picture.no_images_no_bytes`, `Calculus.Picture.unstated_is_no`, `Calculus.Picture.summary_never_bytes`, `Calculus.Picture.left_stays_words` | — |
+| `native.picture.resumed` | #1593 | `Calculus.Picture.uncertain_leaves`, `Calculus.Picture.resumed_leave_iff` | — |
+| `native.picture.shed` | #1593 | `Calculus.Picture.shed_none_when_fits`, `Calculus.Picture.shed_bounded`, `Calculus.Picture.shed_fits`, `Calculus.Picture.shed_leaves_few`, `Calculus.Picture.fresh_survive` | — |
+| `native.picture.size` | #1593 | `Calculus.Picture.size_text_only`, `Calculus.Picture.size_counts_held`, `Calculus.Picture.left_weighs_nothing` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |
 
@@ -16572,6 +17859,13 @@ kernel that runs, or it goes.
 | `native.names.has_suffix` | `Calculus.Names.hasSuffix` | `Writfold.Core.Conform.has_suffix_implements` |
 | `native.names.is_slug` | `Calculus.Names.isSlug` | `Writfold.Core.Conform.is_slug_implements` |
 | `native.names.next_suffix` | `Calculus.Names.nextSuffix` | `Writfold.Core.Conform.next_suffix_implements` |
+| `native.picture.admit` | `Calculus.Picture.admit` | `Writfold.Core.Conform.picture_admit_implements` |
+| `native.picture.after` | `Calculus.Picture.after` | `Writfold.Core.Conform.picture_after_implements` |
+| `native.picture.again` | `Calculus.Picture.again` | `Writfold.Core.Conform.picture_again_implements` |
+| `native.picture.carry` | `Calculus.Picture.carry` | `Writfold.Core.Conform.picture_carry_implements` |
+| `native.picture.resumed` | `Calculus.Picture.resumed` | `Writfold.Core.Conform.picture_resumed_implements` |
+| `native.picture.shed` | `Calculus.Picture.shed` | `Writfold.Core.Conform.picture_shed_implements` |
+| `native.picture.size` | `Calculus.Picture.size` | `Writfold.Core.Conform.picture_size_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
 | `native.policy.host_satisfiable` | `Calculus.SitePolicy.hostSatisfiable` | `Writfold.Core.Conform.host_satisfiable_implements` |
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
@@ -17064,6 +18358,7 @@ and the theorem that says what the absent key does.
 | `native.instructions.placed` | what a candidate's place answers; proved by instructions_placed_spec and used inside plan |
 | `native.mode.rank` | the order of the modes; proved inside every law of native.mode (mode_rank_implements) |
 | `native.mode.within` | whether a mode is under a ceiling; proved inside next, switch and start (mode_within_implements) |
+| `native.picture.weight` | token weight helper for native.picture.size; picture_weight_implements proves it |
 | `native.provider.find` | the place of a known name, used inside split and short; provider_find_spec proves it |
 | `native.provider.heads` | whether a name heads a text, used inside find; provider_heads_spec proves it |
 | `native.provider.holds` | membership in a list, used inside attach; provider_holds_spec proves it is list membership |

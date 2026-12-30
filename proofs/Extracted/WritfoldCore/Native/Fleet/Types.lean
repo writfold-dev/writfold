@@ -29,16 +29,6 @@ inductive native.fleet.Holder where
 | Free : native.fleet.Holder
 | Other : native.fleet.Holder
 
-/-- [writfold_core::native::fleet::Admit]
-    Source: 'crates/writfold-core/src/native/fleet.rs', lines 35:0-45:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.fleet.Admit where
-| NoWrite : native.fleet.Admit
-| Own : native.fleet.Admit
-| Lend : native.fleet.Admit
-| Refuse : native.fleet.Admit
-
 /-- [writfold_core::native::fleet::Adopt]
     Source: 'crates/writfold-core/src/native/fleet.rs', lines 75:0-83:1
     Visibility: public -/

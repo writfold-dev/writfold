@@ -206,3 +206,4 @@ import Writfold.Conform.Records
 import Writfold.Conform.KindGraph
 import Writfold.Conform.Acyclic
 import Writfold.Conform.UnionFold
+import Writfold.Conform.Picture

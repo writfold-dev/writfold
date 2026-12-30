@@ -127,6 +127,8 @@ public import Extracted.WritfoldCore.Native.Model.Efforts
 public import Extracted.WritfoldCore.Native.Model.Efforts.Types
 public import Extracted.WritfoldCore.Native.Model.Types
 public import Extracted.WritfoldCore.Native.Names
+public import Extracted.WritfoldCore.Native.Picture
+public import Extracted.WritfoldCore.Native.Picture.Types
 public import Extracted.WritfoldCore.Native.Policy
 public import Extracted.WritfoldCore.Native.Policy.Types
 public import Extracted.WritfoldCore.Native.Provider
@@ -158,7 +160,6 @@ public import Extracted.WritfoldCore.Ontology
 public import Extracted.WritfoldCore.Ontology.AssetFields
 public import Extracted.WritfoldCore.Ontology.AssetFields.Types
 public import Extracted.WritfoldCore.Ontology.Candidates
-public import Extracted.WritfoldCore.Ontology.Types
 public import Extracted.WritfoldCore.Order
 public import Extracted.WritfoldCore.Packet
 public import Extracted.WritfoldCore.Passage

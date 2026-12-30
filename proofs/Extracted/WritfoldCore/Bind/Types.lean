@@ -41,13 +41,4 @@ inductive bind.Issuer where
 | Look : bind.Issuer
 | Statement : bind.Issuer
 
-/-- [writfold_core::bind::For]
-    Source: 'crates/writfold-core/src/bind.rs', lines 109:0-113:1
-    Visibility: public -/
-@[discriminant isize]
-inductive bind.For where
-| Nobody : bind.For
-| This : bind.For
-| Other : bind.For
-
 end writfold_core

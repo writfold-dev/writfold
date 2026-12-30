@@ -1007,7 +1007,18 @@ def calSpecs_24 : List ClaimSpec := [
   { fn := `writfold_core.runs.fold.close_incomplete, theorems := [`Writfold.Core.Conform.union_close_incomplete_loop_spec, `Writfold.Core.Conform.union_close_incomplete_spec], total := some `Writfold.Core.Conform.union_close_incomplete_spec },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24]
+def calSpecs_25 : List ClaimSpec := [
+  { fn := `writfold_core.native.picture.carry, theorems := [`Writfold.Core.Conform.picture_carry_implements], total := some `Writfold.Core.Conform.picture_carry_implements },
+  { fn := `writfold_core.native.picture.admit, theorems := [`Writfold.Core.Conform.picture_admit_implements], total := some `Writfold.Core.Conform.picture_admit_implements },
+  { fn := `writfold_core.native.picture.after, theorems := [`Writfold.Core.Conform.picture_after_implements], total := some `Writfold.Core.Conform.picture_after_implements },
+  { fn := `writfold_core.native.picture.again, theorems := [`Writfold.Core.Conform.picture_again_implements], total := some `Writfold.Core.Conform.picture_again_implements },
+  { fn := `writfold_core.native.picture.resumed, theorems := [`Writfold.Core.Conform.picture_resumed_implements], total := some `Writfold.Core.Conform.picture_resumed_implements },
+  { fn := `writfold_core.native.picture.shed, theorems := [`Writfold.Core.Conform.picture_shed_implements], total := some `Writfold.Core.Conform.picture_shed_implements },
+  { fn := `writfold_core.native.picture.weight, theorems := [`Writfold.Core.Conform.picture_weight_loop_spec, `Writfold.Core.Conform.picture_weight_implements], total := some `Writfold.Core.Conform.picture_weight_implements },
+  { fn := `writfold_core.native.picture.size, theorems := [`Writfold.Core.Conform.picture_size_implements], total := some `Writfold.Core.Conform.picture_size_implements },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22, calSpecs_23, calSpecs_24, calSpecs_25]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

@@ -42,13 +42,4 @@ inductive native.model.efforts.Stated where
 | Word : native.model.efforts.Effort → native.model.efforts.Stated
 | Other : native.model.efforts.Stated
 
-/-- [writfold_core::native::model::efforts::Sent]
-    Source: 'crates/writfold-core/src/native/model/efforts.rs', lines 44:0-50:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.model.efforts.Sent where
-| Session : native.model.efforts.Sent
-| Unset : native.model.efforts.Sent
-| Word : native.model.efforts.Effort → native.model.efforts.Sent
-
 end writfold_core
