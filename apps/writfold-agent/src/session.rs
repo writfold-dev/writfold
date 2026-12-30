@@ -259,7 +259,8 @@ pub(crate) fn instruct(
     if engine.applied() > 0 {
         driver.push(Event::Resumed);
     }
-    let declared = crate::declared::row(&policy.declared());
+    let decl = policy.declared();
+    let declared = crate::declared::row(&decl);
     let models = crate::child_models::tell(at, driver, model);
     let row = (found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
@@ -269,6 +270,9 @@ pub(crate) fn instruct(
     if !row.is_empty() {
         model.brief(&row);
     }
+    let (cp, cs, csp) =
+        crate::declared::child_brief_parts(&found.told.files, &decl, models.as_deref());
+    model.child_brief(cp.as_deref(), cs.as_deref(), csp.as_deref());
     policy.give(found.project.clone());
     let before = engine.instructions().is_some_and(|told| !told.is_empty());
     if before || !found.told.is_empty() {

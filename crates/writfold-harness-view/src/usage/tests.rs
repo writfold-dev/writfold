@@ -259,10 +259,13 @@ fn the_columns_line_up() {
             for line in table.iter().skip(1).filter(|line| !line.text.contains('─')) {
                 let words = ends(line, room);
                 for (at, (end, word)) in words.iter().enumerate() {
-                    // `of` a child's budget, or the share after the count.
+                    // `of` a child's budget, the share after the count, or a
+                    // child's first/later input breakdown on its sub-row (#1066).
+                    let prev = at.checked_sub(1).and_then(|i| words.get(i));
                     let budget = word == "of"
                         || (words.get(at + 1))
-                            .is_some_and(|(_, next)| next == "of" || next.starts_with('('));
+                            .is_some_and(|(_, next)| next == "of" || next.starts_with('('))
+                        || prev.is_some_and(|(_, w)| w == "first" || w == "later");
                     let number = word.starts_with(|c: char| c.is_ascii_digit());
                     if *end > name && number && !budget {
                         assert!(columns.contains(end), "{width}: {word} in {:?}", line.text);

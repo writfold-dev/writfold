@@ -229,12 +229,20 @@ impl Engine {
         profile: Option<crate::profile::Profile>,
         out: &mut Vec<Command>,
     ) {
+        let offered: Vec<Act> = ALL_ACTS
+            .into_iter()
+            .filter(|act| held.contains(act) || askable.contains(act))
+            .collect();
         let (child, mut shown) =
             self.add_agent(&call.subject, Some((call.agent, call.id)), kid, held);
         if let Some(state) = self.agents.get_mut(&child) {
             state.askable = askable;
             state.asked = options.requests;
         }
+        shown.push(Command::Grants {
+            agent: child,
+            acts: offered,
+        });
         self.place(child, where_to, &mut shown);
         out.extend(shown);
         let given = Self::name_model(child, picked, given, out);

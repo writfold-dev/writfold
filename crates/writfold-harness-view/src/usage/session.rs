@@ -235,20 +235,40 @@ fn under(out: &mut Vec<Line>, entry: &Entry, room: Room) {
     }
 }
 
+fn agent_entry(scene: &Scene, row: &AgentRow, cached: bool) -> Entry {
+    let tone = match row.parent {
+        None => Tone::Strong,
+        Some(_) => Tone::Amber,
+    };
+    let name = crate::decide::escape(&row.name);
+    let mut item = Entry {
+        model: Named::recorded(scene, row.agent),
+        ..entry((name, tone), &row.spent, cached, true)
+    };
+    if row.parent.is_some()
+        && let Some(first) = row.first_input
+    {
+        let note = match row.spent.used.input.filter(|_| row.spent.answered > 1) {
+            Some(total) => format!(
+                "first {} · later {} in",
+                short(first),
+                short(total.saturating_sub(first))
+            ),
+            None => format!("first {} in", short(first)),
+        };
+        item.sent = Some(match item.sent {
+            Some(prev) => format!("{prev} · {note}"),
+            None => note,
+        });
+    }
+    item
+}
+
 fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
     let cached = room.width >= WIDE;
-    let entries: Vec<Entry> = (asked.iter())
-        .map(|row| {
-            let tone = match row.parent {
-                None => Tone::Strong,
-                Some(_) => Tone::Amber,
-            };
-            let name = crate::decide::escape(&row.name);
-            Entry {
-                model: Named::recorded(scene, row.agent),
-                ..entry((name, tone), &row.spent, cached, true)
-            }
-        })
+    let entries: Vec<Entry> = asked
+        .iter()
+        .map(|row| agent_entry(scene, row, cached))
         .collect();
     let whole =
         (asked.iter()).all(|row| row.spent.used.input.is_none() || row.spent.used.cached.is_some());

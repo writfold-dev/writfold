@@ -86,3 +86,58 @@ fn a_budget_reads_in_requests_sent() {
     (spent.granted, spent.failed) = (None, 0);
     assert_eq!(session::sent(&spent), None);
 }
+
+#[test]
+fn child_first_request_cost_is_shown_beside_later_spend() {
+    use writfold_harness::event::{Used, View};
+    let mut scene = Scene::default();
+    scene.apply(&View::AgentAdded {
+        agent: AgentId::MAIN,
+        parent: None,
+        name: "main".into(),
+    });
+    scene.apply(&View::AgentAdded {
+        agent: AgentId(1),
+        parent: Some(AgentId::MAIN),
+        name: "reader".into(),
+    });
+    let first = Spent {
+        requests: 1,
+        answered: 1,
+        granted: Some(10),
+        used: Used {
+            total: Some(1_100),
+            input: Some(900),
+            output: Some(200),
+            ..Used::default()
+        },
+        ..Spent::default()
+    };
+    scene.apply(&View::Usage {
+        agent: AgentId(1),
+        spent: first,
+        context: Some(1_100),
+    });
+    let later = Spent {
+        requests: 3,
+        answered: 3,
+        granted: Some(10),
+        used: Used {
+            total: Some(3_400),
+            input: Some(2_900),
+            output: Some(500),
+            ..Used::default()
+        },
+        ..Spent::default()
+    };
+    scene.apply(&View::Usage {
+        agent: AgentId(1),
+        spent: later,
+        context: Some(1_500),
+    });
+    let text = texts(&session::rows(&scene, &About::default(), room(100, wide))).join("\n");
+    assert!(
+        text.contains("3 of 10 sent · first 900 · later 2.0k in"),
+        "{text}"
+    );
+}

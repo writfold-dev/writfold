@@ -41,6 +41,7 @@ impl Scene {
             tokens: None,
             context: None,
             spent: Spent::default(),
+            first_input: None,
             ended: None,
             retired: false,
             mail: 0,

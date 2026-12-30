@@ -310,6 +310,7 @@ impl Driver {
                 self.consulted(asked, consult, engine, ports, shown);
             }
             Command::Use { agent, choice } => ports.model.choose(agent, &choice),
+            Command::Grants { agent, acts } => ports.model.grants(agent, &acts),
             Command::Cut {
                 agent,
                 keep,

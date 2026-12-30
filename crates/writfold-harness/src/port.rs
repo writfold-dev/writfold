@@ -128,6 +128,21 @@ pub trait Model: Send {
     /// never drops it.
     fn brief(&mut self, _row: &str) {}
 
+    /// Separate compact brief parts for child agents (#1066): project file
+    /// pointers, declared skills (only when holding `Act::Skill`), and
+    /// declared profiles / child models (only when holding `Act::Spawn`).
+    fn child_brief(
+        &mut self,
+        _project: Option<&str>,
+        _skills: Option<&str>,
+        _spawns: Option<&str>,
+    ) {
+    }
+
+    /// The acts `agent` holds or may ask for (#1066): the tool definitions
+    /// sent to the model follow this set (the grant kernel still decides).
+    fn grants(&mut self, _agent: AgentId, _acts: &[writfold_core::native::authority::Act]) {}
+
     /// Leave `tool` out of the list the model is offered (#892). The host
     /// refuses it all the same.
     fn withhold(&mut self, _tool: &str) {}

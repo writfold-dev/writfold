@@ -407,6 +407,11 @@ pub enum Command {
     Cancel { call: Call },
     /// `agent`'s requests name this model from now on.
     Use { agent: AgentId, choice: ModelChoice },
+    /// `agent` holds (or may ask for) these acts: its tool list follows them (#1066).
+    Grants {
+        agent: AgentId,
+        acts: Vec<writfold_core::native::authority::Act>,
+    },
     /// The session's work folders are these from now on (#1293).
     Work(Vec<String>),
     /// Tell the presentation.

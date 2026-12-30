@@ -90,6 +90,8 @@ pub struct AgentRow {
     pub tokens: Option<u64>,
     /// Its requests, and the sums the provider reported (`/usage`).
     pub spent: Spent,
+    /// Reported input tokens of its first answered response (#1066).
+    pub first_input: Option<u64>,
     /// The tokens its context held at its last response; not known before
     /// one, and not after a cut until the next.
     pub context: Option<u64>,

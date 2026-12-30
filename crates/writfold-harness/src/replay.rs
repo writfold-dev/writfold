@@ -184,6 +184,7 @@ impl Memory {
                 model.weigh(*agent);
             }
             Command::Use { agent, choice } => model.choose(*agent, choice),
+            Command::Grants { agent, acts } => model.grants(*agent, acts),
             Command::Consult { .. }
             | Command::Digest { .. }
             | Command::Settle { .. }

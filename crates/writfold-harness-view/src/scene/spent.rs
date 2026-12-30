@@ -51,6 +51,13 @@ impl Scene {
             row.tokens = spent.used.total;
             let before = std::mem::replace(&mut row.spent, spent);
             row.context = context;
+            if before.answered == 0
+                && spent.answered == 1
+                && row.first_input.is_none()
+                && let Some(input) = spent.used.input
+            {
+                row.first_input = Some(input);
+            }
             self.count_on_model(agent, spent, before);
         }
     }

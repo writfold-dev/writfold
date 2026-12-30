@@ -4,11 +4,6 @@
 //! that are not exactly the documented object, are refused before the
 //! engine hears of the call.
 use serde_json::{Value, json};
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
-use writfold_harness::id::AgentId;
 use writfold_harness::port::ModelStep;
 use writfold_harness::tool::Kind;
 
@@ -24,9 +19,11 @@ pub struct Decoded {
 pub mod again;
 mod ask;
 mod fleet;
+mod grants;
 mod tasks;
 mod unread;
 mod worktree;
+pub(in crate::provider) use grants::Listing;
 pub(in crate::provider) use unread::unread;
 
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
@@ -41,7 +38,7 @@ pub fn definitions() -> Vec<Value> {
 }
 
 /// The list as a session whose turns may spend `allowance` requests sends it.
-fn declared_for(allowance: u64) -> Vec<Value> {
+pub(super) fn declared_for(allowance: u64) -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
     list.push(worktree::definition());
@@ -49,51 +46,6 @@ fn declared_for(allowance: u64) -> Vec<Value> {
     list.push(report());
     list.extend(fleet::definitions(allowance));
     list
-}
-
-/// What a session's list of tools holds.
-pub(super) struct Listing {
-    /// Tools the session does not offer (#892).
-    pub withheld: Vec<String>,
-    /// What a turn may spend, as `spawn` says it (#1581).
-    pub allowance: u64,
-    /// Set while the session holds a goal (#1600).
-    pub goal: Arc<AtomicBool>,
-    /// Set when `[tasks] on = true` (#989); false leaves tool list byte-equal.
-    pub tasks: bool,
-}
-
-impl Default for Listing {
-    fn default() -> Self {
-        Listing {
-            withheld: Vec::new(),
-            allowance: writfold_harness::engine::ROOT_FUEL,
-            goal: Arc::default(),
-            tasks: false,
-        }
-    }
-}
-
-impl Listing {
-    /// The list `agent`'s request carries: the main agent's `ask` can claim
-    /// the goal while one is open; when `[tasks] on = true`, `task` and
-    /// `run`'s `background`/`wake` are added (#989).
-    /// `grouped`: as the route of a ChatGPT plan takes them.
-    pub fn offered(&self, agent: AgentId, grouped: bool) -> Vec<Value> {
-        let mut list = declared_for(self.allowance);
-        if self.tasks {
-            tasks::attach(&mut list);
-        }
-        list.retain(|one| !(self.withheld.iter()).any(|name| one["name"] == name.as_str()));
-        let claims = agent == AgentId::MAIN && self.goal.load(Ordering::SeqCst);
-        if let Some(ask) = list.iter_mut().find(|one| claims && one["name"] == "ask") {
-            ask::claimable(ask);
-        }
-        if grouped {
-            return super::plan::tools(list);
-        }
-        list
-    }
 }
 
 /// The `report` tool: a draft about a fault of Writfold itself.

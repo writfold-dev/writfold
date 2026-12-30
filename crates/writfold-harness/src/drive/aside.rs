@@ -78,6 +78,7 @@ impl Driver {
                 | Command::Dispatch { .. }
                 | Command::Cancel { .. }
                 | Command::Use { .. }
+                | Command::Grants { .. }
                 | Command::Work(_)
                 | Command::Show(_)
                 | Command::Release(_)
@@ -314,6 +315,7 @@ impl Driver {
             | Command::Count { .. }
             | Command::Request { .. }
             | Command::Use { .. }
+            | Command::Grants { .. }
             | Command::Ask { .. }
             | Command::Dispatch { .. }
             | Command::StopTask { .. } => self.carry_out(command, engine, ports, shown),
