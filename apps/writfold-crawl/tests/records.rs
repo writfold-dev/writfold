@@ -47,17 +47,23 @@ fn offline(d: &Dir) -> Result<(String, Option<String>), Box<dyn std::error::Erro
         .arg(d.path("crawl.toml"))
         .arg("--store")
         .arg(d.path("store"))
-        .arg("--out")
-        .arg(d.path("out"))
         .arg("--world")
         .arg(d.path("world.json"))
         .output()?;
-    let report = Report::parse(&std::fs::read(d.path("out/report.json"))?)?;
-    let one = report.outcomes.first();
-    Ok(match one {
-        Some(o) => (o.outcome.clone(), o.reason.clone()),
-        None => ("not_examined".to_owned(), None),
-    })
+    let mut files: Vec<PathBuf> = std::fs::read_dir(d.path("store/reports"))?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    files.sort();
+    let last = files.pop().ok_or("no report in store/reports")?;
+    let report = Report::parse(&std::fs::read(last)?)?;
+    if let Some(o) = report.outcomes.first() {
+        Ok((o.outcome.clone(), o.reason.clone()))
+    } else if let Some(l) = report.left.first() {
+        Ok(("not_examined".to_owned(), l.reason.clone()))
+    } else {
+        Ok(("not_examined".to_owned(), None))
+    }
 }
 
 #[test]

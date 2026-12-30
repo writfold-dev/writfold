@@ -1060,12 +1060,16 @@ function = "crawl.worse"
 implements = "Calculus.Crawl.worse"
 theorem = "Writfold.Core.Conform.crawl_worse_implements"
 laws = ["Calculus.Crawl.worse_whole", "Calculus.Crawl.worse_error"]
+runs = false
+issue = 1620
 
 [[link]]
 function = "crawl.exit"
 implements = "Calculus.Crawl.exit"
 theorem = "Writfold.Core.Conform.crawl_exit_implements"
 laws = ["Calculus.Crawl.exit_zero_iff_whole", "Calculus.Crawl.exit_error_iff"]
+runs = false
+issue = 1620
 
 [[link]]
 function = "crawl.robots"
@@ -4641,7 +4645,7 @@ note = "local to the machine; a harness event is input only"
 
 [[sort]]
 sort = "Calculus.Thing.index"
-schema = ["writfold-kb-extract/4", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1", "writfold-export/2", "writfold-crawl-report/1"]
+schema = ["writfold-kb-extract/4", "writfold-snapshot/1", "writfold-manifest/1", "writfold-vocabulary/1", "writfold-export/2", "writfold-crawl-report/2", "writfold-crawl-check/1"]
 prov = "derived; no PROV term"
 note = "rebuilt from the records: the index's extractor version, a store snapshot, an impact manifest, the vocabulary's normal form, kb export's document of answers (#489)"
 
@@ -5928,32 +5932,24 @@ function = "crawl.examined"
 implements = "Calculus.Crawl.examined"
 theorem = "Writfold.Core.Conform.crawl_examined_implements"
 laws = ["Calculus.Crawl.examined_iff", "Calculus.Crawl.confirmed_is_examined", "Calculus.Crawl.withheld_has_no_copy"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.copies"
 implements = "Calculus.Crawl.copies"
 theorem = "Writfold.Core.Conform.crawl_copies_implements"
 laws = ["Calculus.Crawl.copies_iff", "Calculus.Crawl.confirmed_is_examined", "Calculus.Crawl.withheld_has_no_copy"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.sound"
 implements = "Calculus.Crawl.sound"
 theorem = "Writfold.Core.Conform.crawl_sound_implements"
 laws = ["Calculus.Crawl.copy_is_its_digest", "Calculus.Crawl.laden_is_unsound"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.counts"
 implements = "Calculus.Crawl.counts"
 theorem = "Writfold.Core.Conform.crawl_counts_implements"
 laws = ["Calculus.Crawl.counts_iff", "Calculus.Crawl.counts_not_error_gone"]
-runs = false
-issue = 1620
 
 [[out]]
 function = "crawl.has_key_from"
@@ -5972,16 +5968,12 @@ function = "crawl.broken"
 implements = "Calculus.Crawl.broken"
 theorem = "Writfold.Core.Conform.crawl_broken_implements"
 laws = ["Calculus.Crawl.not_broken_iff"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.any_gone"
 implements = "Calculus.Crawl.anyGone"
 theorem = "Writfold.Core.Conform.crawl_any_gone_implements"
 laws = ["Calculus.Crawl.not_gone_of_counts"]
-runs = false
-issue = 1620
 
 [[out]]
 function = "crawl.all_owed_present"
@@ -5996,16 +5988,12 @@ function = "crawl.complete"
 implements = "Calculus.Crawl.complete"
 theorem = "Writfold.Core.Conform.crawl_complete_implements"
 laws = ["Calculus.Crawl.complete_iff"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.derive"
 implements = "Calculus.Crawl.derive"
 theorem = "Writfold.Core.Conform.crawl_derive_implements"
 laws = ["Calculus.Crawl.derive_whole_iff", "Calculus.Crawl.derive_ignores_claim"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.gate"
@@ -6021,24 +6009,18 @@ laws = [
   "Calculus.Crawl.unsound_fails", "Calculus.Crawl.dup_fails",
   "Calculus.Crawl.claim_cannot_raise",
 ]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.confirms"
 implements = "Calculus.Crawl.confirms"
 theorem = "Writfold.Core.Conform.crawl_confirms_implements"
 laws = ["Calculus.Crawl.confirmed_iff"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.after"
 implements = "Calculus.Crawl.after"
 theorem = "Writfold.Core.Conform.crawl_after_implements"
 laws = ["Calculus.Crawl.confirmed_iff", "Calculus.Crawl.mismatch_confirms_nothing"]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.seen_after"
@@ -6048,16 +6030,12 @@ laws = [
   "Calculus.Crawl.confirmed_seen_is_contact", "Calculus.Crawl.unasked_keeps_seen",
   "Calculus.Crawl.seen_moves_only_confirmed", "Calculus.Crawl.mismatch_confirms_nothing",
 ]
-runs = false
-issue = 1620
 
 [[link]]
 function = "crawl.row_seen"
 implements = "Calculus.Crawl.rowSeen"
 theorem = "Writfold.Core.Conform.crawl_row_seen_implements"
 laws = ["Calculus.Crawl.row_now_iff"]
-runs = false
-issue = 1620
 
 # --- #1722 plan.set: a run has a plan from a named project template ---
 

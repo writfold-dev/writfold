@@ -1,7 +1,7 @@
 //! The flag names the write verbs accept: those that take a value and the switches.
 
 /// Flags that take a value.
-pub const VALUES: [&str; 74] = [
+pub const VALUES: [&str; 80] = [
     "publish",
     "about",
     "expected",
@@ -76,10 +76,16 @@ pub const VALUES: [&str; 74] = [
     "parent",
     "premise",
     "revision",
+    "rev",
+    "report",
+    "report-newest",
+    "owed",
+    "in",
+    "out",
 ];
 
 /// Flags without a value.
-pub const SWITCHES: [&str; 25] = [
+pub const SWITCHES: [&str; 26] = [
     "quiet",
     "allow-push",
     "child",
@@ -105,4 +111,5 @@ pub const SWITCHES: [&str; 25] = [
     "use",
     "stdout",
     "toml",
+    "allow-withheld",
 ];

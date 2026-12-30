@@ -85,7 +85,7 @@ fn an_unlistable_guards_directory_is_reported_not_read_as_no_rules() -> TestResu
     let out = hook(&w, false, "unlisted-guards");
     let said = format!("{}{}", out.stdout, out.stderr);
     assert!(said.contains("could not be listed"), "{said}");
-    let mut request = w.request(writfold_kb::Verb::Policy);
+    let mut request = w.request(writfold_kb::Verb::Policy(writfold_kb::PolicyVerb::Show));
     request.cwd = w.code.clone();
     let (text, exit) = w.run(&request)?;
     assert_eq!(exit, 2, "exit {exit}: {text}");

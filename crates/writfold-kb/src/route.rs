@@ -64,6 +64,7 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
         Verb::HandoffReceive(r) => {
             handoff::receive::execute(ws, place, request.probe, &request.contain, r, now)
         }
+        Verb::Snapshots(v) => crate::store::snapshots_check::execute(ws, place, v, now),
         _ => return None,
     })
 }
@@ -90,17 +91,17 @@ pub(crate) fn policy_or_vocab(
     request: &Request,
 ) -> Result<(crate::emit::Answer, &'static str, Vec<String>)> {
     Ok(match &request.verb {
-        Verb::Policy => (
+        Verb::Policy(crate::PolicyVerb::Show) => (
             crate::views::policy::policy(session, &request.cwd)?,
             "policy",
             Vec::new(),
         ),
-        Verb::PolicyUse => (
+        Verb::Policy(crate::PolicyVerb::Use) => (
             crate::lint::wired::answer(session, &request.cwd)?,
             "policy",
             vec!["--use".to_owned()],
         ),
-        Verb::PolicyPaths { gate } => {
+        Verb::Policy(crate::PolicyVerb::Paths { gate }) => {
             crate::views::policy_paths::answer(session, &request.cwd, gate)?
         }
         Verb::Vocab { check: false, .. } => {

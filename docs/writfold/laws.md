@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=24 laws_only_of_them=78`
+`NOT_RUN kernels=13 laws_only_of_them=48`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -4427,7 +4427,7 @@ Folding one outcome stays whole only from whole, on a kept, reused or confirmed 
 worse_whole (acc : Exit) (o : Outcome) : worse acc o = .whole ↔ acc = .whole ∧ (o = .kept ∨ o = .reused ∨ o = .confirmed)
 ```
 
-- Implemented by: `crawl.worse`
+- Proved, not yet run (#1620): `crawl.worse`
 - Caught by: `crawl-law-kept-is-incomplete`
 
 ### `Calculus.Crawl.worse_error`
@@ -4438,7 +4438,7 @@ Folding one outcome is an error exactly when either was.
 worse_error (acc : Exit) (o : Outcome) : worse acc o = .error ↔ acc = .error ∨ o = .error
 ```
 
-- Implemented by: `crawl.worse`
+- Proved, not yet run (#1620): `crawl.worse`
 - Caught by: `crawl-law-error-is-incomplete`
 
 ### `Calculus.Crawl.fold_whole`
@@ -4467,7 +4467,7 @@ A run ends whole exactly when every seed was kept, reused or confirmed.
 exit_zero_iff_whole (l : List Outcome) : exit l = .whole ↔ ∀ o ∈ l, o = .kept ∨ o = .reused ∨ o = .confirmed
 ```
 
-- Implemented by: `crawl.exit`
+- Proved, not yet run (#1620): `crawl.exit`
 - Caught by: `crawl-law-exit-starts-incomplete`
 
 ### `Calculus.Crawl.exit_error_iff`
@@ -4478,7 +4478,7 @@ A run ends in error exactly when some seed did.
 exit_error_iff (l : List Outcome) : exit l = .error ↔ ∃ o ∈ l, o = .error
 ```
 
-- Implemented by: `crawl.exit`
+- Proved, not yet run (#1620): `crawl.exit`
 - Derived: fold_error over worse_error: crawl-law-error-is-incomplete breaks worse_error
 
 ### `Calculus.Crawl.robots_go_iff`
@@ -4555,7 +4555,7 @@ Exactly four outcomes count as examined.
 examined_iff (o : Outcome) : examined o = true ↔ o = .kept ∨ o = .reused ∨ o = .confirmed ∨ o = .withheld
 ```
 
-- Proved, not yet run (#1620): `crawl.examined`
+- Implemented by: `crawl.examined`
 - Caught by: `crawl-border-unexamined-counts`
 
 ### `Calculus.Crawl.copies_iff`
@@ -4566,7 +4566,7 @@ Exactly three outcomes say a copy is stored.
 copies_iff (o : Outcome) : copies o = true ↔ o = .kept ∨ o = .reused ∨ o = .confirmed
 ```
 
-- Proved, not yet run (#1620): `crawl.copies`
+- Implemented by: `crawl.copies`
 - Caught by: `crawl-border-withheld-copies`
 
 ### `Calculus.Crawl.counts_iff`
@@ -4577,7 +4577,7 @@ A row counts exactly when it was examined, its copy if it says one is fresh, and
 counts_iff (may : Bool) (i : Item) : counts may i = true ↔ examined i.outcome = true ∧ (copies i.outcome = true → i.fresh = true) ∧ (i.outcome = .withheld → may = true)
 ```
 
-- Proved, not yet run (#1620): `crawl.counts`
+- Implemented by: `crawl.counts`
 - Caught by: `crawl-border-stale-counts`, `crawl-border-withheld-free`
 
 ### `Calculus.Crawl.counts_not_error_gone`
@@ -4588,7 +4588,7 @@ A counting row is neither in error nor gone.
 counts_not_error_gone (may : Bool) (i : Item) (h : counts may i = true) : i.outcome ≠ .error ∧ i.outcome ≠ .gone
 ```
 
-- Proved, not yet run (#1620): `crawl.counts`
+- Implemented by: `crawl.counts`
 - Derived: corollary of counts_iff and examined_iff
 
 ### `Calculus.Crawl.not_broken_iff`
@@ -4599,7 +4599,7 @@ A report is unbroken exactly when no key repeats and every row is sound and not 
 not_broken_iff (r : Report) : broken r = false ↔ dups (r.items.map (·.key)) = false ∧ ∀ i ∈ r.items, sound i = true ∧ i.outcome ≠ .error
 ```
 
-- Proved, not yet run (#1620): `crawl.broken`
+- Implemented by: `crawl.broken`
 - Caught by: `crawl-border-dups-pass`
 
 ### `Calculus.Crawl.complete_iff`
@@ -4610,7 +4610,7 @@ A report is complete exactly when it stopped cleanly, left nothing, owes at leas
 complete_iff (r : Report) : complete r = true ↔ r.stop = .done ∧ r.left = 0 ∧ r.owed ≠ [] ∧ (∀ k ∈ r.owed, ∃ i ∈ r.items, i.key = k) ∧ ∀ i ∈ r.items, counts r.may i = true
 ```
 
-- Proved, not yet run (#1620): `crawl.complete`
+- Implemented by: `crawl.complete`
 - Caught by: `crawl-border-stop-ignored`, `crawl-border-left-ignored`, `crawl-border-empty-universe`, `crawl-border-owed-unanswered`
 
 ### `Calculus.Crawl.not_gone_of_counts`
@@ -4621,7 +4621,7 @@ When every row counts, no row is gone.
 not_gone_of_counts (r : Report) (h : ∀ i ∈ r.items, counts r.may i = true) : anyGone r = false
 ```
 
-- Proved, not yet run (#1620): `crawl.any_gone`
+- Implemented by: `crawl.any_gone`
 - Derived: corollary of counts_not_error_gone
 
 ### `Calculus.Crawl.derive_whole_iff`
@@ -4632,7 +4632,7 @@ A report is whole exactly when the run ended by itself and left nothing, nothing
 derive_whole_iff (r : Report) : derive r = .whole ↔ r.titled = true ∧ r.stop = .done ∧ r.left = 0 ∧ r.blocking = 0 ∧ r.owed ≠ [] ∧ (∀ k ∈ r.owed, ∃ i ∈ r.items, i.key = k) ∧ dups (r.items.map (·.key)) = false ∧ ∀ i ∈ r.items, counts r.may i = true ∧ sound i = true
 ```
 
-- Proved, not yet run (#1620): `crawl.derive`
+- Implemented by: `crawl.derive`
 - Caught by: `crawl-border-name-unread`, `crawl-border-finding-ignored`, `crawl-border-whole-outranks-finding`
 
 ### `Calculus.Crawl.pass_iff`
@@ -4643,7 +4643,7 @@ A gate passes exactly a whole report that says it is whole.
 pass_iff (r : Report) : gate r = .pass ↔ r.claimed = .whole ∧ derive r = .whole
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Caught by: `crawl-border-claim-raises`, `crawl-border-claim-unread`
 
 ### `Calculus.Crawl.stop_never_pass`
@@ -4654,7 +4654,7 @@ A run that stopped on a budget, or was cut, is never a pass.
 stop_never_pass (r : Report) (h : r.stop ≠ .done) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff
 
 ### `Calculus.Crawl.left_never_pass`
@@ -4665,7 +4665,7 @@ A run that left something it knew of is never a pass.
 left_never_pass (r : Report) (h : r.left ≠ 0) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff
 
 ### `Calculus.Crawl.empty_never_pass`
@@ -4676,7 +4676,7 @@ No list, or an empty one, is never a pass.
 empty_never_pass (r : Report) (h : r.owed = []) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff
 
 ### `Calculus.Crawl.owed_unanswered_never_pass`
@@ -4687,7 +4687,7 @@ An owed key the report has no row for is never a pass: a report cannot pass by l
 owed_unanswered_never_pass (r : Report) (k : Nat) (hk : k ∈ r.owed) (h : ∀ i ∈ r.items, i.key ≠ k) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff
 
 ### `Calculus.Crawl.unexamined_never_pass`
@@ -4698,7 +4698,7 @@ Nothing unexamined is reported clean.
 unexamined_never_pass (r : Report) (i : Item) (hi : i ∈ r.items) (h : examined i.outcome = false) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
 
 ### `Calculus.Crawl.stale_never_pass`
@@ -4709,7 +4709,7 @@ Reuse only while fresh: a copy past the KB's lifetime at the check's clock is ne
 stale_never_pass (r : Report) (i : Item) (hi : i ∈ r.items) (hc : copies i.outcome = true) (h : i.fresh = false) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
 
 ### `Calculus.Crawl.withheld_needs_leave`
@@ -4720,7 +4720,7 @@ A withheld body passes only where the gate allows one.
 withheld_needs_leave (r : Report) (i : Item) (hi : i ∈ r.items) (hw : i.outcome = .withheld) (h : r.may = false) : gate r ≠ .pass
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff, derive_whole_iff, complete_iff, counts_iff
 
 ### `Calculus.Crawl.fail_iff`
@@ -4731,7 +4731,7 @@ A gate fails exactly when the report is not the one to read, a row is unsound or
 fail_iff (r : Report) : gate r = .fail ↔ r.titled = false ∨ broken r = true ∨ 0 < r.blocking ∨ anyGone r = true
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Caught by: `crawl-border-gone-is-unknown`, `crawl-border-name-unread`, `crawl-border-finding-ignored`, `crawl-border-whole-outranks-finding`, `crawl-border-finding-is-unknown`, `crawl-border-claim-raises`
 
 ### `Calculus.Crawl.mistitled_fails`
@@ -4742,7 +4742,7 @@ A report under another name is never read as the newest: a folder that holds a n
 mistitled_fails (r : Report) (h : r.titled = false) : gate r = .fail
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of fail_iff
 
 ### `Calculus.Crawl.finding_never_lost`
@@ -4753,7 +4753,7 @@ A finding is never lost: with one that must fail, the gate fails.
 finding_never_lost (r : Report) (h : 0 < r.blocking) : gate r = .fail
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of fail_iff
 
 ### `Calculus.Crawl.gone_fails`
@@ -4764,7 +4764,7 @@ A source that is gone fails the gate.
 gone_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : i.outcome = .gone) : gate r = .fail
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of fail_iff
 
 ### `Calculus.Crawl.unsound_fails`
@@ -4775,7 +4775,7 @@ A copy the store does not bear out fails the gate.
 unsound_fails (r : Report) (i : Item) (hi : i ∈ r.items) (h : sound i = false) : gate r = .fail
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Caught by: `crawl-border-dups-pass`
 
 ### `Calculus.Crawl.dup_fails`
@@ -4786,7 +4786,7 @@ Two rows for one key fail the gate.
 dup_fails (r : Report) (h : dups (r.items.map (·.key)) = true) : gate r = .fail
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Caught by: `crawl-border-dups-pass`
 
 ### `Calculus.Crawl.copy_is_its_digest`
@@ -4797,7 +4797,7 @@ A snapshot is what its digest says: a row that says a copy is stored is sound on
 copy_is_its_digest (i : Item) (hs : sound i = true) (hc : copies i.outcome = true) : i.named = true ∧ i.bytes = true ∧ i.dated = true
 ```
 
-- Proved, not yet run (#1620): `crawl.sound`
+- Implemented by: `crawl.sound`
 - Caught by: `crawl-border-bytes-unread`, `crawl-border-record-unread`, `crawl-border-time-unread`, `crawl-border-laden-taken`
 
 ### `Calculus.Crawl.laden_is_unsound`
@@ -4808,7 +4808,7 @@ A locator or record that holds what it may never hold is unsound.
 laden_is_unsound (i : Item) (h : i.bare = false) : sound i = false
 ```
 
-- Proved, not yet run (#1620): `crawl.sound`
+- Implemented by: `crawl.sound`
 - Caught by: `crawl-border-laden-taken`
 
 ### `Calculus.Crawl.derive_ignores_claim`
@@ -4819,7 +4819,7 @@ The tool's word cannot change the verdict.
 derive_ignores_claim (r : Report) (c : Verdict) : derive { r with claimed
 ```
 
-- Proved, not yet run (#1620): `crawl.derive`
+- Implemented by: `crawl.derive`
 - Derived: rfl over derive independent of claimed
 
 ### `Calculus.Crawl.claim_cannot_raise`
@@ -4830,7 +4830,7 @@ The tool's word cannot raise the gate.
 claim_cannot_raise (r : Report) (c : Verdict) (h : gate { r with claimed
 ```
 
-- Proved, not yet run (#1620): `crawl.gate`
+- Implemented by: `crawl.gate`
 - Derived: corollary of pass_iff and derive_ignores_claim
 
 ### `Calculus.Crawl.confirmed_iff`
@@ -4841,7 +4841,7 @@ A copy is confirmed exactly when the source said the same bytes.
 confirmed_iff (c : Contact) : after c = .confirmed ↔ confirms c = true
 ```
 
-- Proved, not yet run (#1620): `crawl.after`, `crawl.confirms`
+- Implemented by: `crawl.after`, `crawl.confirms`
 - Caught by: `crawl-border-confirm-mismatch`, `crawl-border-not-modified-is-reuse`
 
 ### `Calculus.Crawl.confirmed_seen_is_contact`
@@ -4852,7 +4852,7 @@ A confirmed copy reports the time the source was asked.
 confirmed_seen_is_contact (stored now : Int) (c : Contact) (h : after c = .confirmed) : seenAfter stored c now = now
 ```
 
-- Proved, not yet run (#1620): `crawl.seen_after`
+- Implemented by: `crawl.seen_after`
 - Caught by: `crawl-border-confirmed-keeps-old-time`
 
 ### `Calculus.Crawl.unasked_keeps_seen`
@@ -4863,7 +4863,7 @@ A copy the source was not asked about keeps the time it was fetched.
 unasked_keeps_seen (stored now : Int) : seenAfter stored .none now = stored
 ```
 
-- Proved, not yet run (#1620): `crawl.seen_after`
+- Implemented by: `crawl.seen_after`
 - Caught by: `crawl-border-unasked-at-run-clock`
 
 ### `Calculus.Crawl.seen_moves_only_confirmed`
@@ -4874,7 +4874,7 @@ Only a confirmation moves a copy's time: without one it keeps its own.
 seen_moves_only_confirmed (stored now : Int) (c : Contact) (h : seenAfter stored c now ≠ stored) : after c = .confirmed
 ```
 
-- Proved, not yet run (#1620): `crawl.seen_after`
+- Implemented by: `crawl.seen_after`
 - Caught by: `crawl-border-unasked-at-run-clock`
 
 ### `Calculus.Crawl.mismatch_confirms_nothing`
@@ -4885,7 +4885,7 @@ A 304 for a validator that is not the stored one confirms nothing.
 mismatch_confirms_nothing (stored now : Int) : after (.notModified false) = .error ∧ seenAfter stored (.notModified false) now = stored
 ```
 
-- Proved, not yet run (#1620): `crawl.after`, `crawl.seen_after`
+- Implemented by: `crawl.after`, `crawl.seen_after`
 - Caught by: `crawl-border-confirm-mismatch`, `crawl-border-unasked-at-run-clock`
 
 ### `Calculus.Crawl.row_now_iff`
@@ -4896,7 +4896,7 @@ A row reports the run's clock exactly when the source answered with a body or co
 row_now_iff (stored now : Int) (c : Contact) (h : stored ≠ now) : rowSeen stored c now = some now ↔ after c = .kept ∨ after c = .confirmed
 ```
 
-- Proved, not yet run (#1620): `crawl.row_seen`
+- Implemented by: `crawl.row_seen`
 - Caught by: `crawl-border-not-modified-is-reuse`, `crawl-border-reused-row-at-run-clock`
 
 ### `Calculus.Crawl.confirmed_is_examined`
@@ -4907,7 +4907,7 @@ A confirmed copy is examined, and says a copy is stored.
 confirmed_is_examined : examined .confirmed = true ∧ copies .confirmed = true
 ```
 
-- Proved, not yet run (#1620): `crawl.copies`, `crawl.examined`
+- Implemented by: `crawl.copies`, `crawl.examined`
 - Derived: corollary of examined_iff and copies_iff
 
 ### `Calculus.Crawl.withheld_has_no_copy`
@@ -4918,7 +4918,7 @@ A withheld body is examined and says no copy is stored.
 withheld_has_no_copy : examined .withheld = true ∧ copies .withheld = false
 ```
 
-- Proved, not yet run (#1620): `crawl.copies`, `crawl.examined`
+- Implemented by: `crawl.copies`, `crawl.examined`
 - Caught by: `crawl-border-withheld-copies`
 
 ### `Calculus.Crawl.copy_fresh_iff_unexpired`
@@ -16144,19 +16144,8 @@ kernel that runs, or it goes.
 
 | Function | Issue | Laws only such kernels carry | Laws a running kernel carries too |
 |---|---|---|---|
-| `crawl.after` | #1620 | `Calculus.Crawl.confirmed_iff`, `Calculus.Crawl.mismatch_confirms_nothing` | — |
-| `crawl.any_gone` | #1620 | `Calculus.Crawl.not_gone_of_counts` | — |
-| `crawl.broken` | #1620 | `Calculus.Crawl.not_broken_iff` | — |
-| `crawl.complete` | #1620 | `Calculus.Crawl.complete_iff` | — |
-| `crawl.confirms` | #1620 | `Calculus.Crawl.confirmed_iff` | — |
-| `crawl.copies` | #1620 | `Calculus.Crawl.copies_iff`, `Calculus.Crawl.confirmed_is_examined`, `Calculus.Crawl.withheld_has_no_copy` | — |
-| `crawl.counts` | #1620 | `Calculus.Crawl.counts_iff`, `Calculus.Crawl.counts_not_error_gone` | — |
-| `crawl.derive` | #1620 | `Calculus.Crawl.derive_whole_iff`, `Calculus.Crawl.derive_ignores_claim` | — |
-| `crawl.examined` | #1620 | `Calculus.Crawl.examined_iff`, `Calculus.Crawl.confirmed_is_examined`, `Calculus.Crawl.withheld_has_no_copy` | — |
-| `crawl.gate` | #1620 | `Calculus.Crawl.pass_iff`, `Calculus.Crawl.fail_iff`, `Calculus.Crawl.stop_never_pass`, `Calculus.Crawl.left_never_pass`, `Calculus.Crawl.empty_never_pass`, `Calculus.Crawl.owed_unanswered_never_pass`, `Calculus.Crawl.unexamined_never_pass`, `Calculus.Crawl.stale_never_pass`, `Calculus.Crawl.withheld_needs_leave`, `Calculus.Crawl.mistitled_fails`, `Calculus.Crawl.finding_never_lost`, `Calculus.Crawl.gone_fails`, `Calculus.Crawl.unsound_fails`, `Calculus.Crawl.dup_fails`, `Calculus.Crawl.claim_cannot_raise` | — |
-| `crawl.row_seen` | #1620 | `Calculus.Crawl.row_now_iff` | — |
-| `crawl.seen_after` | #1620 | `Calculus.Crawl.confirmed_seen_is_contact`, `Calculus.Crawl.unasked_keeps_seen`, `Calculus.Crawl.seen_moves_only_confirmed`, `Calculus.Crawl.mismatch_confirms_nothing` | — |
-| `crawl.sound` | #1620 | `Calculus.Crawl.copy_is_its_digest`, `Calculus.Crawl.laden_is_unsound` | — |
+| `crawl.exit` | #1620 | `Calculus.Crawl.exit_zero_iff_whole`, `Calculus.Crawl.exit_error_iff` | — |
+| `crawl.worse` | #1620 | `Calculus.Crawl.worse_whole`, `Calculus.Crawl.worse_error` | — |
 | `gate.run_about.answer` | #1215 | `Calculus.GateAbout.unnamed_met_needs_every_subject`, `Calculus.GateAbout.unmet_is_named`, `Calculus.GateAbout.named_judges_one`, `Calculus.GateAbout.withdrawal_never_meets`, `Calculus.GateAbout.withdrawal_needs_another_met`, `Calculus.GateAbout.nothing_asked_says_why` | — |
 | `gate.run_about.bound` | #1215 | `Calculus.GateAbout.about_bound_iff`, `Calculus.GateAbout.other_subject_never_bound`, `Calculus.GateAbout.two_subjects_never_share`, `Calculus.GateAbout.declared_about_requires_record`, `Calculus.GateAbout.undeclared_about_refuses_record`, `Calculus.GateAbout.about_only_withholds`, `Calculus.GateAbout.no_about_unchanged`, `Calculus.GateAbout.record_and_about` | — |
 | `gate.run_about.fresh` | #1215 | `Calculus.GateAbout.file_is_state`, `Calculus.GateAbout.other_file_never_fresh` | — |

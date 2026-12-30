@@ -1,7 +1,7 @@
 #!/bin/sh
-# Rehearse the crawl gate and the pair rule (#414) with an offline stand-in.
+# Rehearse the crawl border gate and the pair rule (#1621) with a foreign second writer.
 #   sh docs/guide/recipes/crawl-store.sh DIR    DIR must not exist
-# Needs writfold, Git, awk (to copy the guide's examples), grep, sed and sha256sum. Only the disposable store loses a branch.
+# Needs writfold, Git, awk (to copy the guide's examples), grep, sed and sha256sum.
 set -eu
 GUIDE=$(cd "$(dirname "$0")/.." && pwd)
 STANDIN=$GUIDE/../../fixtures/crawl/bin
@@ -36,27 +36,30 @@ mkdir -p .writfold/stores .writfold/sources .writfold/gates notes
 example .writfold/stores/crawl-store.toml
 example .writfold/sources/web.toml
 example .writfold/gates/sources-crawled.toml
-# The stand-in's one seed, not a config for a real crawler.
-printf 'url = "https://example.invalid/limits"\n' > .writfold/gates/crawl.conf
+printf 'web https://example.invalid/limits\n' > .writfold/gates/crawl.owed
 writfold kb checkpoint --new-run --project kb --task 'Crawl rehearsal' --note 'started' >/dev/null
 git add -A && git commit -qm 'Declare a store, a source lifetime and a crawl gate'
 
-for code in 1 2 3 0; do
-    say "crawler exit $code"
-    CRAWL_STANDIN_EXIT=$code show writfold kb gate run sources-crawled
+# Crawl (foreign writer) -> commit in store -> gate runs the check alone.
+for pair in "1:finding" "2:incomplete" "3:unsound" "0:ok"; do
+    code=${pair%%:*}
+    mode=${pair#*:}
+    say "hand-in exit $code ($mode)"
+    CRAWL_STANDIN_MODE=$mode crawl run --owed .writfold/gates/crawl.owed --store "$DIR/crawl-store/crawl"
+    store add crawl && store commit -qm "Crawl ($mode)"
+    show writfold kb gate run sources-crawled
 done
-say 'reports kept with the receipts'
-cat runs/*/evidence/sources-crawled-*/report.json runs/*/*/evidence/sources-crawled-*/report.json 2>/dev/null || true
-say 'only the config changed'
-printf '# revised config\n' >> .writfold/gates/crawl.conf
+
+say 'checks kept with the receipts'
+cat runs/*/evidence/sources-crawled-*/check.json runs/*/*/evidence/sources-crawled-*/check.json 2>/dev/null || true
+
+say 'only the owed list changed'
+printf 'ticket TCK-99\n' >> .writfold/gates/crawl.owed
 show writfold kb gate status
-git restore .writfold/gates/crawl.conf
+git restore .writfold/gates/crawl.owed
 
 say 'cite both the source and the committed copy'
-store add crawl && store commit -qm 'Keep the page and its snapshot'
-path=$(store ls-files crawl/snapshots | grep -v '\.snapshot\.json$')
-# The copy has a record beside it, so cite make prints the pair: the copy
-# and the page at the time it was fetched. Keep only the tokens.
+path=$(store ls-files crawl/blobs | grep -v '\.snapshot\.json$')
 pair=$(writfold kb cite make crawl-store "$path" 1-1 | grep -o '⟦cite .*')
 test "$(printf '%s\n' "$pair" | wc -l)" = 2
 claim() {
@@ -64,7 +67,6 @@ claim() {
     if [ "$#" = 0 ]; then
         printf '%s\n' "$pair" >> notes/limits.md
     else
-        # Pretend the page was read at the time given.
         printf '%s\n' "$pair" | sed "/kind=web/s/seen=[^ ⟧]*/seen=$1/" >> notes/limits.md
     fi
     cat notes/limits.md
@@ -76,7 +78,6 @@ say 'after reorganising, both citations are fresh'
 show writfold kb stale notes/limits.md
 
 say 'an expired source and a fresh copy'
-# Simulate an older reading without waiting a day. Leave the copy token alone.
 claim 2000-01-01T00:00Z
 show writfold kb stale notes/limits.md
 

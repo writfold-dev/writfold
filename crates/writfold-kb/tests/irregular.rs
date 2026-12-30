@@ -144,7 +144,7 @@ fn verbs() -> [(&'static str, Verb); 4] {
     let modes = Verb::Deliver(DeliverVerb::Modes { mode: None });
     [
         ("lint", lint),
-        ("policy", Verb::Policy),
+        ("policy", Verb::Policy(writfold_kb::PolicyVerb::Show)),
         ("check", Verb::Check { scope: None }),
         ("deliver modes", modes),
     ]

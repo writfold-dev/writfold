@@ -41,7 +41,7 @@ fn lines(w: &World) -> TestResult<(String, u8)> {
 }
 
 fn policy(w: &World) -> TestResult<(String, u8)> {
-    let mut request = w.request(Verb::Policy);
+    let mut request = w.request(Verb::Policy(writfold_kb::PolicyVerb::Show));
     request.cwd = w.code.clone();
     w.run(&request)
 }

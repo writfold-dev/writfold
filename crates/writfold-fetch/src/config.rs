@@ -164,6 +164,12 @@ fn shown(report: &Report) -> String {
 /// Read and check a config; the error is its first fault with file, line
 /// and column, and never a value the file held.
 pub fn parse(input: &str) -> Result<Config, String> {
+    parse_with_seeds(input, true)
+}
+
+/// Read and check a config, allowing empty `[seed.*]` when seeds come from
+/// `--seeds FILE` (#1620).
+pub fn parse_with_seeds(input: &str, require_seeds: bool) -> Result<Config, String> {
     let mut c = Check::read_in("crawl.toml", input, WHAT, Dialect::Tables);
     let schema = c.need_text("schema", &format!("schema = \"{SCHEMA}\""));
     if let Some(s) = schema.as_ref().filter(|s| s.str() != SCHEMA) {
@@ -184,7 +190,7 @@ pub fn parse(input: &str) -> Result<Config, String> {
     let timeout = number(&mut c, "timeout", (1, 600), TIMEOUT);
     c.unknown_keys(&KEYS, &KEYS, "not a crawl key");
     let found = seeds(&mut c, allowed.as_deref().unwrap_or(&[]));
-    if found.is_empty() && c.sink.errors() == 0 {
+    if require_seeds && found.is_empty() && c.sink.errors() == 0 {
         c.error(
             "key.missing",
             None,

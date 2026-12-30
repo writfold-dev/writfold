@@ -96,7 +96,10 @@ fn policy_and_timeline_keep_independent_rows() -> TestResult {
     let w = passing()?;
     malformed_revision(&w)?;
     for (verb, facts) in [
-        (Verb::Policy, ["gate unit", "policy=unknown"]),
+        (
+            Verb::Policy(writfold_kb::PolicyVerb::Show),
+            ["gate unit", "policy=unknown"],
+        ),
         (
             Verb::Timeline { target: RUN.into() },
             ["checkpoint", "checkpoints="],

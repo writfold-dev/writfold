@@ -149,18 +149,18 @@ fn identity(text: &str) -> String {
 #[test]
 fn the_vocabulary_joins_the_policy_identity_only_when_declared() -> TestResult {
     let w = world(&["research-policy"])?;
-    let (plain, _) = verb(&w, Verb::Policy)?;
+    let (plain, _) = verb(&w, Verb::Policy(writfold_kb::PolicyVerb::Show))?;
     assert!(plain.contains("identity=sha256:"), "{plain}");
     // Directories with no file keep the identity it had.
     std::fs::create_dir_all(w.kb.join(".writfold/vocabulary/kinds"))?;
-    let (empty, _) = verb(&w, Verb::Policy)?;
+    let (empty, _) = verb(&w, Verb::Policy(writfold_kb::PolicyVerb::Show))?;
     assert_eq!(policy_identity(&plain), policy_identity(&empty));
     put_kind(&w, "service", "")?;
-    let (declared, _) = verb(&w, Verb::Policy)?;
+    let (declared, _) = verb(&w, Verb::Policy(writfold_kb::PolicyVerb::Show))?;
     assert_ne!(policy_identity(&plain), policy_identity(&declared));
     // And it moves with the declaration.
     put_kind(&w, "service", "required = [\"owner\"]\n")?;
-    let (moved, _) = verb(&w, Verb::Policy)?;
+    let (moved, _) = verb(&w, Verb::Policy(writfold_kb::PolicyVerb::Show))?;
     assert_ne!(policy_identity(&declared), policy_identity(&moved));
     Ok(())
 }
@@ -250,7 +250,7 @@ fn reads(w: &World) -> TestResult<Vec<(String, u8)>> {
             target: "harbor-api".into(),
         },
         Verb::Check { scope: None },
-        Verb::Policy,
+        Verb::Policy(writfold_kb::PolicyVerb::Show),
     ];
     verbs.into_iter().map(|v| verb(w, v)).collect()
 }

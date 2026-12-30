@@ -3,6 +3,7 @@ use std::io::{Read as _, Write as _};
 use std::net::SocketAddr;
 use std::net::TcpListener;
 use std::sync::atomic::Ordering;
+use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::tool::Allowed;
 use writfold_runtime::testdir::Dir;

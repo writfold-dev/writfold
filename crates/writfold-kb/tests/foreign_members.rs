@@ -35,7 +35,7 @@ fn a_foreign_file_among_gate_definitions_is_reported() -> TestResult {
         || world(&[]),
         put,
         |w| {
-            let mut request = w.request(Verb::Policy);
+            let mut request = w.request(Verb::Policy(writfold_kb::PolicyVerb::Show));
             request.json = true;
             w.run(&request)
         },

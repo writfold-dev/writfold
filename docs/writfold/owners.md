@@ -5,7 +5,7 @@
 | Concept | Owner | Seconds | Against |
 |---|---|---:|---:|
 | `read-a-file` | `crates/writfold-index/src/files.rs` | 0 | 0 |
-| `url-origin` | `crates/writfold-fetch/src/url.rs` | 1 | 0 |
+| `url-origin` | `crates/writfold-sources/src/url.rs` | 1 | 0 |
 | `toml-subset` | `crates/writfold-sources/src/defs` | 1 | 0 |
 | `gate-receipt` | `crates/writfold-kb/src/gate/receipt.rs` | 1 | 0 |
 | `child-process` | `crates/writfold-runtime/src/process` | 0 | 0 |
@@ -23,7 +23,7 @@
 ## `url-origin`
 
 - **What:** derive the normalized origin of a web URL for allowlists and network boundaries
-- **Owner:** `crates/writfold-fetch/src/url.rs`
+- **Owner:** `crates/writfold-sources/src/url.rs`
 - **Evidence:** `apps/writfold-agent/src/tools/web/tests.rs`
 - **Second implementations:**
   - `crates/writfold-harness/src/web.rs` — held by `apps/writfold-agent/src/tools/web/tests.rs` (writfold-harness may not depend on writfold-fetch; both are held equal on a URL corpus)

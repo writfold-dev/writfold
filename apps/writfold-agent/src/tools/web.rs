@@ -26,8 +26,8 @@ use std::sync::{
 };
 use std::time::Duration;
 use tauten::cap::{HttpEndpoint, RedirectPolicy};
-use writfold_fetch::snapshot::{SUFFIX, Snapshot};
-use writfold_fetch::{config, net, net::Net, run::Run, url};
+use writfold_fetch::citations::{seen_of, source_token};
+use writfold_fetch::{config, net, net::Net, run::Run, store, url};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
@@ -207,16 +207,21 @@ impl Fetch {
             offline: false,
             now: self.now,
         };
-        let (_, report) = (run.all().into_iter().next()).ok_or("nothing was fetched")?;
-        match (report.file, report.sha256, report.seen, report.cite) {
-            (Some(rel), Some(sha), Some(seen), Some(cite)) => Ok(Page {
-                key: key.to_owned(),
-                rel,
-                sha,
-                seen,
-                cite,
-                note: report.reason,
-            }),
+        let (_, report) = (run.all().outcomes.into_iter().next()).ok_or("nothing was fetched")?;
+        match (report.file, report.sha256, report.seen) {
+            (Some(rel), Some(sha), Some(seen)) => {
+                let cite = seen_of(&seen)
+                    .and_then(|s| source_token("web", key, &s, None).ok())
+                    .ok_or("could not format source citation")?;
+                Ok(Page {
+                    key: key.to_owned(),
+                    rel,
+                    sha,
+                    seen,
+                    cite,
+                    note: report.reason,
+                })
+            }
             _ => Err(Lost {
                 why: format!("{} ({})", report.outcome, report.reason.unwrap_or_default()),
                 left: net.left(),
@@ -341,10 +346,8 @@ impl Web {
         Err("too many redirects".to_owned())
     }
 
-    fn media(store: &Path, page: &Page) -> String {
-        let record = std::fs::read(store.join(format!("{}{SUFFIX}", page.rel)))
-            .ok()
-            .and_then(|bytes| Snapshot::parse(&bytes));
+    fn media(store_dir: &Path, page: &Page, now: i64) -> String {
+        let record = store::newest_beside(&store_dir.join(&page.rel), now);
         record
             .and_then(|r| r.fetch)
             .and_then(|f| f.media_type)
@@ -431,7 +434,8 @@ impl Tool for Web {
             Err(why) => return failed(format!("web: {key} was not fetched: {why}")),
         };
         let body = std::fs::read(store.join(&page.rel)).unwrap_or_default();
-        let (text, links) = show(&body, &Self::media(store, &page), &key);
+        let now = self.clock.unwrap_or_else(writfold_kb::time::now);
+        let (text, links) = show(&body, &Self::media(store, &page, now), &key);
         let pinned = match (&filing, &attached) {
             (Some((at, claimed)), _) => {
                 pin::commit_and_cite(claimed, (&self.kb, at), &page.rel, &key).map_err(|why| {

@@ -65,7 +65,7 @@ fn strict(edits: &[Edit]) -> TestResult<World> {
 }
 
 fn policy(w: &World) -> TestResult<Value> {
-    let mut request = w.request(Verb::Policy);
+    let mut request = w.request(Verb::Policy(writfold_kb::PolicyVerb::Show));
     request.json = true;
     Ok(serde_json::from_str(&writfold_kb::run(&request)?.text)?)
 }
@@ -263,7 +263,7 @@ fn a_policy_file_that_does_not_parse_leaves_left_open_unknown() -> TestResult {
     )])?;
     let answer = policy(&w)?;
     assert_eq!(answer["trailer"]["left_open"], "unknown", "{answer}");
-    let mut request = w.request(Verb::Policy);
+    let mut request = w.request(Verb::Policy(writfold_kb::PolicyVerb::Show));
     request.now = Some(support::NOW);
     let (text, _) = w.run(&request)?;
     assert!(text.contains("left_open=unknown"), "{text}");

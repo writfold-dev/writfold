@@ -66,7 +66,7 @@ fn setup_waiver_skip_and_old_decision(w: &World) -> TestResult {
 }
 
 fn assert_strict_before_answering(w: &World) -> TestResult {
-    let mut pol = w.request(Verb::Policy);
+    let mut pol = w.request(Verb::Policy(writfold_kb::PolicyVerb::Show));
     pol.cwd = w.code.clone();
     let (policy_text, exit) = w.run(&pol)?;
     assert_eq!(exit, 0, "{policy_text}");
@@ -132,7 +132,7 @@ fn assert_after_answering_and_keeping(w: &World) -> TestResult {
     assert_eq!(exit, 0, "{mig_out}");
     assert!(w.kb.join(".writfold/kept-acceptances.json").is_file());
 
-    let mut pol = w.request(Verb::Policy);
+    let mut pol = w.request(Verb::Policy(writfold_kb::PolicyVerb::Show));
     pol.cwd = w.code.clone();
     let (policy_after, exit) = w.run(&pol)?;
     assert_eq!(exit, 0, "{policy_after}");

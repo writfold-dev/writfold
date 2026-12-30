@@ -128,6 +128,11 @@ fn tracked(git_dir: &Path, remote: &str) -> bool {
     loose.is_dir() || packed.contains(&format!(" refs/remotes/{remote}/"))
 }
 
+/// Whether the clone has at least one remote-tracking ref (loose or packed).
+pub(crate) fn has_fetched_remotes(git_dir: &Path) -> bool {
+    !fetched(git_dir).0.is_empty()
+}
+
 /// The remotes that were ever fetched into this clone, and the branch their
 /// `HEAD`s agree on. A bare or mirror clone, or one whose remotes were never
 /// fetched, has no remotes here: its own `HEAD` is the only state it holds,

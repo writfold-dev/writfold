@@ -46,7 +46,9 @@ pub mod plan;
 mod printed;
 pub mod proposal;
 mod request;
-pub use request::{Author, Hold, Named, Offer, Request, SHELL, Verb, Withheld, withheld_line};
+pub use request::{
+    Author, Hold, Named, Offer, PolicyVerb, Request, SHELL, Verb, Withheld, withheld_line,
+};
 pub use writfold_index::published;
 mod recover;
 pub mod report;
@@ -127,6 +129,9 @@ fn only_reads(verb: &Verb) -> bool {
             | Verb::Guard(guard::GuardVerb::Status)
             | Verb::Gate(gate::GateVerb::Status { .. })
             | Verb::Plan(plan::PlanVerb::Status { .. })
+    ) || matches!(
+        verb,
+        Verb::Snapshots(store::snapshots_check::SnapshotsVerb::Check(c)) if c.out.is_none()
     )
 }
 
@@ -281,12 +286,9 @@ fn answer(session: &Session<'_>, request: &Request) -> Result<(Answer, &'static 
         Verb::Resume { .. } | Verb::Packet { .. } | Verb::Attach { .. } => {
             resumed(session, request)?
         }
-        Verb::Policy
-        | Verb::PolicyUse
-        | Verb::PolicyPaths { .. }
-        | Verb::Vocab { .. }
-        | Verb::VocabFmt { .. }
-        | Verb::VocabSince { .. } => route::policy_or_vocab(session, request)?,
+        Verb::Policy(_) | Verb::Vocab { .. } | Verb::VocabFmt { .. } | Verb::VocabSince { .. } => {
+            route::policy_or_vocab(session, request)?
+        }
         Verb::Handoff {
             policy,
             candidate,

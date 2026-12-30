@@ -13,15 +13,15 @@ use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::stale::repos;
 use crate::stale::target::{self as resolver, Asked as Ask};
-use crate::workspace::{GitTool, Workspace};
+use crate::workspace::{CANCELLED, GitTool, Workspace, budgets};
 use crate::{place::Place, write::atomic::digest};
 use std::path::Path;
 use writfold_domain::GitObjectId;
-use writfold_runtime::git::GitExecutable;
+use writfold_runtime::git::{GitExecutable, gate_ls_tree, pinned_blobs};
 use writfold_sources::citations::{
     CodeFields, Lines, Spanned, code_token, seen, seen_of, source_token,
 };
-use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot as Record};
+use writfold_sources::snapshot::{NotTaken, Snapshot as Record, parse_record_name};
 
 pub use super::span::{Span, blobs, spans};
 
@@ -195,7 +195,7 @@ pub fn make(
         "cites {name}@{}:{path}:{a}-{b}",
         &pin.rev.as_str()[..12]
     )];
-    match pair_row(&git, &git_dir, pin.rev.as_str(), path, now)? {
+    match pair_row(&git, &git_dir, &pin.rev, path, now)? {
         Some(Ok(row)) => {
             rows.push(row);
             notes.push(PAIR_NOTE.to_owned());
@@ -222,21 +222,19 @@ const PAIR_NOTE: &str =
     "pair: the source citation and the copy; the copy never revives an expired source";
 
 /// The page citation for a copy with a snapshot record: the second half of
-/// the pair, at the time the page was fetched.
+/// the pair, at the newest valid look (first record or confirmation, #1618).
 fn pair_row(
     git: &GitExecutable<'_>,
     git_dir: &Path,
-    rev: &str,
+    rev: &GitObjectId,
     path: &str,
     now: i64,
 ) -> Result<Option<std::result::Result<Row, NotTaken>>> {
-    let Some(record) = record_at(git, git_dir, rev, path)? else {
-        return Ok(None);
+    let record = match record_at(git, git_dir, rev, path, now)? {
+        Some(Ok(record)) => record,
+        Some(Err(why)) => return Ok(Some(Err(why))),
+        None => return Ok(None),
     };
-    let name = Path::new(path).file_name().map(|n| n.to_string_lossy());
-    if let Err(why) = record.taken_beside(&name.unwrap_or_default(), now) {
-        return Ok(Some(Err(why)));
-    }
     let at = seen_of(&record.taken).unwrap_or_else(|| seen(now));
     Ok(Some(Ok(Row {
         kind: "cite",
@@ -246,21 +244,89 @@ fn pair_row(
     })))
 }
 
-/// The snapshot record committed beside `path` at `rev`, when it names the
-/// bytes committed at `path`.
+fn is_regular_mode(mode: u32) -> bool {
+    mode == 0o100644 || mode == 0o100755
+}
+
+fn split_dir_base(path: &str) -> (&str, &str) {
+    path.rsplit_once('/').unwrap_or(("", path))
+}
+
+fn pick_newest(
+    siblings: &[(&str, bool, &str)],
+    rec_blobs: &[Vec<u8>],
+    file_sha: &str,
+    now: i64,
+) -> Option<std::result::Result<Record, NotTaken>> {
+    let mut best: Option<(i64, bool, Record)> = None;
+    let mut rejected: Option<NotTaken> = None;
+    for ((rec_name, is_conf, _), bytes) in siblings.iter().zip(rec_blobs) {
+        let Some(rec) = Record::parse(bytes).filter(|r| r.sha256 == file_sha) else {
+            continue;
+        };
+        match rec.taken_for_record(rec_name, now) {
+            Ok(seen)
+                if best
+                    .as_ref()
+                    .is_none_or(|(s, c, _)| seen > *s || (seen == *s && (*is_conf || !*c))) =>
+            {
+                best = Some((seen, *is_conf, rec));
+            }
+            Ok(_) => {}
+            Err(why) if rejected.is_none() || why == NotTaken::Ahead => rejected = Some(why),
+            Err(_) => {}
+        }
+    }
+    best.map(|(_, _, rec)| Ok(rec))
+        .or_else(|| rejected.map(Err))
+}
+
+/// The newest valid snapshot record (first or confirmation) committed beside
+/// `path` at `rev`, matching the bytes committed at `path` (#1618).
 fn record_at(
     git: &GitExecutable<'_>,
     git_dir: &Path,
-    rev: &str,
+    rev: &GitObjectId,
     path: &str,
-) -> Result<Option<Record>> {
-    let prov = format!("{path}{SUFFIX}");
-    let mut read = blobs(git, git_dir, rev, &[path, &prov])?.into_iter();
-    let (file, record) = (read.next().flatten(), read.next().flatten());
-    let (Some((_, file)), Some((_, record))) = (file, record) else {
+    now: i64,
+) -> Result<Option<std::result::Result<Record, NotTaken>>> {
+    let (dir, base) = split_dir_base(path);
+    let entries = gate_ls_tree(git, git_dir, rev, budgets()?, &CANCELLED)?;
+    let Some(file_entry) = entries
+        .iter()
+        .find(|e| e.path == path && is_regular_mode(e.mode))
+    else {
         return Ok(None);
     };
-    Ok(Record::parse(&record).filter(|r| r.sha256 == digest(&file)))
+    let mut siblings: Vec<(&str, bool, &str)> = entries
+        .iter()
+        .filter(|e| is_regular_mode(e.mode))
+        .filter_map(|e| {
+            let (e_dir, e_base) = split_dir_base(&e.path);
+            let parsed = (e_dir == dir).then(|| parse_record_name(e_base))??;
+            (parsed.file() == base).then_some((e_base, parsed.is_confirmation(), e.id.as_str()))
+        })
+        .collect();
+    if siblings.is_empty() {
+        return Ok(None);
+    }
+    siblings.sort_by(|a, b| a.0.cmp(b.0));
+    let mut ids = Vec::with_capacity(siblings.len() + 1);
+    let Ok(file_id) = GitObjectId::new(rev.format(), file_entry.id.clone()) else {
+        return Ok(None);
+    };
+    ids.push(file_id);
+    for (_, _, oid) in &siblings {
+        let Ok(id) = GitObjectId::new(rev.format(), (*oid).to_owned()) else {
+            return Ok(None);
+        };
+        ids.push(id);
+    }
+    let read = pinned_blobs(git, git_dir, &ids, budgets()?, &CANCELLED)?;
+    let Some((file_bytes, rec_blobs)) = read.split_first() else {
+        return Ok(None);
+    };
+    Ok(pick_newest(&siblings, rec_blobs, &digest(file_bytes), now))
 }
 
 /// `Some(<12 hex of the work-tree bytes>)` when the work-tree file differs

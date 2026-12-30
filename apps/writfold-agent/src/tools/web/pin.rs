@@ -5,7 +5,7 @@
 //! changed page makes a delivery stale. With no such store the copy stays
 //! under the git dir and its citation pins the source only. Tested only.
 use std::path::{Path, PathBuf};
-use writfold_fetch::snapshot::SUFFIX;
+use writfold_fetch::snapshot::{SUFFIX, parse_record_name};
 use writfold_harness::claim::Claimed;
 use writfold_harness::wants::Act;
 use writfold_runtime::git::start::{self, Does};
@@ -52,15 +52,45 @@ fn git(claimed: &Claimed, tree: &Path, args: &[&str]) -> Result<String, String> 
     }
 }
 
-/// Commit the copy and its record in the store, then print the pair for it.
+/// Commit the copy and every snapshot/confirmation record beside it in the
+/// store, then print the pair for it.
 pub fn commit_and_cite(
     claimed: &Claimed,
     (kb, at): (&Path, &Attached),
     rel: &str,
     url: &str,
 ) -> Result<String, String> {
-    let record = format!("{rel}{SUFFIX}");
-    git(claimed, &at.tree, &["add", "--", rel, &record])?;
+    let mut to_add = vec![rel.to_owned()];
+    let full = at.tree.join(rel);
+    if let (Some(dir), Some(base)) = (full.parent(), full.file_name()) {
+        let base = base.to_string_lossy();
+        let mut records: Vec<String> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let p = e.path();
+                let name = p.file_name()?.to_string_lossy().into_owned();
+                let parsed = parse_record_name(&name)?;
+                (parsed.file() == base.as_ref()
+                    && std::fs::symlink_metadata(&p).is_ok_and(|m| m.is_file()))
+                .then(|| {
+                    p.strip_prefix(&at.tree)
+                        .ok()
+                        .map(|r| r.to_string_lossy().into_owned())
+                })
+                .flatten()
+            })
+            .collect();
+        records.sort();
+        to_add.extend(records);
+    }
+    if to_add.len() == 1 {
+        to_add.push(format!("{rel}{SUFFIX}"));
+    }
+    let mut args = vec!["add", "--"];
+    args.extend(to_add.iter().map(String::as_str));
+    git(claimed, &at.tree, &args)?;
     if git(claimed, &at.tree, &["diff", "--cached", "--quiet"]).is_err() {
         git(
             claimed,
@@ -116,6 +146,66 @@ mod tests {
         git(&claimed, &tree, &["add", "--", "page"])?;
         git(&claimed, &tree, &["commit", "-q", "-m", "web"])?;
         assert!(!mark.exists(), "a program of the store ran");
+        Ok(())
+    }
+
+    #[test]
+    fn commit_and_cite_stages_confirmation_records_beside_the_copy()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let held = Dir::new("web-pin-confirm")?;
+        let tree = std::fs::canonicalize(&held)?;
+        let plain = |args: &[&str]| {
+            testdir::command("git")
+                .args(args)
+                .current_dir(&tree)
+                .status()
+        };
+        assert!(plain(&["init", "-q"])?.success());
+        std::fs::create_dir_all(tree.join("snapshots/a"))?;
+        let body = b"hello\n";
+        let sha = writfold_fetch::snapshot::sha256_hex(body);
+        std::fs::write(tree.join("snapshots/a/body.txt"), body)?;
+        let r1 = writfold_fetch::snapshot::Snapshot::new(
+            "body.txt",
+            &sha,
+            6,
+            "web",
+            "https://example.org/a",
+            "2026-12-26T09:00:00Z",
+        );
+        let r2 = writfold_fetch::snapshot::Snapshot::new(
+            "body.txt",
+            &sha,
+            6,
+            "web",
+            "https://example.org/a",
+            "2026-12-26T15:00:00Z",
+        );
+        std::fs::write(
+            tree.join("snapshots/a/body.txt.snapshot.json"),
+            r1.to_bytes(),
+        )?;
+        std::fs::write(
+            tree.join("snapshots/a/body.txt.20261226T150000Z.snapshot.json"),
+            r2.to_bytes(),
+        )?;
+        let claimed = Claimed::unchecked(Act::Kb);
+        let at = super::Attached {
+            name: "s".into(),
+            tree: tree.clone(),
+        };
+        // `commit_and_cite` stages body + first + confirmation record even if KB cite fails.
+        let _ = super::commit_and_cite(
+            &claimed,
+            (&tree, &at),
+            "snapshots/a/body.txt",
+            "https://example.org/a",
+        );
+        let files = git(&claimed, &tree, &["ls-files"])?;
+        assert!(
+            files.contains("snapshots/a/body.txt.20261226T150000Z.snapshot.json"),
+            "{files}"
+        );
         Ok(())
     }
 }

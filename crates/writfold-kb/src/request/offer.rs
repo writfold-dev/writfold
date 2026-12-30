@@ -168,6 +168,7 @@ impl Verb {
                 toml,
             } if !(*stdout || *check || *toml) => row(Hold::Writes),
             Verb::VocabFmt { .. }
+            | Verb::Policy(_)
             | Verb::Brief { .. }
             | Verb::Context { .. }
             | Verb::Path { .. }
@@ -185,11 +186,9 @@ impl Verb {
             | Verb::Runs { .. }
             | Verb::Resume { .. }
             | Verb::Packet { .. }
-            | Verb::Policy
-            | Verb::PolicyUse
-            | Verb::PolicyPaths { .. }
             | Verb::Vocab { .. }
             | Verb::VocabSince { .. } => row(Hold::Reads),
+            Verb::Snapshots(v) => snapshots(v),
             Verb::Stale {
                 offline: false,
                 cached: false,
@@ -254,9 +253,8 @@ impl Verb {
             | Verb::Init(_)
             | Verb::Migrate { .. }
             | Verb::Sync(_)
-            | Verb::Policy
-            | Verb::PolicyUse
-            | Verb::PolicyPaths { .. }
+            | Verb::Policy(_)
+            | Verb::Snapshots(_)
             | Verb::Handoff { .. }
             | Verb::HandoffReceive(_)
             | Verb::Catalog(_)
@@ -321,6 +319,18 @@ fn delivered_by(deliver: &mut DeliverVerb) -> Option<Author<'_>> {
         | DeliverVerb::Payload { .. }
         | DeliverVerb::Match { .. }
         | DeliverVerb::Modes { .. } => None,
+    }
+}
+
+fn snapshots(v: &crate::store::snapshots_check::SnapshotsVerb) -> Offer<'_> {
+    let crate::store::snapshots_check::SnapshotsVerb::Check(check) = v;
+    if check.out.is_some() {
+        row(kept(
+            "`--out` writes a file the line names",
+            "leave it out, or run the line in a shell",
+        ))
+    } else {
+        naming(Hold::Reads, [check.owed.as_path()])
     }
 }
 

@@ -77,7 +77,7 @@ use writfold_app::kb::effects::{Effect, rows, table};
 use writfold_app::kb::{USAGE, cli, main};
 
 /// The verbs whose second word names a form of its own.
-const GROUPS: [&str; 17] = [
+const GROUPS: [&str; 18] = [
     "report",
     "reports",
     "index",
@@ -85,6 +85,7 @@ const GROUPS: [&str; 17] = [
     "guard",
     "record",
     "cite",
+    "snapshots",
     "checker",
     "propose",
     "proposals",

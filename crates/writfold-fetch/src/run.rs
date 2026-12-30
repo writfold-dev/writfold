@@ -1,15 +1,18 @@
-//! One run over the seeds. Every decision (reuse or fetch, write or conflict,
-//! what time a copy reports, how the run ends) is `writfold_core::crawl`;
-//! this module reads the clock, the store and the world and does the writes.
+//! One run over the seeds. Every decision (reuse or fetch, confirmation on
+//! 304 or same-bytes 200, write or conflict, what time a copy reports, how
+//! the run ends) is `writfold_core::crawl`; this module reads the clock, the
+//! store and the world and does the writes.
 use crate::config::{Config, Seed};
 use crate::fetch::{Got, Reply};
 use crate::store::{self, Stored};
 use std::path::Path;
-use writfold_core::crawl::{self, Action, Outcome};
+use writfold_core::crawl::{self, Action, Contact, Outcome, Publish};
 use writfold_core::verdict::Lifetime;
-use writfold_sources::citations::{seen_of, source_token};
 use writfold_sources::instant::{self, Ttl};
-use writfold_sources::snapshot::{Fetch, NotTaken, SeedReport, Snapshot, layout, sha256_hex};
+use writfold_sources::snapshot::{
+    Fetch, LeftRow, NotTaken, OutcomeRow, Snapshot, confirmation_name, layout, outcome_word,
+    sha256_hex,
+};
 
 const BY: &str = concat!("writfold-crawl ", env!("CARGO_PKG_VERSION"));
 
@@ -22,18 +25,16 @@ pub struct Run<'a> {
     pub now: i64,
 }
 
-fn word(o: Outcome) -> &'static str {
-    match o {
-        Outcome::Kept => "kept",
-        Outcome::Reused => "reused",
-        Outcome::Confirmed => "confirmed",
-        Outcome::Withheld => "withheld",
-        Outcome::Unavailable => "unavailable",
-        Outcome::Denied => "denied",
-        Outcome::Gone => "gone",
-        Outcome::NotExamined => "not_examined",
-        Outcome::Error => "error",
-    }
+/// The rows collected by one run: outcomes for seeds taken up, and `left`
+/// for seeds not taken up (offline misses).
+pub struct RunResult {
+    pub outcomes: Vec<(Outcome, OutcomeRow)>,
+    pub left: Vec<LeftRow>,
+}
+
+enum Step {
+    Row(Outcome, OutcomeRow),
+    Left(LeftRow),
 }
 
 fn life(seed: &Seed, default: Option<&String>) -> Lifetime<i64> {
@@ -59,43 +60,58 @@ fn extension(media: Option<&str>) -> &'static str {
     }
 }
 
-fn seed_report(seed: &Seed, outcome: Outcome, reason: Option<String>) -> SeedReport {
-    SeedReport {
+fn row(source: &str, seed: &Seed, outcome: Outcome, reason: Option<String>) -> OutcomeRow {
+    OutcomeRow {
+        source: source.to_owned(),
         locator: seed.url.clone(),
-        outcome: word(outcome).to_owned(),
+        outcome: outcome_word(outcome).to_owned(),
         file: None,
         sha256: None,
         seen: None,
-        cite: None,
         reason,
     }
 }
 
-/// A seed that ended without a copy: the outcome and why, in a word.
-fn stopped(seed: &Seed, outcome: Outcome, why: String) -> (Outcome, SeedReport) {
-    (outcome, seed_report(seed, outcome, Some(why)))
+fn stopped(source: &str, seed: &Seed, outcome: Outcome, why: String) -> (Outcome, OutcomeRow) {
+    (outcome, row(source, seed, outcome, Some(why)))
+}
+
+fn append_note(slot: &mut Option<String>, note: String) {
+    *slot = Some(match slot.take() {
+        Some(why) => format!("{why}; {note}"),
+        None => note,
+    });
 }
 
 impl Run<'_> {
-    /// Every seed, in config order, with how it ended.
-    pub fn all(&self) -> Vec<(Outcome, SeedReport)> {
-        self.cfg.seeds.iter().map(|s| self.seed(s)).collect()
-    }
-
-    fn seed(&self, seed: &Seed) -> (Outcome, SeedReport) {
-        let (stored, ahead) = store::newest(self.store, &seed.url, self.now);
-        let (outcome, mut report) = self.decided(seed, stored);
-        if ahead {
-            let left = format!("a record is not taken: {}", NotTaken::Ahead.why());
-            report.reason = Some(match report.reason.take() {
-                Some(why) => format!("{why}; {left}"),
-                None => left,
-            });
+    /// Every seed, in config order, split into examined/attempted outcomes and
+    /// `left` (offline misses).
+    pub fn all(&self) -> RunResult {
+        let mut outcomes = Vec::new();
+        let mut left = Vec::new();
+        for seed in &self.cfg.seeds {
+            match self.seed(seed) {
+                Step::Row(outcome, r) => outcomes.push((outcome, r)),
+                Step::Left(l) => left.push(l),
+            }
         }
-        (outcome, report)
+        RunResult { outcomes, left }
     }
 
-    fn decided(&self, seed: &Seed, stored: Option<Stored>) -> (Outcome, SeedReport) {
+    fn seed(&self, seed: &Seed) -> Step {
+        let (stored, ahead) = store::newest(self.store, &seed.url, self.now);
+        let mut step = self.decided(seed, stored);
+        if ahead {
+            let note = format!("a record is not taken: {}", NotTaken::Ahead.why());
+            match &mut step {
+                Step::Row(_, r) => append_note(&mut r.reason, note),
+                Step::Left(l) => append_note(&mut l.reason, note),
+            }
+        }
+        step
+    }
+
+    fn decided(&self, seed: &Seed, stored: Option<Stored>) -> Step {
         let life = life(seed, self.cfg.default_ttl.as_ref());
         let act = crawl::action(
             self.offline,
@@ -105,45 +121,48 @@ impl Run<'_> {
         );
         match act {
             Action::Reuse => match &stored {
-                Some(s) => self.reused(seed, s),
-                None => (
+                Some(s) => {
+                    let (o, r) = self.reused(seed, s);
+                    Step::Row(o, r)
+                }
+                None => Step::Row(
                     Outcome::Error,
-                    seed_report(seed, Outcome::Error, Some("reuse without a copy".into())),
+                    row(
+                        &self.cfg.source,
+                        seed,
+                        Outcome::Error,
+                        Some("reuse without a copy".into()),
+                    ),
                 ),
             },
-            Action::Miss => {
-                let why = Some("offline and nothing usable is stored".to_owned());
-                (
-                    Outcome::NotExamined,
-                    seed_report(seed, Outcome::NotExamined, why),
-                )
+            Action::Miss => Step::Left(LeftRow {
+                source: self.cfg.source.clone(),
+                locator: seed.url.clone(),
+                reason: Some("offline and nothing usable is stored".to_owned()),
+            }),
+            Action::Fetch => {
+                let (o, r) = self.fetched(seed, stored.as_ref());
+                Step::Row(o, r)
             }
-            Action::Fetch => self.fetched(seed, stored.as_ref()),
         }
     }
 
-    /// A stored copy, reported at the time it was fetched.
-    fn reused(&self, seed: &Seed, stored: &Stored) -> (Outcome, SeedReport) {
-        let at = crawl::seen(Action::Reuse, Some(stored.seen), self.now);
-        let mut report = seed_report(seed, Outcome::Reused, None);
+    /// A stored copy, reported at the time it was fetched or last confirmed.
+    fn reused(&self, seed: &Seed, stored: &Stored) -> (Outcome, OutcomeRow) {
+        let contact = Contact::None;
+        let outcome = crawl::after(contact);
+        let at = crawl::row_seen(stored.seen, contact, self.now);
+        let mut report = row(&self.cfg.source, seed, outcome, None);
         report.file = Some(stored.rel.clone());
         report.sha256 = Some(stored.record.sha256.clone());
-        self.cited(&mut report, at);
-        (Outcome::Reused, report)
+        report.seen = at.map(instant::stamp);
+        (outcome, report)
     }
 
-    fn cited(&self, report: &mut SeedReport, at: Option<i64>) {
-        let Some(at) = at else { return };
-        let taken = instant::stamp(at);
-        report.seen = Some(taken.clone());
-        let token = seen_of(&taken)
-            .and_then(|s| source_token(&self.cfg.source, &report.locator, &s, None).ok());
-        report.cite = token;
-    }
-
-    fn fetched(&self, seed: &Seed, stored: Option<&Stored>) -> (Outcome, SeedReport) {
+    fn fetched(&self, seed: &Seed, stored: Option<&Stored>) -> (Outcome, OutcomeRow) {
+        let src = &self.cfg.source;
         let Some(net) = self.net else {
-            return stopped(seed, Outcome::Unavailable, "no network".to_owned());
+            return stopped(src, seed, Outcome::Unavailable, "no network".to_owned());
         };
         let validator = stored
             .and_then(|s| s.record.fetch.as_ref())
@@ -151,75 +170,168 @@ impl Run<'_> {
         match net.get(&seed.url, validator) {
             Got::Reply(reply) => self.status(seed, &reply, stored),
             Got::Robots(r) => match crawl::robots(r) {
-                Some(o) => stopped(seed, o, format!("robots.txt: {r:?}")),
-                None => stopped(seed, Outcome::Error, "robots.txt answered twice".to_owned()),
+                Some(o) => stopped(src, seed, o, format!("robots.txt: {r:?}")),
+                None => stopped(
+                    src,
+                    seed,
+                    Outcome::Error,
+                    "robots.txt answered twice".to_owned(),
+                ),
             },
             Got::Over => {
                 let why = format!("the body is over the {} byte cap", self.cfg.max_bytes);
-                stopped(seed, Outcome::Error, why)
+                stopped(src, seed, Outcome::Error, why)
             }
-            Got::Left => {
-                let why = "a redirect leaves the allowlist".to_owned();
-                stopped(seed, Outcome::Denied, why)
-            }
-            Got::Hops => stopped(seed, Outcome::Error, "too many redirects".to_owned()),
-            Got::Failed(why) => stopped(seed, Outcome::Unavailable, why),
+            Got::Left => stopped(
+                src,
+                seed,
+                Outcome::Denied,
+                "a redirect leaves the allowlist".to_owned(),
+            ),
+            Got::Hops => stopped(src, seed, Outcome::Error, "too many redirects".to_owned()),
+            Got::Failed(why) => stopped(src, seed, Outcome::Unavailable, why),
         }
     }
 
     /// What a status means for the seed.
-    fn status(&self, seed: &Seed, r: &Reply, stored: Option<&Stored>) -> (Outcome, SeedReport) {
+    fn status(&self, seed: &Seed, r: &Reply, stored: Option<&Stored>) -> (Outcome, OutcomeRow) {
+        let src = &self.cfg.source;
         let why = format!("status {}", r.status);
         match r.status {
-            200 => self.keep(seed, r),
+            200 => self.keep_or_confirm(seed, r, stored),
             304 => self.not_modified(seed, r, stored),
-            401 | 403 => stopped(seed, Outcome::Denied, why),
-            404 | 410 => stopped(seed, Outcome::Gone, why),
-            408 | 429 | 500..=599 => stopped(seed, Outcome::Unavailable, why),
-            n => stopped(seed, Outcome::Error, format!("status {n} is not handled")),
+            401 | 403 => stopped(src, seed, Outcome::Denied, why),
+            404 | 410 => stopped(src, seed, Outcome::Gone, why),
+            408 | 429 | 500..=599 => stopped(src, seed, Outcome::Unavailable, why),
+            n => stopped(
+                src,
+                seed,
+                Outcome::Error,
+                format!("status {n} is not handled"),
+            ),
         }
     }
 
-    /// 304 reuses a copy only when its validator matches the response's.
+    /// 304 confirms a stored copy only when its validator matches the response's.
     fn not_modified(
         &self,
         seed: &Seed,
         r: &Reply,
         stored: Option<&Stored>,
-    ) -> (Outcome, SeedReport) {
-        let matching = stored.filter(|s| {
+    ) -> (Outcome, OutcomeRow) {
+        let same = stored.is_some_and(|s| {
             let held = s.record.fetch.as_ref().and_then(|f| f.etag.as_ref());
             held.is_some() && held == r.etag.as_ref()
         });
-        match matching {
-            Some(s) => self.reused(seed, s),
-            None => (
-                Outcome::Error,
-                seed_report(
-                    seed,
-                    Outcome::Error,
-                    Some("304 without a matching copy".into()),
-                ),
-            ),
+        let contact = Contact::NotModified(same);
+        if crawl::confirms(contact)
+            && let Some(s) = stored
+        {
+            return self.confirm(seed, s, contact, r, "not-modified");
         }
+        stopped(
+            &self.cfg.source,
+            seed,
+            Outcome::Error,
+            "304 without a matching copy".into(),
+        )
     }
 
-    /// A 200: hash the body, write it and its record create-new, and report.
-    fn keep(&self, seed: &Seed, r: &Reply) -> (Outcome, SeedReport) {
-        match self.write(seed, r) {
+    /// 200: confirm an existing copy if its digest matches; else store new bytes.
+    fn keep_or_confirm(
+        &self,
+        seed: &Seed,
+        r: &Reply,
+        stored: Option<&Stored>,
+    ) -> (Outcome, OutcomeRow) {
+        let sha = sha256_hex(r.body.as_slice());
+        if let Some(s) = stored {
+            let contact = Contact::Body(s.record.sha256 == sha);
+            if crawl::confirms(contact) {
+                return self.confirm(seed, s, contact, r, "same-bytes");
+            }
+        }
+        match self.write(seed, r, &sha) {
             Ok(done) => done,
-            Err(why) => (Outcome::Error, seed_report(seed, Outcome::Error, Some(why))),
+            Err(why) => stopped(&self.cfg.source, seed, Outcome::Error, why),
         }
     }
 
-    fn write(&self, seed: &Seed, r: &Reply) -> Result<(Outcome, SeedReport), String> {
+    /// Write a confirmation record beside the stored copy, leaving the first
+    /// record and the body untouched (#1618).
+    fn confirm(
+        &self,
+        seed: &Seed,
+        stored: &Stored,
+        contact: Contact,
+        r: &Reply,
+        how: &str,
+    ) -> (Outcome, OutcomeRow) {
+        match self.write_confirmation(seed, stored, contact, r, how) {
+            Ok(done) => done,
+            Err(why) => stopped(&self.cfg.source, seed, Outcome::Error, why),
+        }
+    }
+
+    fn write_confirmation(
+        &self,
+        seed: &Seed,
+        stored: &Stored,
+        contact: Contact,
+        r: &Reply,
+        how: &str,
+    ) -> Result<(Outcome, OutcomeRow), String> {
+        let outcome = crawl::after(contact);
+        let at = crawl::seen_after(stored.seen, contact, self.now);
+        let row_at = crawl::row_seen(stored.seen, contact, self.now);
+        let taken = instant::stamp(at);
+        let old = stored.record.fetch.as_ref();
+        let mut record = Snapshot::new(
+            &stored.record.file,
+            &stored.record.sha256,
+            stored.record.bytes,
+            &self.cfg.source,
+            &seed.url,
+            &taken,
+        );
+        record.by = Some(BY.to_owned());
+        record.fetch = Some(Fetch {
+            media_type: r
+                .media_type
+                .clone()
+                .or_else(|| old.and_then(|f| f.media_type.clone())),
+            etag: r.etag.clone().or_else(|| old.and_then(|f| f.etag.clone())),
+            last_modified: r
+                .last_modified
+                .clone()
+                .or_else(|| old.and_then(|f| f.last_modified.clone())),
+            confirmed: Some(how.to_owned()),
+        });
+        let bytes = record.to_bytes();
+        let conf_name = confirmation_name(&stored.record.file, &taken)
+            .ok_or_else(|| "could not derive confirmation filename".to_owned())?;
+        let conf_path = self.store.join(&stored.rel).with_file_name(&conf_name);
+        match crawl::publish(store::held(&conf_path, &bytes)?) {
+            Publish::Write => store::create_new(&conf_path, &bytes)?,
+            Publish::Keep => {}
+            Publish::Conflict => {
+                return Err("the confirmation record path holds another record".to_owned());
+            }
+        }
+        let mut report = row(&self.cfg.source, seed, outcome, None);
+        report.file = Some(stored.rel.clone());
+        report.sha256 = Some(stored.record.sha256.clone());
+        report.seen = row_at.map(instant::stamp);
+        Ok((outcome, report))
+    }
+
+    fn write(&self, seed: &Seed, r: &Reply, sha: &str) -> Result<(Outcome, OutcomeRow), String> {
         let body = r.body.as_slice();
-        let sha = sha256_hex(body);
         let name = format!("body{}", extension(r.media_type.as_deref()));
         let taken = instant::stamp(self.now);
         let mut record = Snapshot::new(
             &name,
-            &sha,
+            sha,
             body.len() as u64,
             &self.cfg.source,
             &seed.url,
@@ -230,9 +342,10 @@ impl Run<'_> {
             media_type: r.media_type.clone(),
             etag: r.etag.clone(),
             last_modified: r.last_modified.clone(),
+            confirmed: None,
         });
         let bytes = record.to_bytes();
-        let rel = layout(&taken, &self.cfg.source, &seed.url, &name, &sha);
+        let rel = layout(&taken, &self.cfg.source, &seed.url, &name, sha);
         let path = self.store.join(&rel);
         let prov = self
             .store
@@ -241,17 +354,18 @@ impl Run<'_> {
         let held = store::held(&path, body)?;
         let outcome = crawl::stored(same, held);
         if outcome == Outcome::Kept {
-            self.publish(&path, body, &prov, &bytes, &sha)?;
+            self.publish(&path, body, &prov, &bytes, sha)?;
         }
-        let mut report = seed_report(
+        let mut report = row(
+            &self.cfg.source,
             seed,
             outcome,
             (outcome != Outcome::Kept).then(|| "the path holds other bytes".to_owned()),
         );
         if outcome == Outcome::Kept {
             report.file = Some(rel);
-            report.sha256 = Some(sha);
-            self.cited(&mut report, crawl::seen(Action::Fetch, None, self.now));
+            report.sha256 = Some(sha.to_owned());
+            report.seen = crawl::seen(Action::Fetch, None, self.now).map(instant::stamp);
         }
         Ok((outcome, report))
     }
@@ -266,7 +380,7 @@ impl Run<'_> {
         record: &[u8],
         sha: &str,
     ) -> Result<(), String> {
-        if crawl::publish(store::held(path, body)?) == crawl::Publish::Write {
+        if crawl::publish(store::held(path, body)?) == Publish::Write {
             store::create_new(path, body)?;
         }
         match store::held(prov, record)? {

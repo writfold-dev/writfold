@@ -1,0 +1,46 @@
+{
+  "by": "writfold-crawl 0.7.0",
+  "claimed": "incomplete",
+  "config": "sha256:6b1f03aa00000000000000000000000000000000000000000000000000000000",
+  "ended": "2026-12-26T09:00:41Z",
+  "findings": [
+    {
+      "blocking": true,
+      "check": "term",
+      "locator": "https://example.org/spec/v2",
+      "source": "web",
+      "text": "names the retired endpoint"
+    }
+  ],
+  "left": [
+    {
+      "locator": "https://example.org/spec/v3",
+      "reason": "budget",
+      "source": "web"
+    }
+  ],
+  "outcomes": [
+    {
+      "file": "snapshots/2026-12-19-web-example-org-spec-v2-9c41e07a/body.html",
+      "locator": "https://example.org/spec/v2",
+      "outcome": "confirmed",
+      "seen": "2026-12-26T09:00:12Z",
+      "sha256": "9c41e07a00000000000000000000000000000000000000000000000000000000",
+      "source": "web"
+    },
+    {
+      "locator": "https://example.org/dump",
+      "outcome": "withheld",
+      "reason": "over the size cap",
+      "seen": "2026-12-26T09:00:30Z",
+      "sha256": "17aa03c200000000000000000000000000000000000000000000000000000000",
+      "source": "web"
+    }
+  ],
+  "schema": "writfold-crawl-report/2",
+  "started": "2026-12-26T09:00:00Z",
+  "stop": "budget",
+  "tool": {
+    "notes": "golden border report"
+  }
+}

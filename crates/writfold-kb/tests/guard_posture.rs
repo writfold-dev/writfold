@@ -237,7 +237,8 @@ fn kb_policy_lists_the_site_file_and_counts_it_in_the_identity() -> TestResult {
     let w = world(&[])?;
     put(&w.kb.join(".writfold/guards/commit.toml"), COMMIT)?;
     let identity = |w: &World| -> TestResult<(String, String)> {
-        let (text, _) = w.run(&w.request(writfold_kb::Verb::Policy))?;
+        let (text, _) =
+            w.run(&w.request(writfold_kb::Verb::Policy(writfold_kb::PolicyVerb::Show)))?;
         let id = text
             .split_whitespace()
             .find_map(|word| word.strip_prefix("identity="))

@@ -26,6 +26,9 @@ pub fn verb(
     if name == "vocab" {
         return vocab(common, positional);
     }
+    if name == "snapshots" {
+        return super::snapshots::verb(common, positional, cwd);
+    }
     plain(name, common, positional, cwd)
 }
 

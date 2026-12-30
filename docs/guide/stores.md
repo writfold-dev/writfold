@@ -120,15 +120,15 @@ Run the `next:` lines. The second `observe` records the look with a `snapshot` f
 
 ## A crawl store and a crawl gate
 
-Use a separate crawler, `writfold-crawl`, to fetch pages and tickets. Writfold runs it as a [gate](gates.md) and reads its store as Git files. Any tool that [writes the same records](snapshots.md) works the same way. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
+Use a separate crawler to fetch external sources, commit its files and `writfold-crawl-report/2` into an attached store, and let Writfold judge the hand-in with `writfold kb snapshots check`. `writfold-crawl` is the small reference writer for a flat list of public pages (no credentials, no link following); any team tool that [writes the same records and report](snapshots.md) works the same way, including logged-in or link-following crawlers. **Don't crawl what Git already holds:** cite a file or a pull request's code in its own repository at the commit you read.
 
-Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses an [offline stand-in](../../fixtures/crawl/bin/crawl) for `writfold-crawl`, not the crawler:
+Run the [recipe](recipes/crawl-store.sh) from this checkout with `writfold` on `PATH`. It creates two disposable repositories under a new directory and uses a [foreign second writer](../../fixtures/crawl/bin/crawl) (its own `blobs/` layout, one-line JSON, and a `tool` key), not `writfold-crawl`:
 
 ```sh
 sh docs/guide/recipes/crawl-store.sh "$(mktemp -d)/demo"
 ```
 
-A copy with a `writfold-snapshot/1` record beside it (`<file>.snapshot.json`, which `writfold-crawl` writes) needs no hand-typed source, locator or time. `writfold kb cite make STORE PATH 1-1` prints the pair, the copy and the page at the time it was fetched. `observe --snapshot FILE` takes `--source`, `--locator` and `--status` from the record when you leave them out, refuses a source or locator that contradicts it, and cites the page as fetched, not as read. The copy never revives an expired source.
+A copy with a `writfold-snapshot/1` record beside it (`<file>.snapshot.json`, plus any confirmation `<file>.<time>.snapshot.json`) needs no hand-typed source, locator or time. `writfold kb cite make STORE PATH 1-1` prints the pair, the copy and the page at the newest valid look (first record or confirmation). `observe --snapshot FILE` takes `--source`, `--locator` and `--status` from the newest valid record when you leave them out, refuses a source or locator that contradicts it, and cites the page as fetched or confirmed, not as read. The copy never revives an expired source.
 
 For your own setup, clone `crawl-store` beside the KB and put their parent in `WRITFOLD_KB_REPOS`. Decide what may be stored **before** fetching: Git keeps old copies. Never rewrite or squash the store's history. Push a branch or tag that keeps each cited commit reachable. Disable Git filters and line-ending conversion before adding the blobs (`* -text -filter` in the store's `.gitattributes`), so the committed bytes still match their SHA-256 names.
 
@@ -141,7 +141,7 @@ role = "attached"
 freshness = "pinned"
 ```
 
-Put your implementation's TOML config in `.writfold/gates/crawl.conf` (a `.toml` file there would itself be read as a gate). With `crawl` on `PATH`, run `writfold kb gate run sources-crawled` from the KB on a current run. Here the repo under test is the KB: the store declaration is in scope and `inputs` binds the config beside the gate. Editing just that config makes an earlier receipt stale.
+List the keys the gate owes in `.writfold/gates/crawl.owed` (one `<source> <locator>` per line, bound via `inputs`). Crawl, commit, and push the store **before** running the gate: a command that commits to the store moves the `repo:` scope while it runs and turns the receipt `unknown`. The gate itself runs **the check alone**, reading committed bytes at the store's target commit (`origin/HEAD`, else `HEAD`), opening no network, and writing only `{artifacts}/check.json` (`writfold-crawl-check/1`, a few hundred bytes whatever the size of the run; the full report stays in the store). Because the check reads only committed Git objects and writes nothing outside `{artifacts}`, it fits a read-only gate (`outputs = []` once a gate declares containment).
 
 ```toml
 # .writfold/gates/sources-crawled.toml
@@ -149,27 +149,27 @@ schema = "writfold-gate/1"
 id = "sources-crawled"
 version = 1
 class = "mechanical"
-argv = ["crawl", "run", "--config", ".writfold/gates/crawl.conf", "--store", "../crawl-store/crawl", "--out", "{artifacts}"]
+argv = ["writfold", "kb", "snapshots", "check", "--store", "crawl-store", "--report-newest", "crawl/reports", "--owed", "{gate}/crawl.owed", "--in", "crawl", "--out", "{artifacts}/check.json"]
 timeout_seconds = 900
-scope = [".writfold/stores/crawl-store.toml"]
-inputs = ["crawl.conf"]
+scope = [".writfold/stores/crawl-store.toml", "repo:crawl-store/crawl/**"]
+inputs = ["crawl.owed"]
 unknown_exit = [2]
-retain = ["report.json"]
+retain = ["check.json"]
 accept = ["satisfied"]
 ```
 
-| Crawler exit | Gate with the report kept |
-|---|---|
-| 0 | `satisfied` |
-| 1 | `failed` (finding) |
-| 2 | `unknown` (source unavailable or budget spent), still owed |
-| 3 | `failed` (error) |
+| Check exit | Derived verdict | Gate with `check.json` kept |
+|---|---|---|
+| 0 | `whole` (and report claims `whole`) | `satisfied` |
+| 1 | `violated` (blocking finding) or `gone` | `failed` |
+| 2 | `incomplete`, or `whole` with another claim | `unknown`, still owed |
+| 3 | `error` (unsound row, bad/mistitled report, duplicate key) | `failed` |
 
-Commit the receipt and its `runs/<run>/evidence/<receipt stem>/report.json` together. A missing report cannot pass. Read it for what the crawler fetched, reused, skipped or left over. Even a pass says nothing about whether a particular page is current.
+Commit the receipt and its `runs/<run>/evidence/<receipt stem>/check.json` together. Editing `crawl.owed` or committing new files under `crawl-store/crawl/` makes an earlier receipt `stale`.
 
 **The pair rule.** Give a claim about the page two citations, on the same record. This is an authoring rule: Writfold checks each token but does not recognise a lone store citation as a missing pair.
 
-1. Cite the source in its own kind (`web` here, `ticket` for a ticket): `⟦cite kind=web url=https://example.invalid/limits seen=2026-12-10T09:00Z⟧`. Use the time the source was actually read, not when a cached copy was reused. Declare the kind's lifetime; there is no built-in default. Alternatively use a [checker](checkers.md).
+1. Cite the source in its own kind (`web` here, `ticket` for a ticket): `⟦cite kind=web url=https://example.invalid/limits seen=2026-12-10T09:00Z⟧`. Use the time the source was actually read or confirmed, not when a cached copy was reused. Declare the kind's lifetime; there is no built-in default. Alternatively use a [checker](checkers.md).
 2. Commit the store material and make sure the store's target branch contains it (`origin/HEAD` in a typical clone). Run `writfold kb cite make crawl-store <blob-path> 1-1` for the first line. Put the resulting `code` token beside the source token. Check its `rev=` is the intended store commit; its `blob=` is the Git blob ID, not the SHA-256 in the path.
 
 ```toml

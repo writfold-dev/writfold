@@ -164,9 +164,9 @@ fn setup_or_policy(
         }
         ("policy", []) => match (get(common, "paths"), switch(common, "use")) {
             (Some(_), true) => Err("policy takes --paths GATE or --use, not both".into()),
-            (Some(gate), false) => Ok(Verb::PolicyPaths { gate }),
-            (None, true) => Ok(Verb::PolicyUse),
-            (None, false) => Ok(Verb::Policy),
+            (Some(gate), false) => Ok(Verb::Policy(writfold_kb::PolicyVerb::Paths { gate })),
+            (None, true) => Ok(Verb::Policy(writfold_kb::PolicyVerb::Use)),
+            (None, false) => Ok(Verb::Policy(writfold_kb::PolicyVerb::Show)),
         },
         ("policy", _) => Err("policy takes no arguments (but --paths GATE or --use)".into()),
         _ => return None,
@@ -249,10 +249,14 @@ mod tests {
                 && i.dir == Some(PathBuf::from("sub"))));
         assert!(matches!(verb("init")?, Verb::Init(i) if !i.dry_run && i.dir.is_none()));
         assert!(verb("init a b").is_err());
-        assert!(matches!(verb("policy")?, Verb::Policy));
-        assert!(
-            matches!(verb("policy --paths unit")?, Verb::PolicyPaths { gate } if gate == "unit")
-        );
+        assert!(matches!(
+            verb("policy")?,
+            Verb::Policy(writfold_kb::PolicyVerb::Show)
+        ));
+        assert!(matches!(
+            verb("policy --paths unit")?,
+            Verb::Policy(writfold_kb::PolicyVerb::Paths { gate }) if gate == "unit"
+        ));
         assert!(verb("policy x").is_err());
         Ok(())
     }

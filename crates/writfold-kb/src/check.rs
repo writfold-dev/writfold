@@ -150,7 +150,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         (request, &ws.look),
         "use",
         "writfold kb policy --use".into(),
-        Verb::PolicyUse,
+        Verb::Policy(crate::PolicyVerb::Use),
     ));
     parts.extend(guards(ws, request));
     parts.extend(unseen(ws));

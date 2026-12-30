@@ -117,7 +117,10 @@ fn a_clean_flow_lints_clean_and_each_refusal_is_reported() -> TestResult {
 }
 
 fn policy(w: &World) -> TestResult<String> {
-    Ok(writfold_kb::run(&w.request(writfold_kb::Verb::Policy))?.text)
+    Ok(
+        writfold_kb::run(&w.request(writfold_kb::Verb::Policy(writfold_kb::PolicyVerb::Show)))?
+            .text,
+    )
 }
 
 fn identity(text: &str) -> String {
@@ -273,7 +276,8 @@ fn a_flow_row_names_what_it_requires_and_is_listed_by_policy_use() -> TestResult
         !said.contains("def.unreferenced"),
         "a row names the gate: {said}"
     );
-    let used = writfold_kb::run(&w.request(writfold_kb::Verb::PolicyUse))?.text;
+    let used =
+        writfold_kb::run(&w.request(writfold_kb::Verb::Policy(writfold_kb::PolicyVerb::Use)))?.text;
     assert!(used.contains("change.push"), "{used}");
     Ok(())
 }

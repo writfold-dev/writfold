@@ -8,7 +8,9 @@ use support::{TestResult, World, world};
 use writfold_kb::Verb;
 
 fn paths(w: &World, gate: &str) -> writfold_kb::error::Result<writfold_kb::emit::Output> {
-    let mut req = w.request(Verb::PolicyPaths { gate: gate.into() });
+    let mut req = w.request(Verb::Policy(writfold_kb::PolicyVerb::Paths {
+        gate: gate.into(),
+    }));
     req.cwd = w.code.clone();
     writfold_kb::run(&req)
 }

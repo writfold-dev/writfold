@@ -183,12 +183,14 @@ pub fn store_commit(
         url: store.url.clone(),
         ..Declared::default()
     };
+    let has_tracked =
+        has_remote_at(git_dir, &store.url) && crate::stale::target::has_fetched_remotes(git_dir);
     let ask = crate::stale::target::Asked {
         repo: &store.name,
         url: Some(&store.url),
         pin: None,
         named: true,
-        declared: has_remote_at(git_dir, &store.url).then_some(&as_declared),
+        declared: has_tracked.then_some(&as_declared),
     };
     Ok(crate::stale::target::resolve(git, git_dir, &ask)?.commit)
 }

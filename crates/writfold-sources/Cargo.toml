@@ -13,6 +13,7 @@ writfold-domain = { path = "../writfold-domain" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+tauten.workspace = true
 thiserror.workspace = true
 
 [lints]

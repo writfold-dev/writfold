@@ -139,7 +139,7 @@ against = []
 order = [
   "defs", "instant", "slice", "unicode_data", "unicode", "document_lines", "crate",
   "citation_fields", "code_cite", "documents", "document_edit", "frontmatter", "line_range",
-  "citations", "material", "read_contract", "snapshot",
+  "citations", "material", "read_contract", "url", "snapshot",
 ]
 against = [
   { from = "code_cite", to = "citations", sites = 2 },

@@ -28,6 +28,7 @@ pub use reports::{secrets as private_values, who};
 mod selftest;
 mod set;
 mod shown;
+mod snapshots;
 mod split;
 mod taught;
 mod usage;

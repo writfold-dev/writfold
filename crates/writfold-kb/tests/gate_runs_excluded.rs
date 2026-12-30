@@ -94,9 +94,9 @@ fn wide_scope_in_kb_repo_stays_satisfied_after_receipt_and_checkpoint() -> TestR
     let (paths, code) = run_in(
         &w,
         &w.kb,
-        Verb::PolicyPaths {
+        Verb::Policy(writfold_kb::PolicyVerb::Paths {
             gate: "whole".into(),
-        },
+        }),
         NOW + 50,
     )?;
     assert_eq!(code, 0, "{paths}");
@@ -165,9 +165,9 @@ fn separate_code_repo_keeps_its_own_runs_folder_in_scope() -> TestResult {
     let (paths, code) = run_in(
         &w,
         &w.code,
-        Verb::PolicyPaths {
+        Verb::Policy(writfold_kb::PolicyVerb::Paths {
             gate: "code-all".into(),
-        },
+        }),
         NOW + 10,
     )?;
     assert_eq!(code, 0, "{paths}");

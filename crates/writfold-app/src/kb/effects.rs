@@ -85,6 +85,8 @@ record asset | always | index | no | - a write by design: a record
 record investigation | always | index | no | - a write by design: a record
 cite make | never | no | checkers | cite make demo-service src/lib.rs 1-1
 observe | always | index | no | - a write by design: an observation in the run
+snapshots check | never | no | no | snapshots check --store missing --report r.json --owed o.txt
+snapshots check --out | the file named | no | no | - writes check.json at the path the caller names, which a crawl gate retains
 checker list | never | no | checkers | checker list
 propose | with --tracked | yes | no | propose ticket HBR-900 --title Effects --session effects
 proposals list | never | yes | no | proposals list

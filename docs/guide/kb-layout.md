@@ -553,6 +553,8 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `record investigation` | always | index | no | declared out: a write by design: a record |
 | `cite make` | never | no | checkers | `writfold kb cite make demo-service src/lib.rs 1-1` leaves `HEAD` and `git status` unchanged |
 | `observe` | always | index | no | declared out: a write by design: an observation in the run |
+| `snapshots check` | never | no | no | `writfold kb snapshots check --store missing --report r.json --owed o.txt` leaves `HEAD` and `git status` unchanged |
+| `snapshots check --out` | the file named | no | no | declared out: writes check.json at the path the caller names, which a crawl gate retains |
 | `checker list` | never | no | checkers | `writfold kb checker list` leaves `HEAD` and `git status` unchanged |
 | `propose` | with --tracked | yes | no | `writfold kb propose ticket HBR-900 --title Effects --session effects` leaves `HEAD` and `git status` unchanged |
 | `proposals list` | never | yes | no | `writfold kb proposals list` leaves `HEAD` and `git status` unchanged |

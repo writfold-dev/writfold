@@ -1,12 +1,21 @@
 //! The typed verb and the request that carries it.
 use crate::place::Place;
 use crate::{
-    agents, catalog, deliver, delta, gate, guard, init, plan, proposal, report, stale, verbs, write,
+    agents, catalog, deliver, delta, gate, guard, init, plan, proposal, report, stale, store,
+    verbs, write,
 };
 use std::path::PathBuf;
 
 mod offer;
 pub use offer::{Author, Hold, Named, Offer, SHELL, Withheld, withheld_line};
+
+/// `policy`, `policy --use`, and `policy --paths GATE`.
+#[derive(Clone, Debug)]
+pub enum PolicyVerb {
+    Show,
+    Use,
+    Paths { gate: String },
+}
 
 /// One verb with its arguments.
 #[derive(Clone, Debug)]
@@ -186,15 +195,10 @@ pub enum Verb {
     },
     /// `sync [--quiet] [--publish COMMIT]`: fetch, merge and push the KB (#1778).
     Sync(crate::sync::SyncOptions),
-    /// `policy`: the policy as it is now and the current run's pin.
-    Policy,
-    /// `policy --use`: what names each declared thing, and which records
-    /// on this clone name it (#727).
-    PolicyUse,
-    /// `policy --paths GATE`: the paths in a gate's scope, now.
-    PolicyPaths {
-        gate: String,
-    },
+    /// `policy`, `policy --use`, `policy --paths GATE`.
+    Policy(PolicyVerb),
+    /// `snapshots check`: judge a crawl hand-in against an owed list and a committed store (#1621).
+    Snapshots(store::snapshots_check::SnapshotsVerb),
     /// `handoff check --policy REV --candidate REV [--run ID] [--repo DIR]`:
     /// the operator's required gates at the policy revision, judged on the
     /// candidate from the run's receipts (#57).

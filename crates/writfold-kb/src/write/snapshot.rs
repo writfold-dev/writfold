@@ -27,7 +27,9 @@ use writfold_core::store::{AtPin, Commit, Snapshot, SnapshotFacts, Withheld, sna
 use writfold_runtime::git::start::Programs;
 use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_commit};
 use writfold_sources::citations::{CodeFields as Fields, code_token, seen};
-use writfold_sources::snapshot::{NotTaken, SUFFIX, Snapshot as Record, layout, named};
+use writfold_sources::snapshot::{
+    NotTaken, SUFFIX, Snapshot as Record, layout, named, parse_record_name,
+};
 
 /// Snapshots larger than this are refused: Git keeps every version.
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -133,27 +135,69 @@ fn head(
     Ok((commit, Some(id.as_str().to_owned()), held))
 }
 
-/// The record beside `file` (`<file>.snapshot.json`), when it names the
+fn check_sibling(
+    rec_path: &Path,
+    base: &str,
+    sha: &str,
+    file_linked: bool,
+    now: i64,
+) -> Option<std::result::Result<(i64, bool, Record), NotTaken>> {
+    let name = rec_path.file_name()?.to_string_lossy();
+    let parsed = parse_record_name(&name)?;
+    if parsed.file() != base {
+        return None;
+    }
+    let rec = Record::parse(&crate::files::whole(rec_path).ok()?).filter(|r| r.sha256 == sha)?;
+    let rec_linked = !std::fs::symlink_metadata(rec_path).is_ok_and(|m| m.is_file());
+    if file_linked || rec_linked {
+        return Some(Err(NotTaken::Linked));
+    }
+    Some(
+        rec.taken_for_record(&name, now)
+            .map(|seen| (seen, parsed.is_confirmation(), rec)),
+    )
+}
+
+/// The newest valid record beside `file` (`<file>.snapshot.json` or a
+/// confirmation `<file>.<time>.snapshot.json`, #1618), when it names the
 /// file's own bytes, and why one that does is not taken at `now`.
 pub(crate) fn beside(file: &str, now: i64) -> (Option<Record>, Option<NotTaken>) {
-    let prov = format!("{file}{SUFFIX}");
-    let read = || {
-        let bytes = crate::files::whole(file).ok()?;
-        let record = Record::parse(&crate::files::whole(&prov).ok()?)?;
-        (record.sha256 == super::atomic::digest(&bytes)).then_some(record)
-    };
-    let Some(record) = read() else {
+    let Ok(bytes) = crate::files::whole(file) else {
         return (None, None);
     };
-    let linked = |p: &str| !std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file());
-    let name = Path::new(file).file_name().map(|n| n.to_string_lossy());
-    let taken = match linked(file) || linked(&prov) {
-        true => Err(NotTaken::Linked),
-        false => record.taken_beside(&name.unwrap_or_default(), now),
+    let sha = super::atomic::digest(&bytes);
+    let path = Path::new(file);
+    let Some(base) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+        return (None, None);
     };
-    match taken {
-        Ok(()) => (Some(record), None),
-        Err(why) => (None, Some(why)),
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return (None, None);
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    let file_linked = !std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file());
+    let mut best: Option<(i64, bool, Record)> = None;
+    let mut rejected: Option<NotTaken> = None;
+    for rec_path in paths {
+        match check_sibling(&rec_path, &base, &sha, file_linked, now) {
+            Some(Ok((seen, conf, rec)))
+                if best
+                    .as_ref()
+                    .is_none_or(|(s, c, _)| seen > *s || (seen == *s && (conf || !*c))) =>
+            {
+                best = Some((seen, conf, rec));
+            }
+            Some(Err(why)) if rejected.is_none() || why == NotTaken::Ahead => rejected = Some(why),
+            _ => {}
+        }
+    }
+    match best {
+        Some((_, _, rec)) => (Some(rec), None),
+        None => (None, rejected),
     }
 }
 

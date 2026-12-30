@@ -21,7 +21,7 @@ evidence = "crates/writfold-index/src/files.rs"
 [[concept]]
 name = "url-origin"
 what = "derive the normalized origin of a web URL for allowlists and network boundaries"
-owner = "crates/writfold-fetch/src/url.rs"
+owner = "crates/writfold-sources/src/url.rs"
 evidence = "apps/writfold-agent/src/tools/web/tests.rs"
 second = [
   { module = "crates/writfold-harness/src/web.rs", held_by = "apps/writfold-agent/src/tools/web/tests.rs", why = "writfold-harness may not depend on writfold-fetch; both are held equal on a URL corpus" },

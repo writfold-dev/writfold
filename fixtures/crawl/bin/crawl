@@ -1,46 +1,74 @@
 #!/bin/sh
-# Offline test double for writfold-crawl, NOT the crawler. One invented page,
-# the part of the snapshot layout the recipe needs, and a report per run.
+# Foreign second writer for the crawl border rehearsal (#1621), NOT writfold-crawl.
+# Uses its own layout (`blobs/<8hex>/page.txt`), one-line JSON, and a `tool` object.
 set -euC
-[ "$#" = 7 ] && [ "$1 $2 $4 $6" = 'run --config --store --out' ] || exit 3
-grep -Fxq 'url = "https://example.invalid/limits"' "$3" || exit 3
+[ "$#" = 5 ] && [ "$1 $2 $4" = 'run --owed --store' ] || exit 3
+owed=$3
 store=$5
-out=$7
-code=${CRAWL_STANDIN_EXIT:-0}
-case "$code" in
-    0) outcome=fetched ;;
-    1) outcome=finding ;;
-    2) outcome=unavailable ;;
-    3) outcome=error ;;
-    *) exit 3 ;;
-esac
-mkdir -p "$out"
-printf '{"exit":%s,"outcome":"%s","stand_in":true}\n' "$code" "$outcome" > "$out/report.json"
-[ "$code" = 0 ] || exit "$code"
+mode=${CRAWL_STANDIN_MODE:-ok}
+
+started=${CRAWL_STANDIN_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}
+compact=$(printf '%s' "$started" | tr -d ':-')
 
 body() { printf 'Up to ten exports per day.\n'; }
 digest=$(body | sha256sum | cut -d' ' -f1)
 size=$(body | wc -c | tr -d ' ')
-taken=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-dir=$store/snapshots/$(date -u +%Y-%m-%d)-web-example-invalid-limits-$(printf '%.8s' "$digest")
-mkdir -p "$dir"
-body > "$dir/body.txt"
-# The record writfold-snapshot/1 describes, with the keys sorted as the shared
-# type writes them; a test parses it with that type.
-cat > "$dir/body.txt.snapshot.json" <<EOF
-{
-  "by": "writfold-crawl stand-in",
-  "bytes": $size,
-  "file": "body.txt",
-  "for": null,
-  "locator": "https://example.invalid/limits",
-  "note": null,
-  "revision": null,
-  "run": null,
-  "schema": "writfold-snapshot/1",
-  "sha256": "$digest",
-  "source": "web",
-  "status": "ok",
-  "taken": "$taken"
-}
-EOF
+short=$(printf '%.8s' "$digest")
+rel="blobs/$short/page.txt"
+mkdir -p "$store/blobs/$short" "$store/reports"
+if [ ! -f "$store/$rel" ]; then
+    body > "$store/$rel"
+fi
+
+# Read the first `<source> <locator>` from the owed list.
+line=$(grep -m1 '^[^[:space:]]\+ [^[:space:]]\+$' "$owed" || true)
+[ -n "$line" ] || exit 3
+src=${line%% *}
+loc=${line#* }
+
+# First record (never touched once written); subsequent runs write a confirmation record.
+if [ ! -f "$store/$rel.snapshot.json" ]; then
+    outcome=kept
+    printf '{"schema":"writfold-snapshot/1","file":"page.txt","sha256":"%s","bytes":%s,"source":"%s","locator":"%s","status":"ok","taken":"%s","by":"foreign-crawler 0.1","fetch":{"media_type":"text/plain","etag":"\\"f1\\""},"tool":{"layout":"blobs"}}\n' \
+        "$digest" "$size" "$src" "$loc" "$started" > "$store/$rel.snapshot.json"
+else
+    outcome=confirmed
+    how=same-bytes
+    [ "$mode" = confirm ] && how=not-modified
+    if [ ! -f "$store/$rel.${compact}.snapshot.json" ]; then
+        printf '{"schema":"writfold-snapshot/1","file":"page.txt","sha256":"%s","bytes":%s,"source":"%s","locator":"%s","status":"ok","taken":"%s","by":"foreign-crawler 0.1","fetch":{"media_type":"text/plain","etag":"\\"f1\\"","confirmed":"%s"},"tool":{"layout":"blobs"}}\n' \
+            "$digest" "$size" "$src" "$loc" "$started" "$how" > "$store/$rel.${compact}.snapshot.json"
+    fi
+fi
+
+report="$store/reports/${compact}-foreign.json"
+if [ -e "$report" ]; then
+    seq=1
+    while [ -e "$store/reports/${compact}-foreign0${seq}.json" ]; do
+        seq=$((seq + 1))
+    done
+    report="$store/reports/${compact}-foreign0${seq}.json"
+fi
+
+case "$mode" in
+    ok|confirm)
+        printf '{"schema":"writfold-crawl-report/2","by":"foreign-crawler 0.1","started":"%s","ended":"%s","stop":"done","claimed":"whole","outcomes":[{"source":"%s","locator":"%s","outcome":"%s","file":"%s","sha256":"%s","seen":"%s"}],"left":[],"findings":[],"tool":{"foreign":true}}\n' \
+            "$started" "$started" "$src" "$loc" "$outcome" "$rel" "$digest" "$started" > "$report"
+        ;;
+    finding)
+        printf '{"schema":"writfold-crawl-report/2","by":"foreign-crawler 0.1","started":"%s","ended":"%s","stop":"done","claimed":"violated","outcomes":[{"source":"%s","locator":"%s","outcome":"%s","file":"%s","sha256":"%s","seen":"%s"}],"left":[],"findings":[{"check":"term","source":"%s","locator":"%s","blocking":true,"text":"names retired endpoint"}],"tool":{"foreign":true}}\n' \
+            "$started" "$started" "$src" "$loc" "$outcome" "$rel" "$digest" "$started" "$src" "$loc" > "$report"
+        ;;
+    incomplete)
+        printf '{"schema":"writfold-crawl-report/2","by":"foreign-crawler 0.1","started":"%s","ended":"%s","stop":"budget","claimed":"incomplete","outcomes":[],"left":[{"source":"%s","locator":"%s","reason":"budget"}],"findings":[],"tool":{"foreign":true}}\n' \
+            "$started" "$started" "$src" "$loc" > "$report"
+        ;;
+    unsound)
+        bad="0000000000000000000000000000000000000000000000000000000000000000"
+        printf '{"schema":"writfold-crawl-report/2","by":"foreign-crawler 0.1","started":"%s","ended":"%s","stop":"done","claimed":"whole","outcomes":[{"source":"%s","locator":"%s","outcome":"%s","file":"%s","sha256":"%s","seen":"%s"}],"left":[],"findings":[],"tool":{"foreign":true}}\n' \
+            "$started" "$started" "$src" "$loc" "$outcome" "$rel" "$bad" "$started" > "$report"
+        ;;
+    *)
+        exit 3
+        ;;
+esac

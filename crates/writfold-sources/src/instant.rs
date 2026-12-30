@@ -98,6 +98,56 @@ pub fn date(at: i64) -> String {
     stamp(at).get(..10).unwrap_or_default().to_owned()
 }
 
+/// Compact UTC timestamp `YYYYMMDDTHHMMSSZ` used in confirmation record
+/// names and crawl report names (#1618, #1620).
+pub fn compact(at: i64) -> String {
+    let (days, secs) = (at.div_euclid(86_400), at.rem_euclid(86_400));
+    let (year, month, day) = civil(days);
+    format!(
+        "{year:04}{month:02}{day:02}T{:02}{:02}{:02}Z",
+        secs.div_euclid(3600),
+        secs.rem_euclid(3600).div_euclid(60),
+        secs.rem_euclid(60)
+    )
+}
+
+/// Parse a compact UTC timestamp `YYYYMMDDTHHMMSSZ`, or `None` when not exact.
+pub fn parse_compact(text: &str) -> Option<i64> {
+    let b = text.as_bytes();
+    if b.len() != 16 || b[8] != b'T' || b[15] != b'Z' {
+        return None;
+    }
+    let year = number(text.get(0..4)?)?;
+    let month = number(text.get(4..6)?)?;
+    let day = number(text.get(6..8)?)?;
+    let hours = number(text.get(9..11)?)?;
+    let minutes = number(text.get(11..13)?)?;
+    let secs = number(text.get(13..15)?)?;
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hours > 23
+        || minutes > 59
+        || secs > 60
+    {
+        return None;
+    }
+    let d = days(year, month, day);
+    if civil(d) != (year, month, day) {
+        return None;
+    }
+    let seconds = d.checked_mul(86_400)?;
+    let clock_secs = hours
+        .checked_mul(3600)?
+        .checked_add(minutes.checked_mul(60)?)?
+        .checked_add(secs)?;
+    seconds.checked_add(clock_secs)
+}
+
+/// Compact UTC timestamp for an ISO-8601 KB timestamp string.
+pub fn compact_of(text: &str) -> Option<String> {
+    parse(text).map(compact)
+}
+
 /// The proleptic Gregorian date of a day count since the epoch.
 #[expect(
     clippy::arithmetic_side_effects,
@@ -125,14 +175,25 @@ fn civil(days: i64) -> (i64, i64, i64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Ttl, parse, stamp, ttl};
+    use super::{Ttl, compact, compact_of, parse, parse_compact, stamp, ttl};
 
     #[test]
     fn stamps_round_trip() {
         for at in [0, 951_868_800, 1_794_393_005, 1_709_164_800, 4_107_542_399] {
             assert_eq!(parse(&stamp(at)), Some(at), "{at}");
+            let c = compact(at);
+            assert_eq!(c.len(), 16, "{c}");
+            assert_eq!(parse_compact(&c), Some(at), "{c}");
         }
         assert_eq!(stamp(1_794_393_005), "2026-11-11T10:30:05Z");
+        assert_eq!(compact(1_794_393_005), "20261111T103005Z");
+        assert_eq!(
+            compact_of("2026-12-26T15:00:00Z").as_deref(),
+            Some("20261226T150000Z")
+        );
+        assert_eq!(parse_compact("20260230T000000Z"), None);
+        assert_eq!(parse_compact("20261226T250000Z"), None);
+        assert_eq!(parse_compact("2026-12-26T15:00:00Z"), None);
     }
 
     #[test]

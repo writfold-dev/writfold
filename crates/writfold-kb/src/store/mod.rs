@@ -31,6 +31,7 @@ use writfold_records::repo_url;
 pub mod check;
 pub mod material;
 pub mod snapshot;
+pub mod snapshots_check;
 
 /// Where store declarations live, under the KB root.
 pub const DIR: &str = ".writfold/stores";

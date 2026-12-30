@@ -42,8 +42,7 @@ fn a_page_is_fetched_kept_and_cited_from_the_local_server() -> Test {
         "{:?}",
         s.requests()
     );
-    let r = d.report()?;
-    assert_eq!(r.counts.get("kept"), Some(&1));
+    assert_eq!(d.count("kept")?, 1);
     let all = d.everything();
     assert!(
         all.contains("<h1>spec</h1>") && all.contains("\"etag\": \"\\\"v1\\\"\""),
@@ -82,7 +81,7 @@ fn a_second_run_inside_the_lifetime_asks_nothing() -> Test {
         before,
         "a fresh copy is reused without a request"
     );
-    assert_eq!(d.report()?.counts.get("reused"), Some(&1));
+    assert_eq!(d.count("reused")?, 1);
     Ok(())
 }
 
@@ -104,7 +103,7 @@ fn an_expired_copy_is_asked_again_with_its_validator() -> Test {
         "{:?}",
         s.requests()
     );
-    assert_eq!(d.report()?.counts.get("reused"), Some(&1));
+    assert_eq!(d.count("confirmed")?, 1);
     Ok(())
 }
 
@@ -132,7 +131,7 @@ fn robots_forbidding_or_failing_stops_the_seed_unfetched() -> Test {
         )?;
         let (code, text) = d.run()?;
         assert_eq!(code, 2, "{name}: {text}");
-        assert_eq!(d.report()?.counts.get(word), Some(&1), "{name}");
+        assert_eq!(d.count(word)?, 1, "{name}");
         assert_eq!(
             s.paths(),
             ["/robots.txt"],
@@ -165,11 +164,7 @@ fn robots_allowing_a_longer_path_and_a_missing_file_let_the_seed_through() -> Te
     )?;
     let (code, _) = d.run()?;
     assert_eq!(code, 2);
-    let r = d.report()?;
-    assert_eq!(
-        (r.counts.get("kept"), r.counts.get("denied")),
-        (Some(&1), Some(&1))
-    );
+    assert_eq!((d.count("kept")?, d.count("denied")?), (1, 1));
     assert_eq!(
         s.paths().iter().filter(|p| *p == "/robots.txt").count(),
         1,
@@ -209,7 +204,7 @@ fn a_redirect_off_the_allowlist_is_denied_and_never_requested() -> Test {
     )?;
     let (code, text) = d.run()?;
     assert_eq!(code, 2, "{text}");
-    assert_eq!(d.report()?.counts.get("denied"), Some(&1));
+    assert_eq!(d.count("denied")?, 1);
     assert!(
         other.requests().is_empty(),
         "the unlisted origin was contacted"
@@ -228,11 +223,7 @@ fn a_redirect_loop_or_a_credentialed_location_ends_without_echo() -> Test {
     let d = Dir::new("loop", &config(&[&s.origin], &[&seeds[0], &seeds[1]], ""))?;
     let (code, text) = d.run()?;
     assert_eq!(code, 3, "{text}");
-    let r = d.report()?;
-    assert_eq!(
-        (r.counts.get("error"), r.counts.get("unavailable")),
-        (Some(&1), Some(&1))
-    );
+    assert_eq!((d.count("error")?, d.count("unavailable")?), (1, 1));
     assert!(!text.contains("hunter2") && !d.everything().contains("hunter2"));
     Ok(())
 }
@@ -259,7 +250,7 @@ fn a_body_over_the_cap_is_an_error_and_nothing_is_stored() -> Test {
             !d.0.join("store").exists() || !d.everything().contains("xxxx"),
             "{name}"
         );
-        assert_eq!(d.report()?.counts.get("error"), Some(&1), "{name}");
+        assert_eq!(d.count("error")?, 1, "{name}");
     }
     Ok(())
 }
@@ -285,14 +276,14 @@ fn a_slow_server_is_cut_off_at_the_time_cap() -> Test {
         started.elapsed() < Duration::from_secs(45),
         "the cap did not cut the request"
     );
-    assert_eq!(d.report()?.counts.get("unavailable"), Some(&1));
+    assert_eq!(d.count("unavailable")?, 1);
     Ok(())
 }
 
 #[test]
 fn statuses_map_to_outcomes_and_no_body_is_logged() -> Test {
     for (status, word, code) in [
-        (404, "gone", 2),
+        (404, "gone", 1),
         (403, "denied", 2),
         (503, "unavailable", 2),
         (418, "error", 3),
@@ -307,7 +298,7 @@ fn statuses_map_to_outcomes_and_no_body_is_logged() -> Test {
         )?;
         let (got, text) = d.run()?;
         assert_eq!(got, code, "{status}: {text}");
-        assert_eq!(d.report()?.counts.get(word), Some(&1), "{status}");
+        assert_eq!(d.count(word)?, 1, "{status}");
         assert!(
             !text.contains("secret-body") && !d.everything().contains("secret-body"),
             "{status}"

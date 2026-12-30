@@ -15,5 +15,5 @@ pub mod run;
 pub mod store;
 pub mod url;
 
-/// The snapshot record and layout the fetch path files, for its callers.
-pub use writfold_sources::snapshot;
+/// The snapshot record, layout and citation helpers the fetch path uses.
+pub use writfold_sources::{citations, snapshot};

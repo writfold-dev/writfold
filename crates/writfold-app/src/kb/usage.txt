@@ -139,6 +139,10 @@ writes (atomic; they leave the work tree dirty for you to commit):
           [--revision R] [--for GATE.ITEM] [--note TEXT] [--cite TOKEN] [--searched TOKEN] [--run ID]
           [--snapshot FILE [--store NAME]]   keep the look's bytes in a pinned store (run, commit, run again)
                                    one look at an outside source, in the run (ok/partial embed a token)
+  snapshots check --store NAME [--rev REV] (--report PATH | --report-newest FOLDER) --owed FILE
+                  [--in FOLDER] [--allow-withheld] [--out FILE]
+                                   judge a crawl hand-in against an owed list and committed store bytes
+                                   (exit 0 whole, 1 violated/gone, 2 incomplete, 3 unsound/error)
 
 checkers (kinds declared freshness = "checked"; writfold-check-<name> on PATH; only stale runs them):
   checker list                     each checked kind: its checker found or absent, and its describe

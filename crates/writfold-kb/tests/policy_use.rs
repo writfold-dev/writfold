@@ -51,7 +51,7 @@ fn ledger(w: &World, session: &str, text: &str) -> TestResult {
 const SKILL_LINE: &str = "{\"schema\":\"writfold-session-event/1\",\"at\":\"2026-12-05T10:00:00Z\",\"session\":\"s1\",\"actor\":\"a\",\"actor_type\":\"main\",\"event\":\"post-tool\",\"kind\":\"skill\",\"tool\":\"Skill\",\"subject\":\"rust\",\"path\":null,\"digest\":null,\"via\":\"hook\"}\n";
 
 fn use_json(w: &World) -> TestResult<Value> {
-    let mut request = w.request(Verb::PolicyUse);
+    let mut request = w.request(Verb::Policy(writfold_kb::PolicyVerb::Use));
     request.json = true;
     Ok(serde_json::from_str(&writfold_kb::run(&request)?.text)?)
 }
@@ -64,7 +64,7 @@ fn row<'a>(answer: &'a Value, kind: &str, id: &str) -> TestResult<&'a Value> {
 }
 
 fn text(w: &World) -> TestResult<(String, u8)> {
-    w.run(&w.request(Verb::PolicyUse))
+    w.run(&w.request(Verb::Policy(writfold_kb::PolicyVerb::Use)))
 }
 
 #[test]

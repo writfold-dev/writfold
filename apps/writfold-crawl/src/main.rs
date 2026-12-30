@@ -1,27 +1,27 @@
-//! `writfold-crawl run --config crawl.toml --store DIR --out DIR [--offline] [--world FILE]`
+//! `writfold-crawl run --config crawl.toml --store DIR [--seeds FILE] [--offline] [--world FILE]`
 //!
-//! Fetches a declared list of seeds into a snapshot store (the layout
-//! `observe --snapshot` writes) and writes `report.json`. Exit 0: every seed
-//! kept or reused. Exit 2: something unavailable, denied, gone or not
-//! examined. Exit 3: a bad config, a conflict on write, a damaged store.
-//! Seeds come from the network (`net`: allowlist, robots.txt, size and time
-//! caps, redirects judged against the allowlist), from `--world` (a file of
-//! responses, no network is opened), or `--offline` uses only what the store
-//! holds.
+//! Fetches a flat list of public pages into a snapshot store and writes a
+//! `writfold-crawl-report/2` file into `<store>/reports/<started>-<8hex>.json`.
+//! Exit 0: every seed kept, reused or confirmed. Exit 1: a source said gone.
+//! Exit 2: something unavailable, denied or left over (or empty seed list).
+//! Exit 3: a bad config or owed list, a conflict on write, a damaged store.
 #![forbid(unsafe_code)]
 
 mod world;
 
-use writfold_fetch::{config, fetch, net, run};
+use writfold_fetch::{config, fetch, net, run, store, url};
 
 use clap::Parser;
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use tauten::cap::{HttpEndpoint, RedirectPolicy, WallClock, WriteDir};
-use writfold_core::crawl::{self, Exit, Outcome};
-use writfold_fetch::url;
-use writfold_sources::snapshot::Report;
+use tauten::cap::{HttpEndpoint, RedirectPolicy, WallClock};
+use writfold_core::crawl::{self, Gate, Item, ReportFacts, Stop, Verdict};
+use writfold_sources::instant;
+use writfold_sources::snapshot::{OwedList, Report, ReportMeta, sha256_hex};
+
+const BY: &str = concat!("writfold-crawl ", env!("CARGO_PKG_VERSION"));
 
 #[derive(Parser)]
 #[command(
@@ -37,14 +37,15 @@ struct Cli {
 
 #[derive(clap::Subcommand)]
 enum Command {
-    /// Fetch the seeds of a config into a store.
+    /// Fetch the seeds of a config (or an owed list via --seeds) into a store.
     Run {
         #[arg(long)]
         config: PathBuf,
         #[arg(long)]
         store: PathBuf,
+        /// Owed list (`<source> <locator>` per line) supplying the seeds.
         #[arg(long)]
-        out: PathBuf,
+        seeds: Option<PathBuf>,
         /// Never fetch: reuse what the store holds.
         #[arg(long)]
         offline: bool,
@@ -64,13 +65,10 @@ fn now(clock: &WallClock) -> i64 {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
-/// Mint origin-pinned HTTP capabilities and output directory authority at
-/// startup (`TAU-S050`, Sovel A54/A62).
+/// Mint origin-pinned HTTP capabilities and wall clock at startup
+/// (`TAU-S050`, Sovel A54/A62).
 #[tauten::startup]
-fn mint_caps(
-    origins: &[String],
-    out: &std::path::Path,
-) -> Result<(Vec<HttpEndpoint>, WallClock, WriteDir), String> {
+fn mint_caps(origins: &[String]) -> Result<(Vec<HttpEndpoint>, WallClock), String> {
     let mut endpoints = Vec::with_capacity(origins.len());
     for origin in origins {
         let (scheme, host, port) =
@@ -84,14 +82,49 @@ fn mint_caps(
         .map_err(|e| e.to_string())?;
         endpoints.push(ep);
     }
-    let out_dir = WriteDir::open(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    Ok((endpoints, WallClock::system(), out_dir))
+    Ok((endpoints, WallClock::system()))
 }
 
-fn load(args: &Command) -> Result<(config::Config, Option<world::World>), String> {
-    let Command::Run { config, world, .. } = args;
-    let text = std::fs::read_to_string(config).map_err(|e| format!("{}: {e}", config.display()))?;
-    let cfg = config::parse(&text)?;
+fn apply_seeds(cfg: &mut config::Config, path: &std::path::Path) -> Result<(), String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let owed = OwedList::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut ttl_by_url: HashMap<String, Option<String>> =
+        cfg.seeds.drain(..).map(|s| (s.url, s.ttl)).collect();
+    let mut next = Vec::with_capacity(owed.keys.len());
+    for k in owed.keys {
+        if k.source != cfg.source {
+            return Err(format!(
+                "{}: seed source `{}` does not match config source `{}`",
+                path.display(),
+                k.source,
+                cfg.source
+            ));
+        }
+        let canon = url::key(&k.locator)?;
+        if !cfg.allow.iter().any(|o| o == url::origin(&canon)) {
+            return Err(format!("{canon} is outside the allowlist"));
+        }
+        let ttl = ttl_by_url.remove(&canon).flatten();
+        next.push(config::Seed { url: canon, ttl });
+    }
+    cfg.seeds = next;
+    Ok(())
+}
+
+fn load(args: &Command) -> Result<(config::Config, String, Option<world::World>), String> {
+    let Command::Run {
+        config,
+        seeds,
+        world,
+        ..
+    } = args;
+    let raw = std::fs::read(config).map_err(|e| format!("{}: {e}", config.display()))?;
+    let config_digest = format!("sha256:{}", sha256_hex(&raw));
+    let text = std::str::from_utf8(&raw).map_err(|_| format!("{}: not UTF-8", config.display()))?;
+    let mut cfg = config::parse_with_seeds(text, seeds.is_none())?;
+    if let Some(seeds_path) = seeds {
+        apply_seeds(&mut cfg, seeds_path)?;
+    }
     let world = match world {
         Some(path) => {
             let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -99,19 +132,72 @@ fn load(args: &Command) -> Result<(config::Config, Option<world::World>), String
         }
         None => None,
     };
-    Ok((cfg, world))
+    Ok((cfg, config_digest, world))
 }
 
-fn execute(args: &Command) -> Result<Exit, String> {
-    let (cfg, world) = load(args)?;
+fn exit_for(derived: Verdict, gate_verdict: Gate) -> u8 {
+    match (gate_verdict, derived) {
+        (Gate::Pass, _) => 0,
+        (Gate::Unknown, _) => 2,
+        (Gate::Fail, Verdict::Violated | Verdict::Gone) => 1,
+        (Gate::Fail, _) => 3,
+    }
+}
+
+fn judge_run(cfg: &config::Config, done: &run::RunResult) -> (Verdict, Gate) {
+    let mut key_ids: HashMap<&str, u64> = HashMap::new();
+    let mut owed_ids: Vec<u64> = Vec::with_capacity(cfg.seeds.len());
+    for s in &cfg.seeds {
+        let next = key_ids.len() as u64;
+        let id = *key_ids.entry(s.url.as_str()).or_insert(next);
+        owed_ids.push(id);
+    }
+    let items: Vec<Item> = done
+        .outcomes
+        .iter()
+        .map(|(outcome, row)| {
+            let next = key_ids.len() as u64;
+            let id = *key_ids.entry(row.locator.as_str()).or_insert(next);
+            Item {
+                key: id,
+                outcome: *outcome,
+                named: true,
+                bytes: true,
+                dated: true,
+                fresh: true,
+                bare: true,
+            }
+        })
+        .collect();
+    let base_facts = ReportFacts {
+        may: false,
+        left: done.left.len() as u64,
+        stop: Stop::Done,
+        blocking: 0,
+        claimed: Verdict::Whole,
+        titled: true,
+    };
+    let derived = crawl::derive(&owed_ids, &items, &base_facts);
+    let gate_verdict = crawl::gate(
+        &owed_ids,
+        &items,
+        &ReportFacts {
+            claimed: derived,
+            ..base_facts
+        },
+    );
+    (derived, gate_verdict)
+}
+
+fn execute(args: &Command) -> Result<u8, String> {
+    let (cfg, config_digest, world) = load(args)?;
     let Command::Run {
-        store,
-        out,
+        store: store_dir,
         offline,
         ..
     } = args;
-    let (endpoints, clock, out_dir) = mint_caps(&cfg.allow, out)?;
-    let now = world
+    let (endpoints, clock) = mint_caps(&cfg.allow)?;
+    let started_at = world
         .as_ref()
         .and_then(|w| w.now)
         .unwrap_or_else(|| now(&clock));
@@ -123,23 +209,34 @@ fn execute(args: &Command) -> Result<Exit, String> {
     };
     let runner = run::Run {
         cfg: &cfg,
-        store,
+        store: store_dir,
         net: source,
         offline: *offline,
-        now,
+        now: started_at,
     };
     let done = runner.all();
-    let outcomes: Vec<Outcome> = done.iter().map(|(o, _)| *o).collect();
-    let not_examined = done
-        .iter()
-        .filter(|(o, _)| *o == Outcome::NotExamined)
-        .map(|(_, r)| r.locator.clone())
-        .collect();
-    let report = Report::new(done.into_iter().map(|(_, r)| r).collect(), not_examined);
-    out_dir
-        .write("report.json", report.to_bytes())
-        .map_err(|e| format!("{}: {e}", out.join("report.json").display()))?;
-    Ok(crawl::exit(&outcomes))
+    let ended_at = match world.as_ref().and_then(|w| w.now) {
+        Some(t) => t,
+        None => now(&clock).max(started_at),
+    };
+    let (derived, gate_verdict) = judge_run(&cfg, &done);
+    let started = instant::stamp(started_at);
+    let ended = instant::stamp(ended_at);
+    let report = Report::new(
+        ReportMeta {
+            by: BY.to_owned(),
+            config: Some(config_digest.clone()),
+            started: started.clone(),
+            ended,
+            stop: Stop::Done,
+            claimed: derived,
+        },
+        done.outcomes.into_iter().map(|(_, r)| r).collect(),
+        done.left,
+        Vec::new(),
+    );
+    store::write_report(store_dir, &started, &config_digest, &report.to_bytes())?;
+    Ok(exit_for(derived, gate_verdict))
 }
 
 #[tauten::startup]
@@ -152,9 +249,7 @@ fn main() -> ExitCode {
     }
     let cli = Cli::parse();
     match execute(&cli.command) {
-        Ok(Exit::Whole) => ExitCode::SUCCESS,
-        Ok(Exit::Incomplete) => ExitCode::from(2),
-        Ok(Exit::Error) => ExitCode::from(3),
+        Ok(code) => ExitCode::from(code),
         Err(why) => {
             eprintln!("writfold-crawl: {why}");
             ExitCode::from(3)

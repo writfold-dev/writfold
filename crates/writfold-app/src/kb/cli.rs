@@ -39,6 +39,7 @@ pub const VERBS: &[&str] = &[
     "record",
     "cite",
     "observe",
+    "snapshots",
     "checker",
     "propose",
     "proposals",

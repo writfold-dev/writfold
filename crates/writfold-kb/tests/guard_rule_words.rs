@@ -57,7 +57,7 @@ const LACKS: &str = "command_lacks = [\"--dry-run\"]\n";
 fn told_absent_is_not_judged_and_a_listed_word_is() -> TestResult {
     let w = world(&[])?;
     rule(&w, "\"git push\"", HAS)?;
-    let mut request = w.request(writfold_kb::Verb::Policy);
+    let mut request = w.request(writfold_kb::Verb::Policy(writfold_kb::PolicyVerb::Show));
     request.cwd = w.code.clone();
     let (text, _) = w.run(&request)?;
     assert!(

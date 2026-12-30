@@ -61,6 +61,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
             "objects",
         ],
         "observe" => super::observe::FLAGS,
+        "snapshots" => super::snapshots::FLAGS,
         "report" | "reports" => super::reports::FLAGS,
         _ => super::proposals::allowed(verb),
     }

@@ -98,21 +98,31 @@ impl Dir {
             .arg(self.0.join("crawl.toml"))
             .arg("--store")
             .arg(self.0.join("store"))
-            .arg("--out")
-            .arg(self.0.join("out"))
             .output()?;
         let text = String::from_utf8_lossy(&out.stdout).into_owned()
             + &String::from_utf8_lossy(&out.stderr);
         Ok((out.status.code().unwrap_or(-1), text))
     }
     pub fn report(&self) -> Result<Report, Box<dyn std::error::Error>> {
-        Ok(Report::parse(&std::fs::read(
-            self.0.join("out/report.json"),
-        )?)?)
+        let mut files: Vec<PathBuf> = std::fs::read_dir(self.0.join("store/reports"))?
+            .flatten()
+            .map(|e| e.path())
+            .collect();
+        files.sort();
+        let last = files.pop().ok_or("no report in store/reports")?;
+        Ok(Report::parse(&std::fs::read(last)?)?)
+    }
+    pub fn count(&self, word: &str) -> Result<usize, Box<dyn std::error::Error>> {
+        Ok(self
+            .report()?
+            .outcomes
+            .iter()
+            .filter(|o| o.outcome == word)
+            .count())
     }
     pub fn everything(&self) -> String {
         let mut all = String::new();
-        let mut stack = vec![self.0.join("store"), self.0.join("out")];
+        let mut stack = vec![self.0.join("store")];
         while let Some(d) = stack.pop() {
             for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
                 match e.path().is_dir() {

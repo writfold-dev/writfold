@@ -5,7 +5,7 @@ status: accepted
 implementation: complete
 authors: [Fable]
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-30
 issue: https://github.com/writfold-dev/writfold/issues/408
 milestone: "Crawl"
 supersedes:
@@ -255,9 +255,8 @@ They are now this tool's rules.
   origin the config lists (`crawl::follow`), is judged afresh at each hop and
   by robots.txt, and anything else is denied or an error.
 - **Credentials:** a URL carries none, and a `Location` that does is refused,
-  never echoed. The crawler sends no credentials of its own yet; when it does
-  they come from the environment, never the config, a record, the report or a
-  log.
+  never echoed. The crawler sends no credentials of its own and will not
+  (amended 2026-12-30 under the [crawl border RFC](2026-12-26-crawl-border.md), #1622: the earlier plan to send credentials from the environment is withdrawn).
 
 ## Fate of the existing pieces
 
@@ -297,10 +296,13 @@ Each slice is one PR. Proofs come before any wiring.
 | 5 | HTTP | The `ureq` adapter, the allowlist, robots and caps. Tests against a local server. The closure check for `writfold`. | [x] #646, and #647 for the https tests |
 | 6 | Release | A second static asset with its checksum. | [x] #651 |
 
-Not planned: following links. It needs a frontier, admission and budgets,
-with the laws the earlier RFC named (`rejected_has_first_reason`,
-`next_is_ordered`, `stop_defers_every_queued_entry`). It gets its own RFC
-when a real KB needs it.
+Not planned: following links or sending credentials. Both are withdrawn
+(amended 2026-12-30 under the [crawl border RFC](2026-12-26-crawl-border.md),
+#1622): `writfold-crawl` stays a small reference writer for a flat list of
+public pages, while logged-in crawls and link-following frontiers belong to a
+team's own tool checked by `writfold kb snapshots check`. Revisit at the
+first stable release whether to keep `writfold-crawl` as the reference writer
+or remove the binary and keep `writfold-fetch`.
 
 ## Compatibility and reversibility
 
@@ -348,3 +350,10 @@ the crawler is deleting one application.
   second static musl asset beside `writfold`, each with its `.sha256`; `publish`
   uploads both and verifies both downloads; the dry-run tests cover it. No
   release was cut. All slices are done.
+- 2026-12-30: Amended under [RFC 2026-12-26-crawl-border](2026-12-26-crawl-border.md)
+  (#1622): the plans for sending credentials from the environment and for
+  following links are withdrawn. `writfold-crawl` stays small as the reference
+  writer of `writfold-snapshot/1` (with confirmations) and
+  `writfold-crawl-report/2` over a flat list of public pages (`--seeds FILE`).
+  Revisit checkpoint: at the first stable release, decide whether to keep the
+  binary as the reference writer or remove it while keeping `writfold-fetch`.

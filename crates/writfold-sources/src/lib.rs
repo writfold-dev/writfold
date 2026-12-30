@@ -16,6 +16,7 @@ mod slice;
 pub mod snapshot;
 mod unicode;
 mod unicode_data;
+pub mod url;
 
 /// Syntax refusal, separate from source acquisition or authority admission.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

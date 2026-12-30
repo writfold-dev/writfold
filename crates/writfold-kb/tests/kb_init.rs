@@ -292,7 +292,7 @@ fn init_writes_the_strict_example_and_it_leaves_nothing_open() -> TestResult {
     };
     let out = writfold_kb::run(&request(&dir, lint))?;
     assert_eq!(out.exit, 0, "{}", out.text);
-    let out = writfold_kb::run(&request(&dir, Verb::Policy))?;
+    let out = writfold_kb::run(&request(&dir, Verb::Policy(writfold_kb::PolicyVerb::Show)))?;
     assert!(out.text.contains(" left_open=0 soaking=3 "), "{}", out.text);
     Ok(())
 }
