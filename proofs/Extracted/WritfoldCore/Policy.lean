@@ -434,7 +434,7 @@ def policy.summary
         else ok policy.Summary.Incomplete
 
 /-- [writfold_core::policy::summary_with_unseen_skip]:
-    Source: 'crates/writfold-core/src/policy.rs', lines 269:0-284:1
+    Source: 'crates/writfold-core/src/policy.rs', lines 269:0-280:1
     Visibility: public -/
 def policy.summary_with_unseen_skip
   (closes : Slice policy.Close) (unseen_skip : Bool) (facts : policy.Facts) :
