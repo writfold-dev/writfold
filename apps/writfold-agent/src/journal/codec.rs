@@ -134,6 +134,24 @@ fn outcome(outcome: &Outcome) -> Value {
            "did": outcome.did.iter().map(|did| did.words()).collect::<Vec<_>>()})
 }
 
+fn operator_mail_json(
+    from: writfold_harness::bus::Sender,
+    id: Option<&str>,
+    to: writfold_harness::id::AgentId,
+    text: &str,
+) -> Value {
+    let mut obj = json!({"to": to.0, "text": text});
+    if from == writfold_harness::bus::Sender::Program
+        && let Value::Object(map) = &mut obj
+    {
+        map.insert("from".into(), json!("program"));
+    }
+    if let (Some(id), Value::Object(map)) = (id, &mut obj) {
+        map.insert("id".into(), json!(id));
+    }
+    json!({"operator_mail": obj})
+}
+
 /// The line for an applied event.
 pub fn applied(event: &Event) -> Value {
     let body = match event {
@@ -180,7 +198,9 @@ pub fn applied(event: &Event) -> Value {
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
         Event::TakeBack => json!({"take_back": true}),
-        Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
+        Event::OperatorMail { from, id, to, text } => {
+            operator_mail_json(*from, id.as_deref(), *to, text)
+        }
         Event::Rewind { .. } | Event::Rewound { .. } => rewind_json(event),
         Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),
         Event::OperatorAnswer { .. } => about_answers(event),

@@ -32,6 +32,18 @@ fn owed_renewed(v: &Value) -> Result<Event, String> {
     })
 }
 
+fn operator_mail(v: &Value) -> Result<Event, String> {
+    Ok(Event::OperatorMail {
+        from: match v.get("from").and_then(Value::as_str) {
+            Some("program") => writfold_harness::bus::Sender::Program,
+            _ => writfold_harness::bus::Sender::Operator,
+        },
+        id: optional(v, "id"),
+        to: agent(v, "to")?,
+        text: text(v, "text")?,
+    })
+}
+
 /// The operator's decisions (#546), and the host's counts and seals.
 pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
     Ok(Some(match key {
@@ -106,10 +118,7 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         "goal_step" => goal_step(v)?,
         "task_step" => super::tasks::decode(v)?,
         "take_back" => Event::TakeBack,
-        "operator_mail" => Event::OperatorMail {
-            to: agent(v, "to")?,
-            text: text(v, "text")?,
-        },
+        "operator_mail" => operator_mail(v)?,
         _ => return Ok(None),
     }))
 }

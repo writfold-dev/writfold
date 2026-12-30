@@ -92,6 +92,8 @@ fn asked_post(commands: &[Command]) -> Option<Consult> {
 
 pub(super) fn send(engine: &mut Engine, to: AgentId, text: &str) -> Vec<Command> {
     let sent = engine.step(Event::OperatorMail {
+        from: Sender::Operator,
+        id: None,
         to,
         text: text.into(),
     });
@@ -232,6 +234,8 @@ fn mail_deliver_may_refuse_a_message_and_it_bounces_to_its_sender() {
 fn an_operator_send_that_mail_send_refuses_queues_nothing() {
     let (mut engine, child) = session();
     let sent = engine.step(Event::OperatorMail {
+        from: Sender::Operator,
+        id: None,
         to: child,
         text: "x".into(),
     });
@@ -267,6 +271,8 @@ fn mail_waiting_when_a_child_ends_bounces_and_later_mail_is_refused() {
     assert_eq!(engine.mail.waiting(child), 0);
     // Mail to the finished child is refused, never queued.
     let refused = engine.step(Event::OperatorMail {
+        from: Sender::Operator,
+        id: None,
         to: child,
         text: "again".into(),
     });

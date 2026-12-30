@@ -67,6 +67,7 @@ impl Engine {
             .map(|message| Envelope {
                 seq,
                 from: Sender::Operator,
+                id: None,
                 to: AgentId::MAIN,
                 text: message.text,
                 brings: message.brings,

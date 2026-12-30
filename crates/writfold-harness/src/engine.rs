@@ -288,9 +288,8 @@ pub struct Engine {
     pub(crate) compacting: Option<compact::Compacting>,
     /// Session-scoped compaction spacing, cut IDs and no-room tracking (#1588).
     pub(crate) compact: compact::State,
-    /// The operator's mail awaiting its `mail-send` verdict: the child,
-    /// the text and the deadline.
-    pub(crate) sends: BTreeMap<Consult, (AgentId, String, u64)>,
+    /// External mail awaiting its `mail-send` verdict (operator or program).
+    pub(crate) sends: BTreeMap<Consult, mail::PendingSend>,
     /// Views queued by a step that returns a result.
     pub(crate) shown: Vec<View>,
     /// Who holds write on the shared tree (the main agent to begin with).
@@ -425,7 +424,9 @@ impl Engine {
                 self.interrupt(agent, &mut out);
             }
             Event::TakeBack => self.give_waiting_back(&mut out),
-            Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
+            Event::OperatorMail { from, id, to, text } => {
+                self.operator_mail(from, id, to, text, &mut out)
+            }
             step @ (Event::Compact { .. } | Event::Weighed { .. } | Event::Digested { .. }) => {
                 self.compaction(step, &mut out)
             }

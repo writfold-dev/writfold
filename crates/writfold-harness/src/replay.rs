@@ -199,7 +199,8 @@ impl Memory {
             | Command::Release(..)
             | Command::Loaded { .. }
             | Command::Count { .. }
-            | Command::StopTask { .. } => {}
+            | Command::StopTask { .. }
+            | Command::MailFate { .. } => {}
         }
     }
 

@@ -105,6 +105,8 @@ impl Engine {
         state.finished = parent.is_some();
         if parent.is_some() {
             self.close_box(agent, out);
+        } else {
+            super::super::mail::bounce_program_on_end(self, agent, how, out);
         }
         if how == Ended::Interrupted && agent == AgentId::MAIN {
             self.give_waiting_back(out);

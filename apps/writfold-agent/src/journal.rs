@@ -19,6 +19,7 @@ mod children;
 mod codec;
 mod compaction;
 mod decode;
+pub mod fate;
 pub mod given;
 mod goal;
 pub mod log;
@@ -43,7 +44,8 @@ pub use appended::{append_abandoned, append_cleared, append_reconciled};
 
 pub(crate) use codec::mode_name;
 pub use decode::Line;
-use log::Locked;
+pub use log::is_locked;
+use log::{Locked, lock};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{ErrorKind, Read as _};
 use std::panic::Location;
@@ -98,24 +100,6 @@ impl std::fmt::Display for Refused {
             Refused::Unreadable(why) => out.write_str(why),
         }
     }
-}
-
-/// How often a lock is asked for again, 10 ms apart: a list being read in
-/// another terminal holds it for an instant.
-const TRIES: usize = 20;
-
-/// Take the journal's lock; false when another process holds it.
-fn lock(file: &File) -> std::io::Result<bool> {
-    for _ in 0..TRIES {
-        match file.try_lock() {
-            Ok(()) => return Ok(true),
-            Err(TryLockError::WouldBlock) => {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            Err(TryLockError::Error(why)) => return Err(why),
-        }
-    }
-    Ok(false)
 }
 
 impl FileJournal {
@@ -260,6 +244,19 @@ impl Journal for FileJournal {
         self.write(&line, false)
     }
 
+    fn mail_fate(
+        &mut self,
+        id: &str,
+        outcome: writfold_harness::bus::MailFate,
+        reason: Option<&str>,
+    ) -> Result<(), String> {
+        self.log.fate(&fate::Fate {
+            id: id.to_owned(),
+            outcome: outcome.into(),
+            reason: reason.map(str::to_owned),
+        })
+    }
+
     fn counts(
         &self,
         agent: writfold_harness::id::AgentId,
@@ -350,7 +347,8 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
             | Line::OutOfRequests(_)
             | Line::Goal(_)
             | Line::ChangeOpen(_)
-            | Line::ChangeClosed { .. } => {}
+            | Line::ChangeClosed { .. }
+            | Line::Fate(_) => {}
             Line::Intent {
                 call,
                 tool,

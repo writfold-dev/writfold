@@ -15,6 +15,7 @@ impl Scene {
     fn sender(&self, from: Sender) -> String {
         match from {
             Sender::Operator => "operator".to_owned(),
+            Sender::Program => "program".to_owned(),
             Sender::Agent(agent) => self.name_of(agent),
         }
     }
@@ -42,7 +43,7 @@ impl Scene {
         let mut fresh: Block = block(agent, BlockKind::Host, head, false);
         let body = match from {
             Sender::Operator => crate::inert::shown(body, "    ", &[]).text,
-            Sender::Agent(_) => drawn(body),
+            Sender::Agent(_) | Sender::Program => drawn(body),
         };
         fresh.lines = if body.is_empty() {
             0
@@ -70,7 +71,7 @@ impl Scene {
     fn mail_refused(&mut self, from: Sender, to: &str, reason: &str) {
         let place = match from {
             Sender::Agent(agent) => agent,
-            Sender::Operator => AgentId::MAIN,
+            Sender::Operator | Sender::Program => AgentId::MAIN,
         };
         let text = drawn(&format!("mail to {to} was not queued: {reason}"));
         self.push(block(place, BlockKind::Notice, text, false));
@@ -106,7 +107,7 @@ impl Scene {
                 let head = format!("Mail({who} → {name}) · returned: {}", escape(reason));
                 let place = match from {
                     Sender::Agent(agent) => *agent,
-                    Sender::Operator => *to,
+                    Sender::Operator | Sender::Program => *to,
                 };
                 self.mail_block(place, head, text, *from);
             }

@@ -47,7 +47,7 @@ pub struct CorePolicy {
     /// The children's own trees (#526): a call is judged, recorded and run
     /// from the tree of the agent that made it.
     pub(crate) trees: crate::trees::Trees,
-    home: Option<PathBuf>,
+    pub(super) home: Option<PathBuf>,
     pub(crate) session: String,
     pin: Pin,
     clock: Option<i64>,
@@ -443,6 +443,9 @@ impl Policy for CorePolicy {
                 (Site::PostCompact, _) => self.compacted(),
                 (Site::SkillLoad, Some(call)) => self.skill_load(asked.agent.0, call),
                 (Site::SubagentStart, Some(call)) => self.subagent_start(asked.agent.0, call),
+                (Site::MailSend | Site::MailDeliver, None) => {
+                    mail_site::decide(self, asked.agent.0, asked.site)
+                }
                 (_, Some(call)) => self.pre(asked.agent.0, call),
                 (_, None) => Verdict::pass(),
             },
@@ -462,6 +465,7 @@ pub(crate) mod edit_read;
 mod goal_site;
 mod holdings;
 mod instructions_site;
+mod mail_site;
 mod marks;
 mod prompt_site;
 mod request_site;

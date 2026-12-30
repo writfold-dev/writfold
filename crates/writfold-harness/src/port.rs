@@ -415,6 +415,15 @@ pub trait Journal {
     fn out_of_requests(&mut self, _allowance: u64) -> Result<(), String> {
         Ok(())
     }
+    /// Final fate of a message from a calling program (#1082).
+    fn mail_fate(
+        &mut self,
+        _id: &str,
+        _fate: crate::bus::MailFate,
+        _reason: Option<&str>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
     /// What the released lines written so far say about `agent`.
     fn counts(&self, agent: AgentId) -> crate::engine::report::Tally;
 }

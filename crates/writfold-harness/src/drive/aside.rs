@@ -65,26 +65,7 @@ impl Driver {
             .iter()
             .filter_map(|command| match command {
                 Command::Consult { consult, .. } => Some(*consult),
-                Command::Request { .. }
-                | Command::Cut { .. }
-                | Command::Weigh { .. }
-                | Command::Digest { .. }
-                | Command::Rewind { .. }
-                | Command::Settle { .. }
-                | Command::Ask { .. }
-                | Command::Tree { .. }
-                | Command::HeldIn
-                | Command::Seal { .. }
-                | Command::Dispatch { .. }
-                | Command::Cancel { .. }
-                | Command::Use { .. }
-                | Command::Grants { .. }
-                | Command::Work(_)
-                | Command::Show(_)
-                | Command::Release(_)
-                | Command::Loaded { .. }
-                | Command::Count { .. }
-                | Command::StopTask { .. } => None,
+                _ => None,
             })
             .collect()
     }
@@ -318,7 +299,8 @@ impl Driver {
             | Command::Grants { .. }
             | Command::Ask { .. }
             | Command::Dispatch { .. }
-            | Command::StopTask { .. } => self.carry_out(command, engine, ports, shown),
+            | Command::StopTask { .. }
+            | Command::MailFate { .. } => self.carry_out(command, engine, ports, shown),
             Command::Consult {
                 agent,
                 site: Site::MailDeliver,

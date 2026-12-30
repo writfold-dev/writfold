@@ -118,6 +118,8 @@ fn a_held_request_that_is_dropped_keeps_its_answers() {
     let asked = reads(&mut engine, 1);
     passing(&mut engine, &asked);
     let sent = engine.step(Event::OperatorMail {
+        from: crate::bus::Sender::Operator,
+        id: None,
         to: MAIN,
         text: "also b.rs".into(),
     });

@@ -123,6 +123,8 @@ fn what_is_owed_is_read_again_after_each_settled_call() {
 #[test]
 fn mail_to_the_reviewer_is_queued_and_then_delivered() {
     let views = with_event_at_the_hold(|to| Event::OperatorMail {
+        from: Sender::Operator,
+        id: None,
         to,
         text: "also check TIMEOUT_MS=-1".into(),
     });

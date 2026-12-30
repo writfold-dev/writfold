@@ -380,7 +380,12 @@ fn demo_dispatch(
     done: &mut bool,
 ) {
     let event = match step {
-        Step::Mail(to, text) => Event::OperatorMail { to, text },
+        Step::Mail(to, text) => Event::OperatorMail {
+            from: writfold_harness::bus::Sender::Operator,
+            id: None,
+            to,
+            text,
+        },
         Step::Stop(agent) => Event::Interrupt { agent },
         Step::StopTask(id) => Event::Task(writfold_harness::event::TaskEvent::Stop {
             id,

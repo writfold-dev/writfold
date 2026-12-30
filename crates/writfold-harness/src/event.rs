@@ -149,10 +149,14 @@ pub enum Event {
     Interrupt {
         agent: AgentId,
     },
-    /// The operator's word to a child (`m` in the picker): judged at
-    /// mail-send like any send, then delivered with the child's next
-    /// request, marked as the operator's. Lossless: it is journaled.
+    /// External mail into the session: the operator's word to a child (`m` in
+    /// the picker, `from: Sender::Operator`) or a calling program's message
+    /// from the session inbox (`from: Sender::Program`, #1082). Judged at
+    /// mail-send, then delivered with the recipient's next request. Lossless:
+    /// it is journaled.
     OperatorMail {
+        from: Sender,
+        id: Option<String>,
         to: AgentId,
         text: String,
     },
@@ -424,6 +428,21 @@ pub enum Command {
     Count { agent: AgentId },
     /// Stop a running background task (#989).
     StopTask { id: u64 },
+    /// Record the final fate of a program-sent mail message (#1082).
+    MailFate {
+        id: String,
+        fate: MailFate,
+        reason: Option<String>,
+    },
+}
+
+/// Final fate of a message sent by a calling program (#1082).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MailFate {
+    Delivered,
+    Refused,
+    Bounced,
+    Lapsed,
 }
 
 /// How the operator is signed in, as the journal says it.

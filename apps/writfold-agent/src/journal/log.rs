@@ -2,10 +2,39 @@
 //! it, shared by every writer of the session, so a write that fails leaves
 //! the journal refused for all of them.
 use super::goal::encode;
-use std::fs::File;
+use std::fs::{File, TryLockError};
 use std::io::Write as _;
 use std::panic::Location;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+/// How often a lock is asked for again, 10 ms apart: a list being read in
+/// another terminal holds it for an instant.
+const TRIES: usize = 20;
+
+/// Take the journal's exclusive lock; false when another process holds it.
+pub(super) fn lock(file: &File) -> std::io::Result<bool> {
+    for _ in 0..TRIES {
+        match file.try_lock() {
+            Ok(()) => return Ok(true),
+            Err(TryLockError::WouldBlock) => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(TryLockError::Error(why)) => return Err(why),
+        }
+    }
+    Ok(false)
+}
+
+/// Whether another process currently holds the exclusive lock on the journal
+/// at `at` (i.e. a sitting is actively running, #1082).
+pub fn is_locked(at: &Path) -> bool {
+    let Ok(file) = File::open(at) else {
+        return false;
+    };
+    let locked = Locked(file);
+    matches!(locked.0.try_lock_shared(), Err(TryLockError::WouldBlock))
+}
 
 /// A journal's open file, unlocked when it is let go. Closing it is not
 /// enough: a command being started shares every open file until its `exec`,
@@ -94,6 +123,12 @@ impl Log {
     #[track_caller]
     pub(crate) fn close_change(&self, call: writfold_harness::id::CallId) -> Result<(), String> {
         self.write(&super::change::encode_closed(call), true)
+    }
+
+    /// Write a program-mail fate host line, synced (#1082).
+    #[track_caller]
+    pub(crate) fn fate(&self, line: &super::fate::Fate) -> Result<(), String> {
+        self.write(&super::fate::encode(line), true)
     }
 
     /// Another handle on the open file, to prove who holds its lock.

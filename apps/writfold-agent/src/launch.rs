@@ -70,7 +70,7 @@ impl Project {
     }
 }
 
-pub(crate) fn start(mut options: Options) -> io::Result<u8> {
+pub(crate) fn start(mut options: Options, bounds: crate::inbox::DrivenBounds) -> io::Result<u8> {
     if let Some(seconds) = options.load_test {
         return load::print(seconds, options.children, &mut io::stdout().lock());
     }
@@ -129,24 +129,35 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     }
     if let (true, Some(prompt)) = (wants_model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
-        return refused(one_prompt(&options, root, run, prompt.clone(), tape));
+        return refused(one_prompt(
+            &options,
+            root,
+            run,
+            prompt.clone(),
+            tape,
+            bounds,
+        ));
     }
     if let Some(file) = &options.script {
-        return scripted(&options, root, run, file);
+        return scripted(&options, root, run, file, bounds);
     }
+    if options.once {
+        return print_packet(root, run);
+    }
+    Err(io::Error::other(
+        "nothing to do: use --once, --script, --prompt or no option for the session",
+    ))
+}
+
+fn print_packet(root: PathBuf, run: String) -> io::Result<u8> {
     let project = Project {
         root,
         cwd: env::current_dir()?,
         run,
     };
-    if options.once {
-        let reading = project.packet();
-        io::stdout().lock().write_all(reading.text.as_bytes())?;
-        return Ok(reading.exit);
-    }
-    Err(io::Error::other(
-        "nothing to do: use --once, --script, --prompt or no option for the session",
-    ))
+    let reading = project.packet();
+    io::stdout().lock().write_all(reading.text.as_bytes())?;
+    Ok(reading.exit)
 }
 
 /// Say what the start chose, unless the command line gave both, and keep
@@ -230,6 +241,7 @@ fn scripted(
     root: PathBuf,
     run: String,
     file: &std::path::Path,
+    bounds: crate::inbox::DrivenBounds,
 ) -> io::Result<u8> {
     let at = session::Where {
         kb: root,
@@ -241,7 +253,17 @@ fn scripted(
         mode: options.asked_mode(),
         work: options.work.clone(),
     };
-    let ran = session::run(&at, file, &mut crate::signals::Out(io::stdout().lock()));
+    let limits = session::DrivenLimits {
+        requests: bounds.requests,
+        seconds: bounds.seconds,
+        cancels: None,
+    };
+    let ran = session::run_scripted(
+        &at,
+        file,
+        limits,
+        &mut crate::signals::Out(io::stdout().lock()),
+    );
     refused(ran.map(|(code, _)| code))
 }
 
@@ -342,6 +364,7 @@ fn one_prompt(
     run: String,
     prompt: String,
     tape: provider::Tape,
+    bounds: crate::inbox::DrivenBounds,
 ) -> io::Result<u8> {
     let home = env::var_os("HOME").map(PathBuf::from);
     let (choice, _) = crate::efforts::model(home.as_deref(), options.model_id.clone());
@@ -364,14 +387,20 @@ fn one_prompt(
         mode: options.asked_mode(),
     };
     model.set_record(at.record());
-    let requests = model.canceller();
-    crate::signals::at_signal(move || requests.end());
+    let cancels = model.canceller();
+    let sig_cancels = std::sync::Arc::clone(&cancels);
+    crate::signals::at_signal(move || sig_cancels.end());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {
         let out = &mut io::stdout().lock();
         session::usage::print(&at, &mut model, &about, out)?;
         return Ok(0);
     }
     let out = &mut crate::signals::Out(io::stdout().lock());
-    let (code, _) = session::run_with(&at, prompt, &mut model, out)?;
+    let limits = session::DrivenLimits {
+        requests: bounds.requests,
+        seconds: bounds.seconds,
+        cancels: Some(cancels),
+    };
+    let (code, _) = session::run_driven(&at, prompt, &mut model, limits, out)?;
     Ok(code)
 }

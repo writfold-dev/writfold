@@ -36,6 +36,7 @@ mod full;
 mod goal;
 #[cfg(test)]
 mod host_git;
+mod inbox;
 mod inline;
 mod instructions;
 mod journal;
@@ -214,13 +215,24 @@ fn main() -> ExitCode {
     if let Some(code) = show::main_with(&args) {
         return code;
     }
+    if let Some(code) = inbox::main_with(&args) {
+        return code;
+    }
     if let Some(code) = trees::cli::main_with(&args) {
         return code;
     }
     if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
-    let ran = launch::start(Options::parse());
+    let (filtered, bounds) = match inbox::extract_bounds(&args) {
+        Ok(pair) => pair,
+        Err(why) => {
+            last_word::say(format_args!("writfold: {why}"));
+            return ExitCode::from(2);
+        }
+    };
+    let argv = std::iter::once("writfold-agent".to_owned()).chain(filtered);
+    let ran = launch::start(Options::parse_from(argv), bounds);
     for (line, named) in trees::left::said_at_exit() {
         // Marked only where it was seen: the terminal may be gone, and at a
         // signal the output may be the null device (#1545). A later start

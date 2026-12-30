@@ -95,7 +95,12 @@ pub(super) fn act(step: super::Step, live: &super::Live, scene: &super::Scene) {
             text,
         },
         Step::TakeBack => Event::TakeBack,
-        Step::Mail(to, text) => Event::OperatorMail { to, text },
+        Step::Mail(to, text) => Event::OperatorMail {
+            from: writfold_harness::bus::Sender::Operator,
+            id: None,
+            to,
+            text,
+        },
         Step::Mode(mode) => Event::Mode(mode),
         Step::Rewind(keep) => Event::Rewind {
             agent: AgentId::MAIN,

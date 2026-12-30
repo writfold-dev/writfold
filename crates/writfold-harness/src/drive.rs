@@ -367,6 +367,9 @@ impl Driver {
                 }
             }
             Command::StopTask { id } => ports.tools.stop_task(id),
+            Command::MailFate { id, fate, reason } => {
+                record_mail_fate(&id, fate, reason.as_deref(), ports, shown);
+            }
         }
     }
 
@@ -420,6 +423,23 @@ impl Driver {
         self.push(Event::ToolReturned {
             call: call.id,
             outcome,
+        });
+    }
+}
+
+fn record_mail_fate(
+    id: &str,
+    fate: crate::event::MailFate,
+    reason: Option<&str>,
+    ports: &mut Ports<'_>,
+    shown: &mut Vec<View>,
+) {
+    if let Some(journal) = ports.journal.as_deref_mut()
+        && let Err(why) = journal.mail_fate(id, fate, reason)
+    {
+        shown.push(View::Notice {
+            agent: crate::id::AgentId::MAIN,
+            text: format!("the session journal is incomplete: {why}"),
         });
     }
 }

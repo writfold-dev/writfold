@@ -17,9 +17,9 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
-use writfold_harness_view::cells::{Draw, Room};
-use writfold_harness_view::{live::Composer, scene::Scene};
+use writfold_harness_view::scene::Scene;
 
+mod driven;
 pub(crate) mod moded;
 mod opened;
 mod tooling;
@@ -179,17 +179,30 @@ pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::S
     crate::standings::for_session(&files, home.as_deref()).map_err(io::Error::other)
 }
 
+/// Bounds and cancel handle for a driven sitting (`--prompt` / `--script`, #1082).
+#[derive(Clone, Default)]
+pub struct DrivenLimits {
+    pub requests: Option<u64>,
+    pub seconds: Option<u64>,
+    pub cancels: Option<Arc<crate::cancels::Cancels>>,
+}
+
 /// Run `script_file` in `at` and print the transcript to `out`. The
 /// policy is returned for its timings.
-pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
+pub fn run_scripted(
+    at: &Where,
+    script_file: &Path,
+    limits: DrivenLimits,
+    out: &mut impl Write,
+) -> io::Result<(u8, CorePolicy)> {
     let text = std::fs::read_to_string(script_file)?;
     let script::Script { prompt, mut model } = script::parse(&text).map_err(io::Error::other)?;
-    run_with(at, prompt, &mut model, out)
+    run_driven(at, prompt, &mut model, limits, out)
 }
 
 /// The footer's last word on the main agent: an unsettled end keeps what
 /// it owes.
-fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
+pub(super) fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> {
     if let Some(row) = scene.agents.iter().find(|row| row.agent == AgentId::MAIN) {
         crate::theme::write_line(out, theme, &format!("status: {}", row.status))?;
     }
@@ -207,11 +220,24 @@ pub(crate) fn configure(
     (no_operator, resumed): (bool, bool),
     compact: Option<(u64, u64)>,
 ) -> io::Result<()> {
+    configure_capped(driver, at, set, (no_operator, resumed), compact, None)
+}
+
+pub(super) fn configure_capped(
+    driver: &mut Driver,
+    at: &Where,
+    set: &tools::CoreTools,
+    (no_operator, resumed): (bool, bool),
+    compact: Option<(u64, u64)>,
+    cap: Option<u64>,
+) -> io::Result<()> {
     set.run.roots.present(!no_operator);
     let standings = moded::standings(at, !no_operator, resumed)?;
     tooling::flagged(driver, at, set)?;
+    let base = turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL);
+    let requests = cap.map_or(base, |n| n.max(1).min(base));
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
-        requests: Some(turn(at).0.unwrap_or(writfold_harness::engine::ROOT_FUEL)),
+        requests: Some(requests),
         compact,
         standings,
         own_trees: set.trees.can(),
@@ -221,7 +247,7 @@ pub(crate) fn configure(
     Ok(())
 }
 
-fn compact_marks(model: &dyn Model) -> Option<(u64, u64)> {
+pub(super) fn compact_marks(model: &dyn Model) -> Option<(u64, u64)> {
     let env = std::env::var("WRITFOLD_COMPACT_AT")
         .ok()
         .and_then(|text| text.trim().parse().ok());
@@ -301,106 +327,18 @@ fn report_tool(at: &Where, policy: &CorePolicy) -> tools::Report {
     }
 }
 
-/// Run `prompt` against any model in `at`: the same session as a script's,
-/// with the report drafts that wait said before and after it.
-pub fn run_with(
+/// Run `prompt` against any model in `at` with driven-sitting bounds and inbox.
+pub fn run_driven(
     at: &Where,
     prompt: String,
     model: &mut dyn Model,
+    limits: DrivenLimits,
     out: &mut impl Write,
 ) -> io::Result<(u8, CorePolicy)> {
     waits(at, out)?;
-    let done = one_prompt(at, prompt, model, out)?;
+    let done = driven::one_prompt(at, prompt, model, limits, out)?;
     waits(at, out)?;
     Ok(done)
-}
-
-fn one_prompt(
-    at: &Where,
-    prompt: String,
-    model: &mut dyn Model,
-    out: &mut impl Write,
-) -> io::Result<(u8, CorePolicy)> {
-    let mut policy =
-        CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
-    policy.run = Some(at.run.clone());
-    let set = tool_set(at, &mut policy);
-    let mut driver = Driver::default();
-    // Before anything is written for the session: it may be refused.
-    let (mut engine, first, mut file) = journaled(
-        &mut policy,
-        &at.session,
-        &mut driver,
-        (&mut *model, out, false),
-    )?;
-    attach(&set.kb, &at.run).map_err(io::Error::other)?;
-    let place = crate::faults::Place::of(at);
-    crate::faults::watch(place.clone());
-    let marks = compact_marks(&*model);
-    configure(&mut driver, at, &set, (true, engine.applied() > 0), marks)?; // a script has none to ask (#546)
-    resume_work(&engine, &mut driver, &set, at);
-    for line in refreshed(at).into_iter().chain(exposed(at, &engine)) {
-        crate::theme::write_line(out, &Theme::detect(), &line)?;
-    }
-    let mut scene = shown(first);
-    instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
-    (policy.names).declare(crate::profiles::tell((&at.kb, &at.cwd), &mut driver));
-    driver.push(Event::SessionStart);
-    driver.push(Event::Prompt {
-        agent: AgentId::MAIN,
-        text: prompt,
-    });
-    let mut composer = Composer::default();
-    let theme = Theme::detect();
-    let room = Room {
-        width: 100,
-        measure: theme.measure(),
-        // A program may read this: the answer is as the model wrote it.
-        draw: Draw::Written,
-    };
-    let mut ended = None;
-    let mut signalled = crate::signals::Sitting::over(&set.run.stops);
-    let rest = loop {
-        signalled.heed(&mut driver);
-        let frame = composer.compose(&scene, room, 12);
-        for line in frame.commit {
-            crate::theme::write_line(out, &theme, line.text.trim_end())?;
-        }
-        let mut ports = Ports {
-            model: &mut *model,
-            policy: &mut policy,
-            tools: &set,
-            journal: Some(&mut file),
-        };
-        let Some(mut views) = driver.pump(&mut engine, &mut ports) else {
-            break frame.live;
-        };
-        views.extend(
-            file.broke()
-                .and_then(|at| crate::faults::journal(&place, at)),
-        );
-        for view in &views {
-            if let View::TurnEnded { agent, how } = view
-                && *agent == AgentId::MAIN
-            {
-                ended = Some(*how);
-            }
-            scene.apply(view);
-        }
-    };
-    for line in rest {
-        crate::theme::write_line(out, &theme, line.text.trim_end())?;
-    }
-    footer(out, &scene, &theme)?;
-    let mut ports = Ports {
-        model,
-        policy: &mut policy,
-        tools: &set,
-        journal: Some(&mut file),
-    };
-    close(&mut driver, &mut engine, &mut ports, ended, out)?;
-    file.stand(policy.stands()).map_err(io::Error::other)?;
-    Ok((code(ended), policy))
 }
 
 /// How many report drafts wait for the operator, when any does (#889).
@@ -412,7 +350,7 @@ fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
 }
 
 /// Close the session through its own site; what refuses it is shown.
-fn close(
+pub(super) fn close(
     driver: &mut Driver,
     engine: &mut Engine,
     ports: &mut Ports<'_>,

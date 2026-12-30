@@ -13,6 +13,7 @@ pub mod fold;
 mod json;
 pub mod model;
 mod rows;
+mod stream;
 #[cfg(test)]
 mod tests;
 

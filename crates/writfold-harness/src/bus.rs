@@ -11,18 +11,23 @@ use std::collections::{BTreeMap, VecDeque};
 /// The most mail one agent may have waiting.
 pub const BOX_LIMIT: usize = 64;
 
-/// Who sent a message: an agent, or the operator at the picker.
+/// Who sent a message: an agent, the operator at the picker, or a calling
+/// program through the session's inbox (#1082).
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum Sender {
     Agent(AgentId),
     Operator,
+    Program,
 }
+
+pub use crate::event::MailFate;
 
 /// One message. `seq` is the engine's order, not a time.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Envelope {
     pub seq: u64,
     pub from: Sender,
+    pub id: Option<String>,
     pub to: AgentId,
     pub text: String,
     /// What the operator's message brings with it (#1043). It goes where
@@ -69,6 +74,25 @@ impl Mailboxes {
             .unwrap_or_default()
     }
 
+    /// Take every waiting message from a calling program for `agent`, oldest
+    /// first, leaving agent and operator mail untouched (#1082).
+    pub fn take_program(&mut self, agent: AgentId) -> Vec<Envelope> {
+        let Some(waiting) = self.boxes.get_mut(&agent) else {
+            return Vec::new();
+        };
+        let mut taken = Vec::new();
+        let mut kept = VecDeque::with_capacity(waiting.len());
+        for env in waiting.drain(..) {
+            if env.from == Sender::Program {
+                taken.push(env);
+            } else {
+                kept.push_back(env);
+            }
+        }
+        *waiting = kept;
+        taken
+    }
+
     /// Close an agent's box for good: whatever waits in it is returned,
     /// oldest first, and nothing more is accepted.
     pub fn close(&mut self, agent: AgentId) -> Vec<Envelope> {
@@ -89,6 +113,7 @@ mod tests {
             brings: None,
             seq,
             from: Sender::Agent(AgentId(0)),
+            id: None,
             to: AgentId(to),
             text: format!("m{seq}"),
         }

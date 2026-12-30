@@ -1,9 +1,10 @@
 //! Pure journal counter folding for `writfold-agent show` (#1843).
 use super::model::{
-    AgentUsage, ChildTrack, Messages, Report, add_opt, first_line, fold_first_request,
-    mentions_path, summarize_children,
+    AgentUsage, ChildTrack, Report, add_opt, first_line, fold_first_request, mentions_path,
+    summarize_children,
 };
-use crate::journal::{Line, Read};
+use super::stream::StreamState;
+use crate::journal::{Line, Read, fate::Fate};
 use crate::read_address::{Address, resolve};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use writfold_harness::{
@@ -11,7 +12,20 @@ use writfold_harness::{
     event::{Command, Event, Released, Reply, Used, View},
     id::{AgentId, CallId},
     tool::{Kind, Status},
+    turn::Ended,
 };
+
+/// Full session fold shared by `show` (#1843) and `wait` (#1082).
+#[derive(Clone, Debug, Default)]
+pub struct SessionFold {
+    pub report: Report,
+    /// Append-only transcript rows in journal order (`wait --after ROW`).
+    pub rows: Vec<String>,
+    /// Each `fate` journal line together with its 0-based index in `rows`.
+    pub fates: Vec<(usize, Fate)>,
+    /// How `main`'s latest turn ended, if it has ended.
+    pub ended: Option<Ended>,
+}
 
 struct State {
     engine: Engine,
@@ -31,9 +45,9 @@ struct State {
     given_by_call: BTreeMap<CallId, String>,
     reports: Vec<String>,
     reread: BTreeSet<String>,
-    messages: Messages,
     parent_lost: usize,
     children_lost: usize,
+    stream: StreamState,
 }
 
 impl State {
@@ -56,9 +70,9 @@ impl State {
             given_by_call: BTreeMap::new(),
             reports: Vec::new(),
             reread: BTreeSet::new(),
-            messages: Messages::default(),
             parent_lost: 0,
             children_lost: 0,
+            stream: StreamState::default(),
         }
     }
 
@@ -78,6 +92,7 @@ impl State {
             Line::Released(release) => self.on_released_line(*release),
             Line::Given(given) => self.on_given_line(given),
             Line::Applied(event) => self.on_applied(event),
+            Line::Fate(fate) => self.stream.on_fate(fate),
             Line::Report(_)
             | Line::Stood(_)
             | Line::Reconciled { .. }
@@ -148,6 +163,12 @@ impl State {
             }
             Event::Instructions(told) => {
                 self.instructions_bytes = Some(told.files.iter().map(|f| f.bytes).sum());
+            }
+            Event::Prompt { agent, .. } if *agent == AgentId::MAIN => {
+                self.stream.ended = None;
+            }
+            Event::SessionEnd { how: Some(how) } => {
+                self.stream.ended = Some(*how);
             }
             Event::ModelText { agent, text } if *agent != AgentId::MAIN => {
                 self.child_mut(*agent).last_text.push_str(text);
@@ -237,6 +258,7 @@ impl State {
     }
 
     fn on_view(&mut self, view: View) {
+        self.stream.on_view(&view);
         match view {
             View::AgentAdded {
                 agent,
@@ -259,15 +281,17 @@ impl State {
                 }
                 self.ended_children.push_back(agent);
             }
-            View::MailQueued { .. } => self.messages.sent = self.messages.sent.saturating_add(1),
+            View::MailQueued { .. } => {
+                self.stream.messages.sent = self.stream.messages.sent.saturating_add(1);
+            }
             View::MailDelivered { .. } => {
-                self.messages.delivered = self.messages.delivered.saturating_add(1);
+                self.stream.messages.delivered = self.stream.messages.delivered.saturating_add(1);
             }
             View::MailBounced { .. } => {
-                self.messages.returned = self.messages.returned.saturating_add(1);
+                self.stream.messages.returned = self.stream.messages.returned.saturating_add(1);
             }
             View::MailRefused { .. } => {
-                self.messages.refused = self.messages.refused.saturating_add(1);
+                self.stream.messages.refused = self.stream.messages.refused.saturating_add(1);
             }
             View::Refused {
                 call: Some(call),
@@ -323,7 +347,7 @@ impl State {
         }
     }
 
-    fn finish(self, read: &Read) -> Report {
+    fn finish(self, read: &Read) -> SessionFold {
         let (children, children_usage, wait, stats) =
             summarize_children(self.children, (self.parent_wait_ms, self.parent_wait_s));
         let mut total = self.parent.clone();
@@ -337,7 +361,7 @@ impl State {
             let count = spawns_refused.entry(reason).or_default();
             *count = count.saturating_add(1);
         }
-        Report {
+        let report = Report {
             versions: crate::journal::stamp::said(&read.builds),
             children_started: stats.started,
             child_turns: stats.turns,
@@ -349,21 +373,32 @@ impl State {
             total,
             children,
             reread_after_report: self.reread.into_iter().collect(),
-            messages: self.messages,
+            messages: self.stream.messages,
             wait,
             spawns_refused,
             results_lost: self.parent_lost.saturating_add(self.children_lost),
             parent_lost: self.parent_lost,
             children_lost: self.children_lost,
+        };
+        SessionFold {
+            report,
+            rows: self.stream.rows,
+            fates: self.stream.fates,
+            ended: self.stream.ended,
         }
     }
 }
 
-/// Fold all `#1843` fleet counters from a read journal.
-pub fn fold(read: &Read) -> Report {
+/// Fold all `#1843` fleet counters and `#1082` transcript rows from a journal.
+pub fn fold_session(read: &Read) -> SessionFold {
     let mut state = State::new();
     for row in &read.rows {
         state.step_row(row);
     }
     state.finish(read)
+}
+
+/// Fold all `#1843` fleet counters from a read journal.
+pub fn fold(read: &Read) -> Report {
+    fold_session(read).report
 }

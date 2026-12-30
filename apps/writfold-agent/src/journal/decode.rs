@@ -59,6 +59,8 @@ pub enum Line {
     ChangeClosed {
         call: CallId,
     },
+    /// Final fate of a calling program's inbox line (#1082).
+    Fate(super::fate::Fate),
 }
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
@@ -364,6 +366,9 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(closed) = value.get("change_closed") {
         return super::change::decode_closed(closed).map(|call| Line::ChangeClosed { call });
+    }
+    if let Some(fate) = value.get("fate") {
+        return super::fate::decode(fate).map(Line::Fate);
     }
     event(&value["applied"]).map(Line::Applied)
 }

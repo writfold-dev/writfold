@@ -17,7 +17,7 @@ enum Timer {
 impl Timer {
     fn deadline(self, engine: &mut Engine) -> Option<&mut u64> {
         match self {
-            Self::Send(id) => Some(&mut engine.sends.get_mut(&id)?.2),
+            Self::Send(id) => Some(&mut engine.sends.get_mut(&id)?.deadline_ms),
             Self::Session(id) => Some(&mut engine.sessions.get_mut(&id)?.1),
             Self::Compaction => Some(&mut engine.compacting.as_mut()?.asked.as_mut()?.2),
             Self::Call(id, pos) => engine
@@ -83,8 +83,8 @@ impl Engine {
 
     fn sites(&self, unasked: &[Consult], mut visit: impl FnMut(Timer, u64, bool)) {
         let held = |id: Consult| unasked.contains(&id);
-        for (&id, (_, _, at)) in &self.sends {
-            visit(Timer::Send(id), *at, held(id));
+        for (&id, send) in &self.sends {
+            visit(Timer::Send(id), send.deadline_ms, held(id));
         }
         for (&id, (_, at)) in &self.sessions {
             visit(Timer::Session(id), *at, held(id));

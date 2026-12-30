@@ -6,19 +6,20 @@
 //! `native::mail` (proved); everything here is bookkeeping around them.
 use super::{Engine, Hold, Slot, steer::site_of};
 use crate::{
-    bus::{Envelope, Refused, Sender},
+    bus::{Envelope, MailFate, Sender},
     event::{Command, Released, View},
     id::{AgentId, Consult},
     site::{Site, Verdict},
     tool::Status,
+    turn::Phase,
 };
-use writfold_core::{
-    guard::Decision,
-    native::mail::{self, Route},
-};
+use writfold_core::{guard::Decision, native::mail};
 
 mod addresses;
 mod bounce;
+pub(crate) use bounce::{
+    PendingSend, bounce_program_on_end, emit_fate, queue_with, refuse_program_delivery,
+};
 
 fn count(items: usize) -> u32 {
     u32::try_from(items).unwrap_or(u32::MAX)
@@ -26,7 +27,7 @@ fn count(items: usize) -> u32 {
 
 impl Engine {
     /// Who an address names, and what the kernel answers about it.
-    fn route_to(&self, address: &str) -> (Route, Option<AgentId>) {
+    pub(super) fn route_to(&self, address: &str) -> (mail::Route, Option<AgentId>) {
         let held = |ended: bool| {
             (self.at_address(address).into_iter())
                 .filter(|(_, state)| state.finished == ended)
@@ -46,30 +47,11 @@ impl Engine {
         address: &str,
         text: String,
     ) -> Result<(), String> {
-        let (route, to) = self.route_to(address);
-        let to = match (route, to) {
-            (Route::Queue, Some(to)) => to,
-            (Route::Ambiguous, _) => return Err(format!("{address} names more than one agent")),
-            (Route::Ended, _) => return Err(self.ended_address(address)),
-            (Route::Queue | Route::Unknown, _) => return Err(format!("no agent at {address}")),
-        };
-        let envelope = Envelope {
-            brings: None,
-            seq: self.applied(),
-            from,
-            to,
-            text: text.clone(),
-        };
-        self.mail.post(envelope).map_err(|why| match why {
-            Refused::Full => format!("{address}'s box is full; try again later"),
-            Refused::Unknown => format!("no agent at {address}"),
-        })?;
-        self.shown.push(View::MailQueued { from, to, text });
-        Ok(())
+        queue_with(self, from, None, address, text)
     }
 
     /// Mail to a child that ended says where to read what it did (#1064).
-    fn ended_address(&self, address: &str) -> String {
+    pub(super) fn ended_address(&self, address: &str) -> String {
         let number = (self.at_address(address).into_iter())
             .filter(|(_, state)| state.finished)
             .map(|(id, _)| id.0)
@@ -102,22 +84,51 @@ impl Engine {
         self.returned(call.id, outcome, out);
     }
 
-    /// The operator's mail: judged at mail-send first, under a wait of its
-    /// own, then queued like any other.
-    pub(crate) fn operator_mail(&mut self, to: AgentId, text: String, out: &mut Vec<Command>) {
+    /// External mail (operator or calling program): judged at mail-send first,
+    /// under a wait of its own, then queued like any other.
+    pub(crate) fn operator_mail(
+        &mut self,
+        from: Sender,
+        id: Option<String>,
+        to: AgentId,
+        text: String,
+        out: &mut Vec<Command>,
+    ) {
         let live = self.agents.get(&to).is_some_and(|state| !state.finished);
         if !live {
+            let reason = "that agent has ended; nothing was queued".to_owned();
             out.push(Command::Show(View::MailRefused {
-                from: Sender::Operator,
+                from,
                 to: format!("agent {}", to.0),
                 text,
-                reason: "that agent has ended; nothing was queued".to_owned(),
+                reason: reason.clone(),
             }));
+            emit_fate(id, MailFate::Refused, Some(reason), out);
+            return;
+        }
+        if from == Sender::Program && to == AgentId::MAIN && self.phase(to) == Some(Phase::Idle) {
+            let reason = "the turn ended first".to_owned();
+            out.push(Command::Show(View::MailBounced {
+                from,
+                to,
+                text,
+                reason: reason.clone(),
+            }));
+            emit_fate(id, MailFate::Bounced, Some(reason), out);
             return;
         }
         let consult = self.fresh();
         let deadline_ms = self.now_ms().saturating_add(Site::MailSend.deadline_ms());
-        self.sends.insert(consult, (to, text, deadline_ms));
+        self.sends.insert(
+            consult,
+            PendingSend {
+                from,
+                id,
+                to,
+                text,
+                deadline_ms,
+            },
+        );
         out.push(Command::Consult {
             agent: to,
             site: Site::MailSend,
@@ -140,8 +151,8 @@ impl Engine {
     ) -> bool {
         match site {
             Site::MailSend if self.sends.contains_key(&consult) => {
-                if let Some((to, text, _)) = self.sends.remove(&consult) {
-                    self.sent(to, text, verdict, out);
+                if let Some(send) = self.sends.remove(&consult) {
+                    self.sent(send, verdict, out);
                 }
                 true
             }
@@ -181,27 +192,43 @@ impl Engine {
         .is_some_and(|hold| hold.slots.iter().any(|slot| slot.consult == consult))
     }
 
-    fn sent(&mut self, to: AgentId, text: String, verdict: &Verdict, out: &mut Vec<Command>) {
+    fn sent(&mut self, send: PendingSend, verdict: &Verdict, out: &mut Vec<Command>) {
+        let PendingSend {
+            from, id, to, text, ..
+        } = send;
         let Some(address) = self
             .agents
             .get(&to)
             .map(|state| self.sitting_address(state).to_owned())
         else {
+            emit_fate(id, MailFate::Refused, Some("unknown recipient".into()), out);
             return;
         };
+        if from == Sender::Program && to == AgentId::MAIN && self.phase(to) == Some(Phase::Idle) {
+            let reason = "the turn ended first".to_owned();
+            out.push(Command::Show(View::MailBounced {
+                from,
+                to,
+                text,
+                reason: reason.clone(),
+            }));
+            emit_fate(id, MailFate::Bounced, Some(reason), out);
+            return;
+        }
         let result = if verdict.decision == Decision::Pass {
-            self.queue(Sender::Operator, &address, text.clone())
+            queue_with(self, from, id.clone(), &address, text.clone())
         } else {
             Err(verdict.reason.clone())
         };
         out.extend(self.shown.drain(..).map(Command::Show));
         if let Err(reason) = result {
             out.push(Command::Show(View::MailRefused {
-                from: Sender::Operator,
+                from,
                 to: address,
                 text,
-                reason,
+                reason: reason.clone(),
             }));
+            emit_fate(id, MailFate::Refused, Some(reason), out);
         }
     }
 
@@ -319,7 +346,7 @@ impl Engine {
                 }
                 continue;
             }
-            let Envelope { from, text, .. } = slot.envelope.clone();
+            let Envelope { from, id, text, .. } = slot.envelope.clone();
             match (passed, slot.answer) {
                 (true, Some(Ok(()))) => {
                     out.push(Command::Show(View::MailDelivered {
@@ -327,9 +354,17 @@ impl Engine {
                         to: agent,
                         text: text.clone(),
                     }));
+                    emit_fate(id, MailFate::Delivered, None, out);
                     released.push(Released::Mail { from, text });
                 }
+                (_, Some(Err(reason))) if from == Sender::Program => {
+                    refuse_program_delivery(self, agent, id, text, reason, out);
+                }
                 (_, Some(Err(reason))) => self.bounce(slot.envelope, &reason, out),
+                _ if from == Sender::Program => {
+                    let reason = "mail-deliver did not answer".to_owned();
+                    refuse_program_delivery(self, agent, id, text, reason, out);
+                }
                 _ => self.bounce(slot.envelope, "mail-deliver did not answer", out),
             }
         }
@@ -360,12 +395,12 @@ impl Engine {
     pub(crate) fn expire_sends(&mut self, out: &mut Vec<Command>) {
         let now = self.now_ms();
         let late: Vec<Consult> = (self.sends.iter())
-            .filter(|(_, (_, _, at))| *at <= now)
+            .filter(|(_, send)| send.deadline_ms <= now)
             .map(|(id, _)| *id)
             .collect();
         for consult in late {
-            if let Some((to, text, _)) = self.sends.remove(&consult) {
-                self.sent(to, text, &Verdict::expired(Site::MailSend), out);
+            if let Some(send) = self.sends.remove(&consult) {
+                self.sent(send, &Verdict::expired(Site::MailSend), out);
             }
         }
     }
