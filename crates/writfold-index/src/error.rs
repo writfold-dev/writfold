@@ -23,7 +23,7 @@ pub enum KbError {
     /// fault, with the text it was found in. Shown as the first fault's
     /// compact line; the application renders the whole report.
     #[error("refused: {}", writfold_sources::defs::why(.0))]
-    Definition(Box<writfold_domain::diag::Report>),
+    Definition(Box<writfold_sources::diag::Report>),
     #[error("refused: {0}")]
     Cursor(#[from] crate::cursor::CursorError),
     #[error("filesystem: {0}")]

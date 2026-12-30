@@ -7,7 +7,7 @@ use super::wf_render::Cx;
 use crate::defs::Sink;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use writfold_core::vocab::graph::{LifeCheck, kind_has_cycle, kinds_acyclic, one_lifecycle};
-use writfold_domain::diag::Severity;
+use writfold_sources::diag::Severity;
 
 /// All ancestors of `e` in the `is_a` graph, ordered by `(distance, qname)`
 /// with diamonds deduplicated (`parents_any_order`, #1814).

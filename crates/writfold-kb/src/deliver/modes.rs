@@ -8,7 +8,7 @@ use super::config::{self, DIR, MODES};
 use crate::emit::{Answer, More, Row};
 use crate::error::{KbError, Result};
 use std::path::Path;
-use writfold_domain::diag::suggest::{did_you_mean, suggest};
+use writfold_sources::diag::suggest::{did_you_mean, suggest};
 
 /// Every mode name: the built-in ones, then each mode file's.
 pub fn names(root: &Path) -> Vec<String> {

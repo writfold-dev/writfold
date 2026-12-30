@@ -7,7 +7,7 @@ use super::def::{
 use super::{def_class, places};
 use crate::defs::{Check, Field, Slot, Spanned, Text, Value};
 use std::path::Path;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 const KEYS: [&str; 36] = [
     "called_by",

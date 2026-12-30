@@ -4,6 +4,7 @@ mod citation_fields;
 pub mod citations;
 mod code_cite;
 pub mod defs;
+pub mod diag;
 mod document_edit;
 mod document_lines;
 pub mod documents;

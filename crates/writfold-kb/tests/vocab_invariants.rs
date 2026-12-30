@@ -12,10 +12,10 @@ mod support;
 use std::path::Path;
 use support::vocab::put;
 use support::{TestResult, World, world};
-use writfold_domain::diag::{Report, Style, render};
 use writfold_kb::Verb;
 use writfold_kb::vocab::decl_invariants::Form;
 use writfold_kb::vocab::decl_life;
+use writfold_sources::diag::{Report, Style, render};
 
 const HEAD: &str = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"active\", \"deprecated\", \"retired\", \"archived\"]\nedges = [\"active -> deprecated\", \"deprecated -> retired\", \"retired -> archived\"]\nfinal = [\"archived\"]\n";
 

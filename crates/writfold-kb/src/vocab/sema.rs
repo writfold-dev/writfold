@@ -15,8 +15,8 @@ use super::names::{self, Found};
 use super::{Kind, Lifecycle, Relation};
 use crate::defs::Sink;
 use writfold_core::guard::Fact;
-use writfold_domain::diag::suggest::did_you_mean;
-use writfold_domain::diag::{Report, Severity, Span};
+use writfold_sources::diag::suggest::did_you_mean;
+use writfold_sources::diag::{Report, Severity, Span};
 
 /// One parsed file with the text it was read from.
 pub struct Ent<'a, T> {

@@ -13,7 +13,7 @@
 //! [`Slot::Broken`], which silences every later check on that key.
 use super::Sink;
 use super::lex::{Cursor, Fault, integer, string};
-use writfold_domain::diag::Span;
+use crate::diag::Span;
 
 pub use super::doc::{Doc, Entry, Slot, Spanned, Table, Text, Value};
 

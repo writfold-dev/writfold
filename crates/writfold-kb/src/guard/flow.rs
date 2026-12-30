@@ -12,8 +12,8 @@ use super::rules::{self, Rule};
 use crate::defs::{Check, Field, Problem};
 use std::path::{Path, PathBuf};
 use writfold_core::flow::{Place, Say, row_rule};
-use writfold_domain::diag::{Report, Span};
 use writfold_sources::defs::{Dialect, Slot};
+use writfold_sources::diag::{Report, Span};
 
 /// The flows directory beside `guards/`.
 pub const DIR: &str = ".writfold/flows";

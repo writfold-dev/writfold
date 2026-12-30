@@ -12,7 +12,7 @@ use super::names::is_qname;
 use super::{Decl, EachFrom, KIND_SCHEMA, Kind, RELATION_SCHEMA, Relation, Words};
 use crate::defs::schema;
 use crate::defs::{Check, Dialect, Field, Spanned};
-use writfold_domain::diag::{Report, Span};
+use writfold_sources::diag::{Report, Span};
 
 /// The keys a kind file may have (the grammar page is held to them).
 pub const KIND_KEYS: [&str; 6] = [

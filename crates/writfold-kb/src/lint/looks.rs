@@ -10,7 +10,7 @@ use crate::defs::Sink;
 use std::collections::BTreeMap;
 use std::path::Path;
 use writfold_core::observe::Status;
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 /// Every negative look of an undeclared kind, as one warning per kind.
 pub fn check(kb: &Path) -> Report {

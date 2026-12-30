@@ -7,7 +7,7 @@ use super::{File, Kind};
 use crate::gate::def::Origin;
 use crate::guard::{flow, flow_text, rules};
 use std::path::{Path, PathBuf};
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 /// The instructions files that may repeat the flow text.
 const FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
@@ -15,7 +15,7 @@ const FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
 fn report(file: &str, text: &str, generated: &str) -> Report {
     if flow_text::same(text, generated) == Some(false) {
         let at = text.find(flow_text::BEGIN);
-        let span = at.map(|i| writfold_domain::diag::Span::new(i, i + flow_text::BEGIN.len()));
+        let span = at.map(|i| writfold_sources::diag::Span::new(i, i + flow_text::BEGIN.len()));
         let mut sink = writfold_sources::defs::Sink::new(file, text);
         let d = sink.push(
             Severity::Warning,

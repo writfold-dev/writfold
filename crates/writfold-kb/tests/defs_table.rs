@@ -4,9 +4,9 @@
 //! wrong, at its line, and never blame a key the file does not have.
 use std::error::Error;
 use std::path::Path;
-use writfold_domain::diag::{Diagnostic, Report};
 use writfold_kb::gate::def::Origin;
 use writfold_kb::gate::def_check;
+use writfold_sources::diag::{Diagnostic, Report};
 
 #[path = "guide_toml/blocks.rs"]
 mod blocks;

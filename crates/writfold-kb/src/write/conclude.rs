@@ -8,7 +8,7 @@
 use crate::defs::Sink;
 use crate::error::{KbError, Result};
 use writfold_core::investigation::{Hypothesis, conclude};
-use writfold_domain::diag::{Span, suggest};
+use writfold_sources::diag::{Span, suggest};
 use writfold_sources::documents::MarkdownDocument;
 
 /// `H` followed by digits, and the rest of the text.

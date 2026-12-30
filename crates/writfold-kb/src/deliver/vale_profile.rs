@@ -21,7 +21,7 @@ use crate::defs::fields::Field;
 use crate::defs::{Check, Spanned, Text};
 use crate::gate::def_check::schema;
 use writfold_core::vale::BlockFrom;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 pub const SCHEMA: &str = "writfold-vale-profile/1";
 /// The oldest Vale with `--counts`.

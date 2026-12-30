@@ -145,7 +145,7 @@ fn definitions(kb: &Dir) -> TestResult {
     Ok(())
 }
 
-fn render(report: &writfold_domain::diag::Report) -> String {
+fn render(report: &writfold_sources::diag::Report) -> String {
     let mut out = String::new();
     for d in &report.diagnostics {
         out.push_str(&format!("{d:?}\n"));

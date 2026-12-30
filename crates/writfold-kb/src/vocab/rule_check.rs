@@ -11,8 +11,8 @@ use super::rule_check_lookup::{
 use super::{RuleDecl, Vocabulary};
 use crate::defs::Sink;
 use std::collections::BTreeMap;
-use writfold_domain::diag::{Report, Span};
 use writfold_records::vocab::ast::*;
+use writfold_sources::diag::{Report, Span};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum ExprKind {

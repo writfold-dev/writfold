@@ -223,9 +223,9 @@ fn lint(w: &World) -> TestResult<String> {
     };
     let output = writfold_kb::run(&w.request(verb_))?;
     let report = output.shown.unwrap_or_default();
-    Ok(writfold_domain::diag::render::render(
+    Ok(writfold_sources::diag::render::render(
         &report,
-        &writfold_domain::diag::render::Style::plain(),
+        &writfold_sources::diag::render::Style::plain(),
     ))
 }
 

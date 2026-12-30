@@ -5,11 +5,11 @@ pub(super) use super::lower_vocab_life::lower_lifecycle;
 use super::{Decl, EachFrom, FieldDecl, Kind, Pairs, Relation, RuleDecl, Words};
 use crate::defs::{Sink, Spanned};
 use std::collections::BTreeSet;
-use writfold_domain::diag::{Report, Span};
 use writfold_records::vocab::ast::{
     self, Alt, CountDir, CountWord, ExtendKindDecl, KindDecl, Member, NameTok, RelProp,
     RelationDecl, TypeExpr,
 };
+use writfold_sources::diag::{Report, Span};
 
 pub(super) fn line_of(text: &str, offset: u32) -> u32 {
     let at = usize::try_from(offset)

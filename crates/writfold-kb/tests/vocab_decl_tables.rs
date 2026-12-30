@@ -3,8 +3,8 @@
 //! declarations, and each fault in them is reported at its place
 //! (`WRITFOLD_KB_BLESS=1` rewrites the golden).
 use std::path::Path;
-use writfold_domain::diag::{Style, render};
 use writfold_kb::vocab::{Allowed, EachFrom, FieldType, decl, decl_life};
+use writfold_sources::diag::{Style, render};
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
@@ -205,7 +205,7 @@ fn an_unknown_field_key_lists_every_key_a_field_takes() -> TestResult {
         Err(report) => report,
     };
     let notes: Vec<&String> = report.diagnostics.iter().flat_map(|d| &d.notes).collect();
-    let all = writfold_domain::diag::suggest::listed(&writfold_kb::vocab::decl_field::KEYS);
+    let all = writfold_sources::diag::suggest::listed(&writfold_kb::vocab::decl_field::KEYS);
     let want = format!("the keys a field takes are {}", all.ok_or("no list")?);
     assert!(notes.iter().any(|n| **n == want), "{notes:?}");
     assert!(want.contains("type"), "{want}");

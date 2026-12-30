@@ -18,7 +18,7 @@ fn asset(w: &World, id: &str, kind: &str, more: &str) -> TestResult {
     put(w, &format!("inventory/assets/{id}.json"), &text)
 }
 
-fn lint(w: &World) -> TestResult<(writfold_domain::diag::Report, u8)> {
+fn lint(w: &World) -> TestResult<(writfold_sources::diag::Report, u8)> {
     let verb = Verb::Lint {
         paths: Vec::new(),
         repo: None,

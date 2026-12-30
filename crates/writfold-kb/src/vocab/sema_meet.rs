@@ -8,7 +8,7 @@ use crate::defs::Sink;
 use std::collections::BTreeSet;
 use writfold_core::vocab::Shape;
 use writfold_core::vocab::graph::{field_meet, shape_narrows};
-use writfold_domain::diag::Severity;
+use writfold_sources::diag::Severity;
 
 pub(super) fn field_shape(f: &FieldDecl) -> Shape {
     match f.element() {

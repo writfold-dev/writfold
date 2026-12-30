@@ -8,8 +8,8 @@ use crate::defs::{Sink, Slot, Value, toml};
 use crate::error::{KbError, Result};
 use crate::gate::def;
 use std::path::Path;
-use writfold_domain::diag::suggest::{did_you_mean, suggest};
-use writfold_domain::diag::{Report, Span};
+use writfold_sources::diag::suggest::{did_you_mean, suggest};
+use writfold_sources::diag::{Report, Span};
 
 /// Where `word` is written in step `step` of a template's text.
 pub fn span_of(text: &str, step: &str, word: &str) -> Option<Span> {

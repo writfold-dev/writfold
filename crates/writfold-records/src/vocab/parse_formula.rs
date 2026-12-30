@@ -1,7 +1,7 @@
 //! Recursive-descent parser for Alloy-style rule formulas (#1815).
 use super::ast::*;
 use super::parse::Parser;
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 pub(crate) fn parse_formula(p: &mut Parser<'_>) -> Result<Formula, Diag> {
     let mut left = parse_iff(p)?;

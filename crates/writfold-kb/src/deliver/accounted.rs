@@ -12,7 +12,7 @@ use crate::gate::checklist::blocks::Excuse;
 use crate::session::Session;
 use crate::stale::Verdict;
 use writfold_core::claims::{Block, Standing, accounted};
-use writfold_domain::diag::suggest::suggest;
+use writfold_sources::diag::suggest::suggest;
 
 /// A block's tag, read from its end.
 enum Tag {

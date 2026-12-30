@@ -44,7 +44,7 @@ fn line_of(text: &str, at: u32) -> u32 {
 /// else where `past` does.
 fn line(hit: &Hit<'_, Lifecycle>, (from, to): (&str, &str)) -> u32 {
     let l = hit.decl;
-    let of = |list: &[(String, String)], at: &[writfold_domain::diag::Span]| {
+    let of = |list: &[(String, String)], at: &[writfold_sources::diag::Span]| {
         let i = list.iter().position(|(a, b)| a == from && b == to)?;
         Some(line_of(hit.text, at.get(i)?.start))
     };

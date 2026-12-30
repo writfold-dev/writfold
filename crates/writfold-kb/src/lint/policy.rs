@@ -5,7 +5,7 @@
 //! warning, not an error: a team may want exactly that.
 use super::{File, Kind};
 use crate::defs::{Sink, Slot, toml};
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 /// The warning for one file, if it applies.
 fn waivable(f: &File) -> Option<Report> {

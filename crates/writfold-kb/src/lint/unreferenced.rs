@@ -12,7 +12,7 @@ use super::graph::{Graph, NodeKind};
 use crate::defs::{Sink, files::words};
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 /// What `kb lint` found: the warnings, and the note when it could not judge.
 pub struct Found {

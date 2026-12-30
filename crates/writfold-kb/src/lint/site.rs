@@ -10,7 +10,7 @@ use crate::guard::posture::{self, FILE};
 use crate::guard::rules;
 use std::path::Path;
 use writfold_core::guard::Mode;
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 fn report(kb: &Path, text: &str) -> Report {
     if let Err(report) = posture::check(text, FILE) {

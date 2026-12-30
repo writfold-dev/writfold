@@ -11,7 +11,7 @@ use crate::defs::Problem;
 use crate::defs::discover::{Lister, list, unlisted};
 use sha2::{Digest, Sha256};
 use std::path::Path;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 /// One file of a directory: read, or the problem that it did not.
 #[derive(Clone, Debug)]

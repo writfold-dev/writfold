@@ -1,7 +1,7 @@
 //! Lint exit decision kernel (#1404): whether a report's error and warning
 //! counts block (exit 2). Translated and proved (`proofs/Writfold/Walk.lean`).
 //! All diagnostic formatting, span, and report types live in
-//! `writfold_domain::diag` so wording edits do not touch `writfold-core`.
+//! `writfold_sources::diag` so wording edits do not touch `writfold-core`.
 
 /// Whether a lint blocks (exit 2): any error, or any warning under
 /// `--deny-warnings`. Translated and proved (`proofs/Writfold/Walk.lean`).

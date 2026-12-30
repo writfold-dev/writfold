@@ -13,7 +13,7 @@ use super::wf::{Failed, Normal};
 use super::{FieldDecl, Kind, Lifecycle, Relation};
 use crate::defs::Sink;
 use writfold_core::ontology::Fault;
-use writfold_domain::diag::{Severity, Span};
+use writfold_sources::diag::{Severity, Span};
 
 /// The checker's answer about one vocabulary.
 pub struct Cx<'c, 'i, 'a> {

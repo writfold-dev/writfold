@@ -8,7 +8,7 @@ use crate::error::{KbError, Result};
 use crate::vocab::cited::{Gone, Located, Lookup};
 use crate::vocab::vref::{self, VRef};
 use writfold_core::verdict::{self as kernel, Found, Pinned};
-use writfold_domain::diag::suggest::did_you_mean;
+use writfold_sources::diag::suggest::did_you_mean;
 
 /// `def=` is 16 hexadecimal digits.
 pub fn is_def(text: &str) -> bool {

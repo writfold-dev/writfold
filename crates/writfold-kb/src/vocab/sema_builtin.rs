@@ -8,7 +8,7 @@ use super::{Allowed, FieldDecl, FieldType, Kind};
 use crate::defs::Sink;
 use writfold_core::vocab::Shape;
 use writfold_core::vocab::graph::{extension_valid, shape_narrows};
-use writfold_domain::diag::Severity;
+use writfold_sources::diag::Severity;
 
 fn builtin_field_shape(b: &BuiltinField) -> Shape {
     match b.ty {

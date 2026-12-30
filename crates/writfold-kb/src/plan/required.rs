@@ -254,8 +254,8 @@ pub fn check(kb: &Path, repo: Option<(&Path, &str)>, required: &Required) -> Res
         d.label(&format!(
             "no {DIR}/{name}.toml in the KB root or the repository"
         ));
-        d.help = writfold_domain::diag::suggest::did_you_mean(
-            &writfold_domain::diag::suggest(name, &known),
+        d.help = writfold_sources::diag::suggest::did_you_mean(
+            &writfold_sources::diag::suggest(name, &known),
             '`',
         );
         return Err(KbError::Definition(Box::new(sink.report())));

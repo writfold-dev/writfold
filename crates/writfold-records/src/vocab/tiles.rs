@@ -4,7 +4,7 @@
 use super::ast::{Diag, TokVal, Token, off};
 use super::lex::{check_line_discipline, match_symbol, scan_text};
 use super::words::{is_backtick_name, is_bare_word};
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 /// Independent verifier (`tiles`, step 2).
 pub fn tiles(src: &str, tokens: &[Token]) -> Result<(), Diag> {

@@ -1,7 +1,7 @@
 //! Field type expression parser for `.vocab` declarations (#1815).
 use super::ast::*;
 use super::parse::Parser;
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 pub(super) fn parse_type(p: &mut Parser<'_>) -> Result<TypeExpr, Diag> {
     if p.is_word(0, "list") && p.is_word(1, "of") {

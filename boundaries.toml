@@ -124,7 +124,7 @@ order = ["kb", "crate"]
 against = []
 
 [crate.writfold-domain]
-order = ["ids", "text", "units", "plan_view", "diag", "crate"]
+order = ["ids", "text", "units", "plan_view", "crate"]
 against = []
 
 [crate.writfold-runtime]
@@ -137,7 +137,7 @@ against = []
 
 [crate.writfold-sources]
 order = [
-  "defs", "instant", "slice", "unicode_data", "unicode", "document_lines", "crate",
+  "diag", "defs", "instant", "slice", "unicode_data", "unicode", "document_lines", "crate",
   "citation_fields", "code_cite", "documents", "document_edit", "frontmatter", "line_range",
   "citations", "material", "read_contract", "url", "snapshot",
 ]

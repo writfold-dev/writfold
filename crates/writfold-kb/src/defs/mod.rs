@@ -2,8 +2,8 @@
 //! rules, plan templates …): one reader with spans ([`toml`]), typed
 //! access that reports every fault ([`fields`]), and the sink the faults
 //! go to. Every fault becomes a [`Diagnostic`] with the file, line and
-//! column, ready for [`writfold_domain::diag::render`].
-use writfold_domain::diag::{Diagnostic, Report, Severity};
+//! column, ready for [`writfold_sources::diag::render`].
+use writfold_sources::diag::{Diagnostic, Report, Severity};
 
 pub mod called_by;
 pub mod discover;

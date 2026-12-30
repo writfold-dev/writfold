@@ -414,7 +414,7 @@ fn reported(found: &crate::gate::def::Inventory, answer: &mut Answer) {
     if found.problems.is_empty() {
         return;
     }
-    let mut report = writfold_domain::diag::Report::default();
+    let mut report = writfold_sources::diag::Report::default();
     for (_, problem) in &found.problems {
         report.extend(problem.report.clone());
     }

@@ -5,7 +5,7 @@ use crate::defs::Problem;
 use crate::gate::def::Origin;
 use crate::history::links::{PATH, check};
 use std::path::Path;
-use writfold_domain::diag::{Report, Source};
+use writfold_sources::diag::{Report, Source};
 
 /// The KB root's tracker vocabulary, when it exists.
 pub fn file(kb: &Path) -> Option<File> {

@@ -87,7 +87,7 @@ pub fn find<'a>(
 /// names, and, for a short word, the qualified names whose short name
 /// is near it.
 pub fn near<'a>(written: &str, known: &[&'a str]) -> Vec<&'a str> {
-    use writfold_domain::diag::suggest::suggest;
+    use writfold_sources::diag::suggest::suggest;
     let direct = suggest(written, known);
     if !direct.is_empty() || written.contains('/') {
         return direct;

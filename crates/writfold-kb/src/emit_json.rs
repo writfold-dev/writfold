@@ -3,7 +3,7 @@
 //! files.
 use crate::emit::{Answer, Frame, Row};
 use serde_json::{Value, json};
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 /// The JSON envelope of one page: `rows` are the rows on it.
 pub fn body(

@@ -7,7 +7,7 @@ use crate::defs::{Check, Field, Spanned, Text};
 use crate::gate::def_check::{description, schema};
 use crate::gate::places;
 use std::path::Path;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 const TOOL_KEYS: [&str; 5] = ["schema", "id", "description", "contract", "called_by"];
 const SKILL_KEYS: [&str; 9] = [

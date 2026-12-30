@@ -7,7 +7,7 @@
 use super::SCHEMA;
 use crate::defs::schema;
 use crate::defs::{Check, Field};
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 const KEYS: [&str; 3] = ["schema", "input", "items"];
 
@@ -141,7 +141,7 @@ pub fn check(text: &str, stem: &str, shown: &str) -> Result<Decl, Report> {
             if let Err(more) = rest {
                 report.diagnostics.extend(more.diagnostics);
             }
-            report.sources = vec![writfold_domain::diag::Source {
+            report.sources = vec![writfold_sources::diag::Source {
                 file: shown.to_owned(),
                 text: text.to_owned(),
             }];

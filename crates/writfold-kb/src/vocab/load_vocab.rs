@@ -266,12 +266,12 @@ fn load_one_file(
 }
 
 /// Check a single `.vocab` file's syntax and lowering, returning its diagnostic report.
-pub fn check_text(shown: &str, text: &str) -> writfold_domain::diag::Report {
+pub fn check_text(shown: &str, text: &str) -> writfold_sources::diag::Report {
     let module = match writfold_records::vocab::read(text) {
         Ok(m) => m,
         Err(d) => return diag_report(shown, text, d),
     };
-    let mut report = writfold_domain::diag::Report::default();
+    let mut report = writfold_sources::diag::Report::default();
     for decl in &module.decls {
         let res = match decl {
             Decl::Kind(k) => lower_kind(k, shown, text).map(|_| ()),

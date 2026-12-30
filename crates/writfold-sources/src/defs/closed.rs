@@ -1,11 +1,11 @@
 //! Faults about closed sets and names: unknown keys, keys another class
 //! or event takes, values outside their set, and a name that must equal
 //! the file name. Each offers a suggestion from the set at that position
-//! ([`writfold_domain::diag::suggest`]), or lists a small set.
+//! ([`crate::diag::suggest`]), or lists a small set.
 use super::Check;
 use super::toml::{Spanned, Text};
-use writfold_domain::diag::suggest::{did_you_mean, listed};
-use writfold_domain::diag::{Span, suggest};
+use crate::diag::suggest::{did_you_mean, listed};
+use crate::diag::{Span, suggest};
 
 impl Check<'_> {
     /// The keys of the file that start with `prefix`, in order.

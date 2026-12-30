@@ -12,9 +12,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 Third `0.7.0` development release: core/domain diagnostic split, harness calculus and picture/sitting-mail proofs and TLA+ models, two-step mail box and unique address suffixes, rewind ledger cuts, look-not-read enforcement across both hosts, 32-call response batches, and re-asking when a standing drops before start.
 
-**In the core, proofs, and TLA+ models (`writfold-core`, `writfold-domain`, `proofs/`, `spec/`)**
+**In the core, proofs, and TLA+ models (`writfold-core`, `writfold-sources`, `proofs/`, `spec/`)**
 
-- **Slimmed `writfold-core::diag` to `blocks` only** ([#1404](https://github.com/writfold-dev/writfold/issues/1404)). Moved diagnostic formatting, spans, codes, snippets, and suggestions to `writfold-domain::diag`, leaving `writfold-core::diag` with only the pure `blocks` decision kernel.
+- **Slimmed `writfold-core::diag` to `blocks` only** ([#1404](https://github.com/writfold-dev/writfold/issues/1404)). Moved diagnostic formatting, spans, codes, snippets, and suggestions to `writfold-sources::diag`, leaving `writfold-core::diag` with only the pure `blocks` decision kernel.
 - **Removed superseded `crawl::{Exit, worse, exit}`** ([#1627](https://github.com/writfold-dev/writfold/issues/1627)). Dropped the legacy exit-code rollup kernel and restated `Calculus.Crawl.robots_stop_incomplete` over `derive`.
 - **Harness calculus (`Calculus.Term`) and second-look review** ([#1735](https://github.com/writfold-dev/writfold/issues/1735), [#1871](https://github.com/writfold-dev/writfold/issues/1871)). Promoted the 92-theorem harness calculus into `proofs/Calculus/Term.lean` with 48 `law_out` links and 28 calibrated core mutants.
 - **Pictures-as-content proofs and `HarnessPicture.tla`** ([#1576](https://github.com/writfold-dev/writfold/issues/1576)). Added unwired `native::picture` kernels, `Calculus.Picture`, `Writfold.Conform.Picture`, 28 calibrated core mutants, and `spec/HarnessPicture.tla` (18 TLC configurations recorded).

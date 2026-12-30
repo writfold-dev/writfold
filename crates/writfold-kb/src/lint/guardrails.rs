@@ -14,7 +14,7 @@ use crate::defs::{Sink, Slot, Value, toml};
 use crate::gate::def::Definition;
 use crate::matching::{check::validate, expr::parse};
 use crate::vocab::decl_life;
-use writfold_domain::diag::{Report, Severity, Span};
+use writfold_sources::diag::{Report, Severity, Span};
 
 /// The variable a gate's command finds its record in
 /// ([`crate::matching::listing::RECORD_VAR`]).

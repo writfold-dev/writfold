@@ -1,6 +1,6 @@
 //! What the reader returns: the entries of one file, in file order, each
 //! key and value with its byte span.
-use writfold_domain::diag::Span;
+use crate::diag::Span;
 
 /// A value with the bytes it was read from.
 #[derive(Clone, Debug, Eq, PartialEq)]

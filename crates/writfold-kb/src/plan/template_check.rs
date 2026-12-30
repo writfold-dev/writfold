@@ -5,7 +5,7 @@ use super::template::{KEYS, MAX_STEPS, RESERVED, SCHEMA, Step};
 use crate::defs::{Check, Spanned, Text};
 use crate::gate::def_check::{description, schema};
 use crate::write::is_slug;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 type Parts = (String, Option<String>, Vec<Step>);
 

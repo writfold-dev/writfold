@@ -297,7 +297,7 @@ pub fn trigrams(text: &str) -> Vec<String> {
 }
 
 /// Optimal string alignment distance (one transposition counts once).
-pub use writfold_domain::diag::distance;
+pub use writfold_sources::diag::distance;
 
 /// The edits a query of this length may carry and still match.
 pub fn tolerance(text: &str) -> usize {

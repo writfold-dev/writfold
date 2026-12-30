@@ -70,9 +70,9 @@ pub mod vocab;
 pub use writfold_index::workspace;
 pub mod write;
 
-/// The diagnostics model and renderer ([`writfold_domain::diag`]).
+/// The diagnostics model and renderer ([`writfold_sources::diag`]).
 pub use writfold_core::query::Expect;
-pub use writfold_domain::diag;
+pub use writfold_sources::diag;
 
 use emit::{Answer, Answers as _, Frame, Output};
 use error::Result;

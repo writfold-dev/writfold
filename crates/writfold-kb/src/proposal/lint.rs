@@ -9,7 +9,7 @@ use super::{SCHEMA, TRACKED_DIR, codec, digest, valid_id};
 use crate::defs::Sink;
 use serde_json::{Map, Value};
 use std::path::Path;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 /// Check every non-dot file under `<kb>/.writfold/proposals/`.
 pub fn check(kb: &Path) -> Report {

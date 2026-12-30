@@ -1,9 +1,9 @@
 use crate::CodecError;
+use crate::diag::Span;
 use crate::documents::{MarkdownDocument, is_frontmatter_key, is_list_closed, parse_document};
 use crate::slice;
 use crate::unicode;
 use std::collections::HashMap;
-use writfold_domain::diag::Span;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FrontmatterBlock {

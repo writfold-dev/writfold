@@ -18,8 +18,8 @@
 //! Tested, not proved: reading is not decision logic.
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use writfold_domain::diag::Report;
 use writfold_kb::vocab::{decl, decl_field, decl_invariants, decl_life};
+use writfold_sources::diag::Report;
 
 #[path = "vocab_grammar/ebnf.rs"]
 mod ebnf;

@@ -27,7 +27,7 @@ use crate::gate::def_check::schema;
 use serde_json::{Map, Value};
 use std::path::Path;
 use writfold_core::extent::Lines;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 mod fields;
 mod marker;

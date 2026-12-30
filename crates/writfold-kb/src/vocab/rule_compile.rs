@@ -6,8 +6,8 @@ use crate::defs::Sink;
 use writfold_core::rule::Node;
 use writfold_core::rule::cost::cost;
 use writfold_core::rule::plan::plan;
-use writfold_domain::diag::Report;
 use writfold_records::vocab::ast::*;
+use writfold_sources::diag::Report;
 
 /// Maximum plan cost allowed by `kb lint` before refusing with `policy.cost` (#1759).
 pub const POLICY_COST_LIMIT: usize = 10_000_000;

@@ -313,20 +313,20 @@ pub fn config_warnings(shown: &str, text: &str) -> Vec<String> {
             continue;
         }
         let why = "this line is not key = \"value\" and is ignored".to_owned();
-        let mut d = writfold_domain::diag::Diagnostic::new(
-            writfold_domain::diag::Severity::Warning,
+        let mut d = writfold_sources::diag::Diagnostic::new(
+            writfold_sources::diag::Severity::Warning,
             "syntax.expected",
             shown,
             why,
         );
         let len = u32::try_from(line.chars().count()).unwrap_or(0);
-        d.at = Some(writfold_domain::diag::At {
+        d.at = Some(writfold_sources::diag::At {
             line: u32::try_from(n + 1).unwrap_or(0),
             col: 1,
             len,
         });
         d.help("write it as theme = \"dark\"".into());
-        out.push(writfold_domain::diag::line(&d));
+        out.push(writfold_sources::diag::line(&d));
     }
     out
 }

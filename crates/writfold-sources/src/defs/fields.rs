@@ -7,7 +7,7 @@
 //! fault is reported twice. A [`Slot::Broken`] entry is silent.
 use super::toml::{self, Doc, Slot, Spanned, Text, Value};
 use super::{Sink, why};
-use writfold_domain::diag::{Diagnostic, Report, Span};
+use crate::diag::{Diagnostic, Report, Span};
 
 /// What reading one key found.
 #[derive(Clone, Debug, Eq, PartialEq)]

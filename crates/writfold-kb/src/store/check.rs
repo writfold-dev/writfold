@@ -4,7 +4,7 @@ use super::{Freshness, SCHEMA, Store};
 use crate::defs::{Check, Field};
 use crate::defs::{description, schema};
 use crate::stale::kinds::is_word;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 const KEYS: [&str; 8] = [
     "schema",

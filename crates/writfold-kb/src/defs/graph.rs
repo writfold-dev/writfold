@@ -7,7 +7,7 @@
 //!
 //! Full project graph construction lives in `crate::lint::graph`; the
 //! run-level subset for agent closure inspection lives in `crate::agents::refs`.
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 /// What a node is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -155,7 +155,7 @@ pub const HANDOFF: &str = ".writfold/handoff.toml";
 
 /// The line and column of `span` in `text`.
 pub(crate) fn place(file: &str, text: &str, span: Option<Span>) -> Place {
-    let at = span.map(|s| writfold_domain::diag::lines::LineIndex::new(text).at(text, s));
+    let at = span.map(|s| writfold_sources::diag::lines::LineIndex::new(text).at(text, s));
     Place {
         file: file.to_owned(),
         line: at.map_or(1, |a| a.line),

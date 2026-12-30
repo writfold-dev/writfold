@@ -3,7 +3,7 @@
 //! each key given the wrong type, removed when required, and misspelt.
 use std::error::Error;
 use std::path::Path;
-use writfold_domain::diag::{Diagnostic, Report};
+use writfold_sources::diag::{Diagnostic, Report};
 
 #[path = "guide_toml/blocks.rs"]
 mod blocks;

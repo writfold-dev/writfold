@@ -2,7 +2,7 @@
 use super::ast::{Comment, Diag, TokVal, Token};
 pub use super::tiles::tiles;
 use super::words::{is_backtick_name, is_forbidden_char};
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 const SYMBOLS: [&str; 22] = [
     "<=>", "!in", "->", "&&", "||", "=>", "!=", "<=", "=<", ">=", "..", "{", "}", "(", ")", ":",

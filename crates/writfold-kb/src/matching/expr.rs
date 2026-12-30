@@ -4,7 +4,7 @@
 //! column (one-based, in characters) it was found at.
 use std::fmt;
 use writfold_core::query::Op;
-use writfold_domain::diag::suggest::{did_you_mean, suggest};
+use writfold_sources::diag::suggest::{did_you_mean, suggest};
 
 /// What a field is compared with. A quoted value is always text.
 #[derive(Clone, Debug, Eq, PartialEq)]

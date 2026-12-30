@@ -1,5 +1,5 @@
 //! Lossless CST and diagnostic types for the `.vocab` language (#1815).
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 /// Join two `Span`s (`a.start..b.end`) without `usize` conversion noise.
 pub(crate) fn span_join(start: u32, end: u32) -> Span {

@@ -35,7 +35,7 @@ pub fn render(module: &Module) -> String {
     out
 }
 
-fn decl_span(d: &Decl) -> writfold_domain::diag::Span {
+fn decl_span(d: &Decl) -> writfold_sources::diag::Span {
     match d {
         Decl::Kind(k) => k.span,
         Decl::ExtendKind(e) => e.span,

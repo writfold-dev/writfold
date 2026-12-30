@@ -3,7 +3,7 @@
 //! one that is not is `ref.undefined`. File reading and matching, tested.
 use super::{File, Kind};
 use crate::defs::{Sink, Slot, toml};
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 /// The fault for one gate file, if a profile it names is not defined.
 fn file(f: &File, agents: &[&str]) -> Option<Report> {

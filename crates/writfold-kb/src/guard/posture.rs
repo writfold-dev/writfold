@@ -14,7 +14,7 @@ use crate::defs::{Check, Field};
 use crate::gate::def_check::schema;
 use std::path::Path;
 use writfold_core::site::Posture;
-use writfold_domain::diag::Report;
+use writfold_sources::diag::Report;
 
 pub const SCHEMA: &str = "writfold-guard-site/1";
 pub const FILE: &str = ".writfold/guards.toml";

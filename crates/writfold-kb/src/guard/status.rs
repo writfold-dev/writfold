@@ -54,7 +54,7 @@ pub fn execute(ws: &Workspace, request: &Place, now: i64) -> Result<Output> {
     if let Some(text) = &holes {
         answer.notes.push(format!("!hole {text}"));
     }
-    let mut report = writfold_domain::diag::Report::default();
+    let mut report = writfold_sources::diag::Report::default();
     for problem in problems {
         let id = crate::defs::stem(&problem.path).to_owned();
         answer

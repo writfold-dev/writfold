@@ -24,7 +24,7 @@ mod unparse_formula;
 pub mod words;
 
 use ast::{Diag, Module, TokVal, Token};
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 /// Read and verify a `.vocab` file through all 5 syntactic check steps.
 pub fn read(src: &str) -> Result<Module, Diag> {

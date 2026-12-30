@@ -6,15 +6,15 @@ const KIND: &str = "schema = \"writfold-asset-kind/1\"\nkind = \"service\"\ndesc
 const RELATION: &str = "schema = \"writfold-relation/1\"\nrelation = \"hosts\"\ndescription = \"Runs on\"\nfrom = [\"cluster\"]\nto = [\"service\", \"database\"]\n";
 const LIFE: &str = "schema = \"writfold-lifecycle/1\"\nlifecycle = \"svc\"\nstates = [\"planned\", \"active\", \"retired\"]\nedges = [\"planned -> active\", \"active -> planned\"]\npast = [\"active -> retired\"]\nfinal = [\"retired\"]\n";
 
-type Read = fn(&str, &str, &str) -> Result<(), writfold_domain::diag::Report>;
+type Read = fn(&str, &str, &str) -> Result<(), writfold_sources::diag::Report>;
 
-fn kind(t: &str, s: &str, f: &str) -> Result<(), writfold_domain::diag::Report> {
+fn kind(t: &str, s: &str, f: &str) -> Result<(), writfold_sources::diag::Report> {
     decl::kind(t, s, f).map(|_| ())
 }
-fn relation(t: &str, s: &str, f: &str) -> Result<(), writfold_domain::diag::Report> {
+fn relation(t: &str, s: &str, f: &str) -> Result<(), writfold_sources::diag::Report> {
     decl::relation(t, s, f).map(|_| ())
 }
-fn life(t: &str, s: &str, f: &str) -> Result<(), writfold_domain::diag::Report> {
+fn life(t: &str, s: &str, f: &str) -> Result<(), writfold_sources::diag::Report> {
     decl_life::lifecycle(t, s, f).map(|_| ())
 }
 

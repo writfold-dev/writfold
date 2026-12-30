@@ -5,7 +5,7 @@ use super::decl::line_of;
 use super::names::is_qname;
 use super::{Pairs, Words};
 use crate::defs::{Check, Field};
-use writfold_domain::diag::Span;
+use writfold_sources::diag::Span;
 
 /// `pairs`, read; `Some(None)` when absent. With it, `from` and `to` are
 /// keys this file does not take.

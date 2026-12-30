@@ -4,8 +4,8 @@ use super::rule_check::ExprKind;
 use super::{Allowed, FieldType, LINK_TYPES, Vocabulary};
 use crate::defs::Sink;
 use std::collections::BTreeSet;
-use writfold_domain::diag::suggest::suggest;
 use writfold_records::vocab::ast::Step;
+use writfold_sources::diag::suggest::suggest;
 
 pub(super) fn declared_kinds(v: &Vocabulary) -> BTreeSet<String> {
     let mut out: BTreeSet<String> = BUILTIN_KINDS.iter().map(|b| b.name.to_owned()).collect();

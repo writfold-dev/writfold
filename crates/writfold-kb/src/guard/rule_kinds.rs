@@ -10,7 +10,7 @@ use super::require::REPORTS;
 use crate::defs::Check;
 use serde_json::{Map, Value};
 use writfold_core::rulescope::kind::{Kind, in_kind_scope};
-use writfold_domain::diag::{Report, Severity};
+use writfold_sources::diag::{Report, Severity};
 
 /// The words a rule file uses, with the kind each stands for.
 pub const WORDS: [(&str, Kind); 6] = [

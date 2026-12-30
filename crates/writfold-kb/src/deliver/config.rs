@@ -51,7 +51,7 @@ pub(super) fn open(root: &Path, name: &str) -> Result<Option<(String, String)>> 
     }
 }
 
-pub(super) fn refused(report: writfold_domain::diag::Report) -> KbError {
+pub(super) fn refused(report: writfold_sources::diag::Report) -> KbError {
     KbError::Definition(Box::new(report))
 }
 
@@ -266,7 +266,7 @@ pub fn check_file(
     stem: &str,
     shown: &str,
     text: &str,
-) -> std::result::Result<(), writfold_domain::diag::Report> {
+) -> std::result::Result<(), writfold_sources::diag::Report> {
     let root = dir.parent().and_then(Path::parent).unwrap_or(dir);
     if let Some(name) = stem.strip_prefix("prose-") {
         return super::prose::check(name, shown, text).map(|_| ());
