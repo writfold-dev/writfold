@@ -8,6 +8,22 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.1
+
+First `0.7.0` development release: multi-writer KB runs and plans, vocabulary graph and rule proofs, crawl border laws, and harness fleet retirement.
+
+**In the KB, runs, and plans (`writfold`)**
+
+- **Multi-writer plan events and causal `saw` windows** ([#1775](https://github.com/writfold-dev/writfold/issues/1775)). `done` and `skip` records are written with unique suffixes (`done-<step>~<8hex>.json`, `skip-<step>~<8hex>.json`) carrying optional `saw` heads so two machines closing the same step merge cleanly without colliding; a step counts once (`plan::step_done`, `plan::done_count`), `reroute::window_member` and `reroute::kb_changed_since` bound gate evaluation to causal windows, and unseen skips or failing receipts are surfaced explicitly (`!failed:<gate>`, `set aside`, `policy::summary_with_unseen_skip`).
+- **Write-once run state folds and machine-independent sidecars** ([#1776](https://github.com/writfold-dev/writfold/issues/1776)). Run state transitions write create-only records under `runs/<run>/state/<UTC>-<6hex>.json` (`writfold-run-state/1`) folded by `runs::fold` (`state_of`, `frees_key`, `close_incomplete`, `is_change_head`). A close covers only what it saw (`ClosedUnseen` keeps the run key and flags `!unseen:<n>` / `!incomplete`), `resume --here` binds local worktrees without modifying tracked files, and `lint` warns (`run.machine-path`) on tracked absolute worktree paths.
+- **Bounded doubt and canonical record path identity** ([#1757](https://github.com/writfold-dev/writfold/issues/1757)). Record identity derives from canonical paths and link names with proved reader kernels so a single unreadable file bounds doubt instead of turning every absence undecided.
+- **Multi-parent kind graphs and built-in kinds** ([#1814](https://github.com/writfold-dev/writfold/issues/1814), [#1763](https://github.com/writfold-dev/writfold/issues/1763)). Kinds support multiple parents (`is_a` as a list) with the calculus proved over a kind graph; built-in kinds are declared and listed by `kb vocab`, and extensions only narrow them.
+- **Proved core kernels and laws for vocabulary, plans, gates, KB selection, and crawl border** ([#1214](https://github.com/writfold-dev/writfold/issues/1214), [#1619](https://github.com/writfold-dev/writfold/issues/1619), [#1694](https://github.com/writfold-dev/writfold/issues/1694), [#1722](https://github.com/writfold-dev/writfold/issues/1722), [#1755](https://github.com/writfold-dev/writfold/issues/1755), [#1756](https://github.com/writfold-dev/writfold/issues/1756), [#1758](https://github.com/writfold-dev/writfold/issues/1758)). Added Lean-proved kernels for `gate::about`, crawl border (`derive`, `gate`, confirmations), KB candidate selection, `plan.set`, `rule::eval` (law Q), `each_to`, `abstract`, and `acyclic`, alongside promoted `spec/KbUnion.tla` and updated `spec/RunGraph.tla` TLA+ models.
+
+**In the harness (`writfold-agent`)**
+
+- **Live fleet retires finished and stopped subagents immediately** ([#1906](https://github.com/writfold-dev/writfold/issues/1906)). Completed, failed, and stopped subagents leave the live fleet strip immediately so it reflects only active work, while remaining accessible in history and transcript views.
+
 ## v0.6.0
 
 First `0.6.0` release of Writfold Core (`writfold`), the terminal coding agent (`writfold-agent`), and the crawler (`writfold-crawl`). Summarises what landed since `v0.6.0-dev.91.7.8`:
