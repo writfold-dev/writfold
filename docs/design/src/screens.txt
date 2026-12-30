@@ -396,7 +396,7 @@ s gpt-6.3-astra · auto · ctx 7% · 5 h 92%
 t idle · ctrl+o output · ctrl+c clear, twice to exit
 
 ## mail | Mail | partial | The mail prompt, host block and row flag are built. | shot
-m readdresses the prompt for one line: Enter sends, Esc brings the draft back. Mail rides the recipient's next request, so a host block and a row flag show where it waits.
+m readdresses the prompt for a child: Enter sends, alt+enter adds a line, Esc brings the draft back. Mail rides the recipient's next request, so a host block and a row flag show where it waits.
 d main › reviewer · Read(src/config.rs)
 c ❯ Review the change to src/config.rs. Does an explicit override still win?
 p ● Reading the changed lines.

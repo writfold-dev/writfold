@@ -367,7 +367,7 @@ pub enum Held {
     Open,
     /// A stop waits for `y`.
     Confirm,
-    /// One line of mail is being written for an agent.
+    /// A message of mail is being written for an agent (#1804).
     Mail,
     /// The decision box has the keys (#551).
     Decide(Deciding),

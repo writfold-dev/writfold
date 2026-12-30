@@ -279,7 +279,7 @@ A window the newest response puts at 90% or more stands in yellow on the status 
 
 **Partly built.** The mail prompt, host block and row flag are built.
 
-m readdresses the prompt for one line: Enter sends, Esc brings the draft back. Mail rides the recipient's next request, so a host block and a row flag show where it waits.
+m readdresses the prompt for a child: Enter sends, alt+enter adds a line, Esc brings the draft back. Mail rides the recipient's next request, so a host block and a row flag show where it waits.
 
 ![Mail](screens/mail.svg)
 

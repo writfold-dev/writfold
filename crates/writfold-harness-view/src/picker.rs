@@ -50,12 +50,12 @@ pub enum Key {
     /// Ctrl+T: open a child's live transcript from anywhere, or move to
     /// the next child when one is open. Esc comes back.
     Jump,
-    /// `m`, in the list and in an opened view: one line of mail for the
-    /// focused child. Does nothing on the root agent or a background task.
+    /// `m`, in the list and in an opened view: a message of mail for the
+    /// focused child (#1804). Does nothing on the root agent or a background task.
     Mail,
-    /// Enter, while a line of mail is being written: send it.
+    /// Enter, while a message of mail is being written: send it.
     Send,
-    /// Esc, while a line of mail is being written: drop it.
+    /// Esc, while a message of mail is being written: drop it.
     Cancel,
 }
 
@@ -64,7 +64,7 @@ pub enum Key {
 pub enum Action {
     Stop(AgentId),
     StopTask(u64),
-    /// Send the line just written to this agent, as the operator's.
+    /// Send the message just written to this agent, as the operator's.
     Mail(AgentId),
 }
 
@@ -134,7 +134,7 @@ pub struct Picker {
     pub focus: Option<Item>,
     /// The item a stop waits on, fixed by identity when `x` was pressed.
     pub confirm: Option<Item>,
-    /// The agent a line of mail is for, fixed by identity at `m`.
+    /// The agent a message of mail is for, fixed by identity at `m`.
     pub mailing: Option<AgentId>,
 }
 

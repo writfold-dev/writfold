@@ -47,7 +47,7 @@ impl Reader {
                 && self.draft.on_last_row()
                 && local.rows);
         let closes = in_list
-            && (key.code == KeyCode::Esc
+            && ((key.code == KeyCode::Esc && !(self.mailing && self.mail.pastes().at.is_some()))
                 || ctrl(&key, 'c')
                 || (self.pick.mode == Mode::List
                     && !self.mailing
@@ -93,7 +93,10 @@ impl Reader {
     ) -> Vec<Input> {
         let mut out = self.event(event, (came_ms, read_ms, at), local, owner);
         self.say_word(local, &mut out);
-        let removed = self.draft.take_removed();
+        let removed = self
+            .mail
+            .take_removed()
+            .or_else(|| self.draft.take_removed());
         out.extend(removed.map(|number| Input::File(words::Said::Removed(number))));
         owner.sync_prompt(self.draft_non_empty(), self.list_open(local), None);
         out
@@ -127,9 +130,11 @@ impl Reader {
             }
             Key::Paste(_) if local.login != 0 => Vec::new(),
             Key::Paste(text) if self.mailing => {
-                let line = text.replace("\r\n", " ").replace(['\r', '\n'], " ");
-                let put = self.mail.insert(&line);
-                pasted(put, text.len(), self.mail_draft())
+                let put = self.mail.paste(&text);
+                let folded = put.ok().and_then(|put| put.folded);
+                let mut out = pasted(put.map(|put| put.unseen), text.len(), self.mail_draft());
+                out.extend(folded.map(|size| Input::File(words::Said::Folded(size))));
+                out
             }
             Key::Paste(text) if !self.paging => {
                 let put = self.draft.paste(&text);

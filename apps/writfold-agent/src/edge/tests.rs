@@ -258,7 +258,7 @@ fn the_reader_leaves_the_picker_when_the_loop_closes_it() {
 }
 
 #[test]
-fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
+fn m_writes_multiline_mail_and_esc_gives_the_draft_back() {
     use writfold_harness_view::picker::Key as Pick;
     let mut reader = TestReader::default();
     reader.local.rows = true;
@@ -273,7 +273,8 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
         vec![
             Input::MailDraft {
                 text: String::new(),
-                cursor: 0
+                cursor: 0,
+                pastes: Default::default(),
             },
             Input::Pick(Pick::Mail)
         ]
@@ -282,20 +283,23 @@ fn m_writes_one_line_of_mail_and_esc_gives_the_draft_back() {
         reader.read(key(KeyCode::Char('x'))),
         vec![Input::MailDraft {
             text: "x".into(),
-            cursor: 1
+            cursor: 1,
+            pastes: Default::default(),
         }]
     );
     assert_eq!(
         reader.read(Key::Paste("y\nz".into())),
         vec![Input::MailDraft {
-            text: "xy z".into(),
-            cursor: 4
+            text: "xy\nz".into(),
+            cursor: 4,
+            pastes: Default::default(),
         }]
     );
     assert_eq!(
         reader.read(key(KeyCode::Enter)),
         vec![Input::Pick(Pick::Send)]
     );
+    assert_eq!(take_mail_sent(&mut reader).as_deref(), Some("xy\nz"));
     reader.read(key(KeyCode::Char('m')));
     reader.read(key(KeyCode::Char('q')));
     assert_eq!(
@@ -401,6 +405,7 @@ fn one_owner_architecture_has_no_board_or_mirrored_locks() {
 mod hints;
 mod jump;
 mod keys;
+mod mail;
 mod menu;
 mod recall;
 mod rewind;

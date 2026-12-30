@@ -331,6 +331,7 @@ impl Present {
         }
         match &input {
             Input::Draft { text, .. } => self.drafted(text),
+            Input::MailDraft { .. } => clear_mail_news(self),
             Input::Submit(text) | Input::Prompt(text) => self.brings(text),
             Input::Keyboard if self.owner.given() => self.close_lists_for_box(screen)?,
             _ => {}
@@ -410,6 +411,13 @@ impl Present {
         let screens = screens || self.plan.is_some();
         self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
+}
+
+/// Clear notices left by a previous paste when the mail draft changes (#1804).
+fn clear_mail_news(present: &mut Present) {
+    present.refused = None;
+    (present.fields.news.unseen, present.fields.news.folded) = Default::default();
+    present.fields.news.removed = None;
 }
 
 /// A prompt on one row of a list, with what a terminal would act on named.

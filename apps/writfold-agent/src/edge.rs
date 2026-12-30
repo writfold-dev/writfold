@@ -103,19 +103,20 @@ impl Reader {
     pub fn close_picker(&mut self) {
         self.pick = Picker::default();
         self.confirming = false;
-        self.mailing = false;
+        self.refuse_mail();
     }
 
     pub fn move_picker(&mut self, mode: Mode) {
         self.pick.mode = mode;
         self.confirming = false;
         if mode == Mode::Off {
-            self.mailing = false;
+            self.refuse_mail();
         }
     }
 
     pub fn refuse_mail(&mut self) {
         self.mailing = false;
+        self.mail = Draft::default();
     }
 
     pub fn open_pager(&mut self) {
@@ -149,18 +150,35 @@ impl Reader {
         Input::MailDraft {
             text: self.mail.text().to_owned(),
             cursor: self.mail.before().len(),
+            pastes: self.mail.pastes(),
         }
     }
 
     fn mail_key(&mut self, key: &KeyEvent) -> Vec<Input> {
-        let ends = key.code == KeyCode::Esc || ctrl(key, 'c');
-        if ends || (key.code == KeyCode::Enter && !self.mail.text().trim().is_empty()) {
-            self.mailing = false;
-            let which = if ends { PickKey::Cancel } else { PickKey::Send };
-            return vec![Input::Pick(which)];
+        if key.code == KeyCode::Esc && self.mail.escape() {
+            return vec![self.mail_draft()];
         }
-        if key.code == KeyCode::Enter || ctrl(key, 'j') {
-            return Vec::new();
+        if key.code == KeyCode::Tab && self.mail.tab() {
+            return vec![self.mail_draft()];
+        }
+        if key.code == KeyCode::Esc || ctrl(key, 'c') {
+            self.refuse_mail();
+            return vec![Input::Pick(PickKey::Cancel)];
+        }
+        let sends = key.code == KeyCode::Enter
+            && !key
+                .modifiers
+                .intersects(KeyModifiers::ALT | KeyModifiers::SHIFT)
+            && !self.mail.continues();
+        if sends {
+            if self.mail.text().trim().is_empty() {
+                return Vec::new();
+            }
+            if let Some(bytes) = self.mail.over() {
+                return vec![Input::File(words::Said::Over(bytes))];
+            }
+            self.mailing = false;
+            return vec![Input::Pick(PickKey::Send)];
         }
         self.mail.key(*key);
         vec![self.mail_draft()]
@@ -324,6 +342,13 @@ impl Reader {
         }
         self.menu_closed = false;
     }
+}
+
+/// The mail message as sent, resetting the mail draft (#1804).
+pub fn take_mail_sent(reader: &mut Reader) -> Option<String> {
+    let text = reader.mail.sent().0.to_owned();
+    reader.mail = Draft::default();
+    (!text.trim().is_empty()).then_some(text)
 }
 
 /// The reader thread (#1796): reads terminal events, stamps each with

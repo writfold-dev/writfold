@@ -191,3 +191,85 @@ fn a_long_prompt_scrolls_to_its_cursor_and_the_footer_stays() {
     let footer = frame.live.last();
     assert!(footer.is_some_and(|l| l.text.starts_with("  ESC×2 rewind")));
 }
+
+#[test]
+fn multiline_mail_indents_under_addressee_and_restores_main_draft() {
+    let mut surface = typed("main draft", 4);
+    let body = "line one\nline two\nline three";
+    surface.take(Input::MailDraft {
+        text: body.into(),
+        cursor: body.len(),
+        pastes: Pastes::default(),
+    });
+    let frame = surface.frame(
+        Frame::default(),
+        room(60),
+        bar(60),
+        Vec::new(),
+        Some("reviewer ✉"),
+    );
+    let lead_width = cells("❯ To reviewer ✉ │ ", wide);
+    assert_eq!(
+        frame.live.get(1).map(|l| l.text.as_str()),
+        Some("❯ To reviewer ✉ │ line one")
+    );
+    assert_eq!(
+        frame.live.get(2).map(|l| l.text.as_str()),
+        Some(format!("{}line two", " ".repeat(lead_width - 2 + 2)).as_str())
+    );
+    assert_eq!(
+        frame.live.get(3).map(|l| l.text.as_str()),
+        Some(format!("{}line three", " ".repeat(lead_width)).as_str())
+    );
+    assert_eq!(frame.cursor, Some((3, lead_width + "line three".len())));
+
+    // Taking mail restores the main prompt draft and exact cursor position.
+    assert_eq!(surface.take_mail().as_deref(), Some(body));
+    let back = surface.frame(
+        Frame::default(),
+        room(60),
+        bar(60),
+        Vec::new(),
+        Some("main"),
+    );
+    assert_eq!(
+        back.live.get(1).map(|l| l.text.as_str()),
+        Some("❯ To main │ main draft")
+    );
+    assert_eq!(back.cursor, Some((1, cells("❯ To main │ ", wide) + 4)));
+}
+
+#[test]
+fn mail_paste_word_renders_and_hides_cursor_when_focused() {
+    use crate::editor::Draft;
+    let mut mail = Draft::default();
+    let long = "row\n".repeat(9);
+    assert!(mail.paste(&long).is_ok());
+    mail.key(crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Left,
+        crossterm::event::KeyModifiers::NONE,
+    ));
+    let mut surface = typed("main", 4);
+    surface.take(Input::MailDraft {
+        text: mail.text().to_owned(),
+        cursor: mail.before().len(),
+        pastes: mail.pastes(),
+    });
+    assert_eq!(surface.paste_at(), Some(false));
+    let frame = surface.frame(
+        Frame::default(),
+        room(80),
+        bar(80),
+        Vec::new(),
+        Some("reviewer ✉"),
+    );
+    assert!(
+        frame
+            .live
+            .get(1)
+            .is_some_and(|l| l.text.contains("paste 1") && !l.text.contains("row")),
+        "{:?}",
+        frame.live
+    );
+    assert_eq!(frame.cursor, None, "cursor is hidden while on a paste");
+}

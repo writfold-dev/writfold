@@ -58,17 +58,21 @@ impl Present {
             // Refused (the root, a task, or no one): the line the edge began goes.
             self.reader.refuse_mail();
         }
-        let line = if matches!(key, PickKey::Send | PickKey::Cancel)
-            || (key == PickKey::Mail && self.picker.mailing.is_none())
+        let sent = if key == PickKey::Send {
+            let reader_text = crate::edge::take_mail_sent(&mut self.reader);
+            let surface_text = self.surface.take_mail();
+            reader_text.or_else(|| surface_text.map(|text| text.trim().to_owned()))
+        } else if key == PickKey::Cancel || (key == PickKey::Mail && self.picker.mailing.is_none())
         {
-            self.surface.take_mail()
+            self.surface.take_mail();
+            None
         } else {
             None
         };
-        Ok(match (action, line) {
+        Ok(match (action, sent) {
             (Some(Action::Stop(agent)), _) => Step::Stop(agent),
             (Some(Action::StopTask(id)), _) => Step::StopTask(id),
-            (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text.trim().to_owned()),
+            (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text),
             (Some(Action::Mail(_)) | None, _) => Step::Continue,
         })
     }

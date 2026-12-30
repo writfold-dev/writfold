@@ -61,6 +61,15 @@ impl Present {
             .flatten();
         match self.picker.mode {
             _ if self.rewind.is_some() => Held::Rewind,
+            _ if self.picker.confirm.is_some() => Held::Confirm,
+            _ if self.picker.mailing.is_some() && self.surface.paste_at().is_some() => {
+                Held::Paste {
+                    open: self.surface.paste_at() == Some(true),
+                }
+            }
+            _ if self.picker.mailing.is_some() => Held::Mail,
+            Mode::List => Held::List,
+            Mode::Open => Held::Open,
             _ if self.files.list.open() => Held::Files {
                 folder: (self.files.list.focused()).is_some_and(|path| path.ends_with('/')),
             },
@@ -69,13 +78,9 @@ impl Present {
             }
             _ if slider.is_some() => slider.unwrap_or(Held::Menu),
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
-            _ if self.picker.confirm.is_some() => Held::Confirm,
-            _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::Off if self.surface.paste_at().is_some() => Held::Paste {
                 open: self.surface.paste_at() == Some(true),
             },
-            Mode::List => Held::List,
-            Mode::Open => Held::Open,
             Mode::Off if self.surface.path_count() > 0 => Held::Paths {
                 count: self.surface.path_count(),
                 working: scene.working(AgentId::MAIN),

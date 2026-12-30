@@ -72,10 +72,12 @@ pub enum Input {
     Screen(ScreenKey),
     /// A key for the agent picker.
     Pick(PickKey),
-    /// The line of mail being written, and the cursor's byte offset in it.
+    /// The message of mail being written, its cursor's byte offset, and its
+    /// folded pastes (#1804).
     MailDraft {
         text: String,
         cursor: usize,
+        pastes: Pastes,
     },
     /// What the file and skill lists and prompt diagnostics say (#1043, #1686).
     File(super::words::Said),

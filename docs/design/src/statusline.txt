@@ -764,7 +764,7 @@ x   esc{dim: back}         enter{dim: open}   ↑↓{dim: move}   m{dim: mail}  
 ~ an agent, opened
 x   esc{dim: back}         ↑↓{dim: scroll}   tab{dim: next agent}   ctrl+t{dim: next child}   m{dim: mail}   x{dim: stop}   {dim:rows 1–10 of 10, following}
 ~ mail to an agent
-x   esc{dim: cancel}       enter{dim: send}                                                         {dim:Using ChatGPT plan}
+x   esc{dim: cancel}       enter{dim: send}   alt+enter{dim: a new line}                                   {dim:Using ChatGPT plan}
 ~ a stop waits for its answer
 x   {ac:Stop tester?}   esc{dim: keep}   y{dim: stop}
 ~ a box is open: it names its own keys

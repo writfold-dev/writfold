@@ -76,9 +76,9 @@ pub struct Surface {
     pastes: Pastes,
     /// Whether the terminal can paint a fill under a paste's word.
     fill: bool,
-    /// The line of mail being written: it takes the prompt's place, and
-    /// the draft to main waits underneath.
-    mail: Option<(String, usize)>,
+    /// The message of mail being written: it takes the prompt's place, and
+    /// the draft to main waits underneath (#1804).
+    mail: Option<(String, usize, Pastes)>,
     /// The box's rows: in the prompt's place while it has the keyboard (the
     /// draft waits underneath and comes back, #551), over the prompt while
     /// it waits.
@@ -115,7 +115,10 @@ impl Surface {
 
     /// Whether the cursor is on a paste (false) or in an unfolded one.
     pub fn paste_at(&self) -> Option<bool> {
-        self.pastes.at.filter(|_| self.mail.is_none())
+        match &self.mail {
+            Some((_, _, pastes)) => pastes.at,
+            None => self.pastes.at,
+        }
     }
 
     /// How many paths the draft names.
@@ -163,8 +166,12 @@ impl Surface {
             Input::Keyboard | Input::Terminal(_) | Input::Wrote { .. } => Outcome::Repaint,
             Input::Screen(key) => Outcome::Screen(key),
             Input::Mode => Outcome::Mode,
-            Input::MailDraft { text, cursor } => {
-                self.mail = Some((text.clone(), cursor.min(text.len())));
+            Input::MailDraft {
+                text,
+                cursor,
+                pastes,
+            } => {
+                self.mail = Some((text.clone(), cursor.min(text.len()), pastes));
                 Outcome::Repaint
             }
             Input::Click {
@@ -219,9 +226,9 @@ impl Surface {
         &self.draft
     }
 
-    /// The line of mail as written, taken: the prompt is the draft again.
+    /// The message of mail as written, taken: the prompt is the draft again.
     pub fn take_mail(&mut self) -> Option<String> {
-        self.mail.take().map(|(text, _)| text)
+        self.mail.take().map(|(text, _, _)| text)
     }
 
     /// Add the prompt, the status box (its three lines) and `agents` below
@@ -281,22 +288,20 @@ impl Surface {
         };
         let gutter: usize = (2_usize).saturating_add(cells(&rest, measure));
         let inner = width.saturating_sub(gutter);
-        let (draft, at) = match &self.mail {
-            Some((text, cursor)) => (text.as_str(), *cursor),
-            None => (self.draft.as_str(), self.cursor),
+        let (draft, at, pasted) = match &self.mail {
+            Some((text, cursor, pastes)) => (text.as_str(), *cursor, pastes),
+            None => (self.draft.as_str(), self.cursor, &self.pastes),
         };
         // The rows are of the draft as drawn; the cursor and the paths are
         // at their places in that.
-        let mut asked: Vec<usize> = std::iter::once(at)
-            .chain((self.paths.iter().chain(&self.acts)).flat_map(|&(a, b)| [a, b]))
-            .collect();
-        // Folded pastes first become their words.
-        let none = Pastes::default();
-        let pasted = if self.mail.is_none() {
-            &self.pastes
+        let mut asked: Vec<usize> = if self.mail.is_some() {
+            vec![at]
         } else {
-            &none
+            std::iter::once(at)
+                .chain((self.paths.iter().chain(&self.acts)).flat_map(|&(a, b)| [a, b]))
+                .collect()
         };
+        // Folded pastes first become their words.
         let room = pastes::Room {
             width,
             inner,

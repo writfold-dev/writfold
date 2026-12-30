@@ -325,6 +325,12 @@ impl Present {
         (height, taken): (usize, usize),
     ) -> Vec<Line> {
         self.short.set(false);
+        if self.picker.mailing.is_some() {
+            return self
+                .refused
+                .as_ref()
+                .map_or_else(Vec::new, |refused| super::refused::rows(refused, room));
+        }
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }

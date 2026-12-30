@@ -102,11 +102,22 @@ fn ctrl_d_deletes_and_on_an_empty_prompt_leaves() {
 }
 
 #[test]
-fn a_line_of_mail_and_a_hidden_key_stay_one_line() {
+fn mail_accepts_newlines_and_a_hidden_key_stays_one_line() {
     let mut reader = TestReader::default();
-    let new_line = KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL);
+    let new_lines = [
+        KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL),
+        KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT),
+        KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT),
+    ];
     reader.mailing = true;
-    assert!(reader.mail_key(&new_line).is_empty());
+    for new_line in new_lines {
+        let got = reader.mail_key(&new_line);
+        assert!(
+            matches!(got.as_slice(), [Input::MailDraft { text, .. }] if text.ends_with('\n')),
+            "{new_line:?}: {got:?}"
+        );
+    }
+    reader.mailing = false;
     reader.local.login = 2;
     reader.read(key(KeyCode::Char('k')));
     assert_eq!(reader.read(ctrl_key('j')), [Input::Masked(1)]);

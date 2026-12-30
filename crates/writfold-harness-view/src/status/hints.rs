@@ -60,6 +60,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Mail => vec![
             hint(&[Pressed::Pick(Key::Cancel)], "esc", "cancel"),
             hint(&[Pressed::Pick(Key::Send)], "enter", "send"),
+            hint(&[Pressed::Newline], "alt+enter", "a new line"),
         ],
         Held::Decide(boxed) => decide(boxed),
         Held::Files { folder } => files(folder),

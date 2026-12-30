@@ -178,3 +178,58 @@ fn the_transcript_rows_match_their_golden_frames() -> Result<(), Box<dyn std::er
     assert_eq!(std::fs::read_to_string(&file)?, got);
     Ok(())
 }
+
+#[test]
+fn multiline_operator_mail_shows_all_lines_in_opened_child_transcript() {
+    let mut scene = Scene::default();
+    let child = AgentId(1);
+    scene.apply(&View::AgentAdded {
+        agent: MAIN,
+        parent: None,
+        name: "main".into(),
+    });
+    scene.apply(&View::AgentAdded {
+        agent: child,
+        parent: Some(MAIN),
+        name: "reviewer".into(),
+    });
+    scene.apply(&View::MailQueued {
+        from: Sender::Operator,
+        to: child,
+        text: "path: tests/data/torn.idx\nerr: bad header\nrun index::rebuild".into(),
+    });
+    let room = Room {
+        draw: Draw::Full,
+        width: 80,
+        measure: |c| usize::from(!c.is_control()),
+    };
+    let rows = writfold_harness_view::transcript::transcript(&scene, room, Some(child));
+    let rendered: Vec<&str> = rows.iter().map(|l| l.text.trim_end()).collect();
+    for wanted in [
+        "path: tests/data/torn.idx",
+        "err: bad header",
+        "run index::rebuild",
+    ] {
+        assert!(
+            rendered.iter().any(|r| r.contains(wanted)),
+            "missing {wanted:?} in {rendered:?}"
+        );
+    }
+    // Status line for Held::Mail upgrades alt+enter to shift+enter when kitty is active.
+    let fields = writfold_harness_view::status::Fields {
+        shift_enter: true,
+        ..Default::default()
+    };
+    let bar = writfold_harness_view::status::lines(
+        &fields,
+        writfold_harness_view::status::Held::Mail,
+        None,
+        room,
+        40,
+    );
+    assert!(
+        bar.last()
+            .is_some_and(|l| l.text.contains("shift+enter a new line")),
+        "{bar:?}"
+    );
+}

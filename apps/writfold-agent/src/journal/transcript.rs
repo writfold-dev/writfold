@@ -161,11 +161,15 @@ impl Parents {
             }
         } else if let View::MailDelivered { from, to, text } = view
             && to == self.agent
-            && self
+        {
+            if from == Sender::Operator {
+                rows(out, "message from the operator: ", &text);
+            } else if self
                 .parent
                 .is_some_and(|parent| from == Sender::Agent(parent))
-        {
-            rows(out, "message from the parent: ", &text);
+            {
+                rows(out, "message from the parent: ", &text);
+            }
         }
     }
 }
@@ -249,114 +253,4 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use writfold_harness::{
-        site::{Site, Verdict},
-        tool::{Kind, Outcome, Receipt},
-    };
-
-    fn asked(agent: u32, subject: &str) -> Line {
-        Line::Applied(Event::ModelCall {
-            agent: AgentId(agent),
-            tool: "read".into(),
-            kind: Kind::Read,
-            subject: subject.into(),
-            args: "L1-L2".into(),
-        })
-    }
-
-    fn intent(call: u64, agent: u32, subject: &str) -> Line {
-        Line::Intent {
-            call: CallId(call),
-            agent: AgentId(agent),
-            tool: "read".into(),
-            subject: subject.into(),
-            args: String::new(),
-            held: Vec::new(),
-        }
-    }
-
-    fn returned(call: u64, text: &str) -> Line {
-        Line::Applied(Event::ToolReturned {
-            call: CallId(call),
-            outcome: Outcome {
-                did: Vec::new(),
-                status: Status::Ok,
-                text: text.into(),
-                receipt: Receipt {
-                    record: None,
-                    source: None,
-                    coverage: writfold_harness::tool::Coverage::Whole,
-                    lines: None,
-                },
-            },
-        })
-    }
-
-    #[test]
-    fn an_unread_child_call_has_one_refusal_without_a_site_verdict() {
-        let mut call = writfold_harness::event::Wanted::spawn("child".into(), "{}".into());
-        call.unread = true;
-        call.wants = Some(Err("spawn: missing task".into()));
-        let lines = [Line::Applied(Event::ModelCalls {
-            agent: AgentId(1),
-            calls: vec![call],
-        })];
-        let text = of(&lines, AgentId(1)).unwrap_or_default();
-        assert_eq!(
-            text,
-            "asked: spawn child {}\nrefused: spawn: missing task\n"
-        );
-        assert!(of(&lines, AgentId(2)).is_none());
-    }
-
-    #[test]
-    fn a_transcript_is_one_agents_rows_in_the_order_written() {
-        let journal = [
-            asked(1, "a.rs"),
-            asked(2, "other.rs"),
-            intent(7, 1, "a.rs"),
-            intent(8, 2, "other.rs"),
-            returned(8, "not this one\n"),
-            returned(7, "fn a() {}\nfn b() {}\n"),
-            Line::Applied(Event::ModelText {
-                agent: AgentId(1),
-                text: "two ".into(),
-            }),
-            Line::Applied(Event::ModelText {
-                agent: AgentId(1),
-                text: "functions\n".into(),
-            }),
-        ];
-        let text = of(&journal, AgentId(1)).unwrap_or_default();
-        assert_eq!(
-            text,
-            "asked: read a.rs L1-L2\nran: #7 read a.rs\nresult: #7 ok: fn a() {}\n  | fn b() {}\nsaid: two functions\n"
-        );
-        assert!(!text.contains("other.rs") && !text.contains("not this one"));
-        assert_eq!(of(&journal, AgentId(9)), None);
-    }
-
-    #[test]
-    fn a_refusal_is_the_sites_own_words_and_a_long_result_says_what_it_left() {
-        let mut deny = Verdict::pass();
-        deny.decision = Decision::Deny.into();
-        deny.reason = "no edits for a reviewer".into();
-        let long = "x\n".repeat(SHOWN + 3);
-        let journal = [
-            Line::Applied(Event::Verdict {
-                agent: AgentId(1),
-                site: Site::PreTool,
-                consult: writfold_harness::id::Consult(1),
-                call: Some(CallId(3)),
-                verdict: deny,
-            }),
-            intent(4, 1, "big"),
-            returned(4, &long),
-        ];
-        let text = of(&journal, AgentId(1)).unwrap_or_default();
-        assert!(text.starts_with("refused: #3 at pre-tool: no edits for a reviewer\n"));
-        assert!(text.ends_with("  | [3 lines not shown]\n"), "{text}");
-    }
-}
+mod tests;

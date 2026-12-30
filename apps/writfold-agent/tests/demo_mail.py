@@ -62,14 +62,38 @@ for word in ('~/demo/loader', '62%', 'demo-medium·high'):
     mail.expect(mail.has(word), f'the demo shows {word}')
 mail.expect(not mail.has('✓ tester') and not mail.has('✓ docs'),
             'finished children leave the live fleet strip immediately')
+# Draft text at the main prompt must survive composing mail (on Esc and Enter).
+mail.keys('keep main draft', literal=True)
+mail.expect(mail.has('keep main draft'), 'main prompt holds its draft')
 mail.keys('Down', 'm')
+mail.expect(mail.has('To reviewer ✉'), 'm opens a mail prompt for the reviewer')
+mail.expect(mail.has('esc cancel') and mail.has('enter send'), 'mail status line names mail keys')
+mail.keys('drop line one', literal=True)
+mail.keys('M-Enter')
+mail.keys('drop line two', literal=True)
+mail.keys('Escape')
+mail.expect(mail.has('keep main draft'), 'Esc cancels mail and brings the main draft back')
+
+# Compose a 3-line message using Alt+Enter and Ctrl+J; Up/Down stay inside it.
+mail.keys('m', 'Up')
 mail.keys('also check TIMEOUT_MS=-1', literal=True)
-mail.expect(mail.has('To reviewer ✉'), 'm opens a mail line for the reviewer')
-mail.keys('Enter', 'Enter')
+mail.keys('M-Enter')
+mail.keys('check tests/data/torn.idx', literal=True)
+mail.keys('C-j')
+mail.keys('report the exact line', literal=True)
+mail.keys('Up', 'Down')
+for line in ('also check TIMEOUT_MS=-1', 'check tests/data/torn.idx', 'report the exact line'):
+    mail.expect(mail.has(line), f'multiline mail prompt shows {line!r}')
+mail.keys('Enter')
+mail.expect(mail.has('keep main draft'), 'sending mail restores the main prompt draft')
+# Open the focused reviewer transcript to verify all three lines arrived intact.
+mail.keys('Enter')
 time.sleep(2)
 mail.expect(mail.has('queued: delivered with reviewer') or mail.has('delivered with this request'),
             'the mail is queued and carried by the reviewer\'s next request')
 mail.expect(mail.has('delivered with this request'), 'the second host block is shown')
+for line in ('also check TIMEOUT_MS=-1', 'check tests/data/torn.idx', 'report the exact line'):
+    mail.expect(mail.has(line), f'reviewer transcript shows {line!r}')
 own_home.kill_server(mail.sock)
 
 stop = Pane('stop.sock')

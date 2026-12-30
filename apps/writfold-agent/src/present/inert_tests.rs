@@ -68,6 +68,7 @@ fn mail_rows(text: &str) -> Vec<Line> {
     surface.take(Input::MailDraft {
         text: text.into(),
         cursor: text.len(),
+        pastes: Default::default(),
     });
     surface.chrome(room(80), Vec::new(), Vec::new(), None).0
 }
