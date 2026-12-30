@@ -50,6 +50,10 @@ impl Present {
             self.reader.close_picker();
         }
         self.crossed(was, screen)?;
+        if key == PickKey::Stop && self.picker.confirm.is_none() {
+            // Refused (e.g. a retired opened child): clear confirming state on the reader.
+            self.reader.move_picker(self.picker.mode);
+        }
         if key == PickKey::Mail && self.picker.mailing.is_none() {
             // Refused (the root, a task, or no one): the line the edge began goes.
             self.reader.refuse_mail();

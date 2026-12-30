@@ -366,3 +366,5 @@ fn tasks_share_the_picker_by_identity_and_ignore_mail() {
     assert_eq!(p2.key(Key::Stop, &only_tasks), None);
     assert_eq!(p2.key(Key::Yes, &[Item::Task(2)]), None);
 }
+
+mod identity;

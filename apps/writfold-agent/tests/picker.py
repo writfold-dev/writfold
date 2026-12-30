@@ -42,6 +42,18 @@ def click(row):
     time.sleep(1.5)
 
 
+def is_pager(lines):
+    return any('esc back' in line and 'pgup pgdn' in line and ' of ' in line for line in lines)
+
+
+def wheel_up(row=5):
+    tmux('send-keys', '-l', f'\x1b[<64;5;{row}M')
+    for _ in range(40):
+        time.sleep(0.25)
+        if is_pager(screen()):
+            return
+
+
 def rows(word):
     return [number + 1 for number, text in enumerate(screen()) if word in text]
 
@@ -60,17 +72,26 @@ time.sleep(8)
 inline = screen()
 expect(any('❯ To agent-0 │' in line for line in inline), 'the prompt is addressed')
 keys('Down', 'Down')
-expect(any('❯   ○ agent-2' in line for line in screen()), 'Down twice focuses the second child')
+expect(any('▸   ● agent-2' in line for line in screen()), 'Down twice focuses the second child')
+keys('k')
+expect(any('▸   ● agent-1' in line for line in screen()), 'k moves focus up to agent-1')
+keys('j')
+expect(any('▸   ● agent-2' in line for line in screen()), 'j moves focus down to agent-2')
+keys('j', 'j')
+expect(any('▸   ● agent-4' in line for line in screen()), 'scrolling past the fold brings agent-4 into view')
+expect(any('+ 12 more agents' in line for line in screen()), 'the folded count line stays while scrolling')
+keys('k', 'k')
+expect(any('▸   ● agent-2' in line for line in screen()), 'k twice returns focus to agent-2')
 keys('x')
 expect(any('Stop agent-2?' in line and 'y stop' in line for line in screen()), 'x asks')
 keys('n')
 expect(any('Stop agent-2?' not in line for line in screen()), 'any other key keeps it')
-expect(any('❯   ○ agent-2' in line for line in screen()), 'the focus is unchanged')
+expect(any('▸   ● agent-2' in line for line in screen()), 'the focus is unchanged')
 keys('m')
 expect(any('❯ To agent-2 ✉ │' in line for line in screen()), 'm opens a one-line mail prompt for the focused agent')
 expect(any('esc cancel' in line and 'enter send' in line for line in screen()), 'the status line names the mail keys')
 keys('x', 'Escape')
-expect(any('❯   ○ agent-2' in line for line in screen()), 'Esc drops the line and the list is as it was')
+expect(any('▸   ● agent-2' in line for line in screen()), 'Esc drops the line and the list is as it was')
 expect(any('❯ To agent-0' not in line or '✉' not in line for line in screen()), 'the mail prompt is gone')
 keys('Enter')
 opened = screen()
@@ -86,10 +107,18 @@ def chrome(lines):
 expect(chrome(after)[-9:] == chrome(inline)[-9:], 'leaving restores the inline rows')
 row = rows('agent-2')[-1]
 click(row)
-expect(any('❯   ○ agent-2' in line for line in screen()), 'a press focuses')
+expect(any('▸   ● agent-2' in line for line in screen()), 'a press focuses')
 click(row)
 expect('agent-0 › agent-2' in screen()[0], 'a press on the focused row opens')
-click(30 - 5 + 1)
+click(rows('agent-0')[-1])
 expect('agent-0 › agent-2' not in screen()[0], 'a press on main returns')
+wheel_up()
+expect(is_pager(screen()), 'mouse wheel in inline mode opens the pager')
+tmux('send-keys', 'Escape')
+for _ in range(40):
+    time.sleep(0.25)
+    if any('❯ To agent-0 │' in line for line in screen()):
+        break
+expect(any('❯ To agent-0 │' in line for line in screen()), 'Esc closes the pager back to inline')
 own_home.kill_server(SOCK)
 print('picker: all checks passed')

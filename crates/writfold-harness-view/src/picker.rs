@@ -207,20 +207,24 @@ impl Picker {
                 });
                 self.focus = roster.get(next).copied();
             }
-            (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
+            (Mode::List | Mode::Open, Key::Stop) => {
+                self.confirm = self.focus.filter(|item| roster.contains(item));
+            }
             (Mode::List | Mode::Open, Key::Mail) => {
-                // Only child agents can be mailed: root and tasks ignore `m`.
+                // Only live child agents can be mailed: root, retired children and tasks ignore `m`.
                 let root = root_item(roster);
-                self.mailing = match self.focus {
+                self.mailing = match self.focus.filter(|item| roster.contains(item)) {
                     Some(Item::Agent(id)) if root != Some(Item::Agent(id)) => Some(id),
                     _ => None,
                 };
             }
             _ => {}
         }
+        let was_open = self.mode == Mode::Open;
         self.mode = after(self.mode, key);
         self.focus = match self.mode {
             Mode::Off => None,
+            Mode::Open if was_open => self.focus.or(roster.first().copied()),
             Mode::List | Mode::Open => {
                 (self.focus.filter(|focus| roster.contains(focus))).or(roster.first().copied())
             }

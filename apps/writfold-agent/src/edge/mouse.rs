@@ -56,6 +56,17 @@ impl Reader {
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if paging => {
                 vec![Input::Page(if up { Page::Up } else { Page::Down }); WHEEL]
             }
+            MouseEventKind::ScrollUp
+                if !local.full
+                    && local.login == 0
+                    && !local.rewinding
+                    && !self.mailing
+                    && !self.confirming =>
+            {
+                self.paging = true;
+                vec![Input::Page(Page::Open)]
+            }
+            MouseEventKind::ScrollDown if !local.full => Vec::new(),
             MouseEventKind::ScrollUp => vec![Input::Scroll(Move::Up(WHEEL))],
             MouseEventKind::ScrollDown => vec![Input::Scroll(Move::Down(WHEEL))],
             MouseEventKind::Drag(MouseButton::Left) => {

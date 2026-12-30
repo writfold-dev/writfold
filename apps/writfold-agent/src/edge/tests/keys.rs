@@ -156,3 +156,44 @@ fn shift_enter_adds_newline_and_plain_enter_sends() {
         Some(&Input::Submit("first\nsecond".into()))
     );
 }
+
+#[test]
+fn inline_mouse_wheel_opens_pager_and_full_screen_scrolls() {
+    use crossterm::event::MouseEvent;
+    let wheel = |kind| {
+        Key::Mouse(MouseEvent {
+            kind,
+            column: 5,
+            row: 5,
+            modifiers: KeyModifiers::NONE,
+        })
+    };
+    let mut inline = TestReader::default();
+    inline.local.rows = true;
+    inline.local.full = false;
+    assert_eq!(
+        inline.read(wheel(MouseEventKind::ScrollUp)),
+        vec![Input::Page(Page::Open)]
+    );
+    assert_eq!(
+        inline.read(wheel(MouseEventKind::ScrollUp)),
+        vec![Input::Page(Page::Up); crate::full::WHEEL]
+    );
+    assert_eq!(
+        inline.read(wheel(MouseEventKind::ScrollDown)),
+        vec![Input::Page(Page::Down); crate::full::WHEEL]
+    );
+    assert_eq!(
+        inline.read(key(KeyCode::Esc)),
+        vec![Input::Page(Page::Close)]
+    );
+    assert!(inline.read(wheel(MouseEventKind::ScrollDown)).is_empty());
+
+    let mut full = TestReader::default();
+    full.local.rows = true;
+    full.local.full = true;
+    assert_eq!(
+        full.read(wheel(MouseEventKind::ScrollUp)),
+        vec![Input::Scroll(crate::full::Move::Up(crate::full::WHEEL))]
+    );
+}
