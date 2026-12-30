@@ -46,6 +46,7 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
     let read = crate::tools::Read {
         work: Default::default(),
         tree: tree.clone(),
+        kb: tree.clone(),
         trees: Default::default(),
         seen: Default::default(),
         retained: Default::default(),

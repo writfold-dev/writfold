@@ -17,6 +17,7 @@ fn native_look_is_unmet_with_exact_wording_and_records_no_file_read() -> TestRes
     let mut policy = CorePolicy::open(&at, &at, "s-look", Some(1_800_000_000))?;
     let read_tool = crate::tools::Read {
         tree: at.clone(),
+        kb: at.clone(),
         trees: Default::default(),
         work: Default::default(),
         seen: policy.seen.clone(),

@@ -141,6 +141,17 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
         _ if searched => (serde_json::from_str::<serde_json::Value>(&call.args).ok())
             .and_then(|args| args["path"].as_str().map(str::to_owned))
             .unwrap_or_else(|| ".".to_owned()),
+        // `git:REV:PATH` is judged at pre-tool as a read of the work-tree path (#1743).
+        Kind::Read => match crate::read_address::resolve(&call.subject) {
+            Ok(crate::read_address::Address::Git { path, .. }) => {
+                if path.is_empty() {
+                    ".".to_owned()
+                } else {
+                    path
+                }
+            }
+            _ => call.subject.clone(),
+        },
         _ => call.subject.clone(),
     });
     event.session = Some(policy.session.clone());

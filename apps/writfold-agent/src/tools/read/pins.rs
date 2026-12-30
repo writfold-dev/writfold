@@ -60,8 +60,10 @@ struct Held {
 #[derive(Clone, Debug, Default)]
 pub struct Pins {
     held: Arc<Mutex<Held>>,
-    /// How many times Git was asked.
+    /// How many times Git was asked for work-tree pins.
     asked: Arc<AtomicU64>,
+    /// How many times `read git:REV:PATH` started Git (#1743).
+    git_starts: Arc<AtomicU64>,
 }
 
 fn dirs(tree: &Path) -> Option<Dirs> {
@@ -99,10 +101,21 @@ fn repo(dirs: &Dirs) -> Repo {
 }
 
 impl Pins {
-    /// How many times Git was asked.
+    /// How many times Git was asked for work-tree pins.
     #[cfg(test)]
     pub fn asked(&self) -> u64 {
         self.asked.load(Ordering::Relaxed)
+    }
+
+    /// Record one Git invocation from `read git:REV:PATH`.
+    pub(super) fn note_git(&self) {
+        self.git_starts.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// How many times `read git:REV:PATH` started Git on this tool instance.
+    #[cfg(test)]
+    pub fn git_starts(&self) -> u64 {
+        self.git_starts.load(Ordering::Relaxed)
     }
 
     /// The commit `path` (relative to the tree) is pinned to, else

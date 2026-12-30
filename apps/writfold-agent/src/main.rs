@@ -56,6 +56,7 @@ mod provider;
 mod providers;
 mod queue;
 mod quoted;
+mod read_address;
 mod recall;
 mod record;
 mod refusal;
@@ -65,6 +66,7 @@ mod seen;
 mod select;
 mod session;
 mod sessions;
+mod show;
 mod signals;
 mod site_event;
 mod skills;
@@ -207,6 +209,9 @@ fn main() -> ExitCode {
         };
     }
     if let Some(code) = count::main_with(&args) {
+        return code;
+    }
+    if let Some(code) = show::main_with(&args) {
         return code;
     }
     if let Some(code) = trees::cli::main_with(&args) {

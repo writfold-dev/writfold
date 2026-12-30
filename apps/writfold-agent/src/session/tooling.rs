@@ -59,6 +59,7 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
         trees: trees.clone(),
         read: tools::Read {
             tree: at.cwd.clone(),
+            kb: at.kb.clone(),
             trees: trees.clone(),
             work: work.clone(),
             seen: policy.seen.clone(),

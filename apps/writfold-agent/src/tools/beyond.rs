@@ -35,7 +35,7 @@ pub(crate) fn shown(
 ) -> Vec<Shown> {
     let path = match tool {
         "search" => searched(args),
-        _ if crate::tools::kept(subject) => return Vec::new(),
+        _ if crate::tools::read::address::is_addressed(subject) => return Vec::new(),
         _ => subject.to_owned(),
     };
     let write = tool == "edit";

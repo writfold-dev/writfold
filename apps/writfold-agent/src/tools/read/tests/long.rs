@@ -13,6 +13,7 @@ fn a_file_longer_than_a_read_takes_in_says_that_there_is_more() -> Result<(), St
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
+        kb: tree.clone(),
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
         pins: Pins::default(),

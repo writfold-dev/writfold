@@ -9,6 +9,7 @@ fn holding(name: &str, bytes: &[u8]) -> Result<(Dir, Read), String> {
     let read = Read {
         work: Default::default(),
         trees: Default::default(),
+        kb: tree.clone(),
         tree,
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),

@@ -6,6 +6,7 @@ pub(super) fn a_file_read() -> TestResult {
     let (session, home) = (session(), world.root.join("home"));
     let tool = crate::tools::Read {
         tree: world.tree.clone(),
+        kb: world.tree.clone(),
         trees: Default::default(),
         work: Default::default(),
         retained: Default::default(),

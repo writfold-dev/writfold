@@ -365,6 +365,7 @@ fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> 
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
+        kb: tree.clone(),
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
         pins: Pins::default(),
@@ -390,6 +391,7 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
+        kb: tree.clone(),
         seen: seen.clone(),
         retained,
         pins: Pins::default(),
@@ -417,5 +419,6 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
     Ok(())
 }
 
+mod addresses;
 mod agent;
 mod gutter;

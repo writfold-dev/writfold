@@ -262,6 +262,7 @@ impl Place {
                 let read = crate::tools::Read {
                     work: Default::default(),
                     tree: self.tree.clone(),
+                    kb: self.tree.clone(),
                     trees: Default::default(),
                     seen: Seen::default(),
                     retained: Default::default(),
@@ -275,6 +276,7 @@ impl Place {
                 let read = crate::tools::Read {
                     work: work.clone(),
                     tree: self.tree.clone(),
+                    kb: self.tree.clone(),
                     trees: Default::default(),
                     seen: Seen::default(),
                     retained: Default::default(),

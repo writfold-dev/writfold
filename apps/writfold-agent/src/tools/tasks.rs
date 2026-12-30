@@ -32,12 +32,6 @@ pub enum Action {
     },
 }
 
-/// Parse `task:7` from a `read` subject (#989).
-pub fn task_of(subject: &str) -> Option<u64> {
-    let rest = subject.strip_prefix("task:")?;
-    rest.parse().ok()
-}
-
 pub fn parse_action(args: &str) -> Result<Action, String> {
     let v: serde_json::Value =
         serde_json::from_str(args).map_err(|e| format!("error: invalid task arguments: {e}"))?;

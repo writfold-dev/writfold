@@ -33,18 +33,6 @@ impl Default for Retained {
     }
 }
 
-/// `agent:3` names agent 3's transcript.
-pub fn agent_of(subject: &str) -> Option<writfold_harness::id::AgentId> {
-    let id = subject.strip_prefix("agent:")?;
-    id.parse().ok().map(writfold_harness::id::AgentId)
-}
-
-/// `result:7` names call 7's retained result.
-pub fn call_of(subject: &str) -> Option<CallId> {
-    let id = subject.strip_prefix("result:")?;
-    id.parse().ok().map(CallId)
-}
-
 impl Retained {
     /// Where session `session` keeps its results, given the private Git directory.
     pub fn in_git_dir(git_dir: &std::path::Path, session: &str) -> Self {
@@ -91,10 +79,15 @@ mod tests {
 
     #[test]
     fn a_result_is_addressed_by_its_call_and_comes_back_exact() -> std::io::Result<()> {
-        assert_eq!(call_of("result:7"), Some(CallId(7)));
-        for bad in ["result:", "result:x", "src/result:7", "result:-1"] {
-            assert_eq!(call_of(bad), None, "{bad}");
+        use crate::read_address::{Address, resolve};
+        assert_eq!(resolve("result:7"), Ok(Address::Result(CallId(7))));
+        for bad in ["result:", "result:x", "result:-1"] {
+            assert!(resolve(bad).is_err(), "{bad}");
         }
+        assert_eq!(
+            resolve("src/result:7"),
+            Ok(Address::File("src/result:7".into()))
+        );
         let dir = Dir::new("retain")?;
         let kept = Retained::in_git_dir(&dir, "s1");
         assert!(kept.keep(CallId(3), b"a\nb\n"));

@@ -254,6 +254,7 @@ fn edit_after_mid_turn_cut_matches_edit_after_post_turn_cut() -> TestResult {
     let tools = ReadEditTools {
         read: Read {
             tree: at.clone(),
+            kb: at.clone(),
             trees: policy.trees.clone(),
             work: Default::default(),
             seen: policy.seen.clone(),

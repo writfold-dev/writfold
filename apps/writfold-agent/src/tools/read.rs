@@ -21,14 +21,17 @@
 //! directory is refused with the search that lists it. A file Git ignores
 //! or does not track is pinned `@worktree`, never at a commit that does
 //! not hold it.
+pub(crate) use crate::read_address as address;
 pub(super) mod bound;
 mod pins;
+mod stores;
 #[cfg(test)]
 mod tests;
 mod untext;
 
 use super::failed;
-use super::retain::{Retained, agent_of, call_of};
+use super::retain::Retained;
+use address::Address;
 pub use bound::form;
 pub use pins::Pins;
 use std::path::{Path, PathBuf};
@@ -44,6 +47,8 @@ use writfold_runtime::git::start::{self, Does, Programs};
 
 pub struct Read {
     pub tree: PathBuf,
+    /// The session's KB, for `read kb:ID` (#1743).
+    pub kb: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
     /// The work folders (#1293).
@@ -103,10 +108,14 @@ fn coverage(cover: Cover, lines: Lines) -> Coverage {
 }
 
 /// What a call reads: a file of the work tree (with its resolved path) or
-/// a retained result.
+/// an addressed store (`agent:N`, `task:N`, `result:N`, `git:REV:PATH`, `kb:ID`).
 struct Loaded {
     bytes: Vec<u8>,
+    /// Canonical work-tree or beyond-tree file path; `None` for non-tree
+    /// addresses so they never populate `Seen` for `edit` or ask Git to pin.
     file: Option<PathBuf>,
+    /// Whether `untext` checks apply (files and `git:` blobs).
+    text_check: bool,
     /// A file beyond the trees: Git is not run there to pin it.
     apart: bool,
     /// What to say when only the start of the file was taken in.
@@ -145,6 +154,7 @@ impl Read {
         Ok(Loaded {
             bytes,
             file: Some(real),
+            text_check: true,
             apart: true,
             cut: more.then_some(BEYOND_CUT),
             task: None,
@@ -157,58 +167,82 @@ impl Read {
         (self.seen).returned(call.id, call.agent, file, digest, bytes.len(), shown);
     }
 
-    fn load_kept(&self, subject: &str) -> Option<Result<Loaded, String>> {
-        if let Some(id) = super::tasks::task_of(subject) {
-            return Some(match self.retained.tasks.snapshot(id) {
-                Some(snap) => Ok(Loaded {
-                    bytes: snap.bytes,
-                    file: None,
-                    apart: false,
-                    cut: None,
-                    task: Some(snap.task),
-                }),
-                None => Err(format!("error: {subject} is not a task of this session")),
-            });
+    fn load_address(
+        &self,
+        call: &Call,
+        claims: &Claims<'_>,
+        tree: &Path,
+    ) -> Result<Loaded, String> {
+        let loaded = |bytes, text_check, cut, task| Loaded {
+            bytes,
+            file: None,
+            text_check,
+            apart: false,
+            cut,
+            task,
+        };
+        match address::resolve(&call.subject)? {
+            Address::Task(id) => {
+                claims.act(Want::tree(Act::Read))?;
+                match self.retained.tasks.snapshot(id) {
+                    Some(snap) => Ok(loaded(snap.bytes, false, None, Some(snap.task))),
+                    None => Err(format!(
+                        "error: {} is not a task of this session",
+                        call.subject
+                    )),
+                }
+            }
+            Address::Agent(agent) => {
+                claims.act(Want::tree(Act::Read))?;
+                self.retained
+                    .transcript(agent)
+                    .map(|bytes| loaded(bytes, false, None, None))
+                    .map_err(|why| {
+                        format!(
+                            "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
+                            call.subject
+                        )
+                    })
+            }
+            Address::Result(id) => {
+                claims.act(Want::tree(Act::Read))?;
+                self.retained
+                    .get(id)
+                    .map(|bytes| loaded(bytes, false, None, None))
+                    .ok_or_else(|| {
+                        format!(
+                            "error: {} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file",
+                            call.subject
+                        )
+                    })
+            }
+            Address::Git { rev, path, folder } => {
+                let target = if path.is_empty() {
+                    tree.to_path_buf()
+                } else {
+                    tree.join(&path)
+                };
+                let claimed = claims.path(Act::Read, &target)?;
+                let (bytes, cut) = stores::load_git(
+                    &claimed,
+                    &self.pins,
+                    tree,
+                    &call.subject,
+                    (&rev, &path, folder),
+                    (MOST, CUT),
+                )?;
+                Ok(loaded(bytes, !folder, cut, None))
+            }
+            Address::Kb(id) => {
+                let claimed = claims.act(Want::tree(Act::Kb))?;
+                let bytes = stores::load_kb(&claimed, &self.kb, tree, &id)?;
+                Ok(loaded(bytes, false, None, None))
+            }
+            Address::File(_) => self.load_file(call, claims, tree),
         }
-        if let Some(agent) = agent_of(subject) {
-            return Some(match self.retained.transcript(agent) {
-                Ok(bytes) => Ok(Loaded {
-                    bytes,
-                    file: None,
-                    apart: false,
-                    cut: None,
-                    task: None,
-                }),
-                Err(why) => Err(format!(
-                    "error: {subject} cannot be read: {why}; next: read the child's report, or search the session's results"
-                )),
-            });
-        }
-        call_of(subject).map(|id| {
-            self.retained
-                .get(id)
-                .map(|bytes| Loaded {
-                    bytes,
-                    file: None,
-                    apart: false,
-                    cut: None,
-                    task: None,
-                })
-                .ok_or_else(|| {
-                    format!(
-                        "error: {subject} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file"
-                    )
-                })
-        })
     }
 
-    fn load(&self, call: &Call, claims: &Claims<'_>, tree: &Path) -> Result<Loaded, String> {
-        if crate::tools::kept(&call.subject) {
-            claims.act(Want::tree(Act::Read))?;
-            if let Some(res) = self.load_kept(&call.subject) {
-                return res;
-            }
-        }
+    fn load_file(&self, call: &Call, claims: &Claims<'_>, tree: &Path) -> Result<Loaded, String> {
         // A work folder's file is named whole, and judged in that folder.
         let folder = self.work.named(&call.subject);
         let tree = folder.as_deref().unwrap_or(tree);
@@ -249,6 +283,7 @@ impl Read {
         Ok(Loaded {
             bytes,
             file: std::fs::canonicalize(&file).ok(),
+            text_check: true,
             apart: false,
             cut: more.then_some(CUT),
             task: None,
@@ -286,10 +321,11 @@ impl Tool for Read {
         let Loaded {
             bytes,
             file,
+            text_check,
             apart,
             cut,
             task,
-        } = match self.load(call, claims, &tree) {
+        } = match self.load_address(call, claims, &tree) {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
@@ -299,9 +335,7 @@ impl Tool for Read {
         } else {
             call.args.as_str()
         };
-        if file.is_some()
-            && let Some(why) = untext::why(&bytes)
-        {
+        if text_check && let Some(why) = untext::why(&bytes) {
             return untext::outcome(why);
         }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
@@ -342,7 +376,7 @@ impl Tool for Read {
             self.saw(call, &canonical, &bytes, wanted.begin..wanted.end);
         }
         // What the kernel judged is the file's bytes; the numbers go on after.
-        if !plain && agent_of(&call.subject).is_none() {
+        if !plain && !matches!(address::resolve(&call.subject), Ok(Address::Agent(_))) {
             text = bound::gutter(&text, lines.first);
         }
         if range.is_empty()

@@ -200,12 +200,20 @@ pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Result<W
 }
 
 pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
-    // What a tool kept of this session is no path.
-    if crate::tools::kept(&want.subject) {
-        return Ok(Wants::one(Act::Read));
+    use crate::tools::read::address::{Address, resolve};
+    match resolve(&want.subject)? {
+        Address::Agent(_) | Address::Result(_) | Address::Task(_) => Ok(Wants::one(Act::Read)),
+        Address::Kb(_) => Ok(Wants::one(Act::Kb)),
+        Address::Git { path, .. } => {
+            let rel = if path.is_empty() { "." } else { path.as_str() };
+            open_to(agent, rel, places)?;
+            Ok(on_path(Act::Read, places.reading(agent, rel)))
+        }
+        Address::File(_) => {
+            open_to(agent, &want.subject, places)?;
+            Ok(on_path(Act::Read, places.reading(agent, &want.subject)))
+        }
     }
-    open_to(agent, &want.subject, places)?;
-    Ok(on_path(Act::Read, places.reading(agent, &want.subject)))
 }
 
 pub(crate) fn search(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
