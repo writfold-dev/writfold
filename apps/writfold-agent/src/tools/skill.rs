@@ -72,6 +72,7 @@ impl Skill {
             status = done.status;
         }
         Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status,
             text,

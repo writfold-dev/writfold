@@ -29,6 +29,7 @@ fn returned(call: u64, text: &str) -> Line {
     Line::Applied(Event::ToolReturned {
         call: CallId(call),
         outcome: Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: text.into(),

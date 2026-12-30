@@ -171,6 +171,7 @@ pub(super) fn report(
         did.push(Did::Unobserved);
     }
     Outcome {
+        pictures: Vec::new(),
         status,
         text: std::mem::take(text),
         receipt: Receipt {

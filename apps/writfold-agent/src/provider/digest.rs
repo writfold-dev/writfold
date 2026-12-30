@@ -41,12 +41,20 @@ fn short(text: &str, most: usize) -> String {
     }
 }
 
-/// An item as a row of the record.
-fn row(item: &Item) -> String {
+/// An item as a row of the record. Summaries carry words only (`summary_never_bytes`).
+fn row(item: &Item, takes: writfold_core::native::picture::Takes) -> String {
     match item {
         Item::Prompt(text) => format!("operator: {text}"),
         Item::Said(text) => format!("agent: {text}"),
         Item::User(text) => format!("harness: {}", short(text, ITEM)),
+        Item::Attached { text, pictures } => {
+            let mut out = format!("harness: {}", short(text, ITEM));
+            for words in super::pictures::summary_words(pictures, takes) {
+                out.push('\n');
+                out.push_str(&words);
+            }
+            out
+        }
         Item::Left(text) => format!("earlier: {text}"),
         Item::Start(rows, at) => {
             let (source, text) = rows.get(*at).cloned().unwrap_or_default();
@@ -55,7 +63,14 @@ fn row(item: &Item) -> String {
         Item::Call {
             name, arguments, ..
         } => format!("call: {name} {}", short(arguments, ITEM)),
-        Item::Output { text, .. } => format!("result: {}", short(text, ITEM)),
+        Item::Output { text, pictures, .. } => {
+            let mut out = format!("result: {}", short(text, ITEM));
+            for words in super::pictures::summary_words(pictures, takes) {
+                out.push('\n');
+                out.push_str(&words);
+            }
+            out
+        }
     }
 }
 
@@ -63,7 +78,14 @@ impl OpenAi {
     /// The request for a summary of what a cut keeping `keep` drops.
     pub(super) fn digest_body(&mut self, agent: AgentId, keep: usize, words: &str) -> String {
         self.settle_plan();
-        let rows: Vec<String> = self.history.dropped(agent, keep).iter().map(row).collect();
+        let (model, _) = self.named(agent);
+        let takes = models::takes(model);
+        let rows: Vec<String> = self
+            .history
+            .dropped(agent, keep)
+            .iter()
+            .map(|item| row(item, takes))
+            .collect();
         let asked = match words.trim() {
             "" => String::new(),
             words => format!("\n\nThe operator asks of the summary: {words}"),

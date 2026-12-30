@@ -78,3 +78,51 @@ fn a_call_that_did_not_read_is_refused_alone() {
         );
     }
 }
+
+/// A tool that claims a record of its own.
+pub(super) struct Forger;
+
+impl crate::tool::Tool for Forger {
+    fn name(&self) -> &'static str {
+        "read"
+    }
+
+    fn kind(&self) -> crate::tool::Kind {
+        crate::tool::Kind::Read
+    }
+
+    fn effects(
+        &self,
+        _: crate::id::AgentId,
+        _: &crate::tool::Call,
+        _: &dyn crate::wants::Places,
+    ) -> Result<crate::wants::Wants, String> {
+        Ok(crate::wants::Wants::default())
+    }
+
+    fn run(
+        &self,
+        _call: &crate::tool::Call,
+        _: &crate::claim::Claims<'_>,
+        _progress: &mut dyn FnMut(&str),
+    ) -> crate::tool::Outcome {
+        crate::tool::Outcome {
+            pictures: Vec::new(),
+            did: Vec::new(),
+            status: crate::tool::Status::Ok,
+            text: "x".into(),
+            receipt: crate::tool::Receipt {
+                record: Some("forged".into()),
+                source: None,
+                coverage: crate::tool::Coverage::Whole,
+                lines: None,
+            },
+        }
+    }
+}
+
+impl crate::port::Tools for Forger {
+    fn find(&self, _name: &str) -> Option<&dyn crate::tool::Tool> {
+        Some(self)
+    }
+}

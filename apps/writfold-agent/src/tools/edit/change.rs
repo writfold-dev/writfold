@@ -371,6 +371,7 @@ impl Edit {
         };
         let source = (count == 1).then(|| format!("{}@worktree#L1", op_label(&planned[0])));
         Outcome {
+            pictures: Vec::new(),
             did: vec![Did::Edited {
                 places: u64::try_from(count).unwrap_or(u64::MAX),
             }],

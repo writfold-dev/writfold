@@ -164,6 +164,15 @@ harnesses = ["spans_moved", "spans_settle", "spans_widen"]
 bound = "the ranges under a prompt's pastes, every value of the machine's integers, no loop; two blocks for spans_moved"
 sources = ["apps/writfold-agent/src/editor/spans.rs"]
 
+[[kani]]
+package = "writfold-agent"
+harnesses = ["picture_kind_total", "picture_png_size"]
+bound = "PNG header reader over up to 12 symbolic bytes (kind) and up to 24 symbolic bytes (png_size), every length and byte value; no panic, Png only with the full 8-byte signature, size only from 24 bytes with IHDR at 12 and both sides at least 1"
+sources = [
+  "apps/writfold-agent/src/tools/read/header.rs",
+  "crates/writfold-core/src/native/picture.rs",
+]
+
 [[loom]]
 package = "writfold-kb"
 target = "lib"

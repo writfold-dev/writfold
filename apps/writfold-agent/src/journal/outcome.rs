@@ -33,6 +33,12 @@ pub fn encode_outcome(out: &Outcome, chunks: Option<&str>) -> Value {
         "text_digest": text_digest,
     });
     if let Value::Object(map) = &mut obj {
+        if !out.pictures.is_empty() {
+            map.insert(
+                "pictures".to_owned(),
+                super::picture::encode_metadata(&out.pictures),
+            );
+        }
         if let Some(streamed) = chunks.filter(|s| !s.is_empty())
             && let Some(pos) = out.text.find(streamed)
         {
@@ -103,7 +109,9 @@ pub fn decode_outcome(
         }),
     };
     let text = decode_text(call, value, chunks)?;
+    let pictures = super::picture::decode_metadata(value)?;
     Ok(Outcome {
+        pictures,
         status,
         text,
         receipt: Receipt {

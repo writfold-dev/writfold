@@ -203,6 +203,21 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         }
         return;
     }
+    if let Some(rest) = block.tail.strip_prefix(crate::scene::PICTURE_PREFIX) {
+        let (rows_text, raw_trailer) = rest.split_once('\0').unwrap_or((rest, ""));
+        for line in rows_text.lines() {
+            rows(
+                out,
+                Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                line,
+                room,
+            );
+        }
+        if trailer && !raw_trailer.is_empty() {
+            raw(out, raw_trailer, room);
+        }
+        return;
+    }
     let Some((tone, words)) = receipt(&block.tail, &block.did, block.failed, edit) else {
         let tone = if block.failed { Tone::Bad } else { Tone::Dim };
         rows(
@@ -306,6 +321,7 @@ mod tests {
                 for record in [None, Some("ledger:s-1#7")] {
                     let trailer = Outcome {
                         did: Vec::new(),
+                        pictures: Vec::new(),
                         status: Status::Ok,
                         text: String::new(),
                         receipt: Receipt {

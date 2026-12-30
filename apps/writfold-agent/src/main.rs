@@ -51,6 +51,7 @@ mod mcp;
 mod moved;
 mod names;
 mod pager;
+mod pictures;
 mod pin;
 mod present;
 mod profiles;

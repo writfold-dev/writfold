@@ -39,6 +39,7 @@ impl Where {
 
 fn done(text: String, source: String) -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text,

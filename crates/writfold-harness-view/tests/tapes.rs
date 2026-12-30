@@ -94,6 +94,7 @@ pub fn finish(call: u64, status: Status, trailer: &str) -> Step {
 /// A call that returned, and what its tool stated that it did.
 pub fn did(call: u64, status: Status, trailer: &str, did: &[Did]) -> Step {
     v(View::CallFinished {
+        pictures: Vec::new(),
         did: did.to_vec(),
         call: CallId(call),
         status,

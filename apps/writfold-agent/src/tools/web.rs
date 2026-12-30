@@ -416,9 +416,10 @@ impl Tool for Web {
             .as_ref()
             .map_or(self.store.as_path(), |(at, _)| &at.tree);
         let stop = self.stops.flag(call.id, call.agent);
-        let judged = (allowed.held.iter())
+        let judged = allowed
+            .held
+            .iter()
             .find(|want| want.act == Act::Fetch && want.name.iter().any(|name| name == origin));
-        // What was judged, not what the name resolves to by now.
         let wanted = judged
             .cloned()
             .unwrap_or_else(|| address::want(origin, &self.allow, &self.resolve));
@@ -436,28 +437,19 @@ impl Tool for Web {
         let body = std::fs::read(store.join(&page.rel)).unwrap_or_default();
         let now = self.clock.unwrap_or_else(writfold_kb::time::now);
         let (text, links) = show(&body, &Self::media(store, &page, now), &key);
-        let pinned = match (&filing, &attached) {
-            (Some((at, claimed)), _) => {
-                pin::commit_and_cite(claimed, (&self.kb, at), &page.rel, &key).map_err(|why| {
-                    format!("not pinned ({why}); the citation above pins the source only")
-                })
-            }
-            (None, Some(at)) => {
-                let why = match allowed.may_write {
-                    true => "the record was not allowed",
-                    false => "this agent has no right to write",
-                };
-                Err(format!(
-                    "not filed in the attached store {}: {why}; the citation pins the source only",
-                    at.name
-                ))
-            }
-            (None, None) => Err("the citation pins the source only (no attached store)".to_owned()),
-        };
+        let pinned = pin::pin_fetched(
+            &self.kb,
+            filing.as_ref().map(|(at, c)| (*at, c)),
+            attached.as_ref(),
+            allowed.may_write,
+            &page.rel,
+            &key,
+        );
         let cut = text.floor_char_boundary(text.len().min(MAX_TEXT));
         let left = text.len() - cut;
         Outcome {
             did: Vec::new(),
+            pictures: Vec::new(),
             status: Status::Ok,
             text: render(&page, &text[..cut], &links, left, &pinned),
             receipt: Receipt {

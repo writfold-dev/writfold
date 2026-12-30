@@ -73,6 +73,7 @@ pub(super) fn approvals() -> [Event; 3] {
 
 pub(super) fn partial_outcome() -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text: "fn main() {}\n".into(),

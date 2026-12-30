@@ -9,6 +9,7 @@ use writfold_harness::event::{PROMPT_BYTES, within};
 fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
     let (_guard, tree) = dir("total")?;
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
@@ -61,6 +62,7 @@ fn a_prompts_and_models_read_send_no_byte_of_a_file_that_is_not_text() -> Result
     let (_guard, tree) = dir("untext")?;
     let seen = crate::seen::Seen::default();
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
@@ -80,22 +82,22 @@ fn a_prompts_and_models_read_send_no_byte_of_a_file_that_is_not_text() -> Result
         (
             "a.png",
             &png,
-            "path only: an image, 16 bytes: pictures are not sent to the model yet\n",
+            "path only: an image, 16 bytes: this model takes no pictures\n",
         ),
         (
             "b.jpg",
             &jpg,
-            "path only: an image, 12 bytes: pictures are not sent to the model yet\n",
+            "path only: an image, 12 bytes: this model takes no pictures\n",
         ),
         (
             "c.gif",
             &gif,
-            "path only: an image, 15 bytes: pictures are not sent to the model yet\n",
+            "path only: an image, 15 bytes: this model takes no pictures\n",
         ),
         (
             "big.png",
             &kib_png,
-            "path only: an image, 2 KiB: pictures are not sent to the model yet\n",
+            "path only: an image, 2 KiB: this model takes no pictures\n",
         ),
         ("big.bin", &mib_bin, "path only: not text, 1.2 MiB\n"),
         ("a.bin", b"SENTINEL\xff", "path only: not text, 9 bytes\n"),

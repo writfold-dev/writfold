@@ -146,6 +146,7 @@ impl Tool for Logged {
         }
         self.log.say(format!("{} ends", self.name));
         Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: call.subject.clone(),

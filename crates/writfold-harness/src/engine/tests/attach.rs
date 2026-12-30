@@ -58,6 +58,7 @@ fn returned(call: &crate::tool::Call) -> Event {
     Event::ToolReturned {
         call: call.id,
         outcome: Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: match call.subject.starts_with("big") {

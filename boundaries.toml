@@ -40,7 +40,7 @@ surface = ["at", "request", "route", "check", "govern", "lint", "views", "init",
 order = [
   "last_word", "cancels", "wake", "folder_told", "colours", "cursor", "declared", "definitions", "digest", "editor", "faults", "filters", "goal", "mcp", "pin", "profiles",
   "quoted", "read_address",
-  "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
+  "providers", "queue", "recall", "refusal", "roots", "script", "journal", "pictures", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
   "theme", "count", "show", "agents_cmd", "moved", "inline", "full", "trees", "work", "tools", "signals", "instructions", "core_policy",
   "look", "inbox",

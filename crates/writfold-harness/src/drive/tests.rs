@@ -1,7 +1,7 @@
 use super::*;
 use crate::event::{Attach, Named};
 use crate::port::ModelStep;
-use crate::tool::{Coverage, Receipt, Status};
+use crate::tool::Status;
 use crate::{
     id::AgentId,
     mock::{MockPolicy, ScriptedModel, demo},
@@ -10,6 +10,7 @@ use crate::{
 };
 
 mod unread;
+use unread::Forger;
 
 /// One call by the main agent, then the end of its turn.
 fn one_call(tool: &str, kind: Kind) -> Vec<View> {
@@ -40,9 +41,15 @@ fn one_call(tool: &str, kind: Kind) -> Vec<View> {
 fn failed(shown: &[View]) -> usize {
     shown
         .iter()
-        .filter(
-            |view| matches!(view, View::CallFinished { status, .. } if *status == Status::Error),
-        )
+        .filter(|v| {
+            matches!(
+                v,
+                View::CallFinished {
+                    status: Status::Error,
+                    ..
+                }
+            )
+        })
         .count()
 }
 
@@ -104,48 +111,6 @@ fn a_call_a_prompt_brings_has_its_tools_effects() {
         |view: &View| matches!(view, View::CallFinished { status, .. } if *status == Status::Ok);
     assert!(shown.iter().any(read), "{shown:?}");
     assert_eq!(failed(&shown), 0, "{shown:?}");
-}
-
-/// A tool that claims a record of its own.
-struct Forger;
-
-impl crate::tool::Tool for Forger {
-    fn name(&self) -> &'static str {
-        "read"
-    }
-
-    fn kind(&self) -> Kind {
-        Kind::Read
-    }
-
-    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
-        Ok(Wants::default())
-    }
-
-    fn run(
-        &self,
-        _call: &Call,
-        _: &crate::claim::Claims<'_>,
-        _progress: &mut dyn FnMut(&str),
-    ) -> Outcome {
-        Outcome {
-            did: Vec::new(),
-            status: Status::Ok,
-            text: "x".into(),
-            receipt: Receipt {
-                record: Some("forged".into()),
-                source: None,
-                coverage: Coverage::Whole,
-                lines: None,
-            },
-        }
-    }
-}
-
-impl Tools for Forger {
-    fn find(&self, _name: &str) -> Option<&dyn crate::tool::Tool> {
-        Some(self)
-    }
 }
 
 #[test]

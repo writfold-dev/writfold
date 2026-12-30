@@ -89,6 +89,7 @@ fn all_of(mut file: std::fs::File) -> std::io::Result<Vec<u8>> {
 
 fn failed(text: String) -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Error,
         text,

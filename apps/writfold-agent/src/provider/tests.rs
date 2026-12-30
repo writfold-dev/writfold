@@ -13,6 +13,8 @@ mod limits;
 mod live;
 pub(super) mod loopback;
 mod parallel;
+mod pictures;
+mod pictures_flow;
 mod plan;
 mod prefix;
 mod replayed;

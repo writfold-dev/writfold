@@ -5,7 +5,9 @@
 //! already print (`coverage=`, a source pin, what is left).
 pub mod claim;
 pub mod class;
+pub mod picture;
 pub use class::{ResultClass, asked_right};
+pub use picture::{AttachedDetail, AttachedRow, Picture, TakenOut};
 
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
@@ -149,6 +151,8 @@ pub struct Outcome {
     pub receipt: Receipt,
     /// What it did, each stated in `text` too.
     pub did: Vec<Did>,
+    /// Pictures returned beside `text` (metadata only, never raw bytes; #1593).
+    pub pictures: Vec<Picture>,
 }
 
 impl Outcome {
@@ -321,6 +325,7 @@ pub trait Tool: Sync {
 pub(crate) fn failed(text: String) -> Outcome {
     Outcome {
         did: Vec::new(),
+        pictures: Vec::new(),
         status: Status::Error,
         text,
         receipt: Receipt {
@@ -380,6 +385,7 @@ mod tests {
     fn a_trailer_names_coverage_source_and_record() {
         let outcome = Outcome {
             did: Vec::new(),
+            pictures: Vec::new(),
             status: Status::Ok,
             text: String::new(),
             receipt: Receipt {
@@ -411,6 +417,7 @@ mod tests {
                 };
                 let outcome = Outcome {
                     did: Vec::new(),
+                    pictures: Vec::new(),
                     status: Status::Ok,
                     text: String::new(),
                     receipt: receipt.clone(),

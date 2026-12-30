@@ -106,6 +106,7 @@ pub enum View {
         status: Status,
         trailer: String,
         did: Vec<crate::did::Did>,
+        pictures: Vec<crate::tool::Picture>,
     },
     Refused {
         agent: AgentId,
@@ -236,4 +237,22 @@ pub enum View {
         cut: Compacted,
     },
     Task(TaskView),
+}
+
+/// Build the `View::Injected` host block for one `TakenOut` notice (#1577).
+pub fn taken_out_view(agent: AgentId, taken: &crate::tool::TakenOut) -> View {
+    View::Injected {
+        agent,
+        source: crate::tool::picture::TAKEN_OUT_SOURCE.to_owned(),
+        text: crate::tool::picture::taken_out_payload(taken),
+    }
+}
+
+/// Build the `View::Injected` host block for a prompt's `@` attached rows (#1577).
+pub fn attached_view(agent: AgentId, entries: &[crate::tool::AttachedRow]) -> View {
+    View::Injected {
+        agent,
+        source: crate::tool::picture::ATTACHED_SOURCE.to_owned(),
+        text: crate::tool::picture::attached_payload(entries),
+    }
 }

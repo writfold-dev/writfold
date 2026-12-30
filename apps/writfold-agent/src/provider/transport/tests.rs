@@ -16,7 +16,9 @@ fn a_cancelled_sender_never_connects() -> Result<(), Box<dyn std::error::Error>>
             .accept()
             .is_err_and(|e| e.kind() == std::io::ErrorKind::WouldBlock)
     );
-    assert!(matches!(rx.try_recv(), Ok(Msg::Failed(Failure::Other, why)) if why == "interrupted"));
+    assert!(
+        matches!(rx.try_recv(), Ok(Msg::Failed(Failure::Other, why, ..)) if why == "interrupted")
+    );
     Ok(())
 }
 

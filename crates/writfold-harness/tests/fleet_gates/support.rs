@@ -137,6 +137,7 @@ impl Tool for GateTool {
         }
         self.log.say(format!("{}#{n} ends", self.name));
         Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: format!("ok: {}", call.subject),

@@ -325,6 +325,7 @@ fn open(at: &Where, model: &mut dyn Model, compact: (u64, u64)) -> io::Result<Op
     let mut found = Vec::new();
     let (engine, mut first, file) = session::journaled(
         &mut policy,
+        &set.read.pictures,
         &at.session,
         &mut driver,
         (model, &mut found, true),

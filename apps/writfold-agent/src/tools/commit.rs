@@ -283,6 +283,7 @@ impl Commit {
             text.push_str(&format!("\nprovenance: {prov_path}"));
         }
         Ok(Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text,

@@ -54,7 +54,7 @@ Claude Code also adds the `CLAUDE.md` files of the folders above a file named wi
 | 8 | A path outside the project? | The box that already asks about a folder outside the work tree, with its answers. It starts on No. There is no way back to the editor from it: the prompt is already sent |
 | 9 | A file that is gone or refused: is the prompt held back? | No. It is sent, and you and the model are both told |
 | 10 | Which tone has a picked path? | The host tone, periwinkle. Its meaning in [palette.md](palette.md) widens to "what the harness did itself, or will do when the prompt is sent"; no tone is added |
-| 11 | Pictures? | Path only until a model request can carry one |
+| 11 | Pictures? | PNG goes inline to a model whose row says `images` ([pictures RFC](../rfcs/2026-12-26-pictures-as-content.md)); other image formats and non-image models get path only |
 | 12 | `@` in mail to a child agent? | Not planned yet. The prompt to main only |
 | 13 | In ASCII, how is a cut path written? | With `...` at its front. `…` is `~` there, and `~/src` would read as the home folder; this holds for every list that cuts a path |
 
@@ -272,7 +272,7 @@ The prompt is always sent, and the model is told the same words as you. A file o
 x {band}{dim:❯} Check {ho:@logs/run.txt}, {ho:@docs/flow.png}, {ho:@fixtures/slow.bin}, {ho:@src/old.rs}, @gen/api.rs for @types/node
 h ◆ Attached(1 of 4 paths) · read when the prompt was sent
 x   {f:⎿} logs/run.txt          {am:partial · L1-L2000 · 11204 lines left · ledger:read:logs/run.txt}
-x   {f:⎿} docs/flow.png         {dim:path only · an image, 48 KB: pictures are not sent to the model yet}
+x   {f:⎿} docs/flow.png         {dim:path only · an image, 48 KiB: this model takes no pictures}
 x   {f:⎿} fixtures/slow.bin     {dim:path only · not text, 2.1 MB}
 x   {f:⎿} src/old.rs            {err:✗ not attached: the file is gone since you picked it}
 x   {f:⎿} gen/api.rs            {dim:sent as text: not looked up before the prompt was sent}
@@ -356,12 +356,12 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete}
 
 ~ sent: a receipt stands under its path
-x {band}{dim:❯} Why does {ho:@src/config.rs:88-96} differ from {ho:@docs/flow.png}?
+x {band}{dim:❯} Why does {ho:@src/config.rs:88-96} differ from {ho:@docs/photo.jpg}?
 h ◆ Attached(1 of 2 paths)
 x   {f:⎿} src/config.rs:88-96
 x     {am:partial · L88-L96 · 169 lines left}
-x   {f:⎿} docs/flow.png
-x     {dim:path only · an image, 48 KB: pictures are not sent yet}
+x   {f:⎿} docs/photo.jpg
+x     {dim:path only · an image, 48 KiB: only PNG is sent}
 
 ## at80 | At eighty columns | partial | The same list at the usual width. | 80
 The right cell fits. The long path loses more of its front.

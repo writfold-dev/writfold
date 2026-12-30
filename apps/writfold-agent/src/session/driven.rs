@@ -32,6 +32,7 @@ pub(super) fn one_prompt(
     let mut driver = Driver::default();
     let (mut engine, first, mut file) = journaled(
         &mut policy,
+        &set.read.pictures,
         &at.session,
         &mut driver,
         (&mut *model, out, false),

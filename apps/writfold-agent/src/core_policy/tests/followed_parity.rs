@@ -127,6 +127,7 @@ fn verify_search_ledger(policy: &mut CorePolicy, ledger_path: &Path) -> TestResu
         commit: None,
     };
     let search_out = Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text: "services/api/handler.rs#L1: pub fn handle() -> i32 {\n# 1 of 1 matches shown\n"

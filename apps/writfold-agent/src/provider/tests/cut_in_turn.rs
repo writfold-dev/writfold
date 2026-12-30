@@ -20,6 +20,7 @@ use writfold_harness::{
 
 fn big_outcome(chars: usize) -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text: "b".repeat(chars),

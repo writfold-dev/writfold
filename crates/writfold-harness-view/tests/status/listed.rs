@@ -6,6 +6,7 @@ pub(crate) fn two_models() -> Models {
         id: id.into(),
         window,
         efforts,
+        ..models::Known::default()
     };
     Models {
         whole: false,

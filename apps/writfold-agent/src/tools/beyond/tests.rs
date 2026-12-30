@@ -44,6 +44,7 @@ fn a_link_swapped_in_after_the_judgement_is_not_followed() -> TestResult {
     std::fs::write(&file, "one\n").map_err(said)?;
     std::fs::write(&secret, "secret\n").map_err(said)?;
     let read = crate::tools::Read {
+        pictures: Default::default(),
         work: Default::default(),
         tree: tree.clone(),
         kb: tree.clone(),

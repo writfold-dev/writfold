@@ -45,6 +45,10 @@ pub enum ModelStep {
     /// Nothing was answered: the kept items were refused and are gone.
     /// The request is built again, asked of the site again and sent.
     Again(String),
+    /// One or more pictures were taken out of the conversation (#1593).
+    /// When `taken.resent` is true, the request is built again and sent once
+    /// more without them.
+    PicturesTakenOut(Box<crate::tool::TakenOut>),
 }
 
 /// One thing that passed between the engine and a model in an earlier
@@ -222,6 +226,11 @@ pub trait Model: Send {
     /// items drops, for the model-request site; none when this model writes
     /// no summary.
     fn digest_request(&mut self, _agent: AgentId, _keep: usize, _words: &str) -> Option<String> {
+        None
+    }
+
+    /// Optional downcast hook for host-side adapter wiring (e.g. session picture store).
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         None
     }
 

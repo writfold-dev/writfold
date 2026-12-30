@@ -11,6 +11,58 @@ use writfold_harness::{
     tool::Status,
 };
 
+/// Internal marker on `Block.tail` for picture summary rows followed by `\0`
+/// and the raw receipt trailer (#1577).
+pub(crate) const PICTURE_PREFIX: &str = "\x1e";
+
+/// Dispatch call-lifecycle views onto `scene` without adding inherent methods.
+pub(super) fn apply_call_view(scene: &mut Scene, view: &View) {
+    match view {
+        View::CallStarted {
+            agent,
+            call,
+            tool,
+            subject,
+        } => scene.started(*agent, *call, &escape(tool), &command(subject)),
+        View::CallOutput { call, chunk } => scene.output(*call, chunk),
+        View::CallFinished {
+            call,
+            status,
+            trailer,
+            did,
+            pictures,
+        } => scene.finished(*call, *status, trailer, did, pictures),
+        _ => {}
+    }
+}
+
+/// Render a `View::Injected` host block for picture taken-out or `@` attached
+/// rows (`TAKEN_OUT_SOURCE` / `ATTACHED_SOURCE`), keeping `Scene`'s method
+/// count within its structural budget.
+pub(super) fn picture_host_row(
+    scene: &mut Scene,
+    agent: AgentId,
+    source: &str,
+    text: &str,
+) -> bool {
+    if source != writfold_harness::tool::picture::TAKEN_OUT_SOURCE
+        && source != writfold_harness::tool::picture::ATTACHED_SOURCE
+    {
+        return false;
+    }
+    let (head, body) = match text.split_once('\n') {
+        Some((head, body)) => (head, body),
+        None => (text, ""),
+    };
+    let mut fresh = block(agent, BlockKind::Host, drawn(head), false);
+    if !body.is_empty() {
+        fresh.body = body.lines().map(drawn).collect::<Vec<_>>().join("\n");
+        fresh.lines = fresh.body.split('\n').count();
+    }
+    scene.push(fresh);
+    true
+}
+
 /// After how many seconds a running call says how long it has taken.
 pub const RUNS_LONG: u64 = 3;
 
@@ -117,7 +169,14 @@ impl Scene {
         self.settled.insert(call, tail);
     }
 
-    pub(super) fn finished(&mut self, call: CallId, status: Status, trailer: &str, did: &[Did]) {
+    pub(super) fn finished(
+        &mut self,
+        call: CallId,
+        status: Status,
+        trailer: &str,
+        did: &[Did],
+        pictures: &[writfold_harness::tool::Picture],
+    ) {
         // Closed as uncertain after it was settled: it stays settled.
         let settled = (self.settled.get(&call).cloned()).filter(|_| trailer == UNCERTAIN);
         let trailer = settled.as_deref().unwrap_or(trailer);
@@ -133,8 +192,18 @@ impl Scene {
             self.ends = self.ends.wrapping_add(1);
         }
         if let Some(block) = self.call(call) {
-            block.tail = crate::drawn::drawn(trailer);
+            let drawn_trailer = crate::drawn::drawn(trailer);
             block.failed = status != Status::Ok || did.iter().any(|did| did.failed());
+            block.tail = if !pictures.is_empty() && !block.failed {
+                let rec = writfold_harness::tool::Receipt::parse(trailer).and_then(|r| r.record);
+                let rows: Vec<String> = pictures
+                    .iter()
+                    .map(|p| crate::drawn::drawn(&p.summary_row(rec.as_deref())))
+                    .collect();
+                format!("{PICTURE_PREFIX}{}\0{drawn_trailer}", rows.join("\n"))
+            } else {
+                drawn_trailer
+            };
             block.did = did.to_vec();
             block.open = false;
             block.rev = block.rev.wrapping_add(1);

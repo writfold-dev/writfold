@@ -276,6 +276,7 @@ impl Push {
             text.push_str("\nthe remote branch could not be confirmed at the pushed commit");
         }
         Ok(Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text,

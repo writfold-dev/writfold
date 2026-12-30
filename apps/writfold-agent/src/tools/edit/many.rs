@@ -226,6 +226,7 @@ impl Edit {
         self.seen.wrote_splice(call.agent, &file, new.clone());
         let (diff, line) = report(&call.subject, &text, list, &now, &new);
         Outcome {
+            pictures: Vec::new(),
             did: vec![places(list)],
             status: Status::Ok,
             text: diff,

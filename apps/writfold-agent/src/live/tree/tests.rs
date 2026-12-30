@@ -81,6 +81,7 @@ fn it_is_asked_after_a_call_that_can_change_the_tree_and_at_a_turns_end() {
         subject: String::new(),
     };
     let finished = |id| View::CallFinished {
+        pictures: Vec::new(),
         call: CallId(id),
         status: Status::Ok,
         trailer: String::new(),

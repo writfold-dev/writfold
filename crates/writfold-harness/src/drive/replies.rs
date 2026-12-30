@@ -98,6 +98,13 @@ impl Driver {
             self.flights.ask(agent, Vec::new());
             return;
         }
+        if let Some(ModelStep::PicturesTakenOut(taken)) = steps.first()
+            && taken.resent
+        {
+            self.push(picture_dropped_event(agent, taken));
+            self.flights.ask(agent, Vec::new());
+            return;
+        }
         let failed = steps
             .iter()
             .any(|step| matches!(step, ModelStep::Failed(_)));
@@ -105,50 +112,14 @@ impl Driver {
         let mut said = None;
         let mut at = None;
         for step in steps {
-            match step {
-                ModelStep::Call {
-                    tool,
-                    kind,
-                    subject,
-                    args,
-                } if !failed => {
-                    at.get_or_insert(self.queue.len());
-                    let call = Named {
-                        tool,
-                        kind,
-                        subject,
-                        args,
-                    };
-                    wanted.push(asked_of(agent, call, tools));
-                }
-                ModelStep::Unread {
-                    tool,
-                    kind,
-                    args,
-                    why,
-                } if !failed => {
-                    at.get_or_insert(self.queue.len());
-                    let mut call = crate::event::Wanted::plain(tool, kind, String::new(), args);
-                    call.unread = true;
-                    call.wants = Some(Err(why));
-                    wanted.push(call);
-                }
-                ModelStep::Call { .. } | ModelStep::Unread { .. } => {}
-                ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
-                ModelStep::Stated(stated) => said = Some(stated),
-                ModelStep::Usage(used) => self.push(Event::ModelUsage {
-                    agent,
-                    used,
-                    stated: said.take(),
-                }),
-                ModelStep::Failed(reason) => self.push(Event::ModelFailed { agent, reason }),
-                ModelStep::Done => self.push(Event::ModelDone { agent }),
-                ModelStep::Items { items, mark } => {
-                    self.push(Event::ModelItems { agent, items, mark });
-                }
-                ModelStep::Dropped(why) => self.push(Event::ItemsDropped { agent, why }),
-                ModelStep::Again(_) => {}
-            }
+            apply_step(
+                self,
+                agent,
+                step,
+                failed,
+                tools,
+                (&mut wanted, &mut said, &mut at),
+            );
         }
         if let Some(at) = at {
             self.queue.insert(
@@ -159,6 +130,79 @@ impl Driver {
                 },
             );
         }
+    }
+}
+
+fn apply_step(
+    driver: &mut Driver,
+    agent: crate::id::AgentId,
+    step: ModelStep,
+    failed: bool,
+    tools: &dyn Tools,
+    (wanted, said, at): (
+        &mut Vec<crate::event::Wanted>,
+        &mut Option<Box<crate::event::Stated>>,
+        &mut Option<usize>,
+    ),
+) {
+    match step {
+        ModelStep::Call {
+            tool,
+            kind,
+            subject,
+            args,
+        } if !failed => {
+            at.get_or_insert(driver.queue.len());
+            wanted.push(asked_of(
+                agent,
+                Named {
+                    tool,
+                    kind,
+                    subject,
+                    args,
+                },
+                tools,
+            ));
+        }
+        ModelStep::Unread {
+            tool,
+            kind,
+            args,
+            why,
+        } if !failed => {
+            at.get_or_insert(driver.queue.len());
+            let mut call = crate::event::Wanted::plain(tool, kind, String::new(), args);
+            call.unread = true;
+            call.wants = Some(Err(why));
+            wanted.push(call);
+        }
+        ModelStep::Call { .. } | ModelStep::Unread { .. } => {}
+        ModelStep::Text(text) => driver.push(Event::ModelText { agent, text }),
+        ModelStep::Stated(stated) => *said = Some(stated),
+        ModelStep::Usage(used) => driver.push(Event::ModelUsage {
+            agent,
+            used,
+            stated: said.take(),
+        }),
+        ModelStep::Failed(reason) => driver.push(Event::ModelFailed { agent, reason }),
+        ModelStep::Done => driver.push(Event::ModelDone { agent }),
+        ModelStep::Items { items, mark } => {
+            driver.push(Event::ModelItems { agent, items, mark });
+        }
+        ModelStep::Dropped(why) => driver.push(Event::ItemsDropped { agent, why }),
+        ModelStep::PicturesTakenOut(taken) => driver.push(picture_dropped_event(agent, &taken)),
+        ModelStep::Again(_) => {}
+    }
+}
+
+fn picture_dropped_event(agent: crate::id::AgentId, taken: &crate::tool::TakenOut) -> Event {
+    Event::ItemsDropped {
+        agent,
+        why: format!(
+            "{}\n{}",
+            crate::tool::picture::TAKEN_OUT_SOURCE,
+            crate::tool::picture::taken_out_payload(taken)
+        ),
     }
 }
 

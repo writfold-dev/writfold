@@ -52,6 +52,7 @@ fn call(scene: &mut Scene, n: u64, tool: &str, subject: &str) {
 
 fn finished(scene: &mut Scene, n: u64, status: Status, trailer: &str, did: &[Did]) {
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         call: CallId(n),
         status,
         trailer: trailer.into(),

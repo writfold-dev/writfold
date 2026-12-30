@@ -18,6 +18,7 @@ fn answered(line: &str, text: &str, exit: u8, coverage: Coverage) -> Outcome {
         .and_then(|all| all.into_iter().next())
         .unwrap_or_default();
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: if matches!(exit, 0 | 2) {
             Status::Ok

@@ -54,7 +54,7 @@ Claude Code also adds the `CLAUDE.md` files of the folders above a file named wi
 | 8 | A path outside the project? | The box that already asks about a folder outside the work tree, with its answers. It starts on No. There is no way back to the editor from it: the prompt is already sent |
 | 9 | A file that is gone or refused: is the prompt held back? | No. It is sent, and you and the model are both told |
 | 10 | Which tone has a picked path? | The host tone, periwinkle. Its meaning in [palette.md](palette.md) widens to "what the harness did itself, or will do when the prompt is sent"; no tone is added |
-| 11 | Pictures? | Path only until a model request can carry one |
+| 11 | Pictures? | PNG goes inline to a model whose row says `images` ([pictures RFC](../rfcs/2026-12-26-pictures-as-content.md)); other image formats and non-image models get path only |
 | 12 | `@` in mail to a child agent? | Not planned yet. The prompt to main only |
 | 13 | In ASCII, how is a cut path written? | With `...` at its front. `…` is `~` there, and `~/src` would read as the home folder; this holds for every list that cuts a path |
 

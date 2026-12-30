@@ -37,6 +37,7 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
         &writfold_harness::tool::Allowed::host(Vec::new()),
     )?;
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         tree: tree.clone(),
         kb: tree.clone(),

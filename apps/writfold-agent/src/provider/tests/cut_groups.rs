@@ -21,6 +21,7 @@ fn result(n: u64) -> Released {
     Released::Result {
         call: CallId(n),
         outcome: Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: format!("bytes of {n}"),

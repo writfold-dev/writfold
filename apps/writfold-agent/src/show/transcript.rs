@@ -285,6 +285,7 @@ impl Transcript {
             });
         }
         self.scene.apply(&View::CallFinished {
+            pictures: Vec::new(),
             call,
             status: outcome.status,
             trailer: trailer.clone(),

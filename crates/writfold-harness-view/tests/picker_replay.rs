@@ -71,6 +71,7 @@ fn rich_picker_tape() -> Vec<Step> {
         text: "check edge case".into(),
     };
     let finished = View::CallFinished {
+        pictures: Vec::new(),
         call: CallId(1),
         status: Status::Ok,
         did: Vec::new(),

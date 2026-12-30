@@ -95,6 +95,16 @@ fn decode_host_more(value: &Value) -> Result<Option<(Line, Option<ResultClass>)>
             None,
         )));
     }
+    if let Some(sent) = value.get("picture_sent") {
+        return super::picture::decode_sent(sent).map(|s| Some((Line::PictureSent(s), None)));
+    }
+    if let Some(settled) = value.get("picture_settled") {
+        return super::picture::decode_settled(settled)
+            .map(|s| Some((Line::PictureSettled(s), None)));
+    }
+    if let Some(left) = value.get("picture_left") {
+        return super::picture::decode_left(left).map(|l| Some((Line::PictureLeft(l), None)));
+    }
     if let Some(ext) = value.get("external") {
         return super::external::decode(ext).map(|e| Some((Line::External(e), None)));
     }

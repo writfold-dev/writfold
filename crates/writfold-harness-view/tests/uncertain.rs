@@ -16,6 +16,7 @@ fn stopped(scene: &mut Scene, call: u64, subject: &str, trailer: &str) {
         subject: subject.into(),
     });
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         call: CallId(call),
         status: Status::Error,
         trailer: trailer.into(),

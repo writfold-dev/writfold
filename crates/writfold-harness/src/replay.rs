@@ -98,7 +98,11 @@ impl Memory {
             Event::ModelItems { agent, items, mark } => {
                 self.items.insert(*agent, (items.clone(), mark.clone()));
             }
-            Event::ItemsDropped { agent, .. } => model.recall(*agent, Past::Dropped),
+            Event::ItemsDropped { agent, why } => {
+                if !why.starts_with(crate::tool::picture::TAKEN_OUT_SOURCE) {
+                    model.recall(*agent, Past::Dropped);
+                }
+            }
             Event::Tick { .. }
             | Event::TickBeside { .. }
             | Event::Prompt { .. }

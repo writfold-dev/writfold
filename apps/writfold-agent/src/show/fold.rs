@@ -90,6 +90,9 @@ impl State {
             | Line::ChangeOpen(_)
             | Line::ChangeClosed { .. }
             | Line::Asked { .. }
+            | Line::PictureSent(_)
+            | Line::PictureSettled(_)
+            | Line::PictureLeft(_)
             | Line::External(_) => {}
             Line::Unknown { .. } => {
                 self.stream.skipped_unknown = self.stream.skipped_unknown.saturating_add(1);

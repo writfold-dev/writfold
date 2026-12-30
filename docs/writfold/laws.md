@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=20 laws_only_of_them=81`
+`NOT_RUN kernels=13 laws_only_of_them=54`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -18137,7 +18137,7 @@ Bytes are sent exactly in a turn's request, when the row says yes and the pictur
 carry_bytes_iff (f : For) (t : Takes) (s : Standing) : carry f t s = .bytes ↔ f = .turn ∧ t = .yes ∧ s = .held
 ```
 
-- Proved, not yet run (#1593): `native.picture.carry`
+- Implemented by: `native.picture.carry`
 - Caught by: `picture-law-carry-unstated`, `picture-law-carry-no`, `picture-law-carry-left-returns`, `picture-law-carry-summary`
 
 ### `Calculus.Picture.no_images_no_bytes`
@@ -18148,7 +18148,7 @@ A model whose row does not say yes gets no byte.
 no_images_no_bytes (f : For) (t : Takes) (s : Standing) (h : t ≠ .yes) : carry f t s ≠ .bytes
 ```
 
-- Proved, not yet run (#1593): `native.picture.carry`
+- Implemented by: `native.picture.carry`
 - Derived: corollary of carry_bytes_iff: picture-law-carry-no and picture-law-carry-unstated break carry_bytes_iff
 
 ### `Calculus.Picture.unstated_is_no`
@@ -18159,7 +18159,7 @@ Not stated is no.
 unstated_is_no (f : For) (s : Standing) : carry f .unstated s ≠ .bytes
 ```
 
-- Proved, not yet run (#1593): `native.picture.carry`
+- Implemented by: `native.picture.carry`
 - Caught by: `picture-law-carry-unstated`
 
 ### `Calculus.Picture.summary_never_bytes`
@@ -18170,7 +18170,7 @@ The request that writes a summary carries no picture.
 summary_never_bytes (t : Takes) (s : Standing) : carry .summary t s ≠ .bytes
 ```
 
-- Proved, not yet run (#1593): `native.picture.carry`
+- Implemented by: `native.picture.carry`
 - Caught by: `picture-law-carry-summary`
 
 ### `Calculus.Picture.left_stays_words`
@@ -18181,7 +18181,7 @@ A picture that left is never sent again, to any model, in any request; the words
 left_stays_words (f : For) (t : Takes) (w : Why) : carry f t (.left w) = .words w
 ```
 
-- Proved, not yet run (#1593): `native.picture.carry`
+- Implemented by: `native.picture.carry`
 - Caught by: `picture-law-carry-left-returns`
 
 ### `Calculus.Picture.stored_within`
@@ -18192,7 +18192,7 @@ What is stored is a PNG, for a model that takes one, within every limit; the req
 stored_within (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : admit L t k bytes dims stored fresh failures = .store) : t = .yes ∧ k = .png ∧ bytes ≤ L.bytes ∧ stored + bytes ≤ L.store ∧ fresh < L.fresh ∧ failures < L.bar ∧ ∃ w h, dims = some (w, h) ∧ 0 < w ∧ 0 < h ∧ w ≤ L.side ∧ h ≤ L.side ∧ w * h ≤ L.pixels
 ```
 
-- Proved, not yet run (#1593): `native.picture.admit`
+- Implemented by: `native.picture.admit`
 - Caught by: `picture-law-admit-any-model`, `picture-law-admit-no-pixels`, `picture-law-admit-store-late`, `picture-law-admit-zero-size`, `picture-law-admit-large-late`, `picture-law-admit-no-bar`, `picture-law-admit-bar-late`, `picture-law-admit-no-door`
 
 ### `Calculus.Picture.unstated_stores_nothing`
@@ -18203,7 +18203,7 @@ For a model whose row does not say yes, nothing is stored: the answer is the pat
 unstated_stores_nothing (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : t ≠ .yes) : admit L t k bytes dims stored fresh failures = .pathOnly
 ```
 
-- Proved, not yet run (#1593): `native.picture.admit`
+- Implemented by: `native.picture.admit`
 - Caught by: `picture-law-admit-any-model`
 
 ### `Calculus.Picture.other_kind_path_only`
@@ -18214,7 +18214,7 @@ A file of no known kind is never stored.
 other_kind_path_only (L : Limits) (t : Takes) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) : admit L t .other bytes dims stored fresh failures = .pathOnly
 ```
 
-- Proved, not yet run (#1593): `native.picture.admit`
+- Implemented by: `native.picture.admit`
 - Derived: case split of admit on Kind.other: picture-law-admit-any-model breaks admit
 
 ### `Calculus.Picture.unread_never_stored`
@@ -18225,7 +18225,7 @@ No width and height, no picture.
 unread_never_stored (L : Limits) (t : Takes) (k : Kind) (bytes stored fresh failures : Nat) : admit L t k bytes none stored fresh failures ≠ .store
 ```
 
-- Proved, not yet run (#1593): `native.picture.admit`
+- Implemented by: `native.picture.admit`
 - Derived: corollary of stored_within at dims = none: picture-law-admit-zero-size breaks stored_within
 
 ### `Calculus.Picture.barred_never_stored`
@@ -18236,7 +18236,7 @@ Bytes that failed as often as the bar are not taken again: reading the same file
 barred_never_stored (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : L.bar ≤ failures) : admit L t k bytes dims stored fresh failures ≠ .store
 ```
 
-- Proved, not yet run (#1593): `native.picture.admit`
+- Implemented by: `native.picture.admit`
 - Caught by: `picture-law-admit-no-bar`, `picture-law-admit-bar-late`
 
 ### `Calculus.Picture.crowded_never_stored`
@@ -18247,7 +18247,7 @@ A request never brings more new pictures than it may: the door is at the read, s
 crowded_never_stored (L : Limits) (t : Takes) (k : Kind) (bytes : Nat) (dims : Option (Nat × Nat)) (stored fresh failures : Nat) (h : L.fresh ≤ fresh) : admit L t k bytes dims stored fresh failures ≠ .store
 ```
 
-- Proved, not yet run (#1593): `native.picture.admit`
+- Implemented by: `native.picture.admit`
 - Caught by: `picture-law-admit-no-door`
 
 ### `Calculus.Picture.accepted_stays`
@@ -18258,7 +18258,7 @@ A picture a response accepted is not blamed for a later failure.
 accepted_stays (f : Fault) : after true f = .stay
 ```
 
-- Proved, not yet run (#1593): `native.picture.after`
+- Implemented by: `native.picture.after`
 - Caught by: `picture-law-after-blames-accepted`
 
 ### `Calculus.Picture.unjudged_stays`
@@ -18269,7 +18269,7 @@ A request that was not judged blames nothing: not a connection that never opened
 unjudged_stays (accepted : Bool) (f : Fault) (h : judged f = false) : after accepted f = .stay
 ```
 
-- Proved, not yet run (#1593): `native.picture.after`
+- Implemented by: `native.picture.after`
 - Caught by: `picture-law-after-unjudged-leaves`, `picture-law-after-stopped-leaves`
 
 ### `Calculus.Picture.unaccepted_leaves`
@@ -18280,7 +18280,7 @@ A picture that no response has accepted leaves after a failure the provider judg
 unaccepted_leaves (f : Fault) (h : judged f = true) : after false f = .leave
 ```
 
-- Proved, not yet run (#1593): `native.picture.after`
+- Implemented by: `native.picture.after`
 - Caught by: `picture-law-after-other-stays`
 
 ### `Calculus.Picture.leave_iff`
@@ -18291,7 +18291,7 @@ A picture leaves exactly then.
 leave_iff (accepted : Bool) (f : Fault) : after accepted f = .leave ↔ accepted = false ∧ judged f = true
 ```
 
-- Proved, not yet run (#1593): `native.picture.after`
+- Implemented by: `native.picture.after`
 - Caught by: `picture-law-after-other-stays`, `picture-law-after-blames-accepted`, `picture-law-after-unjudged-leaves`, `picture-law-after-stopped-leaves`
 
 ### `Calculus.Picture.again_needs_a_leave`
@@ -18302,7 +18302,7 @@ A request is built again only after a refusal by status, and only when a picture
 again_needs_a_leave (f : Fault) (left : Nat) (h : again f left = true) : f = .refused ∧ 0 < left
 ```
 
-- Proved, not yet run (#1593): `native.picture.again`
+- Implemented by: `native.picture.again`
 - Caught by: `picture-law-again-always`, `picture-law-again-other`, `picture-law-again-unjudged`
 
 ### `Calculus.Picture.stays_are_accepted`
@@ -18333,7 +18333,7 @@ And the request is built again at most once: after the pictures of one failure h
 again_at_most_once (f g : Fault) (l : List Bool) (h : judged f = true) : again g (gone g (stays f l)) = false
 ```
 
-- Proved, not yet run (#1593): `native.picture.again`
+- Implemented by: `native.picture.again`
 - Caught by: `picture-law-again-always`
 
 ### `Calculus.Picture.uncertain_leaves`
@@ -18344,7 +18344,7 @@ A picture in a request whose end the journal does not tell leaves.
 uncertain_leaves : resumed false true false = .leave
 ```
 
-- Proved, not yet run (#1593): `native.picture.resumed`
+- Implemented by: `native.picture.resumed`
 - Caught by: `picture-law-resumed-trusts-sent`
 
 ### `Calculus.Picture.resumed_leave_iff`
@@ -18355,7 +18355,7 @@ It leaves at a resume exactly then: an accepted one, one no request carried and 
 resumed_leave_iff (accepted sent closed : Bool) : resumed accepted sent closed = .leave ↔ accepted = false ∧ sent = true ∧ closed = false
 ```
 
-- Proved, not yet run (#1593): `native.picture.resumed`
+- Implemented by: `native.picture.resumed`
 - Caught by: `picture-law-resumed-trusts-sent`, `picture-law-resumed-blames-closed`, `picture-law-resumed-blames-accepted`
 
 ### `Calculus.Picture.shed_none_when_fits`
@@ -18366,7 +18366,7 @@ While the pictures fit, none leaves: the start of the request is as it was.
 shed_none_when_fits (most few carried : Nat) (h : carried ≤ most) : shed most few carried = 0
 ```
 
-- Proved, not yet run (#1593): `native.picture.shed`
+- Implemented by: `native.picture.shed`
 - Caught by: `picture-law-shed-late`
 
 ### `Calculus.Picture.shed_bounded`
@@ -18377,7 +18377,7 @@ What leaves is some of the oldest, never more than there are.
 shed_bounded (most few carried : Nat) : shed most few carried ≤ carried
 ```
 
-- Proved, not yet run (#1593): `native.picture.shed`
+- Implemented by: `native.picture.shed`
 - Derived: arithmetic bound on shed: picture-law-shed-late and picture-law-shed-all break shed_fits and shed_leaves_few
 
 ### `Calculus.Picture.shed_fits`
@@ -18388,7 +18388,7 @@ What is left fits the request.
 shed_fits (most few carried : Nat) (hf : few ≤ most) : carried - shed most few carried ≤ most
 ```
 
-- Proved, not yet run (#1593): `native.picture.shed`
+- Implemented by: `native.picture.shed`
 - Caught by: `picture-law-shed-late`
 
 ### `Calculus.Picture.shed_leaves_few`
@@ -18399,7 +18399,7 @@ When any leave, exactly the newest `few` are left: pictures leave in batches and
 shed_leaves_few (most few carried : Nat) (hf : few ≤ most) (h : shed most few carried ≠ 0) : carried - shed most few carried = few
 ```
 
-- Proved, not yet run (#1593): `native.picture.shed`
+- Implemented by: `native.picture.shed`
 - Caught by: `picture-law-shed-one-by-one`, `picture-law-shed-all`
 
 ### `Calculus.Picture.fresh_survive`
@@ -18410,7 +18410,7 @@ The pictures no request has carried yet are the newest, and `admit` let in at mo
 fresh_survive (most few carried fresh : Nat) (hf : few ≤ most) (hfresh : fresh ≤ few) (hc : fresh ≤ carried) : fresh ≤ carried - shed most few carried
 ```
 
-- Proved, not yet run (#1593): `native.picture.shed`
+- Implemented by: `native.picture.shed`
 - Caught by: `picture-law-shed-all`
 
 ### `Calculus.Picture.request_bytes_bounded`
@@ -18431,7 +18431,7 @@ An item without pictures weighs what it does today.
 size_text_only (text : Nat) : size text [] = text
 ```
 
-- Proved, not yet run (#1593): `native.picture.size`
+- Implemented by: `native.picture.size`
 - Derived: definition of size on empty picture list: picture-law-size-in-tokens breaks size_counts_held
 
 ### `Calculus.Picture.size_counts_held`
@@ -18442,7 +18442,7 @@ Every held picture is counted.
 size_counts_held (text : Nat) (ps : List Pic) (p : Pic) (hp : p ∈ ps) (hh : p.held = true) : text + 4 * p.tokens ≤ size text ps
 ```
 
-- Proved, not yet run (#1593): `native.picture.size`
+- Implemented by: `native.picture.size`
 - Caught by: `picture-law-weight-forgets-held`, `picture-law-size-in-tokens`
 
 ### `Calculus.Picture.left_weighs_nothing`
@@ -18453,7 +18453,7 @@ A picture that left weighs nothing.
 left_weighs_nothing (text : Nat) (ps : List Pic) (h : ∀ p, p ∈ ps → p.held = false) : size text ps = text
 ```
 
-- Proved, not yet run (#1593): `native.picture.size`
+- Implemented by: `native.picture.size`
 - Caught by: `picture-law-weight-counts-left`, `picture-law-weight-forgets-held`
 
 ## Followed flows: ways into a flow, flow: none, monotonic tightening, derived pipeline marks, similar-places verification, and guideline applies_to coverage (#1883, #1884, #1885)
@@ -18908,13 +18908,6 @@ kernel that runs, or it goes.
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
-| `native.picture.admit` | #1593 | `Calculus.Picture.stored_within`, `Calculus.Picture.unstated_stores_nothing`, `Calculus.Picture.other_kind_path_only`, `Calculus.Picture.unread_never_stored`, `Calculus.Picture.barred_never_stored`, `Calculus.Picture.crowded_never_stored` | — |
-| `native.picture.after` | #1593 | `Calculus.Picture.accepted_stays`, `Calculus.Picture.unjudged_stays`, `Calculus.Picture.unaccepted_leaves`, `Calculus.Picture.leave_iff` | — |
-| `native.picture.again` | #1593 | `Calculus.Picture.again_needs_a_leave`, `Calculus.Picture.again_at_most_once` | — |
-| `native.picture.carry` | #1593 | `Calculus.Picture.carry_bytes_iff`, `Calculus.Picture.no_images_no_bytes`, `Calculus.Picture.unstated_is_no`, `Calculus.Picture.summary_never_bytes`, `Calculus.Picture.left_stays_words` | — |
-| `native.picture.resumed` | #1593 | `Calculus.Picture.uncertain_leaves`, `Calculus.Picture.resumed_leave_iff` | — |
-| `native.picture.shed` | #1593 | `Calculus.Picture.shed_none_when_fits`, `Calculus.Picture.shed_bounded`, `Calculus.Picture.shed_fits`, `Calculus.Picture.shed_leaves_few`, `Calculus.Picture.fresh_survive` | — |
-| `native.picture.size` | #1593 | `Calculus.Picture.size_text_only`, `Calculus.Picture.size_counts_held`, `Calculus.Picture.left_weighs_nothing` | — |
 | `native.relay.passes` | #1085 | `Calculus.Relay.no_always_taken`, `Calculus.Relay.program_yes_needs_listed`, `Calculus.Relay.program_yes_closed`, `Calculus.Relay.never_passed_on`, `Calculus.Relay.absent_never_session`, `Calculus.Relay.terminal_unchanged`, `Calculus.Relay.approvals_once` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |

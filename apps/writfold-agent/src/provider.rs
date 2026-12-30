@@ -17,7 +17,6 @@
 use crate::cancels::Cancels;
 use crate::providers::reported::Reported;
 use crate::providers::{self, key::Held};
-use serde_json::{Value, json};
 use std::sync::Arc;
 use writfold_harness::{
     event::{ModelChoice, Released},
@@ -33,6 +32,7 @@ mod history;
 mod limits;
 mod live;
 mod noted;
+pub mod pictures;
 pub mod plan;
 mod replayed;
 mod reply;
@@ -67,11 +67,13 @@ pub const DEFAULT_MODEL: &str = "gpt-6.3-astra";
 
 /// What the assembled request named. Choosing another model changes the
 /// next request, not a reply still out or waiting beside a running tool.
-struct Sent {
-    model: String,
-    bare: bool,
-    plan: bool,
-    owner: Option<sha2::Sha256>,
+pub(super) struct Sent {
+    pub(super) model: String,
+    pub(super) bare: bool,
+    pub(super) plan: bool,
+    pub(super) owner: Option<sha2::Sha256>,
+    pub(super) prepared: pictures::Prepared,
+    pub(super) last_fault: (Option<writfold_core::native::picture::Fault>, Option<u16>),
 }
 
 /// OpenAI over HTTPS, one blocking request per model step.
@@ -81,35 +83,37 @@ pub struct OpenAi {
     /// How hard the model is asked to think; none leaves it to the model.
     pub effort: Option<String>,
     /// What each running child's requests name instead (`chosen`).
-    children: std::collections::BTreeMap<AgentId, ModelChoice>,
-    history: history::History,
+    pub(super) children: std::collections::BTreeMap<AgentId, ModelChoice>,
+    pub(super) history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
     /// Compact per-grant brief parts for child agents (#1066).
     child_brief: Option<brief::ChildBrief>,
-    listing: tools::Listing,
+    pub(in crate::provider) listing: tools::Listing,
     cancels: Arc<Cancels>,
-    tape: Tape,
+    pub(super) tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
     /// bytes the model-request site saw.
-    pending: std::collections::BTreeMap<AgentId, String>,
+    pub(super) pending: std::collections::BTreeMap<AgentId, String>,
     /// Where a reply's words go as they arrive, for painting only.
     live: Option<Sink>,
     /// Where each response's counts are added (#883).
     record: Option<crate::usage::Record>,
     /// What the provider said of the models' own efforts.
     reported: Reported,
-    sent: std::collections::BTreeMap<AgentId, Sent>,
+    pub(super) sent: std::collections::BTreeMap<AgentId, Sent>,
     /// Where the key comes from, asked before every request.
     source: Option<crate::auth::Source>,
     /// Requests use the operator's ChatGPT plan, as of the last one built.
-    plan: bool,
+    pub(super) plan: bool,
     /// What the operator is to be told with an agent's next reply: items
     /// stopped being sent.
     told: std::collections::BTreeMap<AgentId, String>,
     /// When each agent's last request was built, and how long after the
     /// one before it (#912).
-    asked: std::collections::BTreeMap<AgentId, (std::time::Instant, Option<u64>)>,
+    pub(super) asked: std::collections::BTreeMap<AgentId, (std::time::Instant, Option<u64>)>,
+    /// Shared session picture store and state (#1592, #1593).
+    pub(super) pictures: crate::pictures::Pictures,
 }
 
 impl OpenAi {
@@ -188,6 +192,8 @@ impl OpenAi {
     }
 
     pub fn new(endpoint: Endpoint, model: String) -> Self {
+        let pictures = crate::pictures::Pictures::default();
+        pictures.set_default_model(&model);
         OpenAi {
             endpoint,
             model,
@@ -208,6 +214,7 @@ impl OpenAi {
             plan: false,
             told: std::collections::BTreeMap::new(),
             asked: std::collections::BTreeMap::new(),
+            pictures,
         }
     }
 
@@ -222,7 +229,7 @@ impl OpenAi {
         self.cancels.clone()
     }
 
-    fn brief_for(&self, agent: AgentId) -> Option<String> {
+    pub(super) fn brief_for(&self, agent: AgentId) -> Option<String> {
         if let (Some(acts), Some(cb)) = (self.listing.grants.get(&agent), &self.child_brief) {
             return cb.for_acts(acts);
         }
@@ -230,33 +237,13 @@ impl OpenAi {
     }
 
     /// The request body for `agent`'s conversation as it stands.
+    #[cfg(test)]
     pub fn body(&self, agent: AgentId) -> String {
-        let brief_row = self.brief_for(agent);
-        let brief = brief_row
-            .iter()
-            .map(|row| json!({"role": "developer", "content": row}));
-        let input: Vec<Value> = brief
-            .chain(self.history.wire(agent))
-            .map(|wire| if self.plan { plan::item(wire) } else { wire })
-            .collect();
-        let tools = self.listing.offered(agent, self.plan);
-        let instructions = if self.listing.grants.contains_key(&agent) {
-            brief::CHILD_INSTRUCTIONS
-        } else {
-            brief::INSTRUCTIONS
-        };
-        let (model, effort) = self.named(agent);
-        let mut body = json!({"model": model, "instructions": instructions, "input": input,
-               "tools": tools, "parallel_tool_calls": true,
-               "stream": true, "store": false});
-        if let Some(effort) = effort {
-            body["reasoning"] = json!({"effort": effort});
-        }
-        body.to_string()
+        pictures::request_body(self, agent)
     }
 
     /// How the next request is paid for, read before its bytes are built.
-    fn settle_plan(&mut self) {
+    pub(super) fn settle_plan(&mut self) {
         self.plan = self
             .tape
             .planned()
@@ -317,15 +304,19 @@ impl Model for OpenAi {
         inside: bool,
     ) -> writfold_harness::event::Cut {
         let room = CONTEXT_CHARS.saturating_sub(self.brief_for(agent).map_or(0, |s| s.len()));
-        self.history.cut(agent, keep, (owed, room), summary, inside)
+        let tokens = crate::providers::models::image_tokens(self.named(agent).0);
+        self.history
+            .cut_with(agent, keep, (owed, room), summary, inside, tokens)
     }
 
     fn weigh(&mut self, agent: AgentId) -> Option<writfold_harness::event::Weight> {
         let context_room =
             CONTEXT_CHARS.saturating_sub(self.brief_for(agent).map_or(0, |s| s.len()));
-        let weight =
-            self.history
-                .weigh_in(agent, digest::room(self.named(agent).0), Some(context_room));
+        let model = self.named(agent).0;
+        let tokens = crate::providers::models::image_tokens(model);
+        let weight = self
+            .history
+            .weigh_in(agent, digest::room(model), Some(context_room), tokens);
         // Nothing was said yet, so there is nothing to drop.
         Some(weight.unwrap_or_default())
     }
@@ -334,12 +325,18 @@ impl Model for OpenAi {
         Some(self.digest_body(agent, keep, words))
     }
 
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     fn digest(&mut self, agent: AgentId, bytes: &str) -> writfold_harness::event::Digest {
         self.send_digest(agent, bytes)
     }
 
     fn choose(&mut self, agent: AgentId, choice: &ModelChoice) {
         self.keep(agent, choice);
+        let wire = providers::wire(&choice.id);
+        self.pictures.set_model(agent, &wire);
     }
 
     fn choice(&self) -> Option<ModelChoice> {
@@ -384,7 +381,7 @@ impl Model for OpenAi {
     }
 
     fn assemble(&mut self, agent: AgentId, released: &[Released]) -> Option<String> {
-        let body = self.build(agent, released);
+        let body = pictures::build_request(self, agent, released);
         self.pending.insert(agent, body.clone());
         Some(body)
     }
@@ -410,10 +407,29 @@ impl Model for OpenAi {
     /// adapter's; the post holds nothing of them, so the requests of several
     /// agents are out together (#526, #1837).
     fn start(&mut self, agent: AgentId, released: &[Released]) -> Flight {
-        let body = self.request(agent, released);
-        if let Err(why) = self.rekey() {
-            let steps = self.failed(agent, String::new(), &why);
+        let body = pictures::take_request(self, agent, released);
+        if let Some(why) = self
+            .sent
+            .get(&agent)
+            .and_then(|sent| sent.prepared.journal_error.clone())
+        {
             self.sent.remove(&agent);
+            let steps = self.failed(agent, String::new(), &why);
+            return Flight::Here(steps);
+        }
+        if let Err(why) = self.rekey() {
+            if let Some(sent) = self.sent.remove(&agent) {
+                let mut pics = self.history.pictures_mut(agent);
+                let _ = pictures::settle_failed(
+                    agent,
+                    &sent.prepared,
+                    writfold_core::native::picture::Fault::Unsent,
+                    None,
+                    &mut pics,
+                    &self.pictures,
+                );
+            }
+            let steps = self.failed(agent, String::new(), &why);
             return Flight::Here(steps);
         }
         let mut tap = live::Tap::new(self.live.clone(), agent);
@@ -471,39 +487,17 @@ impl Model for OpenAi {
     }
 
     fn withdraw(&mut self, agent: AgentId) {
-        self.sent.remove(&agent);
-        self.cancels.withdraw(agent);
-    }
-}
-
-impl OpenAi {
-    /// The bytes of `agent`'s request: the ones assembled for the site
-    /// when there are, else the conversation with `released` put in.
-    fn request(&mut self, agent: AgentId, released: &[Released]) -> String {
-        if let Some(body) = self.pending.remove(&agent) {
-            return body;
+        if let Some(sent) = self.sent.remove(&agent) {
+            let mut pics = self.history.pictures_mut(agent);
+            let _ = pictures::settle_failed(
+                agent,
+                &sent.prepared,
+                writfold_core::native::picture::Fault::Stopped,
+                None,
+                &mut pics,
+                &self.pictures,
+            );
         }
-        self.build(agent, released)
-    }
-
-    fn build(&mut self, agent: AgentId, released: &[Released]) -> String {
-        self.history.release(agent, released);
-        self.settle_plan();
-        let owner = self.drop_foreign(agent);
-        let now = std::time::Instant::now();
-        let after = self
-            .asked
-            .get(&agent)
-            .map(|(then, _)| now.duration_since(*then).as_secs());
-        self.asked.insert(agent, (now, after));
-        let (model, effort) = self.named(agent);
-        let sent = Sent {
-            model: model.to_owned(),
-            bare: effort.is_none(),
-            plan: self.plan,
-            owner,
-        };
-        self.sent.insert(agent, sent);
-        self.body(agent)
+        self.cancels.withdraw(agent);
     }
 }

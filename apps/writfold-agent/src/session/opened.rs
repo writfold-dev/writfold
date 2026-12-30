@@ -44,11 +44,63 @@ fn recover_open_changes(
     Ok(notices)
 }
 
+fn restore_resumed_goal(
+    operator: bool,
+    read: Option<&journal::Read>,
+    policy: &mut CorePolicy,
+    file: &mut journal::FileJournal,
+    model: &mut dyn Model,
+) -> Option<(writfold_harness_view::goal::Stated, Option<u64>)> {
+    if !operator {
+        return None;
+    }
+    let info = read.and_then(journal::Read::goal_with_left);
+    match &info {
+        Some((stated, left)) => policy.goal.restore_with_left(Some(stated.clone()), *left),
+        None => policy.goal.restore(None),
+    }
+    file.hears(policy.goal.clone());
+    model.claims(policy.goal.flag());
+    info
+}
+
+fn attach_pictures_to_model(
+    pictures: &crate::pictures::Pictures,
+    file: &journal::FileJournal,
+    model: &mut dyn Model,
+) {
+    pictures.attach_journal(std::sync::Arc::new(file.log()));
+    if let Some(openai) = model
+        .as_any_mut()
+        .and_then(|a| a.downcast_mut::<crate::provider::OpenAi>())
+    {
+        crate::provider::pictures::set_pictures(openai, pictures.clone());
+    }
+}
+
+fn push_recovered_picture_notices(
+    model: &mut dyn Model,
+    recovered: &crate::pictures::Recovered,
+    notices: &mut Vec<Command>,
+) {
+    if let Some(openai) = model
+        .as_any_mut()
+        .and_then(|a| a.downcast_mut::<crate::provider::OpenAi>())
+    {
+        for (agent, taken) in crate::provider::pictures::recover_pictures(openai, recovered) {
+            notices.push(Command::Show(writfold_harness::event::taken_out_view(
+                agent, &taken,
+            )));
+        }
+    }
+}
+
 /// The session's journal, opened and locked, and its engine resumed from
 /// it. What moved while the session was closed is said, and the journal
 /// says where it stands now.
 pub(crate) fn journaled(
     policy: &mut CorePolicy,
+    pictures: &crate::pictures::Pictures,
     session: &str,
     driver: &mut Driver,
     (model, out, operator): (&mut dyn Model, &mut impl Write, bool),
@@ -95,29 +147,25 @@ pub(crate) fn journaled(
     }
     // Only an attended session is held: a goal is the operator's, who is
     // there to be asked.
-    let resumed_goal = if operator {
-        let info = read.as_ref().and_then(journal::Read::goal_with_left);
-        match &info {
-            Some((stated, left)) => policy.goal.restore_with_left(Some(stated.clone()), *left),
-            None => policy.goal.restore(None),
-        }
-        file.hears(policy.goal.clone());
-        model.claims(policy.goal.flag());
-        info
-    } else {
-        None
-    };
+    let resumed_goal = restore_resumed_goal(operator, read.as_ref(), policy, &mut file, model);
     let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());
+    attach_pictures_to_model(pictures, &file, model);
     let (mut engine, first) = match read {
         Some(read) => {
             let open_changes = journal::change::open_changes(&read.rows);
+            let recovered = pictures.restore_from_journal(
+                &read.picture_sent,
+                &read.picture_settled,
+                &read.picture_left,
+            );
             let (engine, first) = resume((&at, read), (&policy.ws, session), driver, (model, out))?;
             policy.recall(&first);
             sync_addresses(policy, &engine);
             // After a resume every agent's view of every file is lost (#1584).
             policy.seen.resumed(&engine.agents());
             let mut notices = recover_open_changes(open_changes, policy, &mut file, out)?;
+            push_recovered_picture_notices(model, &recovered, &mut notices);
             notices.extend(first);
             (engine, notices)
         }

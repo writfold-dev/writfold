@@ -144,8 +144,11 @@ impl super::Agent {
         match released {
             Released::Result { call, outcome } if outcome.status == Status::Ok => {
                 // Counted by what is sent: for what is not text, the line
-                // that says so.
-                self.left = self.left.saturating_sub(outcome.text.len());
+                // that says so. Pictures are counted by their weight, not
+                // against the 256 KiB text limit (#1593).
+                if outcome.pictures.is_empty() {
+                    self.left = self.left.saturating_sub(outcome.text.len());
+                }
                 Released::Attached {
                     path,
                     call,
@@ -153,12 +156,19 @@ impl super::Agent {
                 }
             }
             // A call that failed says why in its own words.
-            Released::Result { call, outcome } => Released::NotAttached {
-                call: Some(call),
-                path,
-                reason: outcome.text.trim_end().to_owned(),
-                fix: None,
-            },
+            Released::Result { call, outcome } => {
+                let raw = outcome.text.trim_end();
+                let (reason, fix) = match raw.split_once("; next: ") {
+                    Some((why, next)) => (why.to_owned(), Some(next.to_owned())),
+                    None => (raw.to_owned(), None),
+                };
+                Released::NotAttached {
+                    call: Some(call),
+                    path,
+                    reason,
+                    fix,
+                }
+            }
             Released::Refusal { call, reason, fix } => Released::NotAttached {
                 call: Some(call),
                 path,

@@ -220,6 +220,7 @@ impl Tool for Canned {
         let Some(reply) = reply else {
             return Outcome {
                 did: Vec::new(),
+                pictures: Vec::new(),
                 status: Status::Error,
                 text: format!("{}: nothing canned for {}", self.name, call.subject),
                 receipt: Receipt {
@@ -235,6 +236,7 @@ impl Tool for Canned {
         }
         Outcome {
             did: Vec::new(),
+            pictures: Vec::new(),
             status: Status::Ok,
             text: reply.text.to_owned(),
             receipt: Receipt {

@@ -30,6 +30,7 @@ fn read_call(id: CallId, agent: AgentId, subject: &str) -> Call {
 
 fn ok_outcome(text: &str) -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text: text.into(),

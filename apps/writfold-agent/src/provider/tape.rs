@@ -25,7 +25,11 @@ const SECRET_MIN: usize = 6;
 pub enum Tape {
     Off,
     Record(Arc<Mutex<std::fs::File>>),
-    Replay(Arc<Mutex<Vec<Exchange>>>, bool),
+    Replay(
+        Arc<Mutex<Vec<Exchange>>>,
+        bool,
+        Option<crate::pictures::Pictures>,
+    ),
 }
 
 pub struct Exchange {
@@ -77,14 +81,22 @@ impl Tape {
                 used: false,
             });
         }
-        Ok(Tape::Replay(Arc::new(Mutex::new(all)), false))
+        Ok(Tape::Replay(Arc::new(Mutex::new(all)), false, None))
+    }
+
+    /// Attach the session picture store for replay digest verification (#1577).
+    pub fn with_pictures(self, pictures: crate::pictures::Pictures) -> Self {
+        match self {
+            Tape::Replay(all, lenient, _) => Tape::Replay(all, lenient, Some(pictures)),
+            other => other,
+        }
     }
 
     /// Order only: a request that differs from the recording is served the
     /// next exchange not yet served, and the difference is printed.
     pub fn lenient(self) -> Self {
         match self {
-            Tape::Replay(all, _) => Tape::Replay(all, true),
+            Tape::Replay(all, _, pics) => Tape::Replay(all, true, pics),
             other => other,
         }
     }
@@ -93,7 +105,7 @@ impl Tape {
     /// built differently; `None` when nothing is replayed. A replay reads
     /// no sign-in, so the recording has to say.
     pub fn planned(&self) -> Option<bool> {
-        let Tape::Replay(all, _) = self else {
+        let Tape::Replay(all, ..) = self else {
             return None;
         };
         let all = all.lock().ok()?;
@@ -122,34 +134,21 @@ impl Tape {
                 self.write(file, endpoint.key.secret(), body, &got);
                 got
             }
-            Tape::Replay(all, lenient) => {
-                let sent = redact(body, None);
+            Tape::Replay(all, lenient, pics) => {
+                let sent = scrub_pictures(&redact(body, None));
                 let mut all = all
                     .lock()
                     .map_err(|why| format!("the recording is unavailable: {why}"))?;
-                let first = all.iter().position(|e| !e.used);
-                let at = match all.iter().position(|e| !e.used && e.request == sent) {
-                    Some(at) => at,
-                    None => {
-                        let first =
-                            first.ok_or_else(|| "the recording has no exchange left".to_owned())?;
-                        let why = format!(
-                            "this request differs from the recording: {}",
-                            first_difference(&all[first].request, &sent)
-                        );
-                        if !lenient {
-                            return Err(why.into());
-                        }
-                        crate::last_word::say(format_args!("writfold: replay: {why}"));
-                        first
-                    }
-                };
+                let at = select_replay_entry(&all, &sent, *lenient, pics.as_ref())?;
                 let one = &mut all[at];
+                verify_replay_pictures(&one.request, pics.as_ref())?;
                 one.used = true;
                 match &one.error {
                     Some(why) => Err(Lost {
                         why: why.clone(),
                         head: one.head.clone(),
+                        fault: writfold_core::native::picture::Fault::Other,
+                        status: None,
                     }),
                     None => Ok(Got {
                         body: one.response.clone().into_bytes(),
@@ -169,12 +168,13 @@ impl Tape {
         got: &Result<Got, Lost>,
     ) {
         let clean = |text: &str| redact(text, Some(key));
+        let clean_req = |text: &str| scrub_pictures(&redact(text, Some(key)));
         let line = match got {
-            Ok(got) => json!({"request": clean(body),
+            Ok(got) => json!({"request": clean_req(body),
                 "response": clean(&String::from_utf8_lossy(&got.body)),
                 "cut": got.cut.as_deref().map(clean),
                 "head": named(&got.head, clean)}),
-            Err(lost) => json!({"request": clean(body), "response": "",
+            Err(lost) => json!({"request": clean_req(body), "response": "",
                 "error": clean(&lost.why), "head": named(&lost.head, clean)}),
         };
         if let Ok(mut file) = file.lock() {
@@ -285,4 +285,92 @@ fn token_after(text: &str, marker: &str, inside: bool, ok: impl Fn(char) -> bool
     }
     out.push_str(rest);
     out
+}
+
+const PNG_DATA_PREFIX: &str = "data:image/png;base64,";
+const PNG_DIGEST_PREFIX: &str = "data:image/png;sha256:";
+
+/// Replace inline base64 PNG data URIs in a request body with digest
+/// placeholders (`data:image/png;sha256:<hex>`), so a tape never holds
+/// picture bytes (#1577).
+pub fn scrub_pictures(body: &str) -> String {
+    if !body.contains(PNG_DATA_PREFIX) {
+        return body.to_owned();
+    }
+    let mut out = String::with_capacity(body.len());
+    let mut rest = body;
+    while let Some(at) = rest.find(PNG_DATA_PREFIX) {
+        let (before, after) = rest.split_at(at);
+        out.push_str(before);
+        let payload = &after[PNG_DATA_PREFIX.len()..];
+        let end = payload.find('"').unwrap_or(payload.len());
+        let b64 = &payload[..end];
+        let digest = crate::auth::b64::decode_standard(b64)
+            .map(|bytes| crate::pictures::sha256_hex(&bytes))
+            .unwrap_or_else(|| crate::pictures::sha256_hex(b64.as_bytes()));
+        out.push_str(PNG_DIGEST_PREFIX);
+        out.push_str(&digest);
+        rest = &payload[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// All `data:image/png;sha256:<hex>` digests referenced in a recorded request.
+pub fn referenced_digests(recorded: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = recorded;
+    while let Some(at) = rest.find(PNG_DIGEST_PREFIX) {
+        let after = &rest[at + PNG_DIGEST_PREFIX.len()..];
+        let end = after.find('"').unwrap_or(after.len());
+        let hex = &after[..end];
+        if crate::pictures::is_valid_digest(hex) {
+            out.push(hex.to_owned());
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+fn verify_replay_pictures(
+    recorded: &str,
+    pics: Option<&crate::pictures::Pictures>,
+) -> Result<(), Lost> {
+    let Some(store) = pics else {
+        return Ok(());
+    };
+    for digest in referenced_digests(recorded) {
+        if store.read_verified(&digest).is_none() {
+            return Err(format!(
+                "replay: picture sha256:{digest} is missing from the session store"
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+
+fn select_replay_entry(
+    all: &[Exchange],
+    sent: &str,
+    lenient: bool,
+    pics: Option<&crate::pictures::Pictures>,
+) -> Result<usize, Lost> {
+    if let Some(at) = all.iter().position(|e| !e.used && e.request == sent) {
+        return Ok(at);
+    }
+    let first = all
+        .iter()
+        .position(|e| !e.used)
+        .ok_or_else(|| "the recording has no exchange left".to_owned())?;
+    verify_replay_pictures(&all[first].request, pics)?;
+    let why = format!(
+        "this request differs from the recording: {}",
+        first_difference(&all[first].request, sent)
+    );
+    if !lenient {
+        return Err(why.into());
+    }
+    crate::last_word::say(format_args!("writfold: replay: {why}"));
+    Ok(first)
 }

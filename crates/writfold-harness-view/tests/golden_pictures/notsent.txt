@@ -1,0 +1,8 @@
+◆ Attached(1 of 4 paths) · read when the prompt was sent
+  ⎿ docs/mock.png     picture · PNG 1280×800 · 212 KiB · sha256:3f9a2c41d07e · #4
+  ⎿ docs/photo.jpg    path only · an image, 640 KiB: only PNG is sent
+  ⎿ docs/big.png      ✗ not attached: 5.2 MiB, and a picture is at most 1 MiB
+  ⎿ docs/tall.png     ✗ not attached: 1280×9000, and a side is at most 4096
+● Read(docs/big.png)
+  ⎿ ✗ 5.2 MiB, and a picture is at most 1 MiB
+    next: write a smaller copy with a command, then read that

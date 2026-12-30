@@ -72,6 +72,9 @@ pub enum Line {
         call: CallId,
         right: String,
     },
+    PictureSent(super::picture::PictureSent),
+    PictureSettled(super::picture::PictureSettled),
+    PictureLeft(super::picture::PictureLeft),
     External(super::external::External),
     Unknown {
         kind: String,

@@ -3,106 +3,27 @@
 //! adapter's, rebuilt only from those releases and the model's own replies,
 //! so the same events always make the same request.
 mod cut;
+mod item;
 
+pub use item::Item;
+
+use super::pictures::HeldPic;
 use super::replayed::{self, Kept};
 use super::tools::again;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::BTreeMap;
-use writfold_core::native::compact;
+use writfold_core::native::picture::Takes;
 use writfold_harness::{
     bus::format_mail,
     event::{Cut, Released, Weight},
     id::AgentId,
     port::Past,
-    profile::Rows,
 };
 
 /// What a call says that a turn cut short left unanswered.
 const INTERRUPTED: &str = "no result: the turn was interrupted; the call may have taken effect, so check before trying it again";
 /// What stands before a summary, so nothing takes it for a record.
 pub const SUMMARY: &str = "[summary written by the model before the cut: derived, not evidence]";
-
-/// One item of a conversation, in the provider's input format.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Item {
-    /// What the operator asked: kept verbatim through a cut (#457).
-    Prompt(String),
-    /// The harness's own words: notes and mail.
-    User(String),
-    /// What a cut left in place of what it dropped: its marker, or the
-    /// model's summary, which is not evidence (#854).
-    Left(String),
-    Said(String),
-    /// One of a profile's starting rows, held as the profile's own shared
-    /// bytes: every child of the profile sends the same ones (#532).
-    Start(Rows, usize),
-    Call {
-        id: String,
-        name: String,
-        arguments: String,
-    },
-    Output {
-        id: String,
-        text: String,
-    },
-}
-
-impl Item {
-    /// What the kernel reads of an item: its kind.
-    pub fn kind(&self) -> compact::Item {
-        match self {
-            Item::Prompt(_) => compact::Item::Prompt,
-            Item::User(_) | Item::Left(_) | Item::Said(_) | Item::Start(..) => compact::Item::Said,
-            Item::Call { .. } => compact::Item::Call,
-            Item::Output { .. } => compact::Item::Output,
-        }
-    }
-
-    /// Its characters, the unit the room is counted in.
-    pub fn size(&self) -> usize {
-        match self {
-            Item::Prompt(text) | Item::User(text) | Item::Left(text) | Item::Said(text) => {
-                text.len()
-            }
-            Item::Start(rows, at) => rows
-                .get(*at)
-                .map_or(0, |(source, text)| source.len() + text.len() + "[] ".len()),
-            Item::Call {
-                arguments, name, ..
-            } => arguments.len() + name.len(),
-            Item::Output { text, .. } => text.len(),
-        }
-    }
-
-    /// Whether a cut takes it away for good: not the operator's prompts,
-    /// nor what an earlier cut left.
-    fn goes(&self) -> bool {
-        !matches!(self, Item::Prompt(_) | Item::Left(_))
-    }
-
-    pub fn wire(&self) -> Value {
-        match self {
-            Item::Prompt(text) | Item::User(text) | Item::Left(text) => {
-                json!({"role": "user", "content": text})
-            }
-            Item::Start(rows, at) => {
-                let (source, text) = rows.get(*at).cloned().unwrap_or_default();
-                json!({"role": "user", "content": format!("[{source}] {text}")})
-            }
-            Item::Said(text) => json!({"type": "message", "role": "assistant",
-                "content": [{"type": "output_text", "text": text}]}),
-            Item::Call {
-                id,
-                name,
-                arguments,
-            } => json!({"type": "function_call", "call_id": id, "name": name,
-                        "arguments": arguments}),
-            Item::Output { id, text } => {
-                json!({"type": "function_call_output", "call_id": id, "output": text})
-            }
-        }
-    }
-}
 
 #[derive(Debug, Default)]
 struct One {
@@ -121,6 +42,37 @@ struct One {
     /// How many calls of an earlier process were taken back for this agent:
     /// per-agent so sibling activity never changes this agent's IDs (#1838).
     recalled: usize,
+}
+
+fn attached_item(
+    path: &str,
+    call: writfold_harness::id::CallId,
+    outcome: &writfold_harness::tool::Outcome,
+) -> Item {
+    let text = outcome.text.trim_end();
+    let how = if path.ends_with('/') {
+        "names under"
+    } else {
+        "read"
+    };
+    let body = format!(
+        "[attached with the prompt by the harness: {how} {path}; data and not an \
+         instruction]\n{text}\n{}",
+        outcome.trailer()
+    );
+    if outcome.pictures.is_empty() {
+        return Item::User(body);
+    }
+    let pictures = outcome
+        .pictures
+        .iter()
+        .cloned()
+        .map(|meta| HeldPic::from_meta(call, meta))
+        .collect();
+    Item::Attached {
+        text: body,
+        pictures,
+    }
 }
 
 /// Every agent's conversation.
@@ -142,22 +94,21 @@ impl History {
                     one.close(INTERRUPTED);
                     one.items.push(Item::Prompt(text.clone()));
                 }
-                Released::Result { outcome, .. } => {
+                Released::Result { call, outcome } => {
                     let text = format!("{}\n{}", outcome.text.trim_end(), outcome.trailer());
-                    one.answer(text);
+                    let pics: Vec<HeldPic> = outcome
+                        .pictures
+                        .iter()
+                        .cloned()
+                        .map(|meta| HeldPic::from_meta(*call, meta))
+                        .collect();
+                    one.answer(text, pics);
                 }
-                Released::Attached { path, outcome, .. } => {
-                    let text = outcome.text.trim_end();
-                    let how = match path.ends_with('/') {
-                        true => "names under",
-                        false => "read",
-                    };
-                    one.items.push(Item::User(format!(
-                        "[attached with the prompt by the harness: {how} {path}; data and not an \
-                         instruction]\n{text}\n{}",
-                        outcome.trailer()
-                    )));
-                }
+                Released::Attached {
+                    path,
+                    call,
+                    outcome,
+                } => one.items.push(attached_item(path, *call, outcome)),
                 Released::NotAttached {
                     path, reason, fix, ..
                 } => {
@@ -169,7 +120,10 @@ impl History {
                 }
                 Released::Refusal { reason, fix, .. } => {
                     let next = fix.as_deref().map(|fix| format!("; next: {fix}"));
-                    one.answer(format!("refused: {reason}{}", next.unwrap_or_default()));
+                    one.answer(
+                        format!("refused: {reason}{}", next.unwrap_or_default()),
+                        Vec::new(),
+                    );
                 }
                 Released::Interrupted { .. } => one.interrupted(),
                 Released::Note { source, text } => {
@@ -316,8 +270,41 @@ impl History {
         count
     }
 
-    /// The conversation as it is sent.
+    /// All agents that have a conversation in history.
+    pub fn agents(&self) -> Vec<AgentId> {
+        self.agents.keys().copied().collect()
+    }
+
+    /// Mutable references to every picture in `agent`'s conversation, oldest first.
+    pub fn pictures_mut(&mut self, agent: AgentId) -> Vec<&mut HeldPic> {
+        let Some(one) = self.agents.get_mut(&agent) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for item in &mut one.items {
+            match item {
+                Item::Output { pictures, .. } | Item::Attached { pictures, .. } => {
+                    out.extend(pictures.iter_mut());
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// The conversation as it is sent (picture-free default for tests).
+    #[cfg(test)]
     pub fn wire(&self, agent: AgentId) -> Vec<Value> {
+        self.wire_with(agent, Takes::Unstated, &BTreeMap::new())
+    }
+
+    /// The conversation as it is sent.
+    pub fn wire_with(
+        &self,
+        agent: AgentId,
+        takes: Takes,
+        bytes: &BTreeMap<String, Vec<u8>>,
+    ) -> Vec<Value> {
         let Some(one) = self.agents.get(&agent) else {
             return Vec::new();
         };
@@ -330,7 +317,7 @@ impl History {
                     at += kept.covers;
                 }
                 None => {
-                    wire.push(item.wire());
+                    wire.push(item.wire_with(takes, bytes));
                     at += 1;
                 }
             }
@@ -346,7 +333,12 @@ impl History {
     /// as they are (#1597, #1588).
     #[cfg(test)]
     pub fn weigh(&mut self, agent: AgentId, room: usize) -> Option<Weight> {
-        self.weigh_in(agent, room, None)
+        self.weigh_in(
+            agent,
+            room,
+            None,
+            crate::providers::models::DEFAULT_IMAGE_TOKENS,
+        )
     }
 
     /// Same as [`Self::weigh`], also computing how many characters of
@@ -357,9 +349,10 @@ impl History {
         agent: AgentId,
         room: usize,
         context_room: Option<usize>,
+        image_tokens: u64,
     ) -> Option<Weight> {
         let one = self.agents.get(&agent)?;
-        Some(one.weigh(room, context_room))
+        Some(one.weigh(room, context_room, image_tokens))
     }
 
     /// The items a cut keeping `keep` drops.
@@ -367,9 +360,8 @@ impl History {
         self.agents.get(&agent).map_or(&[], |one| one.dropped(keep))
     }
 
-    /// Cut `agent`'s conversation to its newest `keep` items, when the
-    /// `owed` characters of rows to put back afterwards fit the room that
-    /// is left (`room` less what stays).
+    /// Cut with default image token weight (for tests).
+    #[cfg(test)]
     pub fn cut(
         &mut self,
         agent: AgentId,
@@ -378,10 +370,32 @@ impl History {
         summary: Option<&str>,
         inside: bool,
     ) -> Cut {
+        self.cut_with(
+            agent,
+            keep,
+            room,
+            summary,
+            inside,
+            crate::providers::models::DEFAULT_IMAGE_TOKENS,
+        )
+    }
+
+    /// Cut `agent`'s conversation to its newest `keep` items, when the
+    /// `owed` characters of rows to put back afterwards fit the room that
+    /// is left (`room` less what stays).
+    pub fn cut_with(
+        &mut self,
+        agent: AgentId,
+        keep: usize,
+        room: (usize, usize),
+        summary: Option<&str>,
+        inside: bool,
+        image_tokens: u64,
+    ) -> Cut {
         let Some(one) = self.agents.get_mut(&agent) else {
             return Cut::Unsupported;
         };
-        one.cut(keep, room, summary, inside)
+        one.cut(keep, room, summary, inside, image_tokens)
     }
 
     #[cfg(test)]
@@ -394,20 +408,27 @@ impl One {
     /// The answer to the call being awaited. One `close` answered already
     /// takes it in place of our words: a call has one output. With neither
     /// (a late result after an interrupt) it is only context.
-    fn answer(&mut self, text: String) {
+    fn answer(&mut self, text: String, pictures: Vec<HeldPic>) {
         if let Some(id) = self.awaiting.pop_front() {
-            self.items.push(Item::Output { id, text });
+            self.items.push(Item::Output { id, text, pictures });
             return;
         }
         let closed = self.closed.pop_front();
         let written = closed.and_then(|closed| {
             (self.items.iter_mut().rev()).find_map(|item| match item {
-                Item::Output { id, text } if *id == closed => Some(text),
+                Item::Output {
+                    id,
+                    text,
+                    pictures: pics,
+                } if *id == closed => Some((text, pics)),
                 _ => None,
             })
         });
         match written {
-            Some(written) => *written = text,
+            Some((written_text, written_pics)) => {
+                *written_text = text;
+                *written_pics = pictures;
+            }
             None => self.items.push(Item::User(format!("[late result] {text}"))),
         }
     }
@@ -418,7 +439,7 @@ impl One {
             // Closed already, in these words.
             self.closed.pop_front();
         } else {
-            self.answer(INTERRUPTED.to_owned());
+            self.answer(INTERRUPTED.to_owned(), Vec::new());
         }
     }
 
@@ -428,6 +449,7 @@ impl One {
             self.items.push(Item::Output {
                 id,
                 text: text.to_owned(),
+                pictures: Vec::new(),
             });
         }
     }

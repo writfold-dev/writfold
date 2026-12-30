@@ -71,6 +71,7 @@ fn a_result_that_arrives_after_a_cut_closed_its_call_takes_its_place() {
     let result = |n, text: &str| Released::Result {
         call: CallId(n),
         outcome: Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: text.into(),

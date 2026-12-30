@@ -46,7 +46,16 @@ impl Engine {
         {
             self.usage(agent, used, stated, out);
         } else if let Event::ItemsDropped { agent, why } = event {
-            out.push(Command::Show(View::Notice { agent, text: why }));
+            let prefix = format!("{}\n", crate::tool::picture::TAKEN_OUT_SOURCE);
+            if let Some(text) = why.strip_prefix(&prefix) {
+                out.push(Command::Show(View::Injected {
+                    agent,
+                    source: crate::tool::picture::TAKEN_OUT_SOURCE.to_owned(),
+                    text: text.to_owned(),
+                }));
+            } else {
+                out.push(Command::Show(View::Notice { agent, text: why }));
+            }
         }
     }
 
@@ -65,6 +74,9 @@ impl Engine {
             summary: false,
         });
         state.context = used.total.or(state.context);
+        if used.total.is_some() {
+            state.life.pending_picture_tokens = 0;
+        }
         if let Some(stated) = stated {
             out.push(Command::Show(View::Limits {
                 agent,

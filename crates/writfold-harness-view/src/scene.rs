@@ -1,7 +1,7 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use crate::{
     decide::escape,
-    drawn::{command, drawn, reply},
+    drawn::{drawn, reply},
 };
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::engine::spawn_args::shown;
@@ -17,6 +17,7 @@ mod asks;
 mod calls;
 mod goal;
 mod heads;
+pub(crate) use calls::PICTURE_PREFIX;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
 pub use calls::{ABANDONED, CLEARED, RECONCILED};
@@ -262,6 +263,9 @@ impl Scene {
         if self.goal_row(agent, source, text) {
             return;
         }
+        if calls::picture_host_row(self, agent, source, text) {
+            return;
+        }
         let (source, text) = (&escape(source), &drawn(text));
         self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
@@ -455,19 +459,9 @@ impl Scene {
             }
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
-            View::CallStarted {
-                agent,
-                call,
-                tool,
-                subject,
-            } => self.started(*agent, *call, &escape(tool), &command(subject)),
-            View::CallOutput { call, chunk } => self.output(*call, chunk),
-            View::CallFinished {
-                call,
-                status,
-                trailer,
-                did,
-            } => self.finished(*call, *status, trailer, did),
+            View::CallStarted { .. } | View::CallOutput { .. } | View::CallFinished { .. } => {
+                calls::apply_call_view(self, view);
+            }
             View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, drawn(text), false));

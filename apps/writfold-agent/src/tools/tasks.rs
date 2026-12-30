@@ -157,6 +157,7 @@ fn format_read(id: u64, res: Result<(String, State, bool), String>) -> Outcome {
 
 fn ok_outcome(id: u64, text: String, coverage: Coverage) -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text,

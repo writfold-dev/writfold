@@ -23,6 +23,9 @@ pub const COMPACT_GAP: u64 = 8;
 /// Characters per token for the unsent estimate, matching `provider::digest`.
 const CHARS_PER_TOKEN: u64 = 4;
 
+/// Default stated token ceiling for one held picture (`docs/rfcs/2026-12-26-pictures-as-content.md`).
+pub const PICTURE_TOKENS: u64 = 4_096;
+
 /// Session-level compaction tracking kept across turns.
 #[derive(Debug)]
 pub(crate) struct State {
@@ -249,12 +252,15 @@ pub(crate) fn added_tokens(released: &[Released]) -> u64 {
 fn row_chars(row: &Released) -> usize {
     match row {
         Released::Prompt { text } => text.len(),
-        Released::Result { outcome, .. } => outcome
-            .text
-            .trim_end()
-            .len()
-            .saturating_add(1)
-            .saturating_add(outcome.trailer().len()),
+        Released::Result { outcome, .. } => {
+            let text_chars = outcome
+                .text
+                .trim_end()
+                .len()
+                .saturating_add(1)
+                .saturating_add(outcome.trailer().len());
+            with_pictures(text_chars, &outcome.pictures)
+        }
         Released::Refusal { reason, fix, .. } => "refused: "
             .len()
             .saturating_add(reason.len())
@@ -262,11 +268,14 @@ fn row_chars(row: &Released) -> usize {
                 fix.as_ref()
                     .map_or(0, |f| "; next: ".len().saturating_add(f.len())),
             ),
-        Released::Attached { path, outcome, .. } => path
-            .len()
-            .saturating_add(outcome.text.trim_end().len())
-            .saturating_add(outcome.trailer().len())
-            .saturating_add(80),
+        Released::Attached { path, outcome, .. } => {
+            let text_chars = path
+                .len()
+                .saturating_add(outcome.text.trim_end().len())
+                .saturating_add(outcome.trailer().len())
+                .saturating_add(80);
+            with_pictures(text_chars, &outcome.pictures)
+        }
         Released::NotAttached {
             path, reason, fix, ..
         } => path
@@ -283,6 +292,22 @@ fn row_chars(row: &Released) -> usize {
         Released::Mail { text, .. } => text.len().saturating_add(48),
         Released::Interrupted { .. } => 105,
     }
+}
+
+fn with_pictures(text_chars: usize, pictures: &[crate::tool::Picture]) -> usize {
+    if pictures.is_empty() {
+        return text_chars;
+    }
+    let pics: Vec<writfold_core::native::picture::Pic> = pictures
+        .iter()
+        .map(|_| writfold_core::native::picture::Pic {
+            tokens: PICTURE_TOKENS,
+            held: true,
+        })
+        .collect();
+    let total =
+        writfold_core::native::picture::size(u64::try_from(text_chars).unwrap_or(u64::MAX), &pics);
+    usize::try_from(total).unwrap_or(usize::MAX)
 }
 
 /// Whether a forced try at the second mark (`since < COMPACT_GAP`) would make

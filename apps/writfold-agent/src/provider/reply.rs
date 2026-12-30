@@ -79,7 +79,26 @@ impl OpenAi {
         agent: AgentId,
         got: Result<transport::Got, transport::Lost>,
     ) -> Vec<ModelStep> {
-        let steps = self.read(agent, got);
+        let mut steps = self.read(agent, got);
+        let prep_notices = self
+            .sent
+            .get_mut(&agent)
+            .map(|s| std::mem::take(&mut s.prepared.notices))
+            .unwrap_or_default();
+        if let Some(taken) = super::pictures::settle_openai(self, agent, &steps) {
+            if taken.resent {
+                let mut out: Vec<ModelStep> = prep_notices
+                    .into_iter()
+                    .map(|n| ModelStep::PicturesTakenOut(Box::new(n)))
+                    .collect();
+                out.insert(0, ModelStep::PicturesTakenOut(Box::new(taken)));
+                return out;
+            }
+            steps.insert(0, ModelStep::PicturesTakenOut(Box::new(taken)));
+        }
+        for notice in prep_notices.into_iter().rev() {
+            steps.insert(0, ModelStep::PicturesTakenOut(Box::new(notice)));
+        }
         self.after(agent, steps)
     }
 
@@ -91,6 +110,9 @@ impl OpenAi {
         let got = match got {
             Ok(got) => got,
             Err(lost) => {
+                if let Some(sent) = self.sent.get_mut(&agent) {
+                    sent.last_fault = (Some(lost.fault), lost.status);
+                }
                 // A refusal for a limit is when its headers matter most.
                 let mut steps = self.failed(agent, String::new(), &lost.why);
                 if let Some(stated) = self.stated(agent, &lost.head, None) {
@@ -112,7 +134,12 @@ impl OpenAi {
                 }
                 steps
             }
-            Err(cut) => self.failed(agent, cut.text, &cut.reason),
+            Err(cut) => {
+                if let Some(sent) = self.sent.get_mut(&agent) {
+                    sent.last_fault = (Some(writfold_core::native::picture::Fault::Other), None);
+                }
+                self.failed(agent, cut.text, &cut.reason)
+            }
         }
     }
 }

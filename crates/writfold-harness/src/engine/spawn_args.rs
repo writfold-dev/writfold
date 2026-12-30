@@ -203,6 +203,7 @@ pub(super) fn child_status(how: Ended) -> Status {
 pub(super) fn reported(status: Status, text: String, from: Option<&str>) -> Outcome {
     Outcome {
         did: Vec::new(),
+        pictures: Vec::new(),
         status,
         text,
         receipt: Receipt {

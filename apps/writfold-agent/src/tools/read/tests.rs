@@ -6,6 +6,7 @@ use writfold_harness::id::{AgentId, CallId};
 use writfold_runtime::testdir::Dir;
 
 mod one_name;
+mod pictures;
 mod total;
 
 #[test]
@@ -363,6 +364,7 @@ fn call(subject: &str, args: &str) -> Call {
 fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> {
     let (_guard, tree) = dir("dir")?;
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
@@ -393,6 +395,7 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
     );
     let seen = crate::seen::Seen::default();
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),

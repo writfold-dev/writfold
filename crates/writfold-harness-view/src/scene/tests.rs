@@ -78,6 +78,7 @@ fn the_scene_counts_uncertain_calls_and_keeps_what_is_owed() {
         subject: "cargo test".into(),
     });
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         did: Vec::new(),
         call: CallId(1),
         status: Status::Error,
@@ -90,6 +91,7 @@ fn the_scene_counts_uncertain_calls_and_keeps_what_is_owed() {
         subject: "a".into(),
     });
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         did: Vec::new(),
         call: CallId(2),
         status: Status::Ok,
@@ -136,6 +138,7 @@ fn what_is_owed_changes_only_with_the_policys_answer() {
         subject: "gate run unit".into(),
     });
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         did: Vec::new(),
         call: CallId(7),
         status: Status::Ok,
@@ -245,7 +248,7 @@ fn output_keeps_its_rows_and_a_finished_call_leaves_the_status() {
     );
     let status = |scene: &Scene| scene.agents.first().map(|row| row.status.clone());
     assert_eq!(status(&scene).as_deref(), Some("Run(make)"));
-    scene.finished(call, Status::Ok, "", &[Did::Exit(Some(0))]);
+    scene.finished(call, Status::Ok, "", &[Did::Exit(Some(0))], &[]);
     assert_eq!(status(&scene).as_deref(), Some("thinking"));
 }
 
@@ -285,6 +288,7 @@ fn a_running_call_says_how_long_it_has_taken_and_a_finished_one_does_not() {
         ["\u{25cf} Run(sleep 90)", "  \u{23bf} running \u{b7} 1m 05s"]
     );
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         call,
         status: Status::Ok,
         trailer: String::new(),

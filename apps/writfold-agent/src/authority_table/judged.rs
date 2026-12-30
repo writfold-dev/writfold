@@ -244,6 +244,7 @@ pub(super) fn again(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String
             let done = engine.step(Event::ToolReturned {
                 call: permit.call().id,
                 outcome: writfold_harness::tool::Outcome {
+                    pictures: Vec::new(),
                     status: writfold_harness::tool::Status::Ok,
                     text: String::new(),
                     receipt: writfold_harness::tool::Receipt {

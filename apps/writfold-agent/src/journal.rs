@@ -16,6 +16,7 @@ mod goal;
 pub mod log;
 mod operator;
 mod outcome;
+pub mod picture;
 mod planned;
 mod read;
 mod released;

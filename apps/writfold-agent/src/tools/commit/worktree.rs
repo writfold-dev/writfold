@@ -280,6 +280,7 @@ impl Worktree {
             text.push_str("\nthe worktree is not at the branch and commit that were shown");
         }
         Ok(Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text,

@@ -2305,3 +2305,107 @@ package = "writfold-agent"
 target = "bin:writfold-agent"
 test = "journal::tests::contract::skips_unknown_optional_lines_and_stops_on_must_understand"
 why = "bypassing native::session::opening lets a held, damaged, or must_understand journal open cleanly"
+
+# --- Picture boundary (#1592, #1593, #1577) ---
+
+[[site]]
+id = "picture-admit"
+kernel = "writfold_core.native.picture.admit"
+boundary = "picture"
+file = "apps/writfold-agent/src/pictures/state.rs"
+find = """            match admit(
+                inner.limits,
+                takes,
+                cand.kind,
+                cand.byte_len,
+                cand.dims,
+                stored_for_admit,
+                fresh,
+                failures,
+            ) {"""
+replace = """            match admit(
+                inner.limits,
+                writfold_core::native::picture::Takes::Yes,
+                cand.kind,
+                cand.byte_len,
+                cand.dims,
+                stored_for_admit,
+                0,
+                0,
+            ) {"""
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "pictures::tests::admit_wiring_enforces_fresh_bar_and_model_gates"
+why = "hardcoding Takes::Yes, fresh=0, failures=0 bypasses model capability, door of 4, and bar of 2"
+
+[[site]]
+id = "picture-carry"
+kernel = "writfold_core.native.picture.carry"
+boundary = "picture"
+file = "apps/writfold-agent/src/provider/pictures.rs"
+find = "        match carry(For::Turn, takes, pic.standing) {"
+replace = "        match carry(For::Turn, Takes::Yes, Standing::Held) {"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "provider::tests::pictures::wiring_carry_and_size_control_wire_encoding_and_weight"
+why = "hardcoding Takes::Yes and Standing::Held emits image bytes to models that take none"
+
+[[site]]
+id = "picture-size"
+kernel = "writfold_core.native.picture.size"
+boundary = "picture"
+file = "apps/writfold-agent/src/provider/pictures.rs"
+find = "    let total = size(u64::try_from(text_len).unwrap_or(u64::MAX), &list);"
+replace = "    let total = u64::try_from(text_len).unwrap_or(u64::MAX);"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "provider::tests::pictures::wiring_carry_and_size_control_wire_encoding_and_weight"
+why = "dropping native::picture::size omits held picture token weight from compaction sizing"
+
+[[site]]
+id = "picture-shed"
+kernel = "writfold_core.native.picture.shed"
+boundary = "picture"
+file = "apps/writfold-agent/src/provider/pictures.rs"
+find = "    let drop_n = shed(MAX_CARRIED, KEEP_AFTER_SHED, live_indices.len());"
+replace = "    let drop_n = 0usize;"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "provider::tests::pictures::wiring_shed_drops_oldest_down_to_four_above_eight"
+why = "forcing drop_n=0 never sheds oldest pictures when more than 8 are held"
+
+[[site]]
+id = "picture-after"
+kernel = "writfold_core.native.picture.after"
+boundary = "picture"
+file = "apps/writfold-agent/src/provider/pictures.rs"
+find = "        if after(accepted, fault) == Next::Leave"
+replace = "        if after(false, Fault::Other) == Next::Leave"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "provider::tests::pictures::wiring_after_again_and_resumed_govern_blame_retry_and_recovery"
+why = "ignoring accepted and fault blames accepted pictures and unjudged failures"
+
+[[site]]
+id = "picture-again"
+kernel = "writfold_core.native.picture.again"
+boundary = "picture"
+file = "apps/writfold-agent/src/provider/pictures.rs"
+find = "    let resent = left_synced && again(fault, left_count);"
+replace = "    let resent = false;"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "provider::tests::pictures::wiring_after_again_and_resumed_govern_blame_retry_and_recovery"
+why = "forcing resent=false suppresses the one automatic resend after a status refusal takes out a picture"
+
+[[site]]
+id = "picture-resumed"
+kernel = "writfold_core.native.picture.resumed"
+boundary = "picture"
+file = "apps/writfold-agent/src/provider/pictures.rs"
+find = "        if resumed(accepted, sent, closed) == Next::Leave {"
+replace = "        if resumed(accepted, sent, true) == Next::Leave {"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "provider::tests::pictures::wiring_after_again_and_resumed_govern_blame_retry_and_recovery"
+why = "forcing closed=true keeps unsettled in-flight pictures after a crash instead of marking them Unknown"

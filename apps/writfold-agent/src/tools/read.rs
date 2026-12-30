@@ -23,6 +23,8 @@
 //! not hold it.
 pub(crate) use crate::read_address as address;
 pub(super) mod bound;
+pub mod header;
+mod picture;
 mod pins;
 mod stores;
 #[cfg(test)]
@@ -40,7 +42,9 @@ use writfold_core::native::receipt::{Cover, cover};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::event::left_of;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, ResultClass, Status, Tool};
+#[cfg(test)]
+use writfold_harness::tool::Status;
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, ResultClass, Tool};
 use writfold_harness::wants::Want;
 use writfold_harness::wants::{Act, Places, Wants};
 use writfold_runtime::git::start::{self, Does, Programs};
@@ -60,6 +64,8 @@ pub struct Read {
     /// What Git said of a file, kept while the repository and the file
     /// are as they were when it answered (#532).
     pub pins: Pins,
+    /// Session picture store and admission state (#1592, #1593).
+    pub pictures: crate::pictures::Pictures,
 }
 
 /// The commit a clean, tracked file is read at, else `worktree`. The path
@@ -107,9 +113,14 @@ fn coverage(cover: Cover, lines: Lines) -> Coverage {
     }
 }
 
-/// What a call reads: a file of the work tree (with its resolved path) or
-/// an addressed store (`agent:N`, `task:N`, `result:N`, `git:REV:PATH`, `kb:ID`).
-struct Loaded {
+/// What a call reads: either bytes to render as text, or an already-completed
+/// picture/path-only outcome.
+enum Loaded {
+    Bytes(LoadedBytes),
+    Outcome(Outcome),
+}
+
+struct LoadedBytes {
     bytes: Vec<u8>,
     /// Canonical work-tree or beyond-tree file path; `None` for non-tree
     /// addresses so they never populate `Seen` for `edit` or ask Git to pin.
@@ -134,7 +145,7 @@ const BEYOND_CUT: &str = "# cut: the file is beyond the work tree and larger tha
 
 impl Read {
     /// The judged file beyond the trees.
-    fn load_beyond(claimed: &Claimed, call: &Call, real: PathBuf) -> Result<Loaded, String> {
+    fn load_beyond(&self, claimed: &Claimed, call: &Call, real: PathBuf) -> Result<Loaded, String> {
         claimed.of(Act::Read)?;
         let why = |why: String| format!("{}: {why}", call.subject);
         let mut open = super::beyond::open(&real).map_err(why)?;
@@ -149,16 +160,32 @@ impl Read {
         if !kind.is_file() {
             return Err(why("not a regular file".to_owned()));
         }
-        let (bytes, more) =
-            bound::start_of(&mut open, BEYOND_MOST).map_err(|e| why(e.to_string()))?;
-        Ok(Loaded {
+        let prefix = picture::read_prefix(&mut open, header::HEADER_BYTES)
+            .map_err(|e| why(e.to_string()))?;
+        if let Some(done) = picture::maybe_picture(
+            &self.pictures,
+            claimed,
+            call,
+            &mut open,
+            &prefix,
+            kind.len(),
+            (&real, true),
+        ) {
+            return Ok(Loaded::Outcome(done));
+        }
+        let rest_cap = BEYOND_MOST.saturating_sub(u64::try_from(prefix.len()).unwrap_or(u64::MAX));
+        let (mut rest, more) =
+            bound::start_of(&mut open, rest_cap).map_err(|e| why(e.to_string()))?;
+        let mut bytes = prefix;
+        bytes.append(&mut rest);
+        Ok(Loaded::Bytes(LoadedBytes {
             bytes,
             file: Some(real),
             text_check: true,
             apart: true,
             cut: more.then_some(BEYOND_CUT),
             task: None,
-        })
+        }))
     }
 
     /// The model saw `shown` of the file's `bytes`.
@@ -173,13 +200,15 @@ impl Read {
         claims: &Claims<'_>,
         tree: &Path,
     ) -> Result<Loaded, String> {
-        let loaded = |bytes, text_check, cut, task| Loaded {
-            bytes,
-            file: None,
-            text_check,
-            apart: false,
-            cut,
-            task,
+        let loaded = |bytes, text_check, cut, task| {
+            Loaded::Bytes(LoadedBytes {
+                bytes,
+                file: None,
+                text_check,
+                apart: false,
+                cut,
+                task,
+            })
         };
         match address::resolve(&call.subject)? {
             Address::Task(id) => {
@@ -248,7 +277,7 @@ impl Read {
         let tree = folder.as_deref().unwrap_or(tree);
         if let Some(real) = super::beyond::held((call, claims), Act::Read, (tree, &call.subject)) {
             let claimed = claims.path(Act::Read, &real)?;
-            return Self::load_beyond(&claimed, call, real);
+            return self.load_beyond(&claimed, call, real);
         }
         let file = tree.join(&call.subject);
         let inside = std::fs::canonicalize(&file)
@@ -272,23 +301,42 @@ impl Read {
                 super::search::listing(&format!("{dir}/"))
             ));
         }
-        claims.path(Act::Read, &file)?.of(Act::Read)?;
-        let (bytes, more) = writfold_runtime::fs::open_regular_file(&file)
-            .and_then(|mut open| bound::start_of(&mut open, MOST))
-            .map_err(|why| match why.kind() {
+        let claimed = claims.path(Act::Read, &file)?;
+        claimed.of(Act::Read)?;
+        let mut open =
+            writfold_runtime::fs::open_regular_file(&file).map_err(|why| match why.kind() {
                 std::io::ErrorKind::InvalidInput => {
                     format!("error: {} is not a regular file", call.subject)
                 }
                 _ => format!("{}: {why}", call.subject),
             })?;
-        Ok(Loaded {
+        let meta_len = open.metadata().map(|m| m.len()).unwrap_or(0);
+        let prefix = picture::read_prefix(&mut open, header::HEADER_BYTES)
+            .map_err(|why| format!("{}: {why}", call.subject))?;
+        if let Some(done) = picture::maybe_picture(
+            &self.pictures,
+            &claimed,
+            call,
+            &mut open,
+            &prefix,
+            meta_len,
+            (tree, false),
+        ) {
+            return Ok(Loaded::Outcome(done));
+        }
+        let rest_cap = MOST.saturating_sub(u64::try_from(prefix.len()).unwrap_or(u64::MAX));
+        let (mut rest, more) = bound::start_of(&mut open, rest_cap)
+            .map_err(|why| format!("{}: {why}", call.subject))?;
+        let mut bytes = prefix;
+        bytes.append(&mut rest);
+        Ok(Loaded::Bytes(LoadedBytes {
             bytes,
             file: std::fs::canonicalize(&file).ok(),
             text_check: true,
             apart: false,
             cut: more.then_some(CUT),
             task: None,
-        })
+        }))
     }
 }
 
@@ -314,12 +362,12 @@ impl Tool for Read {
         crate::tools::effects::read(agent, want, places)
     }
 
-    fn run(&self, call: &Call, claims: &Claims<'_>, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, claims: &Claims<'_>, progress: &mut dyn FnMut(&str)) -> Outcome {
         let tree = match self.trees.root(call.agent, &self.tree) {
             Ok(tree) => tree,
             Err(why) => return failed(why),
         };
-        let Loaded {
+        let LoadedBytes {
             bytes,
             file,
             text_check,
@@ -327,7 +375,8 @@ impl Tool for Read {
             cut,
             task,
         } = match self.load_address(call, claims, &tree) {
-            Ok(loaded) => loaded,
+            Ok(Loaded::Bytes(loaded)) => loaded,
+            Ok(Loaded::Outcome(done)) => return picture::finish_outcome(done, progress),
             Err(why) => return failed(why),
         };
         let left = left_of(&call.args);
@@ -369,7 +418,7 @@ impl Tool for Read {
                 self.pins.at(&tree, &call.subject)
             }
         });
-        let source = source_of(&call.subject, pin, (lines.first, last));
+        let source = picture::source_of(&call.subject, pin, (lines.first, last));
         // Only a read that covers what it claims is something the model saw.
         if covered != Cover::Unknown
             && let Some(canonical) = file.filter(|_| cut.is_none())
@@ -391,49 +440,6 @@ impl Tool for Read {
         {
             a_line_after(&mut text, &step);
         }
-        finish_read(cut, text, source, covered, lines)
+        picture::finish_read(cut, text, source, coverage(covered, lines), lines)
     }
-}
-
-fn finish_read(
-    cut: Option<&'static str>,
-    text: String,
-    source: String,
-    covered: Cover,
-    lines: Lines,
-) -> Outcome {
-    said_cut(
-        cut,
-        Outcome {
-            did: Vec::new(),
-            status: Status::Ok,
-            text,
-            receipt: Receipt {
-                record: None,
-                source: Some(source),
-                coverage: coverage(covered, lines),
-                lines: Some(lines),
-            },
-        },
-    )
-}
-
-/// The receipt's source: the subject, at its pin when it is a file.
-fn source_of(subject: &str, pin: Option<String>, (first, last): (u64, u64)) -> String {
-    match pin {
-        Some(pin) => format!("{subject}@{pin}#L{first}-L{last}"),
-        None => format!("{subject}#L{first}-L{last}"),
-    }
-}
-
-/// A read that was cut says so, and covers only part.
-fn said_cut(cut: Option<&str>, mut done: Outcome) -> Outcome {
-    if let Some(note) = cut {
-        a_line_after(&mut done.text, note);
-        done.receipt.coverage = match done.receipt.coverage {
-            Coverage::Partial { left } => Coverage::Partial { left },
-            Coverage::Whole | Coverage::Unknown => Coverage::Partial { left: 1 },
-        };
-    }
-    done
 }

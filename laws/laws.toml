@@ -7391,8 +7391,8 @@ implements = "Calculus.Union.anyCloseIncomplete"
 theorem = "Writfold.Core.Conform.union_close_incomplete_spec"
 laws = ["Calculus.Union.incomplete_dominates_complete"]
 
-# Pictures as content (#1576, docs/rfcs/2026-12-26-pictures-as-content.md).
-# Proved kernels, not yet wired (#1593).
+# Pictures as content (#1576, #1592, #1593, #1577, docs/rfcs/2026-12-26-pictures-as-content.md).
+# Proved kernels, wired in writfold-agent.
 
 [[local]]
 type = "native.model.efforts.Sent"
@@ -7436,8 +7436,6 @@ why = "token weight helper for native.picture.size; picture_weight_implements pr
 
 [[link]]
 function = "native.picture.carry"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.carry"
 theorem = "Writfold.Core.Conform.picture_carry_implements"
 laws = [
@@ -7450,8 +7448,6 @@ laws = [
 
 [[link]]
 function = "native.picture.admit"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.admit"
 theorem = "Writfold.Core.Conform.picture_admit_implements"
 laws = [
@@ -7465,8 +7461,6 @@ laws = [
 
 [[link]]
 function = "native.picture.after"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.after"
 theorem = "Writfold.Core.Conform.picture_after_implements"
 laws = [
@@ -7478,8 +7472,6 @@ laws = [
 
 [[link]]
 function = "native.picture.again"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.again"
 theorem = "Writfold.Core.Conform.picture_again_implements"
 laws = [
@@ -7489,8 +7481,6 @@ laws = [
 
 [[link]]
 function = "native.picture.resumed"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.resumed"
 theorem = "Writfold.Core.Conform.picture_resumed_implements"
 laws = [
@@ -7500,8 +7490,6 @@ laws = [
 
 [[link]]
 function = "native.picture.shed"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.shed"
 theorem = "Writfold.Core.Conform.picture_shed_implements"
 laws = [
@@ -7514,8 +7502,6 @@ laws = [
 
 [[link]]
 function = "native.picture.size"
-runs = false
-issue = 1593
 implements = "Calculus.Picture.size"
 theorem = "Writfold.Core.Conform.picture_size_implements"
 laws = [

@@ -100,6 +100,8 @@ pub(crate) struct AgentLife {
     pub waiting_call: Option<WaitingCall>,
     pub turn_deadline_ms: Option<u64>,
     pub stop_nudge_count: u8,
+    /// Stated token weight of pictures released since the last reported usage (#1593).
+    pub pending_picture_tokens: u64,
 }
 
 impl AgentLife {
@@ -128,6 +130,7 @@ impl AgentLife {
             waiting_call: None,
             turn_deadline_ms: None,
             stop_nudge_count: 0,
+            pending_picture_tokens: 0,
         }
     }
 }

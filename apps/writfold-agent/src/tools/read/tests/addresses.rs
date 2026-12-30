@@ -12,6 +12,7 @@ fn read_tool(tree: &Path, kb: &Path) -> Read {
         seen: crate::seen::Seen::default(),
         retained: Retained::default(),
         pins: Pins::default(),
+        pictures: Default::default(),
     }
 }
 

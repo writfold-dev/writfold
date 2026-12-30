@@ -255,6 +255,7 @@ impl Forward {
             text.push_str("\nthe branch is not at the target commit that was shown");
         }
         Ok(Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text,

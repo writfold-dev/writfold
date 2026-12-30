@@ -76,7 +76,7 @@ put(f'{KB}/README.md', 'README_SENTINEL\n')
 # file that is not text.
 for n in (1, 2, 3):
     put(f'{KB}/big{n}.txt', (f'BIG{n}' + 'x' * 995 + '\n') * 200)
-for name, data in (('flag.png', b'\x89PNG\r\n\x1a\nPICTURE_SENTINEL'),
+for name, data in (('photo.jpg', b'\xff\xd8\xff\xe0PICTURE_SENTINEL'),
                    ('blob.bin', b'BINARY_SENTINEL\xff\x00')):
     with open(f'{KB}/{name}', 'wb') as out:
         out.write(data)
@@ -290,11 +290,11 @@ if '[not attached: big3.txt] the 256 KiB of this prompt are used; next: read big
 if sum(part[-1].count('x' * 995) for part in (whole, part)) > 263:
     fail('more than 256 KiB went with one prompt')
 
-keys('@flag.png @blob.bin @gone.txt ')
+keys('@photo.jpg @blob.bin @gone.txt ')
 wait('the names are in the prompt', shows('@gone.txt'))
 os.remove(f'{KB}/gone.txt')
 request = sent('what is not text and what has gone are sent')
-if 'path only: an image' not in request or 'pictures are not sent to the model yet' not in request \
+if 'path only: an image' not in request or 'only PNG is sent' not in request \
         or 'path only: not text' not in request:
     fail('the model was not told why only the paths came')
 if '[not attached: gone.txt] error:' not in request:

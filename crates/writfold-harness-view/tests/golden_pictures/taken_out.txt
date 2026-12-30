@@ -1,0 +1,11 @@
+◆ 2 pictures taken out: the provider refused the request that carried them (400)
+  ⎿ docs/mock.png · docs/old.png
+  ⎿ the request was sent once more without them
+◆ 1 picture taken out: the request that carried it failed
+  ⎿ docs/mock.png · the agent can read it again
+◆ 5 pictures taken out for room: a request carries at most 8
+  ⎿ the 5 oldest; the 4 newest stay · the agent can read them again
+◆ 1 picture taken out: the session stopped while a request carried it
+  ⎿ docs/mock.png · the agent can read it again
+◆ 1 picture taken out: the session's copy of it is gone
+  ⎿ docs/old.png · the agent can read it again

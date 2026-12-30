@@ -238,6 +238,7 @@ impl Engine {
                 status: Status::Error,
                 trailer: if unsure { UNCERTAIN } else { STOPPED_READ }.to_owned(),
                 did: Vec::new(),
+                pictures: Vec::new(),
             }));
             state.stopped.push((held.clone(), unsure));
             // Spawn, mail, ask, wait, stop, and hand_over have no process.

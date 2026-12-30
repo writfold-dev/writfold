@@ -226,6 +226,7 @@ fn sample_events() -> Vec<Event> {
         Event::ToolReturned {
             call: CallId(1),
             outcome: Outcome {
+                pictures: Vec::new(),
                 status: Status::Ok,
                 text: "1│hello\n".into(),
                 receipt: Receipt {
@@ -320,6 +321,7 @@ fn single_stored_command_output_deduplicates_on_disk_and_reconstructs_on_read() 
     journal.applied(&Event::ToolReturned {
         call: CallId(7),
         outcome: Outcome {
+            pictures: Vec::new(),
             status: Status::Ok,
             text: full_text.clone(),
             receipt: Receipt {

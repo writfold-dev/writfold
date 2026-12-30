@@ -357,12 +357,13 @@ impl Engine {
     }
 
     /// The size of an agent's context as its provider last reported it, in
-    /// tokens; zero after a compaction, until the next response says.
+    /// tokens, plus stated weight of pictures released since that response
+    /// (#1593); zero after a compaction, until the next response or picture.
     pub fn context(&self, agent: AgentId) -> u64 {
-        self.agents
-            .get(&agent)
-            .and_then(|state| state.context)
-            .unwrap_or(0)
+        let state = self.agents.get(&agent);
+        let reported = state.and_then(|s| s.context).unwrap_or(0);
+        let pending = state.map_or(0, |s| s.life.pending_picture_tokens);
+        reported.saturating_add(pending)
     }
 
     /// Every agent of the session, in identity order.

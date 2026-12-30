@@ -163,6 +163,7 @@ impl Edit {
             lines: u64::try_from(rows).unwrap_or(u64::MAX),
         };
         Outcome {
+            pictures: Vec::new(),
             did: vec![made],
             status: Status::Ok,
             text: format!(

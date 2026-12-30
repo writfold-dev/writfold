@@ -23,6 +23,7 @@ fn stop(policy: &mut CorePolicy, agent: u32) -> Verdict {
 
 fn outcome(status: Status, text: &str, source: Option<&str>) -> Outcome {
     Outcome {
+        pictures: Vec::new(),
         did: vec![Did::Answered],
         status,
         text: text.into(),

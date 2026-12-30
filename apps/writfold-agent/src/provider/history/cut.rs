@@ -17,8 +17,18 @@ impl One {
         self.items.get(..at).unwrap_or_default()
     }
 
-    pub(super) fn weigh(&self, room: usize, context_room: Option<usize>) -> Weight {
-        let sizes: Vec<usize> = self.items.iter().rev().map(Item::size).collect();
+    pub(super) fn weigh(
+        &self,
+        room: usize,
+        context_room: Option<usize>,
+        image_tokens: u64,
+    ) -> Weight {
+        let sizes: Vec<usize> = self
+            .items
+            .iter()
+            .rev()
+            .map(|item| item.size_with(image_tokens))
+            .collect();
         let keep = packet::cut(&sizes, room).max(1).max(self.unsent);
         let kinds = self.kinds();
         let at = compact::cut_at(&kinds, keep);
@@ -27,11 +37,15 @@ impl One {
         let dropped_chars: usize = dropped_slice
             .iter()
             .filter(|item| item.goes())
-            .map(Item::size)
+            .map(|item| item.size_with(image_tokens))
             .sum();
         let room_left = context_room.map(|budget| {
             let left = left_by(dropped_slice, None, false);
-            let stay: usize = kept_slice.iter().chain(left.iter()).map(Item::size).sum();
+            let stay: usize = kept_slice
+                .iter()
+                .chain(left.iter())
+                .map(|item| item.size_with(image_tokens))
+                .sum();
             budget.saturating_sub(stay)
         });
         Weight {
@@ -48,6 +62,7 @@ impl One {
         (owed, room): (usize, usize),
         summary: Option<&str>,
         inside: bool,
+        image_tokens: u64,
     ) -> Cut {
         let keep = keep.max(self.unsent);
         let kinds = self.kinds();
@@ -57,7 +72,11 @@ impl One {
         let prompts = (left.iter())
             .filter(|item| matches!(item, Item::Prompt(_)))
             .count();
-        let stay: usize = kept.iter().chain(left.iter()).map(Item::size).sum();
+        let stay: usize = kept
+            .iter()
+            .chain(left.iter())
+            .map(|item| item.size_with(image_tokens))
+            .sum();
         match compact::plan(&kinds, keep, owed, room.saturating_sub(stay)) {
             compact::Plan::Open => Cut::Open,
             compact::Plan::Tiny => Cut::Tiny,

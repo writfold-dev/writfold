@@ -43,6 +43,7 @@ fn reach_mid_turn_weigh(engine: &mut Engine) {
     let pt_cmds = engine.step(Event::ToolReturned {
         call: CallId(1),
         outcome: Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: "ok".into(),

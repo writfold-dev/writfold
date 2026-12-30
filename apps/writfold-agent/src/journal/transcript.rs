@@ -61,6 +61,9 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             | Line::ChangeClosed { .. }
             | Line::Fate(_)
             | Line::Asked { .. }
+            | Line::PictureSent(_)
+            | Line::PictureSettled(_)
+            | Line::PictureLeft(_)
             | Line::External(_)
             | Line::Unknown { .. } => None,
         })
@@ -294,6 +297,9 @@ fn row(
         | Line::ChangeClosed { .. }
         | Line::Fate(_)
         | Line::Asked { .. }
+        | Line::PictureSent(_)
+        | Line::PictureSettled(_)
+        | Line::PictureLeft(_)
         | Line::External(_)
         | Line::Unknown { .. } => {}
     }

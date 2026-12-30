@@ -69,11 +69,24 @@ fn host_git_tools(
     )
 }
 
+fn session_pictures(policy: &CorePolicy) -> crate::pictures::Pictures {
+    policy
+        .ws
+        .repo
+        .as_ref()
+        .map_or_else(crate::pictures::Pictures::default, |repo| {
+            crate::pictures::Pictures::in_dir(crate::pictures::dir(&repo.git_dir, &policy.session))
+        })
+}
+
 pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools {
     let stops: Arc<tools::run::stops::Stops> = Arc::default();
     let roots = policy.roots.clone();
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    roots.open(tool_roots(at), home, &at.cwd);
+    roots.open(
+        tool_roots(at),
+        std::env::var_os("HOME").map(PathBuf::from),
+        &at.cwd,
+    );
     let (kb, delivering) = outside_tree(at, policy, (&roots, &stops));
     let retained = make_retained(at, policy);
     let (trees, work, tasks_mgr) = (
@@ -102,6 +115,7 @@ pub(crate) fn tool_set(at: &Where, policy: &mut CorePolicy) -> tools::CoreTools 
             seen: policy.seen.clone(),
             retained: retained.clone(),
             pins: tools::Pins::default(),
+            pictures: session_pictures(policy),
         },
         edit: tools::Edit {
             work: work.clone(),

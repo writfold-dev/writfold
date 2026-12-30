@@ -274,6 +274,7 @@ impl Place {
             }
             Then::Read | Then::Attached => {
                 let read = crate::tools::Read {
+                    pictures: Default::default(),
                     work: Default::default(),
                     tree: self.tree.clone(),
                     kb: self.tree.clone(),
@@ -288,6 +289,7 @@ impl Place {
                 let work = crate::work::Folders::default();
                 work.set(&[self.beyond.display().to_string()]);
                 let read = crate::tools::Read {
+                    pictures: Default::default(),
                     work: work.clone(),
                     tree: self.tree.clone(),
                     kb: self.tree.clone(),

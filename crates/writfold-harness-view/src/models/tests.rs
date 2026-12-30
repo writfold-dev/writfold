@@ -5,6 +5,7 @@ fn models() -> Models {
         id: id.into(),
         window,
         efforts,
+        ..Known::default()
     };
     Models {
         header: "models".into(),

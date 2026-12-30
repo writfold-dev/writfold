@@ -133,6 +133,7 @@ impl Tool for Report {
                 let shown = rows(&kept);
                 progress(&shown);
                 Outcome {
+                    pictures: Vec::new(),
                     did: Vec::new(),
                     status: Status::Ok,
                     text: format!("{shown}\n{AFTER}"),

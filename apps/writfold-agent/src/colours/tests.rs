@@ -22,6 +22,7 @@ fn an_edit_is_coloured_off_the_loop_and_then_written() -> Result<(), Box<dyn std
         chunk: "2 - let x = 1;\n2 + let x = 2;".into(),
     });
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         call,
         status: Status::Ok,
         trailer: String::new(),

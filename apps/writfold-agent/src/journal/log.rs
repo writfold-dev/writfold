@@ -181,6 +181,27 @@ impl Log {
         self.write(&super::fate::encode(line), true)
     }
 
+    /// Write `picture_sent`, synced before the request leaves (#1593).
+    #[track_caller]
+    pub(crate) fn picture_sent(&self, line: &super::picture::PictureSent) -> Result<(), String> {
+        self.write(&super::picture::encode_sent(line), true)
+    }
+
+    /// Write `picture_settled` when the request ends (#1593).
+    #[track_caller]
+    pub(crate) fn picture_settled(
+        &self,
+        line: &super::picture::PictureSettled,
+    ) -> Result<(), String> {
+        self.write(&super::picture::encode_settled(line), false)
+    }
+
+    /// Write `picture_left`, synced before the next request (#1593).
+    #[track_caller]
+    pub(crate) fn picture_left(&self, line: &super::picture::PictureLeft) -> Result<(), String> {
+        self.write(&super::picture::encode_left(line), true)
+    }
+
     /// Another handle on the open file, to prove who holds its lock.
     #[cfg(test)]
     pub(super) fn file(&self) -> std::io::Result<File> {

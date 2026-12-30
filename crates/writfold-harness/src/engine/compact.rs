@@ -9,8 +9,8 @@
 //! (`SummaryIsOwn`). Only a cut that was made releases the rows with the
 //! next request.
 mod mid;
-pub use mid::COMPACT_GAP;
 pub(crate) use mid::State;
+pub use mid::{COMPACT_GAP, PICTURE_TOKENS};
 
 use super::Engine;
 use crate::{
@@ -264,7 +264,10 @@ impl Engine {
             } => {
                 self.compact.no_room_owed = None;
                 self.compact.last_skip = None;
-                let was = (self.agents.get_mut(&agent)).and_then(|state| state.context.take());
+                let was = (self.agents.get_mut(&agent)).and_then(|state| {
+                    state.life.pending_picture_tokens = 0;
+                    state.context.take()
+                });
                 let cut = Compacted {
                     asked: active.words.is_some(),
                     inside: active.inside.is_some(),

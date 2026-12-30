@@ -77,6 +77,7 @@ pub(super) fn outcome(
         text.push('\n');
     }
     Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text,

@@ -81,13 +81,8 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         if edit && result::diff_rows(out, row, room).is_some() {
             continue;
         }
-        // A failed call's first result row says why.
-        let tone = if block.failed && at == 0 && hidden == 0 {
-            Tone::Bad
-        } else {
-            Tone::Dim
-        };
-        rows(out, Look::new("  │ ", "    ", Tone::Faint, tone), row, room);
+        let (gutter, tone) = call_row_style(block.failed, row, at, hidden);
+        rows(out, Look::new(gutter, "    ", Tone::Faint, tone), row, room);
     }
     // Slow and stuck look different when the time moves (#871).
     if block.open && block.ran_s >= RUNS_LONG {
@@ -99,6 +94,21 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         out.push(crate::cells::fit_line(row, room));
     }
     result::closing(block, room, trailer, out);
+}
+
+fn call_row_style(failed: bool, row: &str, at: usize, hidden: usize) -> (&'static str, Tone) {
+    if !failed {
+        return ("  │ ", Tone::Dim);
+    }
+    if row.starts_with("next: ") {
+        ("    ", Tone::Warn)
+    } else if row.starts_with("\u{2717} ") {
+        ("  ⎿ ", Tone::Bad)
+    } else if at == 0 && hidden == 0 {
+        ("  │ ", Tone::Bad)
+    } else {
+        ("  │ ", Tone::Dim)
+    }
 }
 
 /// What the operator answered about this call.
@@ -175,20 +185,22 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             head(&mut out, ("◆ ", Tone::Host), &block.head, room);
             // A report's block is what left this machine, or why nothing
             // did: none of it is folded away (#892).
-            let whole = block.head.starts_with("Report(");
+            let whole = block.head.starts_with("Report(")
+                || block.head.starts_with("Attached(")
+                || block.head.contains("taken out");
             let count = match whole || crate::scene::start::is_instructions(block) {
                 true => usize::MAX,
                 false => shown_rows,
             };
             for row in last_lines(&block.body, count) {
+                let row_tone = if row.contains("\u{2717} not attached:") {
+                    Tone::Bad
+                } else {
+                    crate::scene::opening_tone(&block.head, row)
+                };
                 rows(
                     &mut out,
-                    Look::new(
-                        "  ⎿ ",
-                        "    ",
-                        Tone::Faint,
-                        crate::scene::opening_tone(&block.head, row),
-                    ),
+                    Look::new("  ⎿ ", "    ", Tone::Faint, row_tone),
                     row,
                     room,
                 );

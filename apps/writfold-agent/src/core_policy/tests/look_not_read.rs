@@ -16,6 +16,7 @@ fn native_look_is_unmet_with_exact_wording_and_records_no_file_read() -> TestRes
     std::fs::write(at.join("docs/a.png"), b"\x89PNG\r\n\x1a\nPAYLOAD")?;
     let mut policy = CorePolicy::open(&at, &at, "s-look", Some(1_800_000_000))?;
     let read_tool = crate::tools::Read {
+        pictures: Default::default(),
         tree: at.clone(),
         kb: at.clone(),
         trees: Default::default(),
@@ -99,9 +100,10 @@ fn wiring_native_non_text_reply_is_never_file_read() -> TestResult {
     let policy = CorePolicy::open(&at, &at, "s-wire", Some(1_800_000_000))?;
     let look = call(1, "read", Kind::Read, "docs/a.png");
     let done = Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
-        text: "path only: an image, 16 bytes: pictures are not sent to the model yet\n".into(),
+        text: "path only: an image, 16 bytes: this model takes no pictures\n".into(),
         receipt: writfold_harness::tool::Receipt {
             record: None,
             source: None,

@@ -50,6 +50,7 @@ fn started(scene: &mut Scene, agent: AgentId, subject: &str) {
 
 fn finished(scene: &mut Scene) {
     scene.apply(&View::CallFinished {
+        pictures: Vec::new(),
         call: CallId(1),
         status: Status::Ok,
         trailer: "# exit=0".into(),

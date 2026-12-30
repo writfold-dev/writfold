@@ -259,6 +259,7 @@ fn tree_relation_enforced_for_mail_read_agent_and_agents_list() -> Result<(), St
     drop(journal);
 
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         tree: tree.clone(),
         kb: tree.clone(),

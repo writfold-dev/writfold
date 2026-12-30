@@ -1416,17 +1416,113 @@ folder gives the model the names under it, by a `search` call that lists it,
 and no file's text. A long listing is cut as `search` cuts it and says so.
 A rule on `search` is judged by the folder's path.
 
-One prompt's files bring at most 256 KiB together, each no more than a
-`read` returns. The file that passes the total gives its first whole lines,
-says `partial` and ends with the `read` that goes on. A file after that is
-named and not read: `the 256 KiB of this prompt are used`. A picture or a
-file that is not text sends no byte of itself, only what it is and its size
-in bytes, `KiB` or `MiB` (`path only`, `coverage=unknown`, nothing recorded
-as seen); a model's own `read` of a file that is not text answers the same
-`path only` line and records a plain tool call keeping the path rather than
-`file.read` ([#1591](https://github.com/writfold-dev/writfold/issues/1591)).
-A file that has gone by the time the prompt is sent is said to be. The
-prompt is sent in every case.
+One prompt's files bring at most 256 KiB of text together, each no more
+than a `read` returns. The text file that passes the total gives its first
+whole lines, says `partial` and ends with the `read` that goes on. A text
+file after that is named and not read: `the 256 KiB of this prompt are used`.
+A picked PNG goes through the same `read` door as a model's read when the
+model takes images (at most four new pictures per prompt; see
+[Pictures](#pictures)); a picture is counted by its token weight and does not
+spend the 256 KiB text budget. A non-PNG image (JPEG, GIF, WebP), a PNG on a
+model that takes no pictures, or any other file that is not text sends no
+byte of itself, only what it is and its size in bytes, `KiB` or `MiB`
+(`path only`, `coverage=unknown`, nothing recorded as seen); a model's own
+`read` of a file that is not text answers the same `path only` line and
+records a plain tool call keeping the path rather than `file.read`
+([#1591](https://github.com/writfold-dev/writfold/issues/1591)). A picked
+picture that does not go shows a row starting with `✗ not attached` and its
+reason, and the prompt is sent in every case. A file that has gone by the
+time the prompt is sent is said to be.
+
+## Pictures
+
+In `writfold agent`, a PNG read with `read PATH` or picked with `@PATH` is
+sent inline to a model whose row declares image support. Nothing is drawn as
+an image in the terminal: the transcript shows one row naming the kind,
+dimensions, file size, the first twelve hex characters of its SHA-256
+digest, and the read number (`picture · PNG 1280×800 · 212 KiB ·
+sha256:3f9a2c41d07e · #4`). A look has `coverage=unknown`, records a plain
+tool call keeping the path, and never meets a `saw:file.read:` or
+`saw:file.read.whole:` requirement.
+
+### Limits and units
+
+All picture sizes are stated in `bytes`, `KiB`, or `MiB` (base 1,024; never
+`KB` or `MB`). Limits are measured in bytes of the file on disk; on the
+Responses wire a picture is base64-encoded inline (roughly a third more
+bytes on the wire, at fixed detail `high`, never as an external URL or
+uploaded file id).
+
+- **Format:** only PNG (recognized by its 8-byte signature, never by file
+  extension). A JPEG, GIF, or WebP answers `path only: an image, <size>:
+  only PNG is sent`.
+- **One picture:** at most 1 MiB, at most 4,096 pixels on each side, and at
+  most 8,847,360 pixels in total, with valid `IHDR` dimensions in the first
+  24 bytes.
+- **One request:** at most 8 held pictures carried at once, and at most 4
+  new pictures brought before the next request (so at most 4 picked pictures
+  in one prompt). When more than 8 pictures are held, the oldest are taken
+  out in a batch leaving the 4 newest.
+- **One session:** at most 256 MiB stored under
+  `<git-dir>/writfold/pictures/<session>/<sha256>`.
+- **Repeated failures:** bytes that were in two failed requests to the same
+  model in the session are refused at `read` (`two requests that carried ...
+  failed; it is not sent to this model again in this session`).
+
+### Provider limits and stated token weights
+
+Every OpenAI Responses row (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`,
+`gpt-6-luna`) enables images with a conservative ceiling of `image_tokens =
+4,096` per held picture (counted as `4 × 4,096` characters for cuts and
+added before compaction is judged due). OpenAI's documented Responses API
+limits (up to 50 MB total payload / 20 MB per PNG image, inline
+`input_image` data URI supported in both user messages and tool outputs) sit
+strictly above Writfold's 1 MiB / 4,096-side / 8,847,360-pixel limits. At
+fixed `detail: "high"` under OpenAI's documented Responses tile model
+(512×512 tiles, 85 base + 170 per tile after fitting shortest side ≤ 768 and
+longest ≤ 2,048), each reference size stays well under the 4,096-token
+ceiling:
+
+| PNG dimensions | Scaled tiles (Responses `detail: "high"`) | Documented token weight | Stated row ceiling (`image_tokens`) |
+|---|---|---|---|
+| 1×1 | 1×1 (1 tile) | 255 | 4,096 |
+| 512×512 | 1×1 (1 tile) | 255 | 4,096 |
+| 1920×1080 | 3×2 (6 tiles) | 1,105 | 4,096 |
+| 4096×2160 | 3×2 (6 tiles) | 1,105 | 4,096 |
+
+Rows not in the model table default to unstated (no images sent).
+
+### What the model and operator are told
+
+Every case says what happened and the next step. Words in the conversation
+and in the transcript always say **taken out** (never `left`):
+
+- **Model takes no pictures:** `path only: an image, <size>: this model takes no pictures` (nothing stored).
+- **Non-PNG image:** `path only: an image, <size>: only PNG is sent` (nothing stored).
+- **Range or `plain` on a picture:** `error: a picture has no lines; next: read <path>`.
+- **Over 1 MiB / too wide / unread header / fifth new picture / session store full / failed twice:** refused at `read` with the exact limit and `next:` step; for `@`, shown as `✗ not attached: <reason>` while the prompt still sends.
+- **Taken out after provider refusal (400, 413, 415, 422):** unaccepted pictures in that request are taken out for good, synced to the journal (`picture_left`), and the request is sent once more without them (`◆ <n> picture(s) taken out: the provider refused the request that carried it/them (<code>)` / `the request was sent once more without it/them`). The conversation holds `[picture taken out: the provider refused the request that carried it (<code>); next: a smaller or different copy, written with a command]` (never `next: read`).
+- **Taken out after another final failure (5xx, cut stream):** unaccepted pictures are taken out and the turn ends (`◆ <n> picture(s) taken out: the request that carried it/them failed` / `<paths> · the agent can read it/them again`). Unjudged errors (no connection, 401, 403, 429, or operator stop) blame nothing.
+- **Taken out for room (>8 held):** the oldest pictures are taken out down to the 4 newest (`◆ <n> picture(s) taken out for room: a request carries at most 8` / `the <n> oldest; the 4 newest stay · the agent can read them again`).
+- **Taken out on resume or missing store copy:** a picture in a request without a recorded end is taken out (`the session stopped while a request carried it`), and one whose stored file is missing or altered is taken out (`the session's copy of it is gone`). Resume never re-reads the original path on disk.
+
+### Bytes as they are and stripping metadata
+
+Writfold sends the PNG file's bytes unchanged so the SHA-256 digest matches
+the file on disk and no image decoder runs in the host process. A PNG can
+carry ancillary text chunks (comments, timestamps, software tags). To strip
+ancillary metadata before reading a picture, write a stripped copy with a
+command first and read that copy:
+
+```sh
+magick docs/mock.png -strip target/mock-clean.png
+```
+
+or with `exiftool`:
+
+```sh
+exiftool -all= -o target/mock-clean.png docs/mock.png
+```
 
 A picked path is drawn in the colour of what the harness does itself, in the
 prompt and in the sent prompt, and the end of the status box's last row says how many go with it

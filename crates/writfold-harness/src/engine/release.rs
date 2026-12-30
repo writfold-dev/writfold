@@ -19,6 +19,7 @@ impl Engine {
                 status: outcome.status,
                 trailer: outcome.trailer(),
                 did: outcome.did.clone(),
+                pictures: outcome.pictures.clone(),
             }));
         }
     }
@@ -60,6 +61,13 @@ impl Engine {
         } else if let Some(outcome) = held.outcome.take() {
             state.wrote(kind);
             state.tally.result(kind, outcome.status);
+            if !outcome.pictures.is_empty() {
+                let add = u64::try_from(outcome.pictures.len())
+                    .unwrap_or(u64::MAX)
+                    .saturating_mul(super::compact::PICTURE_TOKENS);
+                state.life.pending_picture_tokens =
+                    state.life.pending_picture_tokens.saturating_add(add);
+            }
             out.push(Command::Release(Release {
                 agent,
                 call: id,

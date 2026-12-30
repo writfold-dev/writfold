@@ -126,6 +126,7 @@ impl Tool for RunPass {
         _: &mut dyn FnMut(&str),
     ) -> Outcome {
         Outcome {
+            pictures: Vec::new(),
             did: vec![Did::Exit(Some(0))],
             status: Status::Ok,
             text: "ok\n".into(),
@@ -253,6 +254,7 @@ fn edit_after_mid_turn_cut_matches_edit_after_post_turn_cut() -> TestResult {
     let mut policy = CorePolicy::open(&at, &at, "s-edit", None)?;
     let tools = ReadEditTools {
         read: Read {
+            pictures: Default::default(),
             tree: at.clone(),
             kb: at.clone(),
             trees: policy.trees.clone(),

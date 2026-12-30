@@ -54,6 +54,7 @@ impl Tool for Slow {
         let told = (self.0.lock().ok()).map(|told| told.recv_timeout(Duration::from_secs(20)));
         let ok = matches!(told, Some(Ok(()) | Err(RecvTimeoutError::Disconnected)));
         Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: if ok { Status::Ok } else { Status::Error },
             text: "building\n".into(),
@@ -174,6 +175,7 @@ impl Tool for Moded {
         let last = (self.told.lock().ok()).and_then(|told| told.last().copied());
         let ok = seen == Some(true) && last == Some(Mode::Auto);
         Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: if ok { Status::Ok } else { Status::Error },
             text: format!("host in {last:?}"),

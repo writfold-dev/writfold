@@ -47,13 +47,29 @@ pub struct Own {
 }
 
 /// What is known of a model.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Known {
     pub id: String,
     /// The tokens its context window holds.
     pub window: Option<u64>,
     /// The efforts it takes.
     pub efforts: Efforts,
+    /// Whether this model takes images (`Takes::Unstated` when not declared).
+    pub images: writfold_harness::tool::picture::Takes,
+    /// Stated token ceiling for one picture; `None` defaults to 4,096 when `images == Takes::Yes`.
+    pub image_tokens: Option<u64>,
+}
+
+impl Default for Known {
+    fn default() -> Self {
+        Known {
+            id: String::new(),
+            window: None,
+            efforts: Efforts::Unknown,
+            images: writfold_harness::tool::picture::Takes::Unstated,
+            image_tokens: None,
+        }
+    }
 }
 
 /// The models as read when the list opened, and the one in use.

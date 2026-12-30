@@ -52,6 +52,7 @@ impl Tool for Adopt {
                     self.seen.moved(&into.join(path));
                 }
                 Outcome {
+                    pictures: Vec::new(),
                     did: Vec::new(),
                     status: Status::Ok,
                     text: format!(

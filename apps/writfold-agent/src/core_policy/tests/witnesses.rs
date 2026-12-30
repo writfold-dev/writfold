@@ -13,6 +13,7 @@ const WEB_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"web-first\"\
 /// `call` came back whole, with a receipt that names `record` and `source`.
 fn came_back(policy: &mut CorePolicy, call: &Call, record: Option<&str>, source: Option<&str>) {
     let done = Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: Status::Ok,
         text: "gate unit: pass\nexit 0\n".into(),
@@ -240,6 +241,7 @@ fn shell_ok_requires_zero_exit_in_native_harness() -> TestResult {
     };
     let fail_test = call(2, "run", Kind::Shell, "cargo test");
     let failed = Outcome {
+        pictures: Vec::new(),
         did: vec![writfold_harness::did::Did::Exit(Some(1))],
         status: Status::Error,
         text: "exit 1\n".into(),
@@ -262,6 +264,7 @@ fn shell_ok_requires_zero_exit_in_native_harness() -> TestResult {
 
     let pass_test = call(3, "run", Kind::Shell, "cargo test");
     let passed = Outcome {
+        pictures: Vec::new(),
         did: vec![writfold_harness::did::Did::Exit(Some(0))],
         status: Status::Ok,
         text: "ok\n".into(),

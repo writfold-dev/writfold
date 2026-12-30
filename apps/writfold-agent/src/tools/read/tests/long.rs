@@ -10,6 +10,7 @@ fn a_file_longer_than_a_read_takes_in_says_that_there_is_more() -> Result<(), St
     std::fs::write(tree.join("long.txt"), &text).map_err(|e| e.to_string())?;
     std::fs::write(tree.join("short.txt"), &line).map_err(|e| e.to_string())?;
     let read = Read {
+        pictures: Default::default(),
         work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),

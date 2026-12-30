@@ -203,6 +203,7 @@ fn a_policy_change_during_the_session_stops_dispatch_and_names_it() -> TestResul
 
 fn returned(policy: &mut CorePolicy, read: &Call, coverage: Coverage) -> Verdict {
     let outcome = Outcome {
+        pictures: Vec::new(),
         did: Vec::new(),
         status: writfold_harness::tool::Status::Ok,
         text: String::new(),

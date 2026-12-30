@@ -33,6 +33,7 @@ fn model(words: &'static [&'static str]) -> Known {
         id: "gpt-6.3-astra".into(),
         window: None,
         efforts: Efforts::Takes(words),
+        ..Known::default()
     }
 }
 

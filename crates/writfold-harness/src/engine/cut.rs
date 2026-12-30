@@ -178,6 +178,7 @@ impl Engine {
             status: Status::Error,
             trailer: trailer.to_owned(),
             did: Vec::new(),
+            pictures: Vec::new(),
         }));
     }
 

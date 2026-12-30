@@ -65,6 +65,7 @@ pub(super) fn round_trip(engine: &mut Engine, agent: AgentId) -> Vec<Command> {
     let returned = engine.step(Event::ToolReturned {
         call,
         outcome: Outcome {
+            pictures: Vec::new(),
             did: Vec::new(),
             status: Status::Ok,
             text: "ok".into(),

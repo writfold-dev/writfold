@@ -26,7 +26,7 @@ pub use tasks::{
 };
 pub use tree::Tree;
 pub use used::{Reply, Spent, Used};
-pub use view::View;
+pub use view::{View, attached_view, taken_out_view};
 pub use wanted::{Named, Recorded, Said, Wanted};
 pub use work::{Shown, WorkAsk, WorkBy, WorkPlace};
 pub use writfold_core::native::authority::By;

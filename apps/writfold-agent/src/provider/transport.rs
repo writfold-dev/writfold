@@ -112,13 +112,34 @@ pub struct Got {
 pub struct Lost {
     pub why: String,
     pub head: limits::Head,
+    /// Mapped failure class for `native::picture::after` (#1577).
+    pub fault: writfold_core::native::picture::Fault,
+    /// Provider HTTP status code when the failure was an HTTP status.
+    pub status: Option<u16>,
+}
+
+/// Map a Responses HTTP status code to `native::picture::Fault` (#1577).
+pub fn status_fault(code: u16) -> writfold_core::native::picture::Fault {
+    use writfold_core::native::picture::Fault;
+    match code {
+        401 | 403 | 429 => Fault::Unjudged,
+        400 | 413 | 415 | 422 => Fault::Refused,
+        _ => Fault::Other,
+    }
 }
 
 impl From<String> for Lost {
     fn from(why: String) -> Self {
+        let fault = if why == "interrupted" {
+            writfold_core::native::picture::Fault::Stopped
+        } else {
+            writfold_core::native::picture::Fault::Other
+        };
         Lost {
             why,
             head: Vec::new(),
+            fault,
+            status: None,
         }
     }
 }
@@ -128,7 +149,12 @@ enum Msg {
     Bytes(Vec<u8>),
     End,
     Cut(String),
-    Failed(Failure, String),
+    Failed(
+        Failure,
+        String,
+        writfold_core::native::picture::Fault,
+        Option<u16>,
+    ),
 }
 
 impl Endpoint {
@@ -186,14 +212,19 @@ impl Endpoint {
             .user_agent(crate::AGENT)
             .timeout_connect(Duration::from_secs(10))
             .timeout_read(self.limits.idle)
-            .timeout_write(Duration::from_secs(30))
+            .timeout_write(Duration::from_secs(120))
             .redirects(0)
             .build();
         let url = format!("{}/responses", self.base);
         let request = match self.key.authorize(agent.post(&url)) {
             Ok(request) => request,
             Err(why) => {
-                let _ = tx.send(Msg::Failed(Failure::Other, why));
+                let _ = tx.send(Msg::Failed(
+                    Failure::Other,
+                    why,
+                    writfold_core::native::picture::Fault::Unsent,
+                    None,
+                ));
                 return;
             }
         };
@@ -202,61 +233,18 @@ impl Endpoint {
             .set("Accept", "text/event-stream");
         // The flight may have been withdrawn while this sender was queued.
         if let Err(why) = check_cancel(cancel) {
-            return drop(tx.send(Msg::Failed(Failure::Other, why)));
+            return drop(tx.send(Msg::Failed(
+                Failure::Other,
+                why,
+                writfold_core::native::picture::Fault::Stopped,
+                None,
+            )));
         }
         let response = match request.send_string(body) {
             Ok(response) if response.status() == 200 => response,
-            Ok(response) => {
-                let code = response.status();
-                let why = match code {
-                    300..400 => format!("status {code}: a redirect, which is not followed"),
-                    _ => format!("status {code}"),
-                };
-                let _ = tx.send(Msg::Failed(failure(code, "", None), why));
-                return;
-            }
-            Err(ureq::Error::Status(code, response)) => {
-                let wait = response.header("retry-after").and_then(|s| s.parse().ok());
-                let _ = tx.send(Msg::Head(kept(&response)));
-                let mut text = String::new();
-                let _ = response.into_reader().take(4096).read_to_string(&mut text);
-                let _ = tx.send(Msg::Failed(
-                    failure(code, &text, wait),
-                    summary(code, &text),
-                ));
-                return;
-            }
-            Err(ureq::Error::Transport(why)) => {
-                let kind = why.kind();
-                let before = matches!(
-                    kind,
-                    ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed
-                );
-                let how = if before {
-                    Failure::Connect
-                } else {
-                    Failure::Other
-                };
-                let _ = tx.send(Msg::Failed(how, format!("the request failed ({kind:?})")));
-                return;
-            }
+            other => return report_http_failure(other, tx),
         };
-        let _ = tx.send(Msg::Head(kept(&response)));
-        let mut reader = response.into_reader();
-        let mut chunk = vec![0u8; 8192];
-        loop {
-            match reader.read(&mut chunk) {
-                Ok(0) => return drop(tx.send(Msg::End)),
-                Ok(n) => {
-                    if tx.send(Msg::Bytes(chunk[..n].to_vec())).is_err() {
-                        return;
-                    }
-                }
-                Err(why) => {
-                    return drop(tx.send(Msg::Cut(format!("the stream broke ({:?})", why.kind()))));
-                }
-            }
-        }
+        stream_response(response, tx);
     }
 
     /// Send `body`; wait for the whole response, noticing `cancel`.
@@ -317,7 +305,7 @@ impl Endpoint {
                     got.cut = Some(why);
                     return Ok(Ok(got));
                 }
-                Ok(Msg::Failed(how, why)) => {
+                Ok(Msg::Failed(how, why, fault, status)) => {
                     // After a byte, a failure is final whatever it is.
                     if !got.body.is_empty() {
                         return Err(self.key.secret().scrub(&why));
@@ -325,6 +313,8 @@ impl Endpoint {
                     let lost = Lost {
                         why: self.key.secret().scrub(&why),
                         head: std::mem::take(&mut got.head),
+                        fault,
+                        status,
                     };
                     return Ok(Err((how, lost)));
                 }
@@ -380,6 +370,76 @@ fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {
         std::thread::sleep(POLL);
     }
     Ok(())
+}
+
+fn report_http_failure(res: Result<ureq::Response, ureq::Error>, tx: &mpsc::Sender<Msg>) {
+    match res {
+        Ok(response) => {
+            let code = response.status();
+            let why = match code {
+                300..400 => format!("status {code}: a redirect, which is not followed"),
+                _ => format!("status {code}"),
+            };
+            let _ = tx.send(Msg::Failed(
+                failure(code, "", None),
+                why,
+                status_fault(code),
+                Some(code),
+            ));
+        }
+        Err(ureq::Error::Status(code, response)) => {
+            let wait = response.header("retry-after").and_then(|s| s.parse().ok());
+            let _ = tx.send(Msg::Head(kept(&response)));
+            let mut text = String::new();
+            let _ = response.into_reader().take(4096).read_to_string(&mut text);
+            let _ = tx.send(Msg::Failed(
+                failure(code, &text, wait),
+                summary(code, &text),
+                status_fault(code),
+                Some(code),
+            ));
+        }
+        Err(ureq::Error::Transport(why)) => {
+            let kind = why.kind();
+            let before = matches!(
+                kind,
+                ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed
+            );
+            let (how, fault) = if before {
+                (
+                    Failure::Connect,
+                    writfold_core::native::picture::Fault::Unsent,
+                )
+            } else {
+                (Failure::Other, writfold_core::native::picture::Fault::Other)
+            };
+            let _ = tx.send(Msg::Failed(
+                how,
+                format!("the request failed ({kind:?})"),
+                fault,
+                None,
+            ));
+        }
+    }
+}
+
+fn stream_response(response: ureq::Response, tx: &mpsc::Sender<Msg>) {
+    let _ = tx.send(Msg::Head(kept(&response)));
+    let mut reader = response.into_reader();
+    let mut chunk = vec![0u8; 8192];
+    loop {
+        match reader.read(&mut chunk) {
+            Ok(0) => return drop(tx.send(Msg::End)),
+            Ok(n) => {
+                if tx.send(Msg::Bytes(chunk[..n].to_vec())).is_err() {
+                    return;
+                }
+            }
+            Err(why) => {
+                return drop(tx.send(Msg::Cut(format!("the stream broke ({:?})", why.kind()))));
+            }
+        }
+    }
 }
 
 fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {

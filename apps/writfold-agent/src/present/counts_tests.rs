@@ -41,6 +41,7 @@ fn turn(nth: u64) -> Vec<View> {
             chunk: "fn part() {\n    let ms = 5;\n}\n".to_owned(),
         },
         View::CallFinished {
+            pictures: Vec::new(),
             call,
             status: Status::Ok,
             trailer: "complete".to_owned(),

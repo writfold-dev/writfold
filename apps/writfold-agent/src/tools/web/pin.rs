@@ -112,6 +112,32 @@ pub fn commit_and_cite(
     Ok(out.stdout.trim().to_owned())
 }
 
+pub(super) fn pin_fetched(
+    kb: &std::path::Path,
+    filing: Option<(&Attached, &writfold_harness::claim::Claimed<'_>)>,
+    attached: Option<&Attached>,
+    may_write: bool,
+    rel: &str,
+    key: &str,
+) -> Result<String, String> {
+    match (filing, attached) {
+        (Some((at, claimed)), _) => commit_and_cite(claimed, (kb, at), rel, key)
+            .map_err(|why| format!("not pinned ({why}); the citation above pins the source only")),
+        (None, Some(at)) => {
+            let why = if may_write {
+                "the record was not allowed"
+            } else {
+                "this agent has no right to write"
+            };
+            Err(format!(
+                "not filed in the attached store {}: {why}; the citation pins the source only",
+                at.name
+            ))
+        }
+        (None, None) => Err("the citation pins the source only (no attached store)".to_owned()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Act, Claimed, git};

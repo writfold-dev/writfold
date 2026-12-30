@@ -81,6 +81,7 @@ fn views(words: &mut Words) -> Vec<View> {
             chunk: words.word(),
         },
         View::CallFinished {
+            pictures: Vec::new(),
             call,
             status: Status::Error,
             trailer: words.word(),
