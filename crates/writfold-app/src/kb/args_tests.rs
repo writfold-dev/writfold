@@ -255,5 +255,8 @@ fn vocab_help_prints_the_reference_page_without_a_kb() {
     let args = ["vocab", "help"].map(str::to_owned);
     let done = crate::kb::main(&args, std::path::PathBuf::from("/"));
     assert_eq!((done.code, done.stderr.as_str()), (0, ""));
-    assert!(done.stdout.starts_with("# Your vocabulary on one page"));
+    assert!(
+        done.stdout
+            .starts_with("# The vocabulary language on one page")
+    );
 }

@@ -155,6 +155,9 @@ A code is `<class>.<what>`, lower case, the same for every kind of file; the fil
 | `policy.always-deny` | warning: a guard rule requires `never` with `action = "deny"` and no `agents`, `repos` or `paths`, so it denies every matched call (from v0.6.0-dev.39) |
 | `policy.unmeetable-here` | warning: a guard rule requires `saw:file.read.whole:` while a harness binding in `.writfold/harness/` maps no `file_read_lines`, so under that harness it takes its action on every call it matches (from v0.6.0-dev.71) |
 | `policy.scope-runs` | a gate's `scope` pattern names the KB's `runs/` folder: a receipt cannot be among the bytes it judges (from v0.6.0-dev.91.8) |
+| `policy.cost` | a vocabulary rule's worst-case evaluation work exceeds the 10,000,000 policy bound (from v0.7.0-dev.2) |
+| `value.bare` | an unquoted bare word appears where a quoted text literal is required in a vocabulary rule (from v0.7.0-dev.2) |
+| `value.undeclared` | a quoted value in a vocabulary rule is not among the field's or lifecycle's declared values (from v0.7.0-dev.2) |
 | `ref.absent` | a cover row cites a file of its run that is not in this clone (from v0.6.0-dev.37) |
 
 ### 2.2 The renderer

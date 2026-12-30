@@ -21,6 +21,6 @@ unreadable asset invalid JSON: EOF while parsing a value at line 2 column 0 @inv
 unreadable relationship relationship needs type, from and to @inventory/relationships/depends-on__broken__harbor-db.json !unreadable
 unreadable ticket unrecognised ticket "???" @ktlo/2026/unknown-ticket.md !unreadable
 unreadable decision decision has no id @proposals/decision/2026-05-05-no-id.md !unreadable
-unreadable signature duplicate frontmatter key "title" @signatures/dup-keys.md !unreadable
+unreadable signature duplicate frontmatter key "title" on line 3 @signatures/dup-keys.md !unreadable
 # coverage=partial records=28/33 shown=6 omitted=0 ignored=0 unreadable=5 kb=cebff04ea5c1 index=rebuilt cursor=none q=b5b35f624ce5
 # exit=2

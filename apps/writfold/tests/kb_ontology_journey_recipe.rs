@@ -24,7 +24,7 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 const CASES: [(&str, &str); 53] = [
     (
         "setup",
-        "# coverage=complete files=12 clean=12 invalid=0 errors=0",
+        "# coverage=complete files=6 clean=6 invalid=0 errors=0",
     ),
     ("valid knowledge", "vocabulary=conforms judged=10 fits=10"),
     ("invalid", "kind \"queue\" is not declared"),
@@ -106,7 +106,7 @@ const CASES: [(&str, &str); 53] = [
     ("reflection", "step retire#1/reflect [done]"),
     (
         "a reviewed change to a constraint",
-        "postgres-database.toml [modified] config",
+        "harbor.vocab [modified] config",
     ),
     (
         "a reviewed change to a constraint",

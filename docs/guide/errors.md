@@ -314,6 +314,9 @@ A code is `<class>.<what>`. Codes are never renamed or reused; the same code mea
 | `policy.argv-builtin` | warning: a gate's `argv[0]` is a shell builtin that is not also a program (`cd`, `source`, `export` …): executed directly it never runs (from v0.6.0-dev.37) |
 | `policy.argv-not-found` | warning: a gate's `argv[0]` names no path and is not on `PATH` here: the check would not start (from v0.6.0-dev.37) |
 | `policy.scope-runs` | a gate's `scope` pattern names the KB's `runs/` folder: a receipt cannot be among the bytes it judges (from v0.6.0-dev.91.8) |
+| `policy.cost` | a vocabulary rule's worst-case evaluation work exceeds the 10,000,000 policy bound (from v0.7.0-dev.2) |
+| `value.bare` | an unquoted bare word appears where a quoted text literal is required in a vocabulary rule (from v0.7.0-dev.2) |
+| `value.undeclared` | a quoted value in a vocabulary rule is not among the field's or lifecycle's declared values (from v0.7.0-dev.2) |
 | `ref.absent` | a cover row cites a file of its run that is not in this clone (from v0.6.0-dev.37) |
 | `alias.collides` | a warning from `kb lint --records`: every word of an alias in a Markdown record's front matter is in another record's ID, title or alias, so phrases using it may find that record (built in v0.6.0-dev.12) |
 

@@ -98,22 +98,15 @@ fn a_vocabulary_that_did_not_read_is_never_well_formed() -> Result {
 
 #[test]
 fn a_directory_that_cannot_be_listed_is_never_well_formed() -> Result {
-    let k = kb("unlisted", &[("svc.vocab", LIFE)])?;
-    // A namespace subdirectory that cannot be listed (chmod 000).
-    let bad_dir = k.0.join(".writfold/vocabulary/sub");
-    fs::create_dir_all(&bad_dir)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&bad_dir, fs::Permissions::from_mode(0o000))?;
+    let k = kb("unlisted", &[])?;
+    // `.writfold/vocabulary` is a regular file, not a directory: it cannot be listed even as root.
+    let vocab_path = k.0.join(".writfold/vocabulary");
+    if vocab_path.is_dir() {
+        fs::remove_dir_all(&vocab_path)?;
     }
-    let res = check(&k.0);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&bad_dir, fs::Permissions::from_mode(0o755));
-    }
-    let (exit, word) = res?;
+    fs::create_dir_all(k.0.join(".writfold"))?;
+    fs::write(&vocab_path, "not a directory")?;
+    let (exit, word) = check(&k.0)?;
     assert_ne!(word, "yes");
     assert_ne!(exit, 0);
     Ok(())
