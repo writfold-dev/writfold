@@ -183,6 +183,7 @@ fn an_undefined_profile_is_ref_undefined() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     request.json = true;
     let (text, _) = outcome(&request);

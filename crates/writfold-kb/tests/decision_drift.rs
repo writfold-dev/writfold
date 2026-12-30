@@ -9,7 +9,7 @@ use writfold_kb::session::Session;
 use writfold_kb::verbs::{context::context, status::status, why::why};
 use writfold_kb::workspace::{GitTool, discover};
 
-const DECISION: &str = "proposal/decision/drift";
+const DECISION: &str = "proposal/decision/2026-01-11-reviewer's choice";
 const FILE: &str = "proposals/decision/2026-01-11-reviewer's choice.md";
 const DOSSIER: &str = "inventory/dossiers/harbor-api.md";
 const TOKEN: &str = "⟦cite kind=proposal id=decision/not-here state=draft⟧\n";
@@ -22,7 +22,7 @@ fn fixture(body: &str) -> TestResult<World> {
         "schema = \"writfold-kb/1\"\naccepted_from = [\"operator\", \"unwitnessed\"]\n",
     )?;
     let text = format!(
-        "---\nid: decision/drift\nkind: decision\nstatus: accepted\n---\n\n## Why\n\nKeep the batches small.\n\n## Evidence\n\n{body}"
+        "---\nid: decision/2026-01-11-reviewer's choice\nkind: decision\nstatus: accepted\n---\n\n## Why\n\nKeep the batches small.\n\n## Evidence\n\n{body}"
     );
     fs::write(w.kb.join(FILE), text)?;
     Ok(w)

@@ -22,14 +22,14 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::rule::Domain]
-    Source: 'crates/writfold-core/src/rule.rs', lines 18:0-21:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 19:0-22:1
     Visibility: public -/
 structure rule.Domain where
   whole : Bool
   recs : alloc.vec.Vec Std.U32
 
 /-- [writfold_core::rule::UnEntry]
-    Source: 'crates/writfold-core/src/rule.rs', lines 25:0-29:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 26:0-30:1
     Visibility: public -/
 structure rule.UnEntry where
   pred : Std.U32
@@ -37,7 +37,7 @@ structure rule.UnEntry where
   val : guard.Fact
 
 /-- [writfold_core::rule::BinEntry]
-    Source: 'crates/writfold-core/src/rule.rs', lines 33:0-38:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 34:0-39:1
     Visibility: public -/
 structure rule.BinEntry where
   rel : Std.U32
@@ -46,7 +46,7 @@ structure rule.BinEntry where
   val : guard.Fact
 
 /-- [writfold_core::rule::View]
-    Source: 'crates/writfold-core/src/rule.rs', lines 42:0-48:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 43:0-49:1
     Visibility: public -/
 structure rule.View where
   domains : alloc.vec.Vec rule.Domain
@@ -56,7 +56,7 @@ structure rule.View where
   default_bin : guard.Fact
 
 /-- [writfold_core::rule::sat_mul]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 88:0-96:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 89:0-97:1
     Visibility: public -/
 def rule.sat_mul (a : Std.Usize) (b : Std.Usize) : Result Std.Usize := do
   if a = 0#usize
@@ -68,7 +68,7 @@ def rule.sat_mul (a : Std.Usize) (b : Std.Usize) : Result Std.Usize := do
     else a * b
 
 /-- [writfold_core::rule::not_t]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 99:0-105:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 100:0-106:1
     Visibility: public -/
 def rule.not_t (a : guard.Fact) : Result guard.Fact := do
   match a with
@@ -77,7 +77,7 @@ def rule.not_t (a : guard.Fact) : Result guard.Fact := do
   | guard.Fact.Unknown => ok guard.Fact.Unknown
 
 /-- [writfold_core::rule::and_t]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 108:0-114:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 109:0-115:1
     Visibility: public -/
 def rule.and_t (a : guard.Fact) (b : guard.Fact) : Result guard.Fact := do
   match a with
@@ -94,7 +94,7 @@ def rule.and_t (a : guard.Fact) (b : guard.Fact) : Result guard.Fact := do
     | guard.Fact.Unknown => ok guard.Fact.Unknown
 
 /-- [writfold_core::rule::some_t]: loop body 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 120:4-133:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 121:4-134:1
     Visibility: public -/
 @[rust_loop_body]
 def rule.some_t_loop.body
@@ -120,7 +120,7 @@ def rule.some_t_loop.body
     else ok (done guard.Fact.Unknown)
 
 /-- [writfold_core::rule::some_t]: loop 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 120:4-133:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 121:4-134:1
     Visibility: public -/
 @[rust_loop]
 def rule.some_t_loop
@@ -132,7 +132,7 @@ def rule.some_t_loop
     (all_unmet, i)
 
 /-- [writfold_core::rule::some_t]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 117:0-133:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 118:0-134:1
     Visibility: public -/
 @[reducible]
 def rule.some_t
@@ -140,7 +140,7 @@ def rule.some_t
   rule.some_t_loop whole vals true 0#usize
 
 /-- [writfold_core::rule::lone_t]: loop body 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 140:4-160:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 141:4-161:1
     Visibility: public -/
 @[rust_loop_body]
 def rule.lone_t_loop.body
@@ -174,7 +174,7 @@ def rule.lone_t_loop.body
     else ok (done guard.Fact.Unknown)
 
 /-- [writfold_core::rule::lone_t]: loop 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 140:4-160:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 141:4-161:1
     Visibility: public -/
 @[rust_loop]
 def rule.lone_t_loop
@@ -187,7 +187,7 @@ def rule.lone_t_loop
     (mets, unks, i)
 
 /-- [writfold_core::rule::lone_t]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 136:0-160:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 137:0-161:1
     Visibility: public -/
 @[reducible]
 def rule.lone_t
@@ -195,7 +195,7 @@ def rule.lone_t
   rule.lone_t_loop whole vals 0#usize 0#usize 0#usize
 
 /-- [writfold_core::rule::un_val]: loop body 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 165:4-173:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 166:4-174:1
     Visibility: public -/
 @[rust_loop_body]
 def rule.un_val_loop.body
@@ -218,7 +218,7 @@ def rule.un_val_loop.body
   else ok (done fallback)
 
 /-- [writfold_core::rule::un_val]: loop 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 165:4-173:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 166:4-174:1
     Visibility: public -/
 @[rust_loop]
 def rule.un_val_loop
@@ -231,7 +231,7 @@ def rule.un_val_loop
     i
 
 /-- [writfold_core::rule::un_val]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 163:0-173:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 164:0-174:1
     Visibility: public -/
 @[reducible]
 def rule.un_val
@@ -242,7 +242,7 @@ def rule.un_val
   rule.un_val_loop entries pred item fallback 0#usize
 
 /-- [writfold_core::rule::bin_val]: loop body 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 178:4-186:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 179:4-187:1
     Visibility: public -/
 @[rust_loop_body]
 def rule.bin_val_loop.body
@@ -269,7 +269,7 @@ def rule.bin_val_loop.body
   else ok (done fallback)
 
 /-- [writfold_core::rule::bin_val]: loop 0:
-    Source: 'crates/writfold-core/src/rule.rs', lines 178:4-186:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 179:4-187:1
     Visibility: public -/
 @[rust_loop]
 def rule.bin_val_loop
@@ -282,7 +282,7 @@ def rule.bin_val_loop
     i
 
 /-- [writfold_core::rule::bin_val]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 176:0-186:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 177:0-187:1
     Visibility: public -/
 @[reducible]
 def rule.bin_val
@@ -293,7 +293,7 @@ def rule.bin_val
   rule.bin_val_loop entries rel src dst fallback 0#usize
 
 /-- [writfold_core::rule::env_get]:
-    Source: 'crates/writfold-core/src/rule.rs', lines 190:0-196:1
+    Source: 'crates/writfold-core/src/rule.rs', lines 191:0-197:1
     Visibility: public -/
 def rule.env_get (env : Slice Std.U32) (var : Std.Usize) : Result Std.U32 := do
   let i := Slice.len env

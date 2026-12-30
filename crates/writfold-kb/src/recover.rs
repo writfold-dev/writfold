@@ -55,7 +55,10 @@ fn only_reads(verb: &Verb, reads: bool) -> bool {
         || matches!(
             verb,
             Verb::Check { .. }
-                | Verb::Lint { .. }
+                | Verb::Lint {
+                    rename: None | Some(false),
+                    ..
+                }
                 | Verb::At { .. }
                 | Verb::Guard(GuardVerb::Status | GuardVerb::Ways | GuardVerb::Log { .. })
         )

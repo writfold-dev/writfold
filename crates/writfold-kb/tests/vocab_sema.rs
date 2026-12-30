@@ -18,6 +18,7 @@ fn lint(w: &World, deny: bool) -> TestResult<(Report, u8)> {
         repo: None,
         deny_warnings: deny,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     Ok((output.shown.unwrap_or_default(), output.exit))

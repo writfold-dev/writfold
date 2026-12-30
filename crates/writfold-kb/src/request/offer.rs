@@ -105,6 +105,18 @@ fn naming<'a>(hold: Hold, named: impl IntoIterator<Item = &'a Path>) -> Offer<'a
     }
 }
 
+/// What `lint --records --rename` offers: dry-run reads named paths, `--write` moves files.
+fn lint_rename<'a>(paths: &'a [std::path::PathBuf], write: bool) -> Offer<'a> {
+    if write {
+        row(kept(
+            "`lint --records --rename --write` renames KB files on disk",
+            "run without `--write` to print `git mv` commands, or run in a shell",
+        ))
+    } else {
+        naming(Hold::Reads, paths.iter().map(|p| p.as_path()))
+    }
+}
+
 impl Verb {
     /// What the verb is to an agent.
     pub fn offer(&self) -> Offer<'_> {
@@ -138,6 +150,11 @@ impl Verb {
                 "`--manifest` writes a file the line names",
                 "leave it out, or run the line in a shell",
             )),
+            Verb::Lint {
+                paths,
+                rename: Some(write),
+                ..
+            } => lint_rename(paths, *write),
             Verb::Lint { paths, .. } => naming(Hold::Reads, paths.iter().map(|p| p.as_path())),
             Verb::Brief { .. }
             | Verb::Context { .. }

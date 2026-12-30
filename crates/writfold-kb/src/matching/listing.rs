@@ -46,12 +46,12 @@ pub fn read(session: &Session<'_>, text: &str) -> Result<Expr> {
     Ok(expr)
 }
 
-/// What "none" needs: the asset and relationship records' coverage is
-/// whole (every file read, no ID claimed twice, no word that is not text)
-/// and the index is current; the one coverage `kb vocab check` counts over
-/// (#357, #381).
+/// What "none" needs: asset files are whole, every unreadable relationship file
+/// has a canonical name bounding its doubt to its own triple (#1757), and the
+/// index is current (#357, #381).
 pub fn whole(session: &Session<'_>) -> Result<bool> {
-    Ok(session.snapshot().whole())
+    let snap = session.snapshot();
+    Ok(snap.assets_whole() && snap.links_whole())
 }
 
 /// The arguments `find --where` is recorded with: they make the query
@@ -77,7 +77,7 @@ pub fn find_where(session: &Session<'_>, text: &str, want: Option<Expect>) -> Re
     };
     record_declarations(session, (kinds, relations, lifecycles));
     let whole = records && unread.is_empty();
-    let eval = Evaluator::new(session, &expr.clauses, records)?;
+    let eval = Evaluator::new(session, &expr.clauses)?;
     let mut rows = Vec::new();
     let mut undecided = 0;
     for rec in query::records(&session.conn, "kind = 'asset' ORDER BY id", &[])? {
@@ -237,7 +237,7 @@ pub fn narrow(session: &Session<'_>, expr: &Expr, changed: Vec<Row>) -> Result<A
     };
     record_declarations(session, (kinds, relations, lifecycles));
     let whole = records && unread.is_empty();
-    let eval = Evaluator::new(session, &expr.clauses, records)?;
+    let eval = Evaluator::new(session, &expr.clauses)?;
     let (mut rows, mut undecided, mut skipped) = (Vec::new(), 0, 0);
     for row in changed {
         let rec = match row.section {

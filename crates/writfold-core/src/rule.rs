@@ -12,6 +12,7 @@ pub mod eval;
 pub mod plan;
 pub mod reach;
 pub mod var;
+pub mod view;
 
 /// One domain of records as listed by the reader.
 #[derive(Clone, Debug, Eq, PartialEq)]

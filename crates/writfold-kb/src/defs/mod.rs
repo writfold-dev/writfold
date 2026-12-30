@@ -14,6 +14,7 @@ pub mod lint_aliases;
 pub mod md_refs;
 pub(crate) mod queries;
 pub mod records;
+pub mod records_identity;
 mod records_vocab;
 pub mod require;
 

@@ -31,6 +31,7 @@ fn what_the_person_staged_is_left_to_them() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     }))?;
     assert!(lint.contains("written, not committed ("), "{lint}");
     Ok(())

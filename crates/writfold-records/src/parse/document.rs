@@ -1,6 +1,6 @@
 //! Markdown records: front matter read with the `writfold-sources` codec.
 use super::{cite, field_line, first_heading, list, reference, ticket, typed};
-use crate::layout::{Kind, stem};
+use crate::layout::{Kind, record_identity_valid, stem};
 use crate::model::{Facts, Record};
 use serde_json::{Map, Value};
 use writfold_sources::frontmatter::parse_frontmatter;
@@ -74,16 +74,34 @@ fn identity(
     Ok(match kind {
         Kind::Proposal => {
             let id = get("id").ok_or("decision has no id")?;
-            (format!("proposal/{id}"), vec![id])
+            let full = format!("proposal/{id}");
+            let expected = Kind::Proposal.path_id(path);
+            if !record_identity_valid(expected.as_deref(), &full) {
+                return Err(match expected {
+                    Some(path_id) => {
+                        format!("proposal id {full:?} disagrees with path id {path_id:?}")
+                    }
+                    None => format!("proposal path {path:?} has no record id"),
+                });
+            }
+            (full, vec![id])
         }
         Kind::Ticket => {
             let raw = get("ticket").ok_or("ticket record has no ticket")?;
-            (
-                ticket(&raw).ok_or(format!("unrecognised ticket {raw:?}"))?,
-                Vec::new(),
-            )
+            let full = ticket(&raw).ok_or(format!("unrecognised ticket {raw:?}"))?;
+            let expected = Kind::Ticket.path_id(path);
+            if !record_identity_valid(expected.as_deref(), &full) {
+                return Err(match expected {
+                    Some(path_id) => {
+                        format!("ticket {full:?} disagrees with path id {path_id:?}")
+                    }
+                    None => format!("ticket path {path:?} does not begin with a ticket id"),
+                });
+            }
+            (full, Vec::new())
         }
         Kind::Investigation => {
+            let expected = Kind::Investigation.path_id(path);
             let id = get("id").unwrap_or_else(|| {
                 parts
                     .len()
@@ -92,7 +110,16 @@ fn identity(
                     .unwrap_or_default()
                     .join("/")
             });
-            (format!("inv:{id}"), vec![id])
+            let full = format!("inv:{id}");
+            if !record_identity_valid(expected.as_deref(), &full) {
+                return Err(match expected {
+                    Some(path_id) => {
+                        format!("investigation id {full:?} disagrees with path id {path_id:?}")
+                    }
+                    None => format!("investigation path {path:?} has no record id"),
+                });
+            }
+            (full, vec![id])
         }
         Kind::Signature => (format!("sig:{name}"), vec![name]),
         Kind::Runbook => {

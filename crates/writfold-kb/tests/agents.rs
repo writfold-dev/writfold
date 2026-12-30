@@ -62,6 +62,7 @@ fn lint_in(w: &World, repo: Option<std::path::PathBuf>) -> TestResult<(Vec<Strin
         repo,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     request.json = true;
     let out = writfold_kb::run(&request)?;

@@ -67,6 +67,7 @@ fn shell_syntax_in_argv_is_refused_and_records_nothing() -> TestResult {
             repo: None,
             deny_warnings: false,
             records: false,
+            rename: None,
         });
         lint.json = true;
         let out = writfold_kb::run(&lint)?;

@@ -52,6 +52,7 @@ fn lint_warns_when_an_alias_is_within_another_records_name() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: true,
+        rename: None,
     });
     request.json = true;
     let (text, exit) = w.run(&request)?;

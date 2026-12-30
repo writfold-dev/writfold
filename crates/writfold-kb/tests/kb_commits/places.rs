@@ -65,6 +65,7 @@ fn a_kb_without_the_switch_is_offered_it_once_and_below_a_root_is_refused() -> T
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let (first, _) = w.run(&w.request(lint()))?;
     let (second, _) = w.run(&w.request(lint()))?;

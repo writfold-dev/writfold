@@ -84,6 +84,7 @@ fn a_name_may_not_start_with_at() -> TestResult {
         repo: None,
         records: false,
         deny_warnings: false,
+        rename: None,
     });
     request.json = true;
     let output = writfold_kb::run(&request)?;

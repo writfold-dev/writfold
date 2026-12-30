@@ -189,6 +189,7 @@ public import Extracted.WritfoldCore.Readings
 public import Extracted.WritfoldCore.Readings.Types
 public import Extracted.WritfoldCore.Receipt
 public import Extracted.WritfoldCore.Receiver
+public import Extracted.WritfoldCore.Records
 public import Extracted.WritfoldCore.Referent
 public import Extracted.WritfoldCore.Referent.Types
 public import Extracted.WritfoldCore.Reroute
@@ -203,6 +204,8 @@ public import Extracted.WritfoldCore.Rule.Plan.Types
 public import Extracted.WritfoldCore.Rule.Reach
 public import Extracted.WritfoldCore.Rule.Types
 public import Extracted.WritfoldCore.Rule.Var
+public import Extracted.WritfoldCore.Rule.View
+public import Extracted.WritfoldCore.Rule.View.Types
 public import Extracted.WritfoldCore.Rulescope
 public import Extracted.WritfoldCore.Rulescope.Kind
 public import Extracted.WritfoldCore.Runs

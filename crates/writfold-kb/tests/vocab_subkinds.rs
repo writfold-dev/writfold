@@ -266,12 +266,12 @@ fn a_short_reference_prefers_its_own_namespace_then_the_root() -> TestResult {
     };
     link("own")?;
     assert!(
-        w.kb.join("inventory/relationships/infra.uses__own__harbor-db.json")
+        w.kb.join("inventory/relationships/infra%2Fuses__own__harbor-db.json")
             .exists()
     );
-    let said = lines(&w, "rel:infra.uses__own__harbor-db")?.join("\n");
+    let said = lines(&w, "rel:infra%2Fuses__own__harbor-db")?.join("\n");
     assert_eq!(
-        flag(&w, "rel:infra.uses__own__harbor-db")?,
+        flag(&w, "rel:infra%2Fuses__own__harbor-db")?,
         "clear",
         "{said}"
     );
@@ -292,6 +292,7 @@ fn lint_reads_namespaces_and_offers_qualified_names() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let report = writfold_kb::run(&w.request(verb))?
         .shown

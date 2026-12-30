@@ -153,6 +153,7 @@ fn the_keys_are_checked_and_join_the_digest_only_when_written() -> TestResult {
             repo: None,
             deny_warnings: false,
             records: false,
+            rename: None,
         });
         request.json = true;
         Ok(match writfold_kb::run(&request) {

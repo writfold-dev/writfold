@@ -13,7 +13,7 @@ use writfold_kb::workspace::{GitTool, discover};
 use writfold_kb::write::{Write, record::Decision};
 use writfold_sources::{documents::parse_document, material::material_revision};
 
-const LINK: &str = "inventory/relationships/pair.json";
+const LINK: &str = "inventory/relationships/disputes__proposal%2Fdecision%2F2026-11-11-first__proposal%2Fdecision%2F2026-11-11-second.json";
 const LEFT: &str = "proposal/decision/2026-11-11-first";
 const RIGHT: &str = "proposals/decision/2026-11-11-second/proposal.md";
 const RAW: &str = r#"{"type":"disputes", "status":"confirmed",
@@ -166,7 +166,7 @@ fn an_unreadable_file_cuts_the_scan_without_losing_a_later_witness() -> TestResu
     assert!(answer.notes.iter().any(|note| note.contains("broken.json")));
     fs::copy(
         w.kb.join(RIGHT),
-        w.kb.join("proposals/decision/2026-duplicate.md"),
+        w.kb.join("proposals/decision/2026-11-11-second.md"),
     )?;
     assert_eq!(findings(&read(&w, LEFT)?), [Finding::Unknown]);
     Ok(())
@@ -219,11 +219,20 @@ fn padded_words_neither_authorize_nor_hide_an_incident_dispute() -> TestResult {
         RAW.replace(LEFT, &format!(" {LEFT} ")),
         RAW.replace("-second\"", "-second \""),
         RAW.replace("confirmed", " confirmed "),
-        RAW.replace(r#""proposal/decision/2026-11-11-second""#, "42"),
     ] {
         fs::write(w.kb.join(LINK), &raw)?;
         assert_eq!(findings(&read(&w, LEFT)?), [Finding::Unknown], "{raw}");
     }
+    fs::remove_file(w.kb.join(LINK))?;
+    let numeric_link =
+        "inventory/relationships/disputes__proposal%2Fdecision%2F2026-11-11-first__42.json";
+    let numeric_raw = RAW.replace(r#""proposal/decision/2026-11-11-second""#, "42");
+    fs::write(w.kb.join(numeric_link), &numeric_raw)?;
+    assert_eq!(
+        findings(&read(&w, LEFT)?),
+        [Finding::Unknown],
+        "{numeric_raw}"
+    );
     Ok(())
 }
 

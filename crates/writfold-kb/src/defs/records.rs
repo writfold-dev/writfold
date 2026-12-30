@@ -225,6 +225,7 @@ pub fn files(kb: &Path) -> Vec<File> {
         });
     }
     super::lint_aliases::check(&mut out);
+    super::records_identity::check_identity(&mut out);
     out
 }
 

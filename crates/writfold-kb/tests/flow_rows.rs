@@ -40,6 +40,7 @@ fn lint(w: &World) -> TestResult<String> {
         repo: None,
         records: false,
         deny_warnings: false,
+        rename: None,
     });
     request.json = true;
     Ok(writfold_kb::run(&request)?.text)

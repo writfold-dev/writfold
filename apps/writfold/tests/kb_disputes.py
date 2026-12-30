@@ -11,6 +11,29 @@ BINARY = Path(sys.argv.pop(1)).resolve()
 BATCH = "proposal/decision/batch"
 SINGLE = "proposal/decision/single"
 REL = "inventory/relationships"
+FORBIDDEN = set(r'/\:*?"<>|%')
+
+
+def encode_part(text, first=False):
+    raw = text.encode("utf-8")
+    out = []
+    for i, b in enumerate(raw):
+        c = chr(b) if b < 128 else ""
+        adj_us = b == ord("_") and (
+            i == 0 or i + 1 == len(raw)
+            or (i > 0 and raw[i - 1] == ord("_"))
+            or (i + 1 < len(raw) and raw[i + 1] == ord("_"))
+        )
+        lead_dot = first and i == 0 and b == ord(".")
+        if b < 0x20 or b >= 0x7F or c in FORBIDDEN or adj_us or lead_dot:
+            out.append(f"%{b:02X}")
+        else:
+            out.append(c)
+    return "".join(out)
+
+
+def canonical_stem(ty, src, dst):
+    return f"{encode_part(ty, True)}__{encode_part(src)}__{encode_part(dst)}"
 
 
 def document(name):
@@ -54,13 +77,14 @@ class Disputes(unittest.TestCase):
                         f"status: accepted\naccepted_author: operator/typed\ntarget_source: ledger\n{fields}---\n\n"
                         f"## Why\n\nUse {name} writes.\n{evidence}")
 
-    def link(self, name, status="explicit", **fields):
+    def link(self, status="explicit", **fields):
         record = {"type": "disputes", "from": BATCH, "to": SINGLE, **fields}
         if status is not None:
             record["status"] = status
-        path = self.repo / REL / f"{name}.json"
+        stem = canonical_stem(record["type"], record["from"], record["to"])
+        path = self.repo / REL / f"{stem}.json"
         path.write_text(json.dumps(record) + "\n")
-        return path
+        return path, stem
 
     def read(self, *args, exit=2, work=100000):
         return json.loads(self.call(BINARY, "kb", *args, "--json", exit=exit, work=work))
@@ -71,16 +95,16 @@ class Disputes(unittest.TestCase):
         actual = {k: v for k, v in trailer["counts"].items() if k.startswith("conflict") and v}
         self.assertEqual(actual, expected, answer)
 
-    def notices(self, answer, primary, **expected):
+    def notices(self, answer, primary, expected):
         row, = [r for r in answer["rows"] if r["kind"] == "decision"]
         self.assertEqual((row["id"], row["status"]), (primary, "accepted"), answer)
         notices = [m for m in row["more"] if m["label"] == "conflict"]
         self.assertEqual([(m["path"], m["line"], m["status"]) for m in notices],
-                         [(f"{REL}/{name}.json", 1, status) for name, status in expected.items()], answer)
+                         [(f"{REL}/{stem}.json", 1, status) for stem, status in expected], answer)
         return notices
 
     def test_one_body_in_either_direction_even_with_filtered_neighbours(self):
-        self.link("pair", applicability="")
+        _, pair = self.link(applicability="")
         self.commit()
         for primary, other, direction in [(BATCH, SINGLE, r"\b(out|outgoing|to)\b|->|→"),
                                           (SINGLE, BATCH, r"\b(in|incoming|from)\b|<-|←")]:
@@ -89,7 +113,7 @@ class Disputes(unittest.TestCase):
                 with self.subTest(cmd=cmd):
                     answer = self.read(*cmd)
                     self.counts(answer, "complete", conflicts=1)
-                    notice, = self.notices(answer, primary, pair="declared")
+                    notice, = self.notices(answer, primary, [(pair, "declared")])
                     detail = json.dumps(notice, ensure_ascii=False)
                     for value in [other, blob[:12], "authored", "explicit"]:
                         self.assertIn(value, detail)
@@ -98,18 +122,20 @@ class Disputes(unittest.TestCase):
                     else:
                         self.assertRegex(detail, direction)
                     text = self.call(BINARY, "kb", *cmd, exit=2)
-                    for value in [primary, other, "declared", f"{REL}/pair.json:1", "conflicts=1"]:
+                    for value in [primary, other, "declared", f"{REL}/{pair}.json:1", "conflicts=1"]:
                         self.assertIn(value, text)
 
     def test_no_parser_default_is_an_authored_status(self):
-        self.link("absent", None)
-        self.link("challenged", "disputed")
-        self.link("other", "tentative")
+        for name in ["a1", "a2", "a3"]:
+            self.decision(name)
+        _, s1 = self.link(None, to="proposal/decision/a1")
+        _, s2 = self.link("disputed", to="proposal/decision/a2")
+        _, s3 = self.link("tentative", to="proposal/decision/a3")
         self.commit()
         answer = self.read("why", BATCH)
         self.counts(answer, "partial", conflict_unknown=3)
         missing, disputed, other = self.notices(
-            answer, BATCH, absent="unknown", challenged="unknown", other="unknown")
+            answer, BATCH, [(s1, "unknown"), (s2, "unknown"), (s3, "unknown")])
         self.assertNotIn("explicit", json.dumps(missing))
         self.assertIn("disputed", json.dumps(disputed))
         self.assertIn("tentative", json.dumps(other))
@@ -117,7 +143,7 @@ class Disputes(unittest.TestCase):
     def test_duplicate_status_never_takes_the_last_value(self):
         for key in ["status", r"stat\u0075s"]:
             with self.subTest(key=key):
-                path = self.link("duplicate", "retired")
+                path, _ = self.link("retired")
                 raw = path.read_text().removesuffix("}\n")
                 path.write_text(raw + f',"{key}":"explicit"}}\n')
                 self.commit()
@@ -128,41 +154,47 @@ class Disputes(unittest.TestCase):
                 self.assertTrue(counts.get("conflict_unknown") or counts.get("conflict_cut"), answer)
 
     def test_inference_is_only_diagnostic_and_retired_is_out(self):
-        self.link("guess", "inferred")
-        self.link("old", "retired")
-        self.link("unrelated", "disputed", type="mentions")
+        self.decision("old-target")
+        _, guess = self.link("inferred")
+        self.link("retired", **{"from": "proposal/decision/old-target"})
+        self.link("disputed", type="mentions")
         self.commit()
         answer = self.read("why", SINGLE, exit=0)
         self.counts(answer, "complete", conflict_inferred=1)
-        self.notices(answer, SINGLE, guess="inferred")
+        self.notices(answer, SINGLE, [(guess, "inferred")])
 
     def test_unknown_scope_and_unresolved_destination_are_not_distinct_versions(self):
         self.decision("batch", "target_revision: v1\n")
         self.decision("single", "target_revision: v1\n")
         self.decision("mixed")
         self.decision("later", "target_revision: v2\n")
-        self.link("conditional", applicability="all")
+        _, cond = self.link(applicability="all")
+        stems = {}
         for name in ["absent", "mixed", "later"]:
-            self.link(name, to=f"proposal/decision/{name}")
+            _, stems[name] = self.link(to=f"proposal/decision/{name}")
         self.commit()
         answer = self.read("why", BATCH)
         self.counts(answer, "partial", conflict_unknown=3)
-        absent, *_ = self.notices(answer, BATCH, absent="unknown", conditional="unknown", mixed="unknown")
+        expected = sorted([(stems["absent"], "unknown"), (stems["mixed"], "unknown"), (cond, "unknown")])
+        absent, *_ = self.notices(answer, BATCH, expected)
         self.assertIn("proposal/decision/absent", json.dumps(absent))
 
     def test_six_sources_and_a_witness_before_a_work_cut(self):
+        stems = []
         for n in range(6):
-            self.link(f"source{n}", "confirmed")
+            self.decision(f"target{n}")
+            _, stem = self.link("confirmed", to=f"proposal/decision/target{n}")
+            stems.append(stem)
         self.commit()
         # The same five notices fit; only the complete scan knows the sixth was declared.
         for work, remainder in [(5, {"conflict_cut": 1}), (6, {"conflict_omitted": 1})]:
             with self.subTest(work=work):
                 answer = self.read("why", BATCH, work=work)
                 self.counts(answer, "partial", conflicts=work, **remainder)
-                self.notices(answer, BATCH, **{f"source{n}": "declared" for n in range(5)})
+                self.notices(answer, BATCH, [(s, "declared") for s in stems[:5]])
 
     def test_replacement_does_not_inherit_a_dispute_and_a_broken_chain_is_unknown(self):
-        self.link("old")
+        _, old_stem = self.link()
         self.decision("next")
         old = self.repo / document("single")
         original = old.read_text().replace("status: accepted", "status: superseded")
@@ -175,66 +207,71 @@ class Disputes(unittest.TestCase):
                     self.counts(self.read("why", BATCH, exit=0), "complete")
                     redirected = self.read("why", SINGLE, exit=0)
                     self.counts(redirected, "complete")
-                    self.notices(redirected, "proposal/decision/next")
+                    self.notices(redirected, "proposal/decision/next", [])
                     self.assertIn(SINGLE, json.dumps(redirected["rows"][0]["more"]))
                 else:
                     answer = self.read("why", BATCH)
                     self.counts(answer, "partial", conflict_unknown=1)
-                    self.notices(answer, BATCH, old="unknown")
+                    self.notices(answer, BATCH, [(old_stem, "unknown")])
 
     def test_contrary_origin_self_link_and_short_id_cannot_prove_a_dispute(self):
-        self.link("origin", origin="inferred")
-        self.link("self_link", to=BATCH)
-        self.link("short", to="decision/single")
+        _, origin = self.link(origin="inferred")
+        _, self_link = self.link(to=BATCH)
+        _, short = self.link(to="decision/single")
         self.commit()
         answer = self.read("why", BATCH)
         self.counts(answer, "partial", conflict_unknown=3)
-        self.notices(answer, BATCH, origin="unknown", self_link="unknown", short="unknown")
+        expected = sorted([(origin, "unknown"), (self_link, "unknown"), (short, "unknown")])
+        self.notices(answer, BATCH, expected)
 
     def test_notice_priority_is_not_file_order_and_raw_rows_cost_work(self):
-        self.link("a", type="mentions")
+        self.link(type="about")
+        inferred = []
         for n in range(5):
-            self.link(f"b{n}", "inferred")
-        self.link("z", "confirmed")
+            self.decision(f"b{n}")
+            _, stem = self.link("inferred", to=f"proposal/decision/b{n}")
+            inferred.append(stem)
+        self.decision("z")
+        _, z = self.link("confirmed", to="proposal/decision/z")
         self.commit()
         first = self.read("why", BATCH, work=1)
         self.counts(first, "partial", conflict_cut=1)
         final = self.read("why", BATCH, work=7)
         self.counts(final, "partial", conflicts=1, conflict_inferred=5, conflict_omitted=1)
-        self.notices(final, BATCH, z="declared", **{f"b{n}": "inferred" for n in range(4)})
+        self.notices(final, BATCH, [(z, "declared")] + [(s, "inferred") for s in inferred[:4]])
 
     def test_no_fit_reports_the_omission_and_retry_recovers_the_notice(self):
-        self.link("pair")
+        _, pair = self.link()
         self.commit()
         answer = self.read("context", SINGLE, "--budget-tokens", "1")
         self.counts(answer, "partial", conflicts=1, conflict_omitted=1)
         self.assertEqual(answer["rows"], [])
         notes = " ".join(answer["notes"])
         self.assertIn(SINGLE, notes)
-        self.assertIn(f"{REL}/pair.json", notes)
+        self.assertIn(f"{REL}/{pair}.json", notes)
         retry = self.read("context", SINGLE, "--budget-tokens", str(answer["trailer"]["needs"]))
         self.counts(retry, "complete", conflicts=1)
-        self.notices(retry, SINGLE, pair="declared")
+        self.notices(retry, SINGLE, [(pair, "declared")])
 
     def test_old_tree_uses_the_old_link_and_endpoint_blob(self):
-        self.link("pair")
+        _, pair = self.link()
         self.commit()
         old = self.git("rev-parse", "HEAD:" + document("single"))
-        self.link("pair", "retired")
+        self.link("retired")
         self.decision("single", "target_revision: v2\n")
         self.commit()
         now = self.read("why", BATCH, exit=0)
         self.counts(now, "complete")
-        self.notices(now, BATCH)
+        self.notices(now, BATCH, [])
         then = self.read("why", BATCH, "--at", "HEAD~1")
         self.counts(then, "complete", conflicts=1)
-        notice, = self.notices(then, BATCH, pair="declared")
+        notice, = self.notices(then, BATCH, [(pair, "declared")])
         self.assertIn(old[:12], json.dumps(notice))
 
     def test_rebuild_keeps_both_drift_signals_beside_the_dispute(self):
         self.decision("batch", "workflow_version: 3\naccepted_revision: design-v3:" + "0" * 64 + "\n",
                       "\n## Evidence\n\n⟦cite kind=proposal id=decision/single state=draft⟧\n")
-        self.link("pair")
+        _, pair = self.link()
         self.commit()
         self.call(BINARY, "kb", "stale", document("batch"), exit=2)
         for rebuild in [False, True]:
@@ -243,7 +280,7 @@ class Disputes(unittest.TestCase):
             with self.subTest(rebuild=rebuild):
                 answer = self.read("why", BATCH)
                 self.counts(answer, "complete", conflicts=1)
-                self.notices(answer, BATCH, pair="declared")
+                self.notices(answer, BATCH, [(pair, "declared")])
                 for key in ["acceptance_changed", "stale"]:
                     self.assertEqual(answer["trailer"]["counts"][key], 1, answer)
                 more = {m["label"]: m for m in answer["rows"][0]["more"]}

@@ -159,8 +159,8 @@ pub enum Verb {
     /// sends.
     Report(report::ReportVerb),
     /// `check [<project>|<path>]`: the existing checks composed.
-    /// `lint [PATH…] [--repo DIR] [--deny-warnings]`: the files a person
-    /// writes, every fault reported ([`defs::lint`]).
+    /// `lint [PATH…] [--repo DIR] [--deny-warnings] [--records [--rename [--write]]]`:
+    /// the files a person writes, every fault reported ([`defs::lint`]).
     Lint {
         paths: Vec<PathBuf>,
         repo: Option<PathBuf>,
@@ -168,6 +168,9 @@ pub enum Verb {
         /// `--records`: the records' front matter, JSON and citation
         /// tokens instead of the definition files.
         records: bool,
+        /// `--records --rename [--write]` (#1757): `Some(false)` prints `git mv`,
+        /// `Some(true)` renames non-clobbering targets on disk.
+        rename: Option<bool>,
     },
     Check {
         scope: Option<String>,

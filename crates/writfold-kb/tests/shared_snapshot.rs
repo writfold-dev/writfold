@@ -92,13 +92,13 @@ fn a_from_place_reads_the_asset_the_count_reads() -> TestResult {
     asset(&w, "a2", ", \"kind\": \"svc\", \"aliases\": [\"a0\"]")?;
     link(
         &w,
-        "r5",
+        "run-by__a0__other-a0",
         "{\"type\": \"run-by\", \"from\": \"a0\", \"to\": \"other-a0\"}\n",
     )?;
     let (fits, _) = check(&w)?;
     // Read through a2, the asset its from names, the place is a misfit.
     assert_eq!(
-        fit_of(&fits, "rel:r5").as_deref(),
+        fit_of(&fits, "rel:run-by__a0__other-a0").as_deref(),
         Some("vocab=misfit"),
         "{fits:?}"
     );
@@ -112,7 +112,7 @@ fn a_target_of_two_assets_is_a_doubt() -> TestResult {
     asset(&w, "a1", ", \"aliases\": [\"both\"]")?;
     link(
         &w,
-        "r2",
+        "depends-on__a0__a0",
         "{\"type\": \"depends-on\", \"from\": \"a0\", \"to\": \"a0\"}\n",
     )?;
     let (body, exit) = find(&w, "out:depends-on=both", Some(Expect::None))?;
@@ -130,14 +130,32 @@ fn an_unread_asset_file_leaves_both_readers_undecided() -> TestResult {
     let w = empty()?;
     put_relation(&w, "needs", "each_from = \"some\"\n")?;
     asset(&w, "a5", "")?;
+    // Under #1757 bounded doubt, an unreadable asset file cannot claim `a5`'s
+    // path ID and is not a relationship file, so both readers agree `a5` lacks `needs`.
     put(&w, "inventory/assets/unparsed.json", "{ not json\n")?;
-    let (fits, trailer) = check(&w)?;
+    let (fits, _trailer) = check(&w)?;
+    assert_eq!(
+        fit_of(&fits, "a5").as_deref(),
+        Some("vocab=misfit"),
+        "{fits:?}"
+    );
+    let (body, _) = find(&w, "!out:needs", None)?;
+    assert_eq!(
+        (ids(&body), &body["trailer"]["counts"]["undecided"]),
+        (vec!["a5".into()], &Value::from(0))
+    );
+    // An unreadable canonical relationship file for `a5` leaves both readers undecided on `a5`.
+    put(
+        &w,
+        "inventory/relationships/needs__a5__x.json",
+        "{ not json\n",
+    )?;
+    let (fits, _trailer) = check(&w)?;
     assert_eq!(
         fit_of(&fits, "a5").as_deref(),
         Some("vocab=untyped"),
         "{fits:?}"
     );
-    assert_eq!(trailer["untyped"], 2, "{trailer}");
     let (body, _) = find(&w, "!out:needs", None)?;
     assert_eq!(
         (ids(&body), &body["trailer"]["counts"]["undecided"]),
@@ -153,12 +171,12 @@ fn a_word_that_is_not_text_is_untyped_and_left_over() -> TestResult {
     asset(&w, "a5", "")?;
     link(
         &w,
-        "r0",
-        "{\"type\": \"rogue\", \"from\": true, \"to\": \"a2\"}\n",
+        "run-by__a5__true",
+        "{\"type\": \"run-by\", \"from\": \"a5\", \"to\": true}\n",
     )?;
     let (fits, _) = check(&w)?;
     assert_eq!(
-        fit_of(&fits, "rel:r0").as_deref(),
+        fit_of(&fits, "rel:run-by__a5__true").as_deref(),
         Some("vocab=untyped"),
         "{fits:?}"
     );

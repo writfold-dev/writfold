@@ -80,11 +80,16 @@ fn one_wants_exactly_one_distinct_end() -> TestResult {
 #[test]
 fn a_repeated_link_to_one_end_counts_once() -> TestResult {
     let w = setup("one")?;
-    link(&w, "owned-by", "svc", "team-a")?;
-    let again = "{\"type\": \"owned-by\", \"from\": \"svc\", \"to\": \"team-a\", \"status\": \"confirmed\"}\n";
     put(
         &w,
-        "inventory/relationships/owned-by__svc__team-a-again.json",
+        "inventory/assets/team-a.json",
+        "{\"id\": \"team-a\", \"kind\": \"team\", \"lifecycle\": \"active\", \"name\": \"team-a\", \"aliases\": [\"team-a-alias\"]}\n",
+    )?;
+    link(&w, "owned-by", "svc", "team-a")?;
+    let again = "{\"type\": \"owned-by\", \"from\": \"svc\", \"to\": \"team-a-alias\", \"status\": \"confirmed\"}\n";
+    put(
+        &w,
+        "inventory/relationships/owned-by__svc__team-a-alias.json",
         again,
     )?;
     assert_eq!(check_lines(&w, "svc")?, "");
@@ -230,6 +235,7 @@ fn each_from_without_from_is_a_warning() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     let report = output.shown.unwrap_or_default();

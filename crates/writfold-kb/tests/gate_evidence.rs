@@ -186,6 +186,7 @@ fn a_look_that_found_nothing_ages_by_its_catalog_kind() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     lint.json = true;
     let (text, exit) = w.run(&lint)?;

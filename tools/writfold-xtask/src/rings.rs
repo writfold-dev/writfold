@@ -33,7 +33,7 @@ pub fn place(name: &str) -> Option<Place> {
         "writfold-domain" => (Domain, &[]),
         "writfold-runtime" => (Adapter, &["writfold-domain"]),
         "writfold-sources" => (Adapter, &["writfold-domain", "writfold-core"]),
-        "writfold-records" => (Records, &["writfold-sources"]),
+        "writfold-records" => (Records, &["writfold-sources", "writfold-core"]),
         "writfold-index" => (
             Index,
             &[

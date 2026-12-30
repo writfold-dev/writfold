@@ -122,6 +122,7 @@ fn kb_lint_warns_a_bare_never_deny() -> TestResult {
         repo: None,
         records: false,
         deny_warnings: false,
+        rename: None,
     });
     request.json = true;
     let output = writfold_kb::run(&request)?;

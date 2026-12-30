@@ -74,8 +74,13 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
             "evidence {bad:?} is neither ev:<home>/<slug> nor <repo>@<commit>:<path>[:a-b]"
         )));
     }
-    // A namespaced type holds `/`, which a file name cannot (#298).
-    let stem = format!("{}__{}__{}", rel.replace('/', "."), l.from, l.to);
+    // Canonical relationship filename (<type>__<from>__<to>.json, #1757).
+    let filename = writfold_records::layout::canonical_link_filename(&rel, &l.from, &l.to)
+        .ok_or_else(|| KbError::Usage("type, from and to must be non-empty".into()))?;
+    let stem = filename
+        .strip_suffix(".json")
+        .unwrap_or(&filename)
+        .to_owned();
     fresh_id(session, &format!("rel:{stem}"))?;
     let applicability = l
         .applicability
@@ -106,7 +111,7 @@ pub fn link(session: &Session<'_>, l: &Link) -> Result<Plan> {
     }
     Ok(Plan {
         ops: vec![Op::Create {
-            path: format!("inventory/relationships/{stem}.json"),
+            path: format!("inventory/relationships/{filename}"),
             bytes: bytes.into_bytes(),
         }],
         show: Some(format!("rel:{stem}")),

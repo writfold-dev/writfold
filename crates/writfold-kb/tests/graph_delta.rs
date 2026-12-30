@@ -112,27 +112,28 @@ fn edits_rewrite_only_what_they_affect() -> TestResult {
         "one file's edges: {note}"
     );
     equal_to_rebuild(&dir)?;
-    // A renamed record is a key change: the renamed file and the files
-    // that name d0020 (d0005, d0017..d0019) are affected, and only they.
-    let renamed = std::fs::read_to_string(dir.join("proposals/decision/2026-01-01-d0020.md"))?
-        .replace(
-            "id: decision/2026-01-01-d0020",
-            "id: decision/2026-01-01-renamed",
-        );
-    std::fs::write(dir.join("proposals/decision/2026-01-01-d0020.md"), renamed)?;
+    // A renamed record is a key change: moving the file and updating its ID
+    // affects the renamed file and the files that name d0020 (d0005, d0017..d0019).
+    let old_path = dir.join("proposals/decision/2026-01-01-d0020.md");
+    let new_path = dir.join("proposals/decision/2026-01-01-renamed.md");
+    let renamed = std::fs::read_to_string(&old_path)?.replace(
+        "id: decision/2026-01-01-d0020",
+        "id: decision/2026-01-01-renamed",
+    );
+    std::fs::remove_file(&old_path)?;
+    std::fs::write(&new_path, renamed)?;
     let note = refresh(&dir)?;
     assert!(
-        note.contains("keys=moved graph=delta affected=5 "),
+        note.contains("keys=moved graph=delta affected=6 "),
         "{note}"
     );
     equal_to_rebuild(&dir)?;
     // A new file takes the freed ID: the same referrers resolve again.
-    let back = std::fs::read_to_string(dir.join("proposals/decision/2026-01-01-d0020.md"))?
-        .replace(
-            "id: decision/2026-01-01-renamed",
-            "id: decision/2026-01-01-d0020",
-        );
-    std::fs::write(dir.join("proposals/decision/2026-01-01-d0020b.md"), back)?;
+    let back = std::fs::read_to_string(&new_path)?.replace(
+        "id: decision/2026-01-01-renamed",
+        "id: decision/2026-01-01-d0020",
+    );
+    std::fs::write(&old_path, back)?;
     let note = refresh(&dir)?;
     assert!(note.contains("graph=delta affected=5 "), "{note}");
     equal_to_rebuild(&dir)?;
@@ -141,9 +142,12 @@ fn edits_rewrite_only_what_they_affect() -> TestResult {
     let note = refresh(&dir)?;
     assert!(note.contains("graph=delta affected=4 "), "{note}");
     equal_to_rebuild(&dir)?;
-    // A duplicate ID: the losing file's edges go.
+    // A duplicate ID (both flat `.md` and folder `/proposal.md` share path_id):
+    // the losing file's edges go.
     let dup = std::fs::read_to_string(dir.join("proposals/decision/2026-01-01-d0010.md"))?;
-    std::fs::write(dir.join("proposals/decision/2026-01-01-d0010z.md"), dup)?;
+    let dup_dir = dir.join("proposals/decision/2026-01-01-d0010");
+    std::fs::create_dir_all(&dup_dir)?;
+    std::fs::write(dup_dir.join("proposal.md"), dup)?;
     let note = refresh(&dir)?;
     assert!(note.contains("graph=delta"), "{note}");
     // A duplicate ID makes coverage partial (exit 2); every table is equal.
@@ -188,11 +192,13 @@ fn a_rename_rewrites_its_referrers_however_large_the_graph() -> TestResult {
         let (_guard, dir) = kb(&format!("rename{n}"), n)?;
         writfold_kb::run(&request(&dir, Verb::IndexStatus))?;
         let file = dir.join("proposals/decision/2026-01-01-d0010.md");
+        let moved = dir.join("proposals/decision/2026-01-01-moved.md");
         let text = std::fs::read_to_string(&file)?.replace(
             "id: decision/2026-01-01-d0010",
             "id: decision/2026-01-01-moved",
         );
-        std::fs::write(&file, text)?;
+        std::fs::remove_file(&file)?;
+        std::fs::write(&moved, text)?;
         let note = refresh(&dir)?;
         equal_to_rebuild(&dir)?;
         notes.push(

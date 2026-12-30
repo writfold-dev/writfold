@@ -13,7 +13,7 @@ use writfold_kb::workspace::{GitTool, discover};
 use writfold_sources::{documents::parse_document, material::material_revision};
 
 const LEFT: &str = "proposal/decision/batch";
-const LINK: &str = "inventory/relationships/disputes__batch__single.json";
+const LINK: &str = "inventory/relationships/disputes__proposal%2Fdecision%2Fbatch__proposal%2Fdecision%2Fsingle.json";
 const DISPUTE: &str = r#"{"type":"disputes","status":"explicit",
 "from":"proposal/decision/batch","to":"proposal/decision/single"}"#;
 

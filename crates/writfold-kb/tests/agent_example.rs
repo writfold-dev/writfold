@@ -23,6 +23,7 @@ fn lint(w: &World) -> TestResult<(String, u8)> {
         repo: None,
         deny_warnings: true,
         records: false,
+        rename: None,
     });
     request.json = true;
     Ok(outcome(&request))

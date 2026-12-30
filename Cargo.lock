@@ -2262,6 +2262,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tauten",
+ "writfold-core",
  "writfold-sources",
 ]
 

@@ -46,6 +46,7 @@ fn lint(w: &World) -> String {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     request.json = true;
     match writfold_kb::run(&request) {

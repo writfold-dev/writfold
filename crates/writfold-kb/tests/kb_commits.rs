@@ -388,6 +388,7 @@ fn a_plan_cut_between_two_files_is_committed_as_its_part() -> TestResult {
             repo: None,
             deny_warnings: false,
             records: false,
+            rename: None,
         },
         Verb::Brief {
             project: None,

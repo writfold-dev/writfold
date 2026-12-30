@@ -78,11 +78,11 @@ verbs:
                                    change its lifecycle lists from its state, the gates it needs
                                    and their standing for this record, and the commands to take it
                                    (no lifecycle: unknown, exit 2)
-  lint [PATH…] [--repo DIR] [--deny-warnings] [--records]
+  lint [PATH…] [--repo DIR] [--deny-warnings] [--records [--rename [--write]]]
                                    every fault of the files you wrote (gates, guards, plans,
                                    delivery modes, kinds, queries.jsonl), each at its line and
-                                   column; --records: records' front matter, JSON and citation
-                                   tokens. Reads files only (exit 0 clean, 2 errors, 1 usage)
+                                   column; --records: records' front matter, JSON, identity and
+                                   citation tokens; --rename prints git mv (--write applies)
   agent inspect ID [--repo DIR]     an agent profile's closure (skills, tools, plans) and its
                                    digest, or the first fault; read only (exit 3 when refused)
   agent prepare ID --input FILE --out DIR [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]

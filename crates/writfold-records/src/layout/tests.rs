@@ -100,12 +100,12 @@ fn run_directories_of_any_name() -> Result<(), String> {
 const CLAIM_SAMPLES: [(Kind, &str, &str); 15] = [
     (
         Kind::Asset,
-        "inventory/assets/a.json",
+        "inventory/assets/svc-a.json",
         r#"{"id":"svc-a","aliases":["alpha"]}"#,
     ),
     (
         Kind::Relationship,
-        "inventory/relationships/r.json",
+        "inventory/relationships/depends-on__a__b.json",
         r#"{"type":"depends-on","from":"a","to":"b","aliases":["ignored"]}"#,
     ),
     (
@@ -116,7 +116,7 @@ const CLAIM_SAMPLES: [(Kind, &str, &str); 15] = [
     (
         Kind::Proposal,
         "proposals/decision/2026-01-02-x/proposal.md",
-        "---\nid: p1\naliases: [alpha]\n---\n# P\n",
+        "---\nid: decision/2026-01-02-x\naliases: [alpha]\n---\n# P\n",
     ),
     (
         Kind::Ticket,
@@ -126,7 +126,7 @@ const CLAIM_SAMPLES: [(Kind, &str, &str); 15] = [
     (
         Kind::Investigation,
         "investigations/2026/2026-01-02-x/README.md",
-        "---\nid: i1\naliases: [alpha]\n---\n# I\n",
+        "---\nid: 2026/2026-01-02-x\naliases: [alpha]\n---\n# I\n",
     ),
     (
         Kind::Signature,

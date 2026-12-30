@@ -236,7 +236,7 @@ fn two_stale_steps_are_counted_and_a_missing_record_is_a_witness() -> TestResult
         reason.contains("(and 1 more stale step; writfold kb plan status)"),
         "{reason}"
     );
-    let copy = w.kb.join("ktlo/2026/other.md");
+    let copy = w.kb.join("ktlo/2026/hbr-101-other.md");
     std::fs::copy(w.kb.join(RECORD), &copy)?;
     let reason = refusal(&w, false)?;
     assert!(
@@ -263,6 +263,7 @@ fn the_word_is_parsed_and_suggested() -> TestResult {
         repo: Some(w.code.clone()),
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     let shown: Vec<String> = (output.shown.iter())

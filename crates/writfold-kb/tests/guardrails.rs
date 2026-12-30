@@ -176,6 +176,7 @@ fn lint(w: &World, deny: bool) -> TestResult<(Vec<(String, String)>, u8)> {
         repo: None,
         deny_warnings: deny,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     let report = output.shown.unwrap_or_default();
@@ -204,6 +205,7 @@ fn a_needs_gate_with_no_definition_is_an_error_with_a_suggestion() -> TestResult
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     }))?;
     let drawn = output
         .shown
@@ -267,6 +269,7 @@ fn a_query_gate_naming_what_nothing_declares_is_an_error_at_its_line() -> TestRe
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     }))?;
     let report = output.shown.unwrap_or_default();
     let found = report

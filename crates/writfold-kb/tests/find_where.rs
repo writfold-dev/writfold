@@ -229,12 +229,19 @@ fn a_missing_link_needs_every_relationship_read_and_resolved() -> TestResult {
     assert_eq!(ids(&body), ["b"]);
     assert_eq!(body["trailer"]["counts"]["undecided"], 1);
     assert_eq!(exit, 2);
-    // A relationship file that did not read: nobody is told to lack a link.
+    // A broken canonical relationship file bounds its doubt to `a` (#1757):
+    // `b` and `c` stay told to lack `owned-by`.
     put(
         &w,
         "inventory/relationships/owned-by__a__team.json",
         "{ \"type\": \n",
     )?;
+    let (body, exit) = run(&w, "!out:owned-by")?;
+    assert_eq!(ids(&body), ["b", "c"]);
+    assert_eq!(body["trailer"]["counts"]["undecided"], 1);
+    assert_eq!(exit, 2);
+    // A broken non-canonical relationship file leaves everyone undecided.
+    put(&w, "inventory/relationships/broken.json", "{ \"type\": \n")?;
     let (body, exit) = run(&w, "!out:owned-by")?;
     assert_eq!(ids(&body), Vec::<String>::new());
     assert_eq!(body["trailer"]["answer"], "unknown");

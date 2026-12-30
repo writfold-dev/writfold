@@ -1,6 +1,8 @@
 //! Asset, relationship and run-manifest JSON, and other JSON documents.
 use super::{cite, reference, typed};
-use crate::layout::{Kind, stem};
+use crate::layout::{
+    Kind, canonical_link_filename, parse_link_filename, record_identity_valid, stem,
+};
 use crate::model::{Facts, Record, Reference};
 use serde_json::{Map, Value};
 
@@ -48,7 +50,7 @@ pub fn line_of(raw: &str, key: &str) -> u32 {
 pub fn parse(path: &str, kind: Kind, raw: &str) -> Result<Facts, String> {
     let map = object(raw)?;
     match kind {
-        Kind::Asset => asset(raw, map),
+        Kind::Asset => asset(path, raw, map),
         Kind::Relationship => relationship(path, raw, map),
         Kind::Run
         | Kind::Dossier
@@ -115,8 +117,17 @@ fn artifact_citations(raw: &str, map: &Map<String, Value>) -> Vec<crate::model::
         .collect()
 }
 
-fn asset(raw: &str, map: Map<String, Value>) -> Result<Facts, String> {
+fn asset(path: &str, raw: &str, map: Map<String, Value>) -> Result<Facts, String> {
     let id = text(&map, "id").ok_or("asset has no id")?;
+    let expected = Kind::Asset.path_id(path);
+    if !record_identity_valid(expected.as_deref(), &id) {
+        return Err(match expected {
+            Some(path_id) => format!(
+                "asset id {id:?} disagrees with path id {path_id:?} (expected inventory/assets/{id}.json)"
+            ),
+            None => format!("asset path {path:?} has no record id"),
+        });
+    }
     let mut facts = Facts::default();
     let line = line_of(raw, "lifecycle");
     for project in strings(&map, "projects") {
@@ -152,6 +163,20 @@ fn relationship(path: &str, raw: &str, map: Map<String, Value>) -> Result<Facts,
     else {
         return Err("relationship needs type, from and to".into());
     };
+    let filename = path.rsplit('/').next().unwrap_or(path);
+    let expected = canonical_link_filename(&rel, &from, &to)
+        .ok_or_else(|| "relationship needs non-empty type, from and to".to_owned())?;
+    let parsed = parse_link_filename(filename);
+    let agrees = parsed.as_ref().is_some_and(|(k, s, d)| {
+        writfold_core::records::agrees(k.as_bytes(), rel.as_bytes())
+            && writfold_core::records::agrees(s.as_bytes(), from.as_bytes())
+            && writfold_core::records::agrees(d.as_bytes(), to.as_bytes())
+    });
+    if !writfold_core::records::valid_record(parsed.is_some(), agrees, true) {
+        return Err(format!(
+            "relationship filename {filename:?} disagrees with content triple ({rel}, {from}, {to}); expected {expected}"
+        ));
+    }
     let id = format!("rel:{}", stem(path));
     let status = text(&map, "status").unwrap_or_else(|| "explicit".into());
     let mut facts = Facts::default();

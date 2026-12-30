@@ -161,6 +161,7 @@ fn lint(w: &World) -> String {
         repo: Some(w.code.clone()),
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     request.json = true;
     agent_support::outcome(&request).0

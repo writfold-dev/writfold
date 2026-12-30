@@ -204,6 +204,7 @@ fn a_binding_that_reports_no_extent_is_unknown_and_said_beforehand() -> TestResu
         repo: None,
         records: false,
         deny_warnings: false,
+        rename: None,
     });
     lint.json = true;
     let linted = writfold_kb::run(&lint)?;

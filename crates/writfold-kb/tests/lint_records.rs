@@ -16,6 +16,7 @@ fn records_report_each_fault_at_its_position() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: true,
+        rename: None,
     }))?;
     assert_eq!(exit, 0, "{text}");
     put(
@@ -44,6 +45,7 @@ fn records_report_each_fault_at_its_position() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: true,
+        rename: None,
     });
     request.json = true;
     let out = writfold_kb::run(&request)?;

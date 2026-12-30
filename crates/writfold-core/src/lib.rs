@@ -98,6 +98,7 @@ pub mod query;
 pub mod readings;
 pub mod receipt;
 pub mod receiver;
+pub mod records;
 pub mod referent;
 pub mod reroute;
 pub mod revision;

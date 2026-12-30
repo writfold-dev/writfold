@@ -3891,6 +3891,32 @@ CORE_MUTANTS = (
                "| .some d f => 2 + domSize d * cost domSize f",
                "| .some _ f => 2 + cost domSize f",
                ("Calculus.Rule.cost_bounds",)),
+    # Path identity and canonical relationship file names (#1757)
+    CoreMutant("records-encode-drops-percent", "Records.lean",
+               "b == 0x22 || b == 0x3C || b == 0x3E || b == 0x7C || b == 0x25",
+               "b == 0x22 || b == 0x3C || b == 0x3E || b == 0x7C",
+               ("Calculus.Records.decodePart_encodeAt_append",
+                "Calculus.Records.decodeFolded_fold_encodePart")),
+    CoreMutant("records-names-skips-canonical-check", "Records.lean",
+               "if canon == name then some (k, s, d) else none",
+               "some (k, s, d)",
+               ("Calculus.Records.name_is_canonical",)),
+    CoreMutant("records-needs-escape-drops-trailing-under", "Records.lean",
+               "decide (i = 0) || decide (i + 1 = raw.length)",
+               "decide (i = 0)",
+               ("Calculus.Records.encodePart_no_edge_and_no_double",)),
+    CoreMutant("records-valid-ignores-agrees", "Records.lean",
+               "pathHasId && contentAgrees && isHolder",
+               "pathHasId && isHolder",
+               ("Calculus.Records.misnamed_is_invalid", "Calculus.Records.valid_record_iff")),
+    CoreMutant("records-holder-picks-max", "Records.lean",
+               "if bytesLt paths[i] (paths.getD best []) then i else best",
+               "if bytesLt (paths.getD best []) paths[i] then i else best",
+               ("Calculus.Records.holderLoop_spec",)),
+    CoreMutant("records-case-defect-allows-equal", "Records.lean",
+               "decide (i < j) && decide (ids.getD i [] ≠ ids.getD j [])",
+               "decide (i < j)",
+               ("Calculus.Records.case_is_a_defect",)),
 )
 
 
@@ -4250,6 +4276,10 @@ DERIVED = {
     "Calculus.Rule.same_recs": "set equality from Fills.names and Fills.whole",
     "Calculus.Rule.interpret_completes": "aggregates same_recs, unT_le, orT_le, fileBinT_le, fieldBinT_le; reader mutants break each component",
     "Calculus.Rule.told_holds": "eval_sound applied to interpret_completes",
+    "Calculus.Records.decodePart_encodePart": "induction over decodePart_encodeAt_append: records-encode-drops-percent breaks decodePart_encodeAt_append",
+    "Calculus.Records.name_round_trip": "composes encodePart_no_edge_and_no_double and decodePart_encodePart: records-needs-escape-drops-trailing-under and records-encode-drops-percent break them",
+    "Calculus.Records.names_distinct_folded": "composes name_is_canonical, encodePart_no_edge_and_no_double, and decodeFolded_fold_encodePart: records-names-skips-canonical-check, records-needs-escape-drops-trailing-under, and records-encode-drops-percent break them",
+    "Calculus.Records.holder_by_path": "calls holderLoop_spec at (0, 1): records-holder-picks-max breaks holderLoop_spec",
 }
 
 

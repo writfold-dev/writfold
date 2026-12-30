@@ -347,14 +347,16 @@ mod tests {
         assert_eq!(resolve(&conn, "front")?, From::One("web".into()));
         assert_eq!(resolve(&conn, "ghost")?, From::Missing("ghost".into()));
         assert_eq!(resolve(&conn, "rel:bad")?, From::Untold);
-        // A broken asset file at k-bad.json leaves earlier a-api.json told,
-        // but makes later m-web.json, aliases, and missing names untold.
+        // A broken asset file at k-bad.json only claims its own path ID `k-bad`
+        // (#1757), leaving `api` and `web` told, while making `k-bad`, aliases,
+        // and missing names untold.
         conn.execute(
             "INSERT INTO files VALUES ('inventory/assets/k-bad.json', 'asset', 'err')",
             [],
         )?;
         assert_eq!(resolve(&conn, "api")?, From::One("api".into()));
-        assert_eq!(resolve(&conn, "web")?, From::Untold);
+        assert_eq!(resolve(&conn, "web")?, From::One("web".into()));
+        assert_eq!(resolve(&conn, "k-bad")?, From::Untold);
         assert_eq!(resolve(&conn, "front")?, From::Untold);
         assert_eq!(resolve(&conn, "ghost")?, From::Untold);
         // `edges` works both when all files read and when an unread file is present.

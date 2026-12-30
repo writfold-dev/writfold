@@ -128,6 +128,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     parts.push(sub(
         (request, &ws.look),

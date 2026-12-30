@@ -269,6 +269,7 @@ fn kb_lint_checks_binding_files() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     request.json = true;
     let (text, exit) = w.run(&request)?;

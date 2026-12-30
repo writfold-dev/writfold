@@ -107,11 +107,21 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
         },
         ("proposals", _) => Err("proposals: too many arguments".into()),
         ("lint", paths) => {
+            let records = switch(common, "records");
+            let rename = switch(common, "rename");
+            let write = switch(common, "write");
+            if write && !rename {
+                return Some(Err("lint: --write requires --rename".into()));
+            }
+            if rename && !records {
+                return Some(Err("lint: --rename requires --records".into()));
+            }
             return Some(Ok(Verb::Lint {
                 paths: paths.iter().map(std::path::PathBuf::from).collect(),
                 repo: get(common, "repo").map(std::path::PathBuf::from),
                 deny_warnings: switch(common, "deny-warnings"),
-                records: switch(common, "records"),
+                records,
+                rename: rename.then_some(write),
             }));
         }
         ("agent", [sub, id]) => return Some(agent(sub, id, common)),

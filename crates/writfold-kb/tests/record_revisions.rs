@@ -255,8 +255,7 @@ fn a_chain_with_a_gap_a_cycle_or_a_branch_tells_no_successor() -> TestResult {
     let branch = world(&[])?;
     let copy = branch
         .kb
-        .join("proposals/decision/2026-03-03-copy/proposal.md");
-    std::fs::create_dir_all(copy.parent().ok_or("no parent")?)?;
+        .join("proposals/decision/2026-03-02-batch-ledger-writes.md");
     std::fs::copy(branch.kb.join(LIVE), &copy)?;
     let text = status(&branch, "decision/2026-01-10-single-writer")?;
     assert!(text.contains("2 files claim"), "{text}");

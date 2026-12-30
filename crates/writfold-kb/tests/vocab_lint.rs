@@ -13,6 +13,7 @@ fn lint(w: &World) -> TestResult<(Vec<(String, String)>, u8)> {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     let report = output.shown.unwrap_or_default();

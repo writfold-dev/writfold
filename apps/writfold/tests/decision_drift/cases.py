@@ -186,10 +186,14 @@ class Drift(Fixture):
         with self.subTest(case="mismatched snapshot"):
             self.result("why", "unavailable", "unreadable", evidence=evidence("unknown", cut=True))
         self.kb("index", "rebuild")
-        (self.refs / "r1/proposal.md").write_text(self.original)
+        dup = self.file.parent.with_suffix(".md")
+        dup.write_text(self.original)
+        saved_path = self.path
+        self.path = str(dup.relative_to(self.repo))
         with self.subTest(case="second claimant"):
             self.result("why", "unavailable", "unreadable", evidence=evidence("unknown", cut=True))
-        self.ref(1, "draft")
+        self.path = saved_path
+        dup.unlink()
         self.file.write_text(self.original + " " * (4 * 1024 * 1024))
         self.result("why", "unavailable", "limit", evidence=evidence("unknown", cut=True))
 

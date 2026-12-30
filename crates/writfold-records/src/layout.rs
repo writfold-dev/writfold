@@ -82,33 +82,25 @@ impl Kind {
         !matches!(self, Self::Checkpoint | Self::ProjectLog | Self::Doc)
     }
 
-    /// What an unread file of this kind could claim (#1789): one closed
+    /// What an unread file of this kind could claim (#1789, #1757): one closed
     /// table over every record family.
     pub fn claims(self) -> Claims {
         match self {
-            Self::Asset | Self::Ticket => Claims {
-                id: IdClaim::Any,
-                alias: true,
-            },
             Self::Relationship => Claims {
                 id: IdClaim::Path,
                 alias: false,
             },
-            Self::Dossier
+            Self::Asset
+            | Self::Proposal
+            | Self::Ticket
+            | Self::Investigation
+            | Self::Dossier
             | Self::Signature
             | Self::Runbook
             | Self::Correction
             | Self::Project
             | Self::Evidence => Claims {
                 id: IdClaim::Path,
-                alias: true,
-            },
-            Self::Proposal => Claims {
-                id: IdClaim::Prefix("proposal/"),
-                alias: true,
-            },
-            Self::Investigation => Claims {
-                id: IdClaim::Prefix("inv:"),
                 alias: true,
             },
             Self::Run => Claims {
@@ -122,28 +114,49 @@ impl Kind {
         }
     }
 
-    /// The exact ID determined by `path` for kinds with `IdClaim::Path`.
+    /// The exact ID determined by `path` for kinds with `IdClaim::Path` (#1757).
     pub fn path_id(self, path: &str) -> Option<String> {
-        let mut parts = path.split('/');
-        let first = parts.next().unwrap_or_default();
-        let second = parts.next().unwrap_or_default();
+        let parts: Vec<&str> = path.split('/').collect();
+        let first = parts.first().copied().unwrap_or_default();
+        let second = parts.get(1).copied().unwrap_or_default();
+        let third = parts.get(2).copied().unwrap_or_default();
         let name = stem(path);
         match self {
-            Self::Relationship => Some(format!("rel:{name}")),
+            Self::Asset => (!name.is_empty()).then(|| name.to_owned()),
+            Self::Relationship => (!name.is_empty()).then(|| format!("rel:{name}")),
+            Self::Proposal => match parts.as_slice() {
+                ["proposals", kind, slug, "proposal.md"]
+                    if !kind.is_empty() && !slug.is_empty() =>
+                {
+                    Some(format!("proposal/{kind}/{slug}"))
+                }
+                ["proposals", kind, _] if !kind.is_empty() && !name.is_empty() => {
+                    Some(format!("proposal/{kind}/{name}"))
+                }
+                _ => None,
+            },
+            Self::Investigation => match parts.as_slice() {
+                ["investigations", year, slug, "README.md"]
+                    if !year.is_empty() && !slug.is_empty() =>
+                {
+                    Some(format!("inv:{year}/{slug}"))
+                }
+                _ => None,
+            },
+            Self::Ticket => match parts.as_slice() {
+                ["ktlo", _, _] => ticket_id_from_stem(name),
+                _ => None,
+            },
             Self::Signature => Some(format!("sig:{name}")),
             Self::Runbook => Some(format!("runbook:{second}/{name}")),
             Self::Dossier => Some(format!("dossier:{name}")),
             Self::Correction => Some(format!("correction:{name}")),
             Self::Project => Some(format!("project:{first}")),
             Self::Evidence => Some(format!("ev:{first}/{name}")),
-            Self::Asset
-            | Self::Proposal
-            | Self::Ticket
-            | Self::Investigation
-            | Self::Run
-            | Self::Checkpoint
-            | Self::ProjectLog
-            | Self::Doc => None,
+            Self::Run | Self::Checkpoint | Self::ProjectLog | Self::Doc => {
+                let _ = third;
+                None
+            }
         }
     }
 
@@ -158,11 +171,63 @@ impl Kind {
     }
 }
 
-/// Who holds a claimed ID when multiple files claim it (#1789): the
-/// earliest path in byte order wins, matching `PHASE_B_RECORDS`'s
-/// `min(path)`.
+/// Tracker ticket ID `<UPPER>-<DIGITS>` beginning a `ktlo/<year>/<stem>.md` stem (#1757).
+fn ticket_id_from_stem(stem: &str) -> Option<String> {
+    let mut segs = stem.split('-');
+    let head = segs.next()?;
+    let digits = segs.next()?;
+    let ok = !head.is_empty()
+        && head.bytes().all(|b| b.is_ascii_alphabetic())
+        && !digits.is_empty()
+        && digits.bytes().all(|b| b.is_ascii_digit());
+    ok.then(|| format!("{}-{digits}", head.to_ascii_uppercase()))
+}
+
+/// Canonical relationship filename `<type>__<from>__<to>.json` (#1757,
+/// `writfold_core::records::link_name`).
+pub fn canonical_link_filename(rel: &str, from: &str, to: &str) -> Option<String> {
+    let bytes = writfold_core::records::link_name(rel.as_bytes(), from.as_bytes(), to.as_bytes())?;
+    String::from_utf8(bytes).ok()
+}
+
+/// Parse a canonical relationship filename back into `(type, from, to)` (#1757,
+/// `writfold_core::records::names`).
+pub fn parse_link_filename(filename: &str) -> Option<(String, String, String)> {
+    let (k, s, d) = writfold_core::records::names(filename.as_bytes())?;
+    Some((
+        String::from_utf8(k).ok()?,
+        String::from_utf8(s).ok()?,
+        String::from_utf8(d).ok()?,
+    ))
+}
+
+/// Whether `path_id` agrees with `content_id` and yields a valid record (#1757).
+pub fn record_identity_valid(path_id: Option<&str>, content_id: &str) -> bool {
+    let agrees = path_id
+        .is_some_and(|p| writfold_core::records::agrees(p.as_bytes(), content_id.as_bytes()));
+    writfold_core::records::valid_record(path_id.is_some(), agrees, true)
+}
+
+/// ASCII case-folded bytes of `id` (#1757, `writfold_core::records::fold_ascii`).
+pub fn fold_id(id: &str) -> String {
+    let bytes = writfold_core::records::fold_ascii(id.as_bytes());
+    String::from_utf8(bytes).unwrap_or_else(|_| id.to_ascii_lowercase())
+}
+
+/// Whether any two distinct IDs in `ids` differ only in ASCII case (#1757,
+/// `writfold_core::records::has_case_defect`).
+pub fn has_case_collision(ids: &[&str]) -> bool {
+    let vecs: Vec<Vec<u8>> = ids.iter().map(|s| s.as_bytes().to_vec()).collect();
+    writfold_core::records::has_case_defect(&vecs)
+}
+
+/// Who holds a claimed ID when multiple files claim it (#1789, #1757): the
+/// earliest path in byte order wins, via `writfold_core::records::holder`.
 pub fn id_owner<'a>(paths: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
-    paths.into_iter().min()
+    let list: Vec<&'a str> = paths.into_iter().collect();
+    let vecs: Vec<Vec<u8>> = list.iter().map(|p| p.as_bytes().to_vec()).collect();
+    let idx = writfold_core::records::holder(&vecs)?;
+    list.get(idx).copied()
 }
 
 /// Whether an unread file at `unread_path` would win an ID before the
@@ -170,7 +235,7 @@ pub fn id_owner<'a>(paths: impl IntoIterator<Item = &'a str>) -> Option<&'a str>
 pub fn claims_before(unread_path: &str, holder: Option<&str>) -> bool {
     match holder {
         None => true,
-        Some(path) => id_owner([unread_path, path]) == Some(unread_path),
+        Some(path) => writfold_core::records::bytes_lt(unread_path.as_bytes(), path.as_bytes()),
     }
 }
 

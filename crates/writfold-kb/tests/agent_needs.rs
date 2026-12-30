@@ -101,6 +101,7 @@ fn a_skills_need_counts_and_an_undefined_gate_is_a_lint_error() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     lint.json = true;
     let out = writfold_kb::run(&lint)?;
@@ -188,6 +189,7 @@ fn a_profile_need_no_gate_defines_is_reported() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     lint.json = true;
     let out = writfold_kb::run(&lint)?;

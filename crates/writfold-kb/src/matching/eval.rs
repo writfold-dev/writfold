@@ -60,8 +60,6 @@ pub struct Evaluator<'s, 'a> {
     vocab: Option<&'s Vocabulary>,
     clauses: &'s [Clause],
     prep: Vec<Prep>,
-    /// Every file read and the index is current: "none" may be said.
-    whole: bool,
     /// `(source, relation)` of a reference no edge resolved, with its
     /// status: a link out that exists and whose end is not a record here.
     unresolved: BTreeMap<(String, String), Vec<String>>,
@@ -74,7 +72,7 @@ fn known(fact: bool) -> Fact {
 }
 
 impl<'s, 'a> Evaluator<'s, 'a> {
-    pub fn new(session: &'s Session<'a>, clauses: &'s [Clause], whole: bool) -> Result<Self> {
+    pub fn new(session: &'s Session<'a>, clauses: &'s [Clause]) -> Result<Self> {
         let vocab = session.vocabulary();
         let mut prep = Vec::new();
         for clause in clauses {
@@ -107,7 +105,6 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             vocab,
             clauses,
             prep,
-            whole,
             unresolved,
             snap: session.snapshot(),
         })
@@ -330,13 +327,15 @@ impl<'s, 'a> Evaluator<'s, 'a> {
             }
         }
         // A live link written out whose end is no record here may be the
-        // one asked for: not told.
+        // one asked for: not told. Also bound doubt for unread canonical
+        // relationship files matching `(out, rel, rec.id, end)` (#1757).
         let key = (rec.id.clone(), rel.to_owned());
         let hidden = (out.then(|| self.unresolved.get(&key)).flatten())
-            .is_some_and(|all| all.iter().any(|s| closes.live(s) != Fact::Unmet));
+            .is_some_and(|all| all.iter().any(|s| closes.live(s) != Fact::Unmet))
+            || self.snap.has_unread_link(out, rel, &rec.id, end.as_deref());
         let fact = match doubt || hidden {
             true => Fact::Unknown,
-            false => search(self.whole, false),
+            false => search(self.snap.links_whole(), false),
         };
         Ok((fact, None))
     }

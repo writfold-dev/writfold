@@ -6460,3 +6460,169 @@ theorem = "Writfold.Core.Conform.rule_plan_refines"
 laws = ["Calculus.Rule.plan_refines"]
 runs = false
 issue = 1759
+
+[[link]]
+function = "rule.view.of_bool"
+implements = "Calculus.Rule.ofBool"
+theorem = "Writfold.Core.Conform.rule_view_of_bool_implements"
+laws = ["Calculus.Rule.le_ofBool_iff"]
+
+[[link]]
+function = "rule.view.alias_t"
+implements = "Calculus.Rule.aliasT"
+theorem = "Writfold.Core.Conform.rule_view_alias_t_implements"
+laws = ["Calculus.Rule.aliasT_le"]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.view.res_t"
+implements = "Calculus.Rule.resT"
+theorem = "Writfold.Core.Conform.rule_view_res_t_implements"
+laws = ["Calculus.Rule.resT_le", "Calculus.Rule.alias_needs_settled"]
+
+[[link]]
+function = "rule.view.live_t"
+implements = "Calculus.Rule.liveT"
+theorem = "Writfold.Core.Conform.rule_view_live_t_implements"
+laws = ["Calculus.Rule.liveT_le", "Calculus.Rule.unread_link_is_one_term"]
+
+[[link]]
+function = "rule.view.or_t"
+implements = "Calculus.Rule.orT"
+theorem = "Writfold.Core.Conform.rule_view_or_t_implements"
+laws = ["Calculus.Rule.orT_le"]
+
+[[link]]
+function = "rule.view.file_bin_t"
+implements = "Calculus.Rule.fileBinT"
+theorem = "Writfold.Core.Conform.rule_view_file_bin_t_implements"
+laws = ["Calculus.Rule.fileBinT_le"]
+
+[[link]]
+function = "rule.view.field_bin_t"
+implements = "Calculus.Rule.fieldBinT"
+theorem = "Writfold.Core.Conform.rule_view_field_bin_t_implements"
+laws = ["Calculus.Rule.fieldBinT_le"]
+runs = false
+issue = 1759
+
+[[link]]
+function = "rule.view.un_t"
+implements = "Calculus.Rule.unT"
+theorem = "Writfold.Core.Conform.rule_view_un_t_implements"
+laws = ["Calculus.Rule.unT_le"]
+runs = false
+issue = 1759
+
+[[out]]
+function = "records.is_escaped_char"
+why = "byte-escape predicate helper for records.needs_escape; records_is_escaped_char_spec proves it"
+
+[[out]]
+function = "records.needs_escape"
+why = "byte-position escape predicate for records.encode_part; records_needs_escape_spec proves it"
+
+[[out]]
+function = "records.hex_upper"
+why = "uppercase hex nibble helper for records.encode_part; records_hex_upper_spec proves it"
+
+[[out]]
+function = "records.hex_val"
+why = "uppercase hex decoder helper for records.decode_part; records_hex_val_spec proves it"
+
+[[link]]
+function = "records.encode_part"
+implements = "Calculus.Records.encodePart"
+theorem = "Writfold.Core.Conform.records_encode_part_implements"
+laws = ["Calculus.Records.decodePart_encodePart"]
+
+[[link]]
+function = "records.decode_part"
+implements = "Calculus.Records.decodePart"
+theorem = "Writfold.Core.Conform.records_decode_part_implements"
+laws = ["Calculus.Records.decodePart_encodePart"]
+
+[[out]]
+function = "records.push_bytes"
+why = "slice-append helper for records.link_name; records_push_bytes_spec proves it"
+
+[[link]]
+function = "records.link_name"
+implements = "Calculus.Records.linkName"
+theorem = "Writfold.Core.Conform.records_link_name_implements"
+laws = ["Calculus.Records.name_round_trip", "Calculus.Records.name_is_canonical"]
+
+[[out]]
+function = "records.is_ascii"
+why = "7-bit ASCII check helper for records.names; records_is_ascii_spec proves it"
+
+[[out]]
+function = "records.has_json_suffix"
+why = ".json suffix check helper for records.names; records_has_json_suffix_spec proves it"
+
+[[out]]
+function = "records.find_sep"
+why = "__ separator scan helper for records.names; records_find_sep_spec proves it"
+
+[[out]]
+function = "records.slice_bytes"
+why = "subslice copy helper for records.names; records_slice_bytes_spec proves it"
+
+[[out]]
+function = "records.bytes_eq"
+why = "byte-slice equality helper for records.names/agrees/has_case_partner; records_bytes_eq_spec proves it"
+
+[[link]]
+function = "records.names"
+implements = "Calculus.Records.names"
+theorem = "Writfold.Core.Conform.records_names_implements"
+laws = ["Calculus.Records.name_round_trip", "Calculus.Records.name_is_canonical", "Calculus.Records.names_distinct_folded"]
+
+[[out]]
+function = "records.fold_byte"
+why = "ASCII uppercase-to-lowercase byte helper; records_fold_byte_spec proves it"
+
+[[link]]
+function = "records.fold_ascii"
+implements = "Calculus.Records.foldAscii"
+theorem = "Writfold.Core.Conform.records_fold_ascii_implements"
+laws = ["Calculus.Records.names_distinct_folded", "Calculus.Records.case_is_a_defect"]
+
+[[out]]
+function = "records.same_folded"
+why = "ASCII case-folded equality helper for records.has_case_partner; records_same_folded_spec proves it"
+
+[[link]]
+function = "records.bytes_lt"
+implements = "Calculus.Records.bytesLt"
+theorem = "Writfold.Core.Conform.records_bytes_lt_implements"
+laws = ["Calculus.Records.holder_by_path"]
+
+[[link]]
+function = "records.agrees"
+implements = "Calculus.Records.agrees"
+theorem = "Writfold.Core.Conform.records_agrees_implements"
+laws = ["Calculus.Records.misnamed_is_invalid"]
+
+[[link]]
+function = "records.valid_record"
+implements = "Calculus.Records.validRecord"
+theorem = "Writfold.Core.Conform.records_valid_record_implements"
+laws = ["Calculus.Records.misnamed_is_invalid", "Calculus.Records.valid_record_iff"]
+
+[[link]]
+function = "records.holder"
+implements = "Calculus.Records.holder"
+theorem = "Writfold.Core.Conform.records_holder_implements"
+laws = ["Calculus.Records.holder_by_path"]
+
+[[out]]
+function = "records.has_case_partner"
+why = "inner pair scan helper for records.has_case_defect; records_has_case_partner_spec proves it"
+
+[[link]]
+function = "records.has_case_defect"
+implements = "Calculus.Records.hasCaseDefect"
+theorem = "Writfold.Core.Conform.records_has_case_defect_implements"
+laws = ["Calculus.Records.case_is_a_defect"]

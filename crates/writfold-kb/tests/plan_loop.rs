@@ -317,6 +317,7 @@ fn a_loop_that_ends_on_a_statement_is_warned() -> TestResult {
         repo: Some(w.code.clone()),
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     let codes: Vec<&str> = (output.shown.iter())

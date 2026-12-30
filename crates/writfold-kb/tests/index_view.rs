@@ -18,7 +18,7 @@ use rusqlite::Connection;
 use rusqlite::types::Value;
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
-use support::edits::{Rng, asset, keyed, step, write};
+use support::edits::{Rng, keyed, step, write};
 use support::index::built;
 use support::{TestResult, World, world};
 use writfold_kb::Verb;
@@ -225,12 +225,13 @@ fn a_table_outside_the_view_cannot_be_read_through_it() -> TestResult {
 fn a_later_claimant_gives_no_alias_and_a_claimed_project_has_its_readmes_heading() -> TestResult {
     let (w, _file, _place) = built()?;
     let status = "---\nphase: build\nowner: team-quay\n---\n\nNo heading here.\n";
+    let first_ticket =
+        "---\nticket: HBR-901\ntitle: First\nstatus: open\naliases: [first-only]\n---\n\nFirst.\n";
+    let dup_ticket =
+        "---\nticket: HBR-901\ntitle: Second\nstatus: open\naliases: [dup-only]\n---\n\nSecond.\n";
     for (path, text) in [
-        (
-            "inventory/assets/gen-asset-1.json",
-            &*asset(1, "first-only"),
-        ),
-        ("inventory/assets/zz-second-1.json", &*asset(1, "dup-only")),
+        ("ktlo/2026/hbr-901-first.md", first_ticket),
+        ("ktlo/2026/hbr-901-zz-second.md", dup_ticket),
         ("pier0/README.md", "# Pier Zero\n\nA project.\n"),
         ("pier0/STATUS.md", status),
     ] {
@@ -245,7 +246,7 @@ fn a_later_claimant_gives_no_alias_and_a_claimed_project_has_its_readmes_heading
     );
     assert_eq!(found("SELECT 1 FROM aliases WHERE alias = 'dup-only'")?, 0);
     assert_eq!(
-        found("SELECT 1 FROM dups WHERE path LIKE '%zz-second-1.json'")?,
+        found("SELECT 1 FROM dups WHERE path LIKE '%hbr-901-zz-second.md'")?,
         1
     );
     let titled = "SELECT 1 FROM records WHERE id = 'project:pier0' AND title = 'Pier Zero' AND path = 'pier0/STATUS.md'";

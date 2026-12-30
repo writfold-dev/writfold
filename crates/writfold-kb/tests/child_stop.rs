@@ -146,6 +146,7 @@ fn lint_warns_a_whole_turn_requirement_on_a_childs_stop() -> TestResult {
             repo: None,
             records: false,
             deny_warnings: false,
+            rename: None,
         });
         request.json = true;
         Ok(writfold_kb::run(&request)?.text)

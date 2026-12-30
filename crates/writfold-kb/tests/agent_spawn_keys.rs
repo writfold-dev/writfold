@@ -29,6 +29,7 @@ fn lint(w: &World) -> TestResult<u8> {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     Ok(writfold_kb::run(&request)?.exit)
 }

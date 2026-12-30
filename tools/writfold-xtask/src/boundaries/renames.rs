@@ -9,7 +9,7 @@ use syn::visit::{self, Visit};
 use syn::{ExprPath, ImplItemFn, Item};
 
 /// The files that may, each with why.
-const MAY: [(&str, &str); 8] = [
+const MAY: [(&str, &str); 9] = [
     ("crates/writfold-runtime/src/fs/replace.rs", "the owner"),
     (
         "crates/writfold-index/src/atomic.rs",
@@ -30,6 +30,10 @@ const MAY: [(&str, &str); 8] = [
     (
         "crates/writfold-kb/src/guard/log.rs",
         "rotates a log: a move",
+    ),
+    (
+        "crates/writfold-kb/src/defs/records_identity.rs",
+        "moves misnamed record files to canonical paths without overwriting (#1757)",
     ),
     (
         "apps/writfold-agent/src/tools/edit.rs",

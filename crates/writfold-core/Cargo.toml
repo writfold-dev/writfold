@@ -499,6 +499,22 @@ start_from = [
     "writfold_core::rule::plan::shift_down_into",
     "writfold_core::rule::plan::plan",
     "writfold_core::rule::cost::cost",
+    # Reader view and record path-identity kernels (#1757)
+    "writfold_core::rule::view::of_bool",
+    "writfold_core::rule::view::alias_t",
+    "writfold_core::rule::view::res_t",
+    "writfold_core::rule::view::live_t",
+    "writfold_core::rule::view::or_t",
+    "writfold_core::rule::view::file_bin_t",
+    "writfold_core::rule::view::field_bin_t",
+    "writfold_core::rule::view::un_t",
+    "writfold_core::records::link_name",
+    "writfold_core::records::names",
+    "writfold_core::records::fold_ascii",
+    "writfold_core::records::agrees",
+    "writfold_core::records::valid_record",
+    "writfold_core::records::holder",
+    "writfold_core::records::has_case_defect",
 ]
 
 

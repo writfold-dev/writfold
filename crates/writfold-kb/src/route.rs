@@ -38,6 +38,17 @@ pub(crate) fn routed(ws: &Workspace, request: &Request, now: i64) -> Option<Resu
         ),
         Verb::Delta(v) => delta::execute(ws, place, request.probe, v, now),
         Verb::Agent(v) => agents::execute(ws, place, request.probe, v, now),
+        Verb::Lint {
+            paths,
+            rename: Some(write),
+            ..
+        } => crate::defs::records_identity::rename_records(
+            &ws.root,
+            paths,
+            &request.cwd,
+            *write,
+            request.json,
+        ),
         Verb::Lint { .. } => lint(ws, request),
         Verb::Migrate { dry_run } => {
             crate::migrate::execute(ws, place, request.probe, *dry_run, now)
@@ -59,6 +70,7 @@ fn lint(ws: &Workspace, request: &Request) -> Result<Output> {
         repo,
         deny_warnings,
         records,
+        ..
     } = &request.verb
     else {
         return Err(KbError::Usage("not a lint request".into()));

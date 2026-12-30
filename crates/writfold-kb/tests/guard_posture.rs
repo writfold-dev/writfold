@@ -210,6 +210,7 @@ fn lint_names_a_missing_required_rule_and_warns_on_an_audit_one() -> TestResult 
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     request.json = true;
     let (text, exit) = w.run(&request)?;

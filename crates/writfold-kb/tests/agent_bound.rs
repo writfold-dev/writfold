@@ -229,6 +229,7 @@ fn a_mode_lists_the_check_only_with_its_agent() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let mut request = w.request(lint);
     request.json = true;

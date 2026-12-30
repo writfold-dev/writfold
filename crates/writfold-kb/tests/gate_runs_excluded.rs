@@ -130,6 +130,7 @@ fn lint_refuses_scope_naming_runs_only_and_allows_wide_scope() -> TestResult {
             repo: None,
             deny_warnings: false,
             records: false,
+            rename: None,
         },
         NOW + 10,
     )?;
@@ -141,6 +142,7 @@ fn lint_refuses_scope_naming_runs_only_and_allows_wide_scope() -> TestResult {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     });
     req.cwd = w.kb.clone();
     req.now = Some(NOW + 20);

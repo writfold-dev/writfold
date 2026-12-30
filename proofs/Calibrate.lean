@@ -917,7 +917,41 @@ def calSpecs_21 : List ClaimSpec := [
   { fn := `writfold_core.rule.plan.plan, theorems := [`Writfold.Core.Conform.rule_plan_loop_spec, `Writfold.Core.Conform.rule_plan_refines], total := some `Writfold.Core.Conform.rule_plan_refines },
 ]
 
-def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21]
+def calSpecs_22 : List ClaimSpec := [
+  { fn := `writfold_core.rule.view.of_bool, theorems := [`Writfold.Core.Conform.rule_view_of_bool_implements], total := some `Writfold.Core.Conform.rule_view_of_bool_implements },
+  { fn := `writfold_core.rule.view.alias_t, theorems := [`Writfold.Core.Conform.rule_view_alias_t_implements], total := some `Writfold.Core.Conform.rule_view_alias_t_implements },
+  { fn := `writfold_core.rule.view.res_t, theorems := [`Writfold.Core.Conform.rule_view_res_t_implements], total := some `Writfold.Core.Conform.rule_view_res_t_implements },
+  { fn := `writfold_core.rule.view.live_t, theorems := [`Writfold.Core.Conform.rule_view_live_t_implements], total := some `Writfold.Core.Conform.rule_view_live_t_implements },
+  { fn := `writfold_core.rule.view.or_t, theorems := [`Writfold.Core.Conform.rule_view_or_t_implements], total := some `Writfold.Core.Conform.rule_view_or_t_implements },
+  { fn := `writfold_core.rule.view.file_bin_t, theorems := [`Writfold.Core.Conform.rule_view_file_bin_t_loop_spec, `Writfold.Core.Conform.rule_view_file_bin_t_implements], total := some `Writfold.Core.Conform.rule_view_file_bin_t_implements },
+  { fn := `writfold_core.rule.view.field_bin_t, theorems := [`Writfold.Core.Conform.rule_view_field_bin_t_loop_spec, `Writfold.Core.Conform.rule_view_field_bin_t_implements], total := some `Writfold.Core.Conform.rule_view_field_bin_t_implements },
+  { fn := `writfold_core.rule.view.un_t, theorems := [`Writfold.Core.Conform.rule_view_un_t_implements], total := some `Writfold.Core.Conform.rule_view_un_t_implements },
+  { fn := `writfold_core.records.is_escaped_char, theorems := [`Writfold.Core.Conform.records_is_escaped_char_spec], total := some `Writfold.Core.Conform.records_is_escaped_char_spec },
+  { fn := `writfold_core.records.needs_escape, theorems := [`Writfold.Core.Conform.records_needs_escape_spec], total := some `Writfold.Core.Conform.records_needs_escape_spec },
+  { fn := `writfold_core.records.hex_upper, theorems := [`Writfold.Core.Conform.records_hex_upper_spec], total := some `Writfold.Core.Conform.records_hex_upper_spec },
+  { fn := `writfold_core.records.hex_val, theorems := [`Writfold.Core.Conform.records_hex_val_spec], total := some `Writfold.Core.Conform.records_hex_val_spec },
+  { fn := `writfold_core.records.encode_part, theorems := [`Writfold.Core.Conform.records_encode_part_loop_spec, `Writfold.Core.Conform.records_encode_part_implements], total := some `Writfold.Core.Conform.records_encode_part_implements },
+  { fn := `writfold_core.records.decode_part, theorems := [`Writfold.Core.Conform.records_decode_part_loop_spec, `Writfold.Core.Conform.records_decode_part_implements], total := some `Writfold.Core.Conform.records_decode_part_implements },
+  { fn := `writfold_core.records.push_bytes, theorems := [`Writfold.Core.Conform.records_push_bytes_loop_spec, `Writfold.Core.Conform.records_push_bytes_spec], total := some `Writfold.Core.Conform.records_push_bytes_spec },
+  { fn := `writfold_core.records.link_name, theorems := [`Writfold.Core.Conform.records_link_name_implements], total := some `Writfold.Core.Conform.records_link_name_implements },
+  { fn := `writfold_core.records.is_ascii, theorems := [`Writfold.Core.Conform.records_is_ascii_loop_spec, `Writfold.Core.Conform.records_is_ascii_spec], total := some `Writfold.Core.Conform.records_is_ascii_spec },
+  { fn := `writfold_core.records.has_json_suffix, theorems := [`Writfold.Core.Conform.records_has_json_suffix_spec], total := some `Writfold.Core.Conform.records_has_json_suffix_spec },
+  { fn := `writfold_core.records.find_sep, theorems := [`Writfold.Core.Conform.records_find_sep_loop_spec, `Writfold.Core.Conform.records_find_sep_spec], total := some `Writfold.Core.Conform.records_find_sep_spec },
+  { fn := `writfold_core.records.slice_bytes, theorems := [`Writfold.Core.Conform.records_slice_bytes_loop_spec, `Writfold.Core.Conform.records_slice_bytes_spec], total := some `Writfold.Core.Conform.records_slice_bytes_spec },
+  { fn := `writfold_core.records.bytes_eq, theorems := [`Writfold.Core.Conform.records_bytes_eq_loop_spec, `Writfold.Core.Conform.records_bytes_eq_spec], total := some `Writfold.Core.Conform.records_bytes_eq_spec },
+  { fn := `writfold_core.records.names, theorems := [`Writfold.Core.Conform.records_names_implements], total := some `Writfold.Core.Conform.records_names_implements },
+  { fn := `writfold_core.records.fold_byte, theorems := [`Writfold.Core.Conform.records_fold_byte_spec], total := some `Writfold.Core.Conform.records_fold_byte_spec },
+  { fn := `writfold_core.records.fold_ascii, theorems := [`Writfold.Core.Conform.records_fold_ascii_loop_spec, `Writfold.Core.Conform.records_fold_ascii_implements], total := some `Writfold.Core.Conform.records_fold_ascii_implements },
+  { fn := `writfold_core.records.same_folded, theorems := [`Writfold.Core.Conform.records_same_folded_loop_spec, `Writfold.Core.Conform.records_same_folded_spec], total := some `Writfold.Core.Conform.records_same_folded_spec },
+  { fn := `writfold_core.records.bytes_lt, theorems := [`Writfold.Core.Conform.records_bytes_lt_loop_spec, `Writfold.Core.Conform.records_bytes_lt_implements], total := some `Writfold.Core.Conform.records_bytes_lt_implements },
+  { fn := `writfold_core.records.agrees, theorems := [`Writfold.Core.Conform.records_agrees_implements], total := some `Writfold.Core.Conform.records_agrees_implements },
+  { fn := `writfold_core.records.valid_record, theorems := [`Writfold.Core.Conform.records_valid_record_implements], total := some `Writfold.Core.Conform.records_valid_record_implements },
+  { fn := `writfold_core.records.holder, theorems := [`Writfold.Core.Conform.records_holder_loop_spec, `Writfold.Core.Conform.records_holder_implements], total := some `Writfold.Core.Conform.records_holder_implements },
+  { fn := `writfold_core.records.has_case_partner, theorems := [`Writfold.Core.Conform.records_has_case_partner_loop_spec, `Writfold.Core.Conform.records_has_case_partner_spec], total := some `Writfold.Core.Conform.records_has_case_partner_spec },
+  { fn := `writfold_core.records.has_case_defect, theorems := [`Writfold.Core.Conform.records_has_case_defect_loop_spec, `Writfold.Core.Conform.records_has_case_defect_implements], total := some `Writfold.Core.Conform.records_has_case_defect_implements },
+]
+
+def calChunks : List (List ClaimSpec) := [calSpecs_0, calSpecs_1, calSpecs_2, calSpecs_3, calSpecs_4, calSpecs_5, calSpecs_6, calSpecs_7, calSpecs_8, calSpecs_9, calSpecs_10, calSpecs_11, calSpecs_12, calSpecs_13, calSpecs_14, calSpecs_15, calSpecs_16, calSpecs_17, calSpecs_18, calSpecs_19, calSpecs_20, calSpecs_21, calSpecs_22]
 
 run_cmd runCalibrationChunks `Extracted [`Writfold, `Calculus] calChunks
 

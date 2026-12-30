@@ -123,6 +123,7 @@ fn assert_part_refused_everywhere(w: &World, missing_splices: &[&str]) -> TestRe
         repo: None,
         deny_warnings: false,
         records: true,
+        rename: None,
     });
     lint_req.now = Some(NOW);
     let lint_out = writfold_kb::run(&lint_req)?;
@@ -221,6 +222,7 @@ fn plan_set_stopped_after_each_file_never_reads_whole_and_heals() -> TestResult 
                 repo: None,
                 deny_warnings: false,
                 records: true,
+                rename: None,
             },
         )?;
         assert_eq!(lexit, 0, "lint after heal keep={keep}:\n{lint}");

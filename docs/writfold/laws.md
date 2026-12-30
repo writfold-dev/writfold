@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=486 declared_out=385 remainder=0 of 871`
+`LAW_COVERAGE judged=504 declared_out=398 remainder=0 of 902`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=35 laws_only_of_them=106`
+`NOT_RUN kernels=38 laws_only_of_them=109`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -15547,6 +15547,7 @@ Refinement against `ofBool b` splits into `yes → true` and `no → false`.
 le_ofBool_iff {t : Tri} {b : Bool} : t ≤ ofBool b ↔ (t = .yes → b = true) ∧ (t = .no → b = false)
 ```
 
+- Implemented by: `rule.view.of_bool`
 - Derived: decided over Tri × Bool
 
 ### `Calculus.Rule.orT_le`
@@ -15557,6 +15558,7 @@ le_ofBool_iff {t : Tri} {b : Bool} : t ≤ ofBool b ↔ (t = .yes → b = true) 
 orT_le {a b : Tri} {x y : Bool} : a ≤ ofBool x → b ≤ ofBool y → orT a b ≤ ofBool (x || y)
 ```
 
+- Implemented by: `rule.view.or_t`
 - Derived: decided over Tri × Bool
 
 ### `Calculus.Rule.same_recs`
@@ -15577,6 +15579,7 @@ same_recs {f g : Files} (hS : Settled f) (hF : Fills f g) (hs : f.settled = true
 aliasT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : aliasT al f t a ≤ ofBool (al g.slot t a)
 ```
 
+- Proved, not yet run (#1759): `rule.view.alias_t`
 - Caught by: `rule-alias-told-while-file-unread`
 
 ### `Calculus.Rule.resT_le`
@@ -15587,6 +15590,7 @@ aliasT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : aliasT a
 resT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : resT al f t a ≤ ofBool (res al g t a)
 ```
 
+- Implemented by: `rule.view.res_t`
 - Caught by: `rule-alias-told-while-file-unread`, `rule-unread-name-is-no-record`
 
 ### `Calculus.Rule.liveT_le`
@@ -15597,6 +15601,7 @@ resT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (t a : Nat) : resT al f 
 liveT_le {f g : Files} (hF : Fills f g) (q s d : Nat) : liveT f q s d ≤ ofBool (live g q s d)
 ```
 
+- Implemented by: `rule.view.live_t`
 - Caught by: `rule-unread-link-is-no-link`, `rule-no-link-of-listing-not-whole`
 
 ### `Calculus.Rule.fileBinT_le`
@@ -15607,6 +15612,7 @@ liveT_le {f g : Files} (hF : Fills f g) (q s d : Nat) : liveT f q s d ≤ ofBool
 fileBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Nat) : fileBinT al f q a b ≤ ofBool (fileBin al g q a b)
 ```
 
+- Implemented by: `rule.view.file_bin_t`
 - Caught by: `rule-no-file-link-of-listing-not-whole`
 
 ### `Calculus.Rule.fieldBinT_le`
@@ -15617,6 +15623,7 @@ fileBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Nat) : file
 fieldBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Nat) : fieldBinT al f q a b ≤ ofBool (fieldBin al g q a b)
 ```
 
+- Proved, not yet run (#1759): `rule.view.field_bin_t`
 - Caught by: `rule-unread-record-makes-no-link`
 
 ### `Calculus.Rule.unT_le`
@@ -15627,6 +15634,7 @@ fieldBinT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (q a b : Nat) : fie
 unT_le {f g : Files} (hS : Settled f) (hF : Fills f g) (p n : Nat) : unT f p n ≤ ofBool ((worldOf al g).un p n)
 ```
 
+- Proved, not yet run (#1759): `rule.view.un_t`
 - Caught by: `rule-unread-record-has-no-atom`, `rule-unlisted-name-is-no-record`
 
 ### `Calculus.Rule.interpret_completes`
@@ -15668,6 +15676,7 @@ A token that is no listed name is told to name a record only on a settled KB: wh
 alias_needs_settled {f : Files} {t a : Nat} (hs : f.settled = false) (h : f.slot t = .absent) : resT al f t a = .unknown
 ```
 
+- Implemented by: `rule.view.res_t`
 - Caught by: `rule-alias-told-while-file-unread`
 
 ### `Calculus.Rule.unread_link_is_one_term`
@@ -15678,7 +15687,140 @@ A relationship file that did not read is a doubt about the pair its name says an
 unread_link_is_one_term {f : Files} {q s d : Nat} (h : f.link q s d = .unread) : liveT f q s d = .unknown
 ```
 
+- Implemented by: `rule.view.live_t`
 - Caught by: `rule-unread-link-is-no-link`
+
+## Path identity and canonical relationship file names: round-trip, uniqueness, case-folded distinctness, lowest-path holder, and case defects (#1757)
+
+From `proofs/Calculus/Records.lean`.
+
+### `Calculus.Records.decodePart_encodeAt_append`
+
+Decoding one encoded byte followed by `tail` yields the original byte prepended to `decodePart tail`.
+
+```lean
+decodePart_encodeAt_append (raw : List Nat) (f : Bool) (hok : BytesOk raw) (i : Nat) (hi : i < raw.length) (tail : List Nat) : decodePart (encodeAt raw f i ++ tail) = match decodePart tail with | some dt => some (raw[i] :: dt) | none => none
+```
+
+- Caught by: `records-encode-drops-percent`
+
+### `Calculus.Records.decodePart_encodePart`
+
+Decoding an encoded part gives back the exact original bytes.
+
+```lean
+decodePart_encodePart (raw : List Nat) (f : Bool) (hok : BytesOk raw) : decodePart (encodePart raw f) = some raw
+```
+
+- Implemented by: `records.decode_part`, `records.encode_part`
+- Derived: induction over decodePart_encodeAt_append: records-encode-drops-percent breaks decodePart_encodeAt_append
+
+### `Calculus.Records.encodePart_no_edge_and_no_double`
+
+An encoded part never starts with `_`, never ends with `_`, and never contains `__`.
+
+```lean
+encodePart_no_edge_and_no_double (raw : List Nat) (f : Bool) (hok : BytesOk raw) : (encodePart raw f).head? ≠ some 0x5F ∧ (encodePart raw f).getLast? ≠ some 0x5F ∧ NoDoubleUnder (encodePart raw f)
+```
+
+- Caught by: `records-needs-escape-drops-trailing-under`
+
+### `Calculus.Records.name_round_trip`
+
+The triple of a written relationship name is the triple written.
+
+```lean
+name_round_trip (k s d : List Nat) (hk : BytesOk k) (hs : BytesOk s) (hd : BytesOk d) (hkne : k ≠ []) (hsne : s ≠ []) (hdne : d ≠ []) : ∃ n, linkName k s d = some n ∧ names n = some (k, s, d)
+```
+
+- Implemented by: `records.link_name`, `records.names`
+- Derived: composes encodePart_no_edge_and_no_double and decodePart_encodePart: records-needs-escape-drops-trailing-under and records-encode-drops-percent break them
+
+### `Calculus.Records.name_is_canonical`
+
+A name is read only if it is the written canonical form of its triple.
+
+```lean
+name_is_canonical (n k s d : List Nat) (h : names n = some (k, s, d)) : linkName k s d = some n
+```
+
+- Implemented by: `records.link_name`, `records.names`
+- Caught by: `records-names-skips-canonical-check`
+
+### `Calculus.Records.decodeFolded_fold_encodePart`
+
+Decoding an ASCII-folded encoded part recovers the ASCII-folded original bytes.
+
+```lean
+decodeFolded_fold_encodePart (raw : List Nat) (f : Bool) (hok : BytesOk raw) : decodeFolded (foldAscii (encodePart raw f)) = some (foldAscii raw)
+```
+
+- Caught by: `records-encode-drops-percent`
+
+### `Calculus.Records.names_distinct_folded`
+
+Two canonical relationship names that are equal with ASCII case folded are of two triples that are equal with ASCII case folded.
+
+```lean
+names_distinct_folded (n1 n2 k1 s1 d1 k2 s2 d2 : List Nat) (hk1 : BytesOk k1) (hs1 : BytesOk s1) (hd1 : BytesOk d1) (hk2 : BytesOk k2) (hs2 : BytesOk s2) (hd2 : BytesOk d2) (h1 : names n1 = some (k1, s1, d1)) (h2 : names n2 = some (k2, s2, d2)) (hfold : foldAscii n1 = foldAscii n2) : foldAscii k1 = foldAscii k2 ∧ foldAscii s1 = foldAscii s2 ∧ foldAscii d1 = foldAscii d2
+```
+
+- Implemented by: `records.fold_ascii`, `records.names`
+- Derived: composes name_is_canonical, encodePart_no_edge_and_no_double, and decodeFolded_fold_encodePart: records-names-skips-canonical-check, records-needs-escape-drops-trailing-under, and records-encode-drops-percent break them
+
+### `Calculus.Records.misnamed_is_invalid`
+
+A file whose content disagrees with its path-derived ID is invalid and claims neither ID.
+
+```lean
+misnamed_is_invalid (pathId contentId : List Nat) (pathHasId isHolder : Bool) (hne : pathId ≠ contentId) : validRecord pathHasId (agrees pathId contentId) isHolder = false
+```
+
+- Implemented by: `records.agrees`, `records.valid_record`
+- Caught by: `records-valid-ignores-agrees`
+
+### `Calculus.Records.valid_record_iff`
+
+A file with a path ID, agreeing content, and lowest path holder is valid.
+
+```lean
+valid_record_iff (pathHasId contentAgrees isHolder : Bool) : validRecord pathHasId contentAgrees isHolder = true ↔ pathHasId = true ∧ contentAgrees = true ∧ isHolder = true
+```
+
+- Implemented by: `records.valid_record`
+- Caught by: `records-valid-ignores-agrees`
+
+### `Calculus.Records.holderLoop_spec`
+
+`holderLoop` returns an index in bounds whose path is lexicographically minimum.
+
+```lean
+holderLoop_spec (paths : List (List Nat)) : ∀ n best i, paths.length - i = n → best < paths.length → i ≤ paths.length → (∀ j, j < i → bytesLt (paths.getD j []) (paths.getD best []) = false) → holderLoop paths best i < paths.length ∧ ∀ j, j < paths.length → bytesLt (paths.getD j []) (paths.getD (holderLoop paths best i) []) = false
+```
+
+- Caught by: `records-holder-picks-max`
+
+### `Calculus.Records.holder_by_path`
+
+Among paths claiming one ID, the lexicographically lowest path holds it, independent of parse status.
+
+```lean
+holder_by_path (paths : List (List Nat)) (hne : paths ≠ []) : ∃ r, holder paths = some r ∧ r < paths.length ∧ ∀ j, j < paths.length → bytesLt (paths.getD j []) (paths.getD r []) = false
+```
+
+- Implemented by: `records.bytes_lt`, `records.holder`
+- Derived: calls holderLoop_spec at (0, 1): records-holder-picks-max breaks holderLoop_spec
+
+### `Calculus.Records.case_is_a_defect`
+
+Two distinct IDs that are equal with ASCII case folded are a case defect.
+
+```lean
+case_is_a_defect (ids : List (List Nat)) : hasCaseDefect ids = true ↔ ∃ i j, i < j ∧ j < ids.length ∧ ids.getD i [] ≠ ids.getD j [] ∧ foldAscii (ids.getD i []) = foldAscii (ids.getD j [])
+```
+
+- Implemented by: `records.fold_ascii`, `records.has_case_defect`
+- Caught by: `records-case-defect-allows-equal`
 
 ## Proved, not yet run
 
@@ -15723,6 +15865,9 @@ kernel that runs, or it goes.
 | `rule.reach.reach_back` | #1759 | `Calculus.Rule.reach_back_computes` | — |
 | `rule.some_t` | #1759 | `Calculus.Rule.someT_yes`, `Calculus.Rule.someT_no`, `Calculus.Rule.someT_no_intro`, `Calculus.Rule.someT_no_iff`, `Calculus.Rule.someT_whole`, `Calculus.Rule.hoist_refines` | — |
 | `rule.un_val` | #1759 | — | — |
+| `rule.view.alias_t` | #1759 | `Calculus.Rule.aliasT_le` | — |
+| `rule.view.field_bin_t` | #1759 | `Calculus.Rule.fieldBinT_le` | — |
+| `rule.view.un_t` | #1759 | `Calculus.Rule.unT_le` | — |
 
 ## Links
 
@@ -16131,6 +16276,16 @@ kernel that runs, or it goes.
 | `receiver.both_facts` | `Calculus.Tri.and` | `Writfold.Core.Conform.both_facts_implements` |
 | `receiver.origin_fact` | `Calculus.Origin.account` | `Writfold.Core.Conform.origin_fact_implements` |
 | `receiver.received` | `Calculus.received` | `Writfold.Core.Conform.received_implements` |
+| `records.agrees` | `Calculus.Records.agrees` | `Writfold.Core.Conform.records_agrees_implements` |
+| `records.bytes_lt` | `Calculus.Records.bytesLt` | `Writfold.Core.Conform.records_bytes_lt_implements` |
+| `records.decode_part` | `Calculus.Records.decodePart` | `Writfold.Core.Conform.records_decode_part_implements` |
+| `records.encode_part` | `Calculus.Records.encodePart` | `Writfold.Core.Conform.records_encode_part_implements` |
+| `records.fold_ascii` | `Calculus.Records.foldAscii` | `Writfold.Core.Conform.records_fold_ascii_implements` |
+| `records.has_case_defect` | `Calculus.Records.hasCaseDefect` | `Writfold.Core.Conform.records_has_case_defect_implements` |
+| `records.holder` | `Calculus.Records.holder` | `Writfold.Core.Conform.records_holder_implements` |
+| `records.link_name` | `Calculus.Records.linkName` | `Writfold.Core.Conform.records_link_name_implements` |
+| `records.names` | `Calculus.Records.names` | `Writfold.Core.Conform.records_names_implements` |
+| `records.valid_record` | `Calculus.Records.validRecord` | `Writfold.Core.Conform.records_valid_record_implements` |
 | `referent.settle` | `Calculus.settle` | `Writfold.Core.Conform.settle_implements` |
 | `reroute.admit` | `Calculus.reviseOrder` | `Writfold.Core.Conform.replan_admit_implements` |
 | `reroute.inherit` | `Calculus.routeInherit` | `Writfold.Core.Conform.replan_inherit_implements` |
@@ -16155,6 +16310,14 @@ kernel that runs, or it goes.
 | `rule.reach.reach_back` | `Calculus.Rule.reachT` | `Writfold.Core.Conform.rule_reach_back_computes` |
 | `rule.some_t` | `Calculus.Rule.someT` | `Writfold.Core.Conform.rule_some_t_implements` |
 | `rule.un_val` | `unLookup` | `Writfold.Core.Conform.rule_un_val_spec` |
+| `rule.view.alias_t` | `Calculus.Rule.aliasT` | `Writfold.Core.Conform.rule_view_alias_t_implements` |
+| `rule.view.field_bin_t` | `Calculus.Rule.fieldBinT` | `Writfold.Core.Conform.rule_view_field_bin_t_implements` |
+| `rule.view.file_bin_t` | `Calculus.Rule.fileBinT` | `Writfold.Core.Conform.rule_view_file_bin_t_implements` |
+| `rule.view.live_t` | `Calculus.Rule.liveT` | `Writfold.Core.Conform.rule_view_live_t_implements` |
+| `rule.view.of_bool` | `Calculus.Rule.ofBool` | `Writfold.Core.Conform.rule_view_of_bool_implements` |
+| `rule.view.or_t` | `Calculus.Rule.orT` | `Writfold.Core.Conform.rule_view_or_t_implements` |
+| `rule.view.res_t` | `Calculus.Rule.resT` | `Writfold.Core.Conform.rule_view_res_t_implements` |
+| `rule.view.un_t` | `Calculus.Rule.unT` | `Writfold.Core.Conform.rule_view_un_t_implements` |
 | `rulescope.any_listed` | `Calculus.listedIn` | `Writfold.Core.Conform.any_listed_implements` |
 | `rulescope.in_word_scope` | `Calculus.Site.appliesWords` | `Writfold.Core.Conform.in_word_scope_implements` |
 | `rulescope.kind.in_kind_scope` | `Calculus.inKindScope` | `Writfold.Core.Conform.in_kind_scope_implements` |
@@ -16590,6 +16753,19 @@ and the theorem that says what the absent key does.
 | `publish.derived` | index publication of a derived file: protocol (derived_replace_iff), not a word of the calculus |
 | `publish.repair` | index publication's repair choice (replace, keep, retry) against concurrent writers: protocol, modelled in TLA+, not a word of the calculus |
 | `query.compare` | the comparison of two integers a query names; the test holds is built from (compare_spec, holds_spec, Calculus.Op.on) |
+| `records.bytes_eq` | byte-slice equality helper for records.names/agrees/has_case_partner; records_bytes_eq_spec proves it |
+| `records.find_sep` | __ separator scan helper for records.names; records_find_sep_spec proves it |
+| `records.fold_byte` | ASCII uppercase-to-lowercase byte helper; records_fold_byte_spec proves it |
+| `records.has_case_partner` | inner pair scan helper for records.has_case_defect; records_has_case_partner_spec proves it |
+| `records.has_json_suffix` | .json suffix check helper for records.names; records_has_json_suffix_spec proves it |
+| `records.hex_upper` | uppercase hex nibble helper for records.encode_part; records_hex_upper_spec proves it |
+| `records.hex_val` | uppercase hex decoder helper for records.decode_part; records_hex_val_spec proves it |
+| `records.is_ascii` | 7-bit ASCII check helper for records.names; records_is_ascii_spec proves it |
+| `records.is_escaped_char` | byte-escape predicate helper for records.needs_escape; records_is_escaped_char_spec proves it |
+| `records.needs_escape` | byte-position escape predicate for records.encode_part; records_needs_escape_spec proves it |
+| `records.push_bytes` | slice-append helper for records.link_name; records_push_bytes_spec proves it |
+| `records.same_folded` | ASCII case-folded equality helper for records.has_case_partner; records_same_folded_spec proves it |
+| `records.slice_bytes` | subslice copy helper for records.names; records_slice_bytes_spec proves it |
 | `referent.claims_change` | which said verdicts claim change, inside referent::settle, linked through it (Calculus.settle's refutable test) |
 | `route.listed` | private index membership test (listed_spec); only the complete permutation establishes uniqueness |
 | `rule.cost.at_or` | bounds-checked slice index with fallback for rule.cost.cost_node; rule_at_or_spec proves it |

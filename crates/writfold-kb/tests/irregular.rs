@@ -139,6 +139,7 @@ fn verbs() -> [(&'static str, Verb); 4] {
         repo: None,
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let modes = Verb::Deliver(DeliverVerb::Modes { mode: None });
     [

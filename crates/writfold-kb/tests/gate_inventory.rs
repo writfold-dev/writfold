@@ -52,6 +52,7 @@ fn lint(w: &World) -> TestResult<(String, u8)> {
         repo: Some(w.code.clone()),
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     w.run(&w.request(verb))
 }
@@ -108,6 +109,7 @@ fn assert_partial(w: &World, why: &str) -> TestResult {
         repo: Some(w.code.clone()),
         deny_warnings: false,
         records: false,
+        rename: None,
     };
     let output = writfold_kb::run(&w.request(verb))?;
     let codes: Vec<&str> = (output.shown.iter())

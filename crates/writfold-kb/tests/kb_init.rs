@@ -295,6 +295,7 @@ fn init_writes_the_strict_example_and_it_leaves_nothing_open() -> TestResult {
         repo: None,
         deny_warnings: true,
         records: false,
+        rename: None,
     };
     let out = writfold_kb::run(&request(&dir, lint))?;
     assert_eq!(out.exit, 0, "{}", out.text);

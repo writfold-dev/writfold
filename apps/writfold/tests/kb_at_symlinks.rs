@@ -8,7 +8,7 @@ use serde_json::Value;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 
-const PAIR: &str = "inventory/relationships/pair.json";
+const PAIR: &str = "inventory/relationships/disputes__proposal%2Fdecision%2Fbatch__proposal%2Fdecision%2Fsingle.json";
 const BATCH_FILE: &str = "proposals/decision/batch/proposal.md";
 const BATCH: &str = "proposal/decision/batch";
 const SINGLE: &str = "proposal/decision/single";

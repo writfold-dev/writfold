@@ -274,6 +274,7 @@ fn check_kb_wide_verbs(kb: &Path, legacy: &str, new_id: &str) -> TestResult {
             repo: None,
             deny_warnings: false,
             records: true,
+            rename: None,
         },
         NOW + 10,
     )?;

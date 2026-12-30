@@ -348,6 +348,7 @@ fn lint_refuses_bad_claim_files_and_proposals_do_not_move_policy() -> TestResult
             repo: None,
             deny_warnings: false,
             records: false,
+            rename: None,
         }))
     };
     let (clean_text, clean_exit) = lint(&w)?;
