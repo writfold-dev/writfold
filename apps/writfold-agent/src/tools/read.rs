@@ -192,22 +192,22 @@ impl Read {
                     )),
                 }
             }
-            Address::Agent(agent) => {
+            Address::Agent(path) => {
                 claims.act(Want::tree(Act::Read))?;
                 self.retained
-                    .transcript(agent)
+                    .read_agent(call.agent, &path)
                     .map(|bytes| loaded(bytes, false, None, None))
-                    .map_err(|why| {
-                        format!(
-                            "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
-                            call.subject
-                        )
-                    })
+            }
+            Address::Agents => {
+                claims.act(Want::tree(Act::Read))?;
+                self.retained
+                    .list_agents(call.agent)
+                    .map(|bytes| loaded(bytes, false, None, None))
             }
             Address::Result(id) => {
                 claims.act(Want::tree(Act::Read))?;
                 self.retained
-                    .get(id)
+                    .get_for(call.agent, id)
                     .map(|bytes| loaded(bytes, false, None, None))
                     .ok_or_else(|| {
                         format!(
@@ -376,7 +376,12 @@ impl Tool for Read {
             self.saw(call, &canonical, &bytes, wanted.begin..wanted.end);
         }
         // What the kernel judged is the file's bytes; the numbers go on after.
-        if !plain && !matches!(address::resolve(&call.subject), Ok(Address::Agent(_))) {
+        if !plain
+            && !matches!(
+                address::resolve(&call.subject),
+                Ok(Address::Agent(_) | Address::Agents)
+            )
+        {
             text = bound::gutter(&text, lines.first);
         }
         if range.is_empty()

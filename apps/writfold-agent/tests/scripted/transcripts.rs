@@ -1,17 +1,19 @@
-//! `read agent:<id>` over a real session's journal: a subagent's transcript
-//! opens with the task its parent gave it (#1110), at any depth.
+//! `read agent:<path>` over a real session's journal: a subagent's transcript
+//! opens with the task its parent gave it (#1110, #1838), at any depth, and
+//! each parent reads the children it owns.
 use super::*;
 
 const TRANSCRIPTS_SCRIPT: &str = r#"{"prompt": "Hand the work on, then read what was done.",
  "turns": [
   [{"call": {"tool": "spawn", "kind": "spawn", "subject": "alpha", "args": "{\"task\": \"look at the config\"}"}}],
-  [{"call": {"tool": "read", "kind": "read", "subject": "agent:1"}},
-   {"call": {"tool": "read", "kind": "read", "subject": "agent:2"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "agent:main/alpha"}},
+   {"call": {"tool": "read", "kind": "read", "subject": "agent:main/alpha/beta"}}],
   [{"text": "Read both."}, "done"]
  ],
  "children": {
   "1": [
    [{"call": {"tool": "spawn", "kind": "spawn", "subject": "beta", "args": "look at the guide"}}],
+   [{"call": {"tool": "read", "kind": "read", "subject": "agent:main/alpha/beta"}}],
    [{"text": "Looked."}, "done"]],
   "2": [
    [{"text": "Looked too."}, "done"]]
@@ -26,8 +28,9 @@ fn a_transcript_opens_with_the_task_the_parent_gave() -> TestResult {
     agent(&kb, &run, "s-transcripts")?;
     let journal = std::fs::read_to_string(journal_of(&kb, "s-transcripts"))?;
     for wanted in [
-        "task from the parent: look at the config\\nasked: spawn beta look at the guide\\nsaid: Looked.",
+        "task from the parent: look at the config\\nasked: spawn beta look at the guide",
         "task from the parent: look at the guide\\nsaid: Looked too.",
+        "no agent at main/alpha/beta",
     ] {
         assert!(journal.contains(wanted), "{wanted} is not in {journal}");
     }
@@ -38,7 +41,7 @@ const LATER_SCRIPT: &str = r#"{"prompt": "Hand the work on, add to it, then read
  "turns": [
   [{"call": {"tool": "spawn", "kind": "spawn", "subject": "reviewer", "args": "look at the config"}},
    {"call": {"tool": "send", "kind": "mail", "subject": "main/reviewer", "args": "and at the guide"}}],
-  [{"call": {"tool": "read", "kind": "read", "subject": "agent:1"}}],
+  [{"call": {"tool": "read", "kind": "read", "subject": "agent:main/reviewer"}}],
   [{"text": "Read it."}, "done"]
  ],
  "children": {

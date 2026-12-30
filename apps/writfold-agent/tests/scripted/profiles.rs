@@ -192,7 +192,7 @@ fn a_profiles_skills_are_the_childs_own_loads_in_the_ledger() -> TestResult {
         })
         .collect();
     assert_eq!(loads.len(), 1, "{ledger}");
-    assert_eq!(loads[0]["actor"], "agent-1", "{ledger}");
+    assert_eq!(loads[0]["actor"], "main/reviewer", "{ledger}");
     assert_eq!(loads[0]["actor_type"], "worker", "{ledger}");
     Ok(())
 }

@@ -457,6 +457,7 @@ pass = ["HarnessFleet.cfg", "HarnessFleet.live.cfg"]
 "HarnessFleet.mutant-ResumeChildren.cfg" = "AfterCrash"
 "HarnessFleet.mutant-StopSiblings.cfg" = "StopIsLocal"
 "HarnessFleet.mutant-TwoWriters.cfg" = "OneWriter"
+"HarnessFleet.probe-ChildBoxInterrupt.cfg" = "ProbeChildBoxInterrupt"
 "HarnessFleet.probe-DenialCascade.cfg" = "ProbeDenialCascade"
 "HarnessFleet.probe-FinishWhileInterrupt.cfg" = "ProbeFinishWhileInterrupt"
 "HarnessFleet.probe-MailBounces.cfg" = "ProbeBounce"

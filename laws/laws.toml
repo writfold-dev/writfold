@@ -1265,6 +1265,18 @@ theorem = "Writfold.Core.Conform.give_back_implements"
 laws = ["Calculus.Grants.lend_then_give_back"]
 
 [[link]]
+function = "native.grants.askable_meet"
+implements = "Calculus.Grants.askableMeet"
+theorem = "Writfold.Core.Conform.askable_meet_implements"
+laws = ["Calculus.Grants.askable_narrow", "Calculus.Grants.askable_narrow_depth"]
+
+[[link]]
+function = "native.grants.can_raise"
+implements = "Calculus.Grants.canRaise"
+theorem = "Writfold.Core.Conform.can_raise_implements"
+laws = ["Calculus.Grants.request_within_askable", "Calculus.Grants.ask_needs_ask"]
+
+[[link]]
 function = "native.mail.route"
 implements = "Calculus.Mail.route"
 theorem = "Writfold.Core.Conform.route_implements"
@@ -1303,11 +1315,9 @@ why = "where one message goes, the harness's routing and not a KB word; mailRout
 
 [[link]]
 function = "native.names.is_slug"
-runs = false
-issue = 1838
 implements = "Calculus.Names.isSlug"
 theorem = "Writfold.Core.Conform.is_slug_implements"
-laws = ["Calculus.Names.is_slug_no_sep"]
+laws = ["Calculus.Names.is_slug_no_sep", "Calculus.Names.is_slug_letter_first"]
 
 [[link]]
 function = "native.names.has_suffix"
@@ -1320,6 +1330,31 @@ function = "native.names.next_suffix"
 implements = "Calculus.Names.nextSuffix"
 theorem = "Writfold.Core.Conform.next_suffix_implements"
 laws = ["Calculus.Names.next_suffix_pos", "Calculus.Names.next_suffix_fresh", "Calculus.Names.assign_preserves_nodup"]
+
+[[link]]
+function = "native.names.can_write"
+implements = "Calculus.Names.canWrite"
+theorem = "Writfold.Core.Conform.can_write_implements"
+laws = ["Calculus.Names.operator_can_write", "Calculus.Names.can_write_iff"]
+
+[[link]]
+function = "native.names.read_access"
+implements = "Calculus.Names.readAccess"
+theorem = "Writfold.Core.Conform.read_access_implements"
+laws = [
+  "Calculus.Names.operator_reads_transcript",
+  "Calculus.Names.read_transcript_iff",
+  "Calculus.Names.read_result_only_iff",
+  "Calculus.Names.read_owner_denied",
+]
+
+[[local]]
+type = "native.names.Holder"
+why = "one assigned agent suffix and live flag under a parent, input to next_suffix and not a KB word; nameHolderOf maps it"
+
+[[local]]
+type = "native.names.ReadAccess"
+why = "tree-relation read access for an agent path, harness decision and not a KB word; readAccessOf is onto"
 
 [[link]]
 function = "native.task.after"

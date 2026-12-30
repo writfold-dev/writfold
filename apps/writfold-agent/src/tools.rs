@@ -270,6 +270,24 @@ impl Tools for CoreTools {
                 .stop(id, writfold_core::native::task::Stopper::Operator),
         );
     }
+
+    fn addressed(
+        &self,
+        agent: writfold_harness::id::AgentId,
+        parent: Option<writfold_harness::id::AgentId>,
+        address: &str,
+    ) {
+        self.read.retained.addressed(agent, parent, address);
+    }
+
+    fn record_call(
+        &self,
+        agent: writfold_harness::id::AgentId,
+        call: writfold_harness::id::CallId,
+        local: u64,
+    ) {
+        self.read.retained.record_call(agent, call, local);
+    }
 }
 
 #[cfg(test)]

@@ -22,7 +22,7 @@ use crate::{
     tool::{Call, Status},
     turn::{self, Phase},
 };
-use writfold_core::native::{asked, authority::Act, batch::Slot};
+use writfold_core::native::{asked, authority::Act, batch::Slot, grants};
 
 pub(super) const MIN_WORDS: usize = 2;
 
@@ -91,9 +91,10 @@ impl Engine {
         }
         // An approval of something else meets nothing owed.
         if owed.is_none() && self.covered(&held) && self.answered_by_words(agent, pos, &held) {
+            let local = super::local_call_of(self, call);
             out.push(Command::Show(View::Notice {
                 agent,
-                text: format!("call {} is covered by a session approval", call.0),
+                text: format!("call {local} is covered by a session approval"),
             }));
             self.settle_call(agent, pos, consult, true, out);
             return;
@@ -327,9 +328,13 @@ impl Engine {
         if front != self.lit {
             self.lit = front;
             if let Some(open) = self.asks.first() {
+                let address = super::address_of(self, open.agent)
+                    .unwrap_or("main")
+                    .to_owned();
                 out.push(Command::Ask {
                     request: open.request,
                     agent: open.agent,
+                    address,
                     call: open.call.clone(),
                     place: (1, self.asks.len()),
                 });
@@ -381,12 +386,14 @@ impl Engine {
         self.call_step(agent, pos, turn::Input::Answered(consult, allowed), out);
     }
 
-    /// Whether `agent` may raise a request for `act`: only an act inside its
-    /// askable set (#552, #1353).
+    /// Whether `agent` may raise a permission request for `act`: only an act
+    /// inside its askable set (`request_within_askable`, #552, #1353), and an
+    /// `ask` call additionally requires `Act::Ask` in held grants (`ask_needs_ask`).
     pub(super) fn may_ask(&self, agent: AgentId, act: Act) -> bool {
-        self.agents
-            .get(&agent)
-            .is_some_and(|a| a.askable.contains(&act))
+        let (in_askable, holds_ask) = self.agents.get(&agent).map_or((false, false), |a| {
+            (a.askable.contains(&act), a.holds(Act::Ask))
+        });
+        grants::can_raise(in_askable, act == Act::Ask, holds_ask)
     }
 
     /// What the model reads as the call's result, and what the operator sees.

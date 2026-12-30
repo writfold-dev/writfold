@@ -237,7 +237,7 @@ impl Tool for Run {
             &claimed,
             command,
             (want.timeout, &stop),
-            Some((&self.retained, call.id)),
+            Some((&self.retained, call.agent, call.id)),
             progress,
         );
         self.stops.done(call.id);

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::grants::lend]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 19:0-27:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 26:0-34:1
     Visibility: public -/
 def native.grants.lend
   (parent_spawn : Bool) (parent_plan : Bool) (asks_plan : Bool) :
@@ -38,12 +38,38 @@ def native.grants.lend
   else ok none
 
 /-- [writfold_core::native::grants::give_back]:
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 31:0-33:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 38:0-40:1
     Visibility: public -/
 def native.grants.give_back
   (kept_plan : Bool) (kid_plan : Bool) : Result Bool := do
   if kept_plan
   then ok true
   else ok kid_plan
+
+/-- [writfold_core::native::grants::askable_meet]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 45:0-51:1
+    Visibility: public -/
+def native.grants.askable_meet
+  (parent_spawn : Bool) (parent_askable : Bool) (spawn_asks : Bool) :
+  Result Bool
+  := do
+  if parent_spawn
+  then if parent_askable
+       then ok spawn_asks
+       else ok false
+  else ok false
+
+/-- [writfold_core::native::grants::can_raise]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 56:0-62:1
+    Visibility: public -/
+def native.grants.can_raise
+  (in_askable : Bool) (is_ask_call : Bool) (holds_ask : Bool) :
+  Result Bool
+  := do
+  if is_ask_call
+  then if in_askable
+       then ok holds_ask
+       else ok false
+  else ok in_askable
 
 end writfold_core

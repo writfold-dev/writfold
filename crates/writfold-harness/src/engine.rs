@@ -65,6 +65,7 @@ mod spent;
 pub use agents::Permit;
 pub(crate) use authority::AtStart;
 pub use compact::COMPACT_GAP;
+pub use mail::addresses::{address_of, is_finished, local_call_of, parent_of, requests_used};
 pub use resumed::RESUMED_SOURCE;
 pub use session::reason as ended_word;
 mod turns;
@@ -259,7 +260,7 @@ pub(crate) struct Held {
 pub struct Engine {
     now_ms: u64,
     applied: u64,
-    next_call: u64,
+    pub(crate) call_ids: mail::addresses::CallIds,
     next_consult: u64,
     next_agent: u32,
     /// Which agent each call belongs to.

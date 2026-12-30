@@ -11,7 +11,7 @@
 
 [ratchet]
 # External claimed kernels without a wiring entry yet; count may only fall.
-max_unwitnessed = 357
+max_unwitnessed = 355
 done = ["guard", "gate"]
 
 # --- Guard boundary ---
@@ -1679,3 +1679,73 @@ package = "writfold-agent"
 target = "bin:writfold-agent"
 test = "tools::edit::tests::views_1584::command_renewal_never_mends_lost_or_stale_and_moved_while_hashing_is_lost"
 why = "forging Held::Named(new_gen) lets a command mend a lost or stale view"
+
+# --- Askable & Names boundary (#552, #1838) ---
+
+[[site]]
+id = "grants-askable-meet-spawn"
+kernel = "writfold_core.native.grants.askable_meet"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/spawn_args.rs"
+find = "        .filter(|act| grants::askable_meet(parent_spawn, theirs.contains(act), named.contains(act)))"
+replace = "        .filter(|act| named.contains(act))"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::askable::a_grandchild_may_not_ask_for_more_than_its_parent_may"
+why = "bypassing askable_meet lets a grandchild ask for effects its parent may not ask for"
+
+[[site]]
+id = "grants-can-raise-ask"
+kernel = "writfold_core.native.grants.can_raise"
+boundary = "fleet"
+file = "crates/writfold-harness/src/engine/ask.rs"
+find = "        grants::can_raise(in_askable, act == Act::Ask, holds_ask)"
+replace = "        true"
+package = "writfold-harness"
+target = "lib"
+test = "engine::tests::askable::a_shell_request_outside_the_askable_set_is_refused_and_raises_nothing"
+why = "bypassing can_raise lets a child raise permission requests outside its askable set"
+
+[[site]]
+id = "names-is-slug-spawn"
+kernel = "writfold_core.native.names.is_slug"
+boundary = "mail"
+file = "crates/writfold-harness/src/engine/spawn_args.rs"
+find = "        && (!writfold_core::native::names::is_slug(subject.as_bytes()) || subject == \"main\")"
+replace = "        && subject == \"main\""
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "tools::read::tests::one_name::odd_names_refused_and_second_slug_gets_suffix_even_after_first_ends"
+why = "bypassing is_slug lets a spawn create non-slug addresses containing slashes or uppercase"
+
+[[site]]
+id = "names-can-write-route"
+kernel = "writfold_core.native.names.can_write"
+boundary = "mail"
+file = "crates/writfold-harness/src/engine/mail.rs"
+find = """    names::can_write(
+        is_operator,
+        sender_id,
+        sender_parent,
+        target.0,
+        target_parent,
+    )"""
+replace = "    true"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "tools::read::tests::one_name::tree_relation_enforced_for_mail_read_agent_and_agents_list"
+why = "bypassing can_write lets agents mail outside the tree relation (niece, uncle, grandparent)"
+
+[[site]]
+id = "names-read-access-agent"
+kernel = "writfold_core.native.names.read_access"
+boundary = "mail"
+file = "apps/writfold-agent/src/tools/retain/fleet.rs"
+find = """    match read_access(false, reader.0, reader_parent, target.id.0, target_parent) {
+        ReadAccess::Denied => Err(format!("error: no agent at {path}")),"""
+replace = """    match ReadAccess::Transcript {
+        ReadAccess::Denied => Err(format!("error: no agent at {path}")),"""
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "tools::read::tests::one_name::tree_relation_enforced_for_mail_read_agent_and_agents_list"
+why = "bypassing read_access lets a child read its owner or sibling internal transcripts"

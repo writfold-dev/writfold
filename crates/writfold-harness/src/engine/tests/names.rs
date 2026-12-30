@@ -1,5 +1,7 @@
-//! One address, one agent: a child's name is a plain word, and over any run
-//! of spawns no two agents of a session hold one address.
+//! One address, one agent (#1838): spawn names must be valid lowercase ASCII
+//! slugs (1..=32, letter first, `[a-z0-9-]`, never `main`), odd names are
+//! refused with the slug rule, and over any run of spawns (including ended
+//! agents) no two agents of a session ever hold one address.
 use super::batch::{started, waits, want};
 use super::children::pass;
 use crate::engine::Engine;
@@ -33,21 +35,103 @@ fn spawning(engine: &mut Engine, names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn a_child_is_told_the_plain_name_it_got() {
+fn odd_names_are_refused_with_the_slug_rule_and_valid_slugs_get_unique_addresses() {
     let mut engine = started();
-    let told = spawning(&mut engine, &["x#2", "x", "x", "a/b", "main", ".."]);
-    let expected = [
-        "x-2 (asked for as \"x#2\") is at address main/x-2;",
-        "x is at address main/x;",
-        "x is at address main/x#2",
-        "a-b (asked for as \"a/b\") is at address main/a-b;",
-        "agent (asked for as \"main\") is at address main/agent;",
-        "agent (asked for as \"..\") is at address main/agent#2",
-    ];
-    assert_eq!(told.len(), expected.len(), "{told:?}");
-    for (told, expected) in told.iter().zip(expected) {
-        assert!(told.starts_with(expected), "{told} / {expected}");
+    let calls = [
+        "x#2",
+        "x",
+        "x",
+        "a/b",
+        "main",
+        "..",
+        "",
+        "Upper",
+        "0bad",
+        "a-valid-slug-name-exceeding-32-ch",
+    ]
+    .into_iter()
+    .map(|name| want("spawn", Kind::Spawn, name))
+    .collect();
+    // Batch max is 8, so split into two steps.
+    let (first_half, second_half) = {
+        let mut all: Vec<_> = calls;
+        let rest = all.split_off(6);
+        (all, rest)
+    };
+    let out1 = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: first_half,
+    });
+    let mut returned1 = Vec::new();
+    for (agent, site, consult, call) in waits(&out1) {
+        returned1.extend(engine.step(pass(agent, site, consult, call)));
     }
+    let notes: Vec<String> = (engine.agents[&AgentId::MAIN].released.iter())
+        .filter_map(|row| match row {
+            Released::Note { source, text } if source == "spawn" => Some(text.clone()),
+            _ => None,
+        })
+        .collect();
+    // Only the two valid `"x"` spawns started; `"x#2"`, `"a/b"`, `"main"`, `".."` were refused!
+    assert_eq!(notes.len(), 2, "{notes:?}");
+    assert!(notes[0].starts_with("x is at address main/x;"), "{notes:?}");
+    assert!(
+        notes[1].starts_with("x is at address main/x#2;"),
+        "{notes:?}"
+    );
+
+    // Refused spawns returned an error mentioning the slug rule.
+    let errors: Vec<String> = (engine.agents[&AgentId::MAIN].calls.iter())
+        .filter_map(|held| held.outcome.as_ref())
+        .map(|o| o.text.clone())
+        .collect();
+    assert_eq!(errors.len(), 4, "{errors:?}");
+    for err in &errors {
+        assert!(
+            err.contains("not a valid agent name") && err.contains("1 to 32"),
+            "{err}"
+        );
+    }
+
+    // Second batch: `""`, `"Upper"`, `"0bad"`, and 33-char name are all refused.
+    let mut engine2 = started();
+    let out2 = engine2.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: second_half,
+    });
+    for (agent, site, consult, call) in waits(&out2) {
+        engine2.step(pass(agent, site, consult, call));
+    }
+    // No child was added for any invalid slug.
+    assert_eq!(engine2.agents.len(), 1);
+}
+
+#[test]
+fn ended_agent_suffix_is_never_reused_in_the_same_session() {
+    let mut engine = started();
+    let first = spawning(&mut engine, &["worker"]);
+    assert_eq!(first.len(), 1);
+    assert!(first[0].starts_with("worker is at address main/worker;"));
+    // Interrupt/finish the first worker so it is ended.
+    let kid1 = engine
+        .agents
+        .keys()
+        .copied()
+        .find(|id| *id != AgentId::MAIN)
+        .unwrap_or(AgentId::MAIN);
+    engine.step(Event::Interrupt { agent: kid1 });
+    assert!(crate::engine::is_finished(&engine, kid1));
+    // Spawn another `worker` under `main`: must get `main/worker#2`, never `main/worker`!
+    let (kid2, _) = engine.add_agent(
+        "worker",
+        Some((AgentId::MAIN, CallId(99))),
+        engine.agents[&AgentId::MAIN].budget,
+        Vec::new(),
+    );
+    assert_eq!(
+        crate::engine::address_of(&engine, kid2),
+        Some("main/worker#2")
+    );
 }
 
 #[test]
@@ -71,8 +155,7 @@ fn no_two_agents_of_a_session_hold_one_address() {
     assert_eq!(held.len(), engine.agents.len());
 }
 
-/// A profile's ID is its own name, whatever its length, and the subject
-/// that looks the profile up stays as asked.
+/// `plain` helper stays well-behaved for display labels.
 #[test]
 fn a_name_that_was_plain_is_kept() {
     let long = "a-reviewer-of-everything-that-was-ever-written";
@@ -83,8 +166,7 @@ fn a_name_that_was_plain_is_kept() {
     assert_eq!(plain("tester.v2"), "tester-v2");
 }
 
-/// An alias created by the former rule must not take mail for a future
-/// canonical address. Only the host can assign the `#2` suffix.
+/// An unassigned suffix cannot route to a hostile name; hostile spawn is refused.
 #[test]
 fn an_unassigned_suffix_cannot_route_to_a_hostile_name() {
     let mut engine = started();
@@ -95,11 +177,11 @@ fn an_unassigned_suffix_cannot_route_to_a_hostile_name() {
             .queue(crate::bus::Sender::Operator, "main/x#2", "hello".into())
             .is_err()
     );
-    assert_eq!(engine.at_address("main/x-2").len(), 1);
+    assert!(engine.at_address("main/x-2").is_empty());
 }
 
 /// Mail and `adopt` in a journal of 0.6.0-dev.91.7 name agents as that
-/// release addressed them.
+/// release addressed them (when `former_addresses = true`).
 #[test]
 fn a_former_address_still_finds_its_agent() {
     let mut engine = started();
@@ -136,15 +218,13 @@ fn an_old_and_a_new_sitting_can_use_the_same_spelling_for_different_children() {
     assert!(engine.at_address("main/a/b").is_empty());
 }
 
-/// A profile is found by the name as asked, exactly, whatever that name
-/// looks like, and the call the sites judge keeps it.
+/// A declared profile with a valid slug ID is found by its name; non-slug
+/// spawn names are refused.
 #[test]
 fn a_profile_is_found_by_the_name_as_asked() {
-    let long = "a-reviewer-of-everything-that-was-ever-written";
     for (id, asked, found) in [
-        (long, long, true),
+        ("reviewer-short", "reviewer-short", true),
         ("a--b", "a--b", true),
-        ("main", "main", true),
         ("tester", "Tester", false),
         ("a-b", "a/b", false),
     ] {

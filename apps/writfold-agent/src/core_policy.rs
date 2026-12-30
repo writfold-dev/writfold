@@ -253,6 +253,7 @@ impl CorePolicy {
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
+                let shown_record = self.names.next_record(agent);
                 self.seen.recorded(call.id);
                 self.shell_written(agent, call, outcome);
                 let record = u64::try_from(self.recorded).unwrap_or(u64::MAX);
@@ -273,7 +274,7 @@ impl CorePolicy {
                         self.hold(call.subject.trim(), &done.text, skill);
                     }
                 }
-                Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
+                Verdict::recorded(&format!("ledger:{}#{shown_record}", self.session))
             }
             Err(why) => Verdict::deny(
                 &format!(
@@ -297,7 +298,7 @@ impl CorePolicy {
                 return refused;
             }
         } else {
-            input.insert("agent_id".into(), Value::from(format!("agent-{agent}")));
+            input.insert("agent_id".into(), Value::from(self.names.actor_of(agent)));
             if let Some(kind) = self.children.get(&agent) {
                 input.insert("agent_type".into(), Value::from(kind.as_str()));
             }
@@ -411,6 +412,9 @@ impl Policy for CorePolicy {
         self.names.started(agent, kind);
         self.credit_given(agent.0);
         self.leave_site("subagent-start");
+    }
+    fn addressed(&mut self, agent: AgentId, _parent: Option<AgentId>, address: &str) {
+        self.names.addressed(agent, address);
     }
     fn way_out(&mut self, _agent: AgentId, call: &Call) -> Option<Question> {
         self.attempts_way_out(call)

@@ -62,6 +62,8 @@ private def calSpecs_0 : List ClaimSpec := [
 
 private def calSpecs_1 : List ClaimSpec := [
   { fn := `writfold_core.native.grants.give_back, theorems := [`Writfold.Core.Conform.give_back_implements], total := some `Writfold.Core.Conform.give_back_implements },
+  { fn := `writfold_core.native.grants.askable_meet, theorems := [`Writfold.Core.Conform.askable_meet_implements], total := some `Writfold.Core.Conform.askable_meet_implements },
+  { fn := `writfold_core.native.grants.can_raise, theorems := [`Writfold.Core.Conform.can_raise_implements], total := some `Writfold.Core.Conform.can_raise_implements },
   { fn := `writfold_core.native.mail.route, theorems := [`Writfold.Core.Conform.route_implements, `Writfold.Core.Conform.mailRoute_onto], total := some `Writfold.Core.Conform.route_implements },
   { fn := `writfold_core.native.mail.accept_send, theorems := [`Writfold.Core.Conform.accept_send_implements], total := some `Writfold.Core.Conform.accept_send_implements },
   { fn := `writfold_core.native.mail.can_take, theorems := [`Writfold.Core.Conform.can_take_implements], total := some `Writfold.Core.Conform.can_take_implements },
@@ -70,6 +72,8 @@ private def calSpecs_1 : List ClaimSpec := [
   { fn := `writfold_core.native.names.is_slug, theorems := [`Writfold.Core.Conform.is_slug_implements], total := some `Writfold.Core.Conform.is_slug_implements },
   { fn := `writfold_core.native.names.has_suffix, theorems := [`Writfold.Core.Conform.has_suffix_implements], total := some `Writfold.Core.Conform.has_suffix_implements },
   { fn := `writfold_core.native.names.next_suffix, theorems := [`Writfold.Core.Conform.next_suffix_implements], total := some `Writfold.Core.Conform.next_suffix_implements },
+  { fn := `writfold_core.native.names.can_write, theorems := [`Writfold.Core.Conform.can_write_implements], total := some `Writfold.Core.Conform.can_write_implements },
+  { fn := `writfold_core.native.names.read_access, theorems := [`Writfold.Core.Conform.read_access_implements, `Writfold.Core.Conform.readAccessOf_onto], total := some `Writfold.Core.Conform.read_access_implements },
   { fn := `writfold_core.native.run.attribute, theorems := [`Writfold.Core.Conform.attribute_implements], total := some `Writfold.Core.Conform.attribute_implements },
   { fn := `writfold_core.native.run.violates, theorems := [`Writfold.Core.Conform.violates_spec], total := some `Writfold.Core.Conform.violates_spec },
   { fn := `writfold_core.native.run.could, theorems := [`Writfold.Core.Conform.could_implements], total := some `Writfold.Core.Conform.could_implements },

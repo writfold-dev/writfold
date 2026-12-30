@@ -4,7 +4,7 @@
 use super::approvals::{self, guarded_send};
 use super::{Engine, Held};
 use crate::detail::Detail;
-use crate::event::{Command, View, Wanted};
+use crate::event::{Command, Wanted};
 use crate::id::{AgentId, CallId};
 use crate::site::Verdict;
 use crate::standings::{Reach, reach_of, reaches_in};
@@ -13,8 +13,8 @@ use crate::turn::Phase;
 use crate::wants::Names;
 use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
+use writfold_core::native::approval;
 use writfold_core::native::approval::Standing;
-use writfold_core::native::approval::{self, Mode};
 use writfold_core::native::authority::{self, By, Effect, Far, Name, Permitted, Said, Scope, Word};
 
 /// Fetching from the one `origin`.
@@ -129,9 +129,9 @@ impl Engine {
         }
         detail.owed = owed;
         if !lent.is_empty() {
+            let who = super::address_of(self, agent).unwrap_or("this agent");
             detail.once = vec![format!(
-                "agent {} was started without {}: a yes gives it for this call only",
-                agent.0,
+                "{who} was started without {}: a yes gives it for this call only",
                 lent.join(" and ")
             )];
             detail.offered.clear();
@@ -270,19 +270,6 @@ impl Engine {
             held.ruled = asks;
         }
         asks.then(|| verdict.reason.clone())
-    }
-
-    /// In open a rule's `ask` is held: a quiet line says it was let through.
-    pub(super) fn say_let_through(
-        &self,
-        agent: AgentId,
-        rule: Option<String>,
-        out: &mut Vec<Command>,
-    ) {
-        if let Some(why) = rule.filter(|_| self.mode() == Mode::Open) {
-            let text = format!("a rule asked about this call ({why}); open let it through");
-            out.push(Command::Show(View::Notice { agent, text }));
-        }
     }
 
     /// What `call` does: what its tool declared, or for the calls the

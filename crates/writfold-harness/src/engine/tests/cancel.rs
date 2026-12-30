@@ -127,7 +127,7 @@ fn stopping_a_child_cancels_its_running_call_and_tells_the_parent_what_is_known(
         told.trailer()
             .starts_with("# coverage=unknown source=agent:")
     );
-    assert_eq!(told.receipt.source, Some(format!("agent:{}", child.0)));
+    assert_eq!(told.receipt.source, Some("agent:main/tester".to_owned()));
     assert_eq!(told.receipt.coverage, Coverage::Unknown);
 }
 

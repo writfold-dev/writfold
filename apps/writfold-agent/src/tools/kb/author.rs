@@ -10,6 +10,8 @@ use writfold_harness::tool::Call;
 #[derive(Clone, Debug, Default)]
 pub struct Names {
     children: Arc<Mutex<BTreeMap<u32, String>>>,
+    addresses: Arc<Mutex<BTreeMap<u32, String>>>,
+    recorded_by_agent: Arc<Mutex<BTreeMap<u32, usize>>>,
     declared: Arc<Mutex<BTreeSet<String>>>,
 }
 
@@ -17,6 +19,41 @@ impl Names {
     pub(crate) fn started(&self, agent: AgentId, name: &str) {
         let mut names = self.children.lock().unwrap_or_else(PoisonError::into_inner);
         names.insert(agent.0, name.to_owned());
+    }
+
+    pub(crate) fn addressed(&self, agent: AgentId, address: &str) {
+        let mut addresses = self
+            .addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        addresses.insert(agent.0, address.to_owned());
+    }
+
+    /// Host-assigned path for `agent` (`main`, `main/c0`, ...), used as the
+    /// ledger's actor (#1838).
+    pub(crate) fn actor_of(&self, agent: u32) -> String {
+        let addresses = self
+            .addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        addresses.get(&agent).cloned().unwrap_or_else(|| {
+            if agent == 0 {
+                "main".to_owned()
+            } else {
+                format!("agent-{agent}")
+            }
+        })
+    }
+
+    /// Increment and return `agent`'s 1-based ledger record number (#1838).
+    pub(crate) fn next_record(&self, agent: u32) -> usize {
+        let mut counts = self
+            .recorded_by_agent
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let count = counts.entry(agent).or_default();
+        *count = count.saturating_add(1);
+        *count
     }
 
     /// The declared profiles: a child of one is recorded by its name. Any
@@ -37,11 +74,18 @@ impl Names {
             return format!("model:{model}");
         }
         let names = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+        let addresses = self
+            .addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let declared = self.declared.lock().unwrap_or_else(PoisonError::into_inner);
         let number = call.agent.0;
         match names.get(&number).filter(|name| declared.contains(*name)) {
             Some(name) => format!("model:{model} agent:{name}"),
-            None => format!("model:{model} agent:agent-{number}"),
+            None => match addresses.get(&number) {
+                Some(path) => format!("model:{model} agent:{path}"),
+                None => format!("model:{model} agent:agent-{number}"),
+            },
         }
     }
 
@@ -66,12 +110,19 @@ impl Names {
             Some("main".to_owned())
         } else {
             let names = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+            let addresses = self
+                .addresses
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             let declared = self.declared.lock().unwrap_or_else(PoisonError::into_inner);
             let number = call.agent.0;
             Some(
                 match names.get(&number).filter(|name| declared.contains(*name)) {
                     Some(name) => name.clone(),
-                    None => format!("agent-{number}"),
+                    None => addresses
+                        .get(&number)
+                        .cloned()
+                        .unwrap_or_else(|| format!("agent-{number}")),
                 },
             )
         };

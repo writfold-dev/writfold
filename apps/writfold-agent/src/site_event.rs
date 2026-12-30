@@ -75,7 +75,7 @@ pub fn native_read_event(
         policy.cwd_of(agent).display().to_string().into(),
     );
     if agent != 0 {
-        raw.insert("agent_id".into(), format!("agent-{agent}").into());
+        raw.insert("agent_id".into(), policy.names.actor_of(agent).into());
         raw.insert("agent_type".into(), "worker".into());
     }
     raw.insert("tool_name".into(), call.tool.clone().into());
@@ -158,7 +158,7 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
     event.call = Some(call.id.0.to_string());
     event.cwd = Some(policy.cwd_of(agent).display().to_string());
     if agent != 0 {
-        event.actor = format!("agent-{agent}");
+        event.actor = policy.names.actor_of(agent);
         event.actor_type = Some("worker".to_owned());
     }
     event.lines = outcome.and_then(|done| done.receipt.lines);

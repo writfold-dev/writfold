@@ -271,7 +271,7 @@ fn a_cut_of_the_main_agent_does_not_put_back_a_subagents_skill() -> TestResult {
     sitting.prompt("hand it on")?;
     assert_eq!(
         actors(&world.at, "child")?,
-        ["agent-1"],
+        ["main/alpha"],
         "the child loaded it"
     );
     assert_eq!(sitting.cut()?, Vec::<String>::new());
@@ -284,7 +284,7 @@ fn a_cut_writes_no_load_for_an_agent_that_did_not_make_it() -> TestResult {
     let sitting = sit(&world, handed_on())?;
     sitting.prompt("hand it on")?;
     sitting.cut()?;
-    assert_eq!(actors(&world.at, "child")?, ["agent-1"]);
+    assert_eq!(actors(&world.at, "child")?, ["main/alpha"]);
     sitting.over()
 }
 

@@ -104,7 +104,7 @@ fn a_refusal_is_the_sites_own_words_and_a_long_result_says_what_it_left() {
         returned(4, &long),
     ];
     let text = of(&journal, AgentId(1)).unwrap_or_default();
-    assert!(text.starts_with("refused: #3 at pre-tool: no edits for a reviewer\n"));
+    assert!(text.starts_with("refused: #1 at pre-tool: no edits for a reviewer\n"));
     assert!(text.ends_with("  | [3 lines not shown]\n"), "{text}");
 }
 

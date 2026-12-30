@@ -44,4 +44,42 @@ theorem lend_then_give_back (ps pp ap kept kid : Bool)
     (h : lend ps pp ap = some (kept, kid)) : giveBack kept kid = pp := by
   cases ps <;> cases pp <;> cases ap <;> simp_all [lend, giveBack]
 
+/-- Whether a child may ask the operator for one effect (#552): the meet of
+what its spawn asked and what its parent may ask, only when its parent may
+spawn. -/
+def askableMeet (parentSpawn parentAskable spawnAsks : Bool) : Bool :=
+  match parentSpawn with
+  | true => parentAskable && spawnAsks
+  | false => false
+
+/-- A child's `askable` set is the meet of what its spawn asked and its
+parent's, and is empty when the parent may not spawn (#552). -/
+theorem askable_narrow (ps pa sa : Bool) :
+    askableMeet ps pa sa = true ↔ ps = true ∧ pa = true ∧ sa = true := by
+  cases ps <;> cases pa <;> cases sa <;> simp [askableMeet]
+
+/-- At any depth, an effect in a descendant's `askable` set was in its
+ancestor's `askable` set (#552). -/
+theorem askable_narrow_depth (ps1 ps2 pa sa1 sa2 : Bool)
+    (h : askableMeet ps2 (askableMeet ps1 pa sa1) sa2 = true) : pa = true := by
+  have h1 := (askable_narrow ps2 (askableMeet ps1 pa sa1) sa2).mp h
+  exact ((askable_narrow ps1 pa sa1).mp h1.2.1).2.1
+
+/-- Whether an agent may raise a request to the operator (#552): the effect
+must be in its `askable` set, and an `ask` tool call also requires holding
+the `ask` effect. -/
+def canRaise (inAskable isAskCall holdsAsk : Bool) : Bool :=
+  if isAskCall then inAskable && holdsAsk else inAskable
+
+/-- A permission request is raised only for an effect its agent may ask for;
+otherwise the call is denied with no box (#552). -/
+theorem request_within_askable (inAskable isAskCall holdsAsk : Bool)
+    (h : canRaise inAskable isAskCall holdsAsk = true) : inAskable = true := by
+  cases inAskable <;> cases isAskCall <;> cases holdsAsk <;> simp_all [canRaise]
+
+/-- An `ask` call by an agent without the `ask` effect is denied (#552). -/
+theorem ask_needs_ask (inAskable holdsAsk : Bool)
+    (h : canRaise inAskable true holdsAsk = true) : holdsAsk = true := by
+  cases inAskable <;> cases holdsAsk <;> simp_all [canRaise]
+
 end Calculus.Grants

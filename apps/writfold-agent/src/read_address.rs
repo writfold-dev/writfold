@@ -1,19 +1,23 @@
-//! Address resolution for `read` (#1743): maps one read target to its store
-//! and cell (`path`, `git:REV:PATH`, `kb:ID`, `agent:N`, `task:N`, `result:N`)
-//! and refuses unknown `<scheme>:` prefixes with the list of known schemes.
+//! Address resolution for `read` (#1743, #1838): maps one read target to its store
+//! and cell (`path`, `git:REV:PATH`, `kb:ID`, `agent:PATH`, `agents:`, `task:N`,
+//! `result:N`) and refuses unknown `<scheme>:` prefixes with the list of known schemes.
 use std::path::{Component, Path};
-use writfold_harness::id::{AgentId, CallId};
+use writfold_core::native::names::is_slug;
+use writfold_harness::id::CallId;
 
 /// Known read address schemes, named in refusal messages.
-pub const KNOWN: &str = "path, git:<rev>:<path>, kb:<id>, agent:<id>, task:<id>, result:<id>";
+pub const KNOWN: &str =
+    "path, git:<rev>:<path>, kb:<id>, agent:<path>, agents:, task:<id>, result:<id>";
 
 /// The store and cell a `read` subject names.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Address {
     /// A file in the work tree, a work folder, or beyond the trees.
     File(String),
-    /// A subagent's transcript folded from the session journal (`agent:N`).
-    Agent(AgentId),
+    /// An agent's transcript or sibling result by host-assigned path (`agent:main/c0`, #1838).
+    Agent(String),
+    /// The agents this reader may see (`agents:`, #1838).
+    Agents,
     /// Retained output cut from an earlier tool call (`result:N`).
     Result(CallId),
     /// Background task output snapshot (`task:N`).
@@ -110,19 +114,51 @@ fn parse_kb(subject: &str, rest: &str) -> Result<Address, String> {
     Ok(Address::Kb(id.to_owned()))
 }
 
+fn valid_agent_segment(segment: &str) -> bool {
+    let (base, suffix) = match segment.split_once('#') {
+        Some((base, suffix)) => (base, Some(suffix)),
+        None => (segment, None),
+    };
+    if !is_slug(base.as_bytes()) {
+        return false;
+    }
+    match suffix {
+        None => true,
+        Some(num) => num
+            .parse::<u32>()
+            .ok()
+            .is_some_and(|n| n >= 2 && n.to_string() == num),
+    }
+}
+
+fn parse_agent(subject: &str, rest: &str) -> Result<Address, String> {
+    let mut parts = rest.split('/');
+    let ok = parts.next() == Some("main") && parts.all(valid_agent_segment);
+    if ok {
+        Ok(Address::Agent(rest.to_owned()))
+    } else {
+        Err(format!(
+            "error: invalid agent address {subject:?}; next: use agent:<path> (such as agent:main/c0)"
+        ))
+    }
+}
+
 /// Resolve a `read` subject to its store and cell.
 pub fn resolve(subject: &str) -> Result<Address, String> {
     let Some((scheme, rest)) = split_scheme(subject) else {
         return Ok(Address::File(subject.to_owned()));
     };
     match scheme {
-        "agent" => rest
-            .parse::<u32>()
-            .map(AgentId)
-            .map(Address::Agent)
-            .map_err(|_| {
-                format!("error: invalid agent address {subject:?}; next: use agent:<number>")
-            }),
+        "agent" => parse_agent(subject, rest),
+        "agents" => {
+            if rest.is_empty() {
+                Ok(Address::Agents)
+            } else {
+                Err(format!(
+                    "error: invalid agents address {subject:?}; next: use agents:"
+                ))
+            }
+        }
         "result" => rest
             .parse::<u64>()
             .map(CallId)
@@ -162,7 +198,16 @@ mod tests {
             Ok(Address::File("dir/a:b.rs".into()))
         );
         assert_eq!(resolve("./a:b.rs"), Ok(Address::File("./a:b.rs".into())));
-        assert_eq!(resolve("agent:3"), Ok(Address::Agent(AgentId(3))));
+        assert_eq!(resolve("agent:main"), Ok(Address::Agent("main".into())));
+        assert_eq!(
+            resolve("agent:main/c0"),
+            Ok(Address::Agent("main/c0".into()))
+        );
+        assert_eq!(
+            resolve("agent:main/c0#2/sub-1"),
+            Ok(Address::Agent("main/c0#2/sub-1".into()))
+        );
+        assert_eq!(resolve("agents:"), Ok(Address::Agents));
         assert_eq!(resolve("result:7"), Ok(Address::Result(CallId(7))));
         assert_eq!(resolve("task:2"), Ok(Address::Task(2)));
         assert_eq!(
@@ -203,7 +248,8 @@ mod tests {
             for known in [
                 "git:<rev>:<path>",
                 "kb:<id>",
-                "agent:<id>",
+                "agent:<path>",
+                "agents:",
                 "task:<id>",
                 "result:<id>",
             ] {
@@ -220,7 +266,13 @@ mod tests {
             "kb:",
             "kb:--all",
             "kb:a b",
+            "agent:1",
             "agent:abc",
+            "agent:main/",
+            "agent:main/..",
+            "agent:main/Upper",
+            "agent:main/c0#1",
+            "agents:extra",
             "task:abc",
             "result:abc",
         ] {

@@ -396,6 +396,8 @@ pub enum Command {
     Ask {
         request: RequestId,
         agent: AgentId,
+        /// Host-assigned address of the asking agent (`main/tester`, #552).
+        address: String,
         call: Call,
         place: (usize, usize),
     },
@@ -475,8 +477,13 @@ pub enum Released {
     Interrupted { call: CallId },
     /// What the operator asked, once the prompt site passed it.
     Prompt { text: String },
-    /// Mail from another agent. Data, never an instruction.
-    Mail { from: Sender, text: String },
+    /// Mail from another agent or the operator. Data, never an instruction.
+    /// `from_address` is set by the host (`main/c0`, `operator`; #1838).
+    Mail {
+        from: Sender,
+        from_address: String,
+        text: String,
+    },
     /// A picked file read for the prompt before it (#1043), or refused.
     Attached {
         path: String,

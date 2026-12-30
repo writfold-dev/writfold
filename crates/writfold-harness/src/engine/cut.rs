@@ -352,8 +352,8 @@ impl Engine {
                     Some(Status::Error | Status::Lost) => "failed".to_owned(),
                     None => format!("stopped after {} calls", child.calls),
                 };
-                let (name, number) = (&child.address, child.agent.0);
-                format!("{name} (agent {number}) {ended}, read agent:{number}")
+                let name = &child.address;
+                format!("{name} {ended}, read agent:{name}")
             })
             .collect();
         state.released.push(Released::Note {
@@ -387,9 +387,9 @@ fn ending(how: TurnEnded) -> &'static str {
 impl Left {
     /// The result of its spawn call when it had ended and nothing judged it.
     fn unchecked(&self, how: TurnEnded, words: &str) -> String {
-        let (name, number) = (&self.address, self.agent.0);
+        let name = &self.address;
         let mut text = format!(
-            "{UNCHECKED}. {name} (agent {number}) had ended before the turn {}; read agent:{number}.",
+            "{UNCHECKED}. {name} had ended before the turn {}; read agent:{name}.",
             ending(how)
         );
         if self.own_tree {
@@ -406,14 +406,14 @@ impl Left {
 
     /// The result of its spawn call: it was stopped with the turn.
     fn stopped(&self, how: TurnEnded) -> String {
-        let (name, number) = (&self.address, self.agent.0);
+        let name = &self.address;
         let end = if self.stopped_words.is_some() {
             "its stop had not been judged"
         } else {
             "it was stopped with the turn and made no report"
         };
         let mut text = format!(
-            "stopped: the turn {} while {name} (agent {number}) worked; {end}. It had made {} {}. What it did: read agent:{number}.",
+            "stopped: the turn {} while {name} worked; {end}. It had made {} {}. What it did: read agent:{name}.",
             if how == TurnEnded::Interrupted {
                 "was interrupted"
             } else {

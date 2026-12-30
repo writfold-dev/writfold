@@ -376,9 +376,58 @@ pub fn read(path: &Path) -> Read {
     }
 }
 
+/// Resolve the 1-based `n`-th `post-tool` record of `actor` in the ledger
+/// at `path` (#1838): `record=ledger:SESSION#N` shown to an agent counts
+/// only that agent's own records, and the ledger resolves it by actor.
+pub fn resolve_actor(path: &Path, actor: &str, n: usize) -> Option<Line> {
+    if n == 0 {
+        return None;
+    }
+    read(path)
+        .lines
+        .into_iter()
+        .filter(|line| !line.cut && line.actor == actor)
+        .nth(n - 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolve_actor_counts_each_actors_own_records() -> Result<(), String> {
+        let dir = writfold_runtime::testdir::Dir::new("ledger-actor").map_err(|e| e.to_string())?;
+        let path = dir.join("s.jsonl");
+        let make = |actor: &str, subject: &str| {
+            let mut ev = SiteEvent::new(Kind::Tool, "harness:writfold-agent");
+            ev.event = "post-tool";
+            ev.session = Some("s".into());
+            ev.actor = actor.to_owned();
+            ev.tool = "read".into();
+            ev.subject = Some(subject.into());
+            line(&ev, 100, "harness:writfold-agent", &dir)
+        };
+        append(&path, &make("main/c0", "a.rs"))?;
+        append(&path, &make("main/c0", "b.rs"))?;
+        append(&path, &make("main/c1", "c.rs"))?;
+        append(&path, &make("main/c0", "d.rs"))?;
+        append(&path, &make("main/c1", "e.rs"))?;
+        assert_eq!(
+            resolve_actor(&path, "main/c1", 1).map(|l| l.subject),
+            Some("c.rs".into())
+        );
+        assert_eq!(
+            resolve_actor(&path, "main/c1", 2).map(|l| l.subject),
+            Some("e.rs".into())
+        );
+        assert_eq!(resolve_actor(&path, "main/c1", 3), None);
+        assert_eq!(resolve_actor(&path, "main/c1", 0), None);
+        assert_eq!(
+            resolve_actor(&path, "main/c0", 3).map(|l| l.subject),
+            Some("d.rs".into())
+        );
+        Ok(())
+    }
 
     #[test]
     fn a_torn_or_foreign_line_makes_the_ledger_partial() -> Result<(), String> {

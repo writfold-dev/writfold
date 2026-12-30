@@ -21,13 +21,13 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=548 declared_out=422 remainder=0 of 970`
+`LAW_COVERAGE judged=552 declared_out=422 remainder=0 of 974`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=22 laws_only_of_them=88`
+`NOT_RUN kernels=21 laws_only_of_them=87`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -5555,6 +5555,50 @@ lend_then_give_back (ps pp ap kept kid : Bool) (h : lend ps pp ap = some (kept, 
 - Implemented by: `native.grants.give_back`, `native.grants.lend`
 - Caught by: `grants-law-give-back-forgets`
 
+### `Calculus.Grants.askable_narrow`
+
+A child's `askable` set is the meet of what its spawn asked and its parent's, and is empty when the parent may not spawn (#552).
+
+```lean
+askable_narrow (ps pa sa : Bool) : askableMeet ps pa sa = true ↔ ps = true ∧ pa = true ∧ sa = true
+```
+
+- Implemented by: `native.grants.askable_meet`
+- Caught by: `grants-law-askable-copied`
+
+### `Calculus.Grants.askable_narrow_depth`
+
+At any depth, an effect in a descendant's `askable` set was in its ancestor's `askable` set (#552).
+
+```lean
+askable_narrow_depth (ps1 ps2 pa sa1 sa2 : Bool) (h : askableMeet ps2 (askableMeet ps1 pa sa1) sa2 = true) : pa = true
+```
+
+- Implemented by: `native.grants.askable_meet`
+- Derived: two applications of askable_narrow; grants-law-askable-copied breaks askable_narrow
+
+### `Calculus.Grants.request_within_askable`
+
+A permission request is raised only for an effect its agent may ask for; otherwise the call is denied with no box (#552).
+
+```lean
+request_within_askable (inAskable isAskCall holdsAsk : Bool) (h : canRaise inAskable isAskCall holdsAsk = true) : inAskable = true
+```
+
+- Implemented by: `native.grants.can_raise`
+- Caught by: `grants-law-raise-outside-askable`
+
+### `Calculus.Grants.ask_needs_ask`
+
+An `ask` call by an agent without the `ask` effect is denied (#552).
+
+```lean
+ask_needs_ask (inAskable holdsAsk : Bool) (h : canRaise inAskable true holdsAsk = true) : holdsAsk = true
+```
+
+- Implemented by: `native.grants.can_raise`
+- Caught by: `grants-law-ask-without-grant`
+
 ## Which model a child runs on: the most specific name the operator's list allows; a project only narrows; a refusal names the set
 
 From `proofs/Calculus/Model.lean`.
@@ -6458,15 +6502,26 @@ A valid slug contains neither `'/'` (47) nor `'#'` (35).
 is_slug_no_sep (bytes : List Nat) (h : isSlug bytes = true) : 47 ∉ bytes ∧ 35 ∉ bytes
 ```
 
-- Proved, not yet run (#1838): `native.names.is_slug`
+- Implemented by: `native.names.is_slug`
 - Caught by: `names-law-slug-allows-slash`
+
+### `Calculus.Names.is_slug_letter_first`
+
+A valid slug starts with a lowercase ASCII letter and has length at most 32.
+
+```lean
+is_slug_letter_first (first : Nat) (rest : List Nat) (h : isSlug (first :: rest) = true) : 97 ≤ first ∧ first ≤ 122 ∧ (first :: rest).length ≤ 32
+```
+
+- Implemented by: `native.names.is_slug`
+- Caught by: `names-law-slug-allows-digit-first`
 
 ### `Calculus.Names.has_suffix_iff`
 
-`hasSuffix` reports exact membership.
+`hasSuffix` reports exact membership across live and ended holders.
 
 ```lean
-has_suffix_iff (taken : List Nat) (cand : Nat) : hasSuffix taken cand = true ↔ cand ∈ taken
+has_suffix_iff (holders : List Holder) (cand : Nat) : hasSuffix holders cand = true ↔ ∃ h ∈ holders, h.suffix = cand
 ```
 
 - Implemented by: `native.names.has_suffix`
@@ -6477,7 +6532,7 @@ has_suffix_iff (taken : List Nat) (cand : Nat) : hasSuffix taken cand = true ↔
 `nextSuffix` is always at least `1`.
 
 ```lean
-next_suffix_pos (taken : List Nat) : 1 ≤ nextSuffix taken
+next_suffix_pos (holders : List Holder) : 1 ≤ nextSuffix holders
 ```
 
 - Implemented by: `native.names.next_suffix`
@@ -6485,25 +6540,91 @@ next_suffix_pos (taken : List Nat) : 1 ≤ nextSuffix taken
 
 ### `Calculus.Names.next_suffix_fresh`
 
-`nextSuffix` is never among the already-assigned suffixes.
+`nextSuffix` is never held by any already-assigned agent (live or ended).
 
 ```lean
-next_suffix_fresh (taken : List Nat) : nextSuffix taken ∉ taken
+next_suffix_fresh (holders : List Holder) : ∀ h ∈ holders, h.suffix ≠ nextSuffix holders
 ```
 
 - Implemented by: `native.names.next_suffix`
-- Caught by: `names-law-next-suffix-skips-check`
+- Caught by: `names-law-live-only`, `names-law-next-suffix-skips-check`
 
 ### `Calculus.Names.assign_preserves_nodup`
 
-Adding `nextSuffix` to a duplicate-free session list preserves uniqueness.
+Adding `nextSuffix` to a duplicate-free session list preserves uniqueness across live and ended agents.
 
 ```lean
-assign_preserves_nodup (taken : List Nat) (h : taken.Nodup) : (nextSuffix taken :: taken).Nodup
+assign_preserves_nodup (holders : List Holder) (h : (holders.map Holder.suffix).Nodup) : (nextSuffix holders :: holders.map Holder.suffix).Nodup
 ```
 
 - Implemented by: `native.names.next_suffix`
-- Derived: List.nodup_cons over next_suffix_fresh; names-law-next-suffix-skips-check breaks next_suffix_fresh
+- Derived: List.nodup_cons over next_suffix_fresh; names-law-next-suffix-skips-check and names-law-live-only break next_suffix_fresh
+
+### `Calculus.Names.operator_can_write`
+
+The person may write to any agent.
+
+```lean
+operator_can_write (sender : Nat) (sp : Option Nat) (target : Nat) (tp : Option Nat) : canWrite true sender sp target tp = true
+```
+
+- Implemented by: `native.names.can_write`
+- Caught by: `names-law-write-no-operator`
+
+### `Calculus.Names.can_write_iff`
+
+An agent may write exactly to its owner, what it owns, or its siblings.
+
+```lean
+can_write_iff (sender : Nat) (sp : Option Nat) (target : Nat) (tp : Option Nat) : canWrite false sender sp target tp = true ↔ sender ≠ target ∧ (sp = some target ∨ tp = some sender ∨ ∃ p, sp = some p ∧ tp = some p)
+```
+
+- Implemented by: `native.names.can_write`
+- Caught by: `names-law-write-any`
+
+### `Calculus.Names.operator_reads_transcript`
+
+The person may read any agent's full transcript.
+
+```lean
+operator_reads_transcript (reader : Nat) (rp : Option Nat) (target : Nat) (tp : Option Nat) : readAccess true reader rp target tp = .transcript
+```
+
+- Implemented by: `native.names.read_access`
+- Caught by: `names-law-read-no-operator`
+
+### `Calculus.Names.read_transcript_iff`
+
+An agent reads the full transcript of what it owns, and nothing else.
+
+```lean
+read_transcript_iff (reader : Nat) (rp : Option Nat) (target : Nat) (tp : Option Nat) : readAccess false reader rp target tp = .transcript ↔ reader ≠ target ∧ tp = some reader
+```
+
+- Implemented by: `native.names.read_access`
+- Caught by: `names-law-read-sibling-transcript`, `names-law-read-owner`
+
+### `Calculus.Names.read_result_only_iff`
+
+An agent reads the result only of its siblings (same parent, distinct, not owned).
+
+```lean
+read_result_only_iff (reader : Nat) (rp : Option Nat) (target : Nat) (tp : Option Nat) : readAccess false reader rp target tp = .resultOnly ↔ reader ≠ target ∧ tp ≠ some reader ∧ ∃ p, rp = some p ∧ tp = some p
+```
+
+- Implemented by: `native.names.read_access`
+- Caught by: `names-law-read-sibling-transcript`, `names-law-read-owner`
+
+### `Calculus.Names.read_owner_denied`
+
+Reading one's own owner (parent) is denied whenever there is no parent cycle.
+
+```lean
+read_owner_denied (reader target : Nat) (tp : Option Nat) (h1 : tp ≠ some reader) (h2 : tp ≠ some target) : readAccess false reader (some target) target tp = .denied
+```
+
+- Implemented by: `native.names.read_access`
+- Caught by: `names-law-read-owner`
 
 ## A command left running: it reaches no more than its run, takes one end, is told once and wakes the model within a bound
 
@@ -17920,7 +18041,6 @@ kernel that runs, or it goes.
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.absent.takes` | #1082 | `Calculus.Absent.takes_only_its_own`, `Calculus.Absent.outside_never_taken`, `Calculus.Absent.seen_never_again`, `Calculus.Absent.unfit_never_taken`, `Calculus.Absent.fit_line_taken`, `Calculus.Absent.first_skip_stable` | — |
 | `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
-| `native.names.is_slug` | #1838 | `Calculus.Names.is_slug_no_sep` | — |
 | `native.picture.admit` | #1593 | `Calculus.Picture.stored_within`, `Calculus.Picture.unstated_stores_nothing`, `Calculus.Picture.other_kind_path_only`, `Calculus.Picture.unread_never_stored`, `Calculus.Picture.barred_never_stored`, `Calculus.Picture.crowded_never_stored` | — |
 | `native.picture.after` | #1593 | `Calculus.Picture.accepted_stays`, `Calculus.Picture.unjudged_stays`, `Calculus.Picture.unaccepted_leaves`, `Calculus.Picture.leave_iff` | — |
 | `native.picture.again` | #1593 | `Calculus.Picture.again_needs_a_leave`, `Calculus.Picture.again_at_most_once` | — |
@@ -18208,6 +18328,8 @@ kernel that runs, or it goes.
 | `native.goal.stop` | `Calculus.Goal.stop` | `Writfold.Core.Conform.goal_stop_implements` |
 | `native.goal.stops` | `Calculus.Goal.stops` | `Writfold.Core.Conform.goal_stops_implements` |
 | `native.goal.wake` | `Calculus.Goal.wake` | `Writfold.Core.Conform.goal_wake_implements` |
+| `native.grants.askable_meet` | `Calculus.Grants.askableMeet` | `Writfold.Core.Conform.askable_meet_implements` |
+| `native.grants.can_raise` | `Calculus.Grants.canRaise` | `Writfold.Core.Conform.can_raise_implements` |
 | `native.grants.give_back` | `Calculus.Grants.giveBack` | `Writfold.Core.Conform.give_back_implements` |
 | `native.grants.lend` | `Calculus.Grants.lend` | `Writfold.Core.Conform.lend_implements` |
 | `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
@@ -18241,9 +18363,11 @@ kernel that runs, or it goes.
 | `native.model.row` | `Calculus.Model.row` | `Writfold.Core.Conform.model_row_implements` |
 | `native.model.sent` | `Calculus.Model.sent` | `Writfold.Core.Conform.model_sent_implements` |
 | `native.model.usable` | `Calculus.Model.usable` | `Writfold.Core.Conform.model_usable_implements` |
+| `native.names.can_write` | `Calculus.Names.canWrite` | `Writfold.Core.Conform.can_write_implements` |
 | `native.names.has_suffix` | `Calculus.Names.hasSuffix` | `Writfold.Core.Conform.has_suffix_implements` |
 | `native.names.is_slug` | `Calculus.Names.isSlug` | `Writfold.Core.Conform.is_slug_implements` |
 | `native.names.next_suffix` | `Calculus.Names.nextSuffix` | `Writfold.Core.Conform.next_suffix_implements` |
+| `native.names.read_access` | `Calculus.Names.readAccess` | `Writfold.Core.Conform.read_access_implements` |
 | `native.picture.admit` | `Calculus.Picture.admit` | `Writfold.Core.Conform.picture_admit_implements` |
 | `native.picture.after` | `Calculus.Picture.after` | `Writfold.Core.Conform.picture_after_implements` |
 | `native.picture.again` | `Calculus.Picture.again` | `Writfold.Core.Conform.picture_again_implements` |

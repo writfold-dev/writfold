@@ -52,8 +52,7 @@ impl Engine {
         }
         let mut ids = Vec::new();
         for want in wanted {
-            self.next_call = self.next_call.saturating_add(1);
-            let id = CallId(self.next_call);
+            let id = self.call_ids.next_for(agent);
             self.owners.insert(id, agent);
             ids.push(id);
             if let Some(state) = self.agents.get_mut(&agent) {
@@ -79,8 +78,7 @@ impl Engine {
         };
         for want in wanted {
             state.tally.refuse();
-            self.next_call = self.next_call.saturating_add(1);
-            let call = CallId(self.next_call);
+            let call = self.call_ids.next_for(agent);
             out.push(Command::Release(Release {
                 agent,
                 call,

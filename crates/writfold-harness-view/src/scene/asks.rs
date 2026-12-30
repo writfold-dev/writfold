@@ -13,6 +13,8 @@ use writfold_harness::{
 pub struct AskRow {
     pub request: RequestId,
     pub agent: AgentId,
+    /// Host-assigned path address of the asking agent (`main`, `main/tester`, ...; #552).
+    pub address: String,
     pub tool: String,
     /// The exact bytes of what would run.
     pub subject: String,
@@ -72,6 +74,27 @@ fn said(answer: Answer, words: Option<&str>) -> String {
         Some(words) => crate::decide::escape(&format!("you: {said} · \"{words}\"")),
         None => format!("you: {said}"),
     }
+}
+
+/// Host-assigned path address (`main`, `main/tester`, ...) for `agent`, or
+/// empty when the scene has no row for it yet (#552, #1838).
+fn address_of(agents: &[super::AgentRow], agent: AgentId) -> String {
+    let mut parts = Vec::new();
+    let mut cur = Some(agent);
+    let mut guard = 0;
+    while let Some(id) = cur {
+        guard += 1;
+        if guard > 32 {
+            break;
+        }
+        let Some(row) = agents.iter().find(|r| r.agent == id) else {
+            break;
+        };
+        parts.push(row.name.as_str());
+        cur = row.parent;
+    }
+    parts.reverse();
+    parts.join("/")
 }
 
 impl Scene {
@@ -137,6 +160,7 @@ impl Scene {
                 let row = AskRow {
                     request: *request,
                     agent: *agent,
+                    address: address_of(&self.agents, *agent),
                     tool: tool.clone(),
                     subject: subject.clone(),
                     argv: argv.clone(),

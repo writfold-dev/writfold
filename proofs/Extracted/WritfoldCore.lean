@@ -129,6 +129,7 @@ public import Extracted.WritfoldCore.Native.Model.Efforts
 public import Extracted.WritfoldCore.Native.Model.Efforts.Types
 public import Extracted.WritfoldCore.Native.Model.Types
 public import Extracted.WritfoldCore.Native.Names
+public import Extracted.WritfoldCore.Native.Names.Types
 public import Extracted.WritfoldCore.Native.Picture
 public import Extracted.WritfoldCore.Native.Picture.Types
 public import Extracted.WritfoldCore.Native.Policy

@@ -290,7 +290,7 @@ impl Driver {
         shown: &mut Vec<View>,
     ) {
         match command {
-            Command::Show(view) => show_view(view, ports, shown),
+            Command::Show(view) => show_view(view, engine, ports, shown),
             Command::Release(release) => self.released(release, ports, shown),
             // The releases of the step were carried out first, so the
             // journal holds every one of them now.
@@ -408,6 +408,11 @@ impl Driver {
             return;
         }
         let tools = ports.tools;
+        tools.record_call(
+            call.agent,
+            call.id,
+            crate::engine::local_call_of(engine, call.id),
+        );
         let mut outcome = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
@@ -444,9 +449,18 @@ fn record_mail_fate(
     }
 }
 
-fn show_view(view: View, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
-    if let View::AgentAdded { agent, name, .. } = &view {
+fn show_view(view: View, engine: &Engine, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+    if let View::AgentAdded {
+        agent,
+        parent,
+        name,
+    } = &view
+    {
         ports.policy.started(*agent, name);
+        if let Some(address) = crate::engine::address_of(engine, *agent) {
+            ports.policy.addressed(*agent, *parent, address);
+            ports.tools.addressed(*agent, *parent, address);
+        }
     }
     if let View::Mode(mode) = &view {
         ports.policy.mode(mode);

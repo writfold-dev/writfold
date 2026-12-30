@@ -111,6 +111,7 @@ pub(crate) fn journaled(
             let open_changes = journal::change::open_changes(&read.rows);
             let (engine, first) = resume((&at, read), (&policy.ws, session), driver, (model, out))?;
             policy.recall(&first);
+            sync_addresses(policy, &engine);
             // After a resume every agent's view of every file is lost (#1584).
             policy.seen.resumed(&engine.agents());
             let mut notices = recover_open_changes(open_changes, policy, &mut file, out)?;
@@ -268,6 +269,20 @@ fn resume(
     // What is counted as uncertain now is from an earlier sitting (#972).
     driver.push(Event::Uncertain(Count::Carried));
     Ok((engine, commands))
+}
+
+/// Sync every replayed agent's host-assigned address into `policy` (#1838).
+fn sync_addresses(policy: &mut CorePolicy, engine: &Engine) {
+    for agent in engine.agents() {
+        if let Some(address) = writfold_harness::engine::address_of(engine, agent) {
+            writfold_harness::port::Policy::addressed(
+                policy,
+                agent,
+                writfold_harness::engine::parent_of(engine, agent),
+                address,
+            );
+        }
+    }
 }
 
 /// The scene of what a resume shows again.

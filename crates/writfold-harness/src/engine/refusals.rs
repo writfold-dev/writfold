@@ -161,6 +161,24 @@ impl Engine {
         askable_name(act).is_some() && self.may_ask(agent, act)
     }
 
+    /// In open a rule's `ask` is held: a quiet line says it was let through.
+    pub(super) fn say_let_through(
+        &self,
+        agent: AgentId,
+        rule: Option<String>,
+        out: &mut Vec<crate::event::Command>,
+    ) {
+        if let Some(why) =
+            rule.filter(|_| self.mode() == writfold_core::native::approval::Mode::Open)
+        {
+            let text = format!("a rule asked about this call ({why}); open let it through");
+            out.push(crate::event::Command::Show(crate::event::View::Notice {
+                agent,
+                text,
+            }));
+        }
+    }
+
     /// Why an agent that may not ask is refused a call it would be asked
     /// about: the first right it lacks and does not name.
     pub(super) fn may_not_ask(&self, call: &Call) -> (String, String) {

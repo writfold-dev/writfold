@@ -3,7 +3,7 @@
 //! The mocks in [`crate::mock`] implement them with canned answers.
 use crate::{
     event::{Event, Released, Wanted},
-    id::AgentId,
+    id::{AgentId, CallId},
     site::{Site, Verdict},
     tool::{Allowed, Call, Kind, Outcome, Tool},
 };
@@ -264,6 +264,10 @@ pub trait Policy {
     /// a stop rule that names agent types judges its stop by this name.
     fn started(&mut self, _agent: AgentId, _kind: &str) {}
 
+    /// An agent received its host-assigned path address (`main`, `main/c0`,
+    /// `main/c0#2`; #1838).
+    fn addressed(&mut self, _agent: AgentId, _parent: Option<AgentId>, _address: &str) {}
+
     /// A skill was put in `agent`'s context by the host, as a spawned
     /// profile's start does (#531): record it as that agent's own load.
     fn loaded(&mut self, _agent: AgentId, _skill: &str) -> Result<(), String> {
@@ -393,6 +397,13 @@ pub trait Tools: Sync {
 
     /// Stop a running background task by its session task ID (#989).
     fn stop_task(&self, _id: u64) {}
+
+    /// An agent received its host-assigned path address (`main`, `main/c0`,
+    /// ...; #1838).
+    fn addressed(&self, _agent: AgentId, _parent: Option<AgentId>, _address: &str) {}
+
+    /// Record the per-agent 1-based local call number for `call` (#1838).
+    fn record_call(&self, _agent: AgentId, _call: CallId, _local: u64) {}
 }
 
 /// The session journal (#470): every event the engine applied and, for

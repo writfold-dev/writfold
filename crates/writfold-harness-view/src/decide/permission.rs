@@ -311,7 +311,12 @@ pub(super) fn lines(boxed: &Box, ask: &AskRow, name: &dyn Fn(AgentId) -> String,
     };
     let room = page.room;
     let rail = page.rail();
-    title(ask, &name(ask.agent), ask.agent == AgentId::MAIN, page);
+    let who = if ask.address.is_empty() {
+        name(ask.agent)
+    } else {
+        ask.address.clone()
+    };
+    title(ask, &who, ask.agent == AgentId::MAIN, page);
     command(draft, ask, page);
     for line in facts::lines(ask, room, rail) {
         page.push(line);

@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use writfold_harness::claim::Claimed;
-use writfold_harness::id::CallId;
+use writfold_harness::id::{AgentId, CallId};
 use writfold_runtime::process;
 
 /// How one contained process ended.
@@ -94,7 +94,7 @@ pub(super) fn supervise(
     claimed: &Claimed,
     mut cmd: std::process::Command,
     (timeout, stop): (Duration, &Arc<AtomicBool>),
-    kept_as: Option<(&Retained, CallId)>,
+    kept_as: Option<(&Retained, AgentId, CallId)>,
     progress: &mut dyn FnMut(&str),
 ) -> (Ended, String) {
     if let Err(why) = claimed.of(writfold_harness::wants::Act::Run) {
@@ -198,7 +198,10 @@ fn missing(holders: &[u32], leader: Pid) -> String {
 /// line boundaries. If anything was cut, the whole of what was drained is
 /// kept as the call's result and the text says where; without a place to
 /// keep it, it only counts what is gone.
-fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>) -> String {
+fn shown(
+    streams: &[(&str, keep::Drained)],
+    kept_as: Option<(&Retained, AgentId, CallId)>,
+) -> String {
     let (mut text, mut whole) = (String::new(), Vec::new());
     let (mut hidden, mut lost) = (0_usize, 0_usize);
     for (name, drained) in streams {
@@ -216,19 +219,18 @@ fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>
     if hidden == 0 {
         return text;
     }
-    let call = kept_as.and_then(|(store, call)| store.keep(call, &whole).then_some(call));
-    match call {
-        Some(call) => {
+    let kept = kept_as.and_then(|(store, agent, call)| store.keep_for(agent, call, &whole));
+    match kept {
+        Some(id) => {
             text.push_str(&format!(
-                "\n[{hidden} bytes not shown; retained as result:{id}",
-                id = call.0
+                "\n[{hidden} bytes not shown; retained as result:{id}"
             ));
             if lost > 0 {
                 text.push_str(&format!(
                     "; {lost} bytes past the retained limit were not kept"
                 ));
             }
-            text.push_str(&format!("]\nnext: read result:{}\n", call.0));
+            text.push_str(&format!("]\nnext: read result:{id}\n"));
         }
         None => text.push_str(&format!("\n[{hidden} bytes not kept]\n")),
     }

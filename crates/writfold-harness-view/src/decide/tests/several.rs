@@ -12,6 +12,33 @@ fn tab(id: u64) -> Tab {
 }
 
 #[test]
+fn decision_box_head_shows_host_assigned_agent_address() {
+    let line_text = |line: &crate::line::Line| -> String { line.runs().map(|(_, s)| s).collect() };
+    let mut perm = plain(1);
+    perm.address = "main/tester".into();
+    let perm_painted =
+        Box::new(&[perm.clone()], false).paint(&[perm], &|_| "fallback".into(), room(80));
+    let perm_text = perm_painted
+        .lines
+        .iter()
+        .map(line_text)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(perm_text.contains("main/tester wants to"), "{perm_text}");
+
+    let mut q = query(2, false, true);
+    q.address = "main/tester".into();
+    let q_painted = Box::new(&[q.clone()], false).paint(&[q], &|_| "fallback".into(), room(80));
+    let q_text = q_painted
+        .lines
+        .iter()
+        .map(line_text)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(q_text.contains("main/tester asks:"), "{q_text}");
+}
+
+#[test]
 fn answers_are_kept_and_nothing_is_sent_before_submit() {
     let asks = [plain(1), plain(2), query(3, false, false)];
     let mut reader = Reader::new(&asks, false);

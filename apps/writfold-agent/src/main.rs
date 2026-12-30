@@ -11,6 +11,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const AGENT: &str = concat!("writfold/", env!("CARGO_PKG_VERSION"));
 
 mod absent;
+mod agents_cmd;
 mod attempts;
 mod auth;
 #[cfg(test)]
@@ -216,6 +217,9 @@ fn main() -> ExitCode {
         return code;
     }
     if let Some(code) = inbox::main_with(&args) {
+        return code;
+    }
+    if let Some(code) = agents_cmd::main_with(&args) {
         return code;
     }
     if let Some(code) = trees::cli::main_with(&args) {

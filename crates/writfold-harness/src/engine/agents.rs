@@ -134,6 +134,9 @@ impl Engine {
     /// ends. The budget kernel decides whether it may start and what it
     /// gets (#525); a refused spawn is a call that ran and failed.
     fn spawn(&mut self, call: &Call, out: &mut Vec<Command>) {
+        if let Err(text) = super::spawn_args::check_slug(self.former_addresses, &call.subject) {
+            return self.returned(call.id, report(Status::Error, text), out);
+        }
         let Some(parent) = self.agents.get(&call.agent) else {
             return;
         };
@@ -203,8 +206,7 @@ impl Engine {
             profile.as_ref().and_then(|p| p.askable.as_deref()),
         );
         let (askable, given) = self.askable_for(call.agent, parent_spawn, ask_cfg);
-        self.start_child(
-            call,
+        let args = (
             kid,
             held,
             askable,
@@ -212,21 +214,23 @@ impl Engine {
             (picked, given),
             options,
             profile,
-            out,
         );
+        self.start_child(call, args, out);
     }
 
-    #[expect(clippy::too_many_arguments, reason = "internal spawn hand-off")]
+    #[expect(clippy::type_complexity, reason = "internal spawn hand-off")]
     fn start_child(
         &mut self,
         call: &Call,
-        kid: Budget,
-        held: Vec<Act>,
-        askable: Vec<Act>,
-        where_to: (Admit, Option<u64>),
-        (picked, given): (Option<crate::children::Picked>, String),
-        options: super::spawn_args::Options,
-        profile: Option<crate::profile::Profile>,
+        (kid, held, askable, where_to, (picked, given), options, profile): (
+            Budget,
+            Vec<Act>,
+            Vec<Act>,
+            (Admit, Option<u64>),
+            (Option<crate::children::Picked>, String),
+            super::spawn_args::Options,
+            Option<crate::profile::Profile>,
+        ),
         out: &mut Vec<Command>,
     ) {
         // A declared profile offers tools covering its grant; a plain child
@@ -414,7 +418,8 @@ impl Engine {
             held.child_said = Some(said);
             held.child_status = Some(status);
         }
-        let mut outcome = reported(status, text, Some(from));
+        let from_addr = super::address_of(self, from).map(str::to_owned);
+        let mut outcome = reported(status, text, from_addr.as_deref());
         outcome.receipt.coverage = coverage;
         if how == Ended::Interrupted && stopped {
             outcome.did = vec![crate::did::Did::Stopped];

@@ -133,7 +133,11 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
 
 /// Who asks, what, and how many may be picked.
 fn title(ask: &AskRow, question: &Question, name: &dyn Fn(AgentId) -> String, page: &mut Page) {
-    let who = name(ask.agent);
+    let who = if ask.address.is_empty() {
+        name(ask.agent)
+    } else {
+        ask.address.clone()
+    };
     let tone = if ask.agent == AgentId::MAIN {
         Tone::Strong
     } else {

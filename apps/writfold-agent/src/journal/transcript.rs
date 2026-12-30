@@ -65,6 +65,7 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     let mut out: Vec<String> = Vec::new();
     let mut said = String::new();
     let mut parents = Parents::new(lines, agent);
+    let mut local = LocalNumbers::default();
     for line in lines {
         if let Line::Applied(Event::ModelText { agent: who, text }) = line {
             if *who == agent {
@@ -72,8 +73,8 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             }
             continue;
         }
-        let mut mine = parents.gave(line);
-        row(&mut mine, line, agent, &owners);
+        let mut mine = parents.gave(line, &mut local);
+        row(&mut mine, line, agent, &owners, &mut local);
         if !mine.is_empty() {
             if !said.is_empty() {
                 rows(&mut out, "said: ", &said);
@@ -93,6 +94,23 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     let mut text = out.join("\n");
     text.push('\n');
     Some(text)
+}
+
+/// Per-agent 1-based call numbering (#1838): depends only on this agent's
+/// own calls so sibling activity never changes its transcript bytes.
+#[derive(Default)]
+struct LocalNumbers {
+    next: u64,
+    by_call: HashMap<CallId, u64>,
+}
+
+impl LocalNumbers {
+    fn of(&mut self, call: CallId) -> u64 {
+        *self.by_call.entry(call).or_insert_with(|| {
+            self.next = self.next.saturating_add(1);
+            self.next
+        })
+    }
 }
 
 /// What a subagent's parent gave it: its task, the profile it named and its
@@ -128,12 +146,24 @@ impl Parents {
     }
 
     /// The rows the parent's side of `line` makes, the engine stepped by it.
-    fn gave(&mut self, line: &Line) -> Vec<String> {
+    fn gave(&mut self, line: &Line, local: &mut LocalNumbers) -> Vec<String> {
         let mut out = Vec::new();
         if let Line::Applied(event) = line {
             for command in self.engine.step(event.clone()) {
-                if let Command::Show(view) = command {
-                    self.shown(&mut out, view);
+                match command {
+                    Command::Show(view) => self.shown(&mut out, view),
+                    Command::Consult {
+                        site: writfold_harness::site::Site::PostTool,
+                        agent,
+                        call: Some(call),
+                        outcome: Some(outcome),
+                        ..
+                    } if agent == self.agent && call.kind == writfold_harness::tool::Kind::Ask => {
+                        let num = local.of(call.id);
+                        let head = format!("result: #{num} {}: ", status(outcome.status));
+                        rows(&mut out, &head, &outcome.text);
+                    }
+                    _ => {}
                 }
             }
         }
@@ -181,7 +211,13 @@ fn asked(out: &mut Vec<String>, tool: &str, subject: &str, args: &str) {
 }
 
 /// The rows one journal line makes for `agent`, if it is one of its own.
-fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<CallId, AgentId>) {
+fn row(
+    out: &mut Vec<String>,
+    line: &Line,
+    agent: AgentId,
+    owners: &HashMap<CallId, AgentId>,
+    local: &mut LocalNumbers,
+) {
     match line {
         Line::Applied(Event::Prompt { agent: who, text }) if *who == agent => {
             rows(out, "prompt: ", text);
@@ -211,7 +247,8 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
             verdict,
             ..
         }) if *who == agent && verdict.decision == Decision::Deny => {
-            let head = format!("refused: #{} at {}: ", call.0, site.name());
+            let num = local.of(*call);
+            let head = format!("refused: #{num} at {}: ", site.name());
             rows(out, &head, &verdict.reason);
         }
         Line::Intent {
@@ -220,12 +257,16 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
             tool,
             subject,
             ..
-        } if *who == agent => out.push(format!("ran: #{} {tool} {subject}", call.0)),
+        } if *who == agent => {
+            let num = local.of(*call);
+            out.push(format!("ran: #{num} {tool} {subject}"));
+        }
         Line::Applied(Event::ToolReturned { call, outcome })
             if owners.get(call) == Some(&agent) =>
         {
             let total = outcome.text.lines().count();
-            let head = format!("result: #{} {}: ", call.0, status(outcome.status));
+            let num = local.of(*call);
+            let head = format!("result: #{num} {}: ", status(outcome.status));
             let shown: Vec<&str> = outcome.text.lines().take(SHOWN).collect();
             rows(out, &head, &shown.join("\n"));
             if total > SHOWN {

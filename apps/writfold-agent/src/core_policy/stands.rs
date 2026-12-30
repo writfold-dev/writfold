@@ -27,7 +27,7 @@ impl CorePolicy {
     /// written. None when it cannot be read.
     pub(super) fn owed(&self, agent: AgentId) -> Option<Option<String>> {
         self.pinned().ok()?;
-        let id = format!("agent-{}", agent.0);
+        let id = self.names.actor_of(agent.0);
         let child = (agent.0 != 0).then(|| {
             let kind = self.children.get(&agent.0).map_or("", String::as_str);
             (id.as_str(), kind)

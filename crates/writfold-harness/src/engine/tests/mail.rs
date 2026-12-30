@@ -191,7 +191,8 @@ fn the_operator_s_mail_is_judged_queued_and_delivered_with_the_next_request() {
     assert!(
         released.is_some_and(|rows| rows.iter().any(|row| matches!(
             row,
-            Released::Mail { from: Sender::Operator, text } if text == "also cover TIMEOUT_MS=-1"
+            Released::Mail { from: Sender::Operator, from_address, text }
+                if from_address == "operator" && text == "also cover TIMEOUT_MS=-1"
         ))),
         "{sent:?}"
     );

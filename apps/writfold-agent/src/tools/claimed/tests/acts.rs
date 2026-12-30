@@ -140,7 +140,7 @@ pub(super) fn a_long_result_kept() -> TestResult {
         "retain",
         "PATH=$R/bin:$PATH probe one; seq 1 100000",
         &["results", "tree/.git"],
-        &["results/1"],
+        &["results/a0-1"],
     )
 }
 

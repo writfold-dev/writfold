@@ -14,6 +14,8 @@ use crate::tool::Kind;
 use writfold_core::guard::Decision;
 use writfold_core::native::authority::Act;
 
+mod children;
+
 fn spawn(engine: &mut Engine, parent: AgentId, args: &str) -> (Vec<Command>, AgentId) {
     let first = engine.step(Event::ModelCalls {
         agent: parent,

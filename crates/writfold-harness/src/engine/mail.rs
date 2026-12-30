@@ -13,9 +13,15 @@ use crate::{
     tool::Status,
     turn::Phase,
 };
-use writfold_core::{guard::Decision, native::mail};
+use writfold_core::{
+    guard::Decision,
+    native::{
+        mail::{self, Route},
+        names,
+    },
+};
 
-mod addresses;
+pub(super) mod addresses;
 mod bounce;
 pub(crate) use bounce::{
     PendingSend, bounce_program_on_end, emit_fate, queue_with, refuse_program_delivery,
@@ -25,11 +31,30 @@ fn count(items: usize) -> u32 {
     u32::try_from(items).unwrap_or(u32::MAX)
 }
 
+/// Whether `from` may write to `target` under the tree relation (#1838).
+fn may_mail_target(engine: &Engine, from: Sender, target: AgentId) -> bool {
+    let (is_operator, sender_id, sender_parent) = match from {
+        Sender::Operator | Sender::Program => (true, 0, None),
+        Sender::Agent(id) => (false, id.0, addresses::parent_of(engine, id).map(|p| p.0)),
+    };
+    let target_parent = addresses::parent_of(engine, target).map(|p| p.0);
+    names::can_write(
+        is_operator,
+        sender_id,
+        sender_parent,
+        target.0,
+        target_parent,
+    )
+}
+
 impl Engine {
-    /// Who an address names, and what the kernel answers about it.
-    pub(super) fn route_to(&self, address: &str) -> (mail::Route, Option<AgentId>) {
+    /// Who an address names (visible to `from` under the tree relation), and
+    /// what the mail routing kernel answers about it. Paths outside the tree
+    /// relation are filtered out so they answer identically to unknown (#1838).
+    pub(super) fn route_to(&self, from: Sender, address: &str) -> (Route, Option<AgentId>) {
         let held = |ended: bool| {
             (self.at_address(address).into_iter())
+                .filter(|(id, _)| may_mail_target(self, from, *id))
                 .filter(|(_, state)| state.finished == ended)
                 .map(|(id, _)| id)
                 .collect::<Vec<_>>()
@@ -39,8 +64,8 @@ impl Engine {
         (route, live.first().copied())
     }
 
-    /// Queue one message, or say why not. The kernel decides; a full box
-    /// is the bus's refusal, never a drop.
+    /// Queue one message, or say why not. The tree relation and routing kernel
+    /// decide; a full box is the bus's refusal, never a drop.
     pub(crate) fn queue(
         &mut self,
         from: Sender,
@@ -50,15 +75,15 @@ impl Engine {
         queue_with(self, from, None, address, text)
     }
 
-    /// Mail to a child that ended says where to read what it did (#1064).
+    /// Mail to a child that ended says where to read what it did, by path (#1064, #1838).
     pub(super) fn ended_address(&self, address: &str) -> String {
-        let number = (self.at_address(address).into_iter())
+        let found = (self.at_address(address).into_iter())
             .filter(|(_, state)| state.finished)
-            .map(|(id, _)| id.0)
-            .max();
-        match number {
-            Some(number) => {
-                format!("{address} has ended; nothing was queued. What it did: read agent:{number}")
+            .map(|(_, state)| state.address.as_str())
+            .next();
+        match found {
+            Some(path) => {
+                format!("{address} has ended; nothing was queued. What it did: read agent:{path}")
             }
             None => format!("{address} has ended; nothing was queued"),
         }
@@ -97,9 +122,11 @@ impl Engine {
         let live = self.agents.get(&to).is_some_and(|state| !state.finished);
         if !live {
             let reason = "that agent has ended; nothing was queued".to_owned();
+            let label = addresses::address_of(self, to)
+                .map_or_else(|| format!("agent {}", to.0), str::to_owned);
             out.push(Command::Show(View::MailRefused {
                 from,
-                to: format!("agent {}", to.0),
+                to: label,
                 text,
                 reason: reason.clone(),
             }));
@@ -349,13 +376,24 @@ impl Engine {
             let Envelope { from, id, text, .. } = slot.envelope.clone();
             match (passed, slot.answer) {
                 (true, Some(Ok(()))) => {
+                    let from_address = match from {
+                        Sender::Operator => "operator".to_owned(),
+                        Sender::Program => "program".to_owned(),
+                        Sender::Agent(sender) => addresses::address_of(self, sender)
+                            .unwrap_or("unknown")
+                            .to_owned(),
+                    };
                     out.push(Command::Show(View::MailDelivered {
                         from,
                         to: agent,
                         text: text.clone(),
                     }));
                     emit_fate(id, MailFate::Delivered, None, out);
-                    released.push(Released::Mail { from, text });
+                    released.push(Released::Mail {
+                        from,
+                        from_address,
+                        text,
+                    });
                 }
                 (_, Some(Err(reason))) if from == Sender::Program => {
                     refuse_program_delivery(self, agent, id, text, reason, out);

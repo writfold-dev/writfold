@@ -15,6 +15,7 @@ pub(super) fn ask(id: u64, subject: &str, argv: Option<&[&str]>) -> AskRow {
     AskRow {
         request: RequestId(id),
         agent: AgentId(1),
+        address: String::new(),
         tool: "shell".into(),
         subject: subject.into(),
         argv: argv.map(|words| words.iter().map(|w| (*w).to_owned()).collect()),

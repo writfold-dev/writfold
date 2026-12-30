@@ -5,6 +5,7 @@ use std::process::Command;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_runtime::testdir::Dir;
 
+mod one_name;
 mod total;
 
 #[test]
@@ -385,7 +386,11 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
 {
     let (_guard, tree) = dir("kept")?;
     let retained = Retained::in_git_dir(&tree.join("git"), "s");
-    assert!(retained.keep(CallId(4), &numbered(3000)));
+    assert!(
+        retained
+            .keep_for(AgentId::MAIN, CallId(4), &numbered(3000))
+            .is_some()
+    );
     let seen = crate::seen::Seen::default();
     let read = Read {
         work: Default::default(),

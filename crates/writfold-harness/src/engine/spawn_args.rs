@@ -3,10 +3,10 @@
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
 use crate::id::AgentId;
-use crate::profile::{Profile, child_asks, meet_acts};
+use crate::profile::{ALL_ACTS, Profile, child_asks, meet_acts};
 use crate::tool::{Coverage, Outcome, Receipt, Status};
 use crate::turn::Ended;
-use writfold_core::native::{authority::Act, fleet::Admit};
+use writfold_core::native::{authority::Act, fleet::Admit, grants};
 
 /// A spawn's task and what it asks for.
 #[derive(Debug, Eq, PartialEq)]
@@ -141,6 +141,19 @@ fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<String
     }
 }
 
+/// #1838: agent names must be valid lowercase ASCII slugs (1..=32,
+/// starting with a letter, `[a-z0-9-]`), and never `main`.
+pub(super) fn check_slug(former_addresses: bool, subject: &str) -> Result<(), String> {
+    if !former_addresses
+        && (!writfold_core::native::names::is_slug(subject.as_bytes()) || subject == "main")
+    {
+        return Err(format!(
+            "not started: {subject:?} is not a valid agent name; names must be 1 to 32 lower-case ASCII letters, digits or `-`, starting with a letter, and not `main`"
+        ));
+    }
+    Ok(())
+}
+
 /// What a child may ask the operator for: what the spawn named (or its
 /// profile's list) met with what its parent may ask for, nothing by default
 /// (#552, #1353); and the spawn result's line saying so.
@@ -155,11 +168,10 @@ pub(super) fn askable_for(
         Some(declared) if named.is_empty() => declared.to_vec(),
         Some(declared) => meet_acts(&named, declared),
     };
-    let askable = if parent_spawn {
-        meet_acts(&named, theirs)
-    } else {
-        Vec::new()
-    };
+    let askable: Vec<Act> = ALL_ACTS
+        .into_iter()
+        .filter(|act| grants::askable_meet(parent_spawn, theirs.contains(act), named.contains(act)))
+        .collect();
     let (given, all) = (
         crate::profile::effect_names(&askable),
         crate::profile::effect_names(&named),
@@ -176,15 +188,15 @@ pub(super) fn child_status(how: Ended) -> Status {
     }
 }
 
-/// A report, with the agent it came from as the receipt's source.
-pub(super) fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
+/// A report, with the agent's host-assigned address as the receipt's source (#1838).
+pub(super) fn reported(status: Status, text: String, from: Option<&str>) -> Outcome {
     Outcome {
         did: Vec::new(),
         status,
         text,
         receipt: Receipt {
             record: None,
-            source: from.map(|agent| format!("agent:{}", agent.0)),
+            source: from.map(|address| format!("agent:{address}")),
             coverage: Coverage::Unknown,
             lines: None,
         },

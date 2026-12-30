@@ -42,7 +42,7 @@ impl CorePolicy {
             line.cwd = Some(self.cwd.display().to_string());
             line.actor_type = Some("host".to_owned());
             if agent != 0 {
-                line.actor = format!("agent-{agent}");
+                line.actor = self.names.actor_of(agent);
             }
             line.lines = Some(Lines {
                 first: 1,
@@ -53,6 +53,7 @@ impl CorePolicy {
             json["digest"] = file.digest.clone().into();
             ledger::append(&path, &json)?;
             self.recorded = self.recorded.saturating_add(1);
+            let _ = self.names.next_record(agent);
         }
         Ok(())
     }

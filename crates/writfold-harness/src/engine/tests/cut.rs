@@ -76,14 +76,11 @@ fn each_stopped_spawn_names_its_child_and_one_note_lists_them() {
     let rows = heard(&mut engine);
     let notes: Vec<&String> = rows.iter().filter(|r| r.starts_with("[stopped]")).collect();
     assert_eq!(notes.len(), 1, "{rows:?}");
-    for (at, (kid, name)) in kids.iter().zip(["one", "two"]).enumerate() {
+    for (at, (_, name)) in kids.iter().zip(["one", "two"]).enumerate() {
         let said = &rows[at];
-        let read = format!("read agent:{}", kid.0);
+        let read = format!("read agent:main/{name}");
         assert!(said.starts_with("stopped: "), "{said}");
-        assert!(
-            said.contains(&format!("main/{name} (agent {})", kid.0)),
-            "{said}"
-        );
+        assert!(said.contains(&format!("main/{name} worked")), "{said}");
         assert!(
             said.contains("It had made 0 calls") && said.contains(&read),
             "{said}"
@@ -117,8 +114,8 @@ fn a_report_that_was_made_is_the_spawns_result() {
     assert!(rows[0].starts_with("stopped: "), "{rows:?}");
     assert!(rows[1].contains("found it"), "{rows:?}");
     assert!(
-        rows.iter().any(|r| r.starts_with("[stopped]")
-            && r.contains(&format!("(agent {}) reported", kids[1].0))),
+        rows.iter()
+            .any(|r| r.starts_with("[stopped]") && r.contains("main/two reported")),
         "{rows:?}"
     );
 }
@@ -147,16 +144,14 @@ fn mail_to_an_ended_child_says_where_to_read_what_it_did() {
     let mut engine = started();
     let kids = two_at_work(&mut engine);
     stop_and_go_on(&mut engine);
+    let _ = kids;
     let why = engine
         .queue(crate::bus::Sender::Operator, "main/one", "hello".into())
         .err()
         .unwrap_or_default();
     assert_eq!(
         why,
-        format!(
-            "main/one has ended; nothing was queued. What it did: read agent:{}",
-            kids[0].0
-        )
+        "main/one has ended; nothing was queued. What it did: read agent:main/one"
     );
 }
 
@@ -206,13 +201,10 @@ fn a_child_that_failed_before_the_stop_is_listed_as_failed() {
     let rows = heard(&mut engine);
     assert!(rows[0].contains("the model is away"), "{rows:?}");
     assert!(rows[1].starts_with("stopped: "), "{rows:?}");
-    let listed = format!(
-        "main/one (agent {}) failed, read agent:{}",
-        kids[0].0, kids[0].0
-    );
+    let listed = "main/one failed, read agent:main/one";
     assert!(
         rows.iter()
-            .any(|r| r.starts_with("[stopped]") && r.contains(&listed)),
+            .any(|r| r.starts_with("[stopped]") && r.contains(listed)),
         "{rows:?}"
     );
 }
@@ -247,10 +239,10 @@ fn a_failed_child_is_listed_as_failed_while_its_report_waits() {
             assert_eq!(waits(&asked)[0].1, Site::SubagentReturn);
         }
         let rows = heard(&mut engine);
-        let listed = format!("(agent {}) failed, read agent:{}", kid.0, kid.0);
+        let listed = "main/one failed, read agent:main/one";
         assert!(
             rows.iter()
-                .any(|r| r.starts_with("[stopped]") && r.contains(&listed)),
+                .any(|r| r.starts_with("[stopped]") && r.contains(listed)),
             "{stage}: {rows:?}"
         );
     }
@@ -303,8 +295,8 @@ fn a_report_waiting_for_its_counts_is_given_and_marked() {
     assert!(rows[0].starts_with("stopped: "), "{rows:?}");
     unchecked(&rows[1]);
     assert!(
-        rows.iter().any(|r| r.starts_with("[stopped]")
-            && r.contains(&format!("(agent {}) reported", kids[1].0))),
+        rows.iter()
+            .any(|r| r.starts_with("[stopped]") && r.contains("main/two reported")),
         "{rows:?}"
     );
     assert_eq!(engine.report_note(kids[1]).as_deref(), Some(UNCHECKED));

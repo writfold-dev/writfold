@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Native.Names.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -21,15 +22,22 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::names::MAX_SLUG]
-    Source: 'crates/writfold-core/src/native/names.rs', lines 8:0-8:31
+    Source: 'crates/writfold-core/src/native/names.rs', lines 11:0-11:31
     Visibility: public -/
-@[global_simps, irreducible] def native.names.MAX_SLUG : Std.Usize := 64#usize
+@[global_simps, irreducible] def native.names.MAX_SLUG : Std.Usize := 32#usize
+
+/-- [writfold_core::native::names::Holder]
+    Source: 'crates/writfold-core/src/native/names.rs', lines 16:0-19:1
+    Visibility: public -/
+structure native.names.Holder where
+  suffix : Std.U32
+  live : Bool
 
 /-- [writfold_core::native::names::is_slug]: loop body 0:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 25:4-33:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 48:4-56:1
     Visibility: public -/
 @[rust_loop_body]
-def native.names.is_slug_loop0.body
+def native.names.is_slug_loop.body
   (bytes : Slice Std.U8) (i : Std.Usize) :
   Result (ControlFlow Std.Usize Bool)
   := do
@@ -77,139 +85,17 @@ def native.names.is_slug_loop0.body
   else ok (done true)
 
 /-- [writfold_core::native::names::is_slug]: loop 0:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 25:4-33:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 48:4-56:1
     Visibility: public -/
 @[rust_loop]
-def native.names.is_slug_loop0
+def native.names.is_slug_loop
   (bytes : Slice Std.U8) (i : Std.Usize) : Result Bool := do
   loop
-    (fun i1 => native.names.is_slug_loop0.body bytes i1)
-    i
-
-/-- [writfold_core::native::names::is_slug]: loop body 1:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 25:4-33:1
-    Visibility: public -/
-@[rust_loop_body]
-def native.names.is_slug_loop1.body
-  (bytes : Slice Std.U8) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i1 := Slice.len bytes
-  if i < i1
-  then
-    let b ← Slice.index_usize bytes i
-    if 97#u8 <= b
-    then
-      if b <= 122#u8
-      then let i2 ← i + 1#usize
-           ok (cont i2)
-      else
-        if 48#u8 <= b
-        then
-          if b <= 57#u8
-          then let i2 ← i + 1#usize
-               ok (cont i2)
-          else
-            if b != 45#u8
-            then ok (done false)
-            else let i2 ← i + 1#usize
-                 ok (cont i2)
-        else
-          if b != 45#u8
-          then ok (done false)
-          else let i2 ← i + 1#usize
-               ok (cont i2)
-    else
-      if 48#u8 <= b
-      then
-        if b <= 57#u8
-        then let i2 ← i + 1#usize
-             ok (cont i2)
-        else
-          if b != 45#u8
-          then ok (done false)
-          else let i2 ← i + 1#usize
-               ok (cont i2)
-      else
-        if b != 45#u8
-        then ok (done false)
-        else let i2 ← i + 1#usize
-             ok (cont i2)
-  else ok (done true)
-
-/-- [writfold_core::native::names::is_slug]: loop 1:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 25:4-33:1
-    Visibility: public -/
-@[rust_loop]
-def native.names.is_slug_loop1
-  (bytes : Slice Std.U8) (i : Std.Usize) : Result Bool := do
-  loop
-    (fun i1 => native.names.is_slug_loop1.body bytes i1)
-    i
-
-/-- [writfold_core::native::names::is_slug]: loop body 2:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 25:4-33:1
-    Visibility: public -/
-@[rust_loop_body]
-def native.names.is_slug_loop2.body
-  (bytes : Slice Std.U8) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i1 := Slice.len bytes
-  if i < i1
-  then
-    let b ← Slice.index_usize bytes i
-    if 97#u8 <= b
-    then
-      if b <= 122#u8
-      then let i2 ← i + 1#usize
-           ok (cont i2)
-      else
-        if 48#u8 <= b
-        then
-          if b <= 57#u8
-          then let i2 ← i + 1#usize
-               ok (cont i2)
-          else
-            if b != 45#u8
-            then ok (done false)
-            else let i2 ← i + 1#usize
-                 ok (cont i2)
-        else
-          if b != 45#u8
-          then ok (done false)
-          else let i2 ← i + 1#usize
-               ok (cont i2)
-    else
-      if 48#u8 <= b
-      then
-        if b <= 57#u8
-        then let i2 ← i + 1#usize
-             ok (cont i2)
-        else
-          if b != 45#u8
-          then ok (done false)
-          else let i2 ← i + 1#usize
-               ok (cont i2)
-      else
-        if b != 45#u8
-        then ok (done false)
-        else let i2 ← i + 1#usize
-             ok (cont i2)
-  else ok (done true)
-
-/-- [writfold_core::native::names::is_slug]: loop 2:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 25:4-33:1
-    Visibility: public -/
-@[rust_loop]
-def native.names.is_slug_loop2
-  (bytes : Slice Std.U8) (i : Std.Usize) : Result Bool := do
-  loop
-    (fun i1 => native.names.is_slug_loop2.body bytes i1)
+    (fun i1 => native.names.is_slug_loop.body bytes i1)
     i
 
 /-- [writfold_core::native::names::is_slug]:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 16:0-33:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 39:0-56:1
     Visibility: public -/
 def native.names.is_slug (bytes : Slice Std.U8) : Result Bool := do
   let b ← core.slice.Slice.is_empty bytes
@@ -224,70 +110,60 @@ def native.names.is_slug (bytes : Slice Std.U8) : Result Bool := do
       if 97#u8 <= first
       then
         if first <= 122#u8
-        then native.names.is_slug_loop0 bytes 1#usize
-        else
-          if 48#u8 <= first
-          then
-            if first <= 57#u8
-            then native.names.is_slug_loop1 bytes 1#usize
-            else ok false
-          else ok false
-      else
-        if 48#u8 <= first
-        then
-          if first <= 57#u8
-          then native.names.is_slug_loop2 bytes 1#usize
-          else ok false
+        then native.names.is_slug_loop bytes 1#usize
         else ok false
+      else ok false
 
 /-- [writfold_core::native::names::has_suffix]: loop body 0:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 38:4-45:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 61:4-68:1
     Visibility: public -/
 @[rust_loop_body]
 def native.names.has_suffix_loop.body
-  (taken : Slice Std.U32) (cand : Std.U32) (i : Std.Usize) :
+  (holders : Slice native.names.Holder) (cand : Std.U32) (i : Std.Usize) :
   Result (ControlFlow Std.Usize Bool)
   := do
-  let i1 := Slice.len taken
+  let i1 := Slice.len holders
   if i < i1
   then
-    let i2 ← Slice.index_usize taken i
-    if i2 = cand
+    let h ← Slice.index_usize holders i
+    if h.suffix = cand
     then ok (done true)
-    else let i3 ← i + 1#usize
-         ok (cont i3)
+    else let i2 ← i + 1#usize
+         ok (cont i2)
   else ok (done false)
 
 /-- [writfold_core::native::names::has_suffix]: loop 0:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 38:4-45:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 61:4-68:1
     Visibility: public -/
 @[rust_loop]
 def native.names.has_suffix_loop
-  (taken : Slice Std.U32) (cand : Std.U32) (i : Std.Usize) : Result Bool := do
+  (holders : Slice native.names.Holder) (cand : Std.U32) (i : Std.Usize) :
+  Result Bool
+  := do
   loop
-    (fun i1 => native.names.has_suffix_loop.body taken cand i1)
+    (fun i1 => native.names.has_suffix_loop.body holders cand i1)
     i
 
 /-- [writfold_core::native::names::has_suffix]:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 36:0-45:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 59:0-68:1
     Visibility: public -/
 @[reducible]
 def native.names.has_suffix
-  (taken : Slice Std.U32) (cand : Std.U32) : Result Bool := do
-  native.names.has_suffix_loop taken cand 0#usize
+  (holders : Slice native.names.Holder) (cand : Std.U32) : Result Bool := do
+  native.names.has_suffix_loop holders cand 0#usize
 
 /-- [writfold_core::native::names::next_suffix]: loop body 0:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 53:4-61:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 76:4-84:1
     Visibility: public -/
 @[rust_loop_body]
 def native.names.next_suffix_loop.body
-  (taken : Slice Std.U32) (cand : Std.U32) (step : Std.Usize) :
+  (holders : Slice native.names.Holder) (cand : Std.U32) (step : Std.Usize) :
   Result (ControlFlow (Std.U32 × Std.Usize) Std.U32)
   := do
-  let i := Slice.len taken
+  let i := Slice.len holders
   if step < i
   then
-    let b ← native.names.has_suffix taken cand
+    let b ← native.names.has_suffix holders cand
     if b
     then
       let cand1 ← lift (core.num.U32.saturating_add cand 1#u32)
@@ -297,23 +173,91 @@ def native.names.next_suffix_loop.body
   else ok (done cand)
 
 /-- [writfold_core::native::names::next_suffix]: loop 0:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 53:4-61:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 76:4-84:1
     Visibility: public -/
 @[rust_loop]
 def native.names.next_suffix_loop
-  (taken : Slice Std.U32) (cand : Std.U32) (step : Std.Usize) :
+  (holders : Slice native.names.Holder) (cand : Std.U32) (step : Std.Usize) :
   Result Std.U32
   := do
   loop
-    (fun (cand1, step1) => native.names.next_suffix_loop.body taken cand1
+    (fun (cand1, step1) => native.names.next_suffix_loop.body holders cand1
       step1)
     (cand, step)
 
 /-- [writfold_core::native::names::next_suffix]:
-    Source: 'crates/writfold-core/src/native/names.rs', lines 50:0-61:1
+    Source: 'crates/writfold-core/src/native/names.rs', lines 73:0-84:1
     Visibility: public -/
 @[reducible]
-def native.names.next_suffix (taken : Slice Std.U32) : Result Std.U32 := do
-  native.names.next_suffix_loop taken 1#u32 0#usize
+def native.names.next_suffix
+  (holders : Slice native.names.Holder) : Result Std.U32 := do
+  native.names.next_suffix_loop holders 1#u32 0#usize
+
+/-- [writfold_core::native::names::can_write]:
+    Source: 'crates/writfold-core/src/native/names.rs', lines 89:0-115:1
+    Visibility: public -/
+def native.names.can_write
+  (is_operator : Bool) (sender : Std.U32) (sender_parent : Option Std.U32)
+  (target : Std.U32) (target_parent : Option Std.U32) :
+  Result Bool
+  := do
+  if is_operator
+  then ok true
+  else
+    if sender = target
+    then ok false
+    else
+      let to_owner ←
+        match sender_parent with
+        | none => ok false
+        | some p => ok (p = target)
+      let to_owned ←
+        match target_parent with
+        | none => ok false
+        | some p => ok (p = sender)
+      let to_sibling ←
+        match sender_parent with
+        | none => ok false
+        | some sp =>
+          match target_parent with
+          | none => ok false
+          | some tp => ok (sp = tp)
+      if to_owner
+      then ok true
+      else if to_owned
+           then ok true
+           else ok to_sibling
+
+/-- [writfold_core::native::names::read_access]:
+    Source: 'crates/writfold-core/src/native/names.rs', lines 120:0-148:1
+    Visibility: public -/
+def native.names.read_access
+  (is_operator : Bool) (reader : Std.U32) (reader_parent : Option Std.U32)
+  (target : Std.U32) (target_parent : Option Std.U32) :
+  Result native.names.ReadAccess
+  := do
+  if is_operator
+  then ok native.names.ReadAccess.Transcript
+  else
+    if reader = target
+    then ok native.names.ReadAccess.Denied
+    else
+      let owns ←
+        match target_parent with
+        | none => ok false
+        | some p => ok (p = reader)
+      if owns
+      then ok native.names.ReadAccess.Transcript
+      else
+        let sibling ←
+          match reader_parent with
+          | none => ok false
+          | some rp =>
+            match target_parent with
+            | none => ok false
+            | some tp => ok (rp = tp)
+        if sibling
+        then ok native.names.ReadAccess.ResultOnly
+        else ok native.names.ReadAccess.Denied
 
 end writfold_core

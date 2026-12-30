@@ -24,4 +24,16 @@ theorem give_back_implements (kept_plan kid_plan : Bool) :
   cases kept_plan <;> cases kid_plan <;>
     simp [native.grants.give_back, Calculus.Grants.giveBack, WP.spec_ok]
 
+theorem askable_meet_implements (parent_spawn parent_askable spawn_asks : Bool) :
+    native.grants.askable_meet parent_spawn parent_askable spawn_asks ⦃ r =>
+      r = Calculus.Grants.askableMeet parent_spawn parent_askable spawn_asks ⦄ := by
+  cases parent_spawn <;> cases parent_askable <;> cases spawn_asks <;>
+    simp [native.grants.askable_meet, Calculus.Grants.askableMeet, WP.spec_ok]
+
+theorem can_raise_implements (in_askable is_ask_call holds_ask : Bool) :
+    native.grants.can_raise in_askable is_ask_call holds_ask ⦃ r =>
+      r = Calculus.Grants.canRaise in_askable is_ask_call holds_ask ⦄ := by
+  cases in_askable <;> cases is_ask_call <;> cases holds_ask <;>
+    simp [native.grants.can_raise, Calculus.Grants.canRaise, WP.spec_ok]
+
 end Writfold.Core.Conform

@@ -247,7 +247,9 @@ pub(crate) fn edit_with(
 pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     use crate::tools::read::address::{Address, resolve};
     match resolve(&want.subject)? {
-        Address::Agent(_) | Address::Result(_) | Address::Task(_) => Ok(Wants::one(Act::Read)),
+        Address::Agent(_) | Address::Agents | Address::Result(_) | Address::Task(_) => {
+            Ok(Wants::one(Act::Read))
+        }
         Address::Kb(_) => Ok(Wants::one(Act::Kb)),
         Address::Git { path, .. } => {
             let rel = if path.is_empty() { "." } else { path.as_str() };

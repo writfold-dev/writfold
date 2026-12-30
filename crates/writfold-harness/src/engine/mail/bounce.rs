@@ -20,7 +20,7 @@ pub(crate) fn queue_with(
     address: &str,
     text: String,
 ) -> Result<(), String> {
-    let (route, to) = engine.route_to(address);
+    let (route, to) = engine.route_to(from, address);
     let to = match (route, to) {
         (Route::Queue, Some(to)) => to,
         (Route::Ambiguous, _) => return Err(format!("{address} names more than one agent")),

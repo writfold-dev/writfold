@@ -42,7 +42,7 @@ order = [
   "quoted", "read_address",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
-  "theme", "count", "show", "moved", "inline", "full", "trees", "work", "tools", "signals", "instructions", "core_policy",
+  "theme", "count", "show", "agents_cmd", "moved", "inline", "full", "trees", "work", "tools", "signals", "instructions", "core_policy",
   "look", "inbox",
   "crate", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage", "writer",
   "provider", "efforts", "session", "child_models", "present", "record", "live", "demo", "load", "launch",

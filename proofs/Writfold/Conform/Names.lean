@@ -2,27 +2,43 @@ import Calculus.Names
 import Extracted.WritfoldCore.Native.Names
 
 /-!
-# Agent address slugs and unique suffix assignment (#1844)
+# Agent address slugs, unique suffix assignment, and the tree relation (#1838, #1844)
 
-`native::names::{is_slug, has_suffix, next_suffix}` implement `Calculus.Names`.
+`native::names::{is_slug, has_suffix, next_suffix, can_write, read_access}`
+implement `Calculus.Names`.
 -/
 open Aeneas Aeneas.Std Result
 open writfold_core
 
 namespace Writfold.Core.Conform
 
-private theorem is_slug_loop0_implements (bytes : Slice U8) (k : Usize)
+def nameHolderOf (h : native.names.Holder) : Calculus.Names.Holder :=
+  ⟨h.suffix.val, h.live⟩
+
+def readAccessOf : native.names.ReadAccess → Calculus.Names.ReadAccess
+  | .Transcript => .transcript
+  | .ResultOnly => .resultOnly
+  | .Denied => .denied
+
+theorem readAccessOf_onto (r : Calculus.Names.ReadAccess) :
+    ∃ k, readAccessOf k = r := by
+  cases r with
+  | transcript => exact ⟨.Transcript, rfl⟩
+  | resultOnly => exact ⟨.ResultOnly, rfl⟩
+  | denied => exact ⟨.Denied, rfl⟩
+
+private theorem is_slug_loop_implements (bytes : Slice U8) (k : Usize)
     (hk : k.val ≤ bytes.val.length) :
-    native.names.is_slug_loop0 bytes k ⦃ res =>
+    native.names.is_slug_loop bytes k ⦃ res =>
       res = ((bytes.val.drop k.val).map (·.val)).all Calculus.Names.isSlugRest ⦄ := by
-  unfold native.names.is_slug_loop0
+  unfold native.names.is_slug_loop
   apply loop.spec_decr_nat
     (fun i : Usize => bytes.val.length - i.val)
     (fun i : Usize => i.val ≤ bytes.val.length ∧
       ((bytes.val.drop k.val).map (·.val)).all Calculus.Names.isSlugRest =
       ((bytes.val.drop i.val).map (·.val)).all Calculus.Names.isSlugRest)
   · intro i ⟨hi, hinv⟩
-    unfold native.names.is_slug_loop0.body
+    unfold native.names.is_slug_loop.body
     dsimp only
     split
     · rename_i hlt
@@ -109,9 +125,6 @@ private theorem is_slug_loop0_implements (bytes : Slice U8) (k : Usize)
       rfl
   · exact ⟨hk, rfl⟩
 
-private theorem is_slug_loop1_eq : native.names.is_slug_loop1 = native.names.is_slug_loop0 := rfl
-private theorem is_slug_loop2_eq : native.names.is_slug_loop2 = native.names.is_slug_loop0 := rfl
-
 theorem is_slug_implements (bytes : Slice U8) :
     native.names.is_slug bytes ⦃ res =>
       res = Calculus.Names.isSlug (bytes.val.map (·.val)) ⦄ := by
@@ -157,77 +170,55 @@ theorem is_slug_implements (bytes : Slice U8) :
           have : bytes.val[0]'hlen_pos = first := by simp [hlist]
           exact hb0.trans this
         have hdrop1 : bytes.val.drop 1 = rest := by simp [hlist]
-        have hloop_goal (hfok : Calculus.Names.isSlugStart b0.val = true) :
-            native.names.is_slug_loop0 bytes 1#usize ⦃ res =>
-              res = Calculus.Names.isSlug (first.val :: rest.map (·.val)) ⦄ := by
-          step with is_slug_loop0_implements bytes 1#usize (by scalar_tac) as ⟨res, hres⟩
-          rw [hres]
-          simp [Calculus.Names.isSlug, hle_cons, ← hb0_eq, hfok, hdrop1]
         by_cases h1 : 97#u8 ≤ b0
         · have ha : 97 ≤ b0.val := by scalar_tac
           simp only [h1, ite_true]
           by_cases h2 : b0 ≤ 122#u8
           · have hb2 : b0.val ≤ 122 := by scalar_tac
             simp only [h2, ite_true]
-            exact hloop_goal (by simp [Calculus.Names.isSlugStart, ha, hb2])
+            step with is_slug_loop_implements bytes 1#usize (by scalar_tac) as ⟨res, hres⟩
+            rw [hres]
+            simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, hle_cons, ← hb0_eq, ha, hb2, hdrop1]
           · have hb2 : ¬ b0.val ≤ 122 := by scalar_tac
-            have h57 : ¬ b0 ≤ 57#u8 := by scalar_tac
-            have h57' : ¬ b0.val ≤ 57 := by omega
-            simp only [h2, ite_false]
-            by_cases h3 : 48#u8 ≤ b0
-            · simp only [h3, ite_true, h57, ite_false, WP.spec_ok]
-              simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, ← hb0_eq, hb2, h57']
-            · simp only [h3, ite_false, WP.spec_ok]
-              simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, ← hb0_eq, hb2, h57']
+            simp only [h2, ite_false, WP.spec_ok]
+            simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, ← hb0_eq, hb2]
         · have ha : ¬ 97 ≤ b0.val := by scalar_tac
-          simp only [h1, ite_false]
-          by_cases h3 : 48#u8 ≤ b0
-          · have hc : 48 ≤ b0.val := by scalar_tac
-            simp only [h3, ite_true]
-            by_cases h4 : b0 ≤ 57#u8
-            · have hd : b0.val ≤ 57 := by scalar_tac
-              simp only [h4, ite_true, is_slug_loop2_eq]
-              exact hloop_goal (by simp [Calculus.Names.isSlugStart, hc, hd])
-            · have hd : ¬ b0.val ≤ 57 := by scalar_tac
-              simp only [h4, ite_false, WP.spec_ok]
-              simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, ← hb0_eq, ha, hd]
-          · have hc : ¬ 48 ≤ b0.val := by scalar_tac
-            simp only [h3, ite_false, WP.spec_ok]
-            simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, ← hb0_eq, ha, hc]
+          simp only [h1, ite_false, WP.spec_ok]
+          simp [Calculus.Names.isSlug, Calculus.Names.isSlugStart, ← hb0_eq, ha]
 
-theorem has_suffix_implements (taken : Slice U32) (cand : U32) :
-    native.names.has_suffix taken cand ⦃ res =>
-      res = Calculus.Names.hasSuffix (taken.val.map (·.val)) cand.val ⦄ := by
+theorem has_suffix_implements (holders : Slice native.names.Holder) (cand : U32) :
+    native.names.has_suffix holders cand ⦃ res =>
+      res = Calculus.Names.hasSuffix (holders.val.map nameHolderOf) cand.val ⦄ := by
   unfold native.names.has_suffix native.names.has_suffix_loop
   apply loop.spec_decr_nat
-    (fun i : Usize => taken.val.length - i.val)
-    (fun i : Usize => i.val ≤ taken.val.length ∧
-      Calculus.Names.hasSuffix (taken.val.map (·.val)) cand.val =
-      Calculus.Names.hasSuffix ((taken.val.drop i.val).map (·.val)) cand.val)
+    (fun i : Usize => holders.val.length - i.val)
+    (fun i : Usize => i.val ≤ holders.val.length ∧
+      Calculus.Names.hasSuffix (holders.val.map nameHolderOf) cand.val =
+      Calculus.Names.hasSuffix ((holders.val.drop i.val).map nameHolderOf) cand.val)
   · intro i ⟨hi, hinv⟩
     unfold native.names.has_suffix_loop.body
     dsimp only
     split
     · rename_i hlt
-      have hilt : i.val < taken.val.length := by scalar_tac
-      have hdrop : taken.val.drop i.val = taken.val[i.val] :: taken.val.drop (i.val + 1) :=
+      have hilt : i.val < holders.val.length := by scalar_tac
+      have hdrop : holders.val.drop i.val = holders.val[i.val] :: holders.val.drop (i.val + 1) :=
         List.drop_eq_getElem_cons hilt
-      step as ⟨x, hx⟩
+      step as ⟨h, hh⟩
       split
       · rename_i heq
         simp only [WP.spec_ok]
-        have hxv : x.val = cand.val := by simp [heq]
+        have hxv : h.suffix.val = cand.val := by simp [heq]
         rw [hinv, hdrop, List.map_cons]
-        simp [Calculus.Names.hasSuffix, ← hx, hxv]
+        simp [Calculus.Names.hasSuffix, nameHolderOf, ← hh, hxv]
       · rename_i hne
-        have hxv : x.val ≠ cand.val := fun e => hne (UScalar.eq_of_val_eq e)
+        have hxv : h.suffix.val ≠ cand.val := fun e => hne (UScalar.eq_of_val_eq e)
         step as ⟨i', hi'⟩
         have hiv : i'.val = i.val + 1 := by scalar_tac
         refine ⟨by omega, ?_, by omega⟩
         rw [hinv, hdrop, List.map_cons, hiv]
-        simp [Calculus.Names.hasSuffix, ← hx, hxv]
+        simp [Calculus.Names.hasSuffix, nameHolderOf, ← hh, hxv]
     · rename_i hge
-      have hieq : i.val = taken.val.length := by scalar_tac
+      have hieq : i.val = holders.val.length := by scalar_tac
       simp only [WP.spec_ok]
       rw [hinv, List.drop_eq_nil_of_le (by omega)]
       simp [Calculus.Names.hasSuffix]
@@ -244,28 +235,28 @@ private theorem u32_sat_add_one_val (c : U32) (h : c.val + 1 ≤ U32.max) :
   have : c.val + 1 < 2 ^ UScalarTy.U32.numBits := by scalar_tac
   simpa only [UScalar.val] using this
 
-theorem next_suffix_implements (taken : Slice U32)
-    (hbound : taken.val.length + 1 ≤ U32.max) :
-    native.names.next_suffix taken ⦃ res =>
-      res.val = Calculus.Names.nextSuffix (taken.val.map (·.val)) ⦄ := by
+theorem next_suffix_implements (holders : Slice native.names.Holder)
+    (hbound : holders.val.length + 1 ≤ U32.max) :
+    native.names.next_suffix holders ⦃ res =>
+      res.val = Calculus.Names.nextSuffix (holders.val.map nameHolderOf) ⦄ := by
   unfold native.names.next_suffix native.names.next_suffix_loop
   apply loop.spec_decr_nat
-    (fun q : U32 × Usize => taken.val.length - q.2.val)
+    (fun q : U32 × Usize => holders.val.length - q.2.val)
     (fun q : U32 × Usize =>
-      q.2.val ≤ taken.val.length ∧
-      q.1.val + (taken.val.length - q.2.val) ≤ U32.max ∧
-      Calculus.Names.nextSuffixFrom (taken.val.map (·.val)) q.1.val (taken.val.length - q.2.val) =
-      Calculus.Names.nextSuffix (taken.val.map (·.val)))
+      q.2.val ≤ holders.val.length ∧
+      q.1.val + (holders.val.length - q.2.val) ≤ U32.max ∧
+      Calculus.Names.nextSuffixFrom (holders.val.map nameHolderOf) q.1.val (holders.val.length - q.2.val) =
+      Calculus.Names.nextSuffix (holders.val.map nameHolderOf))
   · rintro ⟨cand, step_i⟩ ⟨hstep, hcap, hinv⟩
     dsimp only at hstep hcap hinv
     unfold native.names.next_suffix_loop.body
     dsimp only
     split
     · rename_i hlt
-      have hslt : step_i.val < taken.val.length := by scalar_tac
-      have hrem : taken.val.length - step_i.val = (taken.val.length - (step_i.val + 1)) + 1 := by
+      have hslt : step_i.val < holders.val.length := by scalar_tac
+      have hrem : holders.val.length - step_i.val = (holders.val.length - (step_i.val + 1)) + 1 := by
         omega
-      step with has_suffix_implements taken cand as ⟨found, hfound⟩
+      step with has_suffix_implements holders cand as ⟨found, hfound⟩
       cases found with
       | true =>
         simp only [ite_true, lift, bind_ok]
@@ -281,7 +272,7 @@ theorem next_suffix_implements (taken : Slice U32)
         rw [← hinv, hrem]
         simp [Calculus.Names.nextSuffixFrom, ← hfound]
     · rename_i hge
-      have hseq : step_i.val = taken.val.length := by scalar_tac
+      have hseq : step_i.val = holders.val.length := by scalar_tac
       simp only [WP.spec_ok]
       rw [← hinv, hseq, Nat.sub_self]
       rfl
@@ -289,5 +280,79 @@ theorem next_suffix_implements (taken : Slice U32)
     have h1 : (1#u32 : U32).val = 1 := rfl
     have h0 : (0#usize : Usize).val = 0 := rfl
     simp [h1, h0, Calculus.Names.nextSuffix]
+
+private theorem u32_eq_iff_val (a b : U32) : (a = b) ↔ (a.val = b.val) :=
+  ⟨fun h => by rw [h], UScalar.eq_of_val_eq⟩
+
+theorem can_write_implements (is_operator : Bool) (sender : U32) (sender_parent : Option U32)
+    (target : U32) (target_parent : Option U32) :
+    native.names.can_write is_operator sender sender_parent target target_parent ⦃ res =>
+      res = Calculus.Names.canWrite is_operator sender.val (sender_parent.map (·.val))
+              target.val (target_parent.map (·.val)) ⦄ := by
+  unfold native.names.can_write Calculus.Names.canWrite
+  cases is_operator with
+  | true => simp [WP.spec_ok]
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    by_cases hst : sender = target
+    · simp [hst, WP.spec_ok]
+    · have hv : sender.val ≠ target.val := fun e => hst ((u32_eq_iff_val _ _).mpr e)
+      simp only [hst, hv, ↓reduceIte]
+      cases sender_parent with
+      | none =>
+        cases target_parent with
+        | none => simp [WP.spec_ok]
+        | some tp =>
+          by_cases h1 : tp = sender
+          · simp [h1, WP.spec_ok]
+          · have hv1 : tp.val ≠ sender.val := fun e => h1 ((u32_eq_iff_val _ _).mpr e)
+            simp [h1, hv1, WP.spec_ok]
+      | some sp =>
+        cases target_parent with
+        | none =>
+          by_cases h1 : sp = target
+          · simp [h1, WP.spec_ok]
+          · have hv1 : sp.val ≠ target.val := fun e => h1 ((u32_eq_iff_val _ _).mpr e)
+            simp [h1, hv1, WP.spec_ok]
+        | some tp =>
+          by_cases h1 : sp = target <;> by_cases h2 : tp = sender <;> by_cases h3 : sp = tp
+          all_goals
+            have hv1 : (sp.val = target.val) ↔ (sp = target) := (u32_eq_iff_val _ _).symm
+            have hv2 : (tp.val = sender.val) ↔ (tp = sender) := (u32_eq_iff_val _ _).symm
+            have hv3 : (sp.val = tp.val) ↔ (sp = tp) := (u32_eq_iff_val _ _).symm
+            simp [h1, h2, h3, hv1, hv2, hv3, WP.spec_ok]
+
+theorem read_access_implements (is_operator : Bool) (reader : U32) (reader_parent : Option U32)
+    (target : U32) (target_parent : Option U32) :
+    native.names.read_access is_operator reader reader_parent target target_parent ⦃ res =>
+      readAccessOf res = Calculus.Names.readAccess is_operator reader.val (reader_parent.map (·.val))
+                           target.val (target_parent.map (·.val)) ⦄ := by
+  unfold native.names.read_access Calculus.Names.readAccess
+  cases is_operator with
+  | true => simp [readAccessOf, WP.spec_ok]
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    by_cases hrt : reader = target
+    · simp [hrt, readAccessOf, WP.spec_ok]
+    · have hv : reader.val ≠ target.val := fun e => hrt ((u32_eq_iff_val _ _).mpr e)
+      simp only [hrt, hv, ↓reduceIte]
+      cases reader_parent with
+      | none =>
+        cases target_parent with
+        | none => simp [readAccessOf, WP.spec_ok]
+        | some tp =>
+          by_cases h1 : tp = reader
+          · simp [h1, readAccessOf, WP.spec_ok]
+          · have hv1 : tp.val ≠ reader.val := fun e => h1 ((u32_eq_iff_val _ _).mpr e)
+            simp [h1, hv1, readAccessOf, WP.spec_ok]
+      | some rp =>
+        cases target_parent with
+        | none => simp [readAccessOf, WP.spec_ok]
+        | some tp =>
+          by_cases h1 : tp = reader <;> by_cases h2 : rp = tp
+          all_goals
+            have hv1 : (tp.val = reader.val) ↔ (tp = reader) := (u32_eq_iff_val _ _).symm
+            have hv2 : (rp.val = tp.val) ↔ (rp = tp) := (u32_eq_iff_val _ _).symm
+            simp [h1, h2, hv1, hv2, readAccessOf, WP.spec_ok]
 
 end Writfold.Core.Conform

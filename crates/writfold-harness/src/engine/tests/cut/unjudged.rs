@@ -78,7 +78,7 @@ fn a_stop_keeps_unjudged_words_beside_a_siblings_command_on_replay_too() {
     assert!(!rows.iter().any(|row| words(row).contains("still working")));
     assert!(
         rows.iter()
-            .any(|row| words(row).contains("main/quick (agent 2) stopped"))
+            .any(|row| words(row).contains("main/quick stopped"))
     );
     assert_eq!(live.engine.report_note(quick), None);
     let (_, commands) = crate::replay::replay(live.seen);
