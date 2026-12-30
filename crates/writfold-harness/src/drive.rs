@@ -97,6 +97,9 @@ pub struct Driver {
     notes: std::collections::BTreeMap<crate::id::AgentId, String>,
     /// The last time sampled that the engine was not given.
     clock: Option<u64>,
+    /// Closed outcome class recorded when each call finished, passed to the
+    /// journal just before `ToolReturned` (#1514).
+    classes: std::collections::BTreeMap<crate::id::CallId, crate::tool::ResultClass>,
 }
 
 fn missing(call: &Call) -> Outcome {
@@ -298,7 +301,7 @@ impl Driver {
         shown: &mut Vec<View>,
     ) {
         match command {
-            Command::Show(view) => show_view(view, engine, ports, shown),
+            Command::Show(view) => journaled::show_view(view, engine, ports, shown),
             Command::Release(release) => self.released(release, ports, shown),
             // The releases of the step were carried out first, so the
             // journal holds every one of them now.
@@ -376,7 +379,7 @@ impl Driver {
             }
             Command::StopTask { id } => ports.tools.stop_task(id),
             Command::MailFate { id, fate, reason } => {
-                record_mail_fate(&id, fate, reason.as_deref(), ports, shown);
+                journaled::record_mail_fate(&id, fate, reason.as_deref(), ports, shown);
             }
         }
     }
@@ -421,64 +424,24 @@ impl Driver {
             call.id,
             crate::engine::local_call_of(engine, call.id),
         );
-        let mut outcome = match tools.find(&call.tool) {
+        let (mut outcome, class) = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
                 let edge = (aside.as_deref_mut(), shown);
                 self.ran((tool, call, allowed), engine, ports, edge)
             }
-            Some(_) | None => missing(call),
+            Some(_) | None => (missing(call), crate::tool::ResultClass::OtherError),
         };
         if let Some(note) = self.notes.remove(&call.agent) {
             outcome.text = format!("note: {note}\n{}", outcome.text);
         }
+        self.classes.insert(call.id, class);
         self.stamp(aside);
         self.push(Event::ToolReturned {
             call: call.id,
             outcome,
         });
     }
-}
-
-fn record_mail_fate(
-    id: &str,
-    fate: crate::event::MailFate,
-    reason: Option<&str>,
-    ports: &mut Ports<'_>,
-    shown: &mut Vec<View>,
-) {
-    if let Some(journal) = ports.journal.as_deref_mut()
-        && let Err(why) = journal.mail_fate(id, fate, reason)
-    {
-        shown.push(View::Notice {
-            agent: crate::id::AgentId::MAIN,
-            text: format!("the session journal is incomplete: {why}"),
-        });
-    }
-}
-
-fn show_view(view: View, engine: &Engine, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
-    if let View::AgentAdded {
-        agent,
-        parent,
-        name,
-    } = &view
-    {
-        ports.policy.started(*agent, name);
-        if let Some(address) = crate::engine::address_of(engine, *agent) {
-            ports.policy.addressed(*agent, *parent, address);
-            ports.tools.addressed(*agent, *parent, address);
-        }
-    }
-    if let View::Mode(mode) = &view {
-        ports.policy.mode(mode);
-    }
-    if let View::Rewound { agent, keep } = &view {
-        ports.policy.rewound(*agent, *keep);
-    }
-    hosted(&view, engine, ports.tools);
-    journal_end(&view, ports);
-    shown.push(view);
 }
 
 #[cfg(test)]

@@ -17,13 +17,13 @@ use writfold_harness_view::{
 /// This is a reading and no sitting: whoever sat at the session, the
 /// journal is read and not opened, so nothing is locked, written or
 /// reconciled, nothing runs and no approval is in force.
-fn scene(at: &Where, model: &mut dyn Model) -> io::Result<Scene> {
+fn scene(at: &Where, model: &mut dyn Model) -> io::Result<(Scene, journal::time::Durations)> {
     let id = writfold_kb::seat::session_id(Some(&at.session))
         .ok_or_else(|| io::Error::other(format!("{:?} is not a session ID", at.session)))?;
     let ws = writfold_kb::workspace::discover(Some(&at.kb), &at.cwd).map_err(io::Error::other)?;
     let mut scene = Scene::default();
     let Some(repo) = ws.repo else {
-        return Ok(scene);
+        return Ok((scene, journal::time::Durations::default()));
     };
     let path = journal::path(&repo.git_dir, &id);
     // Why a line does not parse may quote it: only its number is said.
@@ -33,7 +33,9 @@ fn scene(at: &Where, model: &mut dyn Model) -> io::Result<Scene> {
             path.display()
         )))
     })?;
+    let mut durations = journal::time::Durations::default();
     if let Some(read) = read {
+        durations = journal::time::durations(&read);
         let (fresh, first) = Engine::new();
         let engine = fresh.with_digest(crate::digest::of);
         let (_, commands) = replay::replay_in(engine, first, read.events, model);
@@ -43,7 +45,7 @@ fn scene(at: &Where, model: &mut dyn Model) -> io::Result<Scene> {
             }
         }
     }
-    Ok(scene)
+    Ok((scene, durations))
 }
 
 pub fn print(
@@ -52,7 +54,7 @@ pub fn print(
     about: &About,
     out: &mut impl Write,
 ) -> io::Result<()> {
-    let scene = scene(at, model)?;
+    let (scene, durations) = scene(at, model)?;
     let theme = Theme::detect();
     let room = Room {
         width: 100,
@@ -62,6 +64,17 @@ pub fn print(
     let rows = usage::body(Tab::Session, &scene, about, room);
     for line in rows.iter().skip_while(|line| line.text.is_empty()) {
         crate::theme::write_line(out, &theme, line.text.trim_end())?;
+    }
+    if let Some(session_s) = durations.session_s {
+        let mut line = format!("  duration: {}", journal::time::format_duration(session_s));
+        if let Some(req_s) = durations.requests_s {
+            line.push_str(&format!(
+                " ({} across {} timed requests)",
+                journal::time::format_duration(req_s),
+                durations.timed_requests
+            ));
+        }
+        crate::theme::write_line(out, &theme, &line)?;
     }
     Ok(())
 }

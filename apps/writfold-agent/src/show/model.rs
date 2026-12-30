@@ -110,6 +110,10 @@ pub struct Report {
     pub results_lost: usize,
     pub parent_lost: usize,
     pub children_lost: usize,
+    /// Total wall-clock session duration from journal `at` timestamps (#920).
+    pub duration_s: Option<u64>,
+    /// Count of unknown optional lines skipped under the journal contract (#1406).
+    pub skipped_unknown: usize,
 }
 
 #[derive(Default)]

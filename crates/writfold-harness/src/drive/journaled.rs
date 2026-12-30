@@ -89,3 +89,67 @@ impl Driver {
         self.push(Event::Counted { agent, tally });
     }
 }
+
+pub(super) fn record_mail_fate(
+    id: &str,
+    fate: crate::event::MailFate,
+    reason: Option<&str>,
+    ports: &mut Ports<'_>,
+    shown: &mut Vec<View>,
+) {
+    if let Some(journal) = ports.journal.as_deref_mut()
+        && let Err(why) = journal.mail_fate(id, fate, reason)
+    {
+        shown.push(View::Notice {
+            agent: crate::id::AgentId::MAIN,
+            text: format!("the session journal is incomplete: {why}"),
+        });
+    }
+}
+
+pub(super) fn show_view(
+    view: View,
+    engine: &crate::engine::Engine,
+    ports: &mut Ports<'_>,
+    shown: &mut Vec<View>,
+) {
+    if let View::AgentAdded {
+        agent,
+        parent,
+        name,
+    } = &view
+    {
+        ports.policy.started(*agent, name);
+        if let Some(address) = crate::engine::address_of(engine, *agent) {
+            ports.policy.addressed(*agent, *parent, address);
+            ports.tools.addressed(*agent, *parent, address);
+        }
+    }
+    if let View::Mode(mode) = &view {
+        ports.policy.mode(mode);
+    }
+    if let View::Rewound { agent, keep } = &view {
+        ports.policy.rewound(*agent, *keep);
+    }
+    if let View::Asked {
+        request,
+        agent,
+        call,
+        tool,
+        question,
+        detail,
+        ..
+    } = &view
+        && let Some(journal) = ports.journal.as_deref_mut()
+    {
+        let right = crate::tool::asked_right(question.is_some(), tool, &detail.rung);
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a journal that cannot be written says so itself and refuses every later intent"
+        )]
+        let _ = journal.asked(*request, *agent, *call, right);
+    }
+    super::hosted(&view, engine, ports.tools);
+    super::journal_end(&view, ports);
+    shown.push(view);
+}

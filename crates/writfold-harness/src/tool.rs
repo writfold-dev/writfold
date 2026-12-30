@@ -4,6 +4,8 @@
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
 pub mod claim;
+pub mod class;
+pub use class::{ResultClass, asked_right};
 
 use crate::did::Did;
 use crate::id::{AgentId, CallId};
@@ -340,8 +342,22 @@ pub fn perform(
     (allowed, places): (&Allowed, &dyn Places),
     progress: &mut dyn FnMut(&str),
 ) -> Outcome {
+    perform_classified(tool, call, (allowed, places), progress).0
+}
+
+/// Like [`perform`], returning the closed [`ResultClass`] set where the result
+/// was made (#1514).
+pub fn perform_classified(
+    tool: &dyn Tool,
+    call: &Call,
+    (allowed, places): (&Allowed, &dyn Places),
+    progress: &mut dyn FnMut(&str),
+) -> (Outcome, ResultClass) {
     if allowed.held.is_empty() {
-        return failed("not run: the call's effects were not judged".into());
+        return (
+            failed("not run: the call's effects were not judged".into()),
+            ResultClass::OtherError,
+        );
     }
     let claims = Claims::new(call, allowed, places).declaring(tool);
     let mut outcome = tool.run(call, &claims, progress);
@@ -350,7 +366,10 @@ pub fn perform(
         progress(&line);
         outcome.text = format!("{line}\n{}", outcome.text);
     }
-    outcome
+    let class = claims
+        .result_class()
+        .unwrap_or_else(|| ResultClass::default_for(&outcome));
+    (outcome, class)
 }
 
 #[cfg(test)]

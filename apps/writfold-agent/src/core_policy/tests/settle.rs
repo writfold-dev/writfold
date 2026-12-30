@@ -63,9 +63,10 @@ fn a_cleared_call_is_told_to_the_journal_with_who_answered() -> TestResult {
     let written = std::fs::read_to_string(&journal)?;
     let line: serde_json::Value = serde_json::from_str(&written)?;
     assert_eq!(
-        line,
-        serde_json::json!({"cleared": {"call": 3, "by": "operator"}})
+        line["cleared"],
+        serde_json::json!({"call": 3, "by": "operator"})
     );
+    assert_eq!(line["seq"], serde_json::json!(1));
     let read = crate::journal::read(&journal)?.ok_or("no journal")?;
     assert_eq!(read.cleared, [CallId(3)]);
     Ok(())

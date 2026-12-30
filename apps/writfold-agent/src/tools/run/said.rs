@@ -5,6 +5,18 @@ use std::sync::Mutex;
 use writfold_core::native::approval::Mode;
 use writfold_harness_view::decide;
 
+/// Classify a completed `run` command into its closed `ResultClass` (#1514).
+pub(super) fn classify(ended: &Ended, attributed: Attribution, open: bool) -> ResultClass {
+    match (ended, attributed) {
+        (Ended::TimedOut, _) => ResultClass::Timeout,
+        (_, Attribution::Violation) => ResultClass::SandboxDenied,
+        (Ended::NotStarted(_), _) if !open => ResultClass::SandboxDenied,
+        (Ended::NotStarted(_) | Ended::Cancelled, _) => ResultClass::OtherError,
+        (Ended::Exited(Some(0)), _) => ResultClass::Ok,
+        (Ended::Exited(_), _) => ResultClass::NonzeroExit,
+    }
+}
+
 /// A word of a command's output, with nothing in it that draws.
 pub(super) fn plain(word: &str) -> String {
     decide::escape(word)

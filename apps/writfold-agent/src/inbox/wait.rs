@@ -1,14 +1,15 @@
-//! `writfold-agent wait ID [--seconds N] [--after ROW] [--kb DIR]` (#1082):
-//! follows the session journal (sharing `show::fold::fold_session`), prints
-//! transcript rows after `ROW` and one state line. Exit 0 when ended, 9 when
-//! still running.
+//! `writfold-agent wait ID [--seconds N] [--after ROW] [--kb DIR]` (#1082, #1406):
+//! follows the session journal through `journal::stream::StreamReader` (sharing
+//! `show::fold::SessionFolder` with `show`), prints transcript rows after `ROW`
+//! and one state line. Exit 0 when ended, 9 when still running.
 use super::format::{self, Record};
 use crate::{
-    journal::{self, fate::Outcome},
-    show::fold::fold_session,
+    journal::{self, Refused, fate::Outcome, stream::StreamReader},
+    show::folder::SessionFolder,
 };
 use std::collections::BTreeSet;
 use std::io::Write;
+use std::ops::ControlFlow;
 use std::path::Path;
 use std::time::{Duration, Instant};
 use writfold_harness::engine::ended_word;
@@ -25,55 +26,70 @@ pub struct WaitArgs<'a> {
 
 /// Run `wait` writing output to `out`. Returns exit code: 0 ended, 9 running.
 pub fn run(args: WaitArgs<'_>, out: &mut impl Write) -> Result<u8, String> {
+    if !args.journal_path.exists() {
+        return Err(format!("no such session: {}", args.session));
+    }
+    let map_err = |why: Refused| match why {
+        Refused::Damaged(line, why) => format!("journal damaged at line {line}: {why}"),
+        other => other.to_string(),
+    };
+    let mut reader = StreamReader::open(args.journal_path).map_err(map_err)?;
+    let mut folder = SessionFolder::new();
     let deadline = args
         .seconds
         .map(|s| Instant::now() + Duration::from_secs(s));
     let inbox_path = format::beside_journal(args.journal_path);
-    loop {
-        let running = journal::is_locked(args.journal_path);
-        let read = match journal::view(args.journal_path) {
-            Ok(Some(read)) => read,
-            Ok(None) => return Err(format!("no such session: {}", args.session)),
-            Err(journal::Refused::Damaged(line, why)) => {
-                return Err(format!("journal damaged at line {line}: {why}"));
+    let mut running = journal::is_locked(args.journal_path);
+    reader
+        .follow(POLL, |step| {
+            if let Some(item) = step {
+                folder.push(&item);
+                return ControlFlow::Continue(());
             }
-            Err(why) => return Err(why.to_string()),
-        };
-        let folded = fold_session(&read);
-        let lapsed_tail = if running {
-            Vec::new()
-        } else {
-            unaccounted_after_close(&inbox_path, &folded.fates)
-        };
-        let has_notice_fate = folded.fates.iter().any(|(idx, fate)| {
-            *idx >= args.after
-                && matches!(
-                    fate.outcome,
-                    Outcome::Refused | Outcome::Bounced | Outcome::Lapsed
-                )
-        });
-        let timed_out = deadline.is_some_and(|at| Instant::now() >= at);
-        if !running || has_notice_fate || timed_out {
-            return print_snapshot(&args, &folded, running, &lapsed_tail, out);
+            running = journal::is_locked(args.journal_path);
+            let has_notice_fate = folder.fates().iter().any(|(idx, fate)| {
+                *idx >= args.after
+                    && matches!(
+                        fate.outcome,
+                        Outcome::Refused | Outcome::Bounced | Outcome::Lapsed
+                    )
+            });
+            let timed_out = deadline.is_some_and(|at| Instant::now() >= at);
+            if !running || has_notice_fate || timed_out {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        })
+        .map_err(map_err)?;
+    if !running {
+        for item in reader.poll().map_err(map_err)? {
+            folder.push(&item);
         }
-        std::thread::sleep(POLL);
     }
+    let lapsed_tail = if running {
+        Vec::new()
+    } else {
+        unaccounted_after_close(&inbox_path, folder.fates())
+    };
+    print_snapshot(&args, &folder, running, &lapsed_tail, out)
 }
 
 fn print_snapshot(
     args: &WaitArgs<'_>,
-    folded: &crate::show::fold::SessionFold,
+    folder: &SessionFolder,
     running: bool,
     lapsed_tail: &[String],
     out: &mut impl Write,
 ) -> Result<u8, String> {
-    let start = args.after.min(folded.rows.len());
-    for row in &folded.rows[start..] {
+    let rows = folder.rows();
+    let start = args.after.min(rows.len());
+    for row in &rows[start..] {
         writeln!(out, "{row}").map_err(|why| why.to_string())?;
     }
-    let total_rows = folded.rows.len().saturating_add(lapsed_tail.len());
+    let total_rows = rows.len().saturating_add(lapsed_tail.len());
     if args.after < total_rows {
-        let tail_start = args.after.saturating_sub(folded.rows.len());
+        let tail_start = args.after.saturating_sub(rows.len());
         for id in lapsed_tail.get(tail_start..).unwrap_or(&[]) {
             writeln!(
                 out,
@@ -83,23 +99,20 @@ fn print_snapshot(
             .map_err(|why| why.to_string())?;
         }
     }
+    let ended = folder.ended();
     let state = if running {
         "running"
-    } else if folded.ended.is_some() {
-        ended_word(folded.ended)
+    } else if ended.is_some() {
+        ended_word(ended)
     } else {
         "ended"
     };
-    let tokens = folded
-        .report
-        .total
-        .input
-        .unwrap_or(0)
-        .saturating_add(folded.report.total.output.unwrap_or(0));
     writeln!(
         out,
-        "# session={} state={state} row={total_rows} requests={} tokens={tokens}",
-        args.session, folded.report.total.requests
+        "# session={} state={state} row={total_rows} requests={} tokens={}",
+        args.session,
+        folder.total_requests(),
+        folder.total_tokens()
     )
     .map_err(|why| why.to_string())?;
     Ok(if running { 9 } else { 0 })
@@ -126,4 +139,28 @@ fn unaccounted_after_close(
         }
     }
     out
+}
+
+/// Whether `msg_id` was already appended to the inbox or recorded in the
+/// journal (#1406 idempotent external append).
+pub(super) fn already_recorded(journal_path: &Path, inbox_path: &Path, msg_id: &str) -> bool {
+    if let Ok(Some(read)) = journal::view(journal_path)
+        && read.rows.iter().any(|row| match row {
+            journal::Line::Fate(fate) => fate.id == msg_id,
+            journal::Line::Applied(writfold_harness::event::Event::OperatorMail {
+                from: writfold_harness::bus::Sender::Program,
+                id: Some(id),
+                ..
+            }) => id == msg_id,
+            _ => false,
+        })
+    {
+        return true;
+    }
+    let Ok(records) = format::scan_all(inbox_path) else {
+        return false;
+    };
+    records
+        .into_iter()
+        .any(|(_, raw)| matches!(raw.parsed, Ok(Record::Mail { id, .. }) if id == msg_id))
 }

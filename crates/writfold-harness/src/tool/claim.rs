@@ -120,6 +120,7 @@ pub struct Claims<'a> {
 struct Log {
     done: Vec<Want>,
     faults: Vec<String>,
+    class: Option<super::ResultClass>,
 }
 
 impl std::ops::Deref for Claims<'_> {
@@ -296,5 +297,17 @@ impl<'a> Claims<'a> {
     pub fn faults(&self) -> Vec<String> {
         let log = self.log.lock().unwrap_or_else(PoisonError::into_inner);
         log.faults.clone()
+    }
+
+    /// Record the closed outcome class where the result is made (#1514).
+    pub fn classify(&self, class: super::ResultClass) {
+        let mut log = self.log.lock().unwrap_or_else(PoisonError::into_inner);
+        log.class = Some(class);
+    }
+
+    /// The closed outcome class set by the tool, if any.
+    pub fn result_class(&self) -> Option<super::ResultClass> {
+        let log = self.log.lock().unwrap_or_else(PoisonError::into_inner);
+        log.class
     }
 }

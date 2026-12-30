@@ -122,7 +122,11 @@ fn every_release_has_its_words(journal: &[u8]) -> TestResult {
 fn of_commands() -> (Value, u64, u64) {
     match writfold_runtime::contain::available() {
         true => (json!({"refused by the harness": 2, "timeout": 1}), 1, 2),
-        false => (json!({"refused by the harness": 2, "unknown": 2}), 0, 3),
+        false => (
+            json!({"refused by the harness": 2, "sandbox denied": 2}),
+            0,
+            3,
+        ),
     }
 }
 
@@ -255,23 +259,29 @@ fn a_turn_out_of_requests_is_counted_so_and_not_as_answered() -> TestResult {
         "{said}"
     );
     assert!(said.contains("6 model requests left") || said.contains("4 model requests left"));
-    let line = "{\"out_of_requests\":20}";
     let written = String::from_utf8(journal(&kb)?)?;
-    assert_eq!(written.matches(line).count(), 1);
+    assert_eq!(written.matches("\"out_of_requests\":20").count(), 1);
     let count = ["sessions", "count", "--kb", ".", "--json"];
     let counted: Value = serde_json::from_str(&agent(&kb, &count)?)?;
     assert_eq!(counted["turn_ends"]["out_of_requests"], 1, "{counted}");
     assert_eq!(counted["turn_ends"]["answered"], 0, "{counted}");
     // A journal with no line, as before v0.6.0-dev.91.7: it asked for one
     // request more than it had, which the replay says by itself.
-    let old = written.replace(&format!("{line}\n"), "");
+    let old: String = written
+        .lines()
+        .filter(|row| !row.contains("\"out_of_requests\":20"))
+        .map(|row| format!("{row}\n"))
+        .collect();
     let file = dir.join("old.jsonl");
     std::fs::write(&file, old)?;
     let of_old = ["sessions", "count", &file.display().to_string()];
     let rows = agent(&kb, &of_old)?;
     assert!(rows.contains("out of requests 1"), "{rows}");
-    // One this build cannot read: named first, with why, and exit 1.
-    let damaged = written.replacen("{\"applied\":{\"prompt\"", "{\"applied\":{\"nonsense\"", 1);
+    // One this build cannot read (a newer must_understand contract line): named
+    // first, with why, and exit 1.
+    let damaged = format!(
+        "{written}{{\"future_gate\":{{\"v\":2}},\"must_understand\":true,\"requires_contract\":99,\"seq\":9999}}\n"
+    );
     let file = dir.join("newer.jsonl");
     std::fs::write(&file, damaged)?;
     let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))

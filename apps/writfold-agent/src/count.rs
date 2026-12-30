@@ -81,18 +81,26 @@ fn run(options: &Options, out: &mut impl Write) -> Result<(), String> {
         match journal::view(path) {
             Ok(Some(read)) => total.add(&read),
             Ok(None) => total
+                .not_counted
                 .refused
                 .push(unread(path, "no such journal".to_owned())),
             Err(journal::Refused::Damaged(line, _)) => {
                 let why = format!("line {line} does not read{}", written_by(path));
-                total.refused.push(unread(path, why));
+                total.not_counted.refused.push(unread(path, why));
             }
-            Err(why) => total.refused.push(unread(path, why.to_string())),
+            Err(why @ journal::Refused::RequiresContract { .. }) => {
+                let why = format!("{why}{}", written_by(path));
+                total.not_counted.refused.push(unread(path, why));
+            }
+            Err(why) => total
+                .not_counted
+                .refused
+                .push(unread(path, why.to_string())),
         }
     }
     let said = |why: io::Error| why.to_string();
     // What could be read is printed all the same.
-    let done = match total.refused.len() {
+    let done = match total.not_counted.refused.len() {
         0 => Ok(()),
         1 => Err("1 journal could not be read".to_owned()),
         many => Err(format!("{many} journals could not be read")),

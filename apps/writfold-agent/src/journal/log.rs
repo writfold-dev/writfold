@@ -1,7 +1,13 @@
 //! The open journal as it is appended to: one file, locked, and what broke
 //! it, shared by every writer of the session, so a write that fails leaves
 //! the journal refused for all of them.
+#[cfg(test)]
+use super::external::{AppendOutcome, External, encode as encode_external};
 use super::goal::encode;
+#[cfg(test)]
+use super::time;
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::fs::{File, TryLockError};
 use std::io::Write as _;
 use std::panic::Location;
@@ -55,6 +61,8 @@ impl Drop for Locked {
 #[derive(Debug)]
 struct Writer {
     file: Locked,
+    next_seq: u64,
+    external_ids: BTreeSet<String>,
     broken: Option<String>,
     /// Where the write that broke it was asked for, until it is taken.
     failed: Option<&'static Location<'static>>,
@@ -65,9 +73,16 @@ struct Writer {
 pub struct Log(Arc<Mutex<Writer>>);
 
 impl Log {
+    #[cfg(test)]
     pub(super) fn over(file: File) -> Self {
+        Self::over_with(file, 1, BTreeSet::new())
+    }
+
+    pub(super) fn over_with(file: File, next_seq: u64, external_ids: BTreeSet<String>) -> Self {
         Log(Arc::new(Mutex::new(Writer {
             file: Locked(file),
+            next_seq: next_seq.max(1),
+            external_ids,
             broken: None,
             failed: None,
         })))
@@ -82,15 +97,25 @@ impl Log {
         self.writer().failed.take()
     }
 
-    /// Append one line, on the disk before this returns when `sync`.
+    /// Append one line, stamping consecutive `seq` (#1406), synced when `sync`.
     #[track_caller]
-    pub(super) fn write(&self, line: &serde_json::Value, sync: bool) -> Result<(), String> {
+    pub(super) fn write(&self, line: &Value, sync: bool) -> Result<(), String> {
         let at = Location::caller();
         let mut writer = self.writer();
         if let Some(why) = &writer.broken {
             return Err(format!("an earlier write failed: {why}"));
         }
-        let mut bytes = line.to_string().into_bytes();
+        let mut stamped = line.clone();
+        if let Value::Object(map) = &mut stamped {
+            if let Some(id) = super::external::raw_external_id(line) {
+                writer.external_ids.insert(id.to_owned());
+            }
+            if !map.contains_key("seq") {
+                map.insert("seq".to_owned(), json!(writer.next_seq));
+            }
+            writer.next_seq = writer.next_seq.saturating_add(1);
+        }
+        let mut bytes = stamped.to_string().into_bytes();
         bytes.push(b'\n');
         let written = writer.file.0.write_all(&bytes).and_then(|()| {
             if sync {
@@ -105,6 +130,31 @@ impl Log {
             writer.failed = Some(at);
             why
         })
+    }
+
+    /// Idempotently append an external line carrying sender `id` (#1406).
+    /// Returns `AlreadyRecorded` without writing a duplicate if `id` was seen.
+    #[cfg(test)]
+    #[track_caller]
+    pub fn append_external(&self, id: &str, payload: Value) -> Result<AppendOutcome, String> {
+        if id.trim().is_empty() {
+            return Err("external append requires a non-empty id".to_owned());
+        }
+        {
+            let writer = self.writer();
+            if writer.external_ids.contains(id) {
+                return Ok(AppendOutcome::AlreadyRecorded);
+            }
+        }
+        let mut line = encode_external(&External {
+            id: id.to_owned(),
+            payload,
+        });
+        if let Value::Object(map) = &mut line {
+            map.insert("at".to_owned(), json!(time::format_utc(time::now_secs())));
+        }
+        self.write(&line, true)?;
+        Ok(AppendOutcome::Recorded)
     }
 
     /// Write that the goal was set or ended.

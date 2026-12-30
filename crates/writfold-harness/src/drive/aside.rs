@@ -118,7 +118,7 @@ impl Driver {
         engine: &mut Engine,
         ports: &mut Ports<'_>,
         (aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
-    ) -> Outcome {
+    ) -> (Outcome, crate::tool::ResultClass) {
         let tools = ports.tools;
         let places = tools.places();
         let post = self.flights.post(aside.as_ref().map(|a| a.wake.clone()));
@@ -133,7 +133,7 @@ impl Driver {
                     over.0.send(Came::Row(event));
                 };
                 tools.ready(&mut row);
-                crate::tool::perform(tool, call, (allowed, places), &mut row)
+                crate::tool::perform_classified(tool, call, (allowed, places), &mut row)
             });
             self.attend(engine, ports, (aside, shown));
             match working.join() {
@@ -387,20 +387,25 @@ impl Driver {
 
     /// The journal has the event before the engine does.
     pub(super) fn note(
-        &self,
+        &mut self,
         event: &Event,
         journal: Option<&mut (dyn Journal + '_)>,
         shown: &mut Vec<View>,
     ) {
-        if let Some(journal) = journal
-            && let Err(why) = journal.applied(event)
-        {
-            // The journal is incomplete from here: its later intents fail,
-            // so nothing runs that it would not show.
-            shown.push(View::Notice {
-                agent: AgentId::MAIN,
-                text: format!("the session journal is incomplete: {why}"),
-            });
+        if let Some(journal) = journal {
+            if let Event::ToolReturned { call, .. } = event
+                && let Some(class) = self.classes.remove(call)
+            {
+                journal.result_class(*call, class);
+            }
+            if let Err(why) = journal.applied(event) {
+                // The journal is incomplete from here: its later intents fail,
+                // so nothing runs that it would not show.
+                shown.push(View::Notice {
+                    agent: AgentId::MAIN,
+                    text: format!("the session journal is incomplete: {why}"),
+                });
+            }
         }
     }
 }

@@ -28,7 +28,14 @@ pub fn append_cleared(at: &Path, call: CallId) -> Result<(), String> {
 }
 
 fn append(at: &Path, line: &serde_json::Value) -> Result<(), String> {
-    let mut bytes = line.to_string().into_bytes();
+    let mut stamped = line.clone();
+    if let serde_json::Value::Object(map) = &mut stamped
+        && !map.contains_key("seq")
+    {
+        let next = next_seq(at);
+        map.insert("seq".to_owned(), serde_json::json!(next));
+    }
+    let mut bytes = stamped.to_string().into_bytes();
     bytes.push(b'\n');
     let mut file = OpenOptions::new()
         .append(true)
@@ -37,4 +44,24 @@ fn append(at: &Path, line: &serde_json::Value) -> Result<(), String> {
     file.write_all(&bytes)
         .and_then(|()| file.sync_data())
         .map_err(|why| format!("{}: {why}", at.display()))
+}
+
+fn next_seq(at: &Path) -> u64 {
+    let Ok(bytes) = std::fs::read(at) else {
+        return 1;
+    };
+    let mut last = 0u64;
+    let mut count = 0u64;
+    for raw in bytes.split(|byte| *byte == b'\n') {
+        if raw.is_empty() {
+            continue;
+        }
+        count = count.saturating_add(1);
+        if let Ok(val) = serde_json::from_slice::<serde_json::Value>(raw)
+            && let Some(seq) = val.get("seq").and_then(serde_json::Value::as_u64)
+        {
+            last = last.max(seq);
+        }
+    }
+    last.max(count).saturating_add(1)
 }

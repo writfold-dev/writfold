@@ -44,7 +44,10 @@ fn a_line_nothing_accounts_for_is_counted_and_a_held_right_stands_by_the_asked()
     let tally = counted(&lines())?;
     let read = tally.tools.get("read").ok_or("no read")?;
     assert_eq!((read.calls, read.open), (2, 1));
-    assert_eq!((tally.unmatched_calls, tally.strays), (1, 1));
+    assert_eq!(
+        (tally.not_counted.unmatched_calls, tally.not_counted.strays),
+        (1, 1)
+    );
     let said = rows::of(&tally, 80, |_| 1).join("\n");
     assert!(
         said.contains("calls that no line says the end of: 1"),
@@ -148,5 +151,57 @@ fn a_summary_recorded_by_an_older_build_is_counted() -> TestResult {
     let said = rows::of(&tally, 80, |_| 1).join("\n");
     assert!(said.contains("5 requests answered"), "{said}");
     assert!(said.contains("of them, 1 is a cut's summary"), "{said}");
+    Ok(())
+}
+
+/// `#1514`: contract 1 `asked` lines are counted directly without replaying
+/// the engine, and `class` values (including `sandbox_denied`) are read directly.
+#[test]
+fn asked_lines_and_result_classes_are_counted_directly_without_replay() -> TestResult {
+    let lines = vec![
+        json!({"applied": {"session_start": {"version": "0.7.0"}}, "contract": 1, "seq": 1}),
+        json!({"asked": {"request": 1, "agent": 0, "call": 10, "right": "network"}, "seq": 2}),
+        json!({"applied": {"operator_answer": {
+            "request": 1, "answer": "session", "words": 2,
+            "said": null, "folders": false, "digest": "sha256:aa"
+        }}, "seq": 3}),
+        json!({"asked": {"request": 2, "agent": 0, "call": 11, "right": "outside"}, "seq": 4}),
+        json!({"applied": {"operator_answer": {
+            "request": 2, "answer": "refuse", "words": 0,
+            "said": "no", "folders": false, "digest": "sha256:bb"
+        }}, "seq": 5}),
+        json!({"asked": {"request": 3, "agent": 0, "call": 12, "right": "ask"}, "seq": 6}),
+        json!({"applied": {"operator_chose": {
+            "request": 3, "choice": {"picks": [1]}
+        }}, "seq": 7}),
+        json!({"applied": {"call": {
+            "agent": 0, "tool": "run", "kind": "shell", "subject": "ls", "args": ""
+        }}, "seq": 8}),
+        json!({"intent": {
+            "call": 13, "agent": 0, "tool": "run", "kind": "shell",
+            "subject": "ls", "args": "", "held": []
+        }, "seq": 9}),
+        json!({"applied": {"returned": {
+            "call": 13, "class": "sandbox_denied",
+            "outcome": {
+                "status": "error", "text": "custom reworded failure",
+                "record": null, "source": null, "coverage": "unknown", "lines": null, "did": []
+            }
+        }}, "seq": 10}),
+        json!({"released": {"agent": 0, "call": 13, "kind": "shell", "how": "error"}, "seq": 11}),
+    ];
+    let tally = counted(&lines)?;
+    let net = tally.rights.get("network").ok_or("missing network")?;
+    assert_eq!((net.asked, net.session), (1, 1));
+    let out = tally.rights.get("outside").ok_or("missing outside")?;
+    assert_eq!((out.asked, out.refused), (1, 1));
+    let ask = tally
+        .rights
+        .get("a question of the model's")
+        .ok_or("missing ask")?;
+    assert_eq!((ask.asked, ask.once), (1, 1));
+    assert_eq!(tally.sandbox_refusals, Some(1));
+    let run_tool = tally.tools.get("run").ok_or("missing run tool")?;
+    assert_eq!(run_tool.failed.get("sandbox denied"), Some(&1));
     Ok(())
 }

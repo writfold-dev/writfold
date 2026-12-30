@@ -7,7 +7,7 @@ use writfold_harness::event::Count;
 use writfold_harness::{
     event::Event,
     site::{Origin, Ruling, Verdict},
-    tool::{Allowed, Call, Coverage, Kind, Outcome, Status},
+    tool::{Allowed, Call, Kind, Outcome, Status},
 };
 
 const KINDS: [(Kind, &str); 16] = [
@@ -121,19 +121,8 @@ fn verdict(verdict: &Verdict) -> Value {
            "parts": parts})
 }
 
-fn outcome(outcome: &Outcome) -> Value {
-    let receipt = &outcome.receipt;
-    let coverage = match receipt.coverage {
-        Coverage::Whole => json!("whole"),
-        Coverage::Partial { left } => json!({"partial": left}),
-        Coverage::Unknown => json!("unknown"),
-    };
-    let lines = (receipt.lines)
-        .map(|at| json!({"first": at.first, "returned": at.returned, "total": at.total}));
-    json!({"status": status_name(outcome.status), "text": outcome.text,
-           "record": receipt.record, "source": receipt.source,
-           "coverage": coverage, "lines": lines,
-           "did": outcome.did.iter().map(|did| did.words()).collect::<Vec<_>>()})
+fn outcome(out: &Outcome) -> Value {
+    super::outcome::encode_outcome(out, None)
 }
 
 fn operator_mail_json(
@@ -205,7 +194,28 @@ pub fn applied(event: &Event) -> Value {
         }
         Event::Rewind { .. } | Event::Rewound { .. } => rewind_json(event),
         Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),
-        Event::OperatorAnswer { .. } => about_answers(event),
+        _ => applied_tail(event),
+    };
+    let mut line = json!({"applied": body});
+    if matches!(event, Event::SessionStart | Event::Resumed)
+        && let Value::Object(map) = &mut line
+    {
+        map.insert(
+            "contract".to_owned(),
+            json!(super::contract::WRITE_CONTRACT),
+        );
+    }
+    line
+}
+
+fn applied_tail(event: &Event) -> Value {
+    match event {
+        Event::OperatorAnswer { .. }
+        | Event::Revoke { .. }
+        | Event::Starting { .. }
+        | Event::OwedRenewed { .. }
+        | Event::ListApprovals
+        | Event::ShowModes => about_answers(event),
         Event::Compact { .. }
         | Event::Weighed { .. }
         | Event::Digested { .. }
@@ -220,19 +230,14 @@ pub fn applied(event: &Event) -> Value {
         | Event::Uncertain(_)
         | Event::SessionEnd { .. } => hosted(event),
         Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
-        Event::Revoke { .. }
-        | Event::Starting { .. }
-        | Event::OwedRenewed { .. }
-        | Event::ListApprovals
-        | Event::ShowModes => about_answers(event),
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Goal { who, event } => json!({"goal_step": goal_step(*who, *event)}),
         Event::Task(ev) => json!({"task_step": super::tasks::encode(ev)}),
         Event::Resumed => json!({"resumed": super::stamp::mine()}),
         Event::SessionStart => json!({"session_start": super::stamp::mine()}),
         Event::Profiles(_) | Event::Children(_) | Event::Configure(_) => set_up(event),
-    };
-    json!({"applied": body})
+        _ => Value::Null,
+    }
 }
 
 /// What a sitting is set up with.

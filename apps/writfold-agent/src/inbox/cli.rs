@@ -306,6 +306,10 @@ fn run_send(
     let journal_path = resolve_session(&opts.id, opts.kb.clone()).map_err(|why| (2, why))?;
     let inbox_path = ensure_driven_live(&opts.id, &journal_path)?;
     wait_for_opened(&opts.id, &journal_path, &inbox_path)?;
+    if super::wait::already_recorded(&journal_path, &inbox_path, &msg_id) {
+        writeln!(out, "{msg_id} already recorded").map_err(|why| (1, why.to_string()))?;
+        return Ok(0);
+    }
     format::append_record(&inbox_path, &record).map_err(|why| (2, why))?;
     let status = wait_for_mail_ack(&opts.id, &journal_path, &msg_id);
     writeln!(out, "{status}").map_err(|why| (1, why.to_string()))?;

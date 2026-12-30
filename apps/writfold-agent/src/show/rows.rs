@@ -205,6 +205,15 @@ fn text(report: &Report) -> String {
     if !report.versions.is_empty() {
         out.push(format!("written by: {}", report.versions.join(" · ")));
     }
+    if let Some(secs) = report.duration_s {
+        out.push(format!(
+            "duration: {}",
+            crate::journal::time::format_duration(secs)
+        ));
+    }
+    if report.skipped_unknown > 0 {
+        out.push(format!("skipped unknown lines: {}", report.skipped_unknown));
+    }
     requests_section(&mut out, report);
     children_section(&mut out, report);
     first_request_section(&mut out, report);

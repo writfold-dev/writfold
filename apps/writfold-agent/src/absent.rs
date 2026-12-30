@@ -27,7 +27,10 @@ pub fn sat(rows: &[Line]) -> Sat {
         | Line::Cleared { .. }
         | Line::ChangeOpen(_)
         | Line::ChangeClosed { .. }
-        | Line::Fate(_) => None,
+        | Line::Fate(_)
+        | Line::Asked { .. }
+        | Line::External(_)
+        | Line::Unknown { .. } => None,
     });
     said.fold(Sat::Unsaid, absent::seat)
 }

@@ -4,7 +4,7 @@ use super::model::{
     summarize_children,
 };
 use super::stream::StreamState;
-use crate::journal::{Line, Read, fate::Fate};
+use crate::journal::{Line, stamp::Build};
 use crate::read_address::{Address, resolve};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use writfold_harness::{
@@ -12,22 +12,9 @@ use writfold_harness::{
     event::{Command, Event, Released, Reply, Used, View},
     id::{AgentId, CallId},
     tool::{Kind, Status},
-    turn::Ended,
 };
 
-/// Full session fold shared by `show` (#1843) and `wait` (#1082).
-#[derive(Clone, Debug, Default)]
-pub struct SessionFold {
-    pub report: Report,
-    /// Append-only transcript rows in journal order (`wait --after ROW`).
-    pub rows: Vec<String>,
-    /// Each `fate` journal line together with its 0-based index in `rows`.
-    pub fates: Vec<(usize, Fate)>,
-    /// How `main`'s latest turn ended, if it has ended.
-    pub ended: Option<Ended>,
-}
-
-struct State {
+pub(super) struct State {
     engine: Engine,
     instructions_bytes: Option<u64>,
     now_ms: Option<u64>,
@@ -35,8 +22,8 @@ struct State {
     parent_waiting_spawn: bool,
     parent_wait_ms: Option<u64>,
     parent_wait_s: Option<u64>,
-    parent: AgentUsage,
-    children: BTreeMap<AgentId, ChildTrack>,
+    pub(super) parent: AgentUsage,
+    pub(super) children: BTreeMap<AgentId, ChildTrack>,
     intents: BTreeMap<CallId, (AgentId, String)>,
     ended_children: VecDeque<AgentId>,
     spawn_to_child: BTreeMap<CallId, AgentId>,
@@ -47,11 +34,11 @@ struct State {
     reread: BTreeSet<String>,
     parent_lost: usize,
     children_lost: usize,
-    stream: StreamState,
+    pub(super) stream: StreamState,
 }
 
 impl State {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             engine: Engine::new().0.with_digest(crate::digest::of),
             instructions_bytes: None,
@@ -82,7 +69,7 @@ impl State {
             .or_insert_with(|| ChildTrack::new(agent))
     }
 
-    fn step_row(&mut self, row: &Line) {
+    pub(super) fn step_row(&mut self, row: &Line) {
         match row {
             Line::Intent {
                 call, agent, tool, ..
@@ -101,7 +88,12 @@ impl State {
             | Line::Goal(_)
             | Line::Cleared { .. }
             | Line::ChangeOpen(_)
-            | Line::ChangeClosed { .. } => {}
+            | Line::ChangeClosed { .. }
+            | Line::Asked { .. }
+            | Line::External(_) => {}
+            Line::Unknown { .. } => {
+                self.stream.skipped_unknown = self.stream.skipped_unknown.saturating_add(1);
+            }
         }
     }
 
@@ -347,7 +339,7 @@ impl State {
         }
     }
 
-    fn finish(self, read: &Read) -> SessionFold {
+    pub(super) fn finish(self, builds: &[Option<Build>]) -> Report {
         let (children, children_usage, wait, stats) =
             summarize_children(self.children, (self.parent_wait_ms, self.parent_wait_s));
         let mut total = self.parent.clone();
@@ -361,8 +353,9 @@ impl State {
             let count = spawns_refused.entry(reason).or_default();
             *count = count.saturating_add(1);
         }
-        let report = Report {
-            versions: crate::journal::stamp::said(&read.builds),
+        let duration_s = self.stream.duration_s();
+        Report {
+            versions: crate::journal::stamp::said(builds),
             children_started: stats.started,
             child_turns: stats.turns,
             children_few_calls: stats.few_calls,
@@ -379,26 +372,21 @@ impl State {
             results_lost: self.parent_lost.saturating_add(self.children_lost),
             parent_lost: self.parent_lost,
             children_lost: self.children_lost,
-        };
-        SessionFold {
-            report,
-            rows: self.stream.rows,
-            fates: self.stream.fates,
-            ended: self.stream.ended,
+            duration_s,
+            skipped_unknown: self.stream.skipped_unknown,
         }
     }
 }
 
-/// Fold all `#1843` fleet counters and `#1082` transcript rows from a journal.
-pub fn fold_session(read: &Read) -> SessionFold {
+/// Fold all `#1843` fleet counters from a read journal.
+#[cfg(test)]
+pub fn fold(read: &crate::journal::Read) -> Report {
     let mut state = State::new();
-    for row in &read.rows {
+    for (idx, row) in read.rows.iter().enumerate() {
+        state
+            .stream
+            .note_at(read.stamps.get(idx).and_then(|stamp| stamp.at));
         state.step_row(row);
     }
-    state.finish(read)
-}
-
-/// Fold all `#1843` fleet counters from a read journal.
-pub fn fold(read: &Read) -> Report {
-    fold_session(read).report
+    state.finish(&read.builds)
 }

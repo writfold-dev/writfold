@@ -225,6 +225,9 @@ fn main() -> ExitCode {
     if let Some(code) = show::main_with(&args) {
         return code;
     }
+    if let Some(code) = journal::contract::main_with(&args) {
+        return code;
+    }
     if let Some(code) = inbox::main_with(&args) {
         return code;
     }

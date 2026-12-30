@@ -267,7 +267,9 @@ fn row_chars(row: &Released) -> usize {
             .saturating_add(outcome.text.trim_end().len())
             .saturating_add(outcome.trailer().len())
             .saturating_add(80),
-        Released::NotAttached { path, reason, fix } => path
+        Released::NotAttached {
+            path, reason, fix, ..
+        } => path
             .len()
             .saturating_add(reason.len())
             .saturating_add(fix.as_ref().map_or(0, String::len))

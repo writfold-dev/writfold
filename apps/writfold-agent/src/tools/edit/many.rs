@@ -13,7 +13,7 @@ use writfold_core::native::splice::Balk;
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
 use writfold_harness::claim::Claims;
 use writfold_harness::did::Did;
-use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
+use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, ResultClass, Status};
 use writfold_harness::wants::Act;
 
 /// The replacements a call asks for, or why it asks for none.
@@ -204,6 +204,14 @@ impl Edit {
         let bytes = match apply_all(&text, list, view.to_splice_view(), &now, generation) {
             Edited::Applied(bytes) => bytes,
             Edited::Refused(balk, at) => {
+                let class = match balk {
+                    Balk::Absent => ResultClass::EditNoMatch,
+                    Balk::Ambiguous => ResultClass::EditAmbiguous,
+                    Balk::Lost => ResultClass::EditUnread,
+                    Balk::Stale => ResultClass::EditStale,
+                    Balk::Nothing | Balk::Empty | Balk::Size => ResultClass::OtherError,
+                };
+                claims.classify(class);
                 return failed(refusal(balk, lost, &call.subject, &text, list, at));
             }
         };

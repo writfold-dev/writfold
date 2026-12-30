@@ -491,6 +491,7 @@ pub enum Released {
         outcome: Outcome,
     },
     NotAttached {
+        call: Option<CallId>,
         path: String,
         reason: String,
         fix: Option<String>,

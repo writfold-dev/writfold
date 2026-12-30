@@ -67,13 +67,14 @@ pub fn of(tally: &Tally) -> Value {
         "first_request_tokens_in": middle(&first, 50),
         "wasted": {"requests_with_calls": tally.with_calls, "every_call_failed": tally.all_failed,
                    "repeated_after_failure": tally.repeated, "read_again": tally.reread},
-        "tools": tools, "questions": rights, "sandbox_refusals": Value::Null,
+        "tools": tools, "questions": rights, "sandbox_refusals": tally.sandbox_refusals,
         "turn_ends": {"answered": tally.answered, "out_of_requests": tally.out_of_requests,
                       "answered_at_allowance": tally.at_allowance, "interrupted": tally.interrupted,
                       "failed": tally.failed, "not_recorded": tally.unrecorded,
                       "held_back_by_a_stop_rule": tally.held_back},
         "cuts": cuts,
-        "not_counted": {"journals": tally.refused.len(), "calls_without_an_end": tally.unmatched_calls,
-                        "released_without_a_call": tally.strays},
+        "not_counted": {"journals": tally.not_counted.refused.len(),
+                        "calls_without_an_end": tally.not_counted.unmatched_calls,
+                        "released_without_a_call": tally.not_counted.strays},
     })
 }

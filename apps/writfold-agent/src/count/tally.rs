@@ -11,7 +11,7 @@ use writfold_harness::{
     id::{AgentId, CallId, RequestId},
     mock::ScriptedModel,
     site::Site,
-    tool::{Coverage, Kind, Outcome, Status},
+    tool::{Coverage, Kind, Outcome, ResultClass, Status},
 };
 
 mod questions;
@@ -70,6 +70,15 @@ pub struct Right {
 }
 
 #[derive(Default)]
+pub struct NotCounted {
+    /// The journals that could not be read: each file's name and why.
+    pub refused: Vec<(String, String)>,
+    pub unmatched_calls: usize,
+    pub strays: usize,
+    pub skipped_unknown: usize,
+}
+
+#[derive(Default)]
 pub struct Tally {
     pub sessions: usize,
     /// The sessions each build wrote in (#1587).
@@ -89,12 +98,12 @@ pub struct Tally {
     pub rights: BTreeMap<&'static str, Right>,
     /// Whether any line names what a mode held without asking.
     pub held_recorded: bool,
+    /// Calls refused by the sandbox, when recorded via result `class` (#1514).
+    pub sandbox_refusals: Option<usize>,
     pub answered: usize,
     pub out_of_requests: usize,
     /// Answered with the turn's last request, in a journal with no line.
     pub at_allowance: usize,
-    /// The journals that could not be read: each file's name and why.
-    pub refused: Vec<(String, String)>,
     pub interrupted: usize,
     pub failed: usize,
     pub unrecorded: usize,
@@ -102,8 +111,7 @@ pub struct Tally {
     pub held_back: usize,
     /// Of each cut: items dropped and kept, and the tokens in before it.
     pub cuts: Vec<(usize, usize, Option<u64>)>,
-    pub unmatched_calls: usize,
-    pub strays: usize,
+    pub not_counted: NotCounted,
 }
 
 fn named(tool: &str) -> &'static str {
@@ -114,9 +122,28 @@ fn named(tool: &str) -> &'static str {
 }
 
 /// The class of a call that failed, or [`ENDED_NON_ZERO`]; none where it
-/// did not fail. `asked` says how the operator was answered.
+/// did not fail. Reads the closed `class` written on the journal line first
+/// (#1514), falling back to text heuristics only for older journals.
 fn class(made: &Made<'_>, by: &Refusals) -> Option<&'static str> {
     let release = made.release?;
+    if let Some(recorded) = made.class {
+        return match (recorded, release.how) {
+            (ResultClass::Ok, _) | (_, How::Stopped | How::Cut) => None,
+            (ResultClass::NonzeroExit, _) => Some(ENDED_NON_ZERO),
+            (ResultClass::EditNoMatch, _) => Some("edit: no match"),
+            (ResultClass::EditAmbiguous, _) => Some("edit: more than one match"),
+            (ResultClass::EditUnread, _) => Some("edit: not read first"),
+            (ResultClass::EditStale, _) => Some("edit: stale"),
+            (ResultClass::NotFound, _) => Some("not there"),
+            (ResultClass::Timeout, _) => Some("timeout"),
+            (ResultClass::SandboxDenied, _) => Some("sandbox denied"),
+            (ResultClass::RefusedRule, _) => Some("refused by a rule"),
+            (ResultClass::RefusedOperator, _) => Some("refused by you"),
+            (ResultClass::OtherError, How::Refused) => Some(by.of(release.call)),
+            (ResultClass::OtherError, How::Result(Status::Lost)) => Some("outcome lost"),
+            (ResultClass::OtherError, _) => Some("unknown"),
+        };
+    }
     let text = made.outcome.map_or("", |outcome| outcome.text.as_str());
     // A command that ran and ended non-zero is a result like any other.
     let ran = made.tool == "run" && matches!(release.how, How::Result(_));
@@ -190,6 +217,13 @@ impl Refusals {
 impl Tally {
     pub fn add(&mut self, read: &Read) {
         self.sessions = self.sessions.saturating_add(1);
+        self.not_counted.skipped_unknown = self
+            .not_counted
+            .skipped_unknown
+            .saturating_add(read.skipped_unknown);
+        if read.contract.is_some_and(|c| c >= 1) || !read.classes.is_empty() {
+            self.sandbox_refusals.get_or_insert(0);
+        }
         for version in crate::journal::stamp::said(&read.builds) {
             let sessions = self.versions.entry(version).or_default();
             *sessions = sessions.saturating_add(1);
@@ -232,7 +266,7 @@ impl Tally {
 
     fn calls(&mut self, read: &Read, refusals: &Refusals) {
         let matched = calls::of(read);
-        self.strays = self.strays.saturating_add(matched.strays);
+        self.not_counted.strays = self.not_counted.strays.saturating_add(matched.strays);
         let changes = changes(read);
         // Of each request: its calls, and those of them that failed.
         let mut batches: BTreeMap<(AgentId, usize), (usize, usize)> = BTreeMap::new();
@@ -242,6 +276,10 @@ impl Tally {
         for made in &matched.calls {
             let class = class(made, refusals);
             let bad = class.is_some_and(|class| class != ENDED_NON_ZERO);
+            if made.class == Some(ResultClass::SandboxDenied) {
+                let count = self.sandbox_refusals.get_or_insert(0);
+                *count = count.saturating_add(1);
+            }
             for right in made.held {
                 self.held_recorded = true;
                 let right = self.rights.entry(questions::right(right)).or_default();
@@ -263,7 +301,8 @@ impl Tally {
                 }
                 (None, None) => {
                     tool.open = tool.open.saturating_add(1);
-                    self.unmatched_calls = self.unmatched_calls.saturating_add(1);
+                    self.not_counted.unmatched_calls =
+                        self.not_counted.unmatched_calls.saturating_add(1);
                 }
                 (None, Some(_)) => {}
             }

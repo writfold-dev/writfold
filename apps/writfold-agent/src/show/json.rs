@@ -80,5 +80,7 @@ pub fn of(report: &Report) -> Value {
             "parent": report.parent_lost,
             "children": report.children_lost,
         },
+        "duration_s": report.duration_s,
+        "skipped_unknown": report.skipped_unknown,
     })
 }

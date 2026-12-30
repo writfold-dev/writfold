@@ -13,9 +13,25 @@ pub(super) struct StreamState {
     pub rows: Vec<String>,
     pub fates: Vec<(usize, Fate)>,
     pub ended: Option<Ended>,
+    pub earliest_at: Option<u64>,
+    pub latest_at: Option<u64>,
+    pub skipped_unknown: usize,
 }
 
 impl StreamState {
+    pub(super) fn note_at(&mut self, at: Option<u64>) {
+        if let Some(secs) = at {
+            self.earliest_at = Some(self.earliest_at.map_or(secs, |prev| prev.min(secs)));
+            self.latest_at = Some(self.latest_at.map_or(secs, |prev| prev.max(secs)));
+        }
+    }
+
+    pub(super) fn duration_s(&self) -> Option<u64> {
+        self.earliest_at
+            .zip(self.latest_at)
+            .map(|(lo, hi)| hi.saturating_sub(lo))
+    }
+
     pub(super) fn on_fate(&mut self, fate: &Fate) {
         let idx = self.rows.len();
         self.fates.push((idx, fate.clone()));

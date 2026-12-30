@@ -69,6 +69,9 @@ pub(crate) fn journaled(
         let next = match why {
             journal::Refused::Held => "leave it there first, or start a new session",
             journal::Refused::Damaged(..) => "its history is unknown; start a new session",
+            journal::Refused::RequiresContract { .. } => {
+                "a newer version wrote this session; upgrade writfold or start a new session"
+            }
             journal::Refused::Unreadable(_) => "make it readable, or start a new session",
         };
         let why = format!(

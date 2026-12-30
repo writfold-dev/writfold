@@ -134,7 +134,7 @@ fn an_abandon_that_reached_only_the_ledger_is_settled_at_the_next_resume() -> Te
             times(&second, "uncertain: call "),
             times(&second, "abandoned: call "),
             times(&second, "changes unknown"),
-            times(&journal, "{\"abandoned\":{\"call\":1}}"),
+            times(&journal, "\"abandoned\":{\"call\":1}"),
         ),
         (0, 0, 0, 1),
         "the second resume said:\n{second}\nand the journal holds:\n{journal}"

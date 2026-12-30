@@ -150,7 +150,10 @@ fn failures(out: &mut Vec<String>, tally: &Tally) {
         table(out, &["failure", "tool", "calls"], &classes);
     }
     out.push(String::new());
-    out.push("the sandbox said no: not recorded".to_owned());
+    match tally.sandbox_refusals {
+        Some(count) => out.push(format!("the sandbox said no: {count}")),
+        None => out.push("the sandbox said no: not recorded".to_owned()),
+    }
 }
 
 fn questions(out: &mut Vec<String>, tally: &Tally) {
@@ -303,12 +306,14 @@ fn ends(out: &mut Vec<String>, tally: &Tally) {
 }
 
 fn text(tally: &Tally) -> String {
-    let mut out: Vec<String> = (tally.refused.iter())
+    let mut out: Vec<String> = (tally.not_counted.refused.iter())
         .map(|(name, why)| format!("not read: {name}: {why}"))
         .collect();
     out.push(top(tally));
-    if !tally.refused.is_empty() {
-        let all = tally.sessions.saturating_add(tally.refused.len());
+    if !tally.not_counted.refused.is_empty() {
+        let all = tally
+            .sessions
+            .saturating_add(tally.not_counted.refused.len());
         out.push(format!("totals of {} of {all} journals", tally.sessions));
     }
     out.extend(versions(tally));
@@ -331,8 +336,15 @@ fn text(tally: &Tally) -> String {
     sizes(&mut out, tally);
     ends(&mut out, tally);
     let left = [
-        (tally.unmatched_calls, "calls that no line says the end of"),
-        (tally.strays, "released lines with no call line"),
+        (
+            tally.not_counted.unmatched_calls,
+            "calls that no line says the end of",
+        ),
+        (tally.not_counted.strays, "released lines with no call line"),
+        (
+            tally.not_counted.skipped_unknown,
+            "unknown journal lines skipped",
+        ),
     ];
     if left.iter().any(|(count, _)| *count > 0) {
         section(&mut out, "Not counted");

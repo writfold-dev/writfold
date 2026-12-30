@@ -1,21 +1,23 @@
-//! `writfold-agent show` (#1843): fleet counters folded from a recorded
-//! session journal. Read-only: takes no lock and writes nothing, so a running
-//! session can be inspected safely.
-use crate::{journal, last_word, sessions::Folder, start, theme::Theme};
+//! `writfold-agent show` (#1843, #920): fleet counters or session transcript
+//! folded from a recorded session journal via `journal::stream::StreamReader`.
+//! Read-only: takes no lock, writes nothing, starts no model.
+use crate::{last_word, sessions::Folder, start, theme::Theme};
 use clap::Parser;
 use std::{
     io::{self, IsTerminal as _, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 
 pub mod fold;
+pub mod folder;
 mod json;
 pub mod model;
 mod rows;
 mod stream;
 #[cfg(test)]
 mod tests;
+pub mod transcript;
 
 /// The narrowest and widest columns the rows are laid at.
 const WIDTHS: (usize, usize) = (80, 120);
@@ -23,12 +25,12 @@ const WIDTHS: (usize, usize) = (80, 120);
 #[derive(Parser)]
 #[command(
     name = "writfold-agent show",
-    about = "Fleet counters folded from a recorded session journal"
+    about = "Inspect a recorded session journal (fleet counters or transcript)"
 )]
 struct Options {
-    /// Journal file to inspect, in place of this work tree's latest session.
-    #[arg(value_name = "FILE", conflicts_with_all = ["session", "kb"])]
-    file: Option<PathBuf>,
+    /// Session ID or journal file path to inspect (default: latest session).
+    #[arg(value_name = "SESSION_OR_FILE", conflicts_with = "session")]
+    target: Option<String>,
     /// Inspect one session of this work tree by ID.
     #[arg(long, value_name = "ID")]
     session: Option<String>,
@@ -36,7 +38,13 @@ struct Options {
     /// session would choose it).
     #[arg(long, value_name = "DIR")]
     kb: Option<PathBuf>,
-    /// Print the counters as JSON.
+    /// Print the session transcript as `--prompt` would have printed it.
+    #[arg(long)]
+    transcript: bool,
+    /// Print the session transcript with each call's arguments and receipt.
+    #[arg(long)]
+    calls: bool,
+    /// Print the counters (or transcript) as JSON.
     #[arg(long)]
     json: bool,
 }
@@ -64,20 +72,25 @@ pub fn main_with(args: &[String]) -> Option<ExitCode> {
     })
 }
 
+fn looks_like_file(arg: &str) -> bool {
+    arg.contains('/') || arg.ends_with(".jsonl") || Path::new(arg).is_file()
+}
+
 fn run(options: &Options, out: &mut impl Write) -> Result<(), String> {
-    let path = match &options.file {
-        Some(file) => file.clone(),
-        None => resolve_journal(options)?,
+    let (path, positional_session) = match &options.target {
+        Some(arg) if looks_like_file(arg) => (PathBuf::from(arg), false),
+        Some(session_id) => (resolve_journal(Some(session_id), options.kb.clone())?, true),
+        None => (
+            resolve_journal(options.session.as_deref(), options.kb.clone())?,
+            false,
+        ),
     };
-    let read = match journal::view(&path) {
-        Ok(Some(read)) => read,
-        Ok(None) => return Err(format!("no such journal: {}", path.display())),
-        Err(journal::Refused::Damaged(line, why)) => {
-            return Err(format!("journal damaged at line {line}: {why}"));
-        }
-        Err(why) => return Err(why.to_string()),
-    };
-    let report = fold::fold(&read);
+    let transcript_mode =
+        options.transcript || options.calls || (positional_session && !options.json);
+    if transcript_mode {
+        return transcript::print(&path, options.calls, options.json, out);
+    }
+    let report = folder::fold_path(&path)?;
     let said = |why: io::Error| why.to_string();
     if options.json {
         writeln!(out, "{}", json::of(&report)).map_err(said)?;
@@ -94,15 +107,15 @@ fn run(options: &Options, out: &mut impl Write) -> Result<(), String> {
     Ok(())
 }
 
-fn resolve_journal(options: &Options) -> Result<PathBuf, String> {
+fn resolve_journal(session: Option<&str>, kb: Option<PathBuf>) -> Result<PathBuf, String> {
     let cwd = std::env::current_dir().map_err(|why| why.to_string())?;
     let home = std::env::home_dir().ok_or("no home folder")?;
-    let kb = start::kb(options.kb.clone(), &cwd, &home)?;
+    let kb = start::kb(kb, &cwd, &home)?;
     if !kb.root.exists() {
         return Err("no knowledge base found for this work tree".to_owned());
     }
     let folder = Folder::of(&kb.root, &cwd)?;
-    if let Some(id) = &options.session {
+    if let Some(id) = session {
         folder.check_read(id)?;
         return Ok(folder.path(id));
     }
@@ -125,9 +138,11 @@ fn latest_journal(paths: &[PathBuf]) -> Option<PathBuf> {
 #[cfg(test)]
 pub(crate) fn run_to_string(file: &std::path::Path, as_json: bool) -> Result<String, String> {
     let options = Options {
-        file: Some(file.to_path_buf()),
+        target: Some(file.display().to_string()),
         session: None,
         kb: None,
+        transcript: false,
+        calls: false,
         json: as_json,
     };
     let mut buf = Vec::new();

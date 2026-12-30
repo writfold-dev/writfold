@@ -83,21 +83,22 @@ fn session_id_of(path: &Path) -> String {
 }
 
 fn fold_journal(session: &str, path: &Path) -> Result<Vec<Row>, String> {
-    let read = match journal::view(path) {
-        Ok(Some(read)) => read,
-        Ok(None) => return Err(format!("no such journal: {}", path.display())),
-        Err(journal::Refused::Damaged(line, why)) => {
-            return Err(format!("journal damaged at line {line}: {why}"));
-        }
-        Err(why) => return Err(why.to_string()),
+    let map_err = |why: journal::Refused| match why {
+        journal::Refused::Damaged(line, why) => format!("journal damaged at line {line}: {why}"),
+        other => other.to_string(),
     };
+    let mut reader = journal::stream::StreamReader::open(path).map_err(map_err)?;
+    let items = reader.read_past().map_err(map_err)?;
     let mut engine = Engine::new().0.with_digest(crate::digest::of);
     let mut turns: BTreeMap<AgentId, usize> = BTreeMap::new();
-    for row in &read.rows {
-        let journal::Line::Applied(event) = row else {
+    for item in items {
+        let journal::stream::StreamItem::Line { line, .. } = item else {
             continue;
         };
-        for command in engine.step(event.clone()) {
+        let journal::Line::Applied(event) = *line else {
+            continue;
+        };
+        for command in engine.step(event) {
             if let Command::Show(View::Prompt { agent, .. }) = command {
                 let count = turns.entry(agent).or_default();
                 *count = count.saturating_add(1);

@@ -163,7 +163,9 @@ fn describe(entry: &Entry, when: String) -> Option<Session> {
         Err(why) => {
             let off = match why {
                 Refused::Unreadable(why) => format!("cannot be read: {why}"),
-                Refused::Held | Refused::Damaged(..) => why.to_string(),
+                Refused::Held | Refused::Damaged(..) | Refused::RequiresContract { .. } => {
+                    why.to_string()
+                }
             };
             return Some(Session {
                 off: Some(off),

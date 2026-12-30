@@ -40,7 +40,7 @@ use writfold_core::native::receipt::{Cover, cover};
 use writfold_harness::claim::{Claimed, Claims};
 use writfold_harness::event::left_of;
 use writfold_harness::id::AgentId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, ResultClass, Status, Tool};
 use writfold_harness::wants::Want;
 use writfold_harness::wants::{Act, Places, Wants};
 use writfold_runtime::git::start::{self, Does, Programs};
@@ -256,6 +256,7 @@ impl Read {
             .zip(std::fs::canonicalize(tree).ok())
             .is_some_and(|(file, tree)| file.starts_with(tree));
         if !inside {
+            claims.classify(ResultClass::NotFound);
             let name = call.subject.rsplit('/').next().unwrap_or("*");
             return Err(format!(
                 "error: {} is not a file in the work tree; next: {}",

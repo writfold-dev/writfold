@@ -117,6 +117,7 @@ impl Engine {
                 let text = format!("not attached: {path}: {USED}");
                 out.push(Command::Show(View::Notice { agent, text }));
                 released.push(Released::NotAttached {
+                    call: None,
                     reason: USED.to_owned(),
                     fix: (want.tool == "read").then(|| format!("read {path}")),
                     path,
@@ -152,16 +153,14 @@ impl super::Agent {
                 }
             }
             // A call that failed says why in its own words.
-            Released::Result { call: _, outcome } => Released::NotAttached {
+            Released::Result { call, outcome } => Released::NotAttached {
+                call: Some(call),
                 path,
                 reason: outcome.text.trim_end().to_owned(),
                 fix: None,
             },
-            Released::Refusal {
-                call: _,
-                reason,
-                fix,
-            } => Released::NotAttached {
+            Released::Refusal { call, reason, fix } => Released::NotAttached {
+                call: Some(call),
                 path,
                 reason: format!("refused: {reason}"),
                 fix,

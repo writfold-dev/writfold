@@ -411,5 +411,6 @@ fn a_counted_event_reads_back_as_written() -> TestResult {
 
 mod broke;
 mod compaction;
+mod contract;
 mod open;
 mod settled;

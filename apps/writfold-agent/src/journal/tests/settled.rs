@@ -64,7 +64,10 @@ fn an_abandoned_line_ends_that_calls_uncertainty_and_no_others() -> TestResult {
     append_abandoned(&at, CallId(9))?;
     append_abandoned(&at, CallId(6))?;
     let text = std::fs::read_to_string(&at).unwrap_or_default();
-    assert!(text.contains("{\"abandoned\":{\"call\":4}}\n"), "{text}");
+    assert!(
+        text.contains("{\"abandoned\":{\"call\":4},\"seq\":5}\n"),
+        "{text}"
+    );
     let after = read(&at)?.ok_or("no journal")?;
     assert_eq!(after.given_up(), [CallId(4)]);
     assert_eq!(after.uncertain(), [CallId(3), CallId(5), CallId(6)]);

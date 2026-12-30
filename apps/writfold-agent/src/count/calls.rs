@@ -12,7 +12,7 @@ use writfold_harness::{
     engine::report::Release,
     event::Event,
     id::{AgentId, CallId},
-    tool::{Kind, Outcome},
+    tool::{Kind, Outcome, ResultClass},
 };
 
 /// One call a model asked for, or one the host made for an attached file.
@@ -29,6 +29,8 @@ pub struct Made<'a> {
     pub id: Option<CallId>,
     pub release: Option<Release>,
     pub outcome: Option<&'a Outcome>,
+    /// Closed result/refusal class recorded on the journal line (#1514).
+    pub class: Option<ResultClass>,
     /// The rights a mode held without asking.
     pub held: &'a [String],
     /// The host's own call, not the model's.
@@ -52,6 +54,11 @@ pub fn of(read: &Read) -> Matched<'_> {
             made.outcome = Some(outcome);
         }
     }
+    for made in &mut calls {
+        if let Some(call) = made.id {
+            made.class = read.classes.get(&call).copied();
+        }
+    }
     Matched { calls, strays }
 }
 
@@ -72,6 +79,7 @@ fn asked_for(read: &Read) -> Vec<Made<'_>> {
                 id: None,
                 release: None,
                 outcome: None,
+                class: None,
                 held: &[],
                 host,
             });

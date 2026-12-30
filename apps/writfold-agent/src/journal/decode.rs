@@ -1,21 +1,42 @@
-//! Reading journal lines back (#470). A line that does not parse is not
-//! guessed at: the reader says where the journal stops being readable.
+//! Reading journal lines back (#470, #1406, #920, #1514).
+use super::decode_host::{decode_host_line, profiles};
 use serde_json::Value;
-use writfold_core::extent::Lines;
+use std::collections::BTreeMap;
 use writfold_harness::{
-    did::Did,
     event::{Event, Named, Recorded, Wanted},
-    id::{AgentId, CallId, Consult},
+    id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Origin, Parts, Ruling, Site, Verdict},
-    tool::{Coverage, Outcome, Receipt, Status},
+    tool::ResultClass,
     turn::Ended,
 };
+
+/// Envelope metadata carried beside one decoded journal line (#1406, #920, #1514).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct LineMeta {
+    pub seq: Option<u64>,
+    pub at: Option<u64>,
+    pub class: Option<ResultClass>,
+    pub contract: Option<u64>,
+}
+
+/// One decoded line together with its envelope metadata.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ParsedLine {
+    pub line: Line,
+    pub meta: LineMeta,
+}
+
+/// Why one journal line could not be decoded.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DecodeError {
+    Damaged(String),
+    MustUnderstand { kind: String, required: Option<u64> },
+}
 
 /// One journal line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Applied(Event),
-    /// A call was released: the line the manifest counts (#527).
     Released(writfold_harness::engine::report::Release),
     Intent {
         call: CallId,
@@ -23,45 +44,48 @@ pub enum Line {
         tool: String,
         subject: String,
         args: String,
-        /// The rights a mode held without asking (#1297); none on a line
-        /// that held nothing so, or was written before.
         held: Vec<String>,
     },
     Report(super::reporting::Sending),
-    /// Where the session stood (#849).
     Stood(super::Stood),
-    /// What the model was given that no other line holds (#1587).
     Given(super::given::Given),
-    /// A call the journal left uncertain was reconciled to the receipt its
-    /// gate filed (#456). No event changes: the call stays closed uncertain.
     Reconciled {
         call: CallId,
         receipt: String,
     },
-    /// The operator recorded the attempt of a call the journal left
-    /// uncertain as failed (#1542): the call's uncertainty is over.
     Abandoned {
         call: CallId,
     },
-    /// The main turn ended with no model request left of its allowance
-    /// (#1581). No event changes: it says what the end before it was.
     OutOfRequests(u64),
-    /// The session's goal was set or ended (#1600).
     Goal(crate::goal::Happened),
-    /// The operator looked at what an uncertain call may have changed and
-    /// cleared it (#1555).
     Cleared {
         call: CallId,
     },
-    /// A multi-file change journaled before its first write (#1736).
     ChangeOpen(super::change::OpenChange),
-    /// The closing line of a multi-file change (#1736).
     ChangeClosed {
         call: CallId,
     },
-    /// Final fate of a calling program's inbox line (#1082).
     Fate(super::fate::Fate),
+    Asked {
+        request: RequestId,
+        agent: AgentId,
+        call: CallId,
+        right: String,
+    },
+    External(super::external::External),
+    Unknown {
+        kind: String,
+    },
 }
+
+const ENVELOPE_KEYS: [&str; 6] = [
+    "seq",
+    "at",
+    "contract",
+    "requires_contract",
+    "must_understand",
+    "id",
+];
 
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
     (value[key].as_str())
@@ -134,51 +158,6 @@ fn parts(value: &Value) -> Option<Box<Parts>> {
     })
 }
 
-/// What the call did, in its own words.
-fn did(value: &Value) -> Result<Vec<Did>, String> {
-    let words = value.as_array().map(Vec::as_slice).unwrap_or_default();
-    (words.iter())
-        .map(|word| {
-            (word.as_str().and_then(Did::parse)).ok_or_else(|| format!("unknown act {word}"))
-        })
-        .collect()
-}
-
-fn outcome(value: &Value) -> Result<Outcome, String> {
-    let status = match text(value, "status")?.as_str() {
-        "ok" => Status::Ok,
-        "error" => Status::Error,
-        "lost" => Status::Lost,
-        other => return Err(format!("unknown status {other:?}")),
-    };
-    let coverage = match &value["coverage"] {
-        Value::String(name) if name == "whole" => Coverage::Whole,
-        Value::String(name) if name == "unknown" => Coverage::Unknown,
-        other => Coverage::Partial {
-            left: number(other, "partial")?,
-        },
-    };
-    let lines = match &value["lines"] {
-        Value::Null => None,
-        at => Some(Lines {
-            first: number(at, "first")?,
-            returned: number(at, "returned")?,
-            total: number(at, "total")?,
-        }),
-    };
-    Ok(Outcome {
-        status,
-        text: text(value, "text")?,
-        receipt: Receipt {
-            record: optional(value, "record"),
-            source: optional(value, "source"),
-            coverage,
-            lines,
-        },
-        did: did(&value["did"])?,
-    })
-}
-
 fn site(name: &str) -> Result<Site, String> {
     (Site::ALL.into_iter())
         .find(|site| site.name() == name)
@@ -227,11 +206,31 @@ fn beside(v: &Value) -> Result<Event, String> {
     })
 }
 
-fn event(body: &Value) -> Result<Event, String> {
+enum EventDecoded {
+    Known(Event, Option<ResultClass>),
+    Unknown(String),
+}
+
+fn decode_event(
+    body: &Value,
+    chunks: &mut BTreeMap<CallId, String>,
+) -> Result<EventDecoded, String> {
     let (key, v) = (body.as_object())
         .and_then(|map| map.iter().next())
         .ok_or("an empty event")?;
-    Ok(match key.as_str() {
+    if key == "returned" {
+        let call = CallId(number(v, "call")?);
+        let class = v
+            .get("class")
+            .and_then(Value::as_str)
+            .and_then(ResultClass::from_word);
+        let out = super::outcome::decode_outcome(call, &v["outcome"], chunks)?;
+        return Ok(EventDecoded::Known(
+            Event::ToolReturned { call, outcome: out },
+            class,
+        ));
+    }
+    let ev = match key.as_str() {
         "tick" => Event::Tick {
             now_ms: v.as_u64().ok_or("a tick without time")?,
         },
@@ -252,7 +251,6 @@ fn event(body: &Value) -> Result<Event, String> {
             agent: agent(v, "agent")?,
             text: text(v, "text")?,
         },
-        // A single ModelCall has no place to keep a refusal.
         "call" if unread(v)? => return Err("an unread call outside a batch".into()),
         "call" => Event::ModelCall {
             agent: agent(v, "agent")?,
@@ -269,6 +267,13 @@ fn event(body: &Value) -> Result<Event, String> {
                 .map(wanted)
                 .collect::<Result<_, _>>()?,
         },
+        other => return decode_event_tail(other, body, v),
+    };
+    Ok(EventDecoded::Known(ev, None))
+}
+
+fn decode_event_tail(key: &str, body: &Value, v: &Value) -> Result<EventDecoded, String> {
+    let ev = match key {
         "model_items" | "items_dropped" => super::released::replayed(key, v, agent(v, "agent")?)?,
         "usage" => Event::ModelUsage {
             agent: agent(v, "agent")?,
@@ -286,10 +291,6 @@ fn event(body: &Value) -> Result<Event, String> {
             call: CallId(number(v, "call")?),
             chunk: text(v, "chunk")?,
         },
-        "returned" => Event::ToolReturned {
-            call: CallId(number(v, "call")?),
-            outcome: outcome(&v["outcome"])?,
-        },
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
         },
@@ -302,119 +303,94 @@ fn event(body: &Value) -> Result<Event, String> {
         "children" => Event::Children(Box::new(super::children::decode(v)?)),
         "instructions" => Event::Instructions(super::told::decode(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
-        other => {
-            return super::operator::operator(other, v)?
-                .ok_or_else(|| format!("unknown event {other:?}"));
-        }
+        other => match super::operator::operator(other, v)? {
+            Some(ev) => ev,
+            None => return Ok(EventDecoded::Unknown(format!("applied.{other}"))),
+        },
+    };
+    Ok(EventDecoded::Known(ev, None))
+}
+
+/// Read one line together with envelope metadata, reconstructing single-stored
+/// `returned` text from `chunks` when `chunks_digest` is present.
+pub fn line_with_chunks(
+    raw: &str,
+    chunks: &mut BTreeMap<CallId, String>,
+) -> Result<ParsedLine, DecodeError> {
+    let value: Value =
+        serde_json::from_str(raw).map_err(|why| DecodeError::Damaged(why.to_string()))?;
+    let map = value
+        .as_object()
+        .ok_or_else(|| DecodeError::Damaged("journal line is not a JSON object".to_owned()))?;
+    let must_understand = value
+        .get("must_understand")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let required = value
+        .get("requires_contract")
+        .or_else(|| value.get("contract"))
+        .and_then(Value::as_u64);
+    let mut meta = LineMeta {
+        seq: value.get("seq").and_then(Value::as_u64),
+        at: value
+            .get("at")
+            .and_then(Value::as_str)
+            .and_then(super::time::parse_utc),
+        class: None,
+        contract: value.get("contract").and_then(Value::as_u64),
+    };
+    if let Some((line, class)) = decode_host_line(&value).map_err(DecodeError::Damaged)? {
+        meta.class = class;
+        return Ok(ParsedLine { line, meta });
+    }
+    if let Some(applied) = value.get("applied") {
+        return match decode_event(applied, chunks).map_err(DecodeError::Damaged)? {
+            EventDecoded::Known(ev, class) => {
+                meta.class = class;
+                Ok(ParsedLine {
+                    line: Line::Applied(ev),
+                    meta,
+                })
+            }
+            EventDecoded::Unknown(kind) if must_understand => {
+                Err(DecodeError::MustUnderstand { kind, required })
+            }
+            EventDecoded::Unknown(kind) => Ok(ParsedLine {
+                line: Line::Unknown { kind },
+                meta,
+            }),
+        };
+    }
+    let unknown_key = map
+        .keys()
+        .find(|key| !ENVELOPE_KEYS.contains(&key.as_str()))
+        .cloned()
+        .ok_or_else(|| DecodeError::Damaged("empty journal line".to_owned()))?;
+    if must_understand {
+        return Err(DecodeError::MustUnderstand {
+            kind: unknown_key,
+            required,
+        });
+    }
+    Ok(ParsedLine {
+        line: Line::Unknown { kind: unknown_key },
+        meta,
     })
 }
 
-/// Read one line.
+/// Read one line without streaming chunk context.
+#[cfg(test)]
 pub fn line(raw: &str) -> Result<Line, String> {
-    let value: Value = serde_json::from_str(raw).map_err(|why| why.to_string())?;
-    if let Some(intent) = value.get("intent") {
-        return Ok(Line::Intent {
-            call: CallId(number(intent, "call")?),
-            agent: agent(intent, "agent")?,
-            tool: text(intent, "tool")?,
-            subject: text(intent, "subject")?,
-            args: optional(intent, "args").unwrap_or_default(),
-            held: (intent["held"].as_array().into_iter().flatten())
-                .filter_map(|right| right.as_str().map(str::to_owned))
-                .collect(),
-        });
-    }
-    if let Some(done) = value.get("reconciled") {
-        return Ok(Line::Reconciled {
-            call: CallId(number(done, "call")?),
-            receipt: text(done, "receipt")?,
-        });
-    }
-    if let Some(done) = value.get("abandoned") {
-        return Ok(Line::Abandoned {
-            call: CallId(number(done, "call")?),
-        });
-    }
-    if let Some(done) = value.get("cleared") {
-        // A line that does not say who answered is not one the host wrote.
-        text(done, "by")?;
-        return Ok(Line::Cleared {
-            call: CallId(number(done, "call")?),
-        });
-    }
-    if let Some(released) = value.get("released") {
-        return super::released::decode(released).map(Line::Released);
-    }
-    if let Some(report) = value.get("report") {
-        return super::reporting::decode(report).map(Line::Report);
-    }
-    if let Some(allowance) = value.get("out_of_requests") {
-        let allowance = allowance.as_u64().ok_or("out_of_requests has no number")?;
-        return Ok(Line::OutOfRequests(allowance));
-    }
-    if let Some(goal) = value.get("goal") {
-        return super::goal::decode(goal).map(Line::Goal);
-    }
-    if let Some(stood) = value.get("stood") {
-        return super::Stood::decode(stood).map(Line::Stood);
-    }
-    if let Some(given) = value.get("given") {
-        return super::given::decode(given).map(Line::Given);
-    }
-    if let Some(open) = value.get("change_open") {
-        return super::change::decode_open(open).map(Line::ChangeOpen);
-    }
-    if let Some(closed) = value.get("change_closed") {
-        return super::change::decode_closed(closed).map(|call| Line::ChangeClosed { call });
-    }
-    if let Some(fate) = value.get("fate") {
-        return super::fate::decode(fate).map(Line::Fate);
-    }
-    event(&value["applied"]).map(Line::Applied)
-}
-
-/// What a cut came to, as the journal wrote it (#457).
-/// A profile's `askable`: absent or null when it named none (#552).
-fn asked(v: &Value) -> Result<Option<Vec<writfold_core::native::authority::Act>>, String> {
-    let Some(list) = v.as_array() else {
-        return Ok(None);
-    };
-    let names: Vec<&str> = list.iter().filter_map(Value::as_str).collect();
-    writfold_harness::profile::acts_named(names.iter().copied())
-        .filter(|_| names.len() == list.len())
-        .map(Some)
-        .ok_or_else(|| "profile: an askable effect that does not exist".to_owned())
-}
-
-/// The profiles a session was told of (#531).
-fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String> {
-    let list = v.as_array().ok_or("profiles: not a list")?;
-    list.iter()
-        .map(|item| {
-            let names = item["asks"].as_array().ok_or("profile: no asks")?;
-            let names: Vec<&str> = names.iter().filter_map(Value::as_str).collect();
-            let rows = item["rows"].as_array().ok_or("profile: no rows")?;
-            let rows = rows
-                .iter()
-                .map(|row| match (row[0].as_str(), row[1].as_str()) {
-                    (Some(source), Some(text)) => Ok((source.to_owned(), text.to_owned())),
-                    _ => Err("profile: a row is not two strings".to_owned()),
-                })
-                .collect::<Result<Vec<_>, String>>()?;
-            Ok(writfold_harness::profile::Profile {
-                id: text(item, "id")?,
-                asks: writfold_harness::profile::acts_named(names.iter().copied())
-                    .filter(|_| names.len() == item["asks"].as_array().map_or(0, Vec::len))
-                    .ok_or("profile: an effect that does not exist")?,
-                fuel: item["fuel"].as_u64(),
-                own: item["own"].as_bool().ok_or("profile: no own")?,
-                askable: asked(&item["askable"])?,
-                model: item["model"].as_str().map(str::to_owned),
-                effort: item["effort"].as_str().map(str::to_owned),
-                rows: rows.into(),
-            })
+    let mut chunks = BTreeMap::new();
+    line_with_chunks(raw, &mut chunks)
+        .map(|parsed| parsed.line)
+        .map_err(|err| match err {
+            DecodeError::Damaged(why) => why,
+            DecodeError::MustUnderstand { kind, required } => match required {
+                Some(n) => format!("unknown line {kind:?} requires journal contract {n}"),
+                None => format!("unknown line {kind:?} requires a newer journal contract"),
+            },
         })
-        .collect()
 }
 
 fn rewind(key: &str, v: &Value) -> Result<Event, String> {
@@ -426,7 +402,6 @@ fn rewind(key: &str, v: &Value) -> Result<Event, String> {
     Ok(Event::Rewound { agent, keep, done })
 }
 
-/// How the main turn ended, as the journal's word says it (#467).
 fn ended_of(v: &Value) -> Result<Option<Ended>, String> {
     Ok(match v.as_str().ok_or("a session end without a reason")? {
         "settled" => Some(Ended::Settled),

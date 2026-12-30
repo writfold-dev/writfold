@@ -442,6 +442,19 @@ pub trait Journal {
     ) -> Result<(), String> {
         Ok(())
     }
+    /// Closed outcome class for `call`'s upcoming `ToolReturned` line (#1514).
+    fn result_class(&mut self, _call: CallId, _class: crate::tool::ResultClass) {}
+    /// A question box was raised to the operator: record its right/rung on a
+    /// journal line (#1514).
+    fn asked(
+        &mut self,
+        _request: crate::id::RequestId,
+        _agent: AgentId,
+        _call: CallId,
+        _right: &str,
+    ) -> Result<(), String> {
+        Ok(())
+    }
     /// What the released lines written so far say about `agent`.
     fn counts(&self, agent: AgentId) -> crate::engine::report::Tally;
 }

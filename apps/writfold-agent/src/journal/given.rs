@@ -1,22 +1,29 @@
-//! What the model was given for its calls (#1587), where no other line holds
-//! it: a refusal's words, a stop, the report a child returned. A result that
-//! its `returned` line holds is not written twice.
+//! What the model was given for its calls (#1587, #1514), where no other line
+//! holds it: a refusal's words, a stop, the report a child returned, `ask`,
+//! `spawn`, `mail`, and failed attachments. A result that its `returned` line
+//! already holds (or digests) is not written twice.
 use serde_json::{Value, json};
 use writfold_harness::{
     event::Released,
     id::{AgentId, CallId},
-    tool::Outcome,
+    tool::{Outcome, ResultClass},
 };
 
 /// The notes that speak of a call or of what calls came to.
 const NOTES: [&str; 3] = ["mail", "spawn", "stopped"];
 
+/// Text sent to the model when a call is interrupted before finishing.
+const INTERRUPTED_TEXT: &str = "the call was interrupted before it finished";
+
 /// The line for one thing given to `agent`'s model, if it needs one.
-/// `returned` says what the `returned` line of a call holds.
+/// `returned` says what the `returned` line of a call holds; `refusal_class`
+/// classifies why a refused call was refused (`refused_rule`,
+/// `refused_operator`, or `other_error`).
 pub fn encode(
     agent: AgentId,
     released: &Released,
     returned: impl Fn(CallId) -> Option<Outcome>,
+    refusal_class: impl Fn(CallId) -> ResultClass,
 ) -> Option<Value> {
     let held = |call: CallId, outcome: &Outcome| {
         returned(call)
@@ -24,8 +31,14 @@ pub fn encode(
     };
     let result = |call: CallId, outcome: &Outcome| {
         (!held(call, outcome)).then(|| {
-            json!({"call": call.0, "status": super::codec::status_name(outcome.status),
-                   "text": outcome.text})
+            let class = ResultClass::default_for(outcome);
+            json!({
+                "call": call.0,
+                "status": super::codec::status_name(outcome.status),
+                "class": class.word(),
+                "text": outcome.text,
+                "text_digest": crate::digest::of_text(&outcome.text),
+            })
         })
     };
     let mut body = match released {
@@ -39,16 +52,42 @@ pub fn encode(
             body["path"] = json!(path);
             body
         }
-        Released::Refusal { call, reason, fix } => {
-            json!({"call": call.0, "refused": reason, "fix": fix})
+        Released::Refusal { call, reason, fix } => json!({
+            "call": call.0,
+            "class": refusal_class(*call).word(),
+            "refused": reason,
+            "fix": fix,
+            "text_digest": crate::digest::of_text(reason),
+        }),
+        Released::NotAttached {
+            call,
+            path,
+            reason,
+            fix,
+        } => {
+            let mut body = json!({
+                "path": path,
+                "refused": reason,
+                "fix": fix,
+                "text_digest": crate::digest::of_text(reason),
+            });
+            if let Some(call) = call {
+                body["call"] = json!(call.0);
+                body["class"] = json!(refusal_class(*call).word());
+            }
+            body
         }
-        Released::NotAttached { path, reason, fix } => {
-            json!({"path": path, "refused": reason, "fix": fix})
-        }
-        Released::Interrupted { call } => json!({"call": call.0, "interrupted": true}),
-        Released::Note { source, text } if NOTES.contains(&source.as_str()) => {
-            json!({"note": source, "text": text})
-        }
+        Released::Interrupted { call } => json!({
+            "call": call.0,
+            "interrupted": true,
+            "text": INTERRUPTED_TEXT,
+            "text_digest": crate::digest::of_text(INTERRUPTED_TEXT),
+        }),
+        Released::Note { source, text } if NOTES.contains(&source.as_str()) => json!({
+            "note": source,
+            "text": text,
+            "text_digest": crate::digest::of_text(text),
+        }),
         Released::Note { .. }
         | Released::Start { .. }
         | Released::Prompt { .. }
@@ -65,6 +104,8 @@ pub struct Given {
     pub call: Option<CallId>,
     /// The words the model got: a result's text, or why it was refused.
     pub said: String,
+    /// Closed outcome class when recorded (#1514).
+    pub class: Option<ResultClass>,
 }
 
 pub fn decode(v: &Value) -> Result<Given, String> {
@@ -76,9 +117,14 @@ pub fn decode(v: &Value) -> Result<Given, String> {
         (None, Some(true)) => String::new(),
         _ => return Err("given: nothing said".to_owned()),
     };
+    let class = v
+        .get("class")
+        .and_then(Value::as_str)
+        .and_then(ResultClass::from_word);
     Ok(Given {
         agent: AgentId(agent),
         call: v["call"].as_u64().map(CallId),
         said,
+        class,
     })
 }

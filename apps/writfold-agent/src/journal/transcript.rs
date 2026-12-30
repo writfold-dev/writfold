@@ -59,7 +59,10 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
             | Line::Given(_)
             | Line::ChangeOpen(_)
             | Line::ChangeClosed { .. }
-            | Line::Fate(_) => None,
+            | Line::Fate(_)
+            | Line::Asked { .. }
+            | Line::External(_)
+            | Line::Unknown { .. } => None,
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
@@ -289,7 +292,10 @@ fn row(
         | Line::Given(_)
         | Line::ChangeOpen(_)
         | Line::ChangeClosed { .. }
-        | Line::Fate(_) => {}
+        | Line::Fate(_)
+        | Line::Asked { .. }
+        | Line::External(_)
+        | Line::Unknown { .. } => {}
     }
 }
 

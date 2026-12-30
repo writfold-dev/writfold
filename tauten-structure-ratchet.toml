@@ -24,7 +24,7 @@ fields = 29
 inherent_methods = 65
 
 [adts."writfold_agent::count::tally::Tally"]
-fields = 24
+fields = 23
 
 [adts."writfold_agent::edge::Reader"]
 inherent_methods = 49
