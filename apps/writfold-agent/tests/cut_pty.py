@@ -45,7 +45,7 @@ TEXT = open(os.path.join(FIXTURES, 'text.sse')).read()
 QUEUE = []
 GATE = ('schema = "writfold-gate/1"\nid = "quick"\nversion = 1\nclass = "mechanical"\n'
         'argv = ["true"]\ntimeout_seconds = 30\nscope = ["inventory/**"]\noutputs = []\n')
-ABANDONED = '{"abandoned":{"call":1}}'
+ABANDONED = '"abandoned":{"call":1}'
 
 
 def asks(tool, args):
