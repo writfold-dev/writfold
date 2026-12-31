@@ -8,6 +8,24 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.12
+
+Twelfth `0.7.0` development release: complete POSIX `install.sh` overhaul with stamped asset sizes, moving 8-cell amber progress meter, `writfold-agent choose` optional checkbox list (`plugin`, `crawl`, `PATH`), root/sudo safety, `--uninstall`, and 1,452 law-table tests (`L1`–`L15`), plus Lean-proved harness background self-update.
+
+**In the core, proofs, and wiring (`writfold-core`, `proofs/`, `laws/`)**
+
+- **Self-update eligibility and action laws (`Calculus.Update`, `native::update`)** ([#1381](https://github.com/writfold-dev/writfold/issues/1381)). Accepted `docs/rfcs/2026-12-31-harness-self-update.md` and proved `newer`, `eligible` (dev releases only to dev builds, never downgrade), `decide` (auto/notify/off, writable/managed fallback), and `check_due` in Lean (`10,483` theorems, `3,984` required claims) with 11 calibrated core mutants and 2 killed wiring witnesses (`update-check-due`, `update-decide`).
+
+**In `choose`, self-update, and release tooling (`writfold-harness-view`, `writfold-agent`, `scripts/release`, `docs/`)**
+
+- **`writfold-agent choose` checkbox list** ([#1155](https://github.com/writfold-dev/writfold/issues/1155)). Added pure `writfold-harness-view::choose` view/reducer and hidden `choose` CLI subcommand drawing directly on `/dev/tty` with 300 ms pre-paint input guard, inline erasure on exit, terminal restore on every exit/signal/panic, 9 golden frames, L5 reducer property test, PTY suite, `panic_restore` coverage, and `docs/design/install.md` updates.
+- **Harness background self-update** ([#1381](https://github.com/writfold-dev/writfold/issues/1381)). Added operator `[update] mode = "auto" | "notify" | "off"` setting, 24 h cooldown HTTPS check (zero telemetry), SHA-256 verification of both `writfold` and `writfold agent` before atomic pair replacement with `.prev` rollback copies, notify-only fallback on non-writable/externally managed paths, and quiet `"ready, restart to use it"` status notice.
+- **Release size stamping (`scripts/release site`)** ([#1154](https://github.com/writfold-dev/writfold/issues/1154)). Extended `scripts/release` to stamp `WRITFOLD_DEFAULT_SIZE`, `WRITFOLD_DEFAULT_AGENT_SIZE`, and `WRITFOLD_DEFAULT_CRAWL_SIZE` beside the three checksums (7 lines total), refusing an `install.sh` missing any size line.
+
+**In `install.sh` (`writfold-dev/writfold-dev.github.io`)**
+
+- **Sizes, progress meter, optional `choose` list, root/sudo safety, `--uninstall`, and `L1`–`L15` law suite** ([#1154](https://github.com/writfold-dev/writfold/issues/1154), [#1156](https://github.com/writfold-dev/writfold/issues/1156), [#1157](https://github.com/writfold-dev/writfold/issues/1157), [#1158](https://github.com/writfold-dev/writfold/issues/1158), [#1159](https://github.com/writfold-dev/writfold/issues/1159), [#1160](https://github.com/writfold-dev/writfold/issues/1160), [#1161](https://github.com/writfold-dev/writfold/issues/1161)). Added right-aligned MiB sizes, pre-hash length check, pre-request `df -Pk` space check, `\r`-only 8-cell amber download progress meter, optional `choose` list (`plugin`, `crawl`, `PATH` startup-file edit only when ticked), `for root alone` / sudo-in-other-home refusal, `--uninstall` leaving non-Writfold and user files untouched, and 1,452 law-table tests (`dash`/`bash`/`bash --posix`) with 15/15 law mutants caught.
+
 ## v0.7.0-dev.11
 
 Eleventh `0.7.0` development release: models from several providers end-to-end — Chat Completions streaming wire, Kimi Code and Z.ai (GLM) providers, shell and in-session `/login` & `/logout` & `status` provider handling with `docs/design/login.md`, grouped `/model` with inline `←`/`→` effort picking and mid-session provider switching, cross-provider children with first-use consent boxes, and per-provider `/usage` with status-line child warnings.
