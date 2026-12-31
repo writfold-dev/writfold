@@ -92,7 +92,7 @@ fn fleet_examples() -> Vec<(&'static str, Value)> {
         ),
         (
             "spawn",
-            json!({"name": "reader", "prompt": "look", "model": "small", "effort": "low", "requests": 40, "background": true, "seconds": 30}),
+            json!({"name": "reader", "prompt": "look", "model": "small", "effort": "low", "requests": 40, "background": true, "seconds": 30, "bound": true, "tools": ["read", "edit"], "max_calls": 10, "step": "implement"}),
         ),
         ("mail", json!({"to": "main/reviewer", "text": "hello"})),
         (

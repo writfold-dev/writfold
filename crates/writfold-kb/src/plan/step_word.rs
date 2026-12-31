@@ -77,6 +77,9 @@ fn word(id: &str, (at, word): (usize, &str), step: &mut Step) -> Result<(), Faul
     if let Some(record) = word.strip_prefix(super::premise::PREFIX) {
         return premise(id, record, here, step);
     }
+    if let Some(list) = word.strip_prefix("tools=") {
+        return tools_word(id, list, here, step);
+    }
     if let Some(name) = word.strip_prefix("use=") {
         if !is_slug(name) || name == RESERVED {
             let why = format!("step {id}: {word} does not name a template");
@@ -129,6 +132,32 @@ fn premise(
     Ok(())
 }
 
+/// A `tools=read,edit,...` word declaring the step's tool bound (#1747).
+fn tools_word(
+    id: &str,
+    list: &str,
+    here: Option<(usize, usize)>,
+    step: &mut Step,
+) -> Result<(), Fault> {
+    if !step.tools.is_empty() {
+        let why = format!("step {id} writes tools= twice");
+        return Err(fault("value.twice", why, "written again", here));
+    }
+    let items: Vec<&str> = list.split(',').collect();
+    if list.is_empty() || items.iter().any(|t| !is_slug(t)) {
+        let why = format!("step {id}: tools={list} must list comma-separated tool names");
+        return Err(fault("value.form", why, "not a tool list", here));
+    }
+    for name in items {
+        if step.tools.iter().any(|t| t == name) {
+            let why = format!("step {id} names tool {name} twice");
+            return Err(fault("value.twice", why, "named again", here));
+        }
+        step.tools.push(name.to_owned());
+    }
+    Ok(())
+}
+
 /// Read one `id: gate gate …` string.
 pub fn read(text: &str) -> Result<Step, Fault> {
     let Some((raw, _)) = text.split_once(':') else {
@@ -147,6 +176,7 @@ pub fn read(text: &str) -> Result<Step, Fault> {
         include: None,
         repeat: None,
         premises: Vec::new(),
+        tools: Vec::new(),
     };
     let mut looping = Looping::default();
     for found in words(text, raw.len() + 1) {

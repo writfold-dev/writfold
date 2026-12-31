@@ -172,12 +172,16 @@ impl Driver {
         (mut aside, shown): (Option<&mut Aside<'_>>, &mut Vec<View>),
     ) -> bool {
         let total = self.runs.len();
+        let mut earlier_blocked = Vec::new();
         for idx in 0..total {
             let Some(call) = self.runs.remove(idx) else {
                 break;
             };
-            match prepare_candidate(self, call, engine, ports, shown) {
-                Prepared::Blocked(call) => {
+            match prepare_candidate(self, call, engine, ports, shown, &earlier_blocked) {
+                Prepared::Blocked(call, spec) => {
+                    if let Some(spec) = spec {
+                        earlier_blocked.push(spec);
+                    }
                     self.runs.insert(idx, call);
                 }
                 Prepared::Handled => return true,
@@ -243,7 +247,7 @@ fn apply_starting(
 enum Prepared {
     Ready(Call, Allowed, CallSpec),
     Handled,
-    Blocked(Call),
+    Blocked(Call, Option<CallSpec>),
 }
 
 fn prepare_candidate(
@@ -252,16 +256,24 @@ fn prepare_candidate(
     engine: &mut Engine,
     ports: &mut Ports<'_>,
     shown: &mut Vec<View>,
+    earlier_blocked: &[CallSpec],
 ) -> Prepared {
-    if driver.running.len() >= MAX_RUNNING || driver.running.has_agent(call.agent) {
-        return Prepared::Blocked(call);
+    if driver.running.len() >= MAX_RUNNING {
+        return Prepared::Blocked(call, None);
     }
-    if call.tool == "compose" && !driver.running.is_empty() {
-        return Prepared::Blocked(call);
+    if call.tool == "compose" && (!driver.running.is_empty() || !earlier_blocked.is_empty()) {
+        return Prepared::Blocked(call, None);
     }
-    let tree = engine.tree_of(call.agent).unwrap_or(Tree::Shared);
-    if driver.running.has_tree_blocker(tree) {
-        return Prepared::Blocked(call);
+    if let Some(pending) = driver.stamps.remove(&call.id) {
+        crate::engine::recheck::attach_policy_stamps(engine, call.agent, call.id, pending);
+    }
+    let prelim_allowed = crate::engine::recheck::preview_allowed(engine, &call);
+    let prelim_spec = classify(&call, &prelim_allowed, engine);
+    if !driver
+        .running
+        .can_start_after(&prelim_spec, earlier_blocked)
+    {
+        return Prepared::Blocked(call, Some(prelim_spec));
     }
     if engine.passed_by_session(&call) {
         apply_starting(driver, &call, engine, ports, shown);
@@ -275,8 +287,8 @@ fn prepare_candidate(
     match decision {
         AtStart::Start(allowed) => {
             let spec = classify(&call, &allowed, engine);
-            if !driver.running.can_start(&spec) {
-                return Prepared::Blocked(call);
+            if !driver.running.can_start_after(&spec, earlier_blocked) {
+                return Prepared::Blocked(call, Some(spec));
             }
             Prepared::Ready(call, allowed, spec)
         }
@@ -379,10 +391,7 @@ fn launch_prepared(
     if ports.tools.start_call(call.clone(), allowed.clone(), post) {
         driver.running.insert(ActiveCall {
             call,
-            tree: spec.tree,
-            writes_tree: spec.writes_tree,
-            writes_kb: spec.writes_kb,
-            uncontained: spec.uncontained,
+            spec,
             cancelled: false,
         });
         return;

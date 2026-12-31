@@ -26,6 +26,7 @@ mod approvals;
 mod ask;
 mod attach;
 mod authority;
+pub mod bound;
 mod calls;
 mod carried;
 mod children;

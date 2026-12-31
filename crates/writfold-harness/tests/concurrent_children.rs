@@ -4,6 +4,8 @@
 //!   released (tested in both scoped and non-blocking `Tools::start_call` modes).
 //! - Operator mail to a running child queues immediately and delivers on the
 //!   child's next request (see `mail.rs`).
+#[path = "concurrent_children/batch_apart.rs"]
+mod batch_apart;
 #[path = "concurrent_children/mail.rs"]
 mod mail;
 #[path = "concurrent_children/support.rs"]

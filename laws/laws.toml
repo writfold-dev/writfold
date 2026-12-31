@@ -8147,8 +8147,6 @@ laws = [
 
 [[link]]
 function = "native.batch.apart"
-runs = false
-issue = 1748
 implements = "Calculus.Batch.apart"
 theorem = "Writfold.Core.Conform.batch_apart_implements"
 laws = [

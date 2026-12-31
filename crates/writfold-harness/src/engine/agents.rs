@@ -117,6 +117,7 @@ impl Engine {
             _ => {
                 let allowed = self.allowed_at(agent, pos);
                 self.count_unasked(&allowed);
+                super::bound::note_dispatched(self, agent);
                 out.push(Command::Dispatch {
                     permit: Permit { call, allowed },
                 });
@@ -184,13 +185,14 @@ impl Engine {
                 Err(text) => return self.returned(call.id, report(Status::Error, text), out),
             };
         let (kept_plan, _) = lent.unwrap_or((parent_plan, false));
-        let held = child_held(&asks, &parent_held, lent, admitted);
+        let mut held = child_held(&asks, &parent_held, lent, admitted);
         super::place::charge_parent_for_spawn(self, call.agent, left, parent_plan && !kept_plan);
         let ask_cfg = (
             options.askable.as_slice(),
             profile.as_ref().and_then(|p| p.askable.as_deref()),
         );
-        let (askable, given) = self.askable_for(call.agent, parent_spawn, ask_cfg);
+        let (mut askable, given) = self.askable_for(call.agent, parent_spawn, ask_cfg);
+        super::bound::narrow_for_bound(&options, &mut held, &mut askable);
         let args = (
             kid,
             held,
@@ -245,7 +247,16 @@ impl Engine {
         self.place(child, where_to, &mut shown);
         out.extend(shown);
         let given = Self::name_model(child, picked, given, out);
-        self.tell_parent(call, child, &given);
+        let given = super::bound::install_child_bound(
+            self,
+            child,
+            call,
+            &options,
+            profile.as_ref(),
+            kid.fuel,
+            given,
+        );
+        super::place::tell_parent(self, call, child, &given);
         self.start_rows(child, profile.map(|p| p.rows).unwrap_or_default(), out);
         let text = options.task;
         self.prompt(
@@ -303,23 +314,6 @@ impl Engine {
         // Said before its tree is made.
         if !self.lacks(child).is_empty() {
             out.insert(at, Command::HeldIn);
-        }
-    }
-
-    /// The parent learns where its child can be reached, and what it may ask.
-    fn tell_parent(&mut self, call: &Call, child: AgentId, given: &str) {
-        let address = self.agents.get(&child).map(|state| state.address.clone());
-        let asked = &call.subject;
-        let called = super::spawn_args::plain(asked);
-        let named = match called == *asked {
-            true => called,
-            false => format!("{called} (asked for as {asked:?})"),
-        };
-        if let (Some(address), Some(parent)) = (address, self.agents.get_mut(&call.agent)) {
-            parent.released.push(Released::Note {
-                source: "spawn".to_owned(),
-                text: format!("{named} is at address {address}; {given}"),
-            });
         }
     }
 

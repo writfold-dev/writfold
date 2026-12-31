@@ -112,22 +112,45 @@ pub(super) fn spawn_cap_refusal(engine: &Engine, parent: AgentId) -> Option<Stri
 pub(super) fn apply_scalar_opt(
     key: &str,
     word: &str,
+    opts: &mut super::spawn_args::Options,
     write: &mut Option<bool>,
-    background: &mut bool,
-    requests: &mut Option<u64>,
-    seconds: &mut Option<u64>,
 ) -> bool {
     match (key, word) {
         ("write", "true") => *write = Some(true),
         ("write", "false") => *write = Some(false),
-        ("background", "true") => *background = true,
-        ("background", "false") => *background = false,
+        ("background", "true") => opts.background = true,
+        ("background", "false") => opts.background = false,
+        ("bound", "true") => opts.bound = true,
+        ("bound", "false") => opts.bound = false,
         (_, "true" | "false" | "null") => {}
-        ("requests", count) if count.parse::<u64>().is_ok() => *requests = count.parse().ok(),
-        ("seconds", count) if count.parse::<u64>().is_ok() => *seconds = count.parse().ok(),
+        ("requests", count) if count.parse::<u64>().is_ok() => opts.requests = count.parse().ok(),
+        ("seconds", count) if count.parse::<u64>().is_ok() => opts.seconds = count.parse().ok(),
+        ("max_calls", count) if count.parse::<u64>().is_ok() => opts.max_calls = count.parse().ok(),
         _ => return false,
     }
     true
+}
+
+/// The parent learns where its child can be reached, and what it may ask.
+pub(super) fn tell_parent(
+    engine: &mut Engine,
+    call: &crate::tool::Call,
+    child: AgentId,
+    given: &str,
+) {
+    let address = engine.agents.get(&child).map(|state| state.address.clone());
+    let asked = &call.subject;
+    let called = super::spawn_args::plain(asked);
+    let named = match called == *asked {
+        true => called,
+        false => format!("{called} (asked for as {asked:?})"),
+    };
+    if let (Some(address), Some(parent)) = (address, engine.agents.get_mut(&call.agent)) {
+        parent.released.push(crate::event::Released::Note {
+            source: "spawn".to_owned(),
+            text: format!("{named} is at address {address}; {given}"),
+        });
+    }
 }
 
 /// Update parent's budget and lent-plan flag when admitting a spawn.

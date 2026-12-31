@@ -92,13 +92,17 @@ fn spawn_more_scoped<'scope, 'env>(
     let mut started = false;
     let total = driver.runs.len();
     let mut idx = 0;
+    let mut earlier_blocked = Vec::new();
     for _ in 0..total {
         let Some(call) = driver.runs.remove(idx) else {
             break;
         };
         let mut local = Vec::new();
-        match prepare_candidate(driver, call, engine, ports, &mut local) {
-            Prepared::Blocked(call) => {
+        match prepare_candidate(driver, call, engine, ports, &mut local, &earlier_blocked) {
+            Prepared::Blocked(call, spec) => {
+                if let Some(spec) = spec {
+                    earlier_blocked.push(spec);
+                }
                 flush_views(local, aside, shown);
                 driver.runs.insert(idx, call);
                 idx = idx.saturating_add(1);
@@ -152,10 +156,7 @@ fn launch_scoped_item<'scope, 'env>(
     let post = driver.flights.post(wake);
     driver.running.insert(ActiveCall {
         call: call.clone(),
-        tree: spec.tree,
-        writes_tree: spec.writes_tree,
-        writes_kb: spec.writes_kb,
-        uncontained: spec.uncontained,
+        spec,
         cancelled: false,
     });
     handles.push(spawn_on_scope(
@@ -180,10 +181,7 @@ pub(super) fn run_scoped<'env>(
         let post = driver.flights.post(wake);
         driver.running.insert(ActiveCall {
             call: first_call.clone(),
-            tree: first_spec.tree,
-            writes_tree: first_spec.writes_tree,
-            writes_kb: first_spec.writes_kb,
-            uncontained: first_spec.uncontained,
+            spec: first_spec,
             cancelled: false,
         });
         let mut handles = vec![spawn_on_scope(

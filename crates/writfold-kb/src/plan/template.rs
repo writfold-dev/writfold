@@ -42,6 +42,8 @@ pub struct Step {
     /// The KB records the step relies on (`premise=<ID>`, #257), in the
     /// order written; `plan advance` records the revision of each.
     pub premises: Vec<String>,
+    /// Optional tool names declared for this step (`tools=read,edit,run`, #1747).
+    pub tools: Vec<String>,
 }
 
 /// A loop step's bounds: at least `min` rounds of its body, at most `max`.
@@ -257,6 +259,17 @@ mod tests {
         let with = step("review: lint use=review").map_err(|e| e.to_string())?;
         assert_eq!(with.include.as_deref(), Some("review"));
         assert_eq!(with.gates, ["lint"]);
+        let bounded = step("implement: quality tools=read,edit,run").map_err(|e| e.to_string())?;
+        assert_eq!(bounded.gates, ["quality"]);
+        assert_eq!(bounded.tools, ["read", "edit", "run"]);
+        for bad_tools in [
+            "implement: tools=",
+            "implement: tools=read,read",
+            "implement: tools=read tools=edit",
+            "implement: tools=BadTool",
+        ] {
+            assert!(step(bad_tools).is_err(), "{bad_tools}");
+        }
         assert!(t.steps[2].gates.is_empty());
         assert!(t.digest.starts_with("sha256:"));
         for bad in [

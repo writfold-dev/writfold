@@ -19,6 +19,8 @@ pub(crate) struct Limits {
     pub given_compact: (u64, u64),
     /// Providers explicitly approved for this session (#1124, #1125).
     pub allowed_providers: Vec<String>,
+    /// Active pre-approved bounds per agent (child or plan step, #1747).
+    pub bounds: std::collections::BTreeMap<crate::id::AgentId, super::bound::Bound>,
 }
 
 impl Default for Limits {
@@ -31,6 +33,7 @@ impl Default for Limits {
             compact: (0, 0),
             given_compact: (0, 0),
             allowed_providers: Vec::new(),
+            bounds: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -53,6 +56,7 @@ impl Engine {
                 compact: (0, 0),
                 given_compact: (0, 0),
                 allowed_providers: Vec::new(),
+                bounds: std::collections::BTreeMap::new(),
             },
             ..Engine::default()
         };

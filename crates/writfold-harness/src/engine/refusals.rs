@@ -54,6 +54,9 @@ fn asked_words(call: &Call, of: &[Want]) -> String {
     if call.kind == crate::tool::Kind::Kb && reaches == [Reach::Observe] {
         return format!("`kb {}`", asked_line(&call.subject));
     }
+    if call.kind == crate::tool::Kind::Spawn && reaches == [Reach::Observe] {
+        return format!("starting `{}` under a bound", call.subject);
+    }
     let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
     named.join(" and ")
 }
@@ -72,6 +75,15 @@ impl Engine {
         // A rule's refusal keeps its own words.
         if verdict.decision == Decision::Deny {
             return None;
+        }
+        let check_musts = self.musts(call, wants);
+        if let Some(reason) = super::bound::outside_reason(self, call, &check_musts) {
+            let mut denied = Verdict::deny(
+                &reason,
+                "stay within the approved bound, or report what else is needed",
+            );
+            denied.injected = verdict.injected.clone();
+            return Some(denied);
         }
         let (musts, permitted) = self.permitted(call, wants);
         if permitted.word == verdict.decision.word() {

@@ -897,6 +897,34 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
 
+== spawn, with a bound
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+project no     | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: refused (not started: this agent may not write, so it)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (starting `scout` under a bound needs the operator's approval) | auto: refused (starting `scout` under a bound needs the operator's approval) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
+
+== spawn, plan step bound
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+project no     | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: refused (not started: this agent may not write, so it)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (starting `scout` under a bound needs the operator's approval) | auto: refused (starting `scout` under a bound needs the operator's approval) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+owed, refused  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: refused (a rule of this policy says so)
+
 == commit
 effects        | Commit Tree work
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: held | open: held

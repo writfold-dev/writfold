@@ -76,7 +76,19 @@ fn plan_offer_box(folded: &FoldedPlan, moved: bool) -> Result<(PlanOfferView, Pl
         folded.template, folded.done_count, folded.open_count
     );
     let checked = total.saturating_sub(folded.bare_open.len() + folded.bare_done.len());
-    let checks_line = format!("{checked} of {total} steps name gate checks");
+    let mut checks_line = format!("{checked} of {total} steps name gate checks");
+    if let Some(place) = folded.told() {
+        let tools = folded.tools_for(place.step);
+        if !tools.is_empty() {
+            let step_bound = writfold_harness::engine::bound::for_plan_step(
+                &folded.step_name(place.step),
+                tools,
+                None,
+                None,
+            );
+            checks_line = format!("{checks_line} · {}", step_bound.summary());
+        }
+    }
     let snap = PlanSnap {
         run: folded.run_id.clone(),
         ids: folded.step_names.iter().map(|(_, n)| n.clone()).collect(),

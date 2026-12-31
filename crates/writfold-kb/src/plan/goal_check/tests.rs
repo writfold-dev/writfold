@@ -28,6 +28,7 @@ fn sample_plan(steps: Vec<GoalPlanStep>, facts: Facts) -> FoldedPlan {
         done_count: 0,
         open_count: 0,
         templates: vec!["change".to_owned()],
+        step_tools: Vec::new(),
     }
 }
 

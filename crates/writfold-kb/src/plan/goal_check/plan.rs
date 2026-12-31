@@ -25,6 +25,8 @@ pub struct FoldedPlan {
     pub done_count: usize,
     pub open_count: usize,
     pub templates: Vec<String>,
+    /// Named tools declared on plan steps (`tools=read,edit,run`, #1747), keyed by hashed step ID.
+    pub step_tools: Vec<(u64, Vec<String>)>,
 }
 
 impl FoldedPlan {
@@ -52,7 +54,16 @@ impl FoldedPlan {
             done_count: 0,
             open_count: 0,
             templates,
+            step_tools: Vec::new(),
         }
+    }
+
+    /// Named tools declared on step `id`, if any (#1747).
+    pub fn tools_for(&self, id: u64) -> &[String] {
+        self.step_tools
+            .iter()
+            .find(|(step_id, _)| *step_id == id)
+            .map_or(&[], |(_, tools)| tools.as_slice())
     }
 
     pub fn offer(&self) -> GoalPlanOffer {
@@ -254,6 +265,7 @@ fn build_folded(
         .collect();
     let (steps, bare_open, bare_done, exceptions, done_count, open_count) = fold_steps(&items);
     let mut step_names = Vec::with_capacity(steps.len());
+    let mut step_tools = Vec::new();
     let mut hash_input = loaded.rec.id.clone();
     for (step, gp_step) in loaded.graph.steps.iter().zip(steps.iter()) {
         hash_input.push('|');
@@ -267,6 +279,17 @@ fn build_folded(
             'E'
         });
         step_names.push((gp_step.id, step.path.clone()));
+        if let Some(tools) = loaded
+            .graph
+            .splices
+            .iter()
+            .filter(|(_, _, t)| t.name == step.template && t.digest == step.digest)
+            .flat_map(|(_, _, t)| &t.steps)
+            .find(|ts| ts.id == step.id && !ts.tools.is_empty())
+            .map(|ts| ts.tools.clone())
+        {
+            step_tools.push((gp_step.id, tools));
+        }
     }
 
     let template = loaded
@@ -293,5 +316,6 @@ fn build_folded(
         done_count,
         open_count,
         templates,
+        step_tools,
     }
 }

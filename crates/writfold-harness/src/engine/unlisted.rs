@@ -184,22 +184,23 @@ pub(super) fn fill_cross_provider_detail(
     call: &Call,
     detail: &mut crate::detail::Detail,
 ) {
-    let Some(cp) = cross_provider_spawn(engine, call).filter(|cp| cp.verdict == ProviderGoes::Ask)
-    else {
-        return;
-    };
-    detail.does = format!("send content of this project to {}", cp.name);
-    detail.asks.push(format!(
-        "{} would receive what this child reads: files of this project, command output, its task.",
-        cp.name
-    ));
-    detail.without = format!("{} is not started, and you are told why", call.subject);
-    detail.work_meta.send_provider = Some(crate::detail::SendProvider {
-        id: cp.id,
-        name: cp.name,
-        model: cp.model,
-        child: call.subject.clone(),
-    });
+    if let Some(cp) =
+        cross_provider_spawn(engine, call).filter(|cp| cp.verdict == ProviderGoes::Ask)
+    {
+        detail.does = format!("send content of this project to {}", cp.name);
+        detail.asks.push(format!(
+            "{} would receive what this child reads: files of this project, command output, its task.",
+            cp.name
+        ));
+        detail.without = format!("{} is not started, and you are told why", call.subject);
+        detail.work_meta.send_provider = Some(crate::detail::SendProvider {
+            id: cp.id,
+            name: cp.name,
+            model: cp.model,
+            child: call.subject.clone(),
+        });
+    }
+    super::bound::fill_spawn_detail(engine, call, detail);
 }
 
 /// Effects a `spawn` call must carry (unlisted model and/or cross-provider ask).
@@ -218,6 +219,9 @@ pub(super) fn spawn_wants(engine: &Engine, call: &Call) -> crate::wants::Wants {
             vec![format!("provider:{}", cp.id)],
         ));
     }
+    if let Some(bound_want) = super::bound::spawn_bound_wants(call) {
+        must.push(bound_want);
+    }
     if must.is_empty() {
         Wants::one(Act::Spawn)
     } else {
@@ -232,6 +236,7 @@ pub(super) fn push_cross_provider_said(
     said: &mut Vec<writfold_core::native::authority::Said>,
 ) {
     use writfold_core::native::authority::{self, Act, Far, Name, Scope, Word};
+    super::bound::push_bound_said(engine, call, said);
     let Some(cp) = cross_provider_spawn(engine, call).filter(|cp| cp.verdict == ProviderGoes::Ask)
     else {
         return;

@@ -178,6 +178,15 @@ pub(crate) fn cached_allowed(engine: &Engine, call: &Call) -> Option<Allowed> {
         .and_then(|h| h.verdict_stamps.cached_allowed.clone())
 }
 
+/// Pure preview of what `call` holds without re-consulting policy (#1748).
+pub(crate) fn preview_allowed(engine: &Engine, call: &Call) -> Allowed {
+    if let Some(cached) = cached_allowed(engine, call) {
+        return cached;
+    }
+    let answered = engine.record(call).is_some_and(|h| h.answered);
+    engine.allowed_for(call, answered)
+}
+
 /// Compare every cell the verdict read against its value at performer start
 /// using the five proved `writfold_core::native::verdict` kernels (#1741).
 pub(crate) fn evaluate(engine: &Engine, call: &Call, policy_now: &[u64]) -> RecheckResult {

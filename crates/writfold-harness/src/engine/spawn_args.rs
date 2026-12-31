@@ -9,7 +9,7 @@ use crate::turn::Ended;
 use writfold_core::native::{authority::Act, fleet::Admit, grants};
 
 /// A spawn's task and what it asks for.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Default, Eq, PartialEq)]
 pub struct Options {
     pub task: String,
     /// It asks to write.
@@ -27,6 +27,14 @@ pub struct Options {
     pub background: bool,
     /// Optional deadline in seconds for the child's turn (#1839).
     pub seconds: Option<u64>,
+    /// Request operator approval of the child's bound beforehand (#1747).
+    pub bound: bool,
+    /// Optional explicit tool list narrowing the child/step bound (#1747).
+    pub tools: Vec<String>,
+    /// Optional call-count cap for the bound (#1747).
+    pub max_calls: Option<u64>,
+    /// Optional plan step ID when this spawn runs a bounded plan step (#1747).
+    pub step: Option<String>,
 }
 
 /// The options in `args`. A tree of its own implies write unless `write`
@@ -34,17 +42,10 @@ pub struct Options {
 pub fn options(args: &str) -> Options {
     let plain = || Options {
         task: args.to_owned(),
-        write: false,
-        own: false,
-        askable: Vec::new(),
-        model: None,
-        effort: None,
-        requests: None,
-        background: false,
-        seconds: None,
+        ..Options::default()
     };
-    let trimmed = args.trim();
-    let Some(body) = trimmed
+    let Some(body) = args
+        .trim()
         .strip_prefix('{')
         .and_then(|rest| rest.strip_suffix('}'))
     else {
@@ -52,10 +53,7 @@ pub fn options(args: &str) -> Options {
     };
     let mut texts = std::collections::BTreeMap::new();
     let mut write = None;
-    let mut askable = Vec::new();
-    let mut requests = None;
-    let mut background = false;
-    let mut seconds = None;
+    let mut opts = Options::default();
     let mut chars = body.chars().peekable();
     loop {
         skip(&mut chars, |c| c.is_whitespace() || c == ',');
@@ -75,7 +73,9 @@ pub fn options(args: &str) -> Options {
                 return plain();
             };
             if key == "askable" {
-                askable = names;
+                opts.askable = names;
+            } else if key == "tools" {
+                opts.tools = names;
             }
         } else if chars.peek() == Some(&'"') {
             let Some(text) = string(&mut chars) else {
@@ -85,30 +85,18 @@ pub fn options(args: &str) -> Options {
         } else {
             let word: String =
                 std::iter::from_fn(|| chars.next_if(|c| c.is_alphanumeric())).collect();
-            if !super::place::apply_scalar_opt(
-                &key,
-                &word,
-                &mut write,
-                &mut background,
-                &mut requests,
-                &mut seconds,
-            ) {
+            if !super::place::apply_scalar_opt(&key, &word, &mut opts, &mut write) {
                 return plain();
             }
         }
     }
-    let own = texts.get("tree").is_some_and(|tree| tree == "own");
-    Options {
-        task: texts.remove("task").unwrap_or_default(),
-        write: write.unwrap_or(own),
-        own,
-        askable,
-        model: texts.remove("model"),
-        effort: texts.remove("effort"),
-        requests,
-        background,
-        seconds,
-    }
+    opts.own = texts.get("tree").is_some_and(|tree| tree == "own");
+    opts.write = write.unwrap_or(opts.own);
+    opts.task = texts.remove("task").unwrap_or_default();
+    opts.model = texts.remove("model");
+    opts.effort = texts.remove("effort");
+    opts.step = texts.remove("step");
+    opts
 }
 
 /// A JSON array of strings, from its `[`; none if it is not one.
@@ -408,6 +396,10 @@ mod tests {
                 requests: None,
                 background: false,
                 seconds: None,
+                bound: false,
+                tools: Vec::new(),
+                max_calls: None,
+                step: None,
             }
         );
     }

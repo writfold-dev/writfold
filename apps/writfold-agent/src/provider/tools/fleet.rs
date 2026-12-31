@@ -41,6 +41,13 @@ pub(super) fn definitions(allowance: u64) -> Vec<Value> {
                              "description": "true to return its address at once and let it work in the background"},
                     "seconds": {"type": "integer", "minimum": 1,
                              "description": "optional deadline in seconds for the child's turn"},
+                    "bound": {"type": "boolean",
+                             "description": "true to show and approve the child's bound beforehand once; nothing inside asks again, anything outside is refused"},
+                    "tools": {"type": "array", "items": {"type": "string"},
+                             "description": "optional explicit tool list narrowing the child or plan step bound"},
+                    "max_calls": {"type": "integer", "minimum": 1,
+                             "description": "optional maximum number of tool calls permitted inside the bound"},
+                    "step": text("optional plan step ID when starting a bounded worker for a plan step"),
                     "askable": {"type": "array", "items": {"type": "string"},
                                 "description": "the effects the child may ask the operator for, by name; never more than you may ask"}}),
             &["prompt"],
@@ -98,7 +105,7 @@ pub(super) fn spawn(value: &Value) -> Result<(String, String), String> {
         }
         Some(_) => return Err("spawn: \"tree\" is \"own\" or \"shared\"".into()),
     }
-    for key in ["model", "effort"] {
+    for key in ["model", "effort", "step"] {
         if value.get(key).is_some() {
             args.insert(key.into(), json!(super::string(value, key)?));
         }
@@ -122,6 +129,26 @@ pub(super) fn spawn(value: &Value) -> Result<(String, String), String> {
             .filter(|s| *s > 0)
             .ok_or("spawn: \"seconds\" is a whole number of at least 1")?;
         args.insert("seconds".into(), json!(secs));
+    }
+    if let Some(bound) = value.get("bound") {
+        let bound = bound
+            .as_bool()
+            .ok_or("spawn: \"bound\" must be true or false")?;
+        args.insert("bound".into(), json!(bound));
+    }
+    if let Some(cap) = value.get("max_calls") {
+        let cap = cap
+            .as_u64()
+            .filter(|n| *n > 0)
+            .ok_or("spawn: \"max_calls\" is a whole number of at least 1")?;
+        args.insert("max_calls".into(), json!(cap));
+    }
+    if let Some(list) = value.get("tools") {
+        let names = list
+            .as_array()
+            .and_then(|items| items.iter().map(Value::as_str).collect::<Option<Vec<_>>>())
+            .ok_or("spawn: \"tools\" is a list of names")?;
+        args.insert("tools".into(), json!(names));
     }
     if let Some(list) = value.get("askable") {
         let names = list

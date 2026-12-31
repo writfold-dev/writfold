@@ -277,6 +277,9 @@ impl Engine {
             Ok(wants) => wants,
             Err(why) => return AtStart::Refuse(why),
         };
+        if let Some(reason) = super::bound::outside_reason(self, call, &self.musts(call, &wants)) {
+            return AtStart::Refuse(format!("not run: {reason}"));
+        }
         let (musts, permitted) = self.permitted(call, &wants);
         match permitted.word {
             Decision::Pass => AtStart::Start(self.allowed_for(call, held.answered)),

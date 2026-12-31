@@ -150,6 +150,54 @@ SECTIONS = {
 # (#302), held to the Rust by `laws/wf_cases.py`, not claimed.
 NOT_LAWS = {"OntologyCases.lean"}
 
+# Calculus files whose laws hold of a kernel-linked driver (`writfold agent`,
+# which links `writfold-core`'s native kernels and owes the performer frame,
+# compare-and-swap per store, journal soundness `sound`, and `nothing_beyond`),
+# rather than of Core's hook decision alone (#1749).
+DRIVER_FILES = {
+    "Read.lean",
+    "Turn.lean",
+    "Compact.lean",
+    "Session.lean",
+    "Instructions.lean",
+    "Budget.lean",
+    "Batch.lean",
+    "Splice.lean",
+    "Change.lean",
+    "Fleet.lean",
+    "Grants.lean",
+    "Model.lean",
+    "Provider.lean",
+    "Absent.lean",
+    "Relay.lean",
+    "Mail.lean",
+    "Names.lean",
+    "Wait.lean",
+    "Task.lean",
+    "Run.lean",
+    "Approval.lean",
+    "Mode.lean",
+    "Work.lean",
+    "Kept.lean",
+    "Asked.lean",
+    "Stopped.lean",
+    "ToolRoot.lean",
+    "Retry.lean",
+    "Cover.lean",
+    "Authority.lean",
+    "Web.lean",
+    "Report.lean",
+    "Commit.lean",
+    "Goal.lean",
+    "GoalPlan.lean",
+    "Term.lean",
+    "Picture.lean",
+    "Update.lean",
+    "Withhold.lean",
+    "Verdict.lean",
+    "OnPool.lean",
+}
+
 
 def laws(path: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
     """(name, doc, statement) of each theorem in a calculus file, and the
@@ -289,10 +337,12 @@ def page() -> tuple[str, list[str]]:
                 wired = f"witnessed ({len(wit_k)}/{len(ext_k)})"
             else:
                 wired = "unwitnessed"
+            driver_scope = "kernel-linked driver" if file in DRIVER_FILES else "Core"
             out += [f"### `{name}`", "", doc, "", "```lean", statement, "```", ""]
             anchor = name.lower().replace(".", "")
             first = doc.split(". ")[0].rstrip(".")
             rows.append(f"| [`{name}`](../writfold/laws.md#{anchor}) | {first} | "
+                        f"{driver_scope} | "
                         f"{', '.join(cells) or '—'} | "
                         f"{', '.join(f'`{m}`' for m in caught) if caught else (derived and 'derived') or '—'} | "
                         f"{wired} |")
@@ -340,8 +390,8 @@ def page() -> tuple[str, list[str]]:
         for o in sorted(register["out"], key=lambda o: o["function"]):
             out.append(f"| `{o['function']}` | {o['why']} |")
     table = [BEGIN, "", f"`{coverage}`", "", f"`{unrun_line}`", "",
-             "| Law (`proofs/Calculus`) | Says | Kernels linked | Core mutants | Wiring |",
-             "|---|---|---|---|---|", *rows, "", END]
+             "| Law (`proofs/Calculus`) | Says | Driver | Kernels linked | Core mutants | Wiring |",
+             "|---|---|---|---|---|---|", *rows, "", END]
     return "\n".join(out) + "\n", problems, "\n".join(table)
 
 

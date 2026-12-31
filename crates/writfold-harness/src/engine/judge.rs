@@ -373,7 +373,8 @@ impl Engine {
         let id = call.id.0;
         let answers = held.map(|held| held.answers.as_slice()).unwrap_or_default();
         let session = held.map(|held| held.session.as_slice()).unwrap_or_default();
-        let covered = self.covered_now(call);
+        let mut covered = self.covered_now(call);
+        covered.extend(super::bound::covered_by_bound(self, call));
         said.extend(
             (answers.iter().chain(session).chain(&covered))
                 .filter_map(|asked| authority::answer(id, asked, None)),

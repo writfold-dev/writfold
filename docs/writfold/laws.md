@@ -27,7 +27,7 @@ regenerates this page in the same commit.
 calculus is not about, with a reason; *remainder*: functions in neither, which
 both gates refuse (#213).
 
-`NOT_RUN kernels=14 laws_only_of_them=58`
+`NOT_RUN kernels=13 laws_only_of_them=54`
 
 *kernels*: linked functions that no program calls yet; *laws_only_of_them*: laws
 that no kernel that runs carries.
@@ -3443,7 +3443,7 @@ Independence is symmetric: swapping call A and call B preserves `apart`.
 apart_sym (aBox bBox ww wr rw av bv : Bool) : apart aBox bBox ww wr rw av bv = apart bBox aBox ww rw wr bv av
 ```
 
-- Proved, not yet run (#1748): `native.batch.apart`
+- Implemented by: `native.batch.apart`
 - Caught by: `batch-law-apart-one-sided`
 
 ### `Calculus.Batch.write_command_runs_alone`
@@ -3454,7 +3454,7 @@ A command that may write its whole box runs alone in its tree: it is never apart
 write_command_runs_alone (aBox bBox ww wr rw av bv : Bool) : apart true bBox ww wr rw av bv = false ∧ apart aBox true ww wr rw av bv = false
 ```
 
-- Proved, not yet run (#1748): `native.batch.apart`
+- Implemented by: `native.batch.apart`
 - Caught by: `batch-law-apart-ignores-box`
 
 ### `Calculus.Batch.verdict_read_blocks_parallel`
@@ -3465,7 +3465,7 @@ If either call writes a cell the other call's verdict read, they are not apart a
 verdict_read_blocks_parallel (aBox bBox ww wr rw av bv : Bool) : apart aBox bBox ww wr rw true bv = false ∧ apart aBox bBox ww wr rw av true = false
 ```
 
-- Proved, not yet run (#1748): `native.batch.apart`
+- Implemented by: `native.batch.apart`
 - Caught by: `batch-law-apart-ignores-verdict-reads`, `batch-law-apart-one-sided`
 
 ### `Calculus.Batch.apart_commutes`
@@ -3476,7 +3476,7 @@ Soundness against `Calculus.Term.Cells`: when `apart` returns `true` under sound
 apart_commutes {σ : Calculus.Term.Sig} {κ₀ ν₀ : Type} (M : Calculus.Term.Cells σ κ₀ ν₀) (o₁ o₂ : σ.Op) (aBox bBox ww wr rw av bv : Bool) (hww : ww = false → ∀ c, M.writes o₁ c → ¬ M.writes o₂ c) (hwr : wr = false → ∀ c, M.writes o₁ c → ¬ M.reads o₂ c) (hrw : rw = false → ∀ c, M.writes o₂ c → ¬ M.reads o₁ c) (hav : av = false → ∀ c, M.writes o₁ c → ¬ M.asks o₂ c) (hbv : bv = false → ∀ c, M.writes o₂ c → ¬ M.asks o₁ c) (h : apart aBox bBox ww wr rw av bv = true) : Calculus.Term.Apart M o₁ o₂ ∧ (∀ a₁ a₂ w, M.apply o₂ a₂ (M.apply o₁ a₁ w) = M.apply o₁ a₁ (M.apply o₂ a₂ w)) ∧ (∀ a₁ w, M.may (M.apply o₁ a₁ w) o₂ = M.may w o₂)
 ```
 
-- Proved, not yet run (#1748): `native.batch.apart`
+- Implemented by: `native.batch.apart`
 - Caught by: `batch-law-apart-ignores-box`, `batch-law-apart-ignores-verdict-reads`, `batch-law-apart-one-sided`
 
 ## Core's policy at the harness's sites: closed and pinned, escalation never passes, a prerequisite satisfied once, a flow only adds (law S)
@@ -20345,7 +20345,6 @@ kernel that runs, or it goes.
 | `guard.require.plan_set` | #1721 | `Calculus.PlanSet.plan_set_met_iff`, `Calculus.PlanSet.plan_set_unknown_iff`, `Calculus.PlanSet.unmet_was_read_whole`, `Calculus.PlanSet.no_run_never_set`, `Calculus.PlanSet.unlisted_is_unknown`, `Calculus.PlanSet.no_splice_never_set`, `Calculus.PlanSet.nothing_asked_never_set`, `Calculus.PlanSet.given_never_names`, `Calculus.PlanSet.required_never_names`, `Calculus.PlanSet.other_bytes_never_name`, `Calculus.PlanSet.plan_set_any_order`, `Calculus.PlanSet.met_stays_met`, `Calculus.PlanSet.more_asked_keeps_met`, `Calculus.PlanSet.set_is_planned` | — |
 | `native.absent.question` | #1078 | `Calculus.Absent.operator_is_asked`, `Calculus.Absent.hand_needs_absence`, `Calculus.Absent.hand_raises_nothing`, `Calculus.Absent.handed_is_never_taken` | — |
 | `native.absent.waits` | #1085 | `Calculus.Absent.unset_never_waits`, `Calculus.Absent.absent_wait_bounded`, `Calculus.Absent.present_wait_unchanged` | — |
-| `native.batch.apart` | #1748 | `Calculus.Batch.apart_sym`, `Calculus.Batch.write_command_runs_alone`, `Calculus.Batch.verdict_read_blocks_parallel`, `Calculus.Batch.apart_commutes` | — |
 | `native.relay.passes` | #1085 | `Calculus.Relay.no_always_taken`, `Calculus.Relay.program_yes_needs_listed`, `Calculus.Relay.program_yes_closed`, `Calculus.Relay.never_passed_on`, `Calculus.Relay.absent_never_session`, `Calculus.Relay.terminal_unchanged`, `Calculus.Relay.approvals_once` | — |
 | `plan.stale` | #1901 | — | `Calculus.Reading.refresh_keeps` |
 | `vocab.is_a` | #1814 | `Calculus.isA_flat`, `Calculus.isA_witness`, `Calculus.isA_no_needs_whole`, `Calculus.isA_complete`, `Calculus.cycle_never_no`, `Calculus.unread_never_no` | — |

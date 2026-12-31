@@ -336,20 +336,18 @@ fn others() -> Vec<Row> {
     worktree.wanted.commit = Some(Box::new(new_worktree()));
     let [push, forward, merge] = git::rows();
     let one = |name, tool, kind, subject| row(name, tool, kind, subject, String::new());
-    vec![
-        spawn(
-            "spawn, a listed model",
-            r#"{"task":"look","model":"small"}"#,
-        ),
-        spawn(
-            "spawn, a model on no list",
-            r#"{"task":"look","model":"huge"}"#,
-        ),
-        spawn("spawn, no model named", r#"{"task":"look"}"#),
-        spawn(
-            "spawn, a model of another provider",
-            r#"{"task":"look","model":"two/far"}"#,
-        ),
+    let mut out: Vec<Row> = [
+        ("spawn, a listed model", r#"{"task":"look","model":"small"}"#),
+        ("spawn, a model on no list", r#"{"task":"look","model":"huge"}"#),
+        ("spawn, no model named", r#"{"task":"look"}"#),
+        ("spawn, a model of another provider", r#"{"task":"look","model":"two/far"}"#),
+        ("spawn, with a bound", r#"{"task":"fix","write":true,"bound":true,"requests":10,"max_calls":10}"#),
+        ("spawn, plan step bound", r#"{"task":"implement","step":"implement","tools":["read","edit","run"],"write":true,"max_calls":10}"#),
+    ]
+    .into_iter()
+    .map(|(n, a)| spawn(n, a))
+    .collect();
+    out.extend([
         commit,
         worktree,
         push,
@@ -369,7 +367,8 @@ fn others() -> Vec<Row> {
             "10 looks",
             r#"{"script":"1 + 1","looks":10}"#.into(),
         ),
-    ]
+    ]);
+    out
 }
 
 /// The spawn that makes the child of the `a child` lines.
