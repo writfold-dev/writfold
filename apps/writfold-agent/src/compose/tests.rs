@@ -3,4 +3,5 @@ mod bounds;
 mod compose_lean;
 mod step1_edges;
 mod step2_propose;
+mod step2_propose_flow;
 mod ten_tasks;

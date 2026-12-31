@@ -256,21 +256,7 @@ impl Read {
                     })
             }
             Address::Git { rev, path, folder } => {
-                let target = if path.is_empty() {
-                    tree.to_path_buf()
-                } else {
-                    tree.join(&path)
-                };
-                let claimed = claims.path(Act::Read, &target)?;
-                let (bytes, cut) = stores::load_git(
-                    &claimed,
-                    &self.pins,
-                    tree,
-                    &call.subject,
-                    (&rev, &path, folder),
-                    (MOST, CUT),
-                )?;
-                Ok(loaded(bytes, !folder, cut, None))
+                self.load_git_address(call, claims, tree, (&rev, &path, folder))
             }
             Address::Kb(id) => {
                 let claimed = claims.act(Want::tree(Act::Kb))?;
@@ -279,6 +265,37 @@ impl Read {
             }
             Address::File(_) => self.load_file(call, claims, tree),
         }
+    }
+
+    fn load_git_address(
+        &self,
+        call: &Call,
+        claims: &Claims<'_>,
+        tree: &Path,
+        (rev, path, folder): (&str, &str, bool),
+    ) -> Result<Loaded, String> {
+        let target = if path.is_empty() {
+            tree.to_path_buf()
+        } else {
+            tree.join(path)
+        };
+        let claimed = claims.path(Act::Read, &target)?;
+        let (bytes, cut) = stores::load_git(
+            &claimed,
+            &self.pins,
+            tree,
+            &call.subject,
+            (rev, path, folder),
+            (MOST, CUT),
+        )?;
+        Ok(Loaded::Bytes(LoadedBytes {
+            bytes,
+            file: None,
+            text_check: !folder,
+            apart: false,
+            cut,
+            task: None,
+        }))
     }
 
     fn load_file(&self, call: &Call, claims: &Claims<'_>, tree: &Path) -> Result<Loaded, String> {

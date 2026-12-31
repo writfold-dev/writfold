@@ -58,17 +58,17 @@ impl Box {
             Key::Prev => self.turn(-1),
             Key::Left if !typing => self.turn(-1),
             Key::Right if !typing => self.turn(1),
-            Key::Char('d')
-                if !typing
-                    && self
-                        .asked(asks)
-                        .is_some_and(|ask| ask.detail.proposal().is_some())
-                    && self.live() =>
-            {
-                self.dropped = 0;
-                if let Some(draft) = self.draft_mut() {
+            Key::Char('d') if !typing && self.live() => {
+                if self
+                    .asked(asks)
+                    .is_some_and(|a| a.detail.proposal().is_some())
+                    && let Some(draft) = self.draft_mut()
+                {
                     draft.show_diff = !draft.show_diff;
                     draft.scroll = 0;
+                    self.dropped = 0;
+                } else {
+                    self.dropped = self.dropped.saturating_add(1);
                 }
             }
             // Every letter that is a key has been named by now.
@@ -409,30 +409,14 @@ fn permission_digit(boxed: &mut Box, n: u8, ask: &AskRow, rows: &[Row], held: bo
     match row {
         Row::Yes => return boxed.yes(ask, false),
         Row::No => return boxed.no(ask, false),
-        Row::Say => {
+        Row::Say | Row::Wider | Row::Folders | Row::KeepFolders => {
             if let Some(d) = boxed.draft_mut() {
                 d.focus = at;
-            }
-        }
-        Row::Wider => {
-            if let Some(d) = boxed.draft_mut() {
-                d.focus = at;
-                d.ticked ^= !held;
-            }
-        }
-        Row::Folders => {
-            if let Some(d) = boxed.draft_mut() {
-                d.focus = at;
-                if !held {
-                    d.toggle_folders();
-                }
-            }
-        }
-        Row::KeepFolders => {
-            if let Some(d) = boxed.draft_mut() {
-                d.focus = at;
-                if !held {
-                    d.toggle_keep_folders();
+                match row {
+                    Row::Wider => d.ticked ^= !held,
+                    Row::Folders if !held => d.toggle_folders(),
+                    Row::KeepFolders if !held => d.toggle_keep_folders(),
+                    _ => {}
                 }
             }
         }

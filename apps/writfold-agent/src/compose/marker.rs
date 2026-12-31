@@ -246,35 +246,12 @@ impl<'a> Collector<'a> {
                 self.wrap_expr(obj);
                 self.visit_expr(obj)
             }
-            ExprP::Call(callee, args) => {
-                self.wrap_expr(callee);
-                self.visit_expr(callee)?;
-                for arg in &args.args {
-                    if let ArgumentP::Named(name, _) = &arg.node {
-                        self.check_ident(&name.node, name.span)?;
-                    }
-                    self.visit_expr(arg.expr())?;
-                }
-                Ok(())
-            }
-            ExprP::Index(pair) => {
-                self.wrap_expr(&pair.0);
-                self.wrap_expr(&pair.1);
-                self.visit_expr(&pair.0)?;
-                self.visit_expr(&pair.1)
-            }
-            ExprP::Index2(triple) => {
-                self.wrap_expr(&triple.0);
-                self.wrap_expr(&triple.1);
-                self.wrap_expr(&triple.2);
-                self.visit_expr(&triple.0)?;
-                self.visit_expr(&triple.1)?;
-                self.visit_expr(&triple.2)
-            }
+            ExprP::Call(callee, args) => self.visit_call(callee, &args.args),
+            ExprP::Index(pair) => self.visit_wrapped(&[&pair.0, &pair.1]),
+            ExprP::Index2(triple) => self.visit_wrapped(&[&triple.0, &triple.1, &triple.2]),
             ExprP::Slice(obj, a, b, c) => self.visit_slice(obj, a, b, c),
             ExprP::Not(e) | ExprP::Minus(e) | ExprP::Plus(e) | ExprP::BitNot(e) => {
-                self.wrap_expr(e);
-                self.visit_expr(e)
+                self.visit_wrapped(&[e])
             }
             ExprP::Op(lhs, op, rhs) => self.visit_op(lhs, *op, rhs),
             ExprP::If(triple) => {
@@ -306,6 +283,30 @@ impl<'a> Collector<'a> {
                 Ok(())
             }
         }
+    }
+
+    fn visit_wrapped(&mut self, exprs: &[&AstExpr]) -> Result<(), (u32, String)> {
+        for expr in exprs {
+            self.wrap_expr(expr);
+            self.visit_expr(expr)?;
+        }
+        Ok(())
+    }
+
+    fn visit_call(
+        &mut self,
+        callee: &AstExpr,
+        args: &[starlark::syntax::ast::AstArgument],
+    ) -> Result<(), (u32, String)> {
+        self.wrap_expr(callee);
+        self.visit_expr(callee)?;
+        for arg in args {
+            if let ArgumentP::Named(name, _) = &arg.node {
+                self.check_ident(&name.node, name.span)?;
+            }
+            self.visit_expr(arg.expr())?;
+        }
+        Ok(())
     }
 
     fn visit_slice(

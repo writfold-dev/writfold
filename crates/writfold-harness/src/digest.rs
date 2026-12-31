@@ -44,9 +44,7 @@ pub fn canonical(call: &Call) -> String {
         out.push_str(&format!("{}:{part};", part.len()));
     }
     // The branch and the parent of a commit are part of what an answer names.
-    if let Some(plan) = &call.commit {
-        append_plan(&mut out, plan);
-    }
+    append_commit(&mut out, call);
     out
 }
 
@@ -54,7 +52,10 @@ fn push_part(out: &mut String, part: &str) {
     out.push_str(&format!("{}:{part};", part.len()));
 }
 
-fn append_plan(out: &mut String, plan: &crate::event::PlannedCommit) {
+fn append_commit(out: &mut String, call: &Call) {
+    let Some(plan) = &call.commit else {
+        return;
+    };
     for part in [&plan.branch, &plan.parent] {
         push_part(out, part.as_deref().unwrap_or_default());
     }

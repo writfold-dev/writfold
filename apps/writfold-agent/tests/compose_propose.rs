@@ -80,10 +80,7 @@ fn run_script(dir: &Dir, kb: &Path, script: &serde_json::Value) -> TestResult<St
     ))
 }
 
-#[test]
-fn compose_propose_merge_and_undo_end_to_end() -> TestResult {
-    let (dir, kb) = init_fourteen_repo("full")?;
-    let starlark = r#"
+const RENAME_STARLARK: &str = r#"
 def main():
     _cfg = read("src/config.rs")
     hits = search(pattern="parse_header(", path="src")
@@ -96,39 +93,22 @@ def main():
     return "%d files" % n
 main()
 "#;
+
+#[test]
+fn compose_propose_read_and_merge_end_to_end() -> TestResult {
+    let (dir, kb) = init_fourteen_repo("full")?;
     let script = json!({
-        "prompt": "Rename parse_header across 14 files via compose and merge, then undo.",
+        "prompt": "Rename parse_header across 14 files via compose and merge.",
         "turns": [
-            [
-                {
-                    "call": {
-                        "tool": "compose",
-                        "kind": "read",
-                        "subject": "rename parse_header",
-                        "args": json!({"script": starlark, "looks": 40, "why": "rename parse_header"}).to_string()
-                    }
-                }
-            ],
-            [
-                {
-                    "call": {
-                        "tool": "read",
-                        "kind": "read",
-                        "subject": "change:1",
-                        "args": ""
-                    }
-                }
-            ],
-            [
-                {
-                    "call": {
-                        "tool": "merge",
-                        "kind": "forward",
-                        "subject": "change:1",
-                        "args": json!({"how": "change", "from": "change:1"}).to_string()
-                    }
-                }
-            ],
+            [{"call": {
+                "tool": "compose", "kind": "read", "subject": "rename parse_header",
+                "args": json!({"script": RENAME_STARLARK, "looks": 40, "why": "rename parse_header"}).to_string()
+            }}],
+            [{"call": {"tool": "read", "kind": "read", "subject": "change:1", "args": ""}}],
+            [{"call": {
+                "tool": "merge", "kind": "forward", "subject": "change:1",
+                "args": json!({"how": "change", "from": "change:1"}).to_string()
+            }}],
             [{"text": "Merged."}, "done"]
         ]
     });
@@ -140,51 +120,36 @@ main()
             "expected src/f{i:02}.rs updated:\n{out}"
         );
     }
+    Ok(())
+}
 
-    // Now run a second session that composes, merges, AND undoes via edit {"undo": 3}.
-    let (dir2, kb2) = init_fourteen_repo("undo")?;
-    let script_undo = json!({
+#[test]
+fn compose_propose_merge_and_undo_end_to_end() -> TestResult {
+    let (dir, kb) = init_fourteen_repo("undo")?;
+    let script = json!({
         "prompt": "Compose, merge, and undo.",
         "turns": [
-            [
-                {
-                    "call": {
-                        "tool": "compose",
-                        "kind": "read",
-                        "subject": "rename",
-                        "args": json!({"script": starlark, "looks": 40}).to_string()
-                    }
-                }
-            ],
-            [
-                {
-                    "call": {
-                        "tool": "merge",
-                        "kind": "forward",
-                        "subject": "change:1",
-                        "args": json!({"how": "change", "from": "change:1"}).to_string()
-                    }
-                }
-            ],
-            [
-                {
-                    "call": {
-                        "tool": "edit",
-                        "kind": "write",
-                        "subject": "undo",
-                        "args": json!({"undo": 2}).to_string()
-                    }
-                }
-            ],
+            [{"call": {
+                "tool": "compose", "kind": "read", "subject": "rename",
+                "args": json!({"script": RENAME_STARLARK, "looks": 40}).to_string()
+            }}],
+            [{"call": {
+                "tool": "merge", "kind": "forward", "subject": "change:1",
+                "args": json!({"how": "change", "from": "change:1"}).to_string()
+            }}],
+            [{"call": {
+                "tool": "edit", "kind": "write", "subject": "undo",
+                "args": json!({"undo": 2}).to_string()
+            }}],
             [{"text": "Undone."}, "done"]
         ]
     });
-    let out2 = run_script(&dir2, &kb2, &script_undo)?;
+    let out = run_script(&dir, &kb, &script)?;
     for i in 0..14 {
-        let body = std::fs::read_to_string(kb2.join(format!("src/f{i:02}.rs")))?;
+        let body = std::fs::read_to_string(kb.join(format!("src/f{i:02}.rs")))?;
         assert!(
             body.contains("parse_header("),
-            "expected src/f{i:02}.rs restored by undo:\n{out2}"
+            "expected src/f{i:02}.rs restored by undo:\n{out}"
         );
     }
     Ok(())
