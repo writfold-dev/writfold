@@ -8,6 +8,22 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.11
+
+Eleventh `0.7.0` development release: models from several providers end-to-end — Chat Completions streaming wire, Kimi Code and Z.ai (GLM) providers, shell and in-session `/login` & `/logout` & `status` provider handling with `docs/design/login.md`, grouped `/model` with inline `←`/`→` effort picking and mid-session provider switching, cross-provider children with first-use consent boxes, and per-provider `/usage` with status-line child warnings.
+
+**In provider wires, auth, and `/login` (`writfold-harness-view`, `writfold-agent`, `docs/design/`)**
+
+- **Chat Completions streaming wire (`provider/wire/chat.rs`)** ([#1121](https://github.com/writfold-dev/writfold/issues/1121)). Added deterministic Chat Completions wire behind the same `Model` port as Responses with SSE streaming (`chat.completion.chunk` to `[DONE]`), indexed tool-call assembly, `EffortWire` encoding, multimodal picture encoding, per-provider `keeps` reasoning isolation (never forwarded across providers), usage counts, fault mapping, and tape record/replay without key leakage.
+- **Kimi Code (`kimi`) and Z.ai (GLM) (`zai`) providers** ([#1122](https://github.com/writfold-dev/writfold/issues/1122), [#1123](https://github.com/writfold-dev/writfold/issues/1123)). Added Kimi Code (`writfold/<version>` User-Agent, pre-key regional host pinning for `api.kimi.ai` vs `api.kimi.com`, 7 models, `/usages` quota) and Z.ai (GLM) (two non-interchangeable sign-ins — pay-as-you-go API key and GLM Coding Plan gated behind the mandatory usage-policy disclosure — 3 models, plan quota endpoint).
+- **Shell and session `/login`, `/logout`, `status`, and `docs/design/login.md`** ([#1204](https://github.com/writfold-dev/writfold/issues/1204)). Added `writfold login [provider] [--method plan|key|chatgpt] [--place outside|china] [--api-key-stdin]` (refusing keys as CLI arguments), `writfold logout <provider>`, per-provider `writfold status`, `/login <provider>` and `/logout <provider>`, post-check left windows, and rendered `docs/design/login.md` + 10 SVGs.
+
+**In `/model`, cross-provider children, and `/usage` (`writfold-harness`, `writfold-harness-view`, `writfold-agent`, `docs/`)**
+
+- **Grouped `/model`, inline `←`/`→` effort picker, and mid-session provider switch** ([#1124](https://github.com/writfold-dev/writfold/issues/1124)). Grouped `/model` by signed-in provider with tightest remaining window, inline effort selection committing model+effort in one `Enter`, unsigned providers opening `/login <provider>`, `provider/id` filtering, context-fit refusal, cross-provider reasoning isolation with byte-equal switch-back, and `SendProviderBox` consent (`send:<provider>`).
+- **Children on another provider** ([#1125](https://github.com/writfold-dev/writfold/issues/1125)). Supported `provider/id` across `spawn`, profiles, and `[model] children`, excluded unsigned providers with a startup note, added the first-use child-provider consent box (refused automatically in absent sittings, never widened by grandchildren), and handled spent child providers cleanly without fallback or retry.
+- **`/usage` by provider and status-line child warning** ([#1126](https://github.com/writfold-dev/writfold/issues/1126)). Added per-provider "What is left" blocks (session provider first), full `provider/id` model names grouped by provider with exact subtotals, Session tab model+effort columns, status-line amber/red child-provider warnings (e.g. `kimi 5 h 6% left`), 100/80/60-column 3-provider goldens, and updated `docs/design/usage.md` + `docs/guide/harness.md`.
+
 ## v0.7.0-dev.10
 
 Tenth `0.7.0` development release (25 issues): Collet RFC-0006 pure-integer Lean 4 `proofs/cells/`, semantic `.plate` goldens + multi-palette `FrameAuditor`, in-process `VtLineSim`, Swiss Grid palette/glyph/design-doc alignment, prompt pastes Steps 5–8 + BOM strip, resize-stable transcript `Place`, pager search + `/find`, Flows Step 4 + Lean proofs, KB index build optimization (up to 25.85 MiB/s), Claude Code rewind credit cutoff, `tikv-jemallocator` on static musl `writfold agent`, sandbox cargo `git/db`, deterministic first-request environment block, live `Event::Task(_)` delivery, and session-start / wrong-folder / KB-home-offer polish.
