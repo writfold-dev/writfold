@@ -127,6 +127,14 @@ impl Settings {
             .is_none_or(|(remember, _)| remember)
     }
 
+    /// Operator `[update] mode` setting (#1381); defaults to `Mode::Auto`.
+    pub fn update_mode(&self) -> writfold_core::native::update::Mode {
+        self.operator
+            .as_ref()
+            .and_then(|d| d.update)
+            .map_or(writfold_core::native::update::Mode::Auto, |(mode, _)| mode)
+    }
+
     pub fn records(&self) -> bool {
         !self.any_off(|d| d.record.is_some_and(|(on, _)| !on))
     }

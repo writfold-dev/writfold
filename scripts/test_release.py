@@ -1058,6 +1058,73 @@ class TautenStep(unittest.TestCase):
         self.assertEqual(order, sorted(order))
 
 
+class SiteStamping(unittest.TestCase):
+    """`scripts/release site` stamps version, three SHA-256s and three sizes (#1154)."""
+
+    SAMPLE = (
+        "#!/bin/sh\n"
+        "set -eu\n"
+        'WRITFOLD_DEFAULT_VERSION="0.7.0-dev.11"\n'
+        'WRITFOLD_DEFAULT_SHA256="0000"\n'
+        'WRITFOLD_DEFAULT_AGENT_SHA256="1111"\n'
+        'WRITFOLD_DEFAULT_CRAWL_SHA256="2222"\n'
+        'WRITFOLD_DEFAULT_SIZE="100"\n'
+        'WRITFOLD_DEFAULT_AGENT_SIZE="200"\n'
+        'WRITFOLD_DEFAULT_CRAWL_SIZE="300"\n'
+        'REPO="writfold-dev/writfold"\n'
+    )
+
+    def test_stamping_changes_exactly_seven_lines(self):
+        rel = load_release()
+        digests = {
+            rel.ASSET: "aaaa" * 16,
+            rel.AGENT_ASSET: "bbbb" * 16,
+            rel.CRAWL_ASSET: "cccc" * 16,
+        }
+        sizes = rel.asset_sizes({
+            "assets": [
+                {"name": rel.ASSET, "size": 11869040},
+                {"name": rel.AGENT_ASSET, "size": 17091788},
+                {"name": rel.CRAWL_ASSET, "size": 3040870},
+                {"name": f"{rel.ASSET}.sha256", "size": 95},
+            ],
+        })
+        stamped = rel.stamp_install(self.SAMPLE, "0.7.0-dev.12", digests, sizes)
+        before = self.SAMPLE.splitlines()
+        after = stamped.splitlines()
+        self.assertEqual(len(before), len(after))
+        changed = [b for a, b in zip(before, after) if a != b]
+        self.assertEqual(len(changed), 7)
+        self.assertIn('WRITFOLD_DEFAULT_VERSION="0.7.0-dev.12"', changed)
+        self.assertIn('WRITFOLD_DEFAULT_SIZE="11869040"', changed)
+        self.assertIn('WRITFOLD_DEFAULT_AGENT_SIZE="17091788"', changed)
+        self.assertIn('WRITFOLD_DEFAULT_CRAWL_SIZE="3040870"', changed)
+
+    def test_refuses_install_script_missing_any_size_or_checksum_line(self):
+        rel = load_release()
+        digests = {rel.ASSET: "a" * 64, rel.AGENT_ASSET: "b" * 64, rel.CRAWL_ASSET: "c" * 64}
+        sizes = {rel.ASSET: 10, rel.AGENT_ASSET: 20, rel.CRAWL_ASSET: 30}
+        for var in (
+            "WRITFOLD_DEFAULT_SIZE",
+            "WRITFOLD_DEFAULT_AGENT_SIZE",
+            "WRITFOLD_DEFAULT_CRAWL_SIZE",
+            "WRITFOLD_DEFAULT_SHA256",
+            "WRITFOLD_DEFAULT_AGENT_SHA256",
+            "WRITFOLD_DEFAULT_CRAWL_SHA256",
+            "WRITFOLD_DEFAULT_VERSION",
+        ):
+            without = "\n".join(line for line in self.SAMPLE.splitlines() if not line.startswith(f"{var}=")) + "\n"
+            with self.assertRaises(SystemExit) as raised:
+                rel.stamp_install(without, "0.7.0-dev.12", digests, sizes)
+            self.assertIn(var, str(raised.exception))
+
+    def test_asset_sizes_refuses_missing_asset(self):
+        rel = load_release()
+        with self.assertRaises(SystemExit) as raised:
+            rel.asset_sizes({"assets": [{"name": rel.ASSET, "size": 10}]})
+        self.assertIn(rel.AGENT_ASSET, str(raised.exception))
+
+
 class Modules(unittest.TestCase):
     """A script that is only imported must not exit 0 when run (#1141)."""
 

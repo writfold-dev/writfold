@@ -213,10 +213,30 @@ def kitty():
     os.waitpid(pid, 0)
 
 
+def choose():
+    """`choose` restores cooked mode, erases its rows and shows cursor on panic (#1155)."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(PROBE, [PROBE, 'choose'])
+    first = read_until(fd, b'ready', 10)
+    check('choose: probe hid cursor and drew rows', b'\x1b[?25l' in first and b'ready' in first, first)
+    check('choose: raw mode is on', not cooked(fd), first)
+    after = read_until(fd, b'\x1b[?25h', 5)
+    time.sleep(0.2)
+    check('choose: process is still alive so Drop did not run',
+          os.waitpid(pid, os.WNOHANG) == (0, 0), after)
+    check('choose: erased drawn rows and showed cursor',
+          b'\x1b[2A\r\x1b[2K\x1b[J\x1b[?25h' in after, after)
+    check('choose: raw mode is off', cooked_by(fd), after)
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+
+
 the_wait()
 worker()
 leave()
 back()
+choose()
 kitty()
 for mode in ('held', 'stuck', 'twice'):
     faulted(mode)

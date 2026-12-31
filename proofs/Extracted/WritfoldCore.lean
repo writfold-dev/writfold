@@ -168,6 +168,7 @@ public import Extracted.WritfoldCore.Native.ToolRoot
 public import Extracted.WritfoldCore.Native.ToolRoot.Types
 public import Extracted.WritfoldCore.Native.Turn
 public import Extracted.WritfoldCore.Native.Turn.Types
+public import Extracted.WritfoldCore.Native.Update
 public import Extracted.WritfoldCore.Native.Wait
 public import Extracted.WritfoldCore.Native.Wait.Types
 public import Extracted.WritfoldCore.Native.Web

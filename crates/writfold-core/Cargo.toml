@@ -604,6 +604,11 @@ start_from = [
     "writfold_core::native::withhold::take",
     "writfold_core::native::withhold::retry",
     "writfold_core::native::withhold::read_witness_valid",
+    # Harness background self-update (#1381)
+    "writfold_core::native::update::newer",
+    "writfold_core::native::update::eligible",
+    "writfold_core::native::update::decide",
+    "writfold_core::native::update::check_due",
 ]
 
 

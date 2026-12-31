@@ -2543,3 +2543,35 @@ package = "writfold-agent"
 target = "bin:writfold-agent"
 test = "seen::tests::withheld_read_revokes_edit_view_to_lost_and_reread_restores_it"
 why = "passing false to read_witness_valid skips revoking a withheld read's edit view to Lost"
+
+# --- Background self-update (#1381) ---
+
+[[site]]
+id = "update-check-due"
+kernel = "writfold_core.native.update.check_due"
+boundary = "update"
+file = "apps/writfold-agent/src/update.rs"
+find = """    let due = check_due(
+        cfg.mode,
+        cfg.now_s,
+        last.unwrap_or(0),
+        last.is_some(),
+        cfg.cooldown_s,
+    );"""
+replace = "    let due = true;"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "update::tests::mode_off_makes_zero_http_requests_and_unwritable_or_managed_falls_back_to_notify"
+why = "bypassing check_due lets Mode::Off make HTTP requests and ignores the 24h cooldown"
+
+[[site]]
+id = "update-decide"
+kernel = "writfold_core.native.update.decide"
+boundary = "update"
+file = "apps/writfold-agent/src/update.rs"
+find = "    let action = decide(cfg.mode, cfg.current, manifest.version, writable, managed);"
+replace = "    let action = decide(Mode::Auto, cfg.current, manifest.version, true, false);"
+package = "writfold-agent"
+target = "bin:writfold-agent"
+test = "update::tests::mode_off_makes_zero_http_requests_and_unwritable_or_managed_falls_back_to_notify"
+why = "ignoring mode/writable/managed applies updates over notify-only or externally managed installs"

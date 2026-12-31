@@ -21,7 +21,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=598 declared_out=427 remainder=0 of 1025`
+`LAW_COVERAGE judged=602 declared_out=427 remainder=0 of 1029`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -19022,6 +19022,208 @@ shell_ok_refuses_nonzero : shellCounts true .nonZero = false
 - Implemented by: `guard.saw.shell_counts`
 - Caught by: `saw-law-ok-accepts-nonzero`
 
+## Harness background self-update: strict release ordering, dev-channel gating, writable/unmanaged apply gate, and check cooldown (#1381)
+
+From `proofs/Calculus/Update.lean`.
+
+### `Calculus.Update.newer_irrefl`
+
+No version is newer than itself.
+
+```lean
+newer_irrefl (v : Version) : newer v v = false
+```
+
+- Implemented by: `native.update.newer`
+- Caught by: `update-law-newer-allows-equal-dev`
+
+### `Calculus.Update.newer_asymm`
+
+Release ordering is asymmetric: if `b` is newer than `a`, `a` is never newer than `b`.
+
+```lean
+newer_asymm (a b : Version) (h : newer a b = true) : newer b a = false
+```
+
+- Implemented by: `native.update.newer`
+- Caught by: `update-law-newer-allows-equal-dev`
+
+### `Calculus.Update.stable_beats_dev_same_triple`
+
+On the same `(major, minor, patch)`, stable is strictly newer than dev and dev is never newer than stable.
+
+```lean
+stable_beats_dev_same_triple (maj min pat d dp d' dp' : Nat) : newer ⟨maj, min, pat, true, d, dp⟩ ⟨maj, min, pat, false, d', dp'⟩ = true ∧ newer ⟨maj, min, pat, false, d', dp'⟩ ⟨maj, min, pat, true, d, dp⟩ = false
+```
+
+- Implemented by: `native.update.newer`
+- Caught by: `update-law-newer-dev-beats-stable`
+
+### `Calculus.Update.eligible_iff`
+
+A candidate is eligible iff channel gating permits it and it is strictly newer.
+
+```lean
+eligible_iff (cur cand : Version) : eligible cur cand = true ↔ (cand.isDev = false ∨ cur.isDev = true) ∧ newer cur cand = true
+```
+
+- Implemented by: `native.update.eligible`
+- Caught by: `update-law-eligible-allows-dev-on-stable`
+
+### `Calculus.Update.stable_never_takes_dev`
+
+A stable build never accepts a development release.
+
+```lean
+stable_never_takes_dev (cur cand : Version) (hc : cur.isDev = false) (hd : cand.isDev = true) : eligible cur cand = false
+```
+
+- Implemented by: `native.update.eligible`
+- Caught by: `update-law-eligible-allows-dev-on-stable`
+
+### `Calculus.Update.eligible_never_same`
+
+The same version is never an eligible upgrade.
+
+```lean
+eligible_never_same (v : Version) : eligible v v = false
+```
+
+- Implemented by: `native.update.eligible`
+- Caught by: `update-law-newer-allows-equal-dev`
+
+### `Calculus.Update.eligible_never_downgrades`
+
+Eligibility never downgrades: if `b` is eligible from `a`, `a` is never eligible from `b`.
+
+```lean
+eligible_never_downgrades (a b : Version) (h : eligible a b = true) : eligible b a = false
+```
+
+- Implemented by: `native.update.eligible`
+- Caught by: `update-law-newer-allows-equal-dev`
+
+### `Calculus.Update.off_always_skips`
+
+`Mode.off` always skips.
+
+```lean
+off_always_skips (cur cand : Version) (w ext : Bool) : decideAction .off cur cand w ext = .skip
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-off-notifies`
+
+### `Calculus.Update.ineligible_always_skips`
+
+An ineligible candidate always skips.
+
+```lean
+ineligible_always_skips (mode : Mode) (cur cand : Version) (w ext : Bool) (h : eligible cur cand = false) : decideAction mode cur cand w ext = .skip
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-ineligible-notifies`
+
+### `Calculus.Update.notify_never_applies`
+
+`Mode.notify` never applies updates on disk.
+
+```lean
+notify_never_applies (cur cand : Version) (w ext : Bool) : decideAction .notify cur cand w ext ≠ .apply
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-notify-applies`
+
+### `Calculus.Update.unwritable_never_applies`
+
+An unwritable install folder never applies updates on disk.
+
+```lean
+unwritable_never_applies (mode : Mode) (cur cand : Version) (ext : Bool) : decideAction mode cur cand false ext ≠ .apply
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-unwritable-applies`
+
+### `Calculus.Update.managed_never_applies`
+
+An externally managed install never applies updates on disk.
+
+```lean
+managed_never_applies (mode : Mode) (cur cand : Version) (w : Bool) : decideAction mode cur cand w true ≠ .apply
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-managed-applies`
+
+### `Calculus.Update.apply_iff`
+
+`Action.apply` is chosen iff mode is `auto`, candidate is eligible, folder is writable, and no external manager owns it.
+
+```lean
+apply_iff (mode : Mode) (cur cand : Version) (w ext : Bool) : decideAction mode cur cand w ext = .apply ↔ mode = .auto ∧ eligible cur cand = true ∧ w = true ∧ ext = false
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-notify-applies`, `update-law-decide-unwritable-applies`, `update-law-decide-managed-applies`
+
+### `Calculus.Update.decideAction_skip_iff`
+
+`Action.skip` is chosen iff mode is `off` or candidate is ineligible.
+
+```lean
+decideAction_skip_iff (mode : Mode) (cur cand : Version) (w ext : Bool) : decideAction mode cur cand w ext = .skip ↔ mode = .off ∨ eligible cur cand = false
+```
+
+- Implemented by: `native.update.decide`
+- Caught by: `update-law-decide-off-notifies`, `update-law-decide-ineligible-notifies`
+
+### `Calculus.Update.off_never_due`
+
+`Mode.off` is never due to check.
+
+```lean
+off_never_due (now last : Nat) (hasLast : Bool) (cd : Nat) : checkDue .off now last hasLast cd = false
+```
+
+- Implemented by: `native.update.check_due`
+- Caught by: `update-law-check-due-off-true`
+
+### `Calculus.Update.first_check_due`
+
+Without a prior check, any non-off mode is due.
+
+```lean
+first_check_due (mode : Mode) (now last cd : Nat) (h : mode ≠ .off) : checkDue mode now last false cd = true
+```
+
+- Implemented by: `native.update.check_due`
+- Caught by: `update-law-check-due-first-false`
+
+### `Calculus.Update.cooldown_holds`
+
+Within the cooldown window, no check is due.
+
+```lean
+cooldown_holds (mode : Mode) (now last cd : Nat) (h : now < last + cd) : checkDue mode now last true cd = false
+```
+
+- Implemented by: `native.update.check_due`
+- Caught by: `update-law-check-due-ignores-cooldown`
+
+### `Calculus.Update.checkDue_iff`
+
+Exact characterization of when a background update check is due.
+
+```lean
+checkDue_iff (mode : Mode) (now last : Nat) (hasLast : Bool) (cd : Nat) : checkDue mode now last hasLast cd = true ↔ mode ≠ .off ∧ (hasLast = false ∨ (last ≤ now ∧ cd ≤ now - last))
+```
+
+- Implemented by: `native.update.check_due`
+- Caught by: `update-law-check-due-off-true`, `update-law-check-due-first-false`, `update-law-check-due-ignores-cooldown`
+
 ## Withholding refused text: 400/413/422 refusal filter, unaccepted results/attachments/notes only, single automatic retry, and withheld reads never witnessing (#1598)
 
 From `proofs/Calculus/Withhold.lean`.
@@ -19592,6 +19794,10 @@ kernel that runs, or it goes.
 | `native.tool_root.offers` | `Calculus.ToolRoot.offers` | `Writfold.Core.Conform.tool_root_offers_implements` |
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
+| `native.update.check_due` | `Calculus.Update.checkDue` | `Writfold.Core.Conform.update_check_due_implements` |
+| `native.update.decide` | `Calculus.Update.decideAction` | `Writfold.Core.Conform.update_decide_implements` |
+| `native.update.eligible` | `Calculus.Update.eligible` | `Writfold.Core.Conform.update_eligible_implements` |
+| `native.update.newer` | `Calculus.Update.newer` | `Writfold.Core.Conform.update_newer_implements` |
 | `native.wait.decide` | `Calculus.Wait.decide` | `Writfold.Core.Conform.wait_decide_implements` |
 | `native.wait.may_continue` | `Calculus.Wait.mayContinue` | `Writfold.Core.Conform.wait_may_continue_implements` |
 | `native.wait.may_control` | `Calculus.Wait.mayControl` | `Writfold.Core.Conform.wait_may_control_implements` |

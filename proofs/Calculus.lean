@@ -106,6 +106,7 @@ import Calculus.FollowedFlow
 import Calculus.SealedGate
 import Calculus.Provenance
 import Calculus.Saw
+import Calculus.Update
 import Calculus.Withhold
 
 /-!

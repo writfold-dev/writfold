@@ -17,6 +17,6 @@
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">to      </tspan><tspan x="110.4" fill="#E5E7EC">the end of ~/.bashrc, once; nothing else in the file changes</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">why     </tspan><tspan x="110.4" fill="#E5E7EC">~/.local/bin is not on your PATH now</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · space or 1–3 tick · enter adds 2 ticked · esc adds nothing</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · SPACE or 1–3 tick · ENTER adds 2 ticked · ESC adds nothing</tspan></text>
 </g>
 </svg>

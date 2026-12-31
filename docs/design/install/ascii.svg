@@ -23,6 +23,6 @@
 <text y="495" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">|  fetches  writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were</tspan></text>
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">|  writes   ~/.local/bin/writfold-crawl</tspan></text>
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">|</tspan></text>
-<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">+- up/down move - space or 1-2 tick - enter adds 1 ticked - esc adds nothing</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E5E7EC">+- up/down move - SPACE or 1-2 tick - ENTER adds 1 ticked - ESC adds nothing</tspan></text>
 </g>
 </svg>

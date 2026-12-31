@@ -159,6 +159,7 @@ fn read_table(
         (["goal"], false) => tables::read_goal(check, declared, at, line),
         (["tasks"], false) => tables::read_tasks(check, declared, at),
         (["start"], false) => tables::read_start(check, declared, at),
+        (["update"], false) => tables::read_update(check, declared, at),
         _ => {
             let joined = names.join(".");
             let shown = if row {

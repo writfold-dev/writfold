@@ -62,7 +62,7 @@ x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
 x {ok:●} {b:writfold-agent}   {dim:verified · sha256 cafa…3514}
 g   ⎿ installed · 2 files · 27.6 MiB · both run from ~/.local/bin
 
-## list | The optional list | planned | The list and its keys: #1155. What the script offers and does: #1156. The PATH row: #1158.
+## list | The optional list | built | The list and its keys: #1155. What the script offers and does: #1156. The PATH row: #1158.
 Writfold is installed by now, so a question nobody answers costs nothing. Every row is unticked. A row says what the thing is; under the list, the focused row says exactly what it would run and write. The last row says what Enter does now.
 x {ok:●} {b:writfold-agent}   {dim:verified · sha256 cafa…3514}
 g   ⎿ installed · 2 files · 27.6 MiB · both run from ~/.local/bin
@@ -80,9 +80,9 @@ x {f:│}  {dim:runs    $} {b:claude plugin marketplace add writfold-dev/writfol
 x {f:│}  {dim:        $} {b:claude plugin install writfold@writfold}
 x {f:│}  {dim:writes  }Claude Code's own records under ~/.claude; this installer writes nothing there
 x {f:│}
-x {f:└─ }{dim:↑↓ move · space or 1–3 tick · enter adds nothing · esc adds nothing}
+x {f:└─ }{dim:↑↓ move · SPACE or 1–3 tick · ENTER adds nothing · ESC adds nothing}
 
-## listticked | Two rows ticked | planned | The count on the last row, and a row's exact line: #1155, #1158.
+## listticked | Two rows ticked | built | The count on the last row, and a row's exact line: #1155, #1158.
 A ticked row has its mark in the accent. The focus is on the PATH row, so the box shows the one line and the file it would be added to. Enter now says how many things it adds.
 x {f:┌─ }{here:  ? Optional  }{>}{dim:2 ticked}
 x {f:│}
@@ -97,7 +97,7 @@ x {f:│}  {dim:adds    }{b:export PATH="$HOME/.local/bin:$PATH"}  {dim:# added 
 x {f:│}  {dim:to      }the end of ~/.bashrc, once; nothing else in the file changes
 x {f:│}  {dim:why     }~/.local/bin is not on your PATH now
 x {f:│}
-x {f:└─ }{dim:↑↓ move · space or 1–3 tick · enter adds 2 ticked · esc adds nothing}
+x {f:└─ }{dim:↑↓ move · SPACE or 1–3 tick · ENTER adds 2 ticked · ESC adds nothing}
 
 ## done | Done | planned | The blocks after the answer, and the last rows: #1152, #1156.
 The box is gone. Each thing that was ticked is a block with a receipt that says who asked for it. The last rows name what is installed and give one next step.
@@ -201,7 +201,7 @@ d     the coding agent that `writfold` starts
 x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
 x {am:●} {b:writfold-agent}   {am:▪▪▪▪▪}{f:▫▫▫} {dim:10.6 of 16.3 MiB}
 
-## narrowlist | The list at sixty columns | planned | The box wraps inside its left edge: #1155. | 60
+## narrowlist | The list at sixty columns | built | The box wraps inside its left edge: #1155. | 60
 What a row is goes under its name. A command is never cut: it goes on behind the faint mark. The last row drops whole hints from the right.
 x {f:┌─ }{here:  ? Optional  }{>}{dim:nothing ticked}
 x {f:│}
@@ -223,9 +223,9 @@ x {f:│}  {dim:        $} {b:claude plugin install writfold@writfold}
 x {f:│}  {dim:writes  }Claude Code's own records under ~/.claude;
 x {f:│}  {dim:        }this installer writes nothing there
 x {f:│}
-x {f:└─ }{dim:↑↓ move · space or 1–3 tick · enter adds nothing}
+x {f:└─ }{dim:↑↓ move · SPACE or 1–3 tick · ENTER adds nothing}
 
-## ascii | Without colour, in ASCII | planned | The glyph map as the harness has it: #1152, #1155.
+## ascii | Without colour, in ASCII | built | The glyph map as the harness has it: #1152, #1155.
 A terminal without UTF-8, or `WRITFOLD_ASCII=1`, with `NO_COLOR`. One ASCII cell for each glyph. The focus is its `>`, a tick its `[x]`, a verified file the word. Nothing here was said by colour.
 x $ curl -fsSL https://writfold.dev/install.sh | sh
 x + Writfold 0.6.0 - install
@@ -251,7 +251,7 @@ x |
 x |  fetches  writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were
 x |  writes   ~/.local/bin/writfold-crawl
 x |
-x +- up/down move - space or 1-2 tick - enter adds 1 ticked - esc adds nothing
+x +- up/down move - SPACE or 1-2 tick - ENTER adds 1 ticked - ESC adds nothing
 
 ## dryrun | --dry-run: every path | planned | The plan names every address and path the run would touch: #1152, #1157.
 The short plan, then every address fetched, every checksum expected and every path written, in the order they are touched. A test holds the real run to this list.

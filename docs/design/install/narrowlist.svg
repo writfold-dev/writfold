@@ -24,6 +24,6 @@
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="43.2" fill="#858B98">writes  </tspan><tspan x="110.4" fill="#E5E7EC">Claude Code&#x27;s own records under ~/.claude;</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan><tspan x="110.4" fill="#E5E7EC">this installer writes nothing there</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#505562">│</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · space or 1–3 tick · enter adds nothing</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#505562">└─ </tspan><tspan x="43.2" fill="#858B98">↑↓ move · SPACE or 1–3 tick · ENTER adds nothing</tspan></text>
 </g>
 </svg>

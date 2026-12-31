@@ -96,6 +96,8 @@ pub struct Declared {
     /// `[start] remember` (#952): whether interactive starts record work trees
     /// in the projects list. Operator-only.
     pub remember: Option<(bool, usize)>,
+    /// `[update] mode` (#1381): `"auto"`, `"notify"`, or `"off"`. Operator-only.
+    pub update: Option<(writfold_core::native::update::Mode, usize)>,
 }
 
 /// What `[model]` says.
@@ -125,11 +127,13 @@ impl Declared {
             .and_then(|t| t.on)
             .map(|(_, l)| ("`[tasks] on`", l));
         let remember = self.remember.map(|(_, l)| ("`[start] remember`", l));
+        let update = self.update.map(|(_, l)| ("`[update]`", l));
         (load.or(model).or(compact).or(screen).or(strict).or(signin))
             .or(reports)
             .or(goal)
             .or(tasks)
             .or(remember)
+            .or(update)
             .or_else(|| self.mode.operators_only())
     }
 

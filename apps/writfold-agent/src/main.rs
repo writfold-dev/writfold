@@ -25,6 +25,7 @@ mod auth;
 mod authority_table;
 mod cancels;
 mod child_models;
+mod choose;
 mod clipboard;
 mod colours;
 mod compose;
@@ -89,6 +90,7 @@ mod terminal;
 mod theme;
 mod tools;
 mod trees;
+mod update;
 mod usage;
 mod wake;
 mod work;
@@ -221,6 +223,9 @@ impl Options {
 #[tauten::startup]
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(code) = choose::main_with(&args) {
+        return code;
+    }
     if let Some(code) = compose::main_with(&args) {
         return code;
     }

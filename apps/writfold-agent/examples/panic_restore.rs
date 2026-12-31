@@ -15,6 +15,8 @@
 //!                            ends
 //!     panic_restore stuck    drafting never returns; the process ends
 //!     panic_restore twice    drafting panics; the process ends
+#[path = "../src/choose/tty.rs"]
+mod choose_tty;
 #[path = "../src/cursor.rs"]
 mod cursor;
 #[path = "../src/faults/hook.rs"]
@@ -66,8 +68,50 @@ fn out_of_range() {
     let _ = rows[at];
 }
 
+fn choose_panic(leave_cleanly: bool) {
+    let Ok(tty) = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open("/dev/tty")
+    else {
+        say("no tty\n");
+        std::process::exit(2);
+    };
+    let Ok(mut guard) = choose_tty::ChooseTty::enter(tty) else {
+        say("no raw\n");
+        std::process::exit(2);
+    };
+    let _ = guard.file().metadata();
+    let body = format!("{}row1\r\nrow2\r\nready", choose_tty::HIDE_CURSOR);
+    let _ = guard
+        .file_mut()
+        .write_all(body.as_bytes())
+        .and_then(|()| guard.file_mut().flush());
+    guard.set_drawn_rows(3);
+    let _ = guard.drawn_rows();
+    if leave_cleanly {
+        guard.leave();
+        return;
+    }
+    std::mem::forget(guard);
+    let worker = std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(300));
+        out_of_range();
+    });
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the worker's panic payload is not needed here"
+    )]
+    let _ = worker.join();
+    std::thread::sleep(Duration::from_secs(30));
+}
+
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_default();
+    if mode == "choose" || mode == "choose-leave" {
+        choose_panic(mode == "choose-leave");
+        return;
+    }
     let Ok(term) = terminal::Terminal::enter() else {
         say("no terminal\n");
         std::process::exit(2);

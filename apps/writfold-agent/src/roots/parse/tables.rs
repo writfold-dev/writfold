@@ -355,3 +355,25 @@ pub(super) fn read_start(check: &mut Check<'_>, declared: &mut Declared, at: usi
         }
     });
 }
+
+pub(super) fn read_update(check: &mut Check<'_>, declared: &mut Declared, at: usize) {
+    use writfold_core::native::update::Mode;
+    check.within(at, "`[update]`", |c| {
+        reject_unknown(c, &["mode"], "update");
+        if let Field::Got(v) = c.text("mode") {
+            let line = usize::try_from(c.sink.at(v.span).line).unwrap_or(1);
+            match v.str() {
+                "auto" => declared.update = Some((Mode::Auto, line)),
+                "notify" => declared.update = Some((Mode::Notify, line)),
+                "off" => declared.update = Some((Mode::Off, line)),
+                _ => {
+                    c.error(
+                        "key.value",
+                        Some(v.span),
+                        "`mode` is \"auto\", \"notify\" or \"off\"".into(),
+                    );
+                }
+            }
+        }
+    });
+}

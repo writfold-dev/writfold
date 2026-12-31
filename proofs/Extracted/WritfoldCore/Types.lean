@@ -957,6 +957,24 @@ inductive native.task.WakeSource where
 | HandedOver : native.task.WakeSource
 | OutsideMail : native.task.WakeSource
 
+/-- [writfold_core::native::update::Mode]
+    Source: 'crates/writfold-core/src/native/update.rs', lines 33:0-40:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.update.Mode where
+| Off : native.update.Mode
+| Notify : native.update.Mode
+| Auto : native.update.Mode
+
+/-- [writfold_core::native::update::Action]
+    Source: 'crates/writfold-core/src/native/update.rs', lines 44:0-51:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.update.Action where
+| Skip : native.update.Action
+| Notify : native.update.Action
+| Apply : native.update.Action
+
 /-- [writfold_core::native::wait::Refusal]
     Source: 'crates/writfold-core/src/native/wait.rs', lines 36:0-41:1
     Visibility: public -/

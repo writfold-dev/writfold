@@ -201,12 +201,68 @@ fn audit_slash_menu(violations: &mut Vec<AuditViolation>) -> usize {
     audited
 }
 
+fn audit_choose_box(violations: &mut Vec<AuditViolation>) -> usize {
+    let mut state =
+        writfold_harness_view::choose::State::new(writfold_harness_view::choose::Spec {
+            title: "Optional".into(),
+            lead: "Writfold is installed. Add anything else?".into(),
+            note: Some("None of these is needed to start.".into()),
+            rows: vec![
+                writfold_harness_view::choose::Row {
+                    id: "plugin".into(),
+                    label: "Claude Code plugin".into(),
+                    says: "hooks and skills, so Claude Code works under a project's rules".into(),
+                    does: vec![
+                        writfold_harness_view::choose::Does {
+                            label: "runs".into(),
+                            text: "$ claude plugin marketplace add writfold-dev/writfold".into(),
+                        },
+                        writfold_harness_view::choose::Does {
+                            label: "writes".into(),
+                            text: "Claude Code's own records under ~/.claude".into(),
+                        },
+                    ],
+                },
+                writfold_harness_view::choose::Row {
+                    id: "crawl".into(),
+                    label: "The crawler".into(),
+                    says: "fetches web pages into a snapshot store a KB can cite".into(),
+                    does: vec![writfold_harness_view::choose::Does {
+                        label: "writes".into(),
+                        text: "~/.local/bin/writfold-crawl".into(),
+                    }],
+                },
+            ],
+        });
+    state.key(writfold_harness_view::choose::Key::Space);
+    let mut audited = 0_usize;
+    for width in WIDTHS {
+        let lines = state.paint(room(width));
+        let opts = AuditOptions {
+            keycap_row: lines.len().checked_sub(1),
+            ..AuditOptions::default()
+        };
+        audit_frame(
+            "choose:box",
+            width,
+            cells,
+            &lines,
+            &Declared::default(),
+            opts,
+            violations,
+        );
+        audited += 1;
+    }
+    audited
+}
+
 #[test]
 fn frame_auditor_sweeps_dark_light_and_no_color_across_responsive_widths() {
     let mut violations = Vec::new();
     let audited = audit_tapes(&mut violations)
         + audit_status_matrix(&mut violations)
-        + audit_slash_menu(&mut violations);
+        + audit_slash_menu(&mut violations)
+        + audit_choose_box(&mut violations);
     audit_no_color_distinguishability(cells, &mut violations);
     eprintln!(
         "FrameAuditor: audited {audited} frames × 3 palettes (Obsidian Dark, Cotton Paper Light, NO_COLOR) => {} violations",

@@ -158,6 +158,36 @@ fn walk_boxes(failures: &mut Vec<String>) -> usize {
         },
         false,
     );
+    let mut choose_state =
+        writfold_harness_view::choose::State::new(writfold_harness_view::choose::Spec {
+            title: "Optional".into(),
+            lead: "Writfold is installed. Add anything else?".into(),
+            note: Some("None of these is needed to start.".into()),
+            rows: vec![
+                writfold_harness_view::choose::Row {
+                    id: "plugin".into(),
+                    label: "Claude Code plugin".into(),
+                    says: "hooks and skills, so Claude Code works under a project's rules".into(),
+                    does: vec![
+                        writfold_harness_view::choose::Does {
+                            label: "runs".into(),
+                            text: "$ claude plugin marketplace add writfold-dev/writfold".into(),
+                        },
+                        writfold_harness_view::choose::Does {
+                            label: "writes".into(),
+                            text: "Claude Code's own records under ~/.claude".into(),
+                        },
+                    ],
+                },
+                writfold_harness_view::choose::Row {
+                    id: "crawl".into(),
+                    label: "The crawler".into(),
+                    says: "fetches web pages into a snapshot store a KB can cite".into(),
+                    does: vec![],
+                },
+            ],
+        });
+    choose_state.key(writfold_harness_view::choose::Key::Space);
     let mut count = 0;
     for width in 20..=200 {
         for (mode, room) in rooms(width) {
@@ -171,7 +201,9 @@ fn walk_boxes(failures: &mut Vec<String>) -> usize {
             verify("review_box", mode, room, &rv.lines, &EMPTY, failures);
             let gb = goal_box.paint(room, true);
             verify("goal_box", mode, room, &gb.lines, &EMPTY, failures);
-            count += 5;
+            let ch = choose_state.paint(room);
+            verify("choose_box", mode, room, &ch, &EMPTY, failures);
+            count += 6;
         }
     }
     count

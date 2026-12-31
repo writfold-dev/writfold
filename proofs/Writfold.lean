@@ -215,4 +215,5 @@ import Writfold.Conform.FollowedFlow
 import Writfold.Conform.SealedGate
 import Writfold.Conform.Provenance
 import Writfold.Conform.Saw
+import Writfold.Conform.Update
 import Writfold.Conform.Withhold

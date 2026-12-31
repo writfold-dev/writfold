@@ -7622,6 +7622,66 @@ laws = [
   "Calculus.Withhold.read_witness_valid_iff",
 ]
 
+# Harness background self-update (#1381, docs/rfcs/2026-12-31-harness-self-update.md).
+
+[[local]]
+type = "native.update.Version"
+why = "parsed release version components for background self-update, not a KB sort; updateVersionOf preserves all fields"
+
+[[local]]
+type = "native.update.Mode"
+why = "operator [update] mode setting (off/notify/auto), not a KB sort; updateModeOf keeps all three"
+
+[[local]]
+type = "native.update.Action"
+why = "background self-update action (skip/notify/apply), not a KB sort; updateActionOf keeps all three"
+
+[[link]]
+function = "native.update.newer"
+implements = "Calculus.Update.newer"
+theorem = "Writfold.Core.Conform.update_newer_implements"
+laws = [
+  "Calculus.Update.newer_irrefl",
+  "Calculus.Update.newer_asymm",
+  "Calculus.Update.stable_beats_dev_same_triple",
+]
+
+[[link]]
+function = "native.update.eligible"
+implements = "Calculus.Update.eligible"
+theorem = "Writfold.Core.Conform.update_eligible_implements"
+laws = [
+  "Calculus.Update.eligible_iff",
+  "Calculus.Update.stable_never_takes_dev",
+  "Calculus.Update.eligible_never_same",
+  "Calculus.Update.eligible_never_downgrades",
+]
+
+[[link]]
+function = "native.update.decide"
+implements = "Calculus.Update.decideAction"
+theorem = "Writfold.Core.Conform.update_decide_implements"
+laws = [
+  "Calculus.Update.off_always_skips",
+  "Calculus.Update.ineligible_always_skips",
+  "Calculus.Update.notify_never_applies",
+  "Calculus.Update.unwritable_never_applies",
+  "Calculus.Update.managed_never_applies",
+  "Calculus.Update.apply_iff",
+  "Calculus.Update.decideAction_skip_iff",
+]
+
+[[link]]
+function = "native.update.check_due"
+implements = "Calculus.Update.checkDue"
+theorem = "Writfold.Core.Conform.update_check_due_implements"
+laws = [
+  "Calculus.Update.off_never_due",
+  "Calculus.Update.first_check_due",
+  "Calculus.Update.cooldown_holds",
+  "Calculus.Update.checkDue_iff",
+]
+
 # The harness calculus (#1735, docs/rfcs/2026-12-26-harness-calculus.md).
 # All 48 named theorems are stated in proofs/Calculus/Term.lean and unlinked
 # until the driver's link issue lands.

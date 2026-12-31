@@ -1,0 +1,14 @@
+┌─   ? Optional                                                   nothing ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ▸ 1  [ ] Claude Code plugin  hooks and skills, so Claude Code works under a
+│                               project's rules
+│
+│  runs    $ claude plugin marketplace add writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this installer writes
+│          nothing there
+│
+└─ SPACE or 1 tick · ENTER adds nothing · ESC adds nothing

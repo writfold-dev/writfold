@@ -285,6 +285,37 @@ impl Table<'_> {
         (scene, reports, notes)
     }
 
+    fn start_updater(&self, at: &Where, recording: bool) -> crate::update::Background {
+        let mode = if recording || self.replayed {
+            writfold_core::native::update::Mode::Off
+        } else {
+            at.settings
+                .as_ref()
+                .map_or(writfold_core::native::update::Mode::Auto, |s| {
+                    s.update_mode()
+                })
+        };
+        crate::update::Background::start(mode, &self.wake)
+    }
+
+    fn start_workers(
+        &self,
+        live: &Live,
+        at: &Where,
+        earlier: Earlier,
+        reports: Reports,
+    ) -> Workers {
+        Workers {
+            signin: SignIn::new(self.source.clone(), &self.wake),
+            catalogue: Catalogue::new(self.source.clone(), self.ids.clone(), at),
+            earlier,
+            reports,
+            looks: Looks::new(&self.wake),
+            statuses: report::StatusLoader::new(&self.wake),
+            first: FirstStart::look(live, at, &self.wake),
+        }
+    }
+
     /// One session's loop.
     fn drive(
         &mut self,
@@ -295,17 +326,10 @@ impl Table<'_> {
     ) -> io::Result<Next> {
         let mut colours = crate::colours::Colours::new(at.cwd.clone(), &self.wake);
         let recording = std::env::var_os("WRITFOLD_RECORD").is_some_and(|v| !v.is_empty());
+        let mut updater = self.start_updater(at, recording);
         let (mut scene, reports, notes) = self.first_scene(present, (live, at), recording);
         let mut recorder = self.start_recorder(present, (live, at), notes);
-        let mut workers = Workers {
-            signin: SignIn::new(self.source.clone(), &self.wake),
-            catalogue: Catalogue::new(self.source.clone(), self.ids.clone(), at),
-            earlier,
-            reports,
-            looks: Looks::new(&self.wake),
-            statuses: report::StatusLoader::new(&self.wake),
-            first: FirstStart::look(live, at, &self.wake),
-        };
+        let mut workers = self.start_workers(live, at, earlier, reports);
         let (started, mut starting) = (present.reader_wake.origin(), Starting::default());
         let clock = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         present.clock.mark(Cause::Input);
@@ -331,6 +355,7 @@ impl Table<'_> {
             workers.first.poll(present, &scene, live);
             let prev_ms = std::mem::replace(&mut was_ms, now_ms);
             present.follow_turn(&mut scene, (prev_ms, now_ms));
+            updater.show(&mut present.clock, &mut scene);
             colours.show(&mut present.clock, &mut scene);
             present.slow = forgotten && !keys.waiting();
             self.paint_tick(

@@ -42,9 +42,9 @@ order = [
   "quoted", "read_address",
   "providers", "queue", "recall", "refusal", "roots", "script", "journal", "pictures", "absent", "attempts",
   "seen", "select", "site_event", "skills", "standings", "start", "sessions", "terminal",
-  "theme", "count", "show", "agents_cmd", "moved", "inline", "full", "trees", "work", "tools", "signals", "instructions", "core_policy",
+  "theme", "count", "show", "agents_cmd", "moved", "inline", "full", "trees", "work", "tools", "signals", "choose", "instructions", "core_policy",
   "look", "inbox",
-  "crate", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage", "writer",
+  "crate", "update", "auth", "clipboard", "login", "edge", "names", "pager", "surface", "usage", "writer",
   "provider", "efforts", "session", "child_models", "present", "record", "live", "demo", "load", "launch",
 ]
 against = [
@@ -63,7 +63,7 @@ against = [
 
 [crate.writfold-harness-view]
 order = [
-  "clock", "glyph", "line", "cells", "closing", "damage", "inert", "paste_view", "layout", "keyboard", "owner", "decide", "goal", "rank", "list", "declared", "drafts", "login",
+  "clock", "glyph", "line", "cells", "closing", "damage", "inert", "paste_view", "layout", "keyboard", "owner", "decide", "choose", "goal", "rank", "list", "declared", "drafts", "login",
   "markdown", "models", "effort", "offer_box", "review_box", "sessions", "tab", "drawn", "colour",
   "scene", "place", "search",
   "presence",

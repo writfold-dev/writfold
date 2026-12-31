@@ -1,0 +1,16 @@
+┌─ [ ? Optional ]                                                       1 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│    1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a
+│                               project's rules
+│  ▸ 2  [ ] The crawler         fetches web pages into a snapshot store a KB can
+│                               cite
+│
+│  fetches  writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were
+│  writes   ~/.local/bin/writfold-crawl
+│
+│
+│
+└─ ↑↓ move · SPACE or 1–2 tick · ENTER adds 1 ticked · ESC adds nothing

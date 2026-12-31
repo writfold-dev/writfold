@@ -20,6 +20,7 @@
 
 pub mod cache;
 pub mod cells;
+pub mod choose;
 pub mod clock;
 mod closing;
 pub mod colour;

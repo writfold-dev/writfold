@@ -501,11 +501,45 @@ def land(site_dir: Path, tag: str, build) -> None:
     sh("git", "push", "-q", "origin", "HEAD", cwd=site_dir)
 
 
+def asset_sizes(release: dict) -> dict[str, int]:
+    """Byte sizes of the three release binaries from `gh release view --json assets` (#1154)."""
+    by_name = {asset.get("name"): asset.get("size") for asset in release.get("assets", [])}
+    out: dict[str, int] = {}
+    for name in (ASSET, AGENT_ASSET, CRAWL_ASSET):
+        size = by_name.get(name)
+        if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
+            raise SystemExit(f"release: asset {name} has no positive byte size in GitHub release")
+        out[name] = size
+    return out
+
+
+def stamp_install(text: str, current: str, digests: dict[str, str], sizes: dict[str, int],
+                  label: str = "install.sh") -> str:
+    """Stamp version, three SHA-256 digests and three byte sizes into `install.sh` (#1154).
+    Refuses if any of the seven lines is missing."""
+    pins = [
+        ("WRITFOLD_DEFAULT_VERSION", current, False),
+        ("WRITFOLD_DEFAULT_SHA256", digests[ASSET], False),
+        ("WRITFOLD_DEFAULT_AGENT_SHA256", digests[AGENT_ASSET], False),
+        ("WRITFOLD_DEFAULT_CRAWL_SHA256", digests[CRAWL_ASSET], False),
+        ("WRITFOLD_DEFAULT_SIZE", str(sizes[ASSET]), True),
+        ("WRITFOLD_DEFAULT_AGENT_SIZE", str(sizes[AGENT_ASSET]), True),
+        ("WRITFOLD_DEFAULT_CRAWL_SIZE", str(sizes[CRAWL_ASSET]), True),
+    ]
+    for var, value, numeric in pins:
+        pattern = rf'^{var}=(?:"[^"]*"|[0-9]+)$' if numeric else rf'^{var}="[^"]*"$'
+        if not re.search(pattern, text, re.M):
+            raise SystemExit(f"release: {label} has no {var} line")
+        text = re.sub(pattern, f'{var}="{value}"', text, count=1, flags=re.M)
+    return text
+
+
 def site(directory: str | None) -> None:
     site_dir = Path(directory or SITE)
     current = version()
     tag = f"v{current}"
     release = json.loads(sh("gh", "release", "view", tag, "-R", REPO, "--json", "targetCommitish,assets"))
+    sizes = asset_sizes(release)
     commit = sh("git", "rev-parse", f"{tag}^{{commit}}")
     with tempfile.TemporaryDirectory(prefix="writfold-site-") as scratch:
         sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{ASSET}.sha256", "--dir", scratch)
@@ -514,7 +548,7 @@ def site(directory: str | None) -> None:
         agent_digest = (Path(scratch) / f"{AGENT_ASSET}.sha256").read_text().split()[0]
         sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{CRAWL_ASSET}.sha256", "--dir", scratch)
         crawl_digest = (Path(scratch) / f"{CRAWL_ASSET}.sha256").read_text().split()[0]
-    del release
+    digests = {ASSET: digest, AGENT_ASSET: agent_digest, CRAWL_ASSET: crawl_digest}
     # Before anything is written, while the fast-forward cannot meet a change.
     catch_up(site_dir)
     install = site_dir / "install.sh"
@@ -523,14 +557,7 @@ def site(directory: str | None) -> None:
     # install.sh must still redraw the og-image on the next one.
     shown = sh("git", "show", "HEAD:install.sh", cwd=site_dir)
     old = re.search(r'^WRITFOLD_DEFAULT_VERSION="([^"]+)"', shown, re.M).group(1)
-    text = re.sub(r'^WRITFOLD_DEFAULT_VERSION="[^"]+"', f'WRITFOLD_DEFAULT_VERSION="{current}"', text, flags=re.M)
-    text = re.sub(r'^WRITFOLD_DEFAULT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_SHA256="{digest}"', text, flags=re.M)
-    if not re.search(r'^WRITFOLD_DEFAULT_AGENT_SHA256="[^"]+"', text, re.M):
-        raise SystemExit(f"release: {install} has no WRITFOLD_DEFAULT_AGENT_SHA256 line")
-    text = re.sub(r'^WRITFOLD_DEFAULT_AGENT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_AGENT_SHA256="{agent_digest}"', text, flags=re.M)
-    if not re.search(r'^WRITFOLD_DEFAULT_CRAWL_SHA256="[^"]+"', text, re.M):
-        raise SystemExit(f"release: {install} has no WRITFOLD_DEFAULT_CRAWL_SHA256 line")
-    text = re.sub(r'^WRITFOLD_DEFAULT_CRAWL_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_CRAWL_SHA256="{crawl_digest}"', text, flags=re.M)
+    text = stamp_install(text, current, digests, sizes, label=str(install))
     install.write_text(text)
     pages = site_dir / "scripts/build_pages.py"
     ptext = pages.read_text()
