@@ -8,6 +8,23 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.7.0-dev.9
+
+Ninth `0.7.0` development release: `tauten v2.4.0` upgrade locking `writfold-harness` pure and enabling `TAU-P002` persisted boundary checks, hermetic Starlark `compose` worker and Step 1 looking scripts, and adoption of a minimal rustls-only `tokio` async I/O shell in `writfold agent`.
+
+**In toolchain, purity, and persisted boundaries (`tauten.v2.toml`, `toolchains.lock.json`, `AGENTS.md`)**
+
+- **Upgrade to `tauten v2.4.0`** ([#1926](https://github.com/writfold-dev/writfold/issues/1926)). Upgraded `tauten`, `tauten-cli`, and `tauten-lean` to `v2.4.0`, rebuilt and admitted `writfold-tools@sha256:4a137ee5f2fc`, locked `writfold-harness` pure (`effects = []`, dropping `effects = ["net"]` from `writfold_harness_flow` and `writfold_harness_engine`), enabled `[persisted] require_boundary_annotations = true` (`TAU-P002`, growing `tauten-persisted.lock` to 13 roots / 50 local ADTs), added the `Tauten 2.4 Agent Trigger Table` to `AGENTS.md`, and refreshed `proofs/Domain/WritfoldDomain.lean`, `cells-proofs.json`, `owner-proofs.json`, and `bounded.json`.
+
+**In Starlark `compose` (`writfold-runtime`, `writfold-harness`, `writfold-harness-view`, `writfold-agent`)**
+
+- **Hermetic confined Starlark worker (Step 0)** ([#1863](https://github.com/writfold-dev/writfold/issues/1863)). Pinned `starlark = "=0.14.3"` (pure Rust, musl-clean, isolated to `writfold-agent`) running inside an empty-bubblewrap `--compose-worker` subprocess with `RLIMIT_AS`/`RLIMIT_FSIZE`/`RLIMIT_CORE`/`RLIMIT_CPU`, byte-charged step metering, 64-bit integer cap, 512 KiB per-value / 4 MiB total look answer caps, insertion-ordered dicts, zero clock/random/address leaks, 10 first-attempt repo-inspection tasks, and line-numbered errors for all 14 non-look tools.
+- **Looking scripts via `compose` (Step 1)** ([#1864](https://github.com/writfold-dev/writfold/issues/1864)). Declared `compose` in List 3 only (keeping read-only child first request `<= 4,500` bytes), wired pure harness look stepping for `read`, `search`, and read-only `kb` verbs under full agent scope/policy/approval boxes without crediting `Seen` or `saw:`, journaled `compose_look` digests for zero-guest replay, verified all `Compose.lean` cases against the adapter, and documented `## Composing looks` in `docs/guide/harness.md`.
+
+**In the native harness I/O shell (`writfold-agent`, `docs/rfcs/`)**
+
+- **Minimal rustls-only `tokio` async I/O shell** ([#1895](https://github.com/writfold-dev/writfold/issues/1895)). Accepted `docs/rfcs/2026-12-30-tokio-agent-shell.md`, added minimal proc-macro-free `tokio =1.55.1` + `tokio-rustls =0.26.6` strictly to `writfold-agent` (+0.49 MiB / +1.50% static musl, keeping `writfold-core`, `writfold-harness`, `writfold`, and `writfold-crawl` runtime-free), reduced production thread spawns from 37 to 5 via a `JoinSet`-supervised runtime with zero `JoinHandle` drops (`TAU-A020`), and moved HTTP/1.1 + rustls SSE streaming, signals, watchers, and background tasks onto cooperative async cancellation (`Esc` interrupt in 2.4 ms).
+
 ## v0.7.0-dev.8
 
 Eighth `0.7.0` development release: pictures as content end-to-end (bounded PNG header reader with Kani harnesses, durable session picture store, conversation/journal/shedding/blame/resume lifecycle, Responses wire, `@` and `read` pictures, transcript rows, tape digest form, and sandbox render-and-look recipe) and automatic withholding of provider-refused text with read-witness and edit-licence revocation.
